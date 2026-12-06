@@ -7,7 +7,7 @@
   import type { AddDraftContext } from '../../composer/context/context';
   import type { ContextSource, ContextSources } from '../../composer/context/sources';
   import ThreadAside from '../../aside/ThreadAside.svelte';
-  import type { Related } from '../../details/model';
+  import type { Related, Server } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
   import LocalTerminalDrawer from '../../panel/terminal/local/LocalTerminalDrawer.svelte';
@@ -35,6 +35,8 @@
     sideThread?: string | undefined;
     previewPane?: Snippet | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
+    servers?: readonly Server[];
+    onOpenServer?: ((server: Server) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: AddDraftContext;
     onSideContext?: ((child: string, ...args: Parameters<AddDraftContext>) => boolean) | undefined;
@@ -45,7 +47,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, servers = [], onOpenServer, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -189,7 +191,7 @@
 <ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
-  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
+  {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} {servers} {onOpenServer} />{/if}{/snippet}
 </ChatColumn>
 
 <style>

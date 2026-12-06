@@ -32,6 +32,8 @@
   import type { PreviewCapture } from '../composer/context/preview-evidence';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import { LocalPreviewEndpoints, localPreviewOwner, samePreviewOwner, type LocalPreviewOpening } from './workspace/preview-endpoints';
+  import type { Server } from '../details/model';
   import ChatFoot from './ChatFoot.svelte';
   import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
@@ -101,8 +103,11 @@
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   let beside = $state<{ parent: string; child: string } | null>(null);
   let sideReturn: HTMLElement | null = null;
-  let preview = $state<{ thread: string; port?: string } | null>(null);
-  const previewOpen = $derived(preview !== null && preview.thread === lineageId);
+  let preview = $state<LocalPreviewOpening | null>(null);
+  const previewOwner = $derived(localPreviewOwner(lineageId, store.liveThread?.row));
+  const previewOpen = $derived(samePreviewOwner(preview, previewOwner));
+  const endpoints = new LocalPreviewEndpoints();
+  const localServers = $derived(endpoints.for(previewOwner));
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
@@ -128,16 +133,20 @@
     return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
   }
 
-  function toggleLocalPreview(thread: string, port?: string): void {
-    if (thread !== lineageId) return;
-    const next = port !== undefined ? { thread, port } : previewOpen ? null : { thread };
+  function toggleLocalPreview(thread: string, port?: string, openPort?: number): void {
+    if (thread !== previewOwner?.thread) return;
+    const next = previewOpen && port === undefined && openPort === undefined ? null : { ...previewOwner, port, openPort };
     dock.files = false;
     dock.changes = false;
     preview = next;
   }
 
+  function openObservedServer(server: Server): void {
+    if (previewOwner !== undefined && localServers.includes(server)) toggleLocalPreview(previewOwner.thread, undefined, server.port);
+  }
+
   function addPreviewCapture(capture: PreviewCapture, note: string, destination: 'main' | 'side'): boolean {
-    if (preview === null || preview.thread !== lineageId) return false;
+    if (preview === null || !previewOpen) return false;
     return destination === 'side'
       ? sideOpen !== null && sideFoot?.addPreviewCapture(capture, note) === true
       : foot?.addPreviewCapture(preview.thread, capture, note) === true;
@@ -301,7 +310,7 @@
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
   <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
-    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace} servers={localServers} onOpenServer={openObservedServer}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader
@@ -321,7 +330,14 @@
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
-  {#snippet previewPane()}{#key preview}<LocalPreview thread={preview?.thread} terminalPort={preview?.port} onCapture={mac ? addPreviewCapture : undefined} sideVisible={sideOpen !== null} />{/key}{/snippet}
+  {#snippet previewPane()}
+    {#if preview !== null}
+      {@const opening = preview}
+      {#key opening}<LocalPreview thread={opening.thread} terminalPort={opening.port} openPort={opening.openPort} sideVisible={sideOpen !== null}
+        onCapture={mac ? (destination, capture, note) => preview === opening && addPreviewCapture(destination, capture, note) : undefined}
+        onObservation={(entry) => { if (preview === opening && previewOpen) endpoints.observe(opening, entry); }} />{/key}
+    {/if}
+  {/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
       {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}

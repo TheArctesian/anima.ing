@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
   import type { SendPreview } from '../../composer/context/preview-evidence';
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
@@ -8,19 +8,20 @@
   import type { LocalPreviewObservation } from './embedded/observations';
   import { rememberPreview, rememberedPreview } from './embedded/memory';
 
-  const { thread, terminalPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { thread, terminalPort, openPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     thread?: string | undefined;
     sideVisible?: boolean;
     onCapture?: SendPreview | undefined;
     onObservation?: ((observed: LocalPreviewObservation) => void) | undefined;
     terminalPort?: string | undefined;
+    openPort?: number | undefined;
     openBrowser?: (address: string) => Promise<void>;
   } = $props();
 
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
   let embedded = $state<string>();
-  let port = $state(untrack(() => terminalPort ?? (thread === undefined ? '' : rememberedPreview(thread).port ?? '')));
+  let port = $state(untrack(() => openPort === undefined ? terminalPort ?? (thread === undefined ? '' : rememberedPreview(thread).port ?? '') : String(openPort)));
   let field = $state<HTMLInputElement>();
   let problem = $state('');
   let busy = $state(false);
@@ -30,6 +31,12 @@
 
   $effect(() => {
     if (terminalPort !== undefined) field?.focus();
+  });
+
+  onMount(() => {
+    if (openPort === undefined) return;
+    if (canEmbed) openEmbedded();
+    else field?.focus();
   });
 
   onDestroy(() => { active = false; });

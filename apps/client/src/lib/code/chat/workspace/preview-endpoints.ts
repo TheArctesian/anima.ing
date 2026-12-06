@@ -8,12 +8,21 @@ export interface LocalPreviewOwner {
   readonly worktree: string;
 }
 
+export interface LocalPreviewOpening extends LocalPreviewOwner {
+  readonly port?: string | undefined;
+  readonly openPort?: number | undefined;
+}
+
 const MOST_WORKTREES = 24;
 const MOST_ENDPOINTS = 12;
 
 export function localPreviewOwner(thread: string | null, row: RunRow | undefined): LocalPreviewOwner | undefined {
   if (row?.id !== thread || !row.localTerminalCapable || row.lineage != null || row.workspace?.kind !== 'worktree') return undefined;
   return { thread, worktree: row.workspace.top };
+}
+
+export function samePreviewOwner(opening: LocalPreviewOwner | null, owner: LocalPreviewOwner | undefined): boolean {
+  return opening !== null && owner !== undefined && opening.thread === owner.thread && opening.worktree === owner.worktree;
 }
 
 function ownerKey(owner: LocalPreviewOwner): string {

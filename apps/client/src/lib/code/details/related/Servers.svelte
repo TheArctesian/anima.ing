@@ -37,9 +37,10 @@
     {#each shown as server (server.id)}
       {@const address = `localhost:${String(server.port)}`}
       {@const description = `${id}-${server.id}`}
+      {@const openPreview = `Open ${address} in preview`}
       <li>
-        <Tooltip text={server.observation === undefined ? `Open in the browser panel. ${modifier}-click for your browser.` : 'Open in preview'}>
-          <Control multiline blocked={onOpen === undefined} aria-label={server.observation === undefined ? undefined : `Open ${address} in preview`}
+        <Tooltip text={server.observation === undefined ? `Open in the browser panel. ${modifier}-click for your browser.` : openPreview}>
+          <Control multiline blocked={onOpen === undefined} aria-label={server.observation === undefined ? undefined : openPreview}
             aria-describedby={server.observation === undefined ? undefined : description} onclick={(event) => open(server, event)} onauxclick={server.observation === undefined ? (event) => open(server, event) : undefined}>
             <CodeIcon name="globe" />
             <span class="words">
