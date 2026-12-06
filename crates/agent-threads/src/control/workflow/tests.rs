@@ -49,43 +49,55 @@ fn run_through_uncertain_test(folder: &Path) -> [(Uuid, Uuid); 3] {
     let build = workflow.steps()[0].id;
     let test = workflow.steps()[1].id;
     let review = workflow.steps()[2].id;
-    let [built, tested, reviewed] = std::array::from_fn(|_| Uuid::now_v7());
+    let [first_attempt, second_attempt, third_attempt] = std::array::from_fn(|_| Uuid::now_v7());
     save(folder, &workflow);
     let mut reopened = recover(folder);
     assert_eq!(
         reopened, workflow,
         "a crash before reserve keeps the steps pending"
     );
-    reopened.reserve(build, built).expect("reserve build");
+    reopened
+        .reserve(build, first_attempt)
+        .expect("reserve build");
     save(folder, &reopened);
     effect(folder, build);
     reopened
-        .observe(build, built, StepResult::Passed)
+        .observe(build, first_attempt, StepResult::Passed)
         .expect("known build result");
-    reopened.reserve(test, tested).expect("reserve tests");
+    reopened
+        .reserve(test, second_attempt)
+        .expect("reserve tests");
     save(folder, &reopened);
     effect(folder, test);
-    [(build, built), (test, tested), (review, reviewed)]
+    [
+        (build, first_attempt),
+        (test, second_attempt),
+        (review, third_attempt),
+    ]
 }
 
 #[test]
 fn local_named_steps_stop_on_an_ambiguous_effect_and_continue_only_to_the_following_step() {
     let directory = tempfile::tempdir().expect("fixture folder");
     let folder = directory.path();
-    let [(_, built), (test, tested), (review, reviewed)] = run_through_uncertain_test(folder);
+    let [
+        (_, first_attempt),
+        (test, second_attempt),
+        (review, third_attempt),
+    ] = run_through_uncertain_test(folder);
 
     let mut reopened = recover(folder);
     assert_eq!(
         reopened.steps()[0].state,
         StepState::Reported {
-            attempt: built,
+            attempt: first_attempt,
             result: StepResult::Passed
         }
     );
     assert_eq!(
         reopened.steps()[1].state,
         StepState::EffectsUnconfirmed {
-            attempt: tested,
+            attempt: second_attempt,
             acknowledged: false
         }
     );
@@ -94,22 +106,22 @@ fn local_named_steps_stop_on_an_ambiguous_effect_and_continue_only_to_the_follow
         Err(WorkflowError::CannotReserve)
     );
     assert_eq!(
-        reopened.reserve(review, reviewed),
+        reopened.reserve(review, third_attempt),
         Err(WorkflowError::CannotReserve)
     );
     assert_eq!(
-        reopened.acknowledge(test, reviewed),
+        reopened.acknowledge(test, third_attempt),
         Err(WorkflowError::AttemptChanged)
     );
     reopened
-        .acknowledge(test, tested)
+        .acknowledge(test, second_attempt)
         .expect("operator acknowledges this attempt");
     save(folder, &reopened);
 
-    run_final_review(folder, (test, tested), (review, reviewed));
+    run_final_review(folder, (test, second_attempt), (review, third_attempt));
 }
 
-fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, reviewed): (Uuid, Uuid)) {
+fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, third_attempt): (Uuid, Uuid)) {
     let mut reopened = recover(folder);
     assert_eq!(
         reopened.steps()[1].state,
@@ -119,12 +131,12 @@ fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, reviewed): (Uuid
         }
     );
     reopened
-        .reserve(review, reviewed)
+        .reserve(review, third_attempt)
         .expect("continue to review");
     save(folder, &reopened);
     effect(folder, review);
     reopened
-        .observe(review, reviewed, StepResult::Passed)
+        .observe(review, third_attempt, StepResult::Passed)
         .expect("known review result");
     assert!(
         fs::read_to_string(folder.join(test.0.to_string()))
