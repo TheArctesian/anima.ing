@@ -174,6 +174,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
             link::rdp::restore(&app.state::<link::Changing>());
             #[cfg(target_os = "linux")]
             link::wayvnc::restore(app.handle());
+            #[cfg(target_os = "linux")]
+            command_line::refresh_at_start();
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
             daemon::update_at_start(app.handle());
             Ok(())

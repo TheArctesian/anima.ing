@@ -19,11 +19,20 @@ impl ListArgs {
     }
 }
 
+fn permissions(held: &[key_list::KeyPermission]) -> String {
+    if held.is_empty() {
+        return "none".to_owned();
+    }
+    let names: Vec<String> = held.iter().map(enum_name).collect();
+    names.join(", ")
+}
+
 fn table(keys: &Vec<key_list::KeyListApiKeys>) -> Table {
     let mut table = Table::new(vec![
         "NAME",
         "SCOPE",
         "FOR",
+        "PERMISSIONS",
         "PREFIX",
         "EXPIRES",
         "LAST USED",
@@ -34,6 +43,7 @@ fn table(keys: &Vec<key_list::KeyListApiKeys>) -> Table {
             key.name.as_str().into(),
             enum_name(&key.scope).into(),
             enum_name(&key.made_for).into(),
+            permissions(&key.permissions).into(),
             key.prefix.as_str().into(),
             key.expires_at.as_str().into(),
             key.last_used_at.as_deref().unwrap_or("never").into(),

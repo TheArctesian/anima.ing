@@ -52,10 +52,10 @@ describe("spawned probe against a hub that answers right", () => {
     const result = await probe([hub.origin, "--key-file", keyFile("key", `  ${KEY}\n`)]);
     expect(result.err).toBe(process.platform === "win32" ? "probe: warning: verify the key file's Windows access permissions\n" : "");
     expect(failing(result.out)).toEqual([]);
-    expect(result.out).toContain(`\n${String(16 + 2 + refusals.REFUSED_ROOTS.length)} checks, 0 failed\n`);
+    expect(result.out).toContain(`\n${String(16 + 2 + refusals.REFUSED_ROOTS.length + refusals.PERMISSION_GATED_ROOTS.length)} checks, 0 failed\n`);
     expect(result.code).toBe(0);
     const sent = hub.keyDocuments.filter((document) => document !== refusals.IDENTITY_QUERY);
-    expect(sent.length).toBe(1 + refusals.REFUSED_ROOTS.length);
+    expect(sent.length).toBe(1 + refusals.REFUSED_ROOTS.length + refusals.PERMISSION_GATED_ROOTS.length);
     expect(sent.every((document) => document.includes("animaProbeOnly: true"))).toBe(true);
   }, 30_000);
 
@@ -86,7 +86,7 @@ const FAULTS: [Fault, string[]][] = [
   ["root-deleteDevice-allowed", ["refused-root-deleteDevice"]],
   ["socket-down", ["socket-foreign-cookie"]],
   ["cookie-set", ["graphql-foreign-cookie"]],
-  ["roots-read-only", refusals.REFUSED_ROOTS.filter((root) => !refusals.QUERY_ROOTS.includes(root)).map((root) => `refused-root-${root}`)],
+  ["roots-read-only", [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS].filter((root) => !refusals.QUERY_ROOTS.includes(root)).map((root) => `refused-root-${root}`)],
 ];
 
 describe("spawned probe against a hub that answers wrong", () => {
@@ -117,7 +117,7 @@ describe("spawned probe against a hub that answers wrong", () => {
     hub.faults.clear();
     const result = await probe([hub.origin, "--key-file", keyFile("other", OTHER_KEY)]);
     const metrics = ["metrics-with-key", "metrics-text", "metrics-families", "metrics-labels", "metrics-label-values"];
-    const roots = refusals.REFUSED_ROOTS.map((root) => `refused-root-${root}`);
+    const roots = [...refusals.REFUSED_ROOTS, ...refusals.PERMISSION_GATED_ROOTS].map((root) => `refused-root-${root}`);
     expect(failing(result.out)).toEqual([...metrics, "key-accepted", "read-key-mutation", ...roots]);
     expect(result.code).toBe(1);
   }, 30_000);

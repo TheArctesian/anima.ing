@@ -7,6 +7,7 @@ export const MOST = 12;
 /** A run of the workflow `gates`, as `gh run list` gives it. */
 export interface GatesRun {
   databaseId: number;
+  attempt: number;
   headBranch: string;
   headSha: string;
   event: string;
@@ -14,6 +15,7 @@ export interface GatesRun {
   conclusion: string | null;
   updatedAt: string;
   failedJob?: string;
+  retryJob?: number;
 }
 
 export interface Tip {
@@ -95,16 +97,21 @@ export function batch(waiting: Tip[], conflict: (tip: Tip) => string[]): Batch {
   return { taken, conflicts };
 }
 
-export type Verdict = "start-gates" | "wait" | "land" | "split" | "build-again";
+export type Verdict = "start-gates" | "wait" | "land" | "retry" | "split" | "build-again";
 
 export function verdict(trainSha: string, runs: GatesRun[]): Verdict {
   const mine = runs.filter((run) => run.headSha === trainSha && run.headBranch.startsWith(TRAIN));
   if (mine.length === 0) return "start-gates";
+  const [only] = mine;
+  if (mine.length === 1 && only?.attempt === 1 && only.retryJob !== undefined) {
+    if (only.status !== "completed") return "wait";
+    if (only.conclusion === "failure") return "retry";
+  }
   const active = mine.filter((run) => run.status !== "completed");
   const passed = mine.some((run) => run.conclusion === "success");
-  if (active.length > 0 && (passed || active.some((run) => run.failedJob === undefined))) return "wait";
+  if (active.length > 0 && (passed || active.some((run) => run.status !== "in_progress" || run.failedJob === undefined))) return "wait";
   if (passed) return "land";
-  return mine.some((run) => run.conclusion === "failure" || run.failedJob !== undefined) ? "split" : "build-again";
+  return mine.some((run) => run.conclusion === "failure") || active.some((run) => run.failedJob !== undefined) ? "split" : "build-again";
 }
 
 export function firstHalf<T>(members: T[]): T[] {

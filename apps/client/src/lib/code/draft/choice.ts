@@ -1,10 +1,10 @@
-import type { ModelLists, ProgramModel } from '$lib/agent-threads/live/models';
+import type { ModelLists, ModelStatuses, ProgramModel } from '$lib/agent-threads/live/models';
 import type { Effort, Mode } from '$lib/agent-threads/live/run';
 import { programName, type Program } from '$lib/agent-threads/thread';
 import { CAN, cannot } from '../composer/draft';
 import { PROGRAM_ICONS } from '../icons/program';
 import { PERMISSION_MODES, type Catalogue, type Choice, type ModelsNotice, type PermissionMode, type Provider } from '../composer/picker/catalogue';
-import { EFFORT_HEAD, EFFORT_WORDS, level } from '../composer/run/choice';
+import { EFFORT_HEAD, EFFORT_WORDS, level, modelSpeeds, selectedSpeed, STANDARD_SPEED } from '../composer/run/choice';
 
 /** What a new thread starts with, as the composer's pickers set it before the first send. */
 export interface DraftChoice {
@@ -13,6 +13,7 @@ export interface DraftChoice {
   readonly model: string | null;
   readonly effort: Effort | null;
   readonly mode: Mode;
+  readonly speed?: string;
 }
 
 /** T3 Code's default: full access (agent-threads.md Section 6.2, decision of the operator). */
@@ -39,7 +40,7 @@ export type DraftModels =
   /** `since`: when the first unanswered ask went out, in milliseconds since the epoch. */
   | { readonly state: 'waiting'; readonly since?: number }
   | { readonly state: 'failed'; readonly words: string }
-  | { readonly state: 'listed'; readonly lists: ModelLists };
+  | { readonly state: 'listed'; readonly lists: ModelLists; readonly statuses?: ModelStatuses | undefined };
 
 export const MODELS_WAITING: DraftModels = { state: 'waiting' };
 
@@ -63,15 +64,32 @@ function noticeOf(models: DraftModels): ModelsNotice | undefined {
   return undefined;
 }
 
-function providerOf(program: Program, models: DraftModels): Provider {
+function providerNotice(program: Program, models: DraftModels): ModelsNotice | undefined {
+  if (models.state !== 'listed' || (models.lists[program]?.length ?? 0) > 0) return undefined;
   const name = programName(program);
-  const empty = models.state === 'listed' && (models.lists[program] ?? []).length === 0;
+  const status = models.statuses?.[program];
+  switch (status?.state) {
+    case 'missing':
+      return { words: `The runner could not find ${name} on this device.`, failed: true };
+    case 'failed':
+      return { words: `${name} models could not load. ${status.reason ?? 'Try again.'}`, failed: true };
+    case 'asking':
+      return { words: `Waiting for ${name} models.`, failed: false, ...(status.since === undefined ? {} : { since: status.since }) };
+    case 'not_asked':
+      return { words: `The runner has yet to request models from ${name}.`, failed: true };
+    default:
+      return { words: `${name} listed no models.`, failed: false };
+  }
+}
+
+function providerOf(program: Program, models: DraftModels): Provider {
+  const notice = providerNotice(program, models);
   return {
     id: program,
-    name,
+    name: programName(program),
     icon: PROGRAM_ICONS[program],
     can: CAN,
-    ...(empty ? { notice: { words: `${name} listed no models.`, failed: false } } : {}),
+    ...(notice === undefined ? {} : { notice }),
   };
 }
 
@@ -89,21 +107,27 @@ function modelsOf(models: DraftModels): Catalogue['models'] {
     const efforts = theirs === undefined || theirs.efforts.length === 0 ? PROGRAM_EFFORTS[program].map((effort) => level(effort)) : levels(theirs);
     const own = { ...blank, id: DEFAULT, label: `${programName(program)} default`, efforts };
     const named = [...new Map(listed.filter((model) => model.id !== DEFAULT).map((model) => [model.id, model])).values()];
-    return [own, ...named.map((model) => ({ ...blank, id: model.id, label: model.label, efforts: levels(model) }))];
+    return [own, ...named.map((model) => ({
+      ...blank, id: model.id, label: model.label, efforts: levels(model),
+      legacy: model.legacy ?? false, speeds: modelSpeeds(program, model),
+    }))];
   });
 }
 
 /** The picker's catalogue and choice for a thread that has not started: both programs, each with its models. */
 export function draftCatalogue(choice: DraftChoice, models: DraftModels): { catalogue: Catalogue; choice: Choice } {
   const notice = noticeOf(models);
+  const rows = modelsOf(models);
+  const selected = rows.find(({ provider, id }) => provider === choice.program && id === (choice.model ?? DEFAULT));
+  const speed = selectedSpeed(selected?.speeds ?? [], choice.speed);
   return {
     catalogue: {
       providers: PROGRAMS.map((program) => providerOf(program, models)),
-      models: modelsOf(models),
+      models: rows,
       modes: modesOf(choice.program),
       ...(notice === undefined ? {} : { notice }),
     },
-    choice: { provider: choice.program, model: choice.model ?? DEFAULT, effort: choice.effort, speed: null, toggles: [], mode: MODE_IDS[choice.mode] },
+    choice: { provider: choice.program, model: choice.model ?? DEFAULT, effort: choice.effort, speed, toggles: [], mode: MODE_IDS[choice.mode] },
   };
 }
 
@@ -114,6 +138,7 @@ export function chosen(current: DraftChoice, next: Choice): DraftChoice {
   return {
     program,
     model: next.model === DEFAULT ? null : next.model,
+    ...(program === 'codex' && next.speed !== null && next.speed !== STANDARD_SPEED ? { speed: next.speed } : {}),
     effort: EFFORTS.find((each) => each === next.effort) ?? null,
     // Codex has no plan mode: a draft that moves to Codex keeps the default.
     mode: (program === 'codex' && mode === 'plan') || (program === 'grok' && !['ask', 'full_access'].includes(mode)) ? FIRST_CHOICE.mode : mode,

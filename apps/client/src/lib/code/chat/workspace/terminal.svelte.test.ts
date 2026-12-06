@@ -11,6 +11,8 @@ import CodePage from '../CodePage.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+const { openSystemBrowser } = vi.hoisted(() => ({ openSystemBrowser: vi.fn<(_address: string) => Promise<void>>() }));
+vi.mock('$lib/web-interfaces/shell/client-shell', () => ({ webViewShell: () => ({ openSystemBrowser }) }));
 vi.mock('$lib/sessions/screen/screen', () => ({
   openScreen: ((host, hooks) => {
     const text = document.createElement('pre');
@@ -20,6 +22,7 @@ vi.mock('$lib/sessions/screen/screen', () => ({
     host.replaceChildren(text, input);
     input.addEventListener('terminal-input', (event) => hooks.oninput((event as CustomEvent<Uint8Array<ArrayBuffer>>).detail));
     input.addEventListener('terminal-resize', (event) => hooks.onresize((event as CustomEvent<{ rows: number; cols: number }>).detail));
+    input.addEventListener('terminal-link', (event) => hooks.onlink((event as CustomEvent<string>).detail));
     return Promise.resolve({
       size: () => ({ rows: 900, cols: 80 }),
       write: (bytes) => (text.textContent += decoder.decode(bytes, { stream: true })),
@@ -44,6 +47,7 @@ const CHECKOUT = '0190a000-0000-7000-8000-000000000003';
 let app: ReturnType<typeof mount> | undefined;
 
 beforeEach(() => {
+  openSystemBrowser.mockReset().mockResolvedValue(undefined);
   installAnimations();
   Element.prototype.getAnimations = () => [];
   Element.prototype.scrollTo = vi.fn();
@@ -160,4 +164,42 @@ it('TH49 bounds keyboard writes, isolates Code shortcuts, reports a failure and 
   button('Close terminal').click();
   await vi.waitFor(() => expect(drawer().textContent).toContain('Terminal ended.'));
   expect(calls.at(-1)).toEqual({ kind: 'close', thread: THREAD });
+});
+
+it('TH68 transfers an explicitly chosen loopback root from the terminal to the owning thread preview', async () => {
+  const { store } = await openPage((request) => Promise.resolve(request.kind === 'read'
+    ? { kind: 'chunk', bytes: [], next: request.after, skipped: false, ended: false }
+    : READY));
+  openTerminal();
+  await vi.waitFor(() => expect(button('Close terminal')).toBeDefined());
+  const input = drawer().querySelector('textarea') ?? expect.fail('Missing terminal input');
+  function terminalLink(address: string): void {
+    input.dispatchEvent(new CustomEvent('terminal-link', { detail: address }));
+    flushSync();
+  }
+
+  for (const address of ['http://localhost.example:4321/', 'http://2130706433:4321/', 'https://localhost:4321/', 'http://localhost:4321/api', 'http://localhost:4321/?private=value']) {
+    terminalLink(address);
+    expect(button('Open link')).toBeDefined();
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain('Use port in preview');
+    button('Cancel').click();
+    flushSync();
+    await tick();
+  }
+
+  terminalLink('http://localhost:4321/');
+  const exitingOpenLink = button('Open link');
+  button('Use port in preview').click();
+  exitingOpenLink.click();
+  await tick();
+  const port = document.querySelector<HTMLInputElement>('input[name="port"]') ?? expect.fail('Missing port');
+  expect(port.value).toBe('4321');
+  expect(document.activeElement).toBe(port);
+  expect(drawer().contains(input)).toBe(true);
+  expect(openSystemBrowser).not.toHaveBeenCalled();
+  button('Open in browser').click();
+  expect(openSystemBrowser.mock.calls).toEqual([['http://127.0.0.1:4321/']]);
+  await store.open(OTHER);
+  flushSync();
+  expect(document.querySelector('input[name="port"]')).toBeNull();
 });

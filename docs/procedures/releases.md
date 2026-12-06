@@ -406,7 +406,40 @@ A Mac with 0.2.1 from the DMG: the application reads its feed at start and each 
 | The token can read but cannot write | The job `bucket` only reads | The first write is a file of Linux under a new version folder; the feeds are not changed when it fails. Make a token with "Object Read & Write" for that bucket, set the two secrets, and select "Re-run failed jobs" |
 | The public address does not give a new file | No trial puts a file | `publish` reads each file at `https://releases.anima.ing` before it writes a feed. The address did not keep an answer in its cache on 2026-11-19 (`cf-cache-status: DYNAMIC` for a feed, for the DMG and for the 404 of Linux) |
 | `publish` stops between Linux and macOS | — | The Linux feed is new and the macOS feeds still give 0.2.1. "Re-run failed jobs" writes the same files again and goes on. If you do not, the next push that is a release publishes both |
-| The AppImage does not start on a Linux computer | No machine of GitHub starts it | The check of the operator (R-192, HT-036 step 2). It is the reason that the switch is off |
+| The AppImage does not start on a Linux computer | The original trial checked extraction only | Run the FUSE 3 startup check below and the operator's desktop check (R-192, HT-036 step 2) |
+
+#### FUSE 3 startup (INS-005)
+
+The release and nightly Linux builds run `deploy/bin/appimage-fuse-check` on the built file. The
+container has `fuse3` and removes its unsuffixed compatibility link. If it can open `/dev/fuse`,
+it starts the AppImage directly and through the generated launcher, as an unprivileged user with
+both a setuid helper and then a capability-only helper. The launcher must start with
+both helpers absent and the environment unset, even when the runner cannot provide `/dev/fuse`.
+
+The 0.8.31 Linux build used [Tauri CLI 2.12.4](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy.rs),
+which fetched `linuxdeploy-07333c6` and the `continuous` AppImage plugin. The built file reports
+[type2-runtime `fedfad5`](https://github.com/AppImage/type2-runtime/commit/fedfad51acc2860b2916a1eef32ba4a500ff31ef).
+That runtime recognizes `fusermount3` in `PATH` but its automatic search requires a root-owned
+setuid helper. An explicit `FUSERMOUNT_PROG` skips that search. The upstream
+[non-setuid helper fix](https://github.com/AppImage/type2-runtime/pull/151) is open as of 2026-12-05.
+The 0.8.31 artifact exited 127 in an amd64 container with a non-setuid `fusermount3`. With mount
+capability on that helper, the new launcher selected it and the bundled CLI answered MCP
+`initialize` using a loopback test hub. The local Docker host emulated the AppImage with QEMU.
+
+The Linux bundle builds that pinned upstream source with a small local fallback for
+`/usr/bin/fusermount3`. The runtime keeps upstream's setuid search and respects an explicit
+`FUSERMOUNT_PROG`. If automatic discovery finds no helper, it accepts the system path only when
+it resolves to a root-owned executable regular file without group or other write access. A
+non-setuid helper elsewhere on `PATH` is not eligible through this fallback.
+
+The
+[linuxdeploy plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/blob/536b068787179ea901964bd7dabc7bf61e4941c3/src/main.cpp)
+accepts `LDAI_RUNTIME_FILE` and passes it to `appimagetool --runtime-file` during bundling. The Tauri
+AppImage config has no runtime field. The build compares the resulting AppImage prefix with the
+selected runtime, excluding the digest slot filled by `appimagetool`, before release or nightly
+hashing and signing. The pinned source archive,
+upstream build scripts with their dependency hashes, and the patch are the corresponding source
+for the runtime. Replace the local patch when a reviewed upstream runtime supports the same hosts.
 
 #### The steps
 
