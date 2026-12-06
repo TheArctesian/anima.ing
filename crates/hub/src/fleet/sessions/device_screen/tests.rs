@@ -25,7 +25,7 @@ fn time() -> DateTime<Utc> {
     Utc.timestamp_opt(1_788_000_000, 0).single().unwrap()
 }
 
-fn present<'a>(ticket: &'a Issued, binding: Binding) -> Presented<'a> {
+fn present(ticket: &Issued, binding: Binding) -> Presented<'_> {
     Presented {
         token: ticket.token(),
         path: PATH,
