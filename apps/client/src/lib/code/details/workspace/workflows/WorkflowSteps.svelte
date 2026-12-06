@@ -41,7 +41,9 @@
       {/if}
       {#if next?.id === step.id}
         {#if state.state === 'pending'}
-          <Control part="meta" tone="primary" blocked={busy} onclick={() => onPrepare(step)}>Review and run</Control>
+          {#if flow.control?.paused !== true}
+            <Control part="meta" tone="primary" blocked={busy} onclick={() => onPrepare(step)}>Review and run</Control>
+          {/if}
         {:else if state.state === 'reserved'}
           <Control part="meta" blocked={busy} onclick={() => onCancel(step)}>Cancel running step</Control>
         {:else if state.state === 'effects_unconfirmed' && !state.acknowledged}

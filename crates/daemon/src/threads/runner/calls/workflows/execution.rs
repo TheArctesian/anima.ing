@@ -13,6 +13,7 @@ const CONFIRMATION_TIME: Duration = Duration::from_mins(5);
 struct Confirmation {
     target: Location,
     step: Uuid,
+    revision: u32,
     expires: Instant,
 }
 
@@ -26,7 +27,7 @@ impl WorkflowConfirmations {
         self.0.len() < MAX_CONFIRMATIONS
     }
 
-    fn take(&mut self, target: &Location, step: Uuid, session: Uuid) -> bool {
+    fn take(&mut self, target: &Location, session: Uuid, (step, revision): (Uuid, u32)) -> bool {
         let valid = self.0.get(&session).is_some_and(|prepared| {
             prepared.expires > Instant::now() && prepared.target == *target && prepared.step == step
         });
@@ -43,8 +44,9 @@ impl Runner {
         target: Location,
         step: Uuid,
     ) -> Result<WorkflowOutcome, String> {
-        let draft = self
-            .read_workflow(&target)?
+        let workflow = self.read_workflow(&target)?;
+        let revision = workflow.control_revision();
+        let draft = workflow
             .next_pending()
             .filter(|next| next.id == step)
             .ok_or_else(unavailable)?
@@ -77,6 +79,7 @@ impl Runner {
             Confirmation {
                 target,
                 step,
+                revision,
                 expires: Instant::now() + CONFIRMATION_TIME,
             },
         );
@@ -109,7 +112,11 @@ impl Runner {
             .ok_or_else(unavailable)?
             .draft
             .clone();
-        if !self.workflow_confirmations.take(target, step, session) {
+        let revision = workflow.control_revision();
+        if !self
+            .workflow_confirmations
+            .take(target, session, (step, revision))
+        {
             return Err("Review this workflow step before running it.".into());
         }
         if self.workflow_script_status(target, session).is_some() {

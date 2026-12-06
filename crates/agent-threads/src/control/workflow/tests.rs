@@ -170,3 +170,47 @@ fn a_late_matching_receipt_can_resolve_uncertainty_but_a_failure_does_not_unlock
         Err(WorkflowError::CannotReserve)
     );
 }
+
+#[test]
+fn a_pause_survives_restart_and_fences_new_steps_without_losing_the_running_result() {
+    let dir = tempfile::tempdir().expect("fixture folder");
+    let mut flow = sample();
+    let build = flow.steps()[0].id;
+    let test = flow.steps()[1].id;
+    let attempt = Uuid::now_v7();
+
+    flow.reserve(build, attempt).expect("already running");
+    flow.set_paused(true, 0).expect("pause while build runs");
+    flow.set_paused(true, 0).expect("retry the lost response");
+    assert_eq!(flow.control_revision(), 1);
+    save(dir.path(), &flow);
+
+    let mut reopened = recover(dir.path());
+    reopened
+        .observe(build, attempt, 0)
+        .expect("record the original result");
+    assert!(reopened.next_pending().is_none());
+    assert_eq!(
+        reopened.reserve(test, Uuid::now_v7()),
+        Err(WorkflowError::CannotReserve)
+    );
+    reopened.set_paused(false, 1).expect("resume explicitly");
+    assert_eq!(
+        reopened.set_paused(true, 0),
+        Err(WorkflowError::ControlChanged)
+    );
+    assert_eq!(reopened.next_pending().map(|step| step.id), Some(test));
+    reopened
+        .reserve(test, Uuid::now_v7())
+        .expect("reserve only the next step");
+}
+
+#[test]
+fn older_workflow_records_reopen_without_a_pause() {
+    let flow = sample();
+    let mut old = serde_json::to_value(&flow).expect("workflow record");
+    old.as_object_mut().expect("object").remove("control");
+    let restored: Workflow = serde_json::from_value(old).expect("load older record");
+    assert_eq!(restored, flow);
+    assert_eq!(restored.next_pending(), flow.steps().first());
+}

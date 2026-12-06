@@ -3,14 +3,13 @@
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ProjectScript } from '$lib/agent-threads/workspace/execution/project-scripts';
   import type { StepDraft, Workflow, WorkflowAction, WorkflowReply, WorkflowStep } from '$lib/agent-threads/workspace/execution/workflows';
-  import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
-  import Modal from '$lib/forms/modal/Modal.svelte';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import type { TerminalScriptContext } from '../../../panel/terminal/local/script-context';
   import Control from '../../row/Control.svelte';
   import { trackEvidence } from './evidence.svelte';
   import WorkflowAttention from './WorkflowAttention.svelte';
+  import WorkflowConfirmDialog, { type WorkflowConfirmation } from './WorkflowConfirmDialog.svelte';
   import WorkflowDraftDialog from './WorkflowDraftDialog.svelte';
   import WorkflowSteps from './WorkflowSteps.svelte';
   import { cancelWorkflowTerminal } from './workflow-terminal';
@@ -22,10 +21,6 @@
     terminal: TerminalScriptContext;
   }
 
-  type Confirm =
-    | { readonly kind: 'run'; readonly id: string; readonly step: WorkflowStep; readonly session: string; readonly script: ProjectScript }
-    | { readonly kind: 'continue'; readonly id: string; readonly step: WorkflowStep; readonly session: string };
-
   const { thread, worktree, live, terminal }: Props = $props();
   const region = $props.id();
   let mounted = false;
@@ -36,13 +31,14 @@
   let problem = $state('');
   let flows = $state.raw<readonly Workflow[]>([]);
   let selected = $state<string>();
-  let confirmation = $state.raw<Confirm>();
+  let confirmation = $state.raw<WorkflowConfirmation>();
   let add = $state.raw<{ readonly id: string; readonly scripts: readonly ProjectScript[] }>();
   let awaiting = $state.raw<{ readonly id: string; readonly step: string; readonly session: string }>();
   let cancellationProblem = $state.raw<{ readonly session: string; readonly words: string }>();
   const flow = $derived(flows.find(({ id }) => id === selected));
   const running = $derived(flow?.steps.find(({ state }) => state.state === 'reserved')?.state);
   const active = $derived(running?.state === 'reserved');
+  const canPause = $derived(flow?.control !== undefined && flow.steps.some(({ state }) => state.state === 'pending'));
   const evidence = trackEvidence({ terminal: () => terminal, owner: () => ({ thread, worktree }), workflows: () => flows, selected: () => flow, mounted: () => mounted });
 
   onMount(() => {
@@ -137,6 +133,24 @@
     void read(id);
   }
 
+  async function setPaused(): Promise<void> {
+    if (busy || flow?.control === undefined) return;
+    const { id, control } = flow;
+    const paused = !control.paused;
+    busy = true;
+    problem = '';
+    const result = await request({ kind: 'set_paused', id, thread, paused, expected: control.revision });
+    if (!mounted) return;
+    busy = false;
+    const reply = result.ok && result.outcome.outcome === 'local_workflow' ? result.outcome.workflow : undefined;
+    if (reply?.kind === 'saved' && reply.state.id === id && reply.state.control?.paused === paused
+      && reply.state.control.revision === control.revision + 1) {
+      put(reply.state);
+    } else {
+      problem = 'The pause change could not be confirmed. Refresh the workflow before trying again.';
+    }
+  }
+
   async function newWorkflow(): Promise<void> {
     if (busy) return;
     busy = true;
@@ -227,7 +241,7 @@
     }
   }
 
-  function acceptConfirmation(choice: Confirm, reply: WorkflowReply | undefined): boolean {
+  function acceptConfirmation(choice: WorkflowConfirmation, reply: WorkflowReply | undefined): boolean {
     if (reply?.kind !== 'saved' || reply.state.id !== choice.id) return false;
     const attempt = reply.state.steps.find((item) => item.id === choice.step.id)?.state;
     if (attempt === undefined || attempt.state === 'pending' || attempt.attempt !== choice.session) return false;
@@ -262,6 +276,12 @@
       <p>No workflows for this worktree.</p>
     {/if}
     {#if flow !== undefined}
+      {#if canPause}
+        <Control part="meta" blocked={busy || awaiting !== undefined} onclick={() => void setPaused()}>
+          {flow.control?.paused === true ? 'Resume workflow' : 'Pause workflow'}
+        </Control>
+      {/if}
+      {#if flow.control?.paused === true}<p role="status">Paused. {active ? 'The running step can finish.' : 'Resume to start the next step.'}</p>{/if}
       <WorkflowSteps {flow} closedSessions={evidence.closed} evidence={evidence.sessions} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
         onConfirmContinue={reviewUncertain} onOutput={(session) => void evidence.open(session)} />
     {/if}
@@ -275,20 +295,8 @@
   <WorkflowDraftDialog scripts={add.scripts} {busy} {problem} onClose={() => { if (!busy) add = undefined; }} onSave={(name, steps) => void save(name, steps)} />
 {/if}
 
-<Modal open={confirmation !== undefined} title={confirmation?.kind === 'run' ? `Run ${confirmation.step.draft.name}?` : 'Continue after an unconfirmed step?'}
-  returnTo={() => trigger} onClose={() => { if (!busy) confirmation = undefined; }}>
-  {#if confirmation?.kind === 'run'}
-    <p>Worktree <code>{worktree}</code></p>
-    <pre>{confirmation.script.command}</pre>
-  {:else if confirmation !== undefined}
-    <p>Check the worktree for changes from {confirmation.step.draft.name}. Continuing unlocks the next step.</p>
-    <p>Session <code>{confirmation.session}</code></p>
-  {/if}
-  {#snippet footer()}
-    <FormButton disabled={busy} onclick={() => { confirmation = undefined; }}>Cancel</FormButton>
-    <FormButton tone="primary" {busy} onclick={() => void confirm()}>{confirmation?.kind === 'run' ? 'Run step' : 'Continue workflow'}</FormButton>
-  {/snippet}
-</Modal>
+<WorkflowConfirmDialog {confirmation} {busy} {worktree} returnTo={() => trigger}
+  onClose={() => { if (!busy) confirmation = undefined; }} onConfirm={() => void confirm()} />
 
 <style>
   .workflows {
@@ -307,16 +315,7 @@
   }
 
   code,
-  pre,
   p {
     overflow-wrap: anywhere;
-  }
-
-  pre {
-    margin-block: var(--space-3);
-    padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    white-space: pre-wrap;
   }
 </style>

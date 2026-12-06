@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::listing::checked_title;
-use super::terminal::scripts::Script;
+
+mod wire;
+pub use wire::{Action, Outcome};
 
 const MOST_STEPS: usize = 8;
 
@@ -72,11 +74,19 @@ impl StepState {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+struct ControlState {
+    paused: bool,
+    revision: u32,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Workflow {
     pub id: Uuid,
     pub name: String,
     steps: Vec<Step>,
+    #[serde(default)]
+    control: ControlState,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
@@ -87,6 +97,8 @@ pub enum WorkflowError {
     CannotReserve,
     #[error("That workflow attempt is no longer waiting for this decision.")]
     AttemptChanged,
+    #[error("The workflow pause state changed. Refresh before trying again.")]
+    ControlChanged,
 }
 
 impl Workflow {
@@ -114,7 +126,12 @@ impl Workflow {
                 })
             })
             .collect::<Result<_, _>>()?;
-        Ok(Self { id, name, steps })
+        Ok(Self {
+            id,
+            name,
+            steps,
+            control: ControlState::default(),
+        })
     }
 
     #[must_use]
@@ -124,9 +141,38 @@ impl Workflow {
 
     #[must_use]
     pub fn next_pending(&self) -> Option<&Step> {
+        if self.control.paused {
+            return None;
+        }
         self.steps
             .get(self.first_unsettled()?)
             .filter(|step| step.state == StepState::Pending)
+    }
+
+    #[must_use]
+    pub const fn control_revision(&self) -> u32 {
+        self.control.revision
+    }
+
+    /// Changes whether the next step may start. Already reserved steps still report.
+    ///
+    /// # Errors
+    /// The request was superseded by a newer pause or resume decision.
+    pub fn set_paused(&mut self, paused: bool, expected: u32) -> Result<(), WorkflowError> {
+        let successor = expected.checked_add(1);
+        if self.control.paused == paused
+            && (expected == self.control.revision || successor == Some(self.control.revision))
+        {
+            return Ok(());
+        }
+        if expected != self.control.revision {
+            return Err(WorkflowError::ControlChanged);
+        }
+        self.control = ControlState {
+            paused,
+            revision: successor.ok_or(WorkflowError::ControlChanged)?,
+        };
+        Ok(())
     }
 
     fn first_unsettled(&self) -> Option<usize> {
@@ -142,7 +188,8 @@ impl Workflow {
     /// The expected step is gone, blocked by an earlier result, or the attempt was used before.
     pub fn reserve(&mut self, step: Uuid, attempt: Uuid) -> Result<(), WorkflowError> {
         let refused = WorkflowError::CannotReserve;
-        if attempt.is_nil()
+        if self.control.paused
+            || attempt.is_nil()
             || self
                 .steps
                 .iter()
@@ -246,83 +293,3 @@ impl Workflow {
 
 #[cfg(test)]
 mod tests;
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Action {
-    List {
-        thread: Uuid,
-    },
-    Create {
-        id: Uuid,
-        thread: Uuid,
-        name: String,
-        steps: Vec<StepDraft>,
-    },
-    Read {
-        id: Uuid,
-        thread: Uuid,
-    },
-    Prepare {
-        id: Uuid,
-        thread: Uuid,
-        step: Uuid,
-    },
-    Run {
-        id: Uuid,
-        thread: Uuid,
-        step: Uuid,
-        session: Uuid,
-    },
-    Acknowledge {
-        id: Uuid,
-        thread: Uuid,
-        step: Uuid,
-        attempt: Uuid,
-    },
-}
-
-impl Action {
-    #[must_use]
-    pub const fn thread(&self) -> Uuid {
-        match *self {
-            Self::List { thread }
-            | Self::Create { thread, .. }
-            | Self::Read { thread, .. }
-            | Self::Prepare { thread, .. }
-            | Self::Run { thread, .. }
-            | Self::Acknowledge { thread, .. } => thread,
-        }
-    }
-
-    #[must_use]
-    pub const fn workflow(&self) -> Option<Uuid> {
-        match *self {
-            Self::List { .. } => None,
-            Self::Create { id, .. }
-            | Self::Read { id, .. }
-            | Self::Prepare { id, .. }
-            | Self::Run { id, .. }
-            | Self::Acknowledge { id, .. } => Some(id),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Outcome {
-    Listed {
-        workflows: Vec<Workflow>,
-    },
-    Saved {
-        state: Workflow,
-    },
-    Prepared {
-        step: Uuid,
-        session: Uuid,
-        script: Script,
-    },
-    Refused {
-        words: String,
-    },
-}

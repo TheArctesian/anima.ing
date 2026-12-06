@@ -19,15 +19,22 @@ export interface WorkflowStep {
   readonly state: StepState;
 }
 
+interface WorkflowControl {
+  readonly paused: boolean;
+  readonly revision: number;
+}
+
 export interface Workflow {
   readonly id: string;
   readonly name: string;
   readonly steps: readonly WorkflowStep[];
+  readonly control?: WorkflowControl;
 }
 
 type WorkflowRequest =
   | { readonly kind: 'list'; readonly thread: string }
   | { readonly kind: 'create'; readonly thread: string; readonly id: string; readonly name: string; readonly steps: readonly StepDraft[] }
+  | { readonly kind: 'set_paused'; readonly thread: string; readonly id: string; readonly paused: boolean; readonly expected: number }
   | { readonly kind: 'read'; readonly thread: string; readonly id: string }
   | { readonly kind: 'prepare'; readonly thread: string; readonly id: string; readonly step: string }
   | { readonly kind: 'run'; readonly thread: string; readonly id: string; readonly step: string; readonly session: string }
@@ -100,7 +107,17 @@ function collection<T extends { id: string }>(items: unknown, read: (item: unkno
 function definitionFrom(value: unknown): Workflow | null {
   if (!record(value) || !terminalIdentifier(value.id) || !title(value.name)) return null;
   const steps = collection(value.steps, stepFrom);
-  return steps === null || steps.length === 0 ? null : { id: value.id, name: value.name, steps };
+  if (steps === null || steps.length === 0) return null;
+  const definition = { id: value.id, name: value.name, steps };
+  if (value.control === undefined) return definition;
+  return controlFrom(value.control, definition);
+}
+
+function controlFrom(value: unknown, workflow: Workflow): Workflow | null {
+  if (!record(value)) return null;
+  const { paused, revision } = value;
+  if (typeof paused !== 'boolean' || typeof revision !== 'number' || !Number.isInteger(revision) || revision < 0 || revision > 0xffff_ffff) return null;
+  return { ...workflow, control: { paused, revision } };
 }
 
 function replyFrom(value: unknown): WorkflowReply | null {

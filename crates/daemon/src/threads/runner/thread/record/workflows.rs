@@ -114,6 +114,12 @@ impl Scoped {
             Action::List { .. } => {
                 Err("List the worktree’s workflows without choosing one.".into())
             }
+            Action::SetPaused {
+                paused, expected, ..
+            } => self
+                .state
+                .set_paused(paused, expected)
+                .map_err(|error| error.to_string()),
             Action::Acknowledge { step, attempt, .. } => self
                 .state
                 .acknowledge(step, attempt)

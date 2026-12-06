@@ -1009,6 +1009,8 @@ $ </pre>
       <button type="button" class="btn sm ghost">Refresh</button>
     </div>
     <label>Workflow <select><option>Check branch</option></select></label>
+    <button type="button" class="btn sm ghost">Resume workflow</button>
+    <p>Paused. The running step can finish.</p>
     <ol>
       <li><strong>Build</strong><p>Passed (exit 0)</p><code>Session 0190f000-0000-7000-8000-000000000014</code></li>
       <li><strong>Test</strong><p>Waiting for terminal result</p><button type="button" class="btn sm">Cancel running step</button></li>
@@ -1025,7 +1027,7 @@ $ </pre>
     </div>
   </section>
 </div>
-<figcaption>Workflows (TH152). The operator reviews each script and can cancel its running terminal session. Needs you shows unconfirmed effects and links to terminal output when the runner still has that session.</figcaption>
+<figcaption>Workflows (TH152). The operator reviews each script, can pause before the next step, and can cancel a running terminal session. Needs you shows unconfirmed effects and links to terminal output when the runner still has that session.</figcaption>
 </figure>
 
 <figure id="changes-workspace">
