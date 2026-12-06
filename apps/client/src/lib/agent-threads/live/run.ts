@@ -11,21 +11,23 @@ import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
-import { repositoriesFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction } from '../workspace/repositories';
+import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction, type WorkspaceSearchOutcome } from '../workspace/repositories';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { askFrom, type Ask } from './wire/request';
+import { isRecord, oneOf, str, strings, type Fields } from './wire/fields';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
 export type { Answer } from '../requests/answer';
+export type { Ask, Question, RequestKind } from './wire/request';
 
 export type RunState = 'starting' | 'working' | 'needs_you' | 'idle' | 'stopped' | 'unknown';
 export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
-export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
 export interface RunRow {
   readonly previewFiles?: true;
@@ -55,24 +57,6 @@ export interface RunRow {
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
   readonly workspace?: RunWorkspace | null;
   readonly usage?: RunUsage | null;
-}
-
-export interface Question {
-  readonly key: string;
-  readonly header: string | null;
-  readonly text: string;
-  readonly choices: readonly string[];
-  readonly many: boolean;
-}
-
-/** What a program asks the person, as the program named it (THR-032). */
-export interface Ask {
-  readonly kind: RequestKind;
-  readonly tool: string;
-  readonly subject: string;
-  readonly diff: string | null;
-  readonly sessionRules: readonly string[];
-  readonly questions: readonly Question[];
 }
 
 /** Something the program said. Only the kinds that the page draws are kept. */
@@ -108,6 +92,7 @@ export interface Limits {
 export type Outcome =
   | WorkspaceFileOutcome
   | WorkspaceRepositoriesOutcome
+  | WorkspaceSearchOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
   | PullRequestOutcome
@@ -189,26 +174,7 @@ export type Action =
 const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const STATES: readonly string[] = ['starting', 'working', 'needs_you', 'idle', 'stopped', 'unknown'];
 const MODES: readonly string[] = ['full_access', 'accept_edits', 'ask', 'plan'];
-const KINDS: readonly string[] = ['command', 'file_change', 'tool', 'question'];
 const EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
-
-type Fields = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function str(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
-}
-
-function oneOf<T extends string>(value: unknown, list: readonly string[]): T | null {
-  return typeof value === 'string' && list.includes(value) ? (value as T) : null;
-}
-
-function strings(value: unknown): readonly string[] | null {
-  return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : null;
-}
 
 function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFiles' | 'sideChatCapable' | 'localTerminalCapable'> {
   return {
@@ -232,26 +198,6 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
   return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
-}
-
-function questionFrom(value: unknown): Question | null {
-  if (!isRecord(value)) return null;
-  const key = str(value.key);
-  const text = str(value.text);
-  const choices = strings(value.choices);
-  if (key === null || text === null || choices === null) return null;
-  return { key, header: str(value.header), text, choices, many: value.many === true };
-}
-
-function askFrom(value: unknown): Ask | null {
-  if (!isRecord(value)) return null;
-  const kind = oneOf<RequestKind>(value.kind, KINDS);
-  const tool = str(value.tool);
-  const subject = str(value.subject);
-  const sessionRules = strings(value.session_rules) ?? [];
-  const questions = Array.isArray(value.questions) ? value.questions.map(questionFrom) : [];
-  if (kind === null || tool === null || subject === null || questions.some((each) => each === null)) return null;
-  return { kind, tool, subject, diff: str(value.diff), sessionRules, questions: questions as Question[] };
 }
 
 function changeFrom(value: Fields): Change | null {
@@ -345,6 +291,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return attachedFrom(value);
     case 'workspace_repositories':
       return repositoriesFrom(value.repositories);
+    case 'workspace_search':
+      return workspaceSearchFrom(value.hits, value.limited);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

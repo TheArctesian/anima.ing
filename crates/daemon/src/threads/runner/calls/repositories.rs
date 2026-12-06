@@ -9,7 +9,7 @@ use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 use super::super::{Caller, Runner};
-use super::files::{PreviewRoot, preview_file, repository_files};
+use super::files::{PreviewRoot, preview_file, repository_files, search};
 use crate::threads::git::{Engine, Target};
 
 static REPOSITORY_READS: Semaphore = Semaphore::const_new(4);
@@ -61,7 +61,8 @@ async fn read(engine: &Engine, request: Request, private: &Path) -> Result<Outco
         Read::List => return list(engine, thread),
         Read::Files { repository, .. }
         | Read::File { repository, .. }
-        | Read::Changes { repository } => repository,
+        | Read::Changes { repository }
+        | Read::Search { repository, .. } => repository,
     };
     let target = Target { thread, repository };
     let worktree = engine
@@ -81,6 +82,7 @@ async fn read(engine: &Engine, request: Request, private: &Path) -> Result<Outco
         Read::Changes { .. } => Ok(Outcome::WorkspaceChanges {
             result: engine.workspace_changes(target, Scope::Uncommitted).await,
         }),
+        Read::Search { query, .. } => Ok(search::search(root, folder, private, &query)),
         Read::List => unreachable!("list handled without a selected repository"),
     }
 }

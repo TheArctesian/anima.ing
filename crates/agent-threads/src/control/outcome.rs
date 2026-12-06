@@ -91,6 +91,10 @@ pub enum Outcome {
     WorkspaceFile {
         result: crate::files::FilePreview,
     },
+    WorkspaceSearch {
+        hits: Vec<super::repositories::SearchHit>,
+        limited: bool,
+    },
     WorkspaceRepositories {
         repositories: Vec<super::repositories::Repository>,
     },

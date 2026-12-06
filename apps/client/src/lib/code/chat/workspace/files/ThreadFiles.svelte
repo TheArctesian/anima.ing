@@ -13,12 +13,16 @@
   import FilesSurface from '../../../panel/files/FilesSurface.svelte';
   import { baseName, type FileRead } from '../../../panel/files/kinds';
   import { followRoot, latestFile } from './follow';
+  import ProjectSearch from './ProjectSearch.svelte';
 
-  const { live, row, repository, onContext }: { live: LiveThreads; row: RunRow; repository?: WorkspaceRepository | undefined; onContext?: AddDraftContext } = $props();
+  const { live, row, repository, primary, onContext }: { live: LiveThreads; row: RunRow; repository?: WorkspaceRepository | undefined; primary?: WorkspaceRepository | undefined; onContext?: AddDraftContext } = $props();
   const worktree = $derived(repository?.folder ?? row.workspace?.top ?? row.folder);
   const project = $derived(repository?.name ?? (baseName(row.folder) || 'Workspace'));
   let folder = $state('');
   let query = $state('');
+  let contentQuery = $state('');
+  let searching = $state(false);
+  let line = $state<number>();
   let selected = $state<string>();
   let file = $state<FileRead>({ state: 'loading' });
   let fileWorktree = $state<string>();
@@ -27,6 +31,7 @@
   let refresh = $state(0);
   const run = $derived(live.threads.get(row.id));
   const root = $derived(followRoot(run?.row));
+  const canSearch = $derived(row.workspace?.kind === 'worktree' && live.linked === true);
   const canFollow = $derived(repository === undefined && root !== undefined && root === row.folder);
   let following = $state<string>();
   let session = $state<{ thread: string; root: string; after: number }>();
@@ -70,7 +75,8 @@
     return { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
   }
 
-  async function open(path: string): Promise<void> {
+  async function open(path: string, at?: number): Promise<void> {
+    line = at;
     pauseFollow();
     const request = ++fileRequest;
     selected = path;
@@ -123,6 +129,7 @@
     void read(latest.path).then((result) => {
       if (request !== followRequest || following !== active || !canFollow || root !== active || live.linked !== true || requestedWorktree !== worktree || result.state !== 'ready') return;
       fileRequest += 1;
+      line = undefined;
       selected = latest.path;
       fileWorktree = requestedWorktree;
       file = result;
@@ -131,9 +138,13 @@
 </script>
 
 <section class="workspace-files" aria-label="Workspace files">
-  {#if selected !== undefined || canFollow}
+  {#if selected !== undefined || canFollow || canSearch}
     <div class="file-actions">
       {#if selected !== undefined}<Button label="Back to files" icon="arrow-left" onclick={closeFile} />{/if}
+      {#if canSearch && selected === undefined}
+        <Button label={searching ? 'Return to file names' : 'Search workspace text'} icon="text-search" pressed={searching}
+          onclick={() => { pauseFollow(); searching = !searching; }} />
+      {/if}
       {#if canFollow}
         <button class="follow" type="button" bind:this={followButton} aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow {programName(row.program)}</button>
         {#if canJump && following === undefined}
@@ -148,8 +159,11 @@
       {#if onContext !== undefined && fileWorktree === worktree && file.state === 'ready' && file.truncated !== true && file.text !== undefined}
         <FileContextRange text={file.text} {path} thread={row.id} {worktree} {onContext} />
       {/if}
-      <FileSurface {project} {path} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path); }} />
+      <FileSurface {project} {path} {line} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path, line); }} />
     {/key}
+  {:else if searching}
+    {#key worktree}<ProjectSearch {live} thread={row.id} folder={worktree} repository={repository ?? primary} bind:query={contentQuery}
+      onOpen={(hit) => { void open(hit.path, hit.line); }} />{/key}
   {:else}
     <FilesSurface {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
       loading={list === undefined && error === undefined} listed={list !== undefined} {error} onretry={() => { refresh += 1; }}

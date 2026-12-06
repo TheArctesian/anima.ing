@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use agent_threads::control::Refusal;
+use agent_threads::control::{Action, Refusal};
 use uuid::Uuid;
 
 /// The most refusal lines of one thread (or of calls with no thread) in one minute.
@@ -126,5 +126,39 @@ mod tests {
         assert_eq!(said[99], Say::LastLine);
         assert!(said[100..].iter().all(|say| *say == Say::Nothing));
         assert!(lines.counts.len() <= IN_ALL as usize);
+    }
+}
+
+/// The thread a call names, for the line of the log of a refusal (THR-044).
+pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
+    match action {
+        Action::LocalTerminal { terminal } => Some(terminal.thread()),
+        Action::SideChat { parent: thread, .. }
+        | Action::StartManaged { thread, .. }
+        | Action::Send { thread, .. }
+        | Action::Answer { thread, .. }
+        | Action::Interrupt { thread }
+        | Action::Stop { thread }
+        | Action::ChangeListing { thread, .. }
+        | Action::Earlier { thread, .. }
+        | Action::ManagedTranscript { thread, .. }
+        | Action::WorkspaceFile { thread, .. }
+        | Action::Files { thread, .. }
+        | Action::Queue { thread, .. }
+        | Action::Requeue { thread, .. }
+        | Action::Unqueue { thread, .. }
+        | Action::SendQueued { thread, .. }
+        | Action::Set { thread, .. }
+        | Action::Compact { thread }
+        | Action::Attach { thread, .. }
+        | Action::AttachMore { thread, .. }
+        | Action::Unattach { thread, .. }
+        | Action::Git { thread, .. } => Some(*thread),
+        Action::WorkspaceChanges(request) => Some(request.thread),
+        Action::WorkspaceRepository(request) => Some(request.thread),
+        Action::WorkspacePullRequest(request) => Some(request.thread),
+        Action::WorkspaceViewed(request) => Some(request.thread),
+        Action::WorkspaceReview(request) => Some(request.thread),
+        _ => None,
     }
 }

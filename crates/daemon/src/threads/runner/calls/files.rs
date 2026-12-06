@@ -17,6 +17,7 @@ use uuid::Uuid;
 use super::super::{Caller, Runner};
 
 mod preview;
+pub(super) mod search;
 pub(in crate::threads::runner) use preview::PreviewRoot;
 
 /// The most entries that one walk looks at, kept or not: a folder with more lists the first
@@ -122,6 +123,10 @@ fn walk(root: &Path) -> Vec<FoundPath> {
 }
 
 fn walk_from(top: &OwnedFd) -> Vec<FoundPath> {
+    bounded_walk(top).0
+}
+
+fn bounded_walk(top: &OwnedFd) -> (Vec<FoundPath>, bool) {
     let mut found = Vec::new();
     let exclude = ignore_text(top, &[".git", "info", "exclude"]);
     let mut budget = MOST_WALKED;
@@ -153,7 +158,7 @@ fn walk_from(top: &OwnedFd) -> Vec<FoundPath> {
             break;
         }
     }
-    found
+    (found, budget == 0)
 }
 
 /// The flags that open a folder (or a file) by one name and refuse a link.

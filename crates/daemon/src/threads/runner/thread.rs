@@ -330,36 +330,6 @@ impl Thread {
         }
     }
 
-    /// The state now: an open request first (sticky, THR-086), then what the program said.
-    fn state(&self) -> RunState {
-        if self.row.state == RunState::Stopped {
-            return RunState::Stopped;
-        }
-        if !self.open.is_empty() {
-            return RunState::NeedsYou;
-        }
-        match self.program {
-            None => RunState::Starting,
-            Some(ProgramState::Working | ProgramState::NeedsAnswer) => RunState::Working,
-            Some(ProgramState::Idle) => RunState::Idle,
-        }
-    }
-
-    /// A change of the state, when the state or the open requests changed.
-    fn state_change(&mut self) -> Option<Step> {
-        let state = self.state();
-        let open: Vec<Uuid> = self.open.keys().copied().collect();
-        if state == self.row.state && open == self.row.open {
-            return None;
-        }
-        self.row.state = state;
-        self.row.open = open;
-        Some(Step::Change(Change::State {
-            state,
-            row: Box::new(self.row.clone()),
-        }))
-    }
-
     pub(super) fn thread_mcp_ready(&self) -> bool {
         matches!(&self.driver, Driver::Codex(codex) if codex.thread_mcp_ready())
     }

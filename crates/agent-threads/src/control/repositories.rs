@@ -28,6 +28,10 @@ pub enum Read {
     Changes {
         repository: String,
     },
+    Search {
+        repository: String,
+        query: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,4 +39,11 @@ pub struct Repository {
     /// The exact name in this thread's worktree registry.
     pub name: String,
     pub folder: PathBuf,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchHit {
+    pub path: String,
+    pub line: usize,
+    pub excerpt: String,
 }

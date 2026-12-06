@@ -56,7 +56,7 @@
   <div class="repository-panel">
     {#key selected?.folder}
       {#if file && fileRow !== undefined}
-        <ThreadFiles {live} row={fileRow} repository={selected} {onContext} />
+        <ThreadFiles {live} row={fileRow} repository={selected} {primary} {onContext} />
       {:else}
         <ThreadChanges {live} {thread} worktree={selected?.folder ?? row?.workspace?.top} repository={selected?.name} {onContext} />
       {/if}
