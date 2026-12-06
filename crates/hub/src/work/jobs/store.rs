@@ -3,6 +3,7 @@
 pub(super) mod admin;
 pub(super) mod application_files;
 pub(super) mod checkout;
+pub(super) mod device_work;
 pub(super) mod history;
 pub(super) mod hosting;
 mod job_row;
@@ -147,6 +148,7 @@ pub(super) async fn over_time(
     now: DateTime<Utc>,
 ) -> Result<Vec<Job>, Error> {
     let condition = "WHERE lease_ends_at IS NOT NULL AND $2::uuid IS NULL \
+                     AND work_type NOT IN ('device_prepare', 'device_reclaim') \
                      AND claimed_at + make_interval(secs => limit_seconds + 300) <= $1 \
                      ORDER BY claimed_at, id FOR UPDATE SKIP LOCKED";
     jobs_where(conn, condition, Some(now), None).await

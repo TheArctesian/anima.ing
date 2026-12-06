@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{
     fleet::events::{Bus, ClientAddr},
-    ids::{DeviceId, JobId},
+    ids::{DeviceId, JobId, OperatorId},
 };
 
 /// Answers the report of `device` at `now` (K10 Section 7).
@@ -29,7 +29,7 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained),
+        (device, report, artifact_retained, None),
         (client, now),
     )
     .await;
@@ -40,9 +40,21 @@ pub async fn report(
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained): (DeviceId, &WorkReport, bool),
+    (device, report, artifact_retained, account): (DeviceId, &WorkReport, bool, Option<OperatorId>),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
+    if report.device.is_some() {
+        let Some(account) = account else {
+            return Ok(Reporting::NotHolder);
+        };
+        return super::device_work::report_in(
+            conn,
+            super::device_work::worker(account, device),
+            report,
+            (client, now),
+        )
+        .await;
+    }
     let work_off = store::machine_locked(conn, device)
         .await?
         .is_some_and(|machine| placement::is_off(&machine, now));
@@ -53,6 +65,9 @@ pub(crate) async fn report_in(
             Reporting::NotHolder
         });
     };
+    if job.asked.work_type.is_device() {
+        return Ok(Reporting::NotHolder);
+    }
     let host = job.asked.kind == WorkKind::Host;
     if work_off && !host {
         return Ok(Reporting::Off);
@@ -172,7 +187,7 @@ async fn end_lost_in(
     now: DateTime<Utc>,
 ) -> Result<usize, Error> {
     let client = trail::HUB_ADDRESS;
-    let mut changed = 0;
+    let mut changed = super::device_work::end_lost(conn, now).await?;
     for job in store::ended_leases(conn, now).await? {
         let Some(device) = job.holder else { continue };
         let next = lifecycle::lease_lost(&job, now);

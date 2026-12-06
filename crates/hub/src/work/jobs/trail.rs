@@ -49,6 +49,12 @@ async fn audit(
 
 fn described(job: &Job) -> serde_json::Value {
     let asked = &job.asked;
+    if asked.work_type.is_device() {
+        return json!({
+            "type": asked.work_type, "kind": asked.kind, "device": asked.machine,
+            "lease": asked.parameters["lease"], "generation": asked.parameters["generation"],
+        });
+    }
     if asked.kind == daemon_core::wire::WorkKind::Host {
         return json!({
             "type": asked.work_type, "kind": asked.kind,

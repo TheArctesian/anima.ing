@@ -14,6 +14,13 @@ use crate::inventory::mobile::{offered_identifier, offered_package};
 #[serde(try_from = "i32", into = "i32")]
 pub struct DeviceGeneration(i32);
 
+impl DeviceGeneration {
+    #[must_use]
+    pub const fn get(self) -> i32 {
+        self.0
+    }
+}
+
 impl TryFrom<i32> for DeviceGeneration {
     type Error = InvalidDeviceWork;
 

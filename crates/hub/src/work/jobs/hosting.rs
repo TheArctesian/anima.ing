@@ -241,7 +241,7 @@ pub(super) async fn claim_next(
     Ok(Some(Claimed::Host(Box::new(wire_item(&job)))))
 }
 
-fn wire_item(job: &Job) -> HostWork {
+pub(super) fn wire_item(job: &Job) -> HostWork {
     HostWork {
         id: job.id.into(),
         work_type: job.asked.work_type,
