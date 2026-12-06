@@ -26,8 +26,8 @@ impl SimulatorLeases {
         };
         tokio::time::timeout_at(deadline, async {
             self.tool.require_booted(&entry, device).await?;
-            // simctl treats `-` as a literal filename. Keep its output in a private directory.
-            let output = tempfile::tempdir_in(self.tool.device_set())
+            // Xcode 26 writes a literal file for `-` and refuses a stdout pipe.
+            let output = tempfile::tempdir_in(self.store.screenshot_staging()?)
                 .map_err(|_| SimulatorError::Storage)?;
             let path = output.path().join("screen.png");
             let filename = path.to_str().ok_or(SimulatorError::Storage)?;

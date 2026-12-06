@@ -15,6 +15,7 @@ use crate::config::{home::Home, private_file};
 const LIMIT: usize = 8 * 1024 * 1024;
 const MAX_LEASES: usize = 16_384;
 const FILE: &str = "simulators.json";
+const SCREENSHOTS: &str = "screenshot-staging";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -81,6 +82,7 @@ impl Entry {
 pub(super) struct Store {
     dir: PathBuf,
     set: PathBuf,
+    screenshots: Result<PathBuf, SimulatorError>,
     lock: File,
     records: BTreeMap<Uuid, Entry>,
     blocked: bool,
@@ -135,9 +137,11 @@ impl Store {
             .ensure()
             .map_err(|_| SimulatorError::Storage)?;
         let records = records(&dir.join(FILE))?;
+        let screenshots = reset_screenshot_staging(&dir);
         Ok(Self {
             dir,
             set,
+            screenshots,
             lock,
             records,
             blocked: false,
@@ -146,6 +150,10 @@ impl Store {
 
     pub(super) fn device_set(&self) -> &Path {
         &self.set
+    }
+
+    pub(super) fn screenshot_staging(&self) -> Result<&Path, SimulatorError> {
+        self.screenshots.as_deref().map_err(|error| *error)
     }
 
     pub(super) fn entry(&self, lease: LeaseGeneration) -> Result<Option<Entry>, SimulatorError> {
@@ -214,6 +222,20 @@ impl Store {
         }
         Ok(())
     }
+}
+
+fn reset_screenshot_staging(dir: &Path) -> Result<PathBuf, SimulatorError> {
+    let staging = dir.join(SCREENSHOTS);
+    // The store lock fences cleanup from another active capture.
+    if let Err(error) = std::fs::remove_dir_all(&staging)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(SimulatorError::Storage);
+    }
+    Home::at(staging.clone())
+        .ensure()
+        .map_err(|_| SimulatorError::Storage)?;
+    Ok(staging)
 }
 
 fn records(path: &Path) -> Result<BTreeMap<Uuid, Entry>, SimulatorError> {
