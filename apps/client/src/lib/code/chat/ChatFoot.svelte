@@ -3,6 +3,7 @@
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ModelLists } from '$lib/agent-threads/live/models';
+  import { scopedSkills, type ChosenSkill } from '$lib/agent-threads/live/wire/commands';
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
@@ -12,6 +13,7 @@
   import type { VisualDraftSelection } from './side/visual-destination';
   import SourceTurn from './side/SourceTurn.svelte';
   import type { ContextSources } from '../composer/context/sources';
+  import type { CommandSearch } from '../composer/mentions/sources';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -29,10 +31,51 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
+  const commandsThread = $derived(thread?.row.id === id && program === 'claude_code' && runState === 'idle' && lineage == null ? id : null);
+  const onCommands = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const owner = commandsThread;
+    if (runner?.linked !== true || owner === null) return undefined;
+    return async () => {
+      if (runner.linked !== true || commandsThread !== owner) return null;
+      const answer = await runner.call({ call: 'commands', thread: owner });
+      return answer.ok && answer.outcome.outcome === 'commands' ? answer.outcome : null;
+    };
+  });
+  const skillRoot = $derived(thread?.row.id === id && program === 'codex' && runState === 'idle' && lineage == null &&
+    thread.row.localTerminalCapable === true && thread.row.workspace?.kind === 'worktree' &&
+    thread.row.workspace.top === thread.row.folder ? thread.row.folder : null);
+  const onSkills = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const owner = id;
+    const root = skillRoot;
+    if (runner?.linked !== true || root === null) return undefined;
+    return async () => {
+      const answer = await runner.call({ call: 'commands', thread: owner });
+      if (runner !== live || runner.linked !== true || owner !== id || root !== skillRoot || !answer.ok || answer.outcome.outcome !== 'commands') return null;
+      return { ...answer.outcome, skills: scopedSkills(answer.outcome, root) };
+    };
+  });
+
+  async function send(text: string, files?: readonly string[], skills?: readonly ChosenSkill[]) {
+    const runner = live;
+    const owner = id;
+    if (runner === null) return NO_RUNNER;
+    if (skills !== undefined && skills.length > 0) {
+      const root = skillRoot;
+      const catalog = await onSkills?.();
+      if (runner !== live || runner.linked !== true || owner !== id || root !== skillRoot ||
+          catalog === undefined || catalog === null || catalog.pending || skills.some((chosen) =>
+        !catalog.skills?.some((entry) => entry.name === chosen.name && entry.path === chosen.path),
+      )) return { ok: false, words: 'The selected skills are unavailable. Open the skill picker to select them again.' } as const;
+    }
+    return runner.call({ call: 'send', thread: owner, text, ...(files === undefined ? {} : { attachments: files }), ...(skills === undefined ? {} : { skills }) });
+  }
+
   let composer = $state<Composer>();
 
-  export function addContext(thread: string, text: string | DraftContext): boolean {
-    return thread === id && composer?.addContext(thread, text) === true;
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return thread === id && composer?.addContext(thread, context) === true;
   }
 
   export function addReply(selection: VisualDraftSelection, source = id): boolean {
@@ -73,8 +116,10 @@
   <Composer bind:this={composer}
     row={thread?.row ?? null}
     {sources}
+    {onCommands}
     draft={id}
-    onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
+    {onSkills}
+    onSend={send}
     onAttach={(act, thread) => live?.call({ ...act, thread }) ?? Promise.resolve(NO_RUNNER)}
     onInterrupt={() => live?.call({ call: 'interrupt', thread: id }) ?? Promise.resolve(NO_RUNNER)}
     onStop={() => live?.call({ call: 'stop', thread: id }) ?? Promise.resolve(NO_RUNNER)}

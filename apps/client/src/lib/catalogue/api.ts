@@ -1,6 +1,7 @@
 import { graphql } from '$lib/hub/generated';
-import type { CatalogueEntriesQuery } from '$lib/hub/generated/graphql';
+import type { CatalogueEntriesQuery, CatalogueInstallEntryMutation } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
+import type { ApplyStatus } from '$lib/hosting/compose/api';
 
 const CATALOGUE_ENTRIES = graphql(`
   query CatalogueEntries {
@@ -45,14 +46,36 @@ const CATALOGUE_ENTRIES = graphql(`
       }
       environmentVariables
       composeFile
+      digests
     }
+  }
+`);
+
+/** Task H60: the hub queues the entry as a managed apply on the machine, or gives its refusal. */
+const INSTALL = graphql(`
+  mutation CatalogueInstallEntry($entryId: String!, $deviceId: ID!, $digest: String) {
+    installCatalogueEntry(entryId: $entryId, deviceId: $deviceId, digest: $digest) {
+      refusal
+      reason
+      apply { id applicationId deviceId state reason health }
+    }
+  }
+`);
+
+const APPLY = graphql(`
+  query CatalogueInstallApply($id: ID!) {
+    applicationApply(id: $id) { id applicationId deviceId state reason health }
   }
 `);
 
 export type CatalogueEntry = CatalogueEntriesQuery['catalogueEntries'][number];
 
+export type CatalogueInstall = CatalogueInstallEntryMutation['installCatalogueEntry'];
+
 export interface CatalogueCalls {
   entries(): Promise<HubResult<readonly CatalogueEntry[]>>;
+  install(entryId: string, deviceId: string, digest: string | null): Promise<HubResult<CatalogueInstall>>;
+  apply(id: string): Promise<HubResult<ApplyStatus | null>>;
 }
 
 export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
@@ -60,6 +83,14 @@ export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
     entries: async () => {
       const result = await hub.request(CATALOGUE_ENTRIES, {});
       return result.ok ? { ok: true, value: result.value.catalogueEntries } : result;
+    },
+    install: async (entryId, deviceId, digest) => {
+      const result = await hub.request(INSTALL, { entryId, deviceId, digest });
+      return result.ok ? { ok: true, value: result.value.installCatalogueEntry } : result;
+    },
+    apply: async (id) => {
+      const result = await hub.request(APPLY, { id });
+      return result.ok ? { ok: true, value: result.value.applicationApply ?? null } : result;
     },
   };
 }

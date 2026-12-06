@@ -175,7 +175,7 @@ impl Runner {
                 }
             }
         } else if let Some(id) = canonical {
-            self.terminals.close(id);
+            self.terminals.close_thread(id);
             self.read_up_to.remove(&id);
             self.attached.forget(id);
         }

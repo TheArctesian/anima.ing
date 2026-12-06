@@ -5,7 +5,7 @@
   import AttachMenu from './attachments/AttachMenu.svelte';
   import ContextCards from './context/ContextCards.svelte';
   import type { DraftContext } from './context/context';
-  import { attachReplyImage, insertReplyQuote } from './context/reply-context';
+  import { attachReplyImage } from './context/reply-context';
   import type { ReplyImageSelection } from '../timeline/visual/selection';
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
@@ -106,6 +106,14 @@
 
   function choose(choice: MentionEntry): void {
     if (trigger === null) return;
+    if (choice.kind === 'skill' && choice.skill.path !== undefined && draft !== undefined) {
+      const { name, path, description, scope } = choice.skill;
+      const already = card.context.some(({ source }) => source.kind === 'codex-skill' && source.path === path && source.name === name);
+      if (!already && !card.addContext(draft, { kind: 'codex-skill', sourceThread: draft, name, path, scope: scope ?? '', text: description || name })) return;
+      editor?.replace(trigger.start, trigger.end, '');
+      watch = NO_TRIGGER;
+      return;
+    }
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
     if (insertion === null) return;
@@ -163,9 +171,8 @@
     return attachReplyImage(card, engine, target, selection);
   }
 
-  export function addContext(thread: string, text: string | DraftContext): boolean {
-    if (typeof text !== 'string') return card.addContext(thread, text);
-    return thread === draft && insertReplyQuote(card, editor, text);
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return card.addContext(thread, context);
   }
 
   /**

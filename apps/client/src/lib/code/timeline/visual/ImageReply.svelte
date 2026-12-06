@@ -11,7 +11,7 @@
 
   function enlarge(imageIndex: number, trigger: HTMLButtonElement): void {
     if (presentation.kind !== 'images') return;
-    visual.inspect({ presentation, imageIndex, trigger, reply: visual.reply, selection: visual.selection });
+    visual.inspect({ kind: 'image', presentation, imageIndex, trigger, reply: visual.reply, selection: visual.selection });
   }
 </script>
 

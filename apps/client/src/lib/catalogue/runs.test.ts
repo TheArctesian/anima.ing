@@ -81,8 +81,8 @@ describe('fits (HSE-023)', () => {
   it('names the chosen machine for Install, else the first where the entry can run', () => {
     const machineFits = fits({ composeFile: '' }, [machine({ status: 'loading' }), machine({ id: 'm-nas', name: 'nas' })]);
     expect(machineFits.map((fit) => fit.word)).toEqual(['Can run', 'Reading']);
-    expect(installTarget(machineFits, null)).toBe('nas');
-    expect(installTarget(machineFits, 'mini')).toBe('mini');
+    expect(installTarget(machineFits, null)).toEqual({ id: 'm-nas', name: 'nas' });
+    expect(installTarget(machineFits, { id: 'm-mini', name: 'mini' })).toEqual({ id: 'm-mini', name: 'mini' });
     expect(installTarget([], null)).toBeNull();
   });
 });

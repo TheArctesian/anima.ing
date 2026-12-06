@@ -8,13 +8,15 @@ use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
 const TOKEN: &str = "login-token-for-catalogue-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
-const REASON: &str = "The install needs task H6 of the hosted applications plan, which is not \
-                      built. No machine was reached.";
+const REASON: &str = "This entry needs a database on the machine. The hub cannot install it \
+                      until task H6 of the hosted applications plan is built. No machine was \
+                      reached.";
 const COMPOSE: &str = "services:\n  postgres:\n    image: postgres@sha256:0\n";
 const DIGEST: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
 fn refused() -> Value {
-    json!({ "refusal": "INSTALL_NOT_BUILT", "reason": REASON, "needsOpenToNetwork": false })
+    json!({ "refusal": "INSTALL_NOT_BUILT", "reason": REASON, "needsOpenToNetwork": false,
+            "apply": null })
 }
 
 fn listed() -> Value {
@@ -165,6 +167,32 @@ async fn h38_catalogue_install_prints_the_refusal_and_ends_with_1() {
     assert_eq!(
         sent.variables,
         json!({ "entryId": "postgresql", "deviceId": DEVICE, "digest": DIGEST })
+    );
+}
+
+#[tokio::test]
+async fn h60_catalogue_install_prints_the_queued_apply_and_how_to_follow_it() {
+    let hub = FakeHub::start().await;
+    let apply = "0190a000-0000-7000-8003-000000000003";
+    hub.answer(
+        "CatalogueInstallAsk",
+        data(json!({ "installCatalogueEntry": {
+            "refusal": null, "reason": null, "needsOpenToNetwork": false,
+            "apply": { "id": apply, "applicationId": "0190a000-0000-7000-8004-000000000004",
+                       "state": "waiting" } } })),
+    );
+    let run = anima(
+        &hub,
+        &["catalogue", "install", "vaultwarden", "--device", DEVICE],
+    )
+    .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert!(run.stdout.contains(apply), "{}", run.stdout);
+    assert!(
+        run.stdout
+            .contains(&format!("anima containers apply-status {apply}")),
+        "{}",
+        run.stdout
     );
 }
 

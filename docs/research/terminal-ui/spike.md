@@ -15,6 +15,9 @@
 **Ask.** The operator has not named a limit for the growth of the file (OD-TUI7). The growth is
 905,224 bytes (3.1%) of the stripped file. Nothing else that was measured stops the work.
 
+Note of 2026-12-04: R-741 named the limit (OD-TUI7): at most 2,000,000 bytes of growth of the stripped
+file. The growth above is under it. TU10 measures it again.
+
 ## The change that was measured
 
 `ratatui = "0.30"` (resolved to 0.30.2) in the workspace and in `anima-cli`, the feature
