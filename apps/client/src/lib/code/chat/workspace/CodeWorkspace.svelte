@@ -10,7 +10,7 @@
   import type { Related } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
-  import WorkspaceTerminal from '../../panel/terminal/local/WorkspaceTerminal.svelte';
+  import WorkspaceTerminal, { type TerminalLayout } from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
@@ -57,7 +57,7 @@
   const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
-  const terminalChoices: Partial<Record<string, { chosen?: string | undefined; unresolved?: string | undefined }>> = {};
+  const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
