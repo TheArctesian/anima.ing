@@ -7,13 +7,14 @@
     closedSessions: readonly string[];
     evidence?: ReadonlySet<string> | undefined;
     busy: boolean;
+    runBlocked: boolean;
     onPrepare: (step: WorkflowStep) => void;
     onCancel: (step: WorkflowStep) => void;
     onConfirmContinue: (step: WorkflowStep) => void;
     onOutput: (session: string) => void;
   }
 
-  const { flow, closedSessions, evidence, busy, onPrepare, onCancel, onConfirmContinue, onOutput }: Props = $props();
+  const { flow, closedSessions, evidence, busy, runBlocked, onPrepare, onCancel, onConfirmContinue, onOutput }: Props = $props();
   const next = $derived(flow.steps.find(({ state }) => !(state.state === 'reported' && state.result === 'passed')
     && !(state.state === 'effects_unconfirmed' && state.acknowledged)));
 </script>
@@ -42,7 +43,7 @@
       {#if next?.id === step.id}
         {#if state.state === 'pending'}
           {#if flow.control?.paused !== true}
-            <Control part="meta" tone="primary" blocked={busy} onclick={() => onPrepare(step)}>Review and run</Control>
+            <Control part="meta" tone="primary" blocked={busy || runBlocked} onclick={() => onPrepare(step)}>Review and run</Control>
           {/if}
         {:else if state.state === 'reserved'}
           <Control part="meta" blocked={busy} onclick={() => onCancel(step)}>Cancel running step</Control>

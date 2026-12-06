@@ -78,3 +78,6 @@ impl SelectionSocket {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

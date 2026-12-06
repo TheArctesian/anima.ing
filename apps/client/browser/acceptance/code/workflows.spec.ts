@@ -197,7 +197,13 @@ for (const width of [720, 1440]) {
     const pause = page.getByRole('button', { name: 'Pause workflow', exact: true });
     const resume = page.getByRole('button', { name: 'Resume workflow', exact: true });
     await expect(review).toBeVisible();
+    if (width === 720) await page.evaluate(() => Reflect.set(window, 'workflowPauseReplyLost', true));
     await pause.press('Enter');
+    if (width === 720) {
+      await expect(page.getByText(/The pause change could not be confirmed/)).toBeVisible();
+      await expect(review).toBeDisabled();
+      await page.getByRole('button', { name: 'Refresh', exact: true }).press('Enter');
+    }
     await expect(review).toHaveCount(0);
     await expect(resume).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: info.outputPath('workflow-paused.png') });

@@ -9,6 +9,8 @@ use super::{Action, Client, Control, Kit, Outcome, StepDraft, StepState, Uuid, W
 use super::{WorkflowOutcome, start, workflow};
 use crate::threads::git::terminal::{interactive_kit, terminal, watch};
 
+mod pause;
+
 struct Fixture {
     thread: Uuid,
     root: PathBuf,

@@ -25,7 +25,10 @@ export async function installWorkflowTerminal(context: BrowserContext, mode: Mod
     const pause: PauseFixture = (call, saved, write) => {
       if (saved.control === undefined || call.expected !== saved.control.revision || call.paused === undefined) return null;
       saved.control = { paused: call.paused, revision: saved.control.revision + 1 };
-      return write(saved);
+      const response = write(saved);
+      if (Reflect.get(window, 'workflowPauseReplyLost') !== true) return response;
+      Reflect.set(window, 'workflowPauseReplyLost', false);
+      return response.then(() => Promise.reject(Object.assign(new Error('outcome_unknown'), { code: 'outcome_unknown' })));
     };
     Reflect.set(window, 'workflowPauseFixture', pause);
     const terminals: NativeAction[] = [];

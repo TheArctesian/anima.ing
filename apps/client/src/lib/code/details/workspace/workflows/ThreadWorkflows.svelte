@@ -29,6 +29,7 @@
   let capable = $state(false);
   let busy = $state(false);
   let problem = $state('');
+  let unconfirmedPause = $state<string>();
   let flows = $state.raw<readonly Workflow[]>([]);
   let selected = $state<string>();
   let confirmation = $state.raw<WorkflowConfirmation>();
@@ -38,6 +39,7 @@
   const flow = $derived(flows.find(({ id }) => id === selected));
   const running = $derived(flow?.steps.find(({ state }) => state.state === 'reserved')?.state);
   const active = $derived(running?.state === 'reserved');
+  const pauseUnknown = $derived(flow !== undefined && unconfirmedPause === flow.id);
   const canPause = $derived(flow?.control !== undefined && flow.steps.some(({ state }) => state.state === 'pending'));
   const evidence = trackEvidence({ terminal: () => terminal, owner: () => ({ thread, worktree }), workflows: () => flows, selected: () => flow, mounted: () => mounted });
 
@@ -109,6 +111,7 @@
   }
 
   function acceptRefresh(saved: Workflow): void {
+    if (unconfirmedPause === saved.id) unconfirmedPause = undefined;
     if (awaiting === undefined) {
       problem = '';
       return;
@@ -134,7 +137,7 @@
   }
 
   async function setPaused(): Promise<void> {
-    if (busy || flow?.control === undefined) return;
+    if (busy || pauseUnknown || flow?.control === undefined) return;
     const { id, control } = flow;
     const paused = !control.paused;
     busy = true;
@@ -147,6 +150,7 @@
       && reply.state.control.revision === control.revision + 1) {
       put(reply.state);
     } else {
+      unconfirmedPause = id;
       problem = 'The pause change could not be confirmed. Refresh the workflow before trying again.';
     }
   }
@@ -185,7 +189,7 @@
 
   async function prepare(step: WorkflowStep): Promise<void> {
     const id = selected;
-    if (busy || awaiting !== undefined || id === undefined) return;
+    if (busy || pauseUnknown || awaiting !== undefined || id === undefined) return;
     busy = true;
     problem = '';
     const result = await request({ kind: 'prepare', id, thread, step: step.id });
@@ -277,12 +281,12 @@
     {/if}
     {#if flow !== undefined}
       {#if canPause}
-        <Control part="meta" blocked={busy || awaiting !== undefined} onclick={() => void setPaused()}>
+        <Control part="meta" blocked={busy || pauseUnknown || awaiting !== undefined} onclick={() => void setPaused()}>
           {flow.control?.paused === true ? 'Resume workflow' : 'Pause workflow'}
         </Control>
       {/if}
       {#if flow.control?.paused === true}<p role="status">Paused. {active ? 'The running step can finish.' : 'Resume to start the next step.'}</p>{/if}
-      <WorkflowSteps {flow} closedSessions={evidence.closed} evidence={evidence.sessions} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
+      <WorkflowSteps {flow} closedSessions={evidence.closed} evidence={evidence.sessions} busy={busy || awaiting !== undefined} runBlocked={pauseUnknown} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
         onConfirmContinue={reviewUncertain} onOutput={(session) => void evidence.open(session)} />
     {/if}
   {/if}
