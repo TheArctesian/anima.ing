@@ -40,7 +40,7 @@ async function release(): Promise<void> {
 function view(target: HTMLElement) {
   const step = [...target.querySelectorAll('.step')].at(-1);
   return {
-    title: step?.querySelector('h2')?.textContent,
+    title: step?.querySelector('h1')?.textContent,
     line: step?.querySelector('.line')?.textContent,
     code: step?.querySelector('.code')?.textContent ?? null,
     buttons: [...(step?.querySelectorAll('button') ?? [])].map((button) => button.textContent.trim()),
@@ -69,13 +69,14 @@ afterEach(async () => {
 it('HMD-023: shows the code to compare while it waits for the sign-in in the browser', async () => {
   const { target } = await open();
   expect(view(target)).toEqual({
-    title: 'Continue in your browser',
-    line: 'Check that the browser shows this code. Return to Anima.ing after approval.',
+    title: 'Finish signing in',
+    line: 'Check that this code matches the one in your browser, then return here after you approve the sign-in.',
     code: 'WDJB-MJHT',
-    buttons: ['Copy link', 'Open the page'],
+    buttons: ['Open browser', 'Copy link'],
     back: '/welcome',
   });
-  expect(document.activeElement?.textContent).toBe('Continue in your browser');
+  expect(document.activeElement?.textContent).toBe('Finish signing in');
+  expect(target.querySelector('details')?.open).toBe(false);
 });
 
 it('HMD-023, HMD-025, Section 4.3: after the sign-in the hub starts, the app joins by itself, then the device list opens', async () => {
@@ -118,15 +119,16 @@ it('a browser that did not open offers the sign-in link and lets the person retr
   vi.stubGlobal('navigator', { userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, clipboard: { writeText } });
   const { target, account } = await open({ fail: { at: 'open', problem: 'refused' } });
   expect(view(target).line).toContain('The browser did not open.');
+  expect(target.querySelector('details')?.open).toBe(true);
   expect(target.textContent).toContain('https://cloud.anima.ing/activate?code=WDJB-MJHT');
   press(target, 'Copy link');
   await settle();
   expect(writeText).toHaveBeenCalledWith('https://cloud.anima.ing/activate?code=WDJB-MJHT');
   const opened = vi.spyOn(account, 'openPage');
-  press(target, 'Open the page');
+  press(target, 'Open browser');
   await settle();
   expect(opened).toHaveBeenCalledWith('https://cloud.anima.ing/activate?code=WDJB-MJHT');
-  expect(view(target).line).toBe('Check that the browser shows this code. Return to Anima.ing after approval.');
+  expect(view(target).line).toContain('Check that this code matches');
 });
 
 const failures: [StandInPlan['fail'] & object, string, string, string][] = [

@@ -19,8 +19,8 @@ The prefix is free on `main` at `a8274e6b`.
 
 | ID | Requirement |
 | --- | --- |
-| FRN-001 | At the first start, the desktop application must show three choices: "Sign in", "Join a hub" and "Create a hub on this computer". One build must hold all three. A choice that has no service yet must say that it is not yet available. |
-| FRN-002 | "Create a hub on this computer" must install and start the local hub (LHB-001) with its database, its gateway and its link, then make the operator account, then show an invite for the next device as a QR code and as text. |
+| FRN-001 | At the first start, the application must show one screen with every way to a hub: "Continue with Anima.ing account", "Continue with an invite", "Continue with a hub address", then "Create a hub on this computer" as a quiet link where the build can run a hub. The first way that the device can use is the one filled button. A way that the device cannot use is left out, and one line says why. There is no separate "Join a hub" page (R-687). |
+| FRN-002 | "Create a hub on this computer" must install and start the local hub (LHB-001) with its database, its gateway and its link, then make the operator account, then show an invite for the next device as a QR code and as text.. Nothing is installed until the operator presses "Install and start"; while the hub starts, Cancel stops it, and Back returns to the first screen (R-687). |
 | FRN-003 | The operator account of a local hub must be made only on the hub computer, by the hub's own commands, with each secret on standard input. No hub API must make an operator account. |
 | FRN-004 | The first run must enrol TOTP (OD-2). The hub must save the TOTP secret only after the operator gives a correct code, and that code must not then sign in. |
 | FRN-005 | "Join a hub" must take an invite, make a new device key, join the hub over the link, start the device link while the application runs, and show the sign-in for that hub. A device that the hub revoked must be able to join again with a new invite. |

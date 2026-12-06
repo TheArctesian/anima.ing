@@ -1,10 +1,16 @@
-import { devicesApi } from '$lib/devices/client';
+import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
-import { comparable } from '$lib/hosted/this-computer';
+import { readLink } from '$lib/desktop/link/shell';
+import { devicesApi } from '$lib/devices/client';
+import { enrolComputerOnOwnHub } from '$lib/devices/enrollment/own-hub-computer';
+import { hubIsHosted } from '$lib/hosted/mark';
+import { comparable, type DeviceEnrolment } from '$lib/hosted/this-computer';
 import type { MetricsSource } from '$lib/hub/generated/graphql';
 import { isOnThisComputer, type Hub, type HubResult } from '$lib/hub/hub';
+import { linkApi } from '$lib/link/api';
 import { metricsApi } from '$lib/metrics/api';
 import { warnToProcessLog } from '../process-log';
+import { readThisMachine, type ThisMachine } from '../this-machine';
 import { daemonBundled, daemonKeychainWaits, installDaemon, type DaemonShellProblem, type DaemonShellResult } from './shell';
 
 export interface HubDevice {
@@ -13,10 +19,15 @@ export interface HubDevice {
   readonly metricsSource: MetricsSource;
 }
 
+/** Where the hub knows this computer: its link address behind the link, else its VPN address (HMD-044, R-060). */
+export type HereAddress = LinkAddress | 'not-on-the-vpn';
+
 export interface DaemonHereParts {
   readonly bundled: () => Promise<boolean>;
-  readonly linkAddress: () => Promise<LinkAddress>;
+  readonly address: () => Promise<HereAddress>;
   readonly devices: () => Promise<HubResult<readonly HubDevice[]>>;
+  /** Adds this computer to the devices of a hub of the person (R-382); a hosted hub has none, its Devices page adds it (HMD-044). */
+  readonly add?: () => Promise<DeviceEnrolment>;
   /** The code works once. */
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
@@ -28,7 +39,7 @@ export interface DaemonHereParts {
   readonly log?: (line: string) => void;
 }
 
-export type NotFound = Extract<LinkAddress, string> | 'device-list-not-read' | 'not-a-device-yet' | 'ambiguous-device';
+export type NotFound = Extract<HereAddress, string> | 'device-list-not-read' | 'not-a-device-yet' | 'ambiguous-device' | 'device-not-added';
 
 /** The install can start before this computer is a device (HMD-044) or the link has a daemon socket (HMD-058). */
 const TRIES = 5;
@@ -42,14 +53,14 @@ export type DaemonHere =
   | { readonly kind: 'not-ready' }
   | { readonly kind: 'failed'; readonly step: 'enrol' | DaemonShellProblem };
 
-export type FindHereParts = Pick<DaemonHereParts, 'linkAddress' | 'devices'>;
+export type FindHereParts = Pick<DaemonHereParts, 'address' | 'devices'>;
 
 export async function deviceHere(parts: FindHereParts): Promise<HubDevice | NotFound> {
-  const link = await parts.linkAddress();
-  if (typeof link === 'string') return link;
+  const here = await parts.address();
+  if (typeof here === 'string') return here;
   const devices = await parts.devices();
   if (!devices.ok) return 'device-list-not-read';
-  const mine = comparable(link.address);
+  const mine = comparable(here.address);
   const matches = devices.value.filter((device) => comparable(device.host) === mine);
   if (matches.length > 1) return 'ambiguous-device';
   return matches[0] ?? 'not-a-device-yet';
@@ -61,8 +72,18 @@ interface Turn {
   readonly note: string;
 }
 
-async function turn(parts: DaemonHereParts): Promise<Turn> {
+/** On a hub of the person the app first adds this computer as a device (R-382). */
+async function deviceOrAdded(parts: DaemonHereParts): Promise<HubDevice | NotFound> {
   const device = await deviceHere(parts);
+  if (device !== 'not-a-device-yet' || parts.add === undefined) return device;
+  const added = await parts.add();
+  if (added !== 'added' && added !== 'already-added') return 'device-not-added';
+  parts.log?.('the daemon of this computer: this computer is a device of the hub now');
+  return deviceHere(parts);
+}
+
+async function turn(parts: DaemonHereParts): Promise<Turn> {
+  const device = await deviceOrAdded(parts);
   if (typeof device === 'string') return { did: { kind: 'not-ready' }, again: true, note: `not ready (${device})` };
   if (device.metricsSource === 'DAEMON') return { did: { kind: 'present' }, again: false, note: 'the daemon reports already' };
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
@@ -75,12 +96,20 @@ async function turn(parts: DaemonHereParts): Promise<Turn> {
   return { did: { kind: 'failed', step: done.problem }, again: waiting, note };
 }
 
-async function install(parts: DaemonHereParts): Promise<DaemonHere> {
-  const log = parts.log ?? ((): void => undefined);
-  if (!(await parts.bundled())) {
+/** The first answer serves each later call. */
+function once<T>(run: () => Promise<T>): () => Promise<T> {
+  let first: Promise<T> | undefined;
+  return () => (first ??= run());
+}
+
+async function install(given: DaemonHereParts): Promise<DaemonHere> {
+  const log = given.log ?? ((): void => undefined);
+  if (!(await given.bundled())) {
     log('the daemon of this computer: this build carries no daemon');
     return { kind: 'not-ready' };
   }
+  // The app adds this computer once for each start; a hub that refused the add is not asked again until the next start.
+  const parts = given.add === undefined ? given : { ...given, add: once(given.add) };
   for (let attempt = 1; ; attempt += 1) {
     const { did, again, note } = await turn(parts);
     const last = !again || attempt >= TRIES;
@@ -115,12 +144,17 @@ export function installDaemonHere(parts: DaemonHereParts): Promise<DaemonHere> {
   return running;
 }
 
-export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> | undefined {
-  if (!isOnThisComputer(hub.address)) return;
+/** On each hub, not only a hosted hub, the app installs the daemon of this computer at the sign-in and at each start (R-382, HMD-053). */
+export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> {
   show('installing');
+  // A hosted hub has no VPN (R-222): the app finds this computer there only through the link.
+  const hosted = hubIsHosted(hub.address.origin);
+  const machine = keptMachine(() => readThisMachine(hub));
   const done = installDaemonHere({
     bundled: daemonBundled,
-    ...findHereParts(hub),
+    address: hosted || isOnThisComputer(hub.address) ? () => thisLinkAddress(hub) : () => vpnAddress(machine),
+    devices: () => devicesApi(hub).deviceHosts(),
+    ...(hosted ? {} : { add: () => addToOwnHub(hub, machine) }),
     enrol: (deviceId) => metricsApi(hub).enrolDaemon(deviceId),
     install: installDaemon,
     origin: hub.address.origin,
@@ -131,9 +165,35 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
   return done;
 }
 
+/** A read that found this computer serves the whole install: each read runs the VPN client, which can start a Tailscale that the person quit (DEF-005). */
+function keptMachine(read: () => Promise<ThisMachine | null>): () => Promise<ThisMachine | null> {
+  let kept: ThisMachine | null = null;
+  return async () => (kept ??= await read());
+}
+
+async function vpnAddress(machine: () => Promise<ThisMachine | null>): Promise<HereAddress> {
+  const read = await machine();
+  return read === null ? 'not-on-the-vpn' : { address: read.vpnAddress };
+}
+
+function addToOwnHub(hub: Hub, machine: () => Promise<ThisMachine | null>): Promise<DeviceEnrolment> {
+  const devices = devicesApi(hub);
+  return enrolComputerOnOwnHub(hub.address.origin, {
+    machine,
+    device: readCloudDevice,
+    hosts: devices.hosts,
+    sites: devices.sites,
+    createSite: devices.createSite,
+    createDevice: devices.create,
+    link: readLink,
+    linkDevices: linkApi(hub).devices,
+  });
+}
+
+/** The link only: the watch of the Keychain and the removal never run the VPN client (DEF-005). */
 export function findHereParts(hub: Hub): FindHereParts {
   return {
-    linkAddress: () => thisLinkAddress(hub),
+    address: () => thisLinkAddress(hub),
     devices: () => devicesApi(hub).deviceHosts(),
   };
 }

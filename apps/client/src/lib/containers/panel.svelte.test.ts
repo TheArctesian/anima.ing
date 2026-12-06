@@ -61,7 +61,7 @@ it('HSE-008 HOST-019: the tab shows the one list narrowed to the device, a row f
   ]);
   expect(document.body.textContent).toContain('Partly running');
   expect(document.querySelector('a[href$="/hosting"]')?.textContent).toBe('View in Hosting');
-  expect(document.querySelector('select')).toBeNull();
+  expect(document.body.textContent).not.toContain('All machines');
 });
 
 it('HOST-013: the log of a container is read only when the operator asks, with 200 lines', async () => {

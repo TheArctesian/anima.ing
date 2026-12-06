@@ -25,7 +25,7 @@ describe('the steps of "Create a hub on this computer" (FRN-002)', () => {
   });
 
   it('each step has a heading and its place; the existing-account sign-in shares the connect step', () => {
-    expect(stepHeading('install')).toEqual({ title: 'Install the hub', place: 'Step 1 of 6' });
+    expect(stepHeading('install')).toEqual({ title: 'Install the hub', place: 'Step 1 of 6', share: 1 / 6 });
     expect(stepHeading('invite').place).toBe('Step 6 of 6');
     expect(stepHeading('existing')).toEqual(stepHeading('connect'));
   });

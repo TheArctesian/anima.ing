@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     newTotp: vi.fn(),
     createLocalAccount: vi.fn(),
     saveHubKey: vi.fn(),
+    stopLocalHub: vi.fn(),
   },
   check: vi.fn(),
   writeAccessToken: vi.fn(),
@@ -115,10 +116,32 @@ afterEach(async () => {
   localStorage.clear();
 });
 
+it('FRN-002: Cancel while the hub starts stops it, says so, and goes no further', async () => {
+  // The hub never settles, so the install waits until Cancel.
+  mocks.shell.readLocalHub.mockReset().mockResolvedValue({ ok: true, value: { installed: true, running: true, state: 'starting' } });
+  mocks.shell.stopLocalHub.mockReset().mockResolvedValue({ ok: true, value: null });
+  const target = document.createElement('div');
+  document.body.append(target);
+  app = mount(Page, { target });
+  await settle();
+  click('Install and start');
+  await settle();
+  click('Cancel');
+  await settle();
+  expect(mocks.shell.stopLocalHub).toHaveBeenCalledOnce();
+  expect(target.querySelector('[role="status"]')?.textContent).toContain('Stopped. The hub is not running.');
+  expect(mocks.shell.readLocalAccount).not.toHaveBeenCalled();
+  expect(target.querySelector('a[href="/welcome"]')?.textContent).toBe('Back');
+});
+
 it('FRN-002, FRN-004, F-10, AWK-005: install, account, authenticator, sign-in with the next code, key, invite, done', async () => {
   const target = document.createElement('div');
   document.body.append(target);
   app = mount(Page, { target });
+  await settle();
+  // Opening the page installs nothing; the operator starts it.
+  expect(mocks.shell.installLocalHub).not.toHaveBeenCalled();
+  click('Install and start');
   await settle();
   expect(mocks.shell.installLocalHub).toHaveBeenCalledOnce();
   expect(heading()).toBe('Make your account');
@@ -168,6 +191,8 @@ it('F-10: when another program holds the port nothing is saved and nothing is se
   document.body.append(target);
   app = mount(Page, { target });
   await settle();
+  click('Install and start');
+  await settle();
   expect(heading()).toBe('Sign in to your hub');
   expect(target.querySelector('[role="alert"]')?.textContent).toContain("Another program holds the hub's port");
   expect(localStorage.getItem('anima.hubAddress')).toBeNull();
@@ -179,6 +204,8 @@ it('FRN-003: an account that already exists signs in here with its name, passwor
   const target = document.createElement('div');
   document.body.append(target);
   app = mount(Page, { target });
+  await settle();
+  click('Install and start');
   await settle();
   expect(heading()).toBe('Sign in to your hub');
   const fields = document.querySelectorAll('form input');

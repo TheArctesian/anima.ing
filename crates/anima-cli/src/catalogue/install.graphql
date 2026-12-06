@@ -3,5 +3,10 @@ mutation CatalogueInstallAsk($entryId: String!, $deviceId: ID!, $digest: String)
     refusal
     reason
     needsOpenToNetwork
+    apply {
+      id
+      applicationId
+      state
+    }
   }
 }

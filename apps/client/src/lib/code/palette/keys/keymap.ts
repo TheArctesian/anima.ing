@@ -6,6 +6,8 @@
 
 export type KeyGroup = 'general' | 'threads' | 'composer' | 'terminal' | 'panels' | 'browser' | 'usage';
 
+export const MODE_SHORTCUT = 'mod+shift+.';
+
 export interface KeyRule {
   readonly key: string;
   readonly command: string;
@@ -31,6 +33,7 @@ export const KEY_RULES: readonly KeyRule[] = [
   { key: 'shift+f6', command: 'workspace.focusPrevious' },
   { key: 'mod+f6', command: 'workspace.focusNext' },
   { key: 'mod+shift+f6', command: 'workspace.focusPrevious' },
+  { key: MODE_SHORTCUT, command: 'mode.toggle', when: 'isDesktop && !terminalFocus' },
   { key: 'mod+[', command: 'navigation.back', when: '!terminalFocus' },
   { key: 'mod+]', command: 'navigation.forward', when: '!terminalFocus' },
   { key: 'mod+j', command: 'terminal.toggle' },
@@ -186,7 +189,7 @@ export interface Pressed {
 }
 
 /** The keys whose physical place (`KeyboardEvent.code`) names them when Shift or the layout gives a different character. */
-const PLACES: Readonly<Record<string, string>> = { BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-' };
+const PLACES: Readonly<Record<string, string>> = { BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-', Period: '.' };
 
 /** The key a physical place stands for: `KeyK` is `k`, `Digit1` is `1`, `BracketLeft` is `[`. */
 function placeKey(code: string): string | undefined {

@@ -50,24 +50,30 @@
 <SettingRow>
   {#snippet label()}
     <p class="who" class:pending={username === null}>
-      Signed in as&#32;<strong>{username ?? ''}</strong>{#if hosted}&#32;with your Anima.ing account{/if}
+      Signed in as <strong>{username ?? ''}</strong>{hosted ? ' with your Anima.ing account' : ''}
     </p>
   {/snippet}
   {#snippet hint()}
-    {#if hosted}
-      <!-- The hub knows no email of the account (the gateway's ticket names none, HMD-061): the account page has it. -->
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the account on cloud.anima.ing, not a route of this app -->
-      <a class="account" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Manage account and sign-in methods</a>
-    {/if}
+    <!-- The message takes the place of the line under the name, so a row with no message has no empty line, and the
+         message's arrival moves nothing (MOT-007). The live region is always rendered: one already present is announced
+         more reliably. -->
+    <span class="hint second">
+      <span class="aside" class:covered={problem !== null}>
+        {#if hosted}
+          <!-- The hub knows no email of the account (the gateway's ticket names none, HMD-061): the account page has it. -->
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the account on cloud.anima.ing, not a route of this app -->
+          <a class="account" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Manage account and sign-in methods</a>
+        {:else}
+          Signing out ends this hub's session on this computer.
+        {/if}
+      </span>
+      <span class="problem" role="alert">{problem ?? ''}</span>
+    </span>
   {/snippet}
   <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable, as for the nav links (NAV-005, WP-11 H-6). -->
   <button type="button" tabindex="0" disabled={busy} onclick={leave} bind:this={button} {@attach press()}>
     <Icon name="carbon:logout" size="sm" />Sign out
   </button>
-  {#snippet message()}
-    <!-- Always rendered: a live region already present is announced more reliably, and its line is kept (MOT-007). -->
-    <p role="alert">{problem ?? ''}</p>
-  {/snippet}
 </SettingRow>
 
 <style>
@@ -82,9 +88,27 @@
     white-space: nowrap;
   }
 
+  .second {
+    display: grid;
+  }
+
+  .second > * {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .covered {
+    visibility: hidden;
+  }
+
+  /* --status-down text is 3.05:1 (MAT-005 needs 4.5:1), so a bar marks the error. */
+  .problem:not(:empty) {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--border-focus) solid var(--status-down);
+    color: var(--text);
+  }
+
   .account {
-    display: inline-block;
-    margin-block-start: var(--space-1);
     color: var(--accent);
     font-size: var(--text-sm);
   }

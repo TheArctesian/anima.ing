@@ -63,9 +63,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-4);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    /* No panel: the figures and the chart stand on the page, closed off by one line under them (operator, 2026-12-04). */
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
   .figures {

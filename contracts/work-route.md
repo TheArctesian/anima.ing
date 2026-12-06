@@ -2,6 +2,8 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
+Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
+
 Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
 
 Requirements: USE-001 to USE-009 and JOB-010, JOB-011 of [jobs.md](../docs/proposals/jobs.md); PRO-006, PRO-022 to PRO-024, PRO-029, PRO-030, PRO-034, PRO-039 to PRO-043, PRO-050 of the plan above; MET-013, MET-020, LOG-005, LOG-007, LOG-012 of the design specification. The number K9 is reserved for the link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
@@ -215,7 +217,7 @@ that cause; the diagram of Section 7 does not change. The hub does not put a con
 in the queue: the item is final, with the state `failed` and the cause as its reason. An
 application has one machine, and a container identifier has meaning on one machine. `container_action` with `stop` is never refused for `policy`. No container item is refused for `unclean`.
 
-More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
+More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have); `copy_not_possible` (version 0.6: the engine gives no size for a volume of the copy of Section 6.4.6). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
 
 On AnimaOS, `migration_held` means a start or apply for an imported Podman application requires local cutover authorization and a fresh match to the stopped source containers. The machine can also use this cause if the source check fails after the application or container action was prepared. The operator resolves the local hold before requesting a new item.
 
@@ -499,6 +501,15 @@ the user that it runs as can reach. Each application has one folder, named by it
   itself. Directly before the start it checks, without following a link, that it is a real folder
   below a real `binds/` (SF-016).
 - On an engine in a virtual machine, the folder must be below a folder that the engine shares.
+- `copies/` holds the one copy of the data of the application (HOST-054, version 0.6): one folder for each named
+  volume of the project and one for each `binds/<name>`, and a file `copies.json` with, for each
+  folder, its source, the count of its entries and the bytes of its regular files. Only the user that
+  the applications program runs as can reach `copies/`. No mount can name `copies/`, and the rules of
+  a bind mount refuse a source below it.
+- The copy belongs to the kept version. Each apply that changes or deletes the kept version (also an
+  apply with `keep` 0, and an apply whose project has no volume and no bind mount) deletes `copies/`
+  unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
+  `keep` does not hold.
 
 #### 6.4.6 `container_action` and `application_apply`
 
@@ -533,6 +544,38 @@ the user that it runs as can reach. Each application has one folder, named by it
 - The start removes the containers of the project that the new file no longer names.
 - `keep` is 0 or 1: with 1, the machine keeps the Compose file as it came, the environment file and
   the image digests of the version before this apply.
+- With `keep` 1, when the application has a version before this apply and its project has a named
+  volume or a bind mount, the applications program makes one copy of the data. An apply with `keep`
+  0, the first install of an application and an `adopted_apply` make no copy.
+- The order is: get the two files and check them; pull; check the disk; stop the project; copy; start
+  the new version; wait for health.
+- The check of the disk: the program adds the size of each named volume, as the engine gives it
+  (HOST-020), and of each `binds/<name>`. It refuses the item with `limit_disk`, before the stop, when
+  the free disk of the folder of the application minus that sum is below its own limit (Section
+  6.4.4, the setting "Limits of a service"). When the engine gives no size for a volume (a driver
+  that is not `local`, or a size below 0), the program refuses the item with `copy_not_possible`
+  before the stop. The item is then `failed`, and the application keeps running as it was.
+- The copy uses only the engine and the images of the application, never a different image
+  (SF-041): for each mount of the stopped containers, `docker container cp` from the container into a
+  new folder below `copies/`, in archive mode, so that owner, mode and times stay. The program
+  follows no link out of the mount and copies a link as a link. When it writes the archive into
+  `copies/`, it refuses an absolute path, a path with `..` and a device file, and it follows no link
+  that is already at the destination (the check of SF-016).
+- A volume whose kind is `cache` in the recipe (Section 13.4 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)) is not copied. A file
+  of the operator has no kinds, so each of its volumes is copied.
+- The program writes the new copy beside the old one and checks, for each folder, that the count of
+  the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
+  rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
+  then the old copy and the old kept version stay as they were.
+- When the copy fails, or its check fails, the program deletes the new copy, starts the version that
+  ran before (with its digests and no pull), and ends the item `failed` with the cause `step_failed`.
+  The update did not happen, and the kept version does not change.
+- A stop of the item, or the end of `limits.seconds`, during the copy is an exception to the rule of
+  Section 7 that the program starts no later step after a stop: the program still deletes the new
+  copy and starts the version that ran before, then ends the item `stopped` (or `failed` with
+  `limit_seconds`) with `copied` false.
+- The result of `application_apply` adds `copied`: a truth value, true only when a new copy replaced
+  the old one in this apply.
 - The result has `health`: `healthy`, `unhealthy`, `no_check` or `not_waited`.
 - A recipe of the catalogue of Anima names each image by a digest (R-233). A file of the operator
   can name a tag.
@@ -590,23 +633,48 @@ Brings to its files a Compose project that Anima did not install and that the ow
 - `volumes` true also removes the named volumes of the project and `binds/`. The applications
   program refuses it unless "The hub may delete volumes" is on (`not_at_machine`). When the key of
   the device exists (task W7), the applications program also checks the signature of the operator
-  on such an item (R-230).
+  on such an item (R-230). `volumes` true also deletes `copies/`. With `volumes` false, `copies/`
+  stays with the volumes until a later `application_remove` with `volumes` true (version 0.6).
 - `images` true also removes the images that the applications program pulled for this application
   and that no container uses.
 
 #### 6.4.9 `application_back`
 
+The item:
+
 ```json
-{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e" }
+{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e", "data": false }
 ```
 
-- It brings the application back to the kept version. The applications program makes the final
-  form again from the kept Compose file and the kept environment file, by the six steps of
-  Section 6.4.4 of today, with the kept image digests and no pull. It sets no tag on an image.
-- It goes back one step. A second `application_back` is refused until the next
-  `application_apply`.
-- It does not bring back data; the result says so with `dataNotRestored` true when the project has a
-  volume.
+- `data` is a truth value; a missing `data` is false. With `data` false the item is as in version 0.5: the
+  earlier images only, and `dataNotRestored` true when the project has a volume.
+- A daemon of version 0.6 refuses an `application_back` with a member that it does not know. The hub
+  makes an item with `data` true only for a machine whose daemon says, in its claim, that it can bring
+  back data; for each other machine the hub refuses the request. So an older daemon never runs a way
+  back with images only in place of one with data.
+- With `data` true the applications program refuses the item with `not_at_machine` unless "The hub
+  may delete volumes" is on (R-230). When the key of the device exists (task W7), it also checks the
+  signature of the operator on the item, as for `application_remove` with `volumes` true. It refuses
+  with `nothing_kept` when `copies/` holds no copy of the kept version.
+- With `data` true the order is: stop the project; create the containers of the kept version with
+  its digests, no pull and no start (`up --no-start`); for each folder of `copies.json`, empty the
+  volume or the `binds/<name>` and copy the folder into it with `docker container cp`, through a
+  container of the kept version that mounts it, with the checks of Section 6.4.6; check each
+  `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
+  volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
+  not changed.
+- When the copy back fails, and after a stop or the end of `limits.seconds` during the copy back, the
+  program leaves the containers stopped and ends the item `failed` with `step_failed` (or `stopped`,
+  or `failed` with `limit_seconds`), with `dataRestored` false and `dataNotRestored` true. It does not
+  start a version with data that is partly copied back. The copy and the kept version stay, so the
+  operator can ask again.
+- After a way back that succeeded with `data` true, the copy and the kept version are deleted: a
+  second `application_back` is refused until the next `application_apply`.
+- After a way back with `data` false, the copy stays until the next `application_apply` changes the
+  kept version (Section 6.4.5); a later `application_back` with `data` true is then refused with
+  `nothing_kept`, because the kept version is gone.
+- The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
+  the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
 
 #### 6.4.10 `docker_prune`
 
@@ -645,12 +713,17 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
 | Type | A login or a browser session | An API key or an MCP tool |
 | --- | --- | --- |
 | `container_action` | Yes | Yes |
-| `application_back` | Yes | Yes |
+| `application_back` | Yes; with `data` true only with the setting at the machine, and after the operator types the name of the application (the tier `name` of UI-033, R-565) | Yes with `data` false. No with `data` true |
 | `application_apply` | Yes | Only the first install of an entry of the tested catalogue of Anima. The hub makes the file from the recipe. The key or the tool gives no Compose file, no environment file and no value of a variable, apart from a value that the recipe names as a choice with a fixed list. Not an update |
 | `application_remove` | Yes; with `volumes` true only with the setting at the machine | No |
 | `adopted_apply` | Yes | No. A key or a tool starts, stops and restarts one container with `container_action` |
 | `docker_prune` | Yes | No |
 | `container_follow` | Yes | No. No MCP tool returns a log (MCP-004) |
+
+The hub refuses, with the error code `FORBIDDEN`, an item with `data` true from an API key or an MCP
+tool. It refuses, with `INVALID` on the field `confirmName`, a request of a login or a browser session
+whose `confirmName` is not the name of the application as the hub holds it, compared after the
+removal of spaces at both ends and with the same case. (version 0.6)
 
 #### 6.4.13 What is not a container type
 
@@ -873,7 +946,11 @@ holds no output of the Docker program and no text of a file."
   `limits.seconds` and 5 minutes have passed since the claim, as for a job (SF-011); the item is
   then final, `failed`, with the cause `orphan`. `limits.seconds` is at most 1,800 for
   `application_apply` and `adopted_apply`, 600 for `application_remove`, `application_back` and
-  `docker_prune`, 120 for `container_action`, and 900 for `container_follow`.
+  `docker_prune`, 120 for `container_action`, and 900 for `container_follow`. Version 0.6: an
+  `application_back` with `data` true has at most 1,800; the copy of the data is part of the 1,800
+  seconds of `application_apply`. The screen tells the operator, before an update and before a way
+  back with data, that a large volume can take more than this time, and that the item then ends
+  with no change.
 - A container item that no machine claimed 10 minutes after it was made is final, `failed`, with
   the cause `orphan`.
 - The states of a container item are those of the diagram. `finishing` is the wait for health of
@@ -924,6 +1001,11 @@ holds no output of the Docker program and no text of a file."
   ```json
   { "outcome": "succeeded", "cause": null, "seconds": 20, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "health": "no_check", "dataNotRestored": true }
   ```
+
+  Version 0.6: `application_apply` adds `copied`, a truth value, true only when a new copy of the
+  data replaced the old one (Section 6.4.6). `application_back` adds `dataRestored`, a truth value,
+  true only when each folder of the copy was copied back (Section 6.4.9). The hub reads a missing
+  member as false.
 
   `application_remove` and `docker_prune` add `removed`: for each of `containers`, `images`,
   `networks` and `volumes` that the item named, the count and the bytes that the engine says it

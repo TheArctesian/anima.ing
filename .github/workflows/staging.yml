@@ -95,8 +95,8 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       NIGHTLY_UPDATER_PRIVATE_KEY: ${{ secrets.NIGHTLY_UPDATER_PRIVATE_KEY }}
       NIGHTLY_UPDATER_PASSWORD: ${{ secrets.NIGHTLY_UPDATER_PASSWORD }}
-      NIGHTLY_R2_ACCESS_KEY_ID: ${{ secrets.NIGHTLY_R2_ACCESS_KEY_ID }}
-      NIGHTLY_R2_SECRET_ACCESS_KEY: ${{ secrets.NIGHTLY_R2_SECRET_ACCESS_KEY }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     with:
       source: ${{ needs.select.outputs.source }}
       tree: ${{ needs.select.outputs.tree }}

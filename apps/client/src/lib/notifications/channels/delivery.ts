@@ -10,6 +10,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   DOMAIN_EXPIRY: 'Domain expiry',
   TEST: 'Test',
   REMINDER: 'Reminder',
+  APPLICATION_FAILED: 'Application failed',
 };
 
 export const NO_REASON = 'The hub gave no reason.';

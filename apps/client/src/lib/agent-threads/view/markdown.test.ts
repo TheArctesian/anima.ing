@@ -22,7 +22,7 @@ describe('the Markdown of a reply', () => {
   });
 
   it('THR-019: a code block with no end takes the rest, and a heading mark inside code is code', () => {
-    expect(markdownBlocks('```\n# not a heading\n- not a list')).toEqual([{ kind: 'code', language: '', text: '# not a heading\n- not a list' }]);
+    expect(markdownBlocks('```\n# not a heading\n- not a list')).toEqual([{ kind: 'code', language: '', text: '# not a heading\n- not a list', unterminated: true }]);
   });
 
   it('THR-019: a longer fence holds a shorter one, and an empty text has no block', () => {

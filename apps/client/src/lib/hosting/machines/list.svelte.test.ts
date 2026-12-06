@@ -13,6 +13,7 @@ let copies: FakeCopies;
 
 beforeEach(() => {
   installAnimations();
+  localStorage.clear();
   calls = fakeHosting();
   copies = fakeCopies();
 });
@@ -34,10 +35,10 @@ async function open(): Promise<MachineStore> {
 const cells = (row: number) => [...(document.querySelectorAll('tbody tr')[row]?.children ?? [])];
 const words = (row: number) => cells(row).map((cell) => cell.textContent.trim());
 
-it('HSE-016: lists each machine that can host by name, with the status words of the Devices page and a link to its device page', async () => {
+it('HSE-016: lists each machine that can host by name, with the status words of the Devices page and a link to its Hosting page', async () => {
   await open();
   expect([0, 1, 2].map((row) => words(row).slice(0, 2).join(' | '))).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
-  expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/devices\/m-mini$/);
+  expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/hosting\/machines\/m-mini$/);
 });
 
 it('HSE-017: each machine has the meters of the Devices list, its numbers of applications, models and volumes, and the age of its last reading', async () => {
@@ -77,4 +78,23 @@ it('HSE-016: a failed read gives the words of the hub and a retry', async () => 
   await open();
   expect(document.body.textContent).toContain('The hub did not answer.');
   expect([...document.querySelectorAll('button')].some((button) => button.textContent.includes('Retry'))).toBe(true);
+});
+
+it('HSE-021: the toolbar counts the machines that need you, finds a machine by name and sorts by processor, and the sort stays', async () => {
+  const store = await open();
+  expect([...document.querySelectorAll('[role="radio"]')].map((pill) => pill.textContent.replace(/\s+/g, ' ').trim())).toEqual(['All3', 'Needs you1']);
+  store.sort.value = 'processor';
+  flushSync();
+  expect([0, 1, 2].map((row) => words(row)[0])).toEqual(['pop-os', 'nas', 'mini']);
+  await store.load();
+  flushSync();
+  expect(store.sort.value).toBe('processor');
+  expect(new MachineStore(calls, copies).sort.value).toBe('processor');
+  store.search = 'NA';
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+  store.search = '';
+  store.show = 'needs-you';
+  flushSync();
+  expect(words(0)[0]).toBe('mini');
 });

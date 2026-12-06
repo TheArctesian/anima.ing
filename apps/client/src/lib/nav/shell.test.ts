@@ -206,21 +206,14 @@ it('MOT-042: the clock stops its timer when the layout is unmounted', async () =
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it('5.5: a route change makes a new page and the old one stays for the cross-fade', () => {
-  // jsdom has no Web Animations; Svelte's transition runtime needs `animate` to exist.
-  const animate = vi.fn(() => ({ cancel: vi.fn(), finish: vi.fn(), pause: vi.fn(), play: vi.fn(), currentTime: 0 }));
-  Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true });
-  onTestFinished(() => {
-    Reflect.deleteProperty(Element.prototype, 'animate');
-  });
+it('5.5: a route change replaces the page at once, with no fade of the whole page', () => {
   show('/devices');
   const first = document.querySelector('.page');
   route.pathname = '/settings';
   flushSync();
   const pages = document.querySelectorAll('.page');
-  expect(pages).toHaveLength(2);
-  expect(pages[0]).toBe(first);
-  expect(animate).toHaveBeenCalled();
+  expect(pages).toHaveLength(1);
+  expect(pages[0]).not.toBe(first);
 });
 
 it('CQ-045: unmounting the layout closes the hub, and a rejected close is handled without logging its message', async () => {

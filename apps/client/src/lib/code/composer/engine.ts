@@ -1,9 +1,11 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
+import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Attachment } from './attachments/attach';
+import type { ContextCard } from './context/context';
 import { CAN, cannot, type Can } from './draft';
 import { builtInCommands } from './mentions/lists/commands';
-import type { FoundPath, MentionSources } from './mentions/sources';
+import type { CommandSearch, FoundPath, MentionSources } from './mentions/sources';
 import type { Catalogue, Choice } from './picker/catalogue';
 import type { HeldQueue, QueuePhase } from './queue/held.svelte';
 import type { Queued } from './queue/queue';
@@ -17,6 +19,7 @@ export type Outcome = { readonly ok: true } | { readonly ok: false; readonly wor
 export interface Message {
   readonly prompt: string;
   readonly attachments: readonly Attachment[];
+  readonly context?: readonly ContextCard[];
 }
 
 /**
@@ -70,7 +73,7 @@ export interface ComposerEngine {
 /** The three calls of the runner for a chat that it drives. */
 export interface RunCalls {
   /** `files`: the ids of the runner for the files of this prompt (TH111); left out when it has none. */
-  readonly onSend: (text: string, files?: readonly string[]) => Promise<CallResult>;
+  readonly onSend: (text: string, files?: readonly string[], skills?: readonly ChosenSkill[]) => Promise<CallResult>;
   readonly onInterrupt: () => Promise<CallResult>;
   /** The runner's `attach`, `attach_more` and `unattach` for this chat (TH111); without them nothing is attached. */
   readonly onAttach?: AttachCall | undefined;
@@ -82,6 +85,8 @@ export interface RunCalls {
   readonly models?: readonly ProgramModel[] | undefined;
   /** The runner's list of the files of the chat's folder (`live.files`); left out by a page whose runner has none. */
   readonly onFiles?: FileSearch | undefined;
+  readonly onCommands?: CommandSearch | undefined;
+  readonly onSkills?: CommandSearch | undefined;
 }
 
 /**
@@ -217,7 +222,11 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
   const send = async (prompt: string): Promise<Outcome> => outcomeOf(await calls.onSend(prompt));
   const sendAll = async (message: Message): Promise<Outcome> => {
     const files = message.attachments.flatMap((attachment) => (attachment.remote === undefined ? [] : [attachment.remote]));
-    const outcome = files.length === 0 ? await send(message.prompt) : outcomeOf(await calls.onSend(message.prompt, files));
+    const selected = message.context?.flatMap(({ source }) => source.kind === 'codex-skill' ? [source] : []) ?? [];
+    if (selected.some(({ sourceThread }) => sourceThread !== row.id)) return { ok: false, words: 'A selected skill belongs to a different thread.' };
+    const skills = selected.map(({ name, path }) => ({ name, path }));
+    const outcome = skills.length > 0 ? outcomeOf(await calls.onSend(message.prompt, files.length === 0 ? undefined : files, skills))
+      : files.length === 0 ? await send(message.prompt) : outcomeOf(await calls.onSend(message.prompt, files));
     // The person started a turn themself: the queue goes on after it.
     if (outcome.ok) queue?.release();
     return outcome;
@@ -225,7 +234,8 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
   const attach = calls.onAttach;
   const side = row.lineage != null;
   const set = side ? undefined : calls.onSet;
-  const lists = set === undefined ? SOURCES : SOURCES_SET;
+  const builtIn = set === undefined ? SOURCES : SOURCES_SET;
+  const lists = { ...builtIn, ...(calls.onCommands === undefined ? {} : { onCommands: calls.onCommands }), ...(calls.onSkills === undefined ? {} : { onSkills: calls.onSkills }) };
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
   const queued = calls.onQueue !== undefined ? runnerQueue(row, calls.onQueue, send) : queue !== null ? queueOf(queue, phase === 'running', send) : NO_QUEUE;
   return {

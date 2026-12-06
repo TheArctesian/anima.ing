@@ -5,16 +5,42 @@
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
+  import { localPreviewPort } from '../../browser/address';
   import type { TerminalCalls } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
+  import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
+  import type { AddDraftContext } from '../../../composer/context/context';
 
-  const { thread, calls }: { thread: string; calls: TerminalCalls } = $props();
-  const terminal = new LocalTerminalConnection(untrack(() => thread), (request) => calls.call(request));
-  onDestroy(() => terminal.detach());
+  interface Props {
+    thread: string;
+    calls: TerminalCalls;
+    worktree?: string | undefined;
+    session?: string | undefined;
+    area?: string;
+    heading?: string;
+    onContext?: AddDraftContext | undefined;
+    onSessionClosed?: ((session: string) => void) | undefined;
+    sideDraft?: boolean;
+    onPreview?: ((thread: string, port: string) => void) | undefined;
+  }
+
+  const { thread, calls, worktree, session, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
+  const owner = untrack(() => ({ thread, worktree, session }));
+  const terminal = new LocalTerminalConnection(owner.thread, ({ thread, ...command }) => {
+    if (owner.session === undefined) return calls.call({ thread, ...command });
+    const attach = command.kind === 'open' ? { ...command, kind: 'resize' as const } : command;
+    return calls.call({ kind: 'session', thread, session: owner.session, command: attach });
+  });
   let host = $state<HTMLElement>();
   let finding = $state(false);
-  let confirming = $state<string>();
+  let confirming = $state<{ address: string; port: string | undefined }>();
+  let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
+
+  onDestroy(() => {
+    confirming = undefined;
+    terminal.detach();
+  });
 
   const hooks: ScreenHooks = {
     oninput: (bytes) => terminal.input(bytes),
@@ -22,23 +48,44 @@
     ontitle: () => undefined,
     onoverflow: () => terminal.overflow(),
     onfind: () => (finding = true),
+    onselectionchange: (selected) => (hasSelection = selected),
     allows: () => ({ copy: true, paste: terminal.phase === 'ready' }),
     oncopy: (text) => {
       void navigator.clipboard.writeText(text).catch(() => (actionWords = 'Could not copy to your clipboard.'));
     },
     onlink: (address) => {
       const check = checkLink(address);
-      if (check.ok) confirming = check.address;
+      if (check.ok) confirming = { address: check.address, port: localPreviewPort(address) };
       else actionWords = linkRefusalText(check.reason);
     },
   };
 
-  function open(): void {
+  export function open(): void {
     const surface = host;
     if (surface === undefined) return;
     actionWords = null;
     finding = false;
+    hasSelection = false;
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
+  }
+
+  async function close(): Promise<void> {
+    await terminal.close();
+    if (owner.session !== undefined && terminal.phase === 'ended') onSessionClosed?.(owner.session);
+  }
+
+  function addSelection(): void {
+    if (onContext === undefined || thread !== owner.thread || worktree !== owner.worktree || session !== owner.session) return;
+    const selection = terminal.screen?.selection() ?? '';
+    if (selection.length > MAX_SELECTION_CHARS) {
+      actionWords = `Select at most ${String(MAX_SELECTION_CHARS)} characters of terminal output.`;
+      return;
+    }
+    const text = terminalExcerpt(selection);
+    if (text === null) return;
+    actionWords = onContext(owner.thread, {
+      kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.session ?? owner.thread, text,
+    }) ? 'Terminal selection added to draft.' : 'Could not add the terminal selection to this draft.';
   }
 
   function measure(node: HTMLElement): () => void {
@@ -54,21 +101,31 @@
   }
 
   function openConfirmed(address: string): void {
+    if (confirming?.address !== address) return;
     confirming = undefined;
     void webViewShell().openSystemBrowser(address).catch(() => (actionWords = 'The system browser could not open the link.'));
   }
+
+  function usePreview(): void {
+    const port = confirming?.port;
+    confirming = undefined;
+    if (port !== undefined && thread === owner.thread && worktree === owner.worktree) onPreview?.(owner.thread, port);
+  }
 </script>
 
-<section class="drawer" aria-label="Worktree terminal">
+<section class="drawer" aria-label={area}>
   <div class="tools">
-    <h2>Terminal</h2>
+    <h2>{heading}</h2>
     {#if terminal.phase === 'opening'}<span role="status">Opening terminal…</span>{/if}
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
-      {#if terminal.canOpen}<button type="button" onclick={open}>Open terminal</button>{/if}
+      {#if terminal.canOpen}<button type="button" onclick={open}>{session === undefined ? 'Open terminal' : 'Attach to terminal'}</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
-        <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
+        <button type="button" onclick={() => void close()}>Close terminal</button>
+      {/if}
+      {#if onContext !== undefined && terminal.screen !== null}
+        <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>{sideDraft ? 'Add selection to Side Chat draft' : 'Add selection to draft'}</button>
       {/if}
     </div>
   </div>
@@ -79,7 +136,8 @@
   {#if terminal.notice !== null || actionWords !== null}<p role="status">{actionWords ?? terminal.notice}</p>{/if}
   <div class="terminal" data-code-terminal-keys bind:this={host} {@attach measure}></div>
 </section>
-<LinkConfirm address={confirming} onopen={openConfirmed} oncancel={() => (confirming = undefined)} />
+<LinkConfirm address={confirming?.address} onopen={openConfirmed} oncancel={() => (confirming = undefined)}
+  alternative={confirming?.port !== undefined && onPreview !== undefined ? { label: 'Use port in preview', choose: usePreview } : undefined} />
 
 <style>
   .drawer {
@@ -101,8 +159,11 @@
 
   .tools {
     justify-content: space-between;
+    flex-wrap: wrap;
     padding: var(--space-1) var(--space-3);
   }
+
+  .actions { flex-wrap: wrap; }
 
   h2 {
     margin: 0;
@@ -119,6 +180,11 @@
     color: var(--text);
     font: inherit;
     cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
   }
 
   button:focus-visible {

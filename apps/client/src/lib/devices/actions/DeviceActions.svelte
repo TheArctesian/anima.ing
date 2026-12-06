@@ -67,7 +67,7 @@
   {/if}
   {#if onOpenWeb !== undefined && offersWeb}
     <WebMenu
-      iconOnly={tight}
+      iconOnly={row || tight}
       deviceName={device.name}
       interfaces={web}
       onOpen={(webInterface, button) => {

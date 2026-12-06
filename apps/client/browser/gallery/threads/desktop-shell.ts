@@ -14,6 +14,7 @@ export interface Scenario {
   readonly listings: readonly Record<string, unknown>[];
   readonly updates: readonly Record<string, unknown>[];
   readonly runnerDown?: true;
+  readonly plainChat?: { readonly model: string; readonly prompt: string; readonly reply: string; readonly followup?: { readonly prompt: string; readonly reply: string } };
   /** What the project files of each folder run by themselves (THR-046), by folder. */
   readonly notices?: Readonly<Record<string, readonly string[]>>;
   readonly startAnswer?: Record<string, unknown>;
@@ -26,6 +27,13 @@ export interface Scenario {
 }
 
 /** What the first init script leaves on the window for the second. */
+interface ChatInvocation {
+  readonly origin: string;
+  readonly input?: { readonly origin: string; readonly model: string; readonly messages: readonly { role: string; content: string }[] };
+  readonly onEvent?: { readonly id: number };
+  readonly handlers: ReadonlyMap<number, (message: unknown) => void>;
+}
+
 interface Gallery {
   readonly world: Scenario;
   readonly runner: (action: Record<string, unknown>) => unknown;
@@ -54,6 +62,26 @@ function seedRunner(made: Scenario): void {
       const folder = String(action['folder']);
       const names = world.disk?.[folder];
       return names === undefined ? { outcome: 'refused', refusal: 'folder_not_permitted' } : { outcome: 'folders', folder, folders: names, more: false };
+    },
+    model_chat: (action) => {
+      const { origin, input, onEvent, handlers } = action as unknown as ChatInvocation;
+      const fixture = world.plainChat;
+      const emit = onEvent === undefined ? undefined : handlers.get(onEvent.id);
+      if (fixture === undefined || input?.origin !== origin || input.model !== fixture.model || emit === undefined) return false;
+      const same = (wanted: { role: string; content: string | undefined }, message: (typeof input.messages)[number] | undefined): boolean =>
+        message?.role === wanted.role && message.content === wanted.content;
+      const followup = fixture.followup;
+      const expected = [
+        { role: 'user', content: fixture.prompt }, { role: 'assistant', content: fixture.reply }, { role: 'user', content: followup?.prompt },
+      ];
+      const exact = input.messages.length === expected.length && expected.every((wanted, index) => same(wanted, input.messages[index]));
+      const response = followup !== undefined && exact ? followup.reply
+        : same({ role: 'user', content: fixture.prompt }, input.messages.at(-1)) && (followup === undefined || input.messages.length === 1)
+          ? fixture.reply : undefined;
+      if (response === undefined) return false;
+      emit({ index: 0, message: { text: response } });
+      emit({ index: 1, end: true });
+      return true;
     },
     start: () => world.startAnswer ?? { outcome: 'started', thread: String(world.running[0]?.['id'] ?? '') },
   };
@@ -92,6 +120,10 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
     },
     agent_runner_call: (args) => (world.runnerDown === true ? fail('not_running') : Promise.resolve(runner((args['action'] ?? {}) as Record<string, unknown>))),
     agent_runner_watch: watch,
+
+    model_chat_models: () => world.plainChat === undefined ? fail('failed') : Promise.resolve({ data: [{ id: world.plainChat.model }] }),
+    model_chat_send: (args) => runner({ ...args, call: 'model_chat', origin, handlers }) === true ? Promise.resolve(null) : fail('failed'),
+
     'plugin:event|listen': (args) => {
       const id = Number(args['handler']);
       listeners.set(String(args['event']), id);

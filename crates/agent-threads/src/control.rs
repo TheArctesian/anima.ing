@@ -277,6 +277,8 @@ pub enum Action {
     GitRead(crate::git::read::Request),
     /// Read changes for the person from the registered worktree of a selected local thread.
     WorkspaceChanges(crate::git::workspace::Request),
+    /// Get the forge page for the selected local worktree of the person.
+    WorkspacePullRequest(crate::git::workspace::PullRequest),
     WorkspaceViewed(crate::git::workspace::ViewRequest),
     WorkspaceReview(crate::git::workspace::ReviewRequest),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of

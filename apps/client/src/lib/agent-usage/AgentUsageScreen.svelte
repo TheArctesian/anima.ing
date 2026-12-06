@@ -197,7 +197,8 @@
     color: var(--accent);
   }
 
-  /* In a narrow window the repositories stand over the totals. */
+  /* In a narrow window the repositories are one row of chips over the totals (RepositoryList), so the figures stay near
+     the top and the page reads in the order it shows. */
   @media (width <= 60rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr);

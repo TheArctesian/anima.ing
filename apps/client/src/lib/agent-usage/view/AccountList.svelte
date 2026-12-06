@@ -106,9 +106,6 @@
   }
 
   .none {
-    padding: var(--space-4);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -128,8 +125,9 @@
     gap: var(--space-3);
     min-inline-size: 0;
     padding: var(--space-4);
+    /* An outline, not a fill, sets each account apart (operator, 2026-12-04). */
+    border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: var(--surface-raised);
     font-size: var(--text-sm);
   }
 

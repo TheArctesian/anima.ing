@@ -9,6 +9,7 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
+        | Action::WorkspacePullRequest(_)
         | Action::WorkspaceViewed(_)
         | Action::WorkspaceReview(_) => !managed_owner,
         _ => true,
@@ -36,6 +37,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspacePullRequest(_)
             | Action::WorkspaceViewed(_)
             | Action::WorkspaceReview(_)
             | Action::WorkspaceFile { .. }
@@ -188,6 +190,16 @@ mod tests {
                 attachment: other,
             },
         ]
+    }
+
+    #[test]
+    fn pull_request_page_requires_the_local_person() {
+        let action = Action::WorkspacePullRequest(workspace::PullRequest {
+            thread: Uuid::nil(),
+        });
+        assert!(super::for_the_person(&action));
+        assert!(super::allowed_socket(&action, false));
+        assert!(!super::allowed_socket(&action, true));
     }
 
     /// An agent may not approve itself, raise its own limit, start or reshape threads and

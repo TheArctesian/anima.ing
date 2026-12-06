@@ -1,5 +1,6 @@
 import type { CatalogueCalls, CatalogueEntry } from './api';
 import { grouped, tierCounts, type Group, type TierChoice } from './entry';
+import { Installs } from './install/installs.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -12,9 +13,15 @@ export class CatalogueStore {
   search = $state('');
   /** The tier that the list shows (OD-HOST-50). */
   tier = $state<TierChoice>('ALL');
+  /** When the list last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
   #generation = 0;
+  /** The installs that this view asked for (task H60). */
+  readonly installs: Installs;
 
-  constructor(private readonly calls: CatalogueCalls) {}
+  constructor(private readonly calls: CatalogueCalls) {
+    this.installs = new Installs(calls);
+  }
 
   get shown(): CatalogueEntry | null {
     return this.entries.find((entry) => entry.id === this.selected) ?? null;
@@ -57,6 +64,7 @@ export class CatalogueStore {
     this.entries = result.value;
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
   }
 
   async open(): Promise<void> {

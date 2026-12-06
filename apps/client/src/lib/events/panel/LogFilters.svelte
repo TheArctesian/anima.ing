@@ -117,9 +117,9 @@
     color: var(--text);
   }
 
+  /* On is the strong edge, the full text colour and the filled dot; no fill, as the other toggles of the app. */
   .chip[aria-pressed='true'] {
     border-color: var(--border-strong);
-    background: var(--surface-overlay);
     color: var(--text);
   }
 
@@ -148,5 +148,11 @@
     color: var(--text-tertiary);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Off, the dot is a ring: the state is a shape as well as a colour (UI-003). */
+  .chip[aria-pressed='false'] .dot {
+    background: none;
+    box-shadow: inset 0 0 0 var(--border-thin) var(--text-quiet);
   }
 </style>

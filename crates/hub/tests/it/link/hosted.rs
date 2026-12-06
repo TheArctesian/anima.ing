@@ -3,6 +3,8 @@
 //! the claim into a token, once, and no one signs in with a password. No invite, claim, token
 //! or key reaches an entry or a log line (LOG-007).
 
+mod address;
+
 use std::{
     collections::BTreeMap,
     sync::{

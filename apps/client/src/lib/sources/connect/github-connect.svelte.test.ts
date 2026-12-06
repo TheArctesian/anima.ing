@@ -191,7 +191,7 @@ for (const [what, page] of [
 ] as const) {
   it(`HM-T29: on a hub that ${what}, the browser flow is not offered, no link is asked for, and the key file stays`, async () => {
     await show(null, page);
-    expect(text()).toContain('Coming soon: Connect GitHub in your browser for this hub.');
+    expect(text()).toContain('Connecting in the browser is not ready for this hub yet.');
     expect(button('Connect GitHub')).toBeUndefined();
     expect(text()).not.toContain('must be signed in');
     expect(hub.sent).toEqual([]);
@@ -205,7 +205,7 @@ it('HM-T29: a hosted hub that gives the page of its gateway offers the flow and 
   await show(null, 'https://hub.anima.ing/connect/github');
   expect(button('Connect GitHub')).toBeDefined();
   expect(text()).toContain('Your browser must be signed in at hub.anima.ing with your Anima.ing account.');
-  expect(text()).not.toContain('Coming soon');
+  expect(text()).not.toContain('not ready for this hub yet');
 });
 
 it('HM-T29: an attempt that is open on a hub that cannot start the flow can be cancelled but not continued in a browser', async () => {

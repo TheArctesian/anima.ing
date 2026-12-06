@@ -58,6 +58,8 @@ pub enum NotificationKind {
     Test,
     /// A reminder of the engine (REM-010).
     Reminder,
+    /// An install or an update of an application failed (HOST-036).
+    ApplicationFailed,
 }
 
 impl NotificationKind {
@@ -72,7 +74,14 @@ impl NotificationKind {
             Self::DomainExpiry => "domain_expiry",
             Self::Test => "test",
             Self::Reminder => "reminder",
+            Self::ApplicationFailed => "application_failed",
         }
+    }
+
+    /// The hub words the title and the body of this kind; no template of a channel is read.
+    #[must_use]
+    pub const fn has_own_words(self) -> bool {
+        matches!(self, Self::Reminder | Self::ApplicationFailed)
     }
 
     /// The kind whose stored text is `text`.
@@ -86,6 +95,7 @@ impl NotificationKind {
             Self::DomainExpiry,
             Self::Test,
             Self::Reminder,
+            Self::ApplicationFailed,
         ]
         .into_iter()
         .find(|kind| kind.as_str() == text)

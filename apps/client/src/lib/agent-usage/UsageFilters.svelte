@@ -28,6 +28,8 @@
 
 <!-- The choices at the head of the page; each is in the address, so Back and a copied link restore them. -->
 <div class="filters" role="group" aria-label="Usage filters">
+  <!-- The two segmented choices share one row; on a phone that row scrolls sideways and the menus take the next. -->
+  <div class="choices">
   <Segmented
     label="Count"
     size="sm"
@@ -46,6 +48,7 @@
       onChange({ ...query, days: Number(value) as Days });
     }}
   />
+  </div>
   <Menu
     label="Device"
     shown={deviceShown}
@@ -77,5 +80,28 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     min-inline-size: 0;
+  }
+
+  .choices {
+    display: flex;
+    flex: none;
+    gap: var(--space-2) var(--space-3);
+    min-inline-size: 0;
+  }
+
+  @media (width <= 47.99rem) {
+    .filters {
+      inline-size: 100%;
+    }
+
+    .choices {
+      flex: 1 1 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .choices > :global(*) {
+      flex: none;
+    }
   }
 </style>

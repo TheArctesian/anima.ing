@@ -139,4 +139,54 @@
     padding: var(--space-2);
     line-height: var(--leading-normal);
   }
+
+  /* A narrow window: one row of chips that scrolls sideways, so the list takes one line above the figures. */
+  @media (width <= 60rem) {
+    .repositories {
+      display: flex;
+      flex-direction: row;
+      gap: var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .label,
+    .when,
+    .more {
+      position: absolute;
+      inline-size: var(--border-thin);
+      block-size: var(--border-thin);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .line {
+      flex: none;
+      display: inline-flex;
+      gap: var(--space-2);
+      align-items: center;
+      inline-size: auto;
+      padding: var(--space-1) var(--space-3);
+      border: var(--border-thin) solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+    }
+
+    .line[aria-current='true'] {
+      border-color: var(--accent);
+    }
+
+    .what,
+    .counts {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    .line {
+      block-size: auto;
+      min-block-size: var(--control-md);
+    }
+  }
 </style>

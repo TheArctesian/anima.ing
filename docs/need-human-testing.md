@@ -30,6 +30,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
+| HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
@@ -76,6 +78,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-263 with one application that Anima installed, and a notification channel that is on by default | Open |
+| HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
 | HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
@@ -83,7 +87,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-185-create | Create a local Code project (TH60A) | CLI and daemon from code/project-create on Linux or macOS | Open |
 | HT-204 | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
 | HT-181 | The runner relay with real Claude Code and Codex (TH118) | Final security review with no High, operator permission for the first forward, API-key sign-in first | Open |
-| HT-186 | Switch between the three displays of a VNC Mac on iPad (M4-3) | iPad app and hub with M4-3 and a Mac with three displays | Open |
+| HT-186 | Switch between the three displays of a VNC Mac on iPad and desktop (M4-3, M4-3a) | iPad and desktop apps, native gateway, and a Mac with three displays | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
@@ -217,6 +221,23 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-268 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
 | HT-270 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-268 passed, the invoice run of the pool service against the Stripe sandbox | Open |
 | HT-273 | The delete of an account that pays for the hub of another person (OFR-030) | HT-268 passed, a test pool service that lists the hubs that are paid for others | Open |
+| HT-300 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
+| HT-301 | The root key of the storage gateway can be put back (OFR-029) | HT-300 passed, the copy of the root key that is kept offline | Open |
+| HT-299 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-300 passed, two test accounts | Open |
+| HT-298 | The storage gateway measures the stored use of each account each day (OFR-027, STO-015) | HT-300 passed, two days | Open |
+| HT-295 | The pool service with the server for paid hubs, also with the link down (private pool plan AC-OF23, ACL-065) | A deploy of the pool service with the paid remote, the server for paid hubs, the WireGuard link (AC-OF22) and the operator on both servers | Open |
+| HT-292 | A paid hub made as a virtual machine (private pool plan AC-OF24, ACL-066) | A deploy of the pool service with the paid make, HT-295 done, a test account, and the operator on both servers | Open |
+| HT-290 | The way from the front door to a paid hub (private pool plan AC-OF25, ACL-067) | HT-295 done, the network of the bridge of the paid server (steps 1 and 2), a test account, a browser, and the operator on both servers | Open |
+| HT-293 | The move of a hub between the pool server and the paid server (private pool plan AC-OF26, ACL-068) | HT-292 and HT-290 passed, both images of one public commit, a test account with a test hub, a joined test device, a browser, and the operator on both servers | Open |
+| HT-287 | The daily backups of paid hubs and the restore drill (private pool plan AC-OF4, ACL-069; OFR-016 to OFR-018) | HT-300 passed, HT-295 and HT-292 done, a test account with a test hub on a paid plan, a second host with Incus and `age`, and the operator | Open |
+| HT-289 | The download of a hub that sleeps for a failed payment (private pool plan AC-OF28, ACL-070) | HT-287 and HT-299 passed, AC-D78 decided as B (this entry fits B only), AC-D79 decided, a public address of the storage, a test account with a test hub on a paid plan, a second computer with `age`, and the operator | Open |
+| HT-296 | A hub sleeps when Stripe's retries end, and wakes at the payment (OFR-056) | The setup of HT-241, a Stripe test clock | Open |
+| HT-297 | Signed requests from the account site to the pool service | The production settings of the account site and of the pool service | Open |
+| HT-302 | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
+| HT-286 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
+| HT-288 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-286 passed, the invoice run of the pool service against the Stripe sandbox | Open |
+| HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
+| HT-291 | The delete of an account that pays for the hub of another person (OFR-030) | HT-286 passed, a test pool service that lists the hubs that are paid for others | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -358,13 +379,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
    lifecycle words, never a relay secret URL, a provider credential, or a request body.
    Record the program versions, outcomes, and whether renewal and tool search were tested.
 
-### HT-186: one VNC monitor at a time on iPad
+### HT-186: one VNC monitor at a time on iPad and desktop
 
 - State: Open.
 - Connect from the iPad to the Mac with three monitors. Check that VNC uses the iPad viewport with a small margin in portrait and landscape. Open Displays. Check that it lists All displays and three numbered displays.
 - Choose each display. Check that its picture fits the session area and that there is no part of a different monitor. Tap a harmless spot on each display, and confirm the pointer moves there on the Mac.
 - Pinch to zoom on one display. Use Fit and check that the selected display fills the available space again.
 - Select All displays and check that the combined desktop returns. Use Back, then reopen the session from its tab. Check that it stayed connected. Check that the picker is absent in an ordinary single-display VNC session.
+- From the desktop app, open a VNC session to the Mac through the hosted hub. Check that the toolbar shows All and three numbered display buttons. Choose each monitor and check that the dot moves to it when its picture appears. If the toolbar says Display layout unavailable, record it.
+- The client test supplies a layout over a simulated session. It does not check the layout sent by the Mac or the hosted gateway.
 
 ### HT-171-touch: VNC and RDP with touch on iPadOS and Android
 
@@ -2750,6 +2773,12 @@ Additional acceptance for the existing R7 and U2 scope:
    files from the recorded release. Packaging alone is not publication, and this
    check does not establish U6 fleet installation or rollback.
 
+10. For B8t, open the signed Linux AppImage normally on Omarchy with FUSE 3 and no FUSE 2.
+    Leave `FUSERMOUNT_PROG` and `APPIMAGE_EXTRACT_AND_RUN` unset. Expect the desktop window
+    to open, including when the system helper works without setuid. Then run MCP initialize
+    through the installed `anima` launcher with a test hub. After updating from an older
+    installation, verify the launcher still works without reinstalling it.
+
 This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
@@ -4264,6 +4293,29 @@ job looks from the 3rd of the month after the delete was asked. Wait for that da
    log says that a customer was not deleted, with no customer id in it.
 
 ## HT-273 — The delete of an account that pays for the hub of another person
+## HT-294 — The server for paid hubs does not answer
+
+Status: Open. Private site plan, HUB-D26.
+
+While the server for paid hubs of the pool service does not answer, the usage answer of the pool service says that it
+is partial. The site then treats the answer as a failure. It is built and switched off. The server for paid hubs of the
+pool service is built and switched off too, and it is not deployed. The tests make up the answers of the pool service;
+no request reached a pool service with such a server.
+
+1. In the settings of the project in Vercel, read how long a function of the site may run. Expected: more than 30
+   seconds.
+2. With the switch on and a test pool service whose paid server runs, take a test account with one paid hub. The
+   account page shows its usage.
+3. Stop the paid server. The account page says that the usage of the hub is not available now. The application shows
+   an error, and never that the account has no hub or that a hub can be made.
+4. With the same account in a failed payment, call the daily job. It sends no warning and deletes no hub.
+5. With the paid server still stopped, take an account whose hub is on the free server. Its hub opens and wakes. Write
+   down how long a wake takes.
+6. With the paid server stopped, cancel the paid plan of an account with a paid hub. The page says that the hub could
+   not be moved. Stripe shows no credit note and no refund, and the account is still on the paid plan.
+7. Start the paid server. The account page shows the usage again, and the next daily job sends the warning.
+
+## HT-291 — The delete of an account that pays for the hub of another person
 
 Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16, HUB-D27).
 
@@ -4313,7 +4365,7 @@ These checks were open before this document. The document in the column "Steps",
 | Group | Checks | Passed | Deferred | Blocks |
 | --- | --- | --- | --- | --- |
 | Phase 2 (O-1 to O-9) | 9 | 1 | 3 | The Phase 2 live criteria, and the Phase 3 acceptance run (work plan Section 4, tier 0) |
-| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). What that run is on a hosted hub is open (OD-W25) |
+| Phase 3 (P-1 to P-17) | 17 | 0 | 8 | The Phase 3 acceptance run, WP-53 (tier 0). On a hosted hub the run is the nine checks that stay (R-745) |
 | One-click (S1 to S8) | 26 | 0 | 0 | The task of each row |
 | Command line and MCP | 6 | 0 | 0 | The register row of [cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | A real release | 1 | 0 | 0 | OD-16 to OD-18 of the design specification |
@@ -4803,6 +4855,28 @@ copy of the setup that you can lose.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
 
+## HT-305 — The history of an application in Hosting and the notice of a failed update
+
+Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
+
+Built on the branch `hosted/h20-history`: the hub lists the applies and the removals of an application, newest first,
+with the person who queued each (`applicationWork`, login or browser token only), and queues a notice of the kind
+APPLICATION_FAILED to each channel that is on by default when an install or an update ends failed. In Hosting, the open
+row of an application that Anima installed has its History. The tests use a test database and fake hub answers; nobody
+has seen a real apply fail on a machine or read the notice on a real channel.
+
+1. In the desktop application of this build, signed in as yourself, open Hosting > Applications and open the row of the
+   application that Anima installed. Expected: under Started by Compose, History lists its install with Done, the time
+   and "by" your name.
+2. Fill the disk of the machine until less than the room the update needs is free, then deploy the same Compose file
+   again with a newer image tag. Expected: the channel that is on by default gets "The update of anima-… failed", with
+   the machine and the reason code, and no line of the log. Open the row again: the newest line says Update, Failed,
+   the reason code, the time and your name.
+3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
+4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
+
+Result: Open.
+
 ## HT-264 — Remove of an application in Hosting
 
 **State.** Open.
@@ -4837,6 +4911,39 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-304 — One toolbar for each list of Hosting
+
+**State.** Open.
+
+**What was built.** Task H54 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h54-toolbar` (`apps/client/src/lib/hosting/toolbar/`): one toolbar in one order for Applications, the
+Catalogue, Models, Storage, Routes and Machines: the pills with counts, the search that the key `/` opens, Machine,
+Sort, the main action, and the time of the last read beside Refresh. The sort of each list is kept on this computer.
+Pull a model and Add a route are in the toolbar of their list. Mockup Frame 13 of hosting/index.html.
+
+**What the tests did not cover.** The tests render the toolbar and the lists of Machines and Storage with fake answers
+of the hub, in a test browser. No test opened the toolbars in the desktop application, at the width of a phone, or
+with a screen reader, and no test waited for the time of the last read to change.
+
+**Steps.**
+
+1. Open Hosting, Applications. Click outside each field and press `/`.
+2. Type a part of the name of an application, then press `/` again in the field.
+3. Open each section in turn: Catalogue, Models, Storage, Routes, Machines. Read each toolbar from left to right.
+4. In Machines, choose Sort, Processor. Select Refresh. Close the application and open it again on Machines.
+5. Wait two minutes on any section, then select Refresh.
+6. Make the window as narrow as a phone and read the toolbar of Applications.
+
+**Expected.**
+
+1. The focus goes to the search of Applications.
+2. The list keeps the rows that match. The second `/` is typed into the field.
+3. Each toolbar has the pills with their counts, then the search, then Machine and Sort where the list has them, then
+   the main action (Deploy Compose, Pull a model, Add a route), then "Read … ago" and Refresh at the end.
+4. The busiest processor is first. The sort stays Processor after Refresh and after the application opens again.
+5. The time says about 2 min ago before Refresh and a few seconds after it.
+6. The parts wrap onto more lines in the same order, and nothing is cut off.
+
 ## HT-285 — The relay that a real link uses, in the command and in the client
 
 Status: Open. Requirement: HMD-083, HMD-087.
@@ -4856,8 +4963,9 @@ a test hub. No test showed the relay of the public map as a real link reports it
 Status: Open. Requirement: HMD-082.
 
 The tests move a hub between two test relays on one computer and give the address to the link in the
-same process or on one computer. No test did it on a device on another network, and the account does
-not send an address yet (the hub half of HM-T52 is not built).
+same process or on one computer. No test did it on a device on another network. The hub gives its
+address to the account (`hostedLinkAddress`, tested with a fake link), but the pool service and the
+account site do not call it yet. Steps 1 to 4 give the address by hand.
 
 Use the setup of HT-234. Turn one device off before the move and leave it off until the hub moved.
 
@@ -4867,6 +4975,9 @@ Use the setup of HT-234. Turn one device off before the move and leave it off un
 3. On the device, run `anima-link hub-address -state <DEVICE_STATE>`, paste the address without its
    quotes and press Enter. The command ends with no output.
 4. Within 2 minutes the device reaches the hub, with no new invite.
+5. After the account site and the pool service call `hostedLinkAddress`, and the hub has an image
+   with it: set up the same case again and do not do steps 2 and 3. On the device, sign in to the
+   desktop application and open the hosted hub. The device reaches the hub with no step by hand.
 
 ## HT-265 — The relay of Anima.ing admits only known keys
 
@@ -6529,9 +6640,9 @@ Windows or on Linux, so each step below is the first run.
 10. Make the window less than 1100 wide and stop the hub, so that the banner "Not on the network" shows.
     Expected: the banner is the top of the window, and the strip with the three buttons is below it.
 11. Press and move the pointer on the top of the navigation bar, beside "Anima.ing".
-    Expected, a known limit: with the bar at its full width this does not move the window; only the strip over the
-    page does. The correction is one attribute in `apps/client/src/lib/nav/Nav.svelte` (`data-tauri-drag-region="deep"`
-    on the brand row). It is not in this branch, because that file belongs to two mockup records.
+    Expected: on Windows and Linux, the brand area moves the window and a double click toggles maximisation. The
+    collapse and expand buttons still act as buttons. WebKit with a synthetic desktop shell checks that dragging and
+    double-clicking the expanded brand request the native commands. Repeat on both installed systems.
 12. On a Mac, start the application.
     Expected: nothing changed: the three window buttons of macOS are over the bar, and no drawn buttons show.
 
@@ -6682,9 +6793,15 @@ branch is in the build.
     a different queued message.
     Expected: the second file is gone. Cancel the change: the first file is back with the unsent text.
 
+15. In a signed desktop build, open Side Chat from a completed local Codex turn. Drop a PNG and a plain text file
+    onto the child composer, then drop a spare file outside either composer.
+    Expected: the child displays the PNG thumbnail and the text file. The spare drop leaves the page in place.
+    The parent keeps its existing draft and files. When the person sends the child prompt, both chosen files go
+    with that child prompt under its read-only access.
+
 Result: Open.
 
-### HT-150: the `/` list of the composer of Code (TC4S)
+### HT-150: the `/` and `$` lists of the composer of Code (TC4S)
 
 Built on the branch `code/slash-runnable`. The `/` list of the composer shows only a command that can run now. With
 the runner of today it is `/model` when the runner can change the model of a chat, and nothing else: the program's
@@ -6705,6 +6822,12 @@ tried it in the installed application.
    Expected: `/model` only.
 6. Press Escape.
    Expected: the list closes, and the `/` stays in the editor.
+7. In an idle local Codex thread registered to a worktree with a repository skill, type `$`.
+   Expected: the catalog lists the skill with its source. Choose it by keyboard and open its draft card to see the scope
+   and skill file. The operator can remove the card before sending.
+8. Select the skill again and send a message asking Codex to use it.
+   Expected: the real provider receives the selected skill. Repeat with a typed reference and Escape. The next message
+   contains the literal reference and has no selected skill.
 
 Result: Open.
 
@@ -6820,6 +6943,8 @@ To check W2, start a thread in a worktree as in HT-169. Use the command prefix `
    Expected: revert restores the files at turn 0 and shows an undo ref.
 4. Put a note in the worktree and add its name to `.gitignore`. Run `remove` and confirm.
    Expected: the active worktree path goes away. The command prints the saved ref and the recovery directory. The ignored note is in the recovery directory and is absent from the saved Git ref. Run `remove` again with the same thread and repository. It returns the same original and recovery paths.
+
+To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
 
 For the remaining checks, use the page when W4 is available. The remote query and the hook and LFS notices also require the separate remote step in Section 6.0.2 of [agent-threads.md](proposals/agent-threads.md).
 
@@ -6966,10 +7091,18 @@ Result: Open.
 
 ### HT-153: one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382)
 
-The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15), runner session (U14) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+The app-to-CLI handoff is implemented on `cli/account-signin`, including startup adoption, serialized issuance and logout, and reuse of the exact linked child across reloads. It needs a rebuilt app and CLI. The silent PATH setup (T15) and thread-scoped tokens/modes (TH114) are still separate unfinished work; this repair does not claim those checks passed. Source security review accepted the authentication and standalone installer scope on 2026-11-24. Live checks below remain open.
+
+The daemon part (U14 of daemon-and-hub-update-plan.md, R-382) is built on the branch `feat/u14-enrol-every-hub`. At the sign-in and at each start, the app installs the daemon of this computer on each hub, not only on a hosted hub (`installDaemonOnThisComputer` in `apps/client/src/lib/desktop/daemon/here.ts`). On a hub of the person that does not list this computer, the app first adds it: at its VPN address when the app reaches the hub at its own address, else at its link address (`apps/client/src/lib/devices/enrollment/own-hub-computer.ts`). After an install, one line at the foot of the window says that the daemon is installed and what it reports. The tests use a fake hub and a fake shell. They did not run the real VPN client, the real enrolment of the daemon at a hub, the unit of the user, or the line in a window of the app. They did not check a person whose role may not add devices. On a Mac, the read of the VPN client can start a Tailscale application that the person quit (DEF-005): the app reads it one time for each install that finds this computer.
 
 1. On a fresh Mac (or a new user account), install the app and sign in, on a self-hosted hub and then on a hosted hub.
    Expected: with no click, the daemon is installed and enrolled, `anima` is in `~/.local/bin`, and one line names the shell profile that got the line of `PATH`.
+1a. (U14) Before step 1, on the self-hosted hub, delete this computer from Devices if it is there, and connect the VPN client of this computer to the VPN of the hub. Do step 1 on that hub, then wait one minute.
+   Expected: with no click, Devices lists this computer as a workstation in the site VPN at its VPN address. A line at the foot of the window says "The daemon is installed on this computer" and what it reports. After you click OK, the line goes. Some minutes later the page of this computer shows metrics from the daemon. `tail -20 ~/Library/Logs/ing.anima.desktop/*.log` has the lines "this computer is a device of the hub now" and "try 1 of 5: installed".
+1b. (U14) Quit the app and open it again.
+   Expected: no line at the foot of the window, no second device for this computer, and the log has "the daemon reports already".
+1c. (U14) On a computer that reaches a self-hosted hub through the link (the hub address in the app starts with `http://127.0.0.1:`), do step 1a there.
+   Expected: as in step 1a, but the device is in the site Link at the link address of the computer.
 2. Open a new terminal and run `anima auth status`.
    Expected: signed in, the token kind "adopted from the app"; no `anima auth login` was needed.
 2a. On the hosted hub, run `anima context list`, then `anima device list` with no `--hub`.
@@ -7422,6 +7555,9 @@ real account.
 7. Start a Claude Code thread in a folder that has `.claude/commands/deploy.md`, and run
    `anima agents commands --thread <thread>`.
    Expected: the built-in commands of Claude Code and `deploy` are listed, one line each.
+8. In the Codex thread from step 4, run `anima code send <thread> "Use the hello skill" --skill hello`.
+   Expected: the provider receives the catalog entry for `hello` with the prompt. A missing or ambiguous name refuses
+   before Send. A catalog still loading asks the operator to try again.
 
 Result: Open.
 
@@ -8201,12 +8337,39 @@ configuration. Only an operator can verify the installed clients and publishing 
    no nightly. A stable verifier refuses the nightly signature.
 3. Use the configured nightly identity for the boundary check. In a disposable storage
    fixture with the production policy, the nightly identity writes to the nightly bucket
-   and is refused access to the stable bucket. Confirm the production permission grant
-   has the same scope before enabling publication.
+   and is refused access to the stable bucket. Use `ANIMA_NIGHTLY_PUBLISH=check` on
+   `main` to check the production session before enabling publication. The job must
+   list the nightly bucket and receive a denial from the stable bucket. It writes no files.
 4. Rehearse promotion of the qualified tree, including a held run and an unchanged
    staging tree. The workflow shows the exact parents, tree, version, and staging run.
    The manual rehearsal changes no refs or public feeds. Confirm the configured
    promotion identity can trigger the public push workflows during the approved pilot.
+
+
+## HT-306 — The install of a catalogue entry on a real machine (H60)
+
+State: Open.
+
+Task H60 of the [hosted applications plan](plans/hosted-applications-plan.md), ruling R-692. Built on
+the branch `hosted/h60-catalogue-install`: `installCatalogueEntry` queues the Compose file of the entry and its
+environment file as a managed apply; the Catalogue picker of Hosting has Install, and the line under the head of the
+entry follows the apply. The gates prove the queue, the files that the machine receives and the screen with a fake
+hub. They do not prove that the entry starts on a real machine, or the screen with a real hub.
+
+1. Use a hub (a machine of a hosted hub pairs through the link, HT-190) and a Linux machine with Docker
+   whose applications program is on. In Hosting, on the group of that machine, select Install from the catalogue.
+   Expected: the picker opens with that machine chosen.
+2. Select Uptime Kuma, then Install on the machine. Expected: the line under the head says "Queued for the device.",
+   then "Preparing the deployment." and "Applying Compose on the device.", and at the end a line that starts with
+   "Applied.". Install is off while the apply runs.
+3. On the machine, run `docker ps`. Expected: the container of Uptime Kuma runs. In Hosting, the application is in
+   the list as managed.
+4. Select Dawarich, then Install. When it is applied, open its environment file on the machine. Expected:
+   `DATABASE_PASSWORD` and `SECRET_KEY_BASE` each have a value of 64 hexadecimal characters, not the value of the example.
+5. Select PostgreSQL. Expected: Install is off, and the line says that the entry needs a database and task H6.
+6. Run `anima catalogue install uptime-kuma --device <machine>` from a terminal signed in with a login token. Expected:
+   the command prints the apply and `anima containers apply-status <id>`; that command shows the state.
+
 ## HT-226 — Brand marks in their real colours
 
 State: Open.
@@ -8286,6 +8449,36 @@ installer links after nightly publication has passed the isolation check in HT-2
 3. On nightly, press the switch and choose Download Stable. The browser downloads the stable installer
    from the stable host. Quit nightly and open stable. The switch is off and the stable app can open the same hub.
 
+## HT-308 — The Hosting page of one machine
+
+Built on the branch `hosted/h51-machine-page` (task H51, HSE-018): the name of a machine in Hosting > Machines opens
+its page at `/hosting/machines/<machine>`. The page has the name, the status, the age of the last reading, the link
+Device page, Pull a model here and Install here; four tiles of the last hour from the device metrics; then the
+applications, models, volumes and routes of that machine in the rows of their sections. The tests use a fake hub;
+nobody has seen the page with a real machine.
+
+1. In the desktop application of this build, signed in to a hub with a machine that has SSH on and has sent metrics for
+   an hour (for example `pop-os`), open Hosting > Machines and select the name of the machine.
+   Expected: the page of the machine opens below Machines, with its name, the status words of Devices and the age of
+   the last reading. Device page opens the device page of the same machine.
+2. Read the tiles.
+   Expected: Processor, Memory, the disk of the reading (for example Disk /) and, on a machine with a GPU that has its
+   own memory, VRAM. Each tile has a value now, a line of the last hour and "Peak in the last hour" with a value that is
+   the highest point of the 1 hour charts of the device page.
+3. Compare the lists with the sections of Hosting.
+   Expected: Applications, Models, Volumes and Routes show the same rows as Hosting > Applications, Models, Storage and
+   Routes with only this machine; no row of a different machine is shown.
+4. Select Install here.
+   Expected: the catalogue picker opens with the title "Install on" and the name of the machine; its Machine choice has
+   this machine.
+5. Select Pull a model here on a machine that takes model work, choose a variant and select Pull.
+   Expected: the dialog opens with this machine chosen; the copy appears in Models of this page and in Hosting > Models.
+   On a machine that never asked the hub for model work, the dialog says so and Pull stays off.
+6. Open the page of a machine whose daemon sends no metrics.
+   Expected: in place of the tiles, "No metrics in the last hour. The device page says how to turn them on."
+
+Result: Open.
+
 ## HT-261 — The fit of a catalogue entry on each machine
 
 Status: Open. Requirement: HSE-023 (task H56 of hosted-applications-plan.md).
@@ -8336,9 +8529,33 @@ The conductor reads the jobs of an active train run. The tests cover the verdict
 They do not exercise cancellation with the GitHub Actions token.
 
 1. After B8q lands, open the next train run of two or more branches where a required job
-   fails while another job is still running. Note the failed job and its time.
+   fails while another job is still running. Use a failure other than a confirmed
+   hosted runner disconnect. Note the failed job and its time.
 2. Open the running `merge-to-dev` workflow. Expected: the conductor names the failed
    job, retires the train ref and requests cancellation of the failed run. The next
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+Result: Open.
+
+## HT-307 — Retry a disconnected runner on the same train
+
+Status: Open. Requirement: R-252 (task B8s of projects-and-builds-plan.md).
+
+The tests exercise the retry decision from synthetic job results and annotations.
+This check observes a real GitHub rerun by the conductor.
+
+1. After B8s lands, wait for GitHub to report a hosted runner disconnect on a train
+   whose other required jobs can still pass. Record the run URL, train SHA,
+   failed job and the failure time.
+2. Read the conductor summary and the next attempt of the gates run.
+   Expected: the train ref stays in place while the other jobs finish. The
+   conductor retries the interrupted job on the same run and SHA, GitHub
+   reruns its dependents, and the other completed jobs keep their results.
+3. Check the aggregate gate and `dev`. Expected: a passing aggregate lets the
+   conductor land the tested tree under the normal train rules. A failed
+   retry follows the split rule without a third attempt. Record the time
+   from the disconnect to the final outcome.
+
+Result: Open.

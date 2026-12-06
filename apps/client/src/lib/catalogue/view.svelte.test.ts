@@ -106,7 +106,7 @@ it('H39: the arrow keys move the selection from row to row', async () => {
   expect(document.activeElement).toBe(row('OwnTracks Recorder'));
 });
 
-it('H38: the install button is present and refused with the reason of the hub; a click asks nothing', async () => {
+it('H38, H60: the install button of a database is refused with the reason of the hub; a click asks nothing', async () => {
   await openCatalogue();
   row('PostgreSQL')?.click();
   flushSync();
@@ -117,9 +117,22 @@ it('H38: the install button is present and refused with the reason of the hub; a
   install?.click();
   await settle();
   expect(calls.entriesAsked).toBe(1);
+  expect(calls.installsAsked).toEqual([]);
   const about = document.querySelector('section[aria-label="About PostgreSQL"]');
   expect(about?.textContent).toContain('SECRET_KEY, PORT');
   expect(about?.querySelector('pre')?.textContent).toContain('services:');
+});
+
+it('H60: with no machine chosen, Install is off and says where to choose the machine', async () => {
+  await openCatalogue();
+  row('OwnTracks Recorder')?.click();
+  flushSync();
+  const install = button('Install');
+  expect(install?.getAttribute('aria-disabled')).toBe('true');
+  expect(document.getElementById('install-reason')?.textContent).toContain('Install from the catalogue in Hosting');
+  install?.click();
+  await settle();
+  expect(calls.installsAsked).toEqual([]);
 });
 
 it('H38: a list that the hub does not give shows its reason and a retry', async () => {

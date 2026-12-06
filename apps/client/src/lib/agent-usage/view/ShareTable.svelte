@@ -119,8 +119,8 @@
   table {
     inline-size: 100%;
     border-collapse: collapse;
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    /* No fill: the rows' lines group the table (operator, 2026-12-04). */
+    border-block-end: var(--border-thin) solid var(--border-subtle);
     font-size: var(--text-sm);
   }
 

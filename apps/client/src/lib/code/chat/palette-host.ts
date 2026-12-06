@@ -52,9 +52,21 @@ export interface PageForPalette {
   readonly open: (id: string) => void;
   /** Goes to the Settings page, where Code has its appearance group. */
   readonly settings: () => void;
+  readonly modeSwitch?: (() => void) | undefined;
+  readonly codeActive?: boolean;
 }
 
 export function paletteHost(page: PageForPalette): PaletteHost {
+  if (page.codeActive === false && page.modeSwitch !== undefined) {
+    return {
+      chats: [],
+      recent: [],
+      chatsState: 'ready',
+      runs: { 'mode.toggle': page.modeSwitch, 'settings.open': page.settings },
+      availableOnly: true,
+      openChatById: () => undefined,
+    };
+  }
   const chats = paletteChats(page.rows ?? []);
   return {
     chats,
@@ -63,6 +75,7 @@ export function paletteHost(page: PageForPalette): PaletteHost {
     ...(page.chosen === null ? {} : { openChat: page.chosen }),
     runs: {
       'settings.open': page.settings,
+      ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
       'usage.open': () => void goto(resolve('/agents/usage')),
       ...(page.newThread === undefined ? {} : { 'chat.new': page.newThread }),
       ...(page.addProject === undefined ? {} : { 'project.add': page.addProject }),

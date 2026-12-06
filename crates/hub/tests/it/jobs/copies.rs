@@ -19,7 +19,7 @@ const PULL: &str = "mutation($deviceId: ID!, $model: String!) {
 const REMOVE: &str = "mutation($id: ID!) { removeModelCopy(id: $id) { id state } }";
 
 /// One model of the library, `qwen3`, with one variant of one file of 100 bytes.
-async fn seed_library(pool: &sqlx::PgPool) {
+pub(super) async fn seed_library(pool: &sqlx::PgPool) {
     let model: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO compute.models (id, name, added_at) VALUES (gen_random_uuid(), 'qwen3', now()) \
          RETURNING id",
@@ -58,7 +58,7 @@ pub(super) async fn copies(work: &Work) -> Vec<Value> {
         .clone()
 }
 
-async fn pull(work: &Work, model: &str) -> Value {
+pub(super) async fn pull(work: &Work, model: &str) -> Value {
     let variables = json!({ "deviceId": PVE_01, "model": model });
     work.daemons.operate(PULL, variables).await
 }
@@ -71,7 +71,7 @@ pub(super) fn report(item: &Value, state: &str, extra: &Value) -> Value {
     body
 }
 
-fn done(copy: &Value, copy_state: &str) -> Value {
+pub(super) fn done(copy: &Value, copy_state: &str) -> Value {
     json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 9,
         "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" },
         "model": { "copy": copy, "copyState": copy_state, "bytes": 100, "files": 1 } } })

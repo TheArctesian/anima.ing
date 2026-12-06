@@ -26,7 +26,7 @@ pub(crate) use creation::create_model_key;
 pub use creation::{NewKey, create};
 pub use model::{Consumer, Due, Ending, Grant, Metadata, OperationalKey, Version, VersionState};
 pub use removed_device::forget_device;
-pub(crate) use retrieval::active_model_key_value;
+pub(crate) use retrieval::{Opened, active_model_key_value};
 pub use retrieval::{current_for, fetch, record_held};
 pub use rules::{NAME_RULE, Problem, WORKLOAD_RULE};
 
@@ -94,7 +94,15 @@ pub(crate) async fn model_key(
     db: &PgPool,
     now: DateTime<Utc>,
 ) -> Result<Option<OperationalKey>, Error> {
-    match key(db, MODEL_KEY_NAME, now).await? {
+    let mut conn = db.acquire().await?;
+    model_key_in(&mut conn, now).await
+}
+
+pub(crate) async fn model_key_in(
+    conn: &mut PgConnection,
+    now: DateTime<Utc>,
+) -> Result<Option<OperationalKey>, Error> {
+    match reads::keys(conn, Some(MODEL_KEY_NAME), now).await?.pop() {
         Some(key) if key.id != model_id() => Err(Error::ModelKeyNameTaken),
         model => Ok(model),
     }

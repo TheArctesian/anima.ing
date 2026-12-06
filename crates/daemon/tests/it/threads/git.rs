@@ -15,6 +15,7 @@ use super::runner::{Client, Kit, state_is};
 
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 mod agent_reads;
+mod pull_request;
 mod terminal;
 mod workspace;
 

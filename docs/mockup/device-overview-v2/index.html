@@ -284,7 +284,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 /* ---------- Detail page ---------- */
 .v2 .bar { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-8) 0; border-bottom: var(--border-thin) solid var(--border-subtle); background: var(--surface-sunken); }
-.v2 .bar .row1 { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
+.v2 .bar .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
 .v2 .bar .identity { display: grid; flex: 1 1 14rem; gap: var(--space-1); }
 .v2 .bar .device-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--t-sm); }
 .v2 .crumb { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
@@ -372,12 +372,29 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .bat .ic { color: var(--text-secondary); }
 .v2 .bat.low, .v2 .bat.low .ic { color: var(--status-warning-text); }
 
+
+/* After the operator's review of 2026-12-04 (R-687): a compact title led by the one-colour mark of the
+   operating system, the actions centred beside it with one filled button, and a warning as its icon and word with no pill. */
+.v2 .bar h1 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--t-xl); font-weight: 500; }
+.v2 .bar .osmark { width: 20px; height: 20px; fill: currentColor; color: var(--text-secondary); flex: none; }
+.v2 .bar .btn.icon { border-color: transparent; background: transparent; color: var(--text-secondary); }
+.v2 .warnmark { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--status-warning-text); font: inherit; font-size: var(--t-sm); }
+.v2 .warnmark .ic { color: var(--status-warning); }
+/* Review round (operator, 2026-12-04): the Checks tab with a quiet Add check, no empty Expires column and icon-only row
+   actions; Wake and the secondary actions are quiet; Details is not underlined. */
+.v2 .btn.ghost { border-color: transparent; background: transparent; color: var(--text-secondary); }
+.v2 .checks { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.v2 .checks th { height: var(--control-sm); padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--t-sm); font-weight: 500; text-align: left; border-bottom: var(--border-thin) solid var(--border-subtle); }
+.v2 .checks td { height: var(--space-12); padding: 0 var(--space-2); border-bottom: var(--border-thin) solid var(--border-subtle); }
+.v2 .checks td.acts { text-align: right; white-space: nowrap; }
+.v2 .brief { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); font-size: var(--t-sm); color: var(--text-secondary); }
+.v2 .brief a { margin-left: auto; color: var(--accent); text-decoration: none; }
 </style>
 </head>
 <body>
 <h1 class="board">Device overview v2</h1>
 <p class="board"><a href="overview-redesign.html">Approved Overview layout with resource selection and expanded Storage</a></p>
-<p class="about">The tab Overview of a device after the interface review of 2026-11-19 (R-224). The facts of the device (checks, uptime, how it is reached, the host key) are one strip, so the resources start higher. A card steps from the page by its surface and has no border. Beside them, a card lists each way in with its button, and a card gives what the device is. The storage table lists each drive of the machine, also one that is not mounted: it has its kind and its size, the words "Not mounted" where the mount point would be, and no used value and no read and write (operator, 2026-11-19: "i do also want unmounted drives to appear there"). A drive with several mounted partitions has one line for each mount under its name.</p>
+<p class="about">The tab Overview of a device after the interface review of 2026-11-19 (R-224). The facts of the device (checks, uptime, how it is reached, the host key) are one strip, so the resources start higher. A card steps from the page by its surface and has no border. Beside them, a card lists each way in with its button, and a card gives what the device is. The storage table lists each drive of the machine, also one that is not mounted: it has its kind and its size, the words "Not mounted" where the mount point would be, and no used value and no read and write (operator, 2026-11-19: "i do also want unmounted drives to appear there"). A drive with several mounted partitions has one line for each mount under its name. Since the review of 2026-12-04 (R-687) the bar has a compact title led by the one-colour mark of the operating system, its buttons are centred beside the title with one filled button and the others plain, a warning is its icon and word with no pill, and the name no longer flies in from the list: the page replaces the list at once.</p>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 860px;">
 <aside class="side">
@@ -391,7 +408,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <main class="page">
   <header class="bar">
     <div class="row1">
-      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1>pop-os</h1><div class="device-meta"><span class="st warn">Warning</span><span class="mono sec">pop-os.lan</span></div></div>
+      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1><svg class="osmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.372 0 0 5.373 0 12c0 6.628 5.372 12 12 12c6.627 0 12-5.372 12-12c0-6.627-5.373-12-12-12M9.64 2.918c1.091-.026 1.548.229 2.182.635a4.46 4.46 0 0 1 1.902 2.764c.254 1.141.178 2.029-.127 2.664v.05c-.609 1.294-1.622 2.335-3.043 2.842l1.217 3.172c.228.583.432 1.192.254 1.75c-.177.558-.989.736-1.572.127c-1.116-1.192-4.871-8.702-5.15-9.26s-.584-1.016-.584-1.574c.026-.837 1.318-1.7 1.953-2.131c.634-.431 1.877-1.014 2.968-1.039m-.996 2.311c-.789.022-.358 1.669-.197 2.129c.178.507.661 1.572 1.193 2.105c.127.127.254.229.407.254c.152.027.457-.127.584-.33a.93.93 0 0 0 .15-.559a3.2 3.2 0 0 0-.049-1.216c-.228-.787-.711-1.548-1.346-2.055c-.127-.102-.279-.229-.457-.279a.9.9 0 0 0-.285-.049m8.414 2.027a2.28 2.28 0 0 1 1.588.636c.305.279.33.582.229.963c-.102.38-.457 1.194-.736 1.777l-.709 1.344c-1.37 2.435-1.649 2.689-2.03 2.537c-.456-.178-.304-2.614.127-5.582c.127-.812.329-1.217.557-1.42c.171-.152.6-.248.975-.254zm-1.859 8.332c.554.011.789.7.656 1.232a.86.86 0 0 1-.379.559c-.203.127-.685.127-.965-.102c-.278-.228-.33-.609-.254-.914c.076-.304.331-.635.686-.736a.8.8 0 0 1 .256-.039m-8.604 2.805h10.809c.52 0 .938.419.938.939v.074c0 .52-.418.94-.938.94H6.595a.936.936 0 0 1-.937-.94v-.074c0-.52.417-.939.937-.939"/></svg>pop-os</h1><div class="device-meta"><span class="st warn">Warning</span><span class="mono sec">pop-os.lan</span></div></div>
       <div class="actions" style="margin-left: auto; display: flex; gap: var(--space-2)">
         <button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M4.5 6.5L6.5 8l-2 1.5M8 9.5h3"/></svg>Connect with SSH</button>
         <button class="btn icon" type="button" aria-label="Other ways to connect" style="width: var(--control-md)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
@@ -503,7 +520,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <main class="page">
   <header class="bar">
     <div class="row1">
-      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1>pop-os</h1><div class="device-meta"><span class="st warn">Warning</span><span class="mono sec">pop-os.lan</span></div></div>
+      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1><svg class="osmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.372 0 0 5.373 0 12c0 6.628 5.372 12 12 12c6.627 0 12-5.372 12-12c0-6.627-5.373-12-12-12M9.64 2.918c1.091-.026 1.548.229 2.182.635a4.46 4.46 0 0 1 1.902 2.764c.254 1.141.178 2.029-.127 2.664v.05c-.609 1.294-1.622 2.335-3.043 2.842l1.217 3.172c.228.583.432 1.192.254 1.75c-.177.558-.989.736-1.572.127c-1.116-1.192-4.871-8.702-5.15-9.26s-.584-1.016-.584-1.574c.026-.837 1.318-1.7 1.953-2.131c.634-.431 1.877-1.014 2.968-1.039m-.996 2.311c-.789.022-.358 1.669-.197 2.129c.178.507.661 1.572 1.193 2.105c.127.127.254.229.407.254c.152.027.457-.127.584-.33a.93.93 0 0 0 .15-.559a3.2 3.2 0 0 0-.049-1.216c-.228-.787-.711-1.548-1.346-2.055c-.127-.102-.279-.229-.457-.279a.9.9 0 0 0-.285-.049m8.414 2.027a2.28 2.28 0 0 1 1.588.636c.305.279.33.582.229.963c-.102.38-.457 1.194-.736 1.777l-.709 1.344c-1.37 2.435-1.649 2.689-2.03 2.537c-.456-.178-.304-2.614.127-5.582c.127-.812.329-1.217.557-1.42c.171-.152.6-.248.975-.254zm-1.859 8.332c.554.011.789.7.656 1.232a.86.86 0 0 1-.379.559c-.203.127-.685.127-.965-.102c-.278-.228-.33-.609-.254-.914c.076-.304.331-.635.686-.736a.8.8 0 0 1 .256-.039m-8.604 2.805h10.809c.52 0 .938.419.938.939v.074c0 .52-.418.94-.938.94H6.595a.936.936 0 0 1-.937-.94v-.074c0-.52.417-.939.937-.939"/></svg>pop-os</h1><div class="device-meta"><span class="st warn">Warning</span><span class="mono sec">pop-os.lan</span></div></div>
       <div class="actions" style="margin-left: auto; display: flex; gap: var(--space-2)">
         <button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M4.5 6.5L6.5 8l-2 1.5M8 9.5h3"/></svg>Connect with SSH</button>
         <button class="btn icon" type="button" aria-label="Other ways to connect" style="width: var(--control-md)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
@@ -684,10 +701,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <main class="page">
   <header class="bar" style="padding: var(--space-6) var(--space-6) 0">
     <div class="row1" style="flex-wrap: wrap; gap: var(--space-2) var(--space-4)">
-      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1>win-legacy</h1></div>
+      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1><svg class="osmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h11.377v11.372H0Zm12.623 0H24v11.372H12.623ZM0 12.623h11.377V24H0Zm12.623 0H24V24H12.623"/></svg>win-legacy</h1></div>
       <span class="st up">Up</span>
       <span style="position: relative; display: inline-flex">
-        <button class="tag warn" type="button" aria-expanded="true" aria-label="Warning: A way into this device is not well protected. The device itself can be up and working." style="border: 0; border-radius: var(--radius-pill); font: inherit; font-size: var(--t-sm); gap: var(--space-1); outline: var(--border-focus) solid var(--accent); outline-offset: var(--border-thin)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.5h.01"/></svg>Warning</button>
+        <button class="warnmark" type="button" aria-expanded="true" aria-label="Warning: A way into this device is not well protected. The device itself can be up and working." style="outline: var(--border-focus) solid var(--accent); outline-offset: var(--border-thin)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.5h.01"/></svg>Warning</button>
         <span role="status" style="position: absolute; top: calc(100% + var(--space-2)); left: 0; width: calc(var(--space-16) * 4.5); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-overlay); font-size: var(--t-sm); line-height: 1.5">
           A way into this device is not well protected. The device itself can be up and working.
           <ul style="margin: var(--space-2) 0 0; padding-left: var(--space-4)"><li>Standard RDP security is weak: the sign-in is poorly protected.</li></ul>
@@ -735,6 +752,32 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </main>
 </div>
 <figcaption>Frame 5, dark, 1280 px, a proposal that is not built (made on 2026-11-21, not confirmed by the operator): the device of this computer while its daemon waits for the person in the Keychain (R-322, HT-117). The bar has the badge "Needs you" beside the status, and the reason line says what to do, in the words that Agent usage already uses. The facts that wait on the daemon say so in place of a value. Devices in the side bar counts one device that needs the person. Only the application on this computer can show it: the hub does not know why a daemon does not report.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1000px; height: 420px;">
+<aside class="side" style="width: 200px">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+    <nav class="nav" aria-label="Main"><a href="#" class="on" aria-current="page">Devices</a><a href="#">Agent usage</a></nav>
+</aside>
+<main class="page">
+  <header class="bar" style="padding: var(--space-6) var(--space-6) 0">
+    <div class="row1">
+      <div class="identity"><nav class="crumb" aria-label="Breadcrumb"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Devices</a></nav><h1>gpu-box</h1><div class="device-meta"><span class="st up">Up</span><span class="mono sec">10.40.0.14</span></div></div>
+      <span><button class="btn primary">SSH</button> <button class="btn ghost">Wake</button> <button class="btn ghost">Edit</button></span>
+    </div>
+    <nav class="tabs" aria-label="Device"><a href="#">Overview</a><a href="#" class="on" aria-current="page">Checks</a><a href="#">Containers</a><a href="#">Sessions</a><a href="#">Logs</a><a href="#">Settings</a></nav>
+  </header>
+  <div class="body" style="padding: var(--space-4) var(--space-6)">
+    <p class="brief"><span class="st up">Up</span><span>2 of 2 checks passing</span><a href="#">Details</a></p>
+    <button class="btn ghost">+ Add check</button>
+    <table class="checks"><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Response</th><th></th></tr></thead><tbody>
+      <tr><td>Container ollama</td><td class="sec">Docker</td><td><span class="st up">Up</span></td><td>14 ms</td><td class="acts"><button class="btn icon ghost" title="Pause" aria-label="Pause Container ollama">II</button> <button class="btn icon ghost" title="Edit" aria-label="Edit">✎</button> <button class="btn icon ghost" title="Delete" aria-label="Delete">🗑</button></td></tr>
+      <tr><td>sshd unit</td><td class="sec">systemd</td><td><span class="st up">Up</span></td><td>14 ms</td><td class="acts"><button class="btn icon ghost" title="Pause" aria-label="Pause sshd unit">II</button> <button class="btn icon ghost" title="Edit" aria-label="Edit">✎</button> <button class="btn icon ghost" title="Delete" aria-label="Delete">🗑</button></td></tr>
+    </tbody></table>
+  </div>
+</main>
+</div>
+<figcaption>Frame 6, dark, 1000 px (review round, operator, 2026-12-04; R-687): the tab Checks. "+ Add check" is a quiet button; the Expires column shows only when a check of the list expires; Pause or Resume, Edit and Delete are icon buttons of one size with their words as tooltips and names. Wake and Edit in the bar are quiet, as the other secondary actions; "Details" of the health line is not underlined. The health line with Details belongs to the tab Overview; this frame draws it above the list only to show its link.</figcaption>
 </figure>
 </body>
 </html>

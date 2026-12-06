@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isMoving, machineChoice, machineGroups, reasonWords } from '../rows';
+import { copyPills, isMoving, machineChoice, machineGroups, reasonWords, shownCopies } from '../rows';
 import { CHOICES, COPIES, copy } from './copies.fixture';
 
 it('HSE-013: one group for each machine by name, the copies by address, each with its place, its state and its size', () => {
@@ -69,4 +69,11 @@ it('FIT-023: a pin that the machine has not reported yet says that it is asked',
     ['phi4:14b', 'Pin asked', true],
     ['qwen3:8b-q4_k_m', '', false],
   ]);
+});
+
+it('HSE-021: the pills count the copies that failed, the search finds a copy by name, and Size puts the largest first', () => {
+  expect(copyPills(COPIES).map((pill) => [pill.label, pill.count])).toEqual([['All', 3], ['Needs you', 1]]);
+  expect(shownCopies(COPIES, '', 'needs-you').map((each) => each.id)).toEqual(['c-nas-qwen']);
+  expect(shownCopies(COPIES, 'GEMMA', 'all').map((each) => each.id)).toEqual(['c-pop-gemma']);
+  expect(machineGroups(COPIES, 'm-pop', {}, 'size')[0]?.rows.map((row) => row.address)).toEqual(['qwen3:8b-q4_k_m', 'gemma3:4b-q8_0']);
 });

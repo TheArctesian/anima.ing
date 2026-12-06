@@ -52,6 +52,7 @@ pub struct Running {
     pub cgroup: Option<PathBuf>,
     record: PathBuf,
     pub key: Zeroizing<String>,
+    pub(super) listener_verified: bool,
     ended: bool,
     #[cfg(target_os = "linux")]
     startup: Option<tokio::net::UnixStream>,
@@ -259,6 +260,7 @@ pub async fn spawn(launch: &Launch) -> Result<Running, Cause> {
         cgroup,
         record: launch.place.join(tree::RECORD),
         key: launch.key.clone(),
+        listener_verified: false,
         ended: false,
         #[cfg(target_os = "linux")]
         startup,
