@@ -16,6 +16,14 @@ pub struct Point {
     y: u16,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct PickRequest {
+    snapshot_url: String,
+    ticket: Uuid,
+    point: Point,
+}
+
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Element {
@@ -47,11 +55,14 @@ impl Element {
 pub async fn web_view_local_element(
     webview: Webview,
     tab_id: &str,
-    snapshot_url: &str,
-    ticket: Uuid,
-    point: Point,
+    input: PickRequest,
 ) -> Result<Option<Element>, WebViewError> {
     caller(webview.label())?;
+    let PickRequest {
+        snapshot_url,
+        ticket,
+        point,
+    } = input;
     if point.x >= BASIS || point.y >= BASIS {
         return Err(WebViewError::Bounds);
     }

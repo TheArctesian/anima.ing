@@ -5,5 +5,5 @@ export function captureLocalPreview(tabId: string): Promise<unknown> {
 }
 
 export function inspectLocalElement(tabId: string, snapshotUrl: string, ticket: string, point: { x: number; y: number }): Promise<unknown> {
-  return invoke('web_view_local_element', { tabId, snapshotUrl, ticket, point });
+  return invoke('web_view_local_element', { tabId, input: { snapshotUrl, ticket, point } });
 }
