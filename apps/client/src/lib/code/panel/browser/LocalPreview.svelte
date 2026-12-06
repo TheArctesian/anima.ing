@@ -5,6 +5,7 @@
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
+  import { rememberPreview, rememberedPreview } from './embedded/memory';
 
   const { thread, terminalPort, sideVisible = false, onCapture, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     thread?: string | undefined;
@@ -17,7 +18,7 @@
   const id = $props.id();
   const portProblem = 'Enter a port from 1 to 65535 using digits only.';
   let embedded = $state<string>();
-  let port = $state(untrack(() => terminalPort ?? ''));
+  let port = $state(untrack(() => terminalPort ?? (thread === undefined ? '' : rememberedPreview(thread).port ?? '')));
   let field = $state<HTMLInputElement>();
   let problem = $state('');
   let busy = $state(false);
@@ -34,6 +35,7 @@
   function openEmbedded(): void {
     if (address === null) { problem = portProblem; return; }
     problem = '';
+    if (thread !== undefined) rememberPreview(thread, { port });
     embedded = address;
   }
 
@@ -47,6 +49,7 @@
     problem = '';
     try {
       await openBrowser(address);
+      if (active && thread !== undefined) rememberPreview(thread, { port });
     } catch {
       if (active) problem = 'The system browser could not open the preview. Try again.';
     } finally {

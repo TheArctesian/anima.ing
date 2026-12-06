@@ -10,7 +10,7 @@ use objc2_foundation::{NSDictionary, NSError, NSNumber};
 use serde::Serialize;
 use tauri::{Manager, Url, Webview};
 
-use super::{
+use crate::web_view::{
     Tabs, WebViewError, address::may_navigate, caller, macos_trust::web_view, tabs::TabId,
 };
 
