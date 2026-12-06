@@ -174,11 +174,14 @@ async fn fault(
 /// how many jobs changed.
 ///
 /// # Errors
-/// `Database` or `Events` when a change cannot be written; nothing is changed then.
+/// `Database` or `Events` when a lane cannot write its changes.
 pub async fn end_lost(queue: Queue<'_>, now: DateTime<Utc>) -> Result<usize, Error> {
+    let mut devices = queue.db.begin().await?;
+    let device_result = super::device_work::end_lost(&mut devices, now).await;
+    let devices = ended(devices, device_result).await?;
     let mut tx = queue.db.begin().await?;
     let outcome = end_lost_in(&mut tx, queue.bus, now).await;
-    ended(tx, outcome).await
+    Ok(devices + ended(tx, outcome).await?)
 }
 
 async fn end_lost_in(
@@ -187,7 +190,7 @@ async fn end_lost_in(
     now: DateTime<Utc>,
 ) -> Result<usize, Error> {
     let client = trail::HUB_ADDRESS;
-    let mut changed = super::device_work::end_lost(conn, now).await?;
+    let mut changed = 0;
     for job in store::ended_leases(conn, now).await? {
         let Some(device) = job.holder else { continue };
         let next = lifecycle::lease_lost(&job, now);

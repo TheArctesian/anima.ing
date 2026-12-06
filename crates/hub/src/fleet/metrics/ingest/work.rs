@@ -240,10 +240,16 @@ async fn reported(
         device,
         token: asked.token,
     };
-    match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
-        Ok(Some(response)) => return Ok(response),
-        Ok(None) => {}
-        Err(error) => return Ok(remote_threads::response(&error)),
+    if asked
+        .body
+        .get("device")
+        .is_none_or(serde_json::Value::is_null)
+    {
+        match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
+            Ok(Some(response)) => return Ok(response),
+            Ok(None) => {}
+            Err(error) => return Ok(remote_threads::response(&error)),
+        }
     }
     let report =
         WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;

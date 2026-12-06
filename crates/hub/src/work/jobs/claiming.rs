@@ -64,12 +64,11 @@ pub(crate) async fn claim_in(
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
     if let Some(account) = device_worker
-        && !slots.device
-        && !machine.unclean
+        && !store::device_work::busy(conn, account, device).await?
         && let Some(work) = device_work::claim_next(
             conn,
             device_work::worker(account, device),
-            (claim, !work_off && !machine.excluded),
+            (claim, !work_off && !machine.excluded && !machine.unclean),
             (client, now),
         )
         .await?
@@ -155,7 +154,6 @@ async fn record_offer(
 #[derive(Default)]
 struct Slots {
     job: bool,
-    device: bool,
     mutation: bool,
     model: model_work::Slots,
 }
@@ -169,14 +167,10 @@ async fn reconcile(
     let model_advertised = model_work::advertised(claim);
     let model_exclusive = model_work::exclusive(claim);
     let device_exclusive = device_work::exclusive(claim);
+    if device_exclusive {
+        return Ok(slots);
+    }
     for held in store::held_by(conn, device).await? {
-        if held.asked.work_type.is_device() {
-            slots.device = true;
-            continue;
-        }
-        if device_exclusive {
-            continue;
-        }
         let host = held.asked.kind == WorkKind::Host;
         let model = held.asked.kind == WorkKind::Model;
         if model && !model_advertised || !model && model_exclusive || !host && !jobs_on {
