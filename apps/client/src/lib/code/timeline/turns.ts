@@ -19,6 +19,8 @@ export interface WorkEntry {
   readonly tool: ToolCall | null;
   /** The thought or the notice; empty for a tool call. */
   readonly text: string;
+  /** The local runner kept the call and whether the provider sent its final receipt. */
+  readonly receipt?: 'missing' | 'reported';
   /** The tool call has no output yet and its turn goes on. */
   readonly running: boolean;
   /** The turn was stopped before the tool call gave its output. */
@@ -103,6 +105,7 @@ function workEntry(entry: LiveEntry, key: string): WorkEntry | null {
       kind: entry.tool.kind,
       at: entry.at,
       tool: entry.tool,
+      ...(entry.seq === undefined ? {} : { receipt: entry.completedSeq === undefined ? 'missing' : 'reported' }),
       text: '',
       running: entry.tool.output === null,
       stopped: false,

@@ -7,6 +7,7 @@ import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { outcomeFrom, updateFrom, type Action } from '$lib/agent-threads/live/run';
 import type { Thread } from '$lib/agent-threads/thread';
 import CodePage from '../CodePage.svelte';
+import { replayExecution } from './execution-evidence.fixture';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -119,6 +120,27 @@ function run(id: string, title: string, state: string, parent?: string) {
 function sidebarThread(id: string): HTMLElement {
   return document.querySelector<HTMLElement>(`[data-thread="${id}"]`) ?? expect.fail(`Missing row ${id}`);
 }
+
+it('TH152 keeps a build, test and interrupted review distinguishable after local Code replay', async () => {
+  const thread = lineageId(30);
+  const row = run(thread, 'Build, test and review', 'stopped');
+  const { live } = await open(thread, { running: [row] });
+  replayExecution(live, thread);
+  await settle();
+  const evidence = document.querySelector<HTMLDetailsElement>('details[aria-label="Execution evidence"]') ?? expect.fail('Execution evidence is unavailable');
+  evidence.open = true;
+  await settle();
+  const steps = [...evidence.querySelectorAll('li')].map((step) => step.textContent);
+  expect(evidence.textContent).toContain('/projects/sample');
+  expect(evidence.textContent).toContain('Codex');
+  expect(steps).toHaveLength(3);
+  expect(steps[0]).toMatch(/bun run build.*Provider reported success/s);
+  expect(steps[1]).toMatch(/bun test.*Provider reported failure.*One test failed/s);
+  expect(steps[2]).toMatch(/git diff --check.*Effects unconfirmed.*Partial review output/s);
+  replayExecution(live, thread);
+  await settle();
+  expect(evidence.querySelectorAll('li')).toHaveLength(3);
+});
 
 it('THR-066 shows a nested waiting thread under its renamed ancestor and lets the person collapse and follow that branch', async () => {
   const [parent, child, grandchild] = [lineageId(1), lineageId(2), lineageId(3)];

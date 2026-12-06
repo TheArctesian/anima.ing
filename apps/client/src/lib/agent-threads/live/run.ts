@@ -16,6 +16,7 @@ import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -112,6 +113,7 @@ export type Outcome =
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
   | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -136,6 +138,7 @@ export type Action =
   | TerminalAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
   | WorkspacePullRequestAction
   | WorkspaceViewedAction
@@ -336,6 +339,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

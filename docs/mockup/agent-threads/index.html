@@ -1294,6 +1294,38 @@ await continueButton.click();</code></pre>
 <figcaption>Thread usage in Code Details (TH85). The root has a verified provider total and the side chat has no verified total of its own. The number for the visible branch stays the same as the root, and the coverage line shows that one thread is missing. A verified local Claude root displays Claude’s list-price estimate for that thread in the cost line.</figcaption>
 </figure>
 
+<figure id="execution-evidence">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Code conversation">
+    <div class="thead"><div class="row1"><h2>Build, test and review</h2></div></div>
+    <div class="workarea">
+      <div class="timeline">
+        <p class="you">Build, test and review this change.</p>
+        <details aria-label="Execution evidence" open>
+          <summary>Execution evidence</summary>
+          <p class="sec">Codex · Current thread folder <bdi>/workspace/example/topic</bdi></p>
+          <ol>
+            <li><details><summary><code>bun run build</code> Provider reported success</summary><p>No command output was retained.</p></details></li>
+            <li><details><summary><code>bun test</code> Provider reported failure</summary><pre>One test failed</pre></details></li>
+            <li><details open><summary><code>git diff --check</code> Effects unconfirmed</summary><pre tabindex="0" role="group" aria-label="Command output">Partial review output</pre></details></li>
+          </ol>
+        </details>
+      </div>
+      <aside aria-label="Thread details">
+        <section aria-label="Run history">
+          <h3 class="sec">Run history</h3>
+          <details open>
+            <summary>Saved command results</summary>
+            <ol><li>Provider reported success</li><li>Provider reported failure</li><li>Effects unconfirmed</li></ol>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </section>
+</div>
+<figcaption>TH152 command evidence in local Code. The timeline pairs retained output with the observed result. Thread Details opens the saved outcomes for the selected thread. An interrupted command with partial output can still have unconfirmed effects.</figcaption>
+</figure>
+
 <figure id="retained-codex-history">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Thread">
