@@ -311,10 +311,7 @@ fn th109_each_call_reads_back_from_its_frame() {
             serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
         assert_eq!(read, call, "{frame}");
     }
-    assert!(
-        named.iter().all(|named| *named),
-        "each kind of call is in a list"
-    );
+    assert_eq!(named, [true; KINDS]);
 }
 
 mod git;
