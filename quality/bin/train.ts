@@ -10,6 +10,7 @@ import { readNotes, saveNote } from "../src/merge/notes.ts";
 import { conflictsForAHand, parseMergeRule } from "../src/merge/rules.ts";
 import { members, stack, type LeftOut } from "../src/merge/stack.ts";
 import { batch, firstHalf, leftOutSaid, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip } from "../src/merge/train.ts";
+import { failedGate, runnerDisconnected, type GateJob, type JobAnnotation } from "../src/merge/train-gates.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
 const INTO = "dev";
@@ -45,25 +46,66 @@ function tips(): Tip[] {
 }
 
 function gatesRuns(): GatesRun[] {
-  const fields = "databaseId,headBranch,headSha,event,status,conclusion,updatedAt";
+  const fields = "databaseId,attempt,headBranch,headSha,event,status,conclusion,updatedAt";
   return JSON.parse(must(["gh", "run", "list", "--workflow", "gates.yml", "--limit", "400", "--json", fields])) as GatesRun[];
 }
 
-// These are the required jobs consumed by the gates workflow's final check.
-const REQUIRED_FAILURE = '.jobs[] | select(.status == "completed" and .conclusion == "failure") | .name | select(IN("base", "rust-lint", "rust-test", "go", "bun", "macos", "passed"))';
+type GatesAttempt = Pick<GatesRun, "attempt" | "headSha" | "headBranch" | "status" | "conclusion">;
+
+function readAttempt(gates: GatesRun): (GatesAttempt & { jobs: GateJob[] }) | undefined {
+  const view = run(["gh", "run", "view", String(gates.databaseId), "--json", "attempt,headSha,headBranch,status,conclusion,jobs"]);
+  if (!view.ok) return undefined;
+  const attempt = JSON.parse(view.out) as GatesAttempt & { jobs: GateJob[] };
+  const exact = attempt.headSha === gates.headSha && attempt.headBranch === gates.headBranch;
+  return exact && attempt.attempt >= gates.attempt ? attempt : undefined;
+}
+
+function disconnected(job: number): boolean {
+  const annotations = run(["gh", "api", "--paginate", "--slurp", `repos/{owner}/{repo}/check-runs/${job}/annotations`]);
+  return annotations.ok && runnerDisconnected(JSON.parse(annotations.out) as JobAnnotation[][]);
+}
+
+function checkAttempt(gates: GatesRun, singleRun: boolean): GatesRun {
+  if (gates.status !== "in_progress" && gates.conclusion !== "failure") return gates;
+  const view = readAttempt(gates);
+  if (view === undefined) return gates;
+  const { jobs, ...attempt } = view;
+  const current = { ...gates, ...attempt };
+  if (current.status !== "in_progress" && current.conclusion !== "failure") return current;
+  const failure = failedGate(jobs);
+  if (failure === undefined) return current;
+  const { failedJob, interruptedJob } = failure;
+  if (singleRun && current.event === "workflow_dispatch" && current.attempt === 1 && interruptedJob !== undefined && disconnected(interruptedJob)) {
+    return { ...current, failedJob, retryJob: interruptedJob };
+  }
+  return { ...current, failedJob };
+}
 
 function trainRuns(tip: Tip, runs: GatesRun[]): GatesRun[] {
-  return runs.filter((each) => each.headBranch === tip.branch && each.headSha === tip.sha).map((each) => {
-    if (each.status !== "in_progress") return each;
-    const jobs = run(["gh", "run", "view", String(each.databaseId), "--json", "jobs", "--jq", REQUIRED_FAILURE]);
-    const failedJob = jobs.out.split("\n")[0];
-    return jobs.ok && failedJob ? { ...each, failedJob } : each;
-  });
+  const exact = runs.filter((each) => each.headBranch === tip.branch && each.headSha === tip.sha);
+  return exact.map((each) => checkAttempt(each, exact.length === 1));
+}
+
+function retryGate(gates: GatesRun | undefined): boolean {
+  if (gates?.retryJob === undefined) return false;
+  const retried = run(["gh", "run", "rerun", String(gates.databaseId), "--job", String(gates.retryJob)]);
+  if (retried.ok) {
+    say(`retrying required job ${gates.failedJob ?? gates.retryJob} in run ${gates.databaseId} for ${gates.headSha.slice(0, 8)} after the hosted runner disconnected`);
+    return true;
+  }
+  // A request can race a manual retry or lose its response after GitHub accepted it.
+  const latest = readAttempt(gates);
+  if (latest === undefined || latest.status !== "completed" || latest.conclusion !== "failure" || latest.attempt !== gates.attempt) {
+    say(`waiting for GitHub to confirm the state of run ${gates.databaseId} after the retry request`);
+    return true;
+  }
+  say(`GitHub did not start the targeted retry of run ${gates.databaseId}; settling the failed train`);
+  return false;
 }
 
 function cancelFailed(runs: GatesRun[]): void {
   for (const each of runs) {
-    if (each.failedJob === undefined) continue;
+    if (each.status !== "in_progress" || each.failedJob === undefined) continue;
     say(`required job ${each.failedJob} failed in run ${each.databaseId}: settling before the remaining jobs finish`);
     if (!run(["gh", "run", "cancel", String(each.databaseId)]).ok) say(`could not cancel run ${each.databaseId}; it may already have ended`);
   }
@@ -141,6 +183,7 @@ function settle(train: Tip, runs: GatesRun[], now: Date): Tip[] | "wait" | undef
     return "wait";
   }
   if (what === "split") return split(train, base, attempts, now);
+  if (what === "retry" && !stale) return retryGate(attempts[0]) ? "wait" : split(train, base, attempts, now);
   if (!remove(train)) return "wait";
   say(`the train ${train.branch} is given up (${stale ? `${INTO} moved before its gates started` : "its gates were cancelled"}); its branches go into the next train`);
 }

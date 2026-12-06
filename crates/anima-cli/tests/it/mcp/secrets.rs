@@ -35,7 +35,11 @@ async fn mcp_004_a_check_with_a_bearer_token_or_community_is_refused_before_the_
         assert!(!text(&answer).contains("s3cret-bearer"), "{answer}");
     }
     let (printed, stderr) = session.finish().await;
-    assert_eq!(hub.seen().len(), 1, "only the token check reached the hub");
+    assert_eq!(
+        hub.seen().len(),
+        2,
+        "only the token check and the key permissions reached the hub"
+    );
     assert_protocol_only(&printed, &stderr, API_KEY);
 }
 
@@ -121,7 +125,7 @@ async fn mcp_004_f3_a_new_config_for_an_snmp_check_is_refused_so_its_secrets_sta
     assert!(text(&answer).contains("SNMP"), "{answer}");
     session.finish().await;
     let operations: Vec<String> = hub.seen().into_iter().map(|seen| seen.operation).collect();
-    assert_eq!(operations, ["Me", "CheckGet"]);
+    assert_eq!(operations, ["Me", "KeyPermissions", "CheckGet"]);
 }
 
 #[tokio::test]

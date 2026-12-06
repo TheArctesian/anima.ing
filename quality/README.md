@@ -227,6 +227,11 @@ each train with its state and the branches of the next one.
   ready, or why it is not taken (its gates still run, ended with a failure, passed for an older commit, did
   not run, it failed alone in a train), or the documents in which it has a conflict with `dev`. The
   conductor writes the same lines into the summary of its run, apart from branches that never had a run.
+- **A runner disconnect (B8s).** If GitHub reports one required job lost its hosted runner on the
+  first attempt and the job has no failed step, the conductor lets the other jobs finish. It then
+  asks GitHub to rerun that job and its dependents on the same run and commit. The aggregate gate
+  must still pass. GitHub's attempt number limits this to one retry. A failed base, an independent
+  job failure, a refused retry, or a failure on the retry follows the split rule.
 - **A failure.** The next train holds the first half of the failed one, in the same order. A branch that
   fails alone is refused: a note on its tip (`refs/notes/train`) keeps it out until the branch moves or its
   own gates pass again (`gh run rerun`). The conductor saves that note before it removes the train; if origin

@@ -115,25 +115,32 @@ describe('D-5: VNC fits the display in the pane', () => {
   it('M4-3: offers each VNC monitor and confirms the selected display from the gateway', async () => {
     const { target } = show('VNC');
     const socket = await connectRemote();
-    expect(target.querySelector('select[aria-label="Displays"]')).toBeNull();
+    const choices = () => Array.from(target.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Displays"] button'));
+    expect(choices()).toHaveLength(0);
+    expect(target.textContent).toContain('Display layout unavailable');
 
     socket.instruction('displays', 'all', '10', '21', '32');
     flushSync();
-    const picker = target.querySelector<HTMLSelectElement>('select[aria-label="Displays"]');
-    if (picker === null) throw new Error('The VNC display picker was not shown');
-    expect(Array.from(picker.options, (option) => option.text)).toEqual(['All displays', 'Display 1', 'Display 2', 'Display 3']);
+    const [all, , second] = choices();
+    if (!all || !second) throw new Error('The VNC display choices were not shown');
+    expect(choices().map((button) => button.getAttribute('aria-label'))).toEqual(['All displays', 'Display 1', 'Display 2', 'Display 3']);
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+    expect(target.textContent).not.toContain('Display layout unavailable');
 
-    picker.value = '21';
-    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    second.click();
     flushSync();
     expect(sentOf(socket, 'display')).toEqual([['21']]);
-    expect(picker.disabled).toBe(true);
+    expect(second.disabled).toBe(true);
+    expect(all.getAttribute('aria-pressed')).toBe('true');
     socket.instruction('size', 0, 630, 380);
     socket.sync(2);
     socket.instruction('displays', '21', '10', '21', '32');
     flushSync();
-    expect(picker.value).toBe('21');
-    expect(picker.disabled).toBe(false);
+    expect(second.getAttribute('aria-pressed')).toBe('true');
+    expect(second.disabled).toBe(false);
+    all.click();
+    flushSync();
+    expect(sentOf(socket, 'display')).toEqual([['21'], ['all']]);
   });
 
   it('D-5: a pane resize sends no size, and the display scales to fit, recomputed on each change', async () => {

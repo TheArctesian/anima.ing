@@ -6,6 +6,7 @@ mutation KeyCreate($input: ApiKeyInput!) {
       name
       scope
       madeFor
+      permissions
       prefix
       expiresAt
       createdAt

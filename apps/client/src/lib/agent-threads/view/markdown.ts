@@ -5,7 +5,7 @@ import { tableHeader, tableRow, type Alignment } from './markdown/table';
 
 export type Inline =
   | { readonly kind: 'text' | 'code' | 'bold'; readonly text: string }
-  | { readonly kind: 'link'; readonly text: string; readonly href: string };
+  | { readonly kind: 'link'; readonly text: string; readonly href: string; readonly title?: string | undefined };
 
 type Cells = readonly (readonly Inline[])[];
 
@@ -21,9 +21,11 @@ const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
 const ITEM = /^\s*(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
 const CODE = /(`+)([^`]|[^`].*?[^`])\1(?!`)/u;
 const BOLD = /\*\*(?<bold>[^*\n]+)\*\*/u;
-const LINK = /(?<image>!)?\[(?<label>[^[\]\n]+)\]\((?:<(?<angle>[^<>\s]+)>|(?<address>(?:[^()<>\s]|\([^()<>\s]*\))+))\)/u;
+const LINK_DESTINATION = /(?<image>!)?\[(?<label>[^[\]\n]+)\]\([ \t]*(?:\n[ \t]*)?(?:<(?<angle>[^<>\s]+)>|(?<address>(?:[^()<>\s]|\([^()<>\s]*\))+))/u;
+const LINK_TITLE = /(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?<title>"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|\((?:[^()\\\n]|\\[^\n])*\)))?/u;
+const LINK_END = /[ \t]*(?:\n[ \t]*)?\)/u;
 const LITERAL = /\\[[!]|<\/?[a-zA-Z](?:[^<>"'\n]|"[^"\n]*"|'[^'\n]*')*>/u;
-const INLINE = new RegExp([CODE, BOLD, LINK, LITERAL].map((pattern) => pattern.source).join('|'), 'gu');
+const INLINE = new RegExp([CODE.source, BOLD.source, LINK_DESTINATION.source + LINK_TITLE.source + LINK_END.source, LITERAL.source].join('|'), 'gu');
 // Bound the extra empty cells that short rows can expand into before rendering.
 const TABLE_PADDING_MAX = 4_096;
 const TABLE_END = /^ {0,3}(?:>|<(?:[a-zA-Z/]|!--)|(?<rule>[-*_])(?:[ \t]*\k<rule>){2,}[ \t]*$)/u;
@@ -34,7 +36,8 @@ function inlineOf(match: RegExpMatchArray): Inline | null {
   if (groups?.bold !== undefined) return { kind: 'bold', text: groups.bold };
   if (groups?.label === undefined || groups.image !== undefined || groups.label.trim() === '') return null;
   const href = linkAddress(groups.angle ?? groups.address ?? '');
-  return href === null ? null : { kind: 'link', text: groups.label, href };
+  const title = groups.title?.slice(1, -1).replace(/\\(["'()\\])/gu, '$1');
+  return href === null ? null : { kind: 'link', text: groups.label, href, title };
 }
 
 export function inlineParts(line: string): readonly Inline[] {

@@ -280,9 +280,11 @@ fn lock(dir: &Path) -> Result<std::fs::File, HolderError> {
         .write(true)
         .open(dir.join(LOCK))?;
     std::fs::set_permissions(dir.join(LOCK), std::fs::Permissions::from_mode(0o600))?;
-    rustix::fs::flock(&lock, rustix::fs::FlockOperation::NonBlockingLockExclusive)
-        .map_err(|_| HolderError::AlreadyRunning)?;
-    Ok(lock)
+    match rustix::fs::flock(&lock, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
+        Ok(()) => Ok(lock),
+        Err(rustix::io::Errno::WOULDBLOCK) => Err(HolderError::AlreadyRunning),
+        Err(error) => Err(io::Error::from(error).into()),
+    }
 }
 
 /// Binds the socket file with mode 0600, in place of one an older holder left (THR-128).
