@@ -20,7 +20,7 @@
     if (!active) return;
     if (!reply.ok) problem = reply.words;
     else if (reply.outcome.outcome !== 'git') problem = 'The runner could not prepare the pull request page.';
-    else if (reply.outcome.result === 'refused') problem = gitRefusalWords(reply.outcome.reason);
+    else if (reply.outcome.result === 'refused') problem = gitRefusalWords(reply.outcome.reason, 'The runner could not prepare the pull request page.');
     else if (reply.outcome.result === 'pull_request') {
       try {
         await desktopWebView.openSystemBrowser(reply.outcome.url);

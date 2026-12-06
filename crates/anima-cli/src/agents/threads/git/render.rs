@@ -46,6 +46,7 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
             branch,
             url,
             up_to_date,
+            ..
         } => {
             let verb = if *up_to_date { "Up to date" } else { "Pushed" };
             output.line(&format!(
@@ -56,6 +57,19 @@ pub(super) fn show(result: &GitOutcome, output: Output) -> Result<(), Failure> {
             ))
         }
         GitOutcome::PullRequest(page) => output.line(&clean(&page.url)),
+        GitOutcome::PushPreview {
+            review,
+            remote,
+            url,
+            branch,
+            commit,
+        } => output.line(&format!(
+            "Push {} on {} to {} ({})\nReview: {review}",
+            clean(commit),
+            clean(branch),
+            clean(remote),
+            visible_text(url)
+        )),
         GitOutcome::Removed {
             kept,
             recovery,

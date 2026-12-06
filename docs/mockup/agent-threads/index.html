@@ -976,6 +976,22 @@ $ </pre>
 <figcaption>Reviewed commit (TC7 W4). Review for commit shows the full eligible patch, current branch and worktree. The commit uses the snapshot of this patch. Changes made after review stay in the worktree.</figcaption>
 </figure>
 
+<figure id="push-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Review push">
+    <div class="thead"><div class="row1"><h2>Review push</h2></div></div>
+    <div class="timeline">
+      <dl><dt>Destination</dt><dd>origin · <code>https://github.com/example/project.git</code></dd>
+      <dt>Branch</dt><dd><code>fix/sign-in</code></dd>
+      <dt>Commit</dt><dd><code>130a62d72b6178cc8412a8ad12de6eac80e15710</code></dd></dl>
+      <p>Git LFS transfers are not verified by Anima.</p>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Push reviewed commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed push (TC7 W4). The details card opens a confirmation for one local commit, one branch and one destination. The remote is contacted only after the operator confirms.</figcaption>
+</figure>
+
 <figure id="file-restore-preview">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Restore files">

@@ -96,6 +96,12 @@ pub struct Target<'a> {
 /// runner.
 type Locks = HashMap<(Uuid, String), Arc<tokio::sync::Mutex<()>>>;
 
+enum PushRequest {
+    Direct { default_branch_allowed: bool },
+    Preview,
+    Confirm(Uuid),
+}
+
 /// The Git of the threads of this computer. A clone is cheap and is the same engine: the
 /// runner gives one to each task that does a call, and a call can take minutes (a hook).
 #[derive(Clone, Debug)]
@@ -105,6 +111,7 @@ pub struct Engine {
     /// One lock for each worktree: a commit of the person and the checkpoint of a turn that
     /// ended never change one worktree at the same time.
     locks: Arc<Mutex<Locks>>,
+    push_reviews: Arc<Mutex<push::review::Reviews>>,
     /// How a hook of the repository is started with the rights of a thread; `None` until the
     /// runner gives it, and then no hook runs for any thread.
     as_thread: Option<AsThread>,
@@ -120,6 +127,7 @@ impl Engine {
             git,
             home,
             locks: Arc::default(),
+            push_reviews: Arc::default(),
             as_thread: None,
             held: Arc::default(),
         }
@@ -216,8 +224,21 @@ impl Engine {
                 GitAction::Push {
                     default_branch_allowed,
                 } => {
-                    let asked = (caller, default_branch_allowed);
+                    let asked = (
+                        caller,
+                        PushRequest::Direct {
+                            default_branch_allowed,
+                        },
+                    );
                     self.push(asked, &worktree, index).await
+                }
+                GitAction::PreviewPush => {
+                    self.push((caller, PushRequest::Preview), &worktree, index)
+                        .await
+                }
+                GitAction::ConfirmPush { review } => {
+                    self.push((caller, PushRequest::Confirm(review)), &worktree, index)
+                        .await
                 }
                 action => self.act(caller, &worktree, action).await,
             },
@@ -236,25 +257,6 @@ impl Engine {
     async fn index(&self, target: Target<'_>) -> tokio::sync::OwnedMutexGuard<()> {
         let name = format!("{}/index", target.repository);
         self.alone(target.thread, &name).await
-    }
-
-    /// A push: the checks with the index held, then the remote without it.
-    async fn push(
-        &self,
-        (caller, default_branch_allowed): (Caller, bool),
-        worktree: &Worktree,
-        index: tokio::sync::OwnedMutexGuard<()>,
-    ) -> Result<GitOutcome, GitRefusal> {
-        if caller.running {
-            return Err(GitRefusal::Running);
-        }
-        let git = &self.git.for_worktree(worktree).await?;
-        let listed = &project::settings(git, &worktree.layout(), worktree.folder()).await?;
-        let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, listed));
-        trust::accepted(worktree, listed, hooks.as_ref())?;
-        let ready = push::ready(git, worktree, listed, default_branch_allowed).await?;
-        drop(index);
-        push::send(git, worktree, (ready, listed), hooks.as_ref()).await
     }
 
     async fn act(
@@ -315,7 +317,9 @@ impl Engine {
                     .await?
             }
             // A push has its own way through the locks ([`Engine::push`]).
-            GitAction::Push { .. } => return Err(GitRefusal::Running),
+            GitAction::Push { .. } | GitAction::PreviewPush | GitAction::ConfirmPush { .. } => {
+                return Err(GitRefusal::Running);
+            }
         })
     }
 

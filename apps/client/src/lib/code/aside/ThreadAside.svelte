@@ -5,6 +5,7 @@
   import type { Related } from '../details/model';
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
+  import PushReview from '../git/dialogs/PushReview.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
@@ -72,7 +73,7 @@
   function dismiss(node: HTMLElement): () => void {
     const press = (event: PointerEvent): void => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target !== null && !node.contains(target) && target.closest('[data-details-toggle]') === null) shown.closePopover();
+      if (target !== null && !node.contains(target) && target.closest('[data-details-toggle], [role="dialog"], [role="alertdialog"]') === null) shown.closePopover();
     };
     const key = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -90,7 +91,10 @@
 
 {#snippet gitRows()}
   {#if live != null}
-    {#key row.id}<OpenPullRequest {live} thread={row.id} />{/key}
+    {#key row.id + row.folder}
+      {#if row.localTerminalCapable}<PushReview {live} thread={row.id} worktree={row.folder} />{/if}
+      <OpenPullRequest {live} thread={row.id} />
+    {/key}
   {/if}
 {/snippet}
 

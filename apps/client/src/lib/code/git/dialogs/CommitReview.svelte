@@ -4,8 +4,8 @@
   import type { Changes } from '$lib/agent-threads/workspace/changes';
   import type { CommitStatus, GitWriteOutcome, GitWriteRequest } from '$lib/agent-threads/workspace/git-write';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Modal from '$lib/forms/modal/Modal.svelte';
   import CommitDialog, { type CommitAsk } from './CommitDialog.svelte';
+  import ReviewGitSettings from './ReviewGitSettings.svelte';
   import { gitRefusalWords } from '../git';
 
   let { live, thread, worktree, onChanged, notice = $bindable() }: {
@@ -107,15 +107,7 @@
 </div>
 
 {#if status !== undefined && status.settings.length > 0}
-  <Modal open title="Review Git settings" onClose={close} preset="md">
-    <p>Accept the new identity, destination or hook settings before committing.</p>
-    <ul>{#each status.settings as setting (setting)}<li><code>{setting}</code></li>{/each}</ul>
-    {#if problem !== undefined}<p role="alert">{problem}</p>{/if}
-    {#snippet footer()}
-      <FormButton disabled={busy} onclick={close}>Cancel</FormButton>
-      <FormButton tone="primary" {busy} disabled={!idle || status?.digest === undefined} onclick={() => { void trust(); }}>Accept settings</FormButton>
-    {/snippet}
-  </Modal>
+  <ReviewGitSettings action="committing" {status} {busy} {idle} {problem} onClose={close} onAccept={() => { void trust(); }} />
 {:else if ready && patch !== undefined && status !== undefined}
   <CommitDialog open folder={worktree} {patch} status={{ ...(status.branch === undefined ? {} : { branch: status.branch }), files: patch.files, is_default_branch: status.isDefault }}
     {busy} failure={problem} onCommit={(ask) => { void commit(ask); }} onCancel={close} />
@@ -125,5 +117,4 @@
   .review { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); }
   .review span, .review p { font-size: var(--git-meta); overflow-wrap: anywhere; }
   .review p { margin: 0; color: var(--status-down-text); }
-  ul { overflow-wrap: anywhere; }
 </style>

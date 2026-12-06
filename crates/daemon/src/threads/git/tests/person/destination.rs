@@ -1,6 +1,72 @@
 use super::{Bench, GitAction, GitOutcome, GitRefusal, PERSON, PUSH, commit, refused};
 
 #[tokio::test]
+async fn a_reviewed_push_refuses_a_new_destination_and_sends_only_the_reviewed_commit() {
+    let bench = Bench::new().await;
+    bench.with_origin().await;
+    let folder = bench.worktree().await;
+    std::fs::write(folder.join("a.txt"), "first reviewed change\n").unwrap();
+    let GitOutcome::Committed {
+        commit: expected, ..
+    } = bench.call(PERSON, commit("reviewed", None, None)).await
+    else {
+        panic!("commit failed");
+    };
+    let GitOutcome::PushPreview {
+        review,
+        branch,
+        commit,
+        ..
+    } = bench.call(PERSON, GitAction::PreviewPush).await
+    else {
+        panic!("push preview failed");
+    };
+    assert_eq!(commit, expected);
+    let other = bench.project.with_file_name("other.git");
+    let config = "remote.origin.pushurl";
+    bench.git_in(&other, &["init", "--quiet", "--bare"]).await;
+    bench
+        .git_in(&folder, &["config", config, other.to_str().unwrap()])
+        .await;
+    assert_eq!(bench.trust(PERSON).await, GitOutcome::Trusted);
+    assert!(matches!(
+        bench.call(PERSON, GitAction::ConfirmPush { review }).await,
+        GitOutcome::Refused { .. }
+    ));
+    assert!(
+        bench
+            .git_in(&other, &["for-each-ref", "refs/heads"])
+            .await
+            .is_empty()
+    );
+
+    let GitOutcome::PushPreview { review, .. } = bench.call(PERSON, GitAction::PreviewPush).await
+    else {
+        panic!("new destination preview failed");
+    };
+    std::fs::write(folder.join("a.txt"), "later uncommitted edit\n").unwrap();
+    assert!(matches!(
+        bench.call(PERSON, GitAction::ConfirmPush { review }).await,
+        GitOutcome::Pushed {
+            up_to_date: false,
+            ..
+        }
+    ));
+    assert_eq!(
+        bench.git_in(&other, &["rev-parse", &branch]).await,
+        expected
+    );
+    assert_eq!(
+        std::fs::read_to_string(folder.join("a.txt")).unwrap(),
+        "later uncommitted edit\n"
+    );
+    assert!(matches!(
+        bench.call(PERSON, GitAction::ConfirmPush { review }).await,
+        GitOutcome::Refused { .. }
+    ));
+}
+
+#[tokio::test]
 async fn a_push_receipt_applies_only_to_the_destination_that_received_the_commit() {
     let bench = Bench::new().await;
     bench.with_origin().await;

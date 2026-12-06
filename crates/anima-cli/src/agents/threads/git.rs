@@ -64,6 +64,10 @@ enum GitCommand {
         #[arg(long)]
         allow_default_branch: bool,
     },
+    /// Preview the exact commit, branch and destination without contacting the remote.
+    PreviewPush,
+    /// Push a reviewed branch to its reviewed destination.
+    ConfirmPush { review: Uuid },
     /// Print the address of the pull request page for a pushed branch.
     #[command(visible_alias = "pull-request")]
     Pr,
@@ -152,6 +156,9 @@ impl GitCommand {
             Self::UndoRestore { .. } => {
                 format!("Undo the most recent file restore of {repository} in thread {thread}?")
             }
+            Self::ConfirmPush { .. } => format!(
+                "Send the reviewed commit of {repository} in thread {thread} to its reviewed destination?"
+            ),
             Self::Remove => {
                 format!(
                     "Save a private ref and move the {repository} worktree of thread {thread} to a recovery directory?"
@@ -211,6 +218,8 @@ impl From<GitCommand> for GitAction {
             } => Self::Push {
                 default_branch_allowed: allow_default_branch,
             },
+            GitCommand::PreviewPush => Self::PreviewPush,
+            GitCommand::ConfirmPush { review } => Self::ConfirmPush { review },
             GitCommand::Pr => Self::PullRequest,
             GitCommand::Remove => Self::Remove,
             GitCommand::Forget { before } => Self::Forget { before },
@@ -241,6 +250,9 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::DetachedHead => "Check out a branch first. HEAD is detached.",
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
+        GitRefusal::PushReviewChanged => {
+            "The push review expired or the commit, destination or accepted settings changed. Review the push again."
+        }
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {
                 message: "This is the default branch.".to_owned(),

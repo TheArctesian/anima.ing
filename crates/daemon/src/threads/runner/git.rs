@@ -169,13 +169,14 @@ const fn logged(action: &GitAction) -> Option<&'static str> {
         | GitAction::Checkpoints
         | GitAction::Changes { .. }
         | GitAction::ReviewCommit
+        | GitAction::PreviewPush
         | GitAction::RestoreFiles {
             restore: RestoreFiles::Preview { .. },
         } => None,
         GitAction::Revert { .. } => Some("git revert"),
         GitAction::RestoreFiles { .. } => Some("git restore files"),
         GitAction::Commit { .. } => Some("git commit"),
-        GitAction::Push { .. } => Some("git push"),
+        GitAction::Push { .. } | GitAction::ConfirmPush { .. } => Some("git push"),
         GitAction::PullRequest => Some("git pull request"),
         GitAction::Remove => Some("git remove"),
         GitAction::Forget { .. } => Some("git forget"),

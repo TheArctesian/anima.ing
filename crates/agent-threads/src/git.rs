@@ -50,6 +50,10 @@ pub enum GitAction {
         #[serde(default)]
         default_branch_allowed: bool,
     },
+    /// Reviews the exact owned branch, commit and destination without contacting a remote.
+    PreviewPush,
+    /// Pushes the reviewed commit to the reviewed destination after explicit confirmation.
+    ConfirmPush { review: uuid::Uuid },
     /// Checks the branch and gives the page of the forge where the person opens the pull
     /// request. For the person only.
     PullRequest,
@@ -90,6 +94,8 @@ impl GitAction {
                 | Self::Forget { .. }
                 | Self::Commit { .. }
                 | Self::Push { .. }
+                | Self::PreviewPush
+                | Self::ConfirmPush { .. }
                 | Self::Trust { .. }
         )
     }
@@ -156,6 +162,15 @@ pub enum GitOutcome {
         url: String,
         branch: String,
         up_to_date: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pre_push: Option<PrePush>,
+    },
+    PushPreview {
+        review: uuid::Uuid,
+        remote: String,
+        url: String,
+        branch: String,
+        commit: String,
     },
     PullRequest(PullRequestPage),
     Removed {
@@ -171,6 +186,14 @@ pub enum GitOutcome {
     Refused {
         why: GitRefusal,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PrePush {
+    Passed,
+    NoHook,
+    Skipped,
 }
 
 /// Why the runner did not do an action. `Failed` holds the words of `git`, with each credential
@@ -193,6 +216,7 @@ pub enum GitRefusal {
     NoRemote,
     /// The branch is behind its upstream: pull or rebase first.
     Behind,
+    PushReviewChanged,
     /// The branch is the default branch and the person did not say yes to it.
     DefaultBranch,
     /// The runner did not make this branch for the thread, so it does not move it: commit on
