@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::{
     failure::Failure,
-    hub::subscription::Subscription,
+    hub::{Hub, subscription::Subscription},
     invocation::Invocation,
     output::{
         Table,
@@ -136,12 +136,7 @@ impl LeaseCommand {
                     .await?;
                 show(invocation, result.device_leases)
             }
-            Self::AndroidOffers => {
-                let result = hub
-                    .run::<AndroidEmulatorOffers>(android_emulator_offers::Variables)
-                    .await?;
-                android_offers(invocation, &result.android_emulator_offers)
-            }
+            Self::AndroidOffers => android_offers(invocation, &hub).await,
             Self::Request(args) => {
                 let result = hub
                     .run::<DeviceLeaseRequest>(device_lease_request::Variables {
@@ -220,10 +215,11 @@ impl WatchArgs {
     }
 }
 
-fn android_offers(
-    invocation: &Invocation,
-    offers: &[android_emulator_offers::AndroidEmulatorOffersAndroidEmulatorOffers],
-) -> Result<(), Failure> {
+async fn android_offers(invocation: &Invocation, hub: &Hub) -> Result<(), Failure> {
+    let result = hub
+        .run::<AndroidEmulatorOffers>(android_emulator_offers::Variables)
+        .await?;
+    let offers = &result.android_emulator_offers;
     invocation.output.data(&offers, |offers| {
         let mut table = Table::new(vec!["IMAGE", "HARDWARE PROFILE", "EXPIRES"]);
         for offer in *offers {
