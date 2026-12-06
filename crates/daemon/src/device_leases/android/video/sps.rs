@@ -46,19 +46,14 @@ fn picture_rectangle(bits: &mut Bits<'_>, chroma: u32) -> Option<(NonZeroU16, No
         2
     };
     bits.bit()?; // direct_8x8_inference_flag
-    let (mut width, mut height) = (
+    let (width, height) = (
         columns.checked_mul(16)?,
         rows.checked_mul(16 * field_height)?,
     );
     if width > MAX_SIDE || height > MAX_SIDE {
         return None;
     }
-    if bits.bit()? {
-        let horizontal = if matches!(chroma, 1 | 2) { 2 } else { 1 };
-        let vertical = (if chroma == 1 { 2 } else { 1 }) * field_height;
-        width = cropped(width, bits.ue()?, bits.ue()?, horizontal)?;
-        height = cropped(height, bits.ue()?, bits.ue()?, vertical)?;
-    }
+    let (width, height) = visible_rectangle(bits, (width, height), chroma, field_height)?;
     // VUI does not change the coded pixel rectangle. The video decoder validates its syntax.
     let vui_present = bits.bit()?;
     if !bits.bit()? && !vui_present {
@@ -67,6 +62,23 @@ fn picture_rectangle(bits: &mut Bits<'_>, chroma: u32) -> Option<(NonZeroU16, No
     Some((
         NonZeroU16::new(u16::try_from(width).ok()?)?,
         NonZeroU16::new(u16::try_from(height).ok()?)?,
+    ))
+}
+
+fn visible_rectangle(
+    bits: &mut Bits<'_>,
+    (width, height): (u32, u32),
+    chroma: u32,
+    field_height: u32,
+) -> Option<(u32, u32)> {
+    if !bits.bit()? {
+        return Some((width, height));
+    }
+    let horizontal = if matches!(chroma, 1 | 2) { 2 } else { 1 };
+    let vertical = (if chroma == 1 { 2 } else { 1 }) * field_height;
+    Some((
+        cropped(width, bits.ue()?, bits.ue()?, horizontal)?,
+        cropped(height, bits.ue()?, bits.ue()?, vertical)?,
     ))
 }
 
