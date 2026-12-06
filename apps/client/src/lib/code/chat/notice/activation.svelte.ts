@@ -6,7 +6,7 @@ import type { ThreadDraft } from '../../draft/thread-draft.svelte';
 export class CodeDrafts {
   current = $state<ThreadDraft | null>(null);
   private parked = $state<ThreadDraft | null>(null);
-  readonly available = $derived(this.current ?? this.parked);
+  readonly available = $derived([this.current, this.parked].filter((draft) => draft !== null));
 
   start(fresh: () => ThreadDraft): void {
     this.current = this.parked ?? fresh();
