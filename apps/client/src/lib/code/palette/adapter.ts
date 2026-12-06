@@ -17,6 +17,7 @@ export type PaletteAction =
   | 'chat.find'
   | 'thread.copyReference'
   | 'thread.nextNeedsYou'
+  | 'thread.doneNextNeedsYou'
   | 'pullRequest.link'
   | 'session.restart'
   | 'pullRequests.open'
@@ -48,6 +49,7 @@ export const ACTIONS: readonly ActionLook[] = [
   { id: 'chat.newWithoutProject', label: 'New chat without a project', icon: 'message-square-dashed', terms: ['new thread', 'no project', 'without project', 'none', 'chat'] },
   { id: 'chat.find', label: 'Find in current chat', icon: 'text-search', terms: ['find', 'search', 'messages', 'plans'], inChat: true },
   { id: 'thread.nextNeedsYou', label: 'Go to next Needs you chat', icon: 'circle-alert', terms: ['waiting', 'attention', 'approval'] },
+  { id: 'thread.doneNextNeedsYou', label: 'Done, go to next Needs you chat', icon: 'circle-alert', terms: ['settle', 'completed', 'attention'], inChat: true },
   { id: 'thread.copyReference', label: 'Copy chat', icon: 'link', terms: ['copy', 'thread', 'thread id', 'reference'], inChat: true },
   { id: 'pullRequest.link', label: 'Link pull request to chat', icon: 'link-2', terms: ['link', 'pull request', 'pr', 'attach', 'stack'], inChat: true },
   { id: 'session.restart', label: 'Restart agent session', icon: 'rotate-ccw', terms: ['reload', 'agent'], inChat: true },
@@ -105,6 +107,7 @@ const NOT_BUILT: Readonly<Record<PaletteAction, string>> = {
   'chat.find': 'Comes with the timeline (TC3)',
   'thread.copyReference': 'Chat links are not built yet',
   'thread.nextNeedsYou': 'Available in Code with no new chat draft open',
+  'thread.doneNextNeedsYou': 'Open a completed, unsettled Code chat with the runner connected',
   'pullRequest.link': 'Comes with Git (TC7)',
   'session.restart': 'The engine cannot restart a session yet',
   'pullRequests.open': 'Comes with Git (TC7)',

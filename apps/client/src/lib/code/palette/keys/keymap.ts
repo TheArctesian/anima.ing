@@ -27,6 +27,7 @@ export const MODEL_JUMPS: readonly KeyRule[] = Array.from({ length: 9 }, (_, ind
 }));
 
 export const NEXT_NEEDS_YOU = 'mod+shift+f8';
+export const DONE_NEXT_NEEDS_YOU = 'mod+shift+f9';
 
 /** T3 Code's defaults, in its order: when two rules match a key, the later one wins. */
 export const KEY_RULES: readonly KeyRule[] = [
@@ -88,6 +89,7 @@ export const KEY_RULES: readonly KeyRule[] = [
   { key: 'mod+shift+[', command: 'thread.previous' },
   { key: 'mod+shift+]', command: 'thread.next' },
   { key: NEXT_NEEDS_YOU, command: 'thread.nextNeedsYou', when: '!terminalFocus && !editableFocus' },
+  { key: DONE_NEXT_NEEDS_YOU, command: 'thread.doneNextNeedsYou', when: '!terminalFocus && !editableFocus' },
   { key: 'mod+shift+c', command: 'thread.copyReference', when: '!terminalFocus' },
   { key: 'mod+shift+s', command: 'thread.settle', when: '!terminalFocus' },
   { key: 'mod+shift+p', command: 'thread.pin', when: '!terminalFocus' },

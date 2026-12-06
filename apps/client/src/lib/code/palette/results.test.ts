@@ -47,6 +47,7 @@ describe('the palette with nothing typed', () => {
       'New chat without a project',
       'Find in current chat',
       'Go to next Needs you chat',
+      'Done, go to next Needs you chat',
       'Copy chat',
       'Link pull request to chat',
       'Restart agent session',

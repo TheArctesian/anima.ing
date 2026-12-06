@@ -34,6 +34,7 @@ export class InboxView {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole after a disclosure changes
   #collapsedThreads = $state.raw<ReadonlySet<string>>(new Set());
   #selection = $state<Selection>(NO_SELECTION);
+  #settling = $state(false);
 
   constructor(
     private readonly store: ThreadsStore,
@@ -70,6 +71,26 @@ export class InboxView {
   attentionCandidates(): readonly InboxRow[] {
     const { pinned, active } = arranged(this.codeRows, this.#arranging(this.now()));
     return [...pinned, ...active];
+  }
+
+  canSettleCompleted(id: string | null): boolean {
+    if (id === null || !this.engine.ready || this.#settling) return false;
+    const item = this.attentionCandidates().find(({ row }) => row.id === id);
+    return item?.state === 'done' || item?.state === 'your_turn';
+  }
+
+  async settleCompleted(id: string): Promise<string | null> {
+    if (!this.canSettleCompleted(id)) return 'Finish the current Code chat before settling it.';
+    this.#settling = true;
+    try {
+      const result = await this.engine.change(id, { change: 'settle', on: true });
+      if (!result.ok) return result.words;
+      const confirmed = result.outcome.outcome === 'listings'
+        && result.outcome.listings.some(({ thread, marks }) => thread === id && marks.settledAt !== null);
+      return confirmed ? null : 'The runner did not confirm that this chat was settled.';
+    } finally {
+      this.#settling = false;
+    }
   }
 
   #arranging(now: Date): Arranging {

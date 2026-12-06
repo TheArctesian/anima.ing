@@ -73,6 +73,7 @@ it('opens the next Needs you chat with the platform shortcut outside typing or t
   const row = place('<button data-at>Row</button>');
   const mac = { metaKey: true, shiftKey: true };
   expect(pageKey(press(row, 'F8', mac), true, document)).toEqual({ kind: 'nextNeedsYou' });
+  expect(pageKey(press(row, 'F9', mac), true, document)).toEqual({ kind: 'doneNextNeedsYou' });
   expect(pageKey(press(row, 'F8', { ctrlKey: true, shiftKey: true }), false, document)).toEqual({ kind: 'nextNeedsYou' });
   expect(pageKey(press(row, 'F8', { ...mac, repeat: true }), true, document)).toBeNull();
   expect(pageKey(press(place('<textarea data-at></textarea>'), 'F8', mac), true, document)).toBeNull();

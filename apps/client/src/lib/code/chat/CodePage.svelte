@@ -40,7 +40,8 @@
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
-  import { nextNeedsYou, paletteHost } from './palette-host';
+  import { paletteHost } from './palette-host';
+  import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -78,6 +79,8 @@
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
+  const attention = threadAttention(() => ({ view, id: store.chosen, ready: active && draft === null, revision: visits.revision }),
+    follow, (words) => { said = words; });
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
   const palette = $derived(
@@ -87,7 +90,8 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
-      nextNeedsYou: draft === null ? openNextNeedsYou : undefined,
+      nextNeedsYou: draft === null ? attention.next : undefined,
+      doneNextNeedsYou: draft === null && view.canSettleCompleted(store.chosen) ? () => void attention.done() : undefined,
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
@@ -195,12 +199,6 @@
     if (!focusThreadRow(page, id, from)) said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
   }
 
-  function openNextNeedsYou(from: EventTarget | null = null): void {
-    const id = nextNeedsYou(view.attentionCandidates(), store.chosen);
-    if (id === null) said = 'No other Code chat needs your attention.';
-    else void follow(id, from);
-  }
-
   /** Shows or hides the list; focus moves to the toggle in its new place (09 finding 14). */
   async function toggleInbox(): Promise<void> {
     if (narrow) sheetOpen = !sheetOpen;
@@ -250,8 +248,9 @@
     const action = pageKey(event, mac, document);
     if (action === null) return;
     if (action.kind === 'nextNeedsYou') {
-      if (draft === null) openNextNeedsYou(event.target);
-    } else if (!own(action.kind) && !run(action as KeyAction, event.target)) return;
+      if (draft === null) attention.next(event.target);
+    } else if (action.kind === 'doneNextNeedsYou') void attention.done(event.target);
+    else if (!own(action.kind) && !run(action as KeyAction, event.target)) return;
     event.preventDefault();
   }
 
