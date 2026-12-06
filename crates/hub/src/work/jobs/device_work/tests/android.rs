@@ -14,7 +14,7 @@ use crate::{
 const LINUX: &str = "0190a000-0000-7000-8002-000000000002";
 const IMAGE: &str = "system-images;android-36;google_apis;x86_64";
 
-async fn tools(pool: &PgPool, node: DeviceId, system: WorkOs, image: &str, now: DateTime<Utc>) {
+async fn tools(pool: &PgPool, node: DeviceId, (system, image): (WorkOs, &str), now: DateTime<Utc>) {
     let data = json!({
         "apple": {
             "simulatorRuntimes": {"state": "missing"},
@@ -57,12 +57,11 @@ async fn th133_android_requires_an_exact_linux_capability_and_installed_image(po
     };
     let (_, prepare) = queue_request(&pool, &holder, (request, now)).await;
     let (mac, linux) = (node(MAC_A), node(LINUX));
-    tools(&pool, mac, WorkOs::Macos, IMAGE, now).await;
+    tools(&pool, mac, (WorkOs::Macos, IMAGE), now).await;
     tools(
         &pool,
         linux,
-        WorkOs::Linux,
-        "system-images;android-35;google_apis;x86_64",
+        (WorkOs::Linux, "system-images;android-35;google_apis;x86_64"),
         now,
     )
     .await;
@@ -75,7 +74,7 @@ async fn th133_android_requires_an_exact_linux_capability_and_installed_image(po
         claim_on(&pool, (&holder, linux), (prepare_type, WorkOs::Linux, now)).await,
         Claimed::Nothing
     ));
-    tools(&pool, linux, WorkOs::Linux, IMAGE, now).await;
+    tools(&pool, linux, (WorkOs::Linux, IMAGE), now).await;
     assert!(matches!(
         claim_on(
             &pool,
