@@ -40,6 +40,7 @@
     if (!active || own !== generation || editing || document.visibilityState !== 'visible') return;
     context = scope;
     live = read;
+    if (fresh) checks.changed(thread);
     if (fresh && live === null) problem = 'Checks are unavailable for the current worktree commit.';
   }
 

@@ -6,6 +6,7 @@ import type { PullRequestContext, PullRequestHead, PullRequestLink, PullRequestO
 import type { Hub } from '$lib/hub/hub';
 import { LinkedPullRequests, connectedRepository, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
 import { gitRefusalWords } from '../git';
+import { BadgePoll, type BadgeReading } from './badge-poll';
 
 const SLOT = Symbol('linked pull requests');
 
@@ -28,6 +29,7 @@ function worktreeRepository(row: RunRow | undefined): string | undefined {
 
 export class PullRequestChecks {
   readonly #hub: Hub;
+  readonly #badge = new BadgePoll();
   readonly #forge: LinkedPullRequests;
   readonly #live: () => LiveThreads | null;
   readonly versions = new SvelteMap<string, number>();
@@ -61,7 +63,24 @@ export class PullRequestChecks {
   }
 
   changed(thread: string): void {
+    this.#badge.clear(thread);
     this.versions.set(thread, (this.versions.get(thread) ?? 0) + 1);
+  }
+
+  badgeScope(thread: string): string | null {
+    const row = this.#live()?.threads.get(thread)?.row;
+    if (row?.workspace?.kind !== 'worktree' || worktreeRepository(row) === undefined) return null;
+    return JSON.stringify([row.folder, row.workspace.branch]);
+  }
+
+  readBadge(thread: string, scope: string, open: boolean): Promise<BadgeReading> {
+    return this.#badge.read(thread, scope, open, async () => {
+      const found = await this.state(thread, { pr: 'read', only_if_linked: true });
+      if (!found.ok) return { kind: 'failed' };
+      if (found.value?.linked == null) return { kind: 'unlinked' };
+      const request = await this.checks(found.value);
+      return request === null ? { kind: 'failed' } : { kind: 'ready', request };
+    });
   }
 
   async candidate(head: PullRequestHead, number: number): Promise<Reply<PullRequestLink>> {

@@ -82,7 +82,7 @@ export class LinkedPullRequests {
     const noOpenPull = previous?.ok === true && previous.value?.state !== 'OPEN';
     let withChecks = fresh || (!noOpenPull && expired);
     let reply = await request(withChecks);
-    if (!withChecks && reply.ok && reply.value?.state === 'OPEN' && (expired || reply.value.headSha !== cached?.head)) {
+    if (!withChecks && openHeadNeedsChecks(reply, cached, expired)) {
       withChecks = true;
       reply = await request(true);
     }
@@ -93,6 +93,10 @@ export class LinkedPullRequests {
       : reply;
     return entry.reply;
   }
+}
+
+function openHeadNeedsChecks(reply: Read, cached: CachedChecks | undefined, expired: boolean): boolean {
+  return reply.ok && reply.value?.state === 'OPEN' && (expired || reply.value.headSha !== cached?.head);
 }
 
 function withSavedChecks(entry: Entry, pull: LinkedPullRequest, withChecks: boolean, now: number): LinkedPullRequest {
