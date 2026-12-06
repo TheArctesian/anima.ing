@@ -1,20 +1,19 @@
 //! TH137. Android emulator leases isolated from the operator's AVD and ADB server.
 
 mod journal;
-mod screen;
 mod sdk;
 #[cfg(test)]
 mod tests;
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tokio::time::Instant;
 use uuid::Uuid;
 
-pub use screen::EmulatorScreenshot;
+use super::screenshot;
+pub use super::screenshot::DeviceScreenshot as EmulatorScreenshot;
 
 use self::{
     journal::{Entry, Journal, Stage},
@@ -252,10 +251,7 @@ impl EmulatorLeases {
         lease: LeaseKey,
         authority_until: Instant,
     ) -> Result<EmulatorScreenshot, EmulatorError> {
-        let deadline = authority_until.min(Instant::now() + Duration::from_secs(5));
-        if deadline <= Instant::now() {
-            return Err(EmulatorError::Ended);
-        }
+        let deadline = screenshot::deadline(authority_until).ok_or(EmulatorError::Ended)?;
         let entry = self.journal.exact(lease)?;
         if !matches!(entry.stage, Stage::Ready { .. }) {
             return Err(EmulatorError::Ended);
@@ -268,9 +264,10 @@ impl EmulatorLeases {
             .ok_or(EmulatorError::Unconfirmed)?;
         tokio::time::timeout_at(deadline, async {
             let png = self.sdk.capture(&scope, owned).await?;
-            let screenshot = tokio::task::spawn_blocking(move || screen::decode(png))
+            let screenshot = tokio::task::spawn_blocking(move || screenshot::decode(png))
                 .await
-                .map_err(|_| EmulatorError::Tool)??;
+                .map_err(|_| EmulatorError::Tool)?
+                .ok_or(EmulatorError::Tool)?;
             scope.verify_bound(entry.binding.ok_or(EmulatorError::Ownership)?)?;
             if Instant::now() >= deadline {
                 return Err(EmulatorError::Unconfirmed);

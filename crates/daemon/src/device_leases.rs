@@ -7,6 +7,9 @@ pub mod ios;
 pub mod android;
 
 #[cfg(unix)]
+mod screenshot;
+
+#[cfg(unix)]
 use std::num::NonZeroU32;
 #[cfg(unix)]
 use uuid::Uuid;

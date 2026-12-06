@@ -1,6 +1,7 @@
 //! TH136. Provision or reclaim one leased iOS simulator in Anima's private device set.
 
 mod ledger;
+mod screen;
 mod simulator;
 #[cfg(test)]
 mod tests;
@@ -12,6 +13,7 @@ use uuid::Uuid;
 use daemon_core::inventory::mobile::{Apple, Probe};
 use serde::{Deserialize, Serialize};
 
+pub use super::screenshot::DeviceScreenshot as SimulatorScreenshot;
 use crate::config::home::Home;
 use ledger::{Entry, State, Store};
 use simulator::Simctl;
