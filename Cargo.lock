@@ -288,6 +288,7 @@ dependencies = [
  "agent-threads",
  "anima-applications-wire",
  "anima-daemon",
+ "anima-device-avc",
  "anima-windows",
  "axum",
  "base64 0.23.1",
@@ -330,6 +331,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-rustls",
+ "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
  "uds_windows",
@@ -356,6 +358,16 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "zeroize",
+]
+
+[[package]]
+name = "anima-device-avc"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "daemon-core",
+ "png",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

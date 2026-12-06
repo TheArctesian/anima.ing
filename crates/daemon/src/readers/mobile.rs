@@ -1,7 +1,11 @@
 //! THR-172: isolated inventory workers. Disabled in normal builds pending implementation review.
 
-#[cfg(all(unix, feature = "mobile-inventory"))]
-mod sdk;
+#[cfg(any(
+    all(unix, feature = "mobile-inventory"),
+    target_os = "macos",
+    target_os = "linux"
+))]
+pub(crate) mod sdk;
 #[cfg(all(test, unix, feature = "mobile-inventory"))]
 mod tests;
 #[cfg(all(unix, feature = "mobile-inventory"))]

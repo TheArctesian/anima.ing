@@ -3,7 +3,7 @@
 mod journal;
 mod sdk;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -107,6 +107,22 @@ impl EmulatorLeases {
             sdk,
             running: BTreeMap::new(),
         })
+    }
+
+    /// Whether the locally configured SDK has a supported system image.
+    #[must_use]
+    pub fn can_prepare(&self) -> bool {
+        self.sdk.can_prepare()
+    }
+
+    /// # Errors
+    /// A mismatched generation or unreadable journal cannot identify the owner.
+    pub fn owns(&self, lease: LeaseKey) -> Result<bool, EmulatorError> {
+        match self.journal.exact(lease) {
+            Ok(_) => Ok(true),
+            Err(EmulatorError::Lease) => Ok(false),
+            Err(error) => Err(error),
+        }
     }
 
     /// # Errors

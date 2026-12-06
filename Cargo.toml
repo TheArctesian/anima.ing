@@ -20,6 +20,7 @@ members = [
     "crates/power",
     "crates/remote-login",
     "crates/anima-rdp-host",
+    "crates/anima-device-avc",
     "crates/catalogue",
     "crates/anima-applications",
     "crates/anima-applications-wire",

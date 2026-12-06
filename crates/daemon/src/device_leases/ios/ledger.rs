@@ -190,6 +190,17 @@ impl Store {
             .collect()
     }
 
+    pub(super) fn screen_ready(&self) -> impl Iterator<Item = LeaseGeneration> + '_ {
+        self.records.iter().rev().filter_map(|(lease, entry)| {
+            (!self.blocked && matches!(entry.state, State::Ready { .. })).then_some(
+                LeaseGeneration {
+                    lease: *lease,
+                    generation: entry.generation,
+                },
+            )
+        })
+    }
+
     pub(super) fn save(&mut self, lease: Uuid, entry: &Entry) -> Result<(), SimulatorError> {
         if self.blocked || (self.records.len() >= MAX_LEASES && !self.records.contains_key(&lease))
         {

@@ -25,7 +25,7 @@ struct Scan {
     manifests: Vec<Vec<u8>>,
 }
 
-pub(super) fn read(root: &Path) -> Probe<Entries<SdkPackage>> {
+pub(crate) fn read(root: &Path) -> Probe<Entries<SdkPackage>> {
     match scan(root) {
         Ok(manifests) => mobile::sdk_packages(&manifests),
         Err(state) => Probe::Unavailable(state),
