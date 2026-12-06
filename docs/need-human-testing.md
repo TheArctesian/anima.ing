@@ -5615,6 +5615,11 @@ a made runner only; no person saw it in a desktop window.
    Expected: one system notification of this Mac with the title of the thread and "Asks to run a command" or "Your
    turn". With the thread open in front, no notification comes. Close the window and open it again: the thread and its
    timeline are there, and no notification comes again for an old request.
+   On an installed, signed macOS build with Anima notifications allowed, keep an unsent draft in one registered Code
+   thread and get a system notification for another. Click the notification itself while Anima is behind another app.
+   Repeat with Anima already in front on a different thread when the notification is clicked. Each click brings up the
+   exact notified thread, and the other thread retains its unsent draft. Dismissal or expiry leaves the selected thread
+   unchanged. A notification from an earlier app process does not restore its old target after relaunch.
 11. Start threads until the runner refuses one.
    Expected: the dialog says, word for word: "You are over the recommended guidance and at risk of cyberpsychosis from
    running this many sessions. Do you want to raise the limit?" "Raise the limit" starts the thread.
