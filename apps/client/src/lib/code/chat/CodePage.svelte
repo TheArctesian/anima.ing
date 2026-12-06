@@ -42,6 +42,7 @@
   import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import { pullRequestList } from '../git/linked/open-list';
+  import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -79,7 +80,9 @@
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
-  const openPulls = pullRequestList(() => active && draft === null && selected ? store.chosen : null, (words) => { said = words; });
+  const say = (words: string): void => { said = words; };
+  const openPulls = pullRequestList(() => active && draft === null && selected ? store.chosen : null, say);
+  const attention = threadAttention(() => ({ view, id: store.chosen, ready: active && draft === null, revision: visits.revision }), follow, say);
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
   const palette = $derived(
@@ -89,6 +92,7 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
+      ...attention.commands(),
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
@@ -155,8 +159,7 @@
     if (beside?.child !== child) sideVisualTarget = false;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dock.files = false;
-    dock.changes = false;
+    Object.assign(dock, { files: false, changes: false });
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
@@ -250,7 +253,7 @@
     if (!active) return;
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (attention.key(action.kind, event.target) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
@@ -270,8 +273,7 @@
     if (searching) find.close(false);
     if ((!searching && !dock.changes && !dock.files && sideOpen === null && !preview.visible) || !details.open(detailed.id)) details.toggle(detailed.id);
     closeWorkspace();
-    dock.changes = false;
-    dock.files = false;
+    Object.assign(dock, { changes: false, files: false });
   }
 
   function step(by: -1 | 1): void {
