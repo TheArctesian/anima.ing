@@ -19,6 +19,8 @@ use crate::{
     ids::{DeviceId, OperatorId, TokenId},
 };
 
+pub mod relay;
+
 pub const PATH: &str = "/device-screen";
 const MAX_PENDING: usize = 128;
 
