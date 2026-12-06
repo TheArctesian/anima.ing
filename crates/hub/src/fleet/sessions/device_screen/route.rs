@@ -125,7 +125,7 @@ impl Access {
         .await
         .map_err(|_| Refused)?;
         let deadline = match lease {
-            Ok(lease) => self.clip(&mut transaction, binding, lease, viewer).await,
+            Ok(lease) => self.clip(&mut transaction, (binding, viewer), lease).await,
             Err(_) => Err(Refused),
         };
         // A domain refusal can have recorded an observed lapse.
@@ -149,15 +149,14 @@ impl Access {
             self.clock.as_ref(),
         )
         .await?;
-        self.clip(connection, binding, lease, viewer).await
+        self.clip(connection, (binding, viewer), lease).await
     }
 
     async fn clip(
         &self,
         connection: &mut PgConnection,
-        binding: Binding,
+        (binding, viewer): (Binding, DateTime<Utc>),
         (holder, ready): (Holder, View),
-        viewer: DateTime<Utc>,
     ) -> Result<DateTime<Utc>, Refused> {
         let clock = self.clock.as_ref();
         let end = screen_end(ready, binding.node)?.min(viewer);
