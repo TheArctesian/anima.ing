@@ -32,6 +32,15 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
     let (first, second) = (node(MAC_A), node(MAC_B));
     let account = who.holder().account;
     let generation = DeviceGeneration::try_from(scope.generation).expect("first generation");
+    sqlx::query(
+        "INSERT INTO jobs.machines (device_id, switch, unclean, last_claim_at, types, kinds)
+         VALUES ($1, 'on', false, $2, ARRAY['model_report'], ARRAY['model'])",
+    )
+    .bind(first)
+    .bind(now)
+    .execute(&pool)
+    .await
+    .expect("another K10 lane already advertised");
     inventory(&pool, first, RUNTIME, now - TimeDelta::hours(23)).await;
     inventory(
         &pool,
@@ -54,6 +63,20 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
         panic!("eligible worker must get preparation even with zero build slots");
     };
     assert_eq!(JobId::from(job.id), prepare);
+    let offer: (String, Vec<String>, Vec<String>) =
+        sqlx::query_as("SELECT switch, types, kinds FROM jobs.machines WHERE device_id = $1")
+            .bind(first)
+            .fetch_one(&pool)
+            .await
+            .expect("ordinary K10 offer");
+    assert_eq!(
+        offer,
+        (
+            "on".into(),
+            vec!["model_report".into()],
+            vec!["model".into()]
+        )
+    );
     let lease = scope.lease;
     let booting = report(
         (prepare, WorkState::Running),
@@ -77,6 +100,18 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
     );
     for (wrong_worker, wrong_receipt) in [
         (worker(account, second), booting.clone()),
+        (
+            worker(account, first),
+            WorkReport {
+                device: Some(DeviceReport::Progress {
+                    lease,
+                    generation: DeviceGeneration::try_from(2).expect("different generation"),
+                    stage: DeviceStage::Booting,
+                    estimate_seconds: None,
+                }),
+                ..booting.clone()
+            },
+        ),
         (
             worker(account, first),
             WorkReport {
