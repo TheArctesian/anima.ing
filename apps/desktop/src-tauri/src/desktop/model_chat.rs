@@ -66,7 +66,7 @@ pub async fn model_chat_models<R: Runtime>(
     main_view(&webview)?;
     chat::models(selected_origin(&origin)?)
         .await
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.code().to_owned())
 }
 
 #[tauri::command]
@@ -82,7 +82,7 @@ pub async fn model_chat_send<R: Runtime>(
         on_event.send(ChatChunk { text }).is_ok()
     });
     tokio::select! {
-        result = answer => result.map_err(|error| error.to_string()),
+        result = answer => result.map_err(|error| error.code().to_owned()),
         _ = stopped => Ok(()),
     }
 }

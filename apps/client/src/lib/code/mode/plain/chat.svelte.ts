@@ -1,3 +1,4 @@
+import { problemWords } from './problems';
 import { LIMITS } from '../../composer/attachments/attach';
 import { cancel, models, send, type Message } from './native';
 
@@ -87,11 +88,11 @@ export class PlainConversation {
       if (this.#closed) return;
       this.models = list;
       if (!list.includes(this.model)) this.model = list[0] ?? '';
-    } catch {
+    } catch (reason) {
       if (this.#closed) return;
       this.models = [];
       this.model = '';
-      this.listProblem = 'Could not load local models for this hub.';
+      this.listProblem = problemWords(reason, 'Could not load local models for this hub.');
     } finally {
       if (!this.#closed) this.listing = false;
     }
@@ -140,10 +141,10 @@ export class PlainConversation {
       } else {
         this.turns = completed;
       }
-    } catch {
+    } catch (reason) {
       if (this.pending?.id !== turn.id) return;
       this.draft = turn.prompt;
-      this.messageProblem = SEND_FAILED;
+      this.messageProblem = problemWords(reason, SEND_FAILED);
     } finally {
       if (this.pending?.id === turn.id) this.#discard();
     }
