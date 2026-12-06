@@ -1,6 +1,7 @@
 import type { CodeIconName } from '../../icons/icons';
 import { shownName } from '../run/shown-name';
 import type { ReplyImageProvenance } from '../context/reply-context';
+import type { PreviewProvenance } from '../context/preview-evidence';
 
 /** How the composer shows an attachment: a tile for an image or a video, a row of the file list for the rest. */
 export type AttachmentKind = 'image' | 'video' | 'text' | 'file';
@@ -10,6 +11,7 @@ export type AttachmentState = { readonly state: 'ready' } | { readonly state: 'r
 
 const SOURCE_LABELS = { 'file-picker': 'File picker', 'photo-picker': 'Photo picker', clipboard: 'Clipboard', drop: 'Dropped file' } as const;
 export type AttachmentSource = keyof typeof SOURCE_LABELS;
+export type AttachmentProvenance = AttachmentSource | ReplyImageProvenance | PreviewProvenance;
 
 export function attachmentSourceLabel(source: AttachmentSource): string {
   return SOURCE_LABELS[source];
@@ -24,6 +26,7 @@ export interface Attachment {
   readonly size: number;
   readonly mime: string;
   readonly reply?: ReplyImageProvenance;
+  readonly capture?: PreviewProvenance;
   /** An object or data URL the tile and the preview dialog draw; null when there is nothing to draw. */
   readonly preview: string | null;
   readonly state: AttachmentState;
@@ -234,9 +237,9 @@ export function attachmentOf(taken: Admitted<FileFacts>, id: string, preview: st
 }
 
 /** Match the displayed name to the one accepted by the runner and retain how the draft acquired the file. */
-export function draftAttachmentOf(taken: Admitted<FileFacts>, id: string, preview: string | null, options: { state: AttachmentState; source?: AttachmentSource | ReplyImageProvenance | undefined }): Attachment {
+export function draftAttachmentOf(taken: Admitted<FileFacts>, id: string, preview: string | null, options: { state: AttachmentState; source?: AttachmentProvenance | undefined }): Attachment {
   const { state, source } = options;
-  const provenance = typeof source === 'string' ? { source } : source === undefined ? {} : { reply: source };
+  const provenance = typeof source === 'string' ? { source } : source === undefined ? {} : 'kind' in source ? { capture: source } : { reply: source };
   return { ...attachmentOf(taken, id, preview, state), name: shownName(taken.file.name), ...provenance };
 }
 

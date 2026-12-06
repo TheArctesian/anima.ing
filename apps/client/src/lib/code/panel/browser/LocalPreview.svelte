@@ -1,12 +1,15 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
+  import type { SendPreview } from '../../composer/context/preview-evidence';
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
 
-  const { thread, terminalPort, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
+  const { thread, terminalPort, sideVisible = false, onCapture, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
     thread?: string | undefined;
+    sideVisible?: boolean;
+    onCapture?: SendPreview | undefined;
     terminalPort?: string | undefined;
     openBrowser?: (address: string) => Promise<void>;
   } = $props();
@@ -57,7 +60,7 @@
     <h2 id="{id}-title">Local preview</h2>
   </header>
   {#if embedded !== undefined && thread !== undefined}
-    <LocalEmbeddedView address={embedded} {thread} onClose={() => (embedded = undefined)} />
+    <LocalEmbeddedView address={embedded} {thread} {onCapture} {sideVisible} onClose={() => (embedded = undefined)} />
   {:else}
   <form novalidate onsubmit={(event) => {
     event.preventDefault();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PreviewCapture } from './context/preview-evidence';
   import type { CallResult } from '$lib/agent-threads/live/live.svelte';
   import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
   import type { RunRow } from '$lib/agent-threads/live/run';
@@ -65,8 +66,12 @@
     return target === thread && card?.addContext(target, context) === true;
   }
 
+  export function addPreviewCapture(target: string, capture: PreviewCapture, note: string): boolean {
+    return target === thread && card?.addDraftImage(target, { capture, note }) === true;
+  }
+
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
-    return target === thread && card?.addReplyImage(target, selection) === true;
+    return target === thread && card?.addDraftImage(target, selection) === true;
   }
 
   const phase = $derived(row === null || row.state === 'unknown' ? null : phaseOf(row));

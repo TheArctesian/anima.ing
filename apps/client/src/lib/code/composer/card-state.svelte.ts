@@ -1,9 +1,8 @@
-import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, type AttachmentSource, type AttachmentState } from './attachments/attach';
+import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, type AttachmentProvenance, type AttachmentState } from './attachments/attach';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
 import { boundedExcerpt, contextFits, contextSendBlock, promptWithContext, type ContextCard, type DraftContext } from './context/context';
 import type { Choice } from './picker/catalogue';
-import type { ReplyImageProvenance } from './context/reply-context';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
 
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
@@ -205,7 +204,7 @@ export class CardState {
   }
 
   /** Attaches the files that fit; `folders`: how many folders came with them, which are refused with words. */
-  add(files: readonly File[], folders = 0, source?: AttachmentSource | ReplyImageProvenance): boolean {
+  add(files: readonly File[], folders = 0, source?: AttachmentProvenance): boolean {
     const admitted = admit(this.attachments, files);
     // The engine of this moment sends each of these files: the line of uploads can reach a file after a different chat was opened.
     const engine = this.#engine();

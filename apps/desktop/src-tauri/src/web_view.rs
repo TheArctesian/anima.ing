@@ -3,6 +3,8 @@
 
 mod address;
 mod bounds;
+#[cfg(target_os = "macos")]
+pub mod capture;
 /// The commands, by path for `generate_handler!`, which needs each command's own module.
 pub mod commands;
 mod event;

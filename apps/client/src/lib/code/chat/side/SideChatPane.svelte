@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PreviewCapture } from '../../composer/context/preview-evidence';
   import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -40,6 +41,11 @@
   export function addParentReply(selection: VisualDraftSelection): boolean {
     return useForParentSelections && selection.source.thread === parentId && childOf(live, parentId, childId) !== undefined
       && foot?.addReply(selection, parentId) === true;
+  }
+
+  export function addPreviewCapture(capture: PreviewCapture, note: string): boolean {
+    return childOf(live, parentId, childId) !== undefined &&
+      foot?.addPreviewCapture(parentId, capture, note) === true;
   }
 
   export function addWorkspaceContext(source: DraftContext): boolean {
