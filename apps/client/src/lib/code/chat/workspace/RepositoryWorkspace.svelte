@@ -7,6 +7,7 @@
   import type { RestoreStatus } from '../../git/dialogs/FileRestore.svelte';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import ThreadFiles from './files/ThreadFiles.svelte';
+  import RepositoryStatus from './RepositoryStatus.svelte';
 
   interface Props {
     live: LiveThreads;
@@ -56,6 +57,11 @@
         {/each}
       </Select>
     </div>
+  {/if}
+  {#if !file && current !== undefined}
+    {#key current.folder}
+      <RepositoryStatus {live} {thread} repository={current.name} />
+    {/key}
   {/if}
   <div class="repository-panel">
     {#key selected?.folder}

@@ -11,6 +11,7 @@ use uuid::Uuid;
 use super::{CLAUDE_TURNS, Client, Kit, one_commit};
 
 mod review;
+mod status;
 
 const CODEX: &str = r#"#!/usr/bin/perl
 use strict;

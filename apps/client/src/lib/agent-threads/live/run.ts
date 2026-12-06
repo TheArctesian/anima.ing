@@ -12,6 +12,7 @@ import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type Wor
 import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcome, type WorkspaceRepositoryAction, type WorkspaceSearchOutcome, type WorkspaceRepositoryViewedAction } from '../workspace/repositories';
+import { repositoryStatusFrom, type RepositoryStatusOutcome } from '../workspace/repository-status';
 import { restoreFrom, type RestoreAction, type RestoreOutcome } from '../workspace/restore';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
@@ -94,6 +95,7 @@ export type Outcome =
   | WorkspaceFileOutcome
   | WorkspaceRepositoriesOutcome
   | WorkspaceSearchOutcome
+  | RepositoryStatusOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
   | PullRequestOutcome
@@ -295,8 +297,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return attachedFrom(value);
     case 'workspace_repositories':
       return repositoriesFrom(value.repositories);
-    case 'workspace_search':
-      return workspaceSearchFrom(value.hits, value.limited);
+    case 'workspace_search': return workspaceSearchFrom(value.hits, value.limited);
+    case 'git_read': return repositoryStatusFrom(value.result);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

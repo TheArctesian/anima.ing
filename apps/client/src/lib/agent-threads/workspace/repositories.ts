@@ -7,6 +7,7 @@ export interface WorkspaceRepository {
 
 type RepositoryRead =
   | { readonly read: 'list' }
+  | { readonly read: 'status'; readonly repository: string }
   | { readonly read: 'files'; readonly repository: string; readonly query: string; readonly most: number }
   | { readonly read: 'file'; readonly repository: string; readonly path: string }
   | { readonly read: 'changes'; readonly repository: string; readonly scope?: Scope; readonly turn_end?: number }

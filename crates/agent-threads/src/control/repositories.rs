@@ -18,6 +18,9 @@ pub struct Request {
 #[serde(tag = "read", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Read {
     List,
+    Status {
+        repository: String,
+    },
     Files {
         repository: String,
         query: String,

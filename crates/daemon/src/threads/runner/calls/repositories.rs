@@ -4,8 +4,8 @@ use std::path::Path;
 
 use agent_threads::control::repositories::{Read, Request};
 use agent_threads::control::{Outcome, Refusal};
-use agent_threads::git::Scope;
 use agent_threads::git::workspace::{self, ViewScope};
+use agent_threads::git::{Scope, read::Read as GitRead};
 use tokio::sync::Semaphore;
 use uuid::Uuid;
 
@@ -74,7 +74,8 @@ async fn read(
     let thread = request.thread;
     let repository = match &request.read {
         Read::List => return list(engine, thread),
-        Read::Files { repository, .. }
+        Read::Status { repository }
+        | Read::Files { repository, .. }
         | Read::File { repository, .. }
         | Read::Changes { repository, .. }
         | Read::Search { repository, .. } => repository,
@@ -90,6 +91,9 @@ async fn read(
         .map(PreviewRoot::registered)
         .ok_or_else(unavailable)?;
     match request.read {
+        Read::Status { .. } => Ok(Outcome::GitRead {
+            result: engine.read_summary(target, GitRead::Status).await,
+        }),
         Read::Files { query, most, .. } => Ok(repository_files(root, folder, &query, most)),
         Read::File { path, .. } => Ok(Outcome::WorkspaceFile {
             result: preview_file(root, folder, &path, private),
