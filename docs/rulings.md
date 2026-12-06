@@ -7266,3 +7266,12 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-NEW-daemondistro — Report Linux distributions from the daemon
+
+Operator, 2026-12-06. The operator reported generic Linux marks for Framework, Bazzite and Pop!_OS
+and asked to match the Anima Node mark to the monochrome marks of the other operating systems.
+DEV-016 uses the Linux daemon's local os-release ID as well as the existing SSH read. K8 Section 4
+gets an optional distribution member under CON-001. The stored value and the existing device reads
+serve the command, MCP and the client. Under UI-014 the Anima OS icon in the device views uses the
+secondary text colour like the other OS marks.

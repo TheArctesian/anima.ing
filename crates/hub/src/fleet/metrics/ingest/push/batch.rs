@@ -16,7 +16,7 @@ use super::samples::Rows;
 use crate::{
     fleet::{
         agent_threads, agent_usage,
-        devices::{self, MetricsSource},
+        devices::{self, Distribution, MetricsSource},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
             Battery, Gpu,
@@ -45,6 +45,7 @@ pub(super) struct Push<'a> {
     pub(super) batteries: Option<&'a [Battery]>,
     /// `None`: the tool inventory is unchanged; `Some`: it replaces the stored one (CAP-029).
     pub(super) inventory: Option<&'a Inventory>,
+    pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
@@ -137,6 +138,15 @@ async fn write_announcements(
     if let Some(inventory) = push.inventory {
         metrics_store::write_inventory(&mut *tx, push.device, inventory, now).await?;
         changed = configure_access(tx, push.device, inventory).await?;
+    }
+    if let Some(distribution) = push.distribution {
+        devices::record_distribution(
+            &mut *tx,
+            push.device,
+            distribution,
+            Some(MetricsSource::Daemon),
+        )
+        .await?;
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;

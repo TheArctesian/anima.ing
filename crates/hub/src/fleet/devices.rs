@@ -106,16 +106,17 @@ pub async fn sites(db: &PgPool) -> Result<Vec<Site>, Error> {
 }
 
 /// Records the Linux distribution read from the device (DEV-016). The device keeps its
-/// `updated_at`: the operator did not change it. An equal value writes nothing.
+/// `updated_at`: the operator did not change it. An equal value or a changed metrics source writes nothing.
 ///
 /// # Errors
 /// `Database` when the write fails. A deleted device is not an error: nothing is written.
 pub async fn record_distribution(
-    db: &PgPool,
+    db: impl sqlx::PgExecutor<'_>,
     id: DeviceId,
     distribution: &Distribution,
+    source: Option<MetricsSource>,
 ) -> Result<(), Error> {
-    store::set_distribution(db, id, distribution).await
+    store::set_distribution(db, id, distribution, source).await
 }
 
 /// Records the operating system detected on the device over SSH while the stored one is Other

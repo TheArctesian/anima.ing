@@ -8559,3 +8559,18 @@ This check observes a real GitHub rerun by the conductor.
    from the disconnect to the final outcome.
 
 Result: Open.
+
+## HT-NEW-daemondistro — Linux distribution marks on the device list
+
+Status: Open. Requirements: DEV-016, UI-014.
+
+The daemon sends its Linux distribution ID to the hub. The Devices list uses it to choose the
+mark. The automated checks cover parsing, storing, and rendering with simulated devices.
+
+1. With the updated hub and client, start an updated daemon on Framework, Bazzite and Pop!_OS.
+   After the first reports arrive, reopen Devices. Expected: each row shows its distribution mark,
+   and its tooltip says Omarchy, Bazzite or Pop!_OS, respectively.
+2. Find the Anima Node row in both light and dark appearances. Expected: its Anima OS mark uses
+   the same secondary text colour as the neighbouring OS marks.
+
+Result: Open.
