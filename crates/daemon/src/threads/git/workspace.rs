@@ -104,3 +104,32 @@ pub(super) fn limit_preview(changes: &mut Changes) {
         }
     }
 }
+
+pub(super) async fn review_commit(
+    git: &super::run::Git,
+    worktree: &super::place::Worktree,
+) -> Result<Changes, GitRefusal> {
+    let mut changes = changes::of(
+        git,
+        worktree,
+        Scope::Uncommitted,
+        changes::Look::Patches {
+            ignore_whitespace: false,
+        },
+    )
+    .await?;
+    limit_preview(&mut changes);
+    if changes.truncated
+        || changes.files.is_empty()
+        || changes
+            .files
+            .iter()
+            .any(|file| file.binary || file.patch.is_none())
+    {
+        changes.snapshot = None;
+    }
+    if let Some(snapshot) = &changes.snapshot {
+        checkpoint::keep_reviewed(git, worktree, snapshot).await?;
+    }
+    Ok(changes)
+}

@@ -82,6 +82,33 @@ void graphql(`
   }
 `);
 
+const LINKED_PULL_REQUEST = graphql(`
+  query ForgeLinkedPullRequest($repository: ID!, $number: Int!, $fresh: Boolean) {
+    pullRequest(repository: $repository, number: $number, fresh: $fresh) {
+      repository
+      number
+      headBranch
+      headSha
+      headRepository
+      fromFork
+      url
+      checks {
+        sha
+        state
+        passed
+        failed
+        pending
+        other
+        partial
+      }
+    }
+  }
+`);
+
+export function readLinkedPullRequest(hub: Asker, variables: { repository: string; number: number; fresh: boolean }) {
+  return field(hub, LINKED_PULL_REQUEST, 'pullRequest', variables);
+}
+
 const PULL_REQUESTS = graphql(`
   query ForgePullRequests($repository: ID!, $state: OpenOrClosed, $after: String, $fresh: Boolean) {
     pullRequests(repository: $repository, state: $state, first: 20, after: $after, fresh: $fresh) {

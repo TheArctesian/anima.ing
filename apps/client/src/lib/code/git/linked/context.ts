@@ -1,0 +1,92 @@
+import { getContext, setContext } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+import type { RunRow } from '$lib/agent-threads/live/run';
+import type { PullRequestContext, PullRequestHead, PullRequestLink, PullRequestOperation } from '$lib/agent-threads/workspace/recorded-pull-request';
+import type { Hub } from '$lib/hub/hub';
+import { LinkedPullRequests, projectRepository, type LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
+import { gitRefusalWords } from '../git';
+
+const SLOT = Symbol('linked pull requests');
+
+type Reply<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly words: string };
+
+function matches(request: LinkedPullRequest, project: string, number: number, head: PullRequestHead): boolean {
+  return request.repository === project
+    && request.number === number
+    && !request.fromFork
+    && request.headRepository?.toLowerCase() === head.repository
+    && request.headBranch === head.branch
+    && request.headSha === head.commit
+    && request.url.toLowerCase() === `https://github.com/${head.repository}/pull/${number}`;
+}
+
+function worktreeRepository(row: RunRow | undefined): string | undefined {
+  if (row?.localTerminalCapable !== true || row.workspace?.kind !== 'worktree' || row.lineage != null) return undefined;
+  return row.folder.split('/').at(-1) || undefined;
+}
+
+export class PullRequestChecks {
+  readonly #hub: Hub;
+  readonly #forge: LinkedPullRequests;
+  readonly #live: () => LiveThreads | null;
+  readonly versions = new SvelteMap<string, number>();
+
+  constructor(hub: Hub, live: () => LiveThreads | null) {
+    this.#hub = hub;
+    this.#forge = new LinkedPullRequests(hub);
+    this.#live = live;
+  }
+
+  available(thread: string): boolean {
+    return worktreeRepository(this.#live()?.threads.get(thread)?.row) !== undefined;
+  }
+
+  async state(thread: string, operation: PullRequestOperation): Promise<Reply<PullRequestContext | null>> {
+    const live = this.#live();
+    const repository = worktreeRepository(live?.threads.get(thread)?.row);
+    if (live === null || repository === undefined) {
+      return { ok: false, words: 'Open a registered local worktree first.' };
+    }
+    const result = await live.call({ call: 'git_v2', git: 'recorded_pull_request', thread, repository, ...operation });
+    if (!result.ok) return result;
+    if (result.outcome.outcome === 'git') {
+      if (result.outcome.result === 'recorded_pull_request') {
+        if (operation.pr !== 'read') this.changed(thread);
+        return { ok: true, value: result.outcome.context };
+      }
+      if (result.outcome.result === 'refused') return { ok: false, words: gitRefusalWords(result.outcome.reason, 'The pull request or branch changed. Refresh and try again.') };
+    }
+    return { ok: false, words: 'The runner could not confirm the pull request link.' };
+  }
+
+  changed(thread: string): void {
+    this.versions.set(thread, (this.versions.get(thread) ?? 0) + 1);
+  }
+
+  async candidate(head: PullRequestHead, number: number): Promise<Reply<PullRequestLink>> {
+    const repository = await projectRepository(this.#hub, head.repository);
+    if (!repository.ok || repository.value === null) return { ok: false, words: 'Connect this GitHub repository in Projects before linking a pull request.' };
+    const project = repository.value.id;
+    const reply = await this.#forge.load(project, number);
+    if (!reply.ok || reply.value === null) return { ok: false, words: 'Projects could not read that pull request.' };
+    if (!matches(reply.value, project, number, head)) return { ok: false, words: 'The pull request must use this worktree’s repository, branch and current commit.' };
+    return { ok: true, value: { project_repository: project, number, expected: head } };
+  }
+
+  async checks(context: PullRequestContext, fresh = false): Promise<LinkedPullRequest | null> {
+    const link = context.linked;
+    if (link === null) return null;
+    const result = await this.#forge.load(link.project_repository, link.number, fresh);
+    if (!result.ok || result.value === null || !matches(result.value, link.project_repository, link.number, context.head)) return null;
+    return result.value.checks?.sha === context.head.commit ? result.value : { ...result.value, checks: null };
+  }
+}
+
+export function providePullRequestChecks(hub: Hub, live: () => LiveThreads | null): void {
+  setContext(SLOT, new PullRequestChecks(hub, live));
+}
+
+export function usePullRequestChecks(): PullRequestChecks | undefined {
+  return getContext(SLOT);
+}

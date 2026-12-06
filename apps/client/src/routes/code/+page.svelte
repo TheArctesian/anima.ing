@@ -10,12 +10,15 @@
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
+  import { useHub } from '$lib/hub/context';
+  import { providePullRequestChecks } from '$lib/code/git/linked/context';
 
   const client = capabilities();
   const here = client.agentThreads;
   const mobile = isMobile(navigator);
   const phone = client.deviceLink && mobile;
   const store = threadsStore();
+  providePullRequestChecks(useHub(), () => store.live);
   let remote = $state(!here && !mobile);
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));

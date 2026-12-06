@@ -107,7 +107,10 @@ export function changesFrom(raw: unknown): Changes | null {
   if (!Array.isArray(files) || !count(additions) || !count(deletions) || typeof truncated !== 'boolean') return null;
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
-  return { files: parsed, additions, deletions, truncated };
+  const snapshot = raw.snapshot;
+  return { files: parsed, additions, deletions, truncated,
+    ...(typeof snapshot === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(snapshot) ? { snapshot } : {}) };
+
 }
 
 function checkpointFrom(raw: unknown): Checkpoint | undefined {

@@ -26,6 +26,8 @@ pub struct GitArgs {
 enum GitCommand {
     /// Show branch, upstream, changed files and settings that need acceptance.
     Status,
+    /// Read the current branch at the accepted remote without fetching objects.
+    AskRemote,
     /// List checkpoints, oldest first.
     Checkpoints,
     /// Show patches and counts. The default is the uncommitted changes.
@@ -64,9 +66,15 @@ enum GitCommand {
         #[arg(long)]
         allow_default_branch: bool,
     },
+    /// Preview the exact commit, branch and destination without contacting the remote.
+    PreviewPush,
+    /// Push a reviewed branch to its reviewed destination.
+    ConfirmPush { review: Uuid },
     /// Print the address of the pull request page for a pushed branch.
     #[command(visible_alias = "pull-request")]
     Pr,
+    /// Show the existing pull request linked to this worktree.
+    LinkedPullRequest,
     /// Save a private ref and move the full worktree to a recovery directory.
     Remove,
     /// Discard checkpoints strictly before this turn.
@@ -152,6 +160,9 @@ impl GitCommand {
             Self::UndoRestore { .. } => {
                 format!("Undo the most recent file restore of {repository} in thread {thread}?")
             }
+            Self::ConfirmPush { .. } => format!(
+                "Send the reviewed commit of {repository} in thread {thread} to its reviewed destination?"
+            ),
             Self::Remove => {
                 format!(
                     "Save a private ref and move the {repository} worktree of thread {thread} to a recovery directory?"
@@ -172,6 +183,7 @@ impl From<GitCommand> for GitAction {
     fn from(command: GitCommand) -> Self {
         match command {
             GitCommand::Status => Self::Status,
+            GitCommand::AskRemote => Self::AskRemote,
             GitCommand::Checkpoints => Self::Checkpoints,
             GitCommand::Changes(args) => Self::Changes {
                 scope: args.scope(),
@@ -211,7 +223,14 @@ impl From<GitCommand> for GitAction {
             } => Self::Push {
                 default_branch_allowed: allow_default_branch,
             },
+            GitCommand::PreviewPush => Self::PreviewPush,
+            GitCommand::ConfirmPush { review } => Self::ConfirmPush { review },
             GitCommand::Pr => Self::PullRequest,
+            GitCommand::LinkedPullRequest => Self::RecordedPullRequest {
+                operation: agent_threads::git::pull_request::Operation::Read {
+                    only_if_linked: true,
+                },
+            },
             GitCommand::Remove => Self::Remove,
             GitCommand::Forget { before } => Self::Forget { before },
             GitCommand::Trust { shown } => Self::Trust { shown },
@@ -241,6 +260,8 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::DetachedHead => "Check out a branch first. HEAD is detached.",
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
+        GitRefusal::PushReviewChanged => "Push review expired or changed. Review it again.",
+        GitRefusal::RemoteCheckBusy => "The runner is checking other remotes. Try again shortly.",
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {
                 message: "This is the default branch.".to_owned(),

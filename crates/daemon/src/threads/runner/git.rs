@@ -181,14 +181,26 @@ const fn logged(action: &GitAction) -> Option<&'static str> {
         GitAction::Status
         | GitAction::Checkpoints
         | GitAction::Changes { .. }
+        | GitAction::ReviewCommit
+        | GitAction::PreviewPush
         | GitAction::RestoreFiles {
             restore: RestoreFiles::Preview { .. },
         } => None,
         GitAction::Revert { .. } => Some("git revert"),
         GitAction::RestoreFiles { .. } => Some("git restore files"),
         GitAction::Commit { .. } => Some("git commit"),
-        GitAction::Push { .. } => Some("git push"),
+        GitAction::Push { .. } | GitAction::ConfirmPush { .. } => Some("git push"),
+        GitAction::AskRemote => Some("git ask remote"),
         GitAction::PullRequest => Some("git pull request"),
+        GitAction::RecordedPullRequest { operation } => match operation {
+            agent_threads::git::pull_request::Operation::Read { .. } => None,
+            agent_threads::git::pull_request::Operation::Attach { .. } => {
+                Some("git link pull request")
+            }
+            agent_threads::git::pull_request::Operation::Detach { .. } => {
+                Some("git unlink pull request")
+            }
+        },
         GitAction::Remove => Some("git remove"),
         GitAction::Forget { .. } => Some("git forget"),
         GitAction::Trust { .. } => Some("git trust"),

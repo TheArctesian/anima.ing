@@ -8,28 +8,17 @@ use std::fmt::Write as _;
 
 use agent_threads::git::{GitRefusal, PullRequestPage};
 
-use super::super::place::{Worktree, own};
+use super::super::place::{Home, Worktree, own};
 use super::super::run::Git;
 use super::super::run::settings::Setting;
-use super::super::status;
+use super::super::{remote, status};
 
 /// The page of a forge that compares `head` with `base`, from the URL of the remote. `None` for
 /// a forge that is not known, or a URL whose parts have a character that is not allowed.
 #[must_use]
 pub fn page(remote_url: &str, base: &str, head: &str) -> Option<String> {
     let (host, path) = host_and_path(remote_url)?;
-    let path = path.trim_matches('/');
-    let path = path.strip_suffix(".git").unwrap_or(path);
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-    };
-    if !path.split('/').all(plain) || path.split('/').count() < 2 {
-        return None;
-    }
+    let path = forge_path(path)?;
     let (base, head) = (in_url(base), in_url(head));
     match host {
         "github.com" if path.split('/').count() == 2 => Some(format!(
@@ -40,6 +29,25 @@ pub fn page(remote_url: &str, base: &str, head: &str) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+pub(in crate::threads::git) fn github_repository(remote_url: &str) -> Option<String> {
+    let (host, path) = host_and_path(remote_url)?;
+    let path = forge_path(path)?;
+    (host == "github.com" && path.split('/').count() == 2).then(|| path.to_ascii_lowercase())
+}
+
+fn forge_path(path: &str) -> Option<&str> {
+    let path = path.trim_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let plain = |part: &str| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    (path.split('/').all(plain) && path.split('/').count() >= 2).then_some(path)
 }
 
 /// The host and the path of a remote: `https://host/path`, `ssh://git@host/path`, `git@host:path`.
@@ -76,6 +84,7 @@ fn in_url(name: &str) -> String {
 /// # Errors
 /// The [`GitRefusal`] that the page shows as the reason.
 pub async fn prepare(
+    home: &Home,
     git: &Git,
     worktree: &Worktree,
     listed: &[Setting],
@@ -90,9 +99,8 @@ pub async fn prepare(
         return Err(GitRefusal::NotOurBranch);
     }
     let (_, url) = status::remote(listed).ok_or(GitRefusal::NoRemote)?;
-    // Pushed is what the runner itself sent, not what a ref of the repository says.
     let tip = own::tip(git, worktree).await?.commit;
-    if tip.is_none() || status::sent(git, worktree, (&url, &head)).await != tip {
+    if tip.is_none() || remote::pushed(home, git, worktree, (&url, &head)).await != tip {
         return Err(GitRefusal::NotPushed);
     }
     if now.ahead_of_default == 0 {

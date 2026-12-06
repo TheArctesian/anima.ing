@@ -205,3 +205,40 @@ async fn refuses_stale_restore(
         newer
     );
 }
+
+#[tokio::test]
+async fn desktop_commit_review_never_authorizes_a_partial_patch() {
+    let bench = Bench::new().await;
+    let worktree = bench.worktree().await;
+    let path = worktree.join("a.txt");
+    std::fs::write(&path, "visible patch\n").expect("a complete patch");
+    let GitOutcome::Changes(complete) = bench.call(PERSON, GitAction::ReviewCommit).await else {
+        panic!("the desktop commit review");
+    };
+    assert!(!complete.truncated);
+    let snapshot = complete.snapshot.expect("the full patch can be reviewed");
+    assert!(
+        complete.files[0]
+            .patch
+            .as_deref()
+            .is_some_and(|patch| patch.contains("+visible patch"))
+    );
+    std::fs::write(&path, "new line\n".repeat(1_600))
+        .expect("a preview larger than the display limit");
+    let GitOutcome::Changes(partial) = bench.call(PERSON, GitAction::ReviewCommit).await else {
+        panic!("the bounded incomplete preview");
+    };
+    assert!(partial.truncated);
+    assert!(partial.snapshot.is_none());
+    assert!(partial.files[0].patch.is_none());
+    assert!(matches!(
+        bench
+            .call(PERSON, super::trusted::commit(&snapshot, None))
+            .await,
+        GitOutcome::Committed { .. }
+    ));
+    assert_eq!(
+        std::fs::read_to_string(path).expect("newer edits remain in the worktree"),
+        "new line\n".repeat(1_600)
+    );
+}

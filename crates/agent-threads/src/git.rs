@@ -3,7 +3,10 @@
 //!
 //! Pure: only the frames. The runner does the work (`anima-daemon`, `threads::git`).
 
+pub mod pull_request;
 pub mod read;
+mod status;
+pub use status::{RemoteCheck, Status};
 pub mod workspace;
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +17,8 @@ use serde::{Deserialize, Serialize};
 pub enum GitAction {
     /// The branch, what changed, and how the branch stands to its remote.
     Status,
+    /// Checks the current branch at the accepted remote without fetching any objects.
+    AskRemote,
     /// The checkpoints of the thread, the oldest first.
     Checkpoints,
     /// The changed files with their patches.
@@ -22,6 +27,8 @@ pub enum GitAction {
         #[serde(default)]
         ignore_whitespace: bool,
     },
+    /// The complete bounded uncommitted patch the desktop operator can approve for a commit.
+    ReviewCommit,
     /// Puts the files back as they were at the checkpoint of `turn`. For the person only.
     Revert { turn: u32 },
     /// Reviews and restores files while preserving the thread and its checkpoints.
@@ -48,9 +55,17 @@ pub enum GitAction {
         #[serde(default)]
         default_branch_allowed: bool,
     },
+    /// Reviews the exact owned branch, commit and destination without contacting a remote.
+    PreviewPush,
+    /// Pushes the reviewed commit to the reviewed destination after explicit confirmation.
+    ConfirmPush { review: uuid::Uuid },
     /// Checks the branch and gives the page of the forge where the person opens the pull
     /// request. For the person only.
     PullRequest,
+    RecordedPullRequest {
+        #[serde(flatten)]
+        operation: pull_request::Operation,
+    },
     /// Saves a private ref and retires the original directory. For the person only.
     Remove,
     /// Removes the checkpoints of the turns before `before`, to free the disk that they use.
@@ -81,12 +96,15 @@ impl GitAction {
     pub const fn waits_for_the_turn(&self) -> bool {
         matches!(
             self,
-            Self::Revert { .. }
+            Self::ReviewCommit
+                | Self::Revert { .. }
                 | Self::RestoreFiles { .. }
                 | Self::Remove
                 | Self::Forget { .. }
                 | Self::Commit { .. }
                 | Self::Push { .. }
+                | Self::PreviewPush
+                | Self::ConfirmPush { .. }
                 | Self::Trust { .. }
         )
     }
@@ -124,7 +142,8 @@ pub enum Scope {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum GitOutcome {
-    Status(Status),
+    Status(Box<Status>),
+    RemoteChecked(RemoteCheck),
     Checkpoints {
         checkpoints: Vec<Checkpoint>,
     },
@@ -153,8 +172,20 @@ pub enum GitOutcome {
         url: String,
         branch: String,
         up_to_date: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pre_push: Option<PrePush>,
+    },
+    PushPreview {
+        review: uuid::Uuid,
+        remote: String,
+        url: String,
+        branch: String,
+        commit: String,
     },
     PullRequest(PullRequestPage),
+    RecordedPullRequest {
+        context: Option<Box<pull_request::Context>>,
+    },
     Removed {
         kept: Option<String>,
         /// The complete retained directory, when the runner supports retirement.
@@ -168,6 +199,14 @@ pub enum GitOutcome {
     Refused {
         why: GitRefusal,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PrePush {
+    Passed,
+    NoHook,
+    Skipped,
 }
 
 /// Why the runner did not do an action. `Failed` holds the words of `git`, with each credential
@@ -190,6 +229,8 @@ pub enum GitRefusal {
     NoRemote,
     /// The branch is behind its upstream: pull or rebase first.
     Behind,
+    PushReviewChanged,
+    RemoteCheckBusy,
     /// The branch is the default branch and the person did not say yes to it.
     DefaultBranch,
     /// The runner did not make this branch for the thread, so it does not move it: commit on
@@ -236,38 +277,6 @@ pub enum Preparing {
     History,
     /// The files of the worktree are written.
     Files,
-}
-
-/// How a branch stands, as the details card shows it.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Status {
-    /// `None` on a detached HEAD.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub branch: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_branch: Option<String>,
-    pub is_default_branch: bool,
-    pub has_remote: bool,
-    /// Where a push goes, with each credential removed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub push_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub upstream: Option<String>,
-    pub ahead: u32,
-    pub behind: u32,
-    /// Commits of the branch that the default branch does not have.
-    pub ahead_of_default: u32,
-    pub files: Vec<ChangedFile>,
-    pub additions: u32,
-    pub deletions: u32,
-    /// Who a commit is from (when the repository sets it) and where a push goes, each as a
-    /// line to read, when it is not as the person last accepted it; a commit or a push is
-    /// refused until [`GitAction::Trust`]. No hook of the repository runs for either.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub changed: Vec<String>,
-    /// A digest of those lines as they are now, which [`GitAction::Trust`] names.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub accept: String,
 }
 
 /// One checkpoint: the files of the worktree at the end of a turn (0 is the start).

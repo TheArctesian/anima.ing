@@ -1003,6 +1003,72 @@ $ </pre>
 </div>
 <figcaption>Frame 8. The local Changes preview (TC7 W4). Review this turn opens the recorded checkpoint beside the transcript and composer and shows the selected worktree path. When the chat column narrows, the preview sits below the composer. A thread with several registered repositories has a repository picker. Each registered worktree offers its uncommitted changes, changes across the thread, and recent completed turns. Local Git status, review comments, and review delivery follow the selected repository. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
+<figure id="commit-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Commit changes">
+    <div class="thead"><div class="row1"><h2>Commit changes</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code> · Branch <code>fix/sign-in</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+      <label>Commit message <input value="Wait for Continue before clicking"></label>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed commit (TC7 W4). Review for commit shows the full eligible patch, current branch and worktree. The commit uses the snapshot of this patch. Changes made after review stay in the worktree.</figcaption>
+</figure>
+
+<figure id="push-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Review push">
+    <div class="thead"><div class="row1"><h2>Review push</h2></div></div>
+    <div class="timeline">
+      <dl><dt>Destination</dt><dd>origin · <code>https://github.com/example/project.git</code></dd>
+      <dt>Branch</dt><dd><code>fix/sign-in</code></dd>
+      <dt>Commit</dt><dd><code>130a62d72b6178cc8412a8ad12de6eac80e15710</code></dd></dl>
+      <p>Git LFS transfers are not verified by Anima.</p>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Push reviewed commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed push (TC7 W4). The details card opens a confirmation for one local commit, one branch and one destination. The remote is contacted only after the operator confirms.</figcaption>
+</figure>
+
+<figure id="git-remote-check">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread details">
+    <div class="thead"><div class="row1"><h2>Thread details</h2></div></div>
+    <div class="timeline">
+      <p><code>fix/sign-in</code></p>
+      <button class="btn sm" type="button">Check remote branch</button>
+      <p>Local commit matches the last remote observation.<br>origin · fix/sign-in<br>Checked Dec 5, 7:30 PM</p>
+      <button class="btn sm" type="button">Review push</button>
+      <button class="btn sm" type="button">Open pull request page</button>
+    </div>
+  </section>
+</div>
+<figcaption>Remote branch (TC7). The details card reports the last observation and its time. A local push receipt is identified when used as the source.</figcaption>
+</figure>
+
+<figure id="linked-pull-request">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread details">
+    <div class="thead"><div class="row1"><h2>Thread details</h2></div></div>
+    <div class="timeline">
+      <p><code>fix/sign-in</code></p>
+      <button class="btn sm" type="button">Pull request #42</button>
+      <p>8 passed · 1 failed · 0 pending · 0 other</p>
+      <button class="btn sm" type="button">Refresh checks</button>
+      <button class="btn sm" type="button">Unlink</button>
+    </div>
+  </section>
+  <section class="thread" aria-label="Thread list">
+    <div class="timeline"><p>Fix the sign-in test<br><code>fix/sign-in</code> · PR #42 · Failed</p></div>
+  </section>
+</div>
+<figcaption>Linked pull request checks (TH45, THR-220). Link an existing GitHub pull request from Projects. The thread shows the checks for the current matching branch and commit.</figcaption>
+</figure>
+
 <figure id="file-restore-preview">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Restore files">
