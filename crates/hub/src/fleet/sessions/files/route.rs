@@ -150,6 +150,7 @@ async fn open(
     let (Some(token), Some(client)) = (token, access::client_addr(&extensions)) else {
         return StatusCode::FORBIDDEN.into_response();
     };
+    files.live.discard_device_screen_ticket(token);
     let Ok(ticket) = files.live.files().redeem(token, client, now) else {
         return StatusCode::FORBIDDEN.into_response();
     };

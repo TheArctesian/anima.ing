@@ -2,6 +2,7 @@
 //! AIS-018).
 
 pub mod agent_usage;
+pub mod device_screen;
 pub mod hardware;
 pub mod inventory;
 pub mod model_work;
