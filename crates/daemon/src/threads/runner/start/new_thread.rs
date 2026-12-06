@@ -184,22 +184,21 @@ impl Runner {
         };
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let env = self.start_environment(id, path, new.program)?;
+        let local_terminal = new.managed_id.is_none()
+            && new.side_chat.is_none()
+            && self.git.terminal_folder(id, &folder).is_some();
+        let writable_fork_capable = local_terminal
+            && new.program == Program::Codex
+            && new.provider_address.is_none()
+            && super::super::selected_forks::measured(self.silence.version(path));
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             writable_fork: new.writable_fork.as_ref().map(|fork| fork.origin.clone()),
-            writable_fork_capable: super::super::selected_forks::measured(
-                self.silence.version(path),
-            ) && new.side_chat.is_none()
-                && new.managed_id.is_none()
-                && new.program == Program::Codex
-                && new.provider_address.is_none()
-                && self.git.terminal_folder(id, &folder).is_some(),
+            writable_fork_capable,
             side_chat_capable: new.side_chat_capable,
-            local_terminal_capable: new.managed_id.is_none()
-                && new.side_chat.is_none()
-                && self.git.terminal_folder(id, &folder).is_some(),
+            local_terminal_capable: local_terminal,
             id,
             program: new.program,
             folder: folder.clone(),

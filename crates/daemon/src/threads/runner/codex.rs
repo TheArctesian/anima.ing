@@ -49,8 +49,7 @@ pub struct Codex {
     pub(super) model_provider: Option<String>,
     pub(super) thread_mcp: Option<serde_json::Value>,
     thread_mcp_sent: bool,
-    side_chat: bool,
-    writable_fork: bool,
+    fork_kind: Option<side_chat::ForkKind>,
     fork: Option<side_chat::Fork>,
     effort: Option<Effort>,
     /// The speed that each turn carries, as the effort (TH117).
@@ -98,8 +97,7 @@ impl Codex {
             model_provider: None,
             thread_mcp: None,
             thread_mcp_sent: false,
-            side_chat: false,
-            writable_fork: false,
+            fork_kind: None,
             fork: None,
             effort,
             speed: None,
@@ -166,7 +164,7 @@ impl Codex {
             self.queued.push(prompt.clone());
             return Vec::new();
         };
-        if self.side_chat {
+        if self.fork_kind == Some(side_chat::ForkKind::SideChat) {
             let id = self.call(Call::TurnStart { leaves: false });
             return vec![CodexInput::side_chat_turn(id, &thread, prompt)];
         }
@@ -181,7 +179,7 @@ impl Codex {
                 prompt,
             )];
         }
-        if self.writable_fork {
+        if self.writable_fork() {
             let id = self.call(Call::TurnStart { leaves: false });
             return vec![CodexInput::selected_fork_turn(id, &thread, prompt)];
         }

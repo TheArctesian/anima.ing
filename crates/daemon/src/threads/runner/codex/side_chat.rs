@@ -21,9 +21,15 @@ pub(super) struct Fork {
     child: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ForkKind {
+    SideChat,
+    Writable,
+}
+
 impl Codex {
     pub(in crate::threads::runner) fn for_side_chat(mut self, source: ForkSource) -> Self {
-        self.side_chat = true;
+        self.fork_kind = Some(ForkKind::SideChat);
         self.fork = Some(Fork {
             source,
             child: None,
@@ -32,7 +38,7 @@ impl Codex {
     }
 
     pub(in crate::threads::runner) fn for_writable_fork(mut self, source: ForkSource) -> Self {
-        self.writable_fork = true;
+        self.fork_kind = Some(ForkKind::Writable);
         self.fork = Some(Fork {
             source,
             child: None,
@@ -41,7 +47,7 @@ impl Codex {
     }
 
     pub(in crate::threads::runner) fn recover_writable_fork(&mut self) {
-        self.writable_fork = true;
+        self.fork_kind = Some(ForkKind::Writable);
     }
 
     pub(in crate::threads::runner) fn side_chat_model(&self) -> Option<Model> {
@@ -54,11 +60,11 @@ impl Codex {
     }
 
     pub(in crate::threads::runner) fn recover_side_chat(&mut self) {
-        self.side_chat = true;
+        self.fork_kind = Some(ForkKind::SideChat);
     }
 
     pub(in crate::threads::runner) fn waiting_for_side_chat(&self) -> bool {
-        (self.side_chat || self.writable_fork) && self.thread.is_none()
+        self.fork_kind.is_some() && self.thread.is_none()
     }
 
     pub(super) fn read_side_chat_config(&mut self) -> String {
@@ -66,18 +72,41 @@ impl Codex {
         CodexInput::side_chat_config(id, &self.folder)
     }
 
+    pub(super) fn writable_fork(&self) -> bool {
+        self.fork_kind == Some(ForkKind::Writable)
+    }
+
+    pub(super) fn configured_to_fork(&mut self, result: &Value) -> Result<Vec<String>, String> {
+        let (accepted, reason) = if self.writable_fork() {
+            (
+                result["writableForkLocal"] == true,
+                "The writable fork needs local Codex history and a profile with no configured MCP servers or prompt export.",
+            )
+        } else {
+            (
+                result["sideChatToolsInactive"] == true,
+                "A read-only side chat needs a folder and account with no enabled MCP servers.",
+            )
+        };
+        if accepted {
+            Ok(vec![self.ask_to_fork()?])
+        } else {
+            Err(reason.to_owned())
+        }
+    }
+
     pub(super) fn ask_to_fork(&mut self) -> Result<String, String> {
         let id = self.call(Call::SideChatFork);
         let source = &self
             .fork
             .as_ref()
-            .ok_or_else(|| unverified(self.writable_fork))?
+            .ok_or_else(|| unverified(self.writable_fork()))?
             .source;
         let boundary = CodexTurn {
             thread: &source.session,
             turn: &source.turn,
         };
-        if self.writable_fork {
+        if self.writable_fork() {
             return Ok(CodexInput::selected_fork(
                 id,
                 boundary,
@@ -94,21 +123,19 @@ impl Codex {
     }
 
     pub(super) fn check_fork(&mut self, result: &Value) -> Result<Vec<String>, String> {
-        let fork = self
-            .fork
-            .as_mut()
-            .ok_or_else(|| unverified(self.writable_fork))?;
+        let writable = self.writable_fork();
+        let fork = self.fork.as_mut().ok_or_else(|| unverified(writable))?;
         let thread = &result["thread"];
         let child = thread["id"]
             .as_str()
             .filter(|value| !value.is_empty())
-            .ok_or_else(|| unverified(self.writable_fork))?;
+            .ok_or_else(|| unverified(writable))?;
         if !fork.matches(result, child, &self.folder)
-            || !matches_policy(result, &self.folder, self.writable_fork)
+            || !matches_policy(result, &self.folder, writable)
         {
-            return Err(unverified(self.writable_fork));
+            return Err(unverified(writable));
         }
-        if self.writable_fork {
+        if writable {
             self.thread = Some(child.to_owned());
             self.model_provider = Some(fork.source.provider.clone());
             self.fork = None;
@@ -121,13 +148,13 @@ impl Codex {
 
     pub(super) fn check_side_chat_goal(&mut self, result: &Value) -> Result<Vec<String>, String> {
         if result.get("goal") != Some(&Value::Null) {
-            return Err(unverified(self.writable_fork));
+            return Err(unverified(self.writable_fork()));
         }
         let fork = self
             .fork
             .take()
-            .ok_or_else(|| unverified(self.writable_fork))?;
-        self.thread = Some(fork.child.ok_or_else(|| unverified(self.writable_fork))?);
+            .ok_or_else(|| unverified(self.writable_fork()))?;
+        self.thread = Some(fork.child.ok_or_else(|| unverified(self.writable_fork()))?);
         self.model_provider = Some(fork.source.provider);
         Ok(Vec::new())
     }
@@ -149,19 +176,6 @@ impl Fork {
                 .is_some_and(|cwd| Path::new(cwd) == folder)
             && result["approvalPolicy"] == "never"
     }
-}
-
-pub(super) fn local_fork_config(config: &Value) -> bool {
-    config.get("mcp_servers").is_some_and(|value| {
-        value.is_null() || value.as_object().is_some_and(serde_json::Map::is_empty)
-    }) && config
-        .get("experimental_thread_store")
-        .is_some_and(Value::is_null)
-        && config
-            .get("experimental_thread_store_endpoint")
-            .is_some_and(Value::is_null)
-        && (config["otel"]["log_user_prompt"].is_null()
-            || config["otel"]["log_user_prompt"] == false)
 }
 
 fn matches_policy(result: &Value, folder: &Path, writable: bool) -> bool {

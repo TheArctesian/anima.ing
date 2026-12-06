@@ -102,12 +102,11 @@ pub(super) async fn undoable(
     plan: Plan<'_>,
     shown: Shown<'_>,
 ) -> Result<(Made, Option<Undo>), GitRefusal> {
-    undoable_from(git, home, plan, shown, None).await
+    undoable_from((git, home), plan, shown, None).await
 }
 
 async fn undoable_from(
-    git: &Git,
-    home: &Home,
+    (git, home): (&Git, &Home),
     plan: Plan<'_>,
     shown: Shown<'_>,
     exact_base: Option<&str>,

@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use super::{Pending, Plan, undoable_from};
 use crate::threads::git::{
-    Engine, Target, checkpoint, place, revert,
+    Engine, Target, Worktree, checkpoint, place, revert,
     run::{Git, GitError, Run},
 };
 
@@ -39,17 +39,7 @@ impl Engine {
             return Err(GitRefusal::NoWorktree);
         }
         let from = self.git.for_worktree(&source).await?;
-        let listed = checkpoint::list(&from, &source).await?;
-        let mut selected = listed
-            .iter()
-            .filter(|entry| entry.turn_end == Some(reviewed.turn_end));
-        if selected
-            .next()
-            .is_none_or(|entry| entry.commit != reviewed.commit)
-            || selected.next().is_some()
-        {
-            return Err(GitRefusal::UnknownCheckpoint);
-        }
+        verify_checkpoint(&from, &source, &reviewed).await?;
         let base = resolve(&from, source.folder(), reviewed.commit, "^1").await?;
         let expected = resolve(&from, source.folder(), reviewed.commit, "^{tree}").await?;
         let project = &source.record().project;
@@ -63,7 +53,7 @@ impl Engine {
             project,
             base: None,
         };
-        let (made, undo) = undoable_from(&self.git, &self.home, plan, None, Some(&base)).await?;
+        let (made, undo) = undoable_from((&self.git, &self.home), plan, None, Some(&base)).await?;
         let pending = Pending::new(made, undo, [child_lock, tree_lock]);
         drop(copy);
         let destination = &pending.made().worktree;
@@ -87,6 +77,25 @@ impl Engine {
         checkpoint::capture(&git, destination, 0, None).await?;
         Ok(pending)
     }
+}
+
+async fn verify_checkpoint(
+    git: &Git,
+    source: &Worktree,
+    reviewed: &ForkCheckpoint<'_>,
+) -> Result<(), GitRefusal> {
+    let listed = checkpoint::list(git, source).await?;
+    let mut selected = listed
+        .iter()
+        .filter(|entry| entry.turn_end == Some(reviewed.turn_end));
+    if selected
+        .next()
+        .is_none_or(|entry| entry.commit != reviewed.commit)
+        || selected.next().is_some()
+    {
+        return Err(GitRefusal::UnknownCheckpoint);
+    }
+    Ok(())
 }
 
 async fn resolve(git: &Git, folder: &Path, commit: &str, suffix: &str) -> Result<String, GitError> {

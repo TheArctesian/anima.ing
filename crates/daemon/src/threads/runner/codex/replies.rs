@@ -48,19 +48,7 @@ impl Codex {
                     .flat_map(|prompt| self.prompt(prompt))
                     .collect())
             }
-            Call::SideChatConfig if self.writable_fork => {
-                if !super::side_chat::local_fork_config(&result["config"]) {
-                    return Err("The writable fork needs local Codex history and a profile with no configured MCP servers or prompt export.".to_owned());
-                }
-                Ok(vec![self.ask_to_fork()?])
-            }
-            Call::SideChatConfig if result["sideChatToolsInactive"] == true => {
-                Ok(vec![self.ask_to_fork()?])
-            }
-            Call::SideChatConfig => Err(
-                "A read-only side chat needs a folder and account with no enabled MCP servers."
-                    .to_owned(),
-            ),
+            Call::SideChatConfig => self.configured_to_fork(result),
             Call::SideChatFork => self.check_fork(result),
             Call::SideChatGoal => self.check_side_chat_goal(result),
             Call::TurnStart { leaves } => {
@@ -77,7 +65,7 @@ impl Codex {
     }
 
     fn initialized(&mut self, result: &Value) -> Vec<String> {
-        if self.side_chat || self.writable_fork {
+        if self.fork_kind.is_some() {
             return vec![CodexInput::initialized(), self.read_side_chat_config()];
         }
         let mcp = self

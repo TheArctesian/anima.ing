@@ -15,6 +15,7 @@ use uuid::Uuid;
 use super::super::codex::Codex;
 use super::super::launcher::Seat;
 use super::super::launcher::read::Confinement;
+use super::super::selected_forks::ForkStart;
 use super::{Asking, NewThread, Runner};
 use crate::threads::git::worktree::{ForkCheckpoint, Pending, Plan};
 use crate::threads::git::{Engine, Target};
@@ -80,27 +81,14 @@ impl Runner {
         self.rights_now();
         let sender = self.asks.worktrees.clone();
         tokio::spawn(async move {
-            let made = if let Some(fork) = fork {
-                let reviewed = ForkCheckpoint {
-                    source: Target {
-                        thread: fork.origin.parent,
-                        repository: &fork.repository,
-                    },
-                    folder: &fork.folder,
-                    turn_end: fork.checkpoint.turn_end,
-                    commit: &fork.checkpoint.commit,
-                };
-                engine.fork_worktree_pending(reviewed, id).await
-            } else {
-                let primary = Plan {
-                    thread: id,
-                    project: &project,
-                    base: workspace
-                        .as_ref()
-                        .and_then(|workspace| workspace.base.as_deref()),
-                };
-                prepare_repositories(&engine, primary, &repositories).await
+            let plan = Plan {
+                thread: id,
+                project: &project,
+                base: workspace
+                    .as_ref()
+                    .and_then(|workspace| workspace.base.as_deref()),
             };
+            let made = prepare_worktree(&engine, plan, &repositories, fork.as_ref()).await;
             // A runner that ended does not need the answer: the dropped worktree goes again.
             let _ = sender.send((id, made)).await;
         });
@@ -207,6 +195,28 @@ impl Runner {
             super::super::calls::refusal_word(&why),
         );
         back.answer(super::super::holder_events::refused(why));
+    }
+}
+
+async fn prepare_worktree(
+    engine: &Engine,
+    plan: Plan<'_>,
+    repositories: &[PathBuf],
+    fork: Option<&ForkStart>,
+) -> Result<Pending, GitRefusal> {
+    if let Some(fork) = fork {
+        let reviewed = ForkCheckpoint {
+            source: Target {
+                thread: fork.origin.parent,
+                repository: &fork.repository,
+            },
+            folder: &fork.folder,
+            turn_end: fork.checkpoint.turn_end,
+            commit: &fork.checkpoint.commit,
+        };
+        engine.fork_worktree_pending(reviewed, plan.thread).await
+    } else {
+        prepare_repositories(engine, plan, repositories).await
     }
 }
 

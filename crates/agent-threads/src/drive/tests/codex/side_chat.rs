@@ -77,3 +77,21 @@ fn th81_packaged_macos_codex_0_173_0_alpha_4_1_reports_one_writable_fork_prefix(
     );
     assert_eq!(ends(&events), [TurnOutcome::Completed]);
 }
+
+#[test]
+fn th81_fork_config_evidence_does_not_retain_account_or_remote_paths() {
+    let reply = |store| {
+        json!({"id": 2, "result": {"config": {
+            "mcp_servers": null, "experimental_thread_store": store,
+            "experimental_thread_store_endpoint": null, "otel": {"log_user_prompt": false},
+            "account_secret": "fixture-value"
+        }}})
+    };
+    for (store, allowed) in [(serde_json::Value::Null, true), (json!("remote"), false)] {
+        let events = codex(&reply(store).to_string());
+        assert!(
+            matches!(events.as_slice(), [DriveEvent::Reply { ok: true, result, .. }]
+            if result["writableForkLocal"] == allowed && result.get("config").is_none())
+        );
+    }
+}
