@@ -29,11 +29,12 @@ use crate::{
         device_leases::{self, Caller, Holder, HolderKind, Kind, LeaseScope},
         sessions::{Live, Serving, admission},
     },
+    ids::{OperatorId, TokenId},
 };
 
 const RECHECK: Duration = Duration::from_secs(1);
 const AUTHORITY_WAIT: Duration = Duration::from_secs(2);
-const WRITE_WAIT: Duration = Duration::from_secs(2);
+const WRITE_WAIT: Duration = Duration::from_millis(500);
 const MAX_VIEWER_MESSAGE: usize = 16 * 1024;
 
 #[derive(Clone)]
@@ -109,19 +110,16 @@ impl Access {
 
     async fn deadline(&self, binding: Binding) -> Result<DateTime<Utc>, Refused> {
         let mut transaction = self.pool.begin().await.map_err(|_| Refused)?;
-        device_leases::lock_in(&mut transaction, binding.account)
-            .await
-            .map_err(|_| Refused)?;
-        let present = access::lease_token_is_active(
-            &mut transaction,
-            (binding.account, binding.token, binding.token_kind),
-            self.clock.as_ref(),
-        )
-        .await
-        .map_err(|_| Refused)?;
-        if !present {
-            return Err(Refused);
-        }
+        let deadline = self.locked_deadline(&mut transaction, binding).await?;
+        transaction.commit().await.map_err(|_| Refused)?;
+        Ok(deadline)
+    }
+
+    async fn locked_deadline(
+        &self,
+        connection: &mut PgConnection,
+        binding: Binding,
+    ) -> Result<DateTime<Utc>, Refused> {
         let scope = LeaseScope {
             lease: binding.lease,
             generation: i32::try_from(binding.generation.get()).map_err(|_| Refused)?,
@@ -133,17 +131,42 @@ impl Access {
             name: None,
         };
         let caller = Caller::authenticated(holder, KeyScope::Write, true).map_err(|_| Refused)?;
-        let ready = device_leases::edit_in(&mut transaction, binding.account, |book| {
-            book.ready(&caller, scope, self.clock.now())
-        })
-        .await
-        .map_err(|_| Refused)?;
-        transaction.commit().await.map_err(|_| Refused)?;
-        let ready = ready.map_err(|_| Refused)?;
-        if ready.node != Some(binding.node) {
+        let (holder, ready) =
+            device_leases::ready_in(connection, &caller, scope, || self.clock.now())
+                .await
+                .map_err(|_| Refused)?
+                .map_err(|_| Refused)?;
+        if ready.node != Some(binding.node) || ready.kind == Kind::TestPhone {
             return Err(Refused);
         }
-        ready.ends_at.ok_or(Refused)
+        let clock = self.clock.as_ref();
+        check_token(
+            connection,
+            (binding.account, binding.token, binding.token_kind),
+            clock,
+        )
+        .await?;
+        if holder.token != binding.token {
+            check_token(connection, token_grant(&holder), clock).await?;
+        }
+        ready
+            .ends_at
+            .filter(|end| clock.now() < *end)
+            .ok_or(Refused)
+    }
+
+    async fn forward(&self, socket: &mut WebSocket, binding: Binding, video: Video) -> Option<()> {
+        let mut transaction = self.pool.begin().await.ok()?;
+        let end = self.locked_deadline(&mut transaction, binding).await.ok()?;
+        let left = (end - self.clock.now()).to_std().ok()?;
+        if left.is_zero() {
+            return None;
+        }
+        // Order this bounded write before committed Return or revocation on either token.
+        time::timeout(WRITE_WAIT.min(left), send_picture(socket, video))
+            .await
+            .ok()??;
+        transaction.commit().await.ok()
     }
 }
 
@@ -173,25 +196,38 @@ pub async fn node_deadline_in(
     if ready.node != Some(scope.node) || ready.kind == Kind::TestPhone {
         return Err(Refused);
     }
+    check_token(connection, token_grant(&holder), clock).await?;
+    ready
+        .ends_at
+        .filter(|end| clock.now() < *end)
+        .ok_or(Refused)
+}
+
+fn token_grant(holder: &Holder) -> (OperatorId, TokenId, TokenKind) {
     let kind = match holder.kind {
         HolderKind::Login => TokenKind::Login,
         HolderKind::Browser => TokenKind::Browser,
         HolderKind::ApiKey => TokenKind::ApiKey,
     };
-    let active =
-        access::lease_token_is_active(connection, (holder.account, holder.token, kind), clock)
-            .await
-            .map_err(|_| Refused)?;
-    ready
-        .ends_at
-        .filter(|end| active && clock.now() < *end)
+    (holder.account, holder.token, kind)
+}
+
+async fn check_token(
+    connection: &mut PgConnection,
+    grant: (OperatorId, TokenId, TokenKind),
+    clock: &dyn Clock,
+) -> Result<(), Refused> {
+    access::lease_token_is_active(connection, grant, clock)
+        .await
+        .map_err(|_| Refused)?
+        .then_some(())
         .ok_or(Refused)
 }
 
 async fn viewing(mut socket: WebSocket, state: Access, binding: Binding) {
-    let Some(mut deadline) = state.current(binding).await else {
+    if state.current(binding).await.is_none() {
         return;
-    };
+    }
     let Ok(mut viewer) = state.live.device_screen_streams().view(binding) else {
         return;
     };
@@ -200,12 +236,7 @@ async fn viewing(mut socket: WebSocket, state: Access, binding: Binding) {
     loop {
         tokio::select! {
             biased;
-            _ = check.tick() => match state.current(binding).await {
-                Some(end) => deadline = end,
-                None => {
-                    break;
-                }
-            },
+            _ = check.tick() => if state.current(binding).await.is_none() { break },
             message = socket.recv() => {
                 if !matches!(message, Some(Ok(Message::Ping(_) | Message::Pong(_)))) {
                     break;
@@ -213,9 +244,9 @@ async fn viewing(mut socket: WebSocket, state: Access, binding: Binding) {
             }
             video = viewer.next() => {
                 let Ok(video) = video else { break };
-                let Ok(left) = (deadline - state.clock.now()).to_std() else { break };
-                if left.is_zero() || !matches!(
-                    time::timeout(WRITE_WAIT.min(left), send_picture(&mut socket, video)).await, Ok(Some(()))
+                if !matches!(
+                    time::timeout(AUTHORITY_WAIT, state.forward(&mut socket, binding, video)).await,
+                    Ok(Some(()))
                 ) {
                     break;
                 }
