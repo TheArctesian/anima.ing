@@ -6,7 +6,8 @@ const REQUEST: &str = "mutation($input: RequestDeviceLeaseInput!) {
 const RELEASE: &str = "mutation($id: ID!, $generation: Int!) {
     releaseDeviceLease(id: $id, generation: $generation) { id generation stage }
 }";
-const LIST_LEASES: &str = "{ deviceLeases { id generation stage holder { id kind displayName } } }";
+const LIST_LEASES: &str =
+    "{ deviceLeases { id generation stage heldByCaller holder { id kind displayName } } }";
 
 #[sqlx::test(migrations = "./migrations")]
 async fn th140_device_key_permission_and_lease_identity_fence_the_k1_queue(pool: PgPool) {
@@ -35,11 +36,13 @@ async fn th140_device_key_permission_and_lease_identity_fence_the_k1_queue(pool:
 
     let own = hub.post(Some(&first), LIST_LEASES, json!({})).await;
     assert_eq!(own["data"]["deviceLeases"][0]["stage"], "QUEUED");
+    assert_eq!(own["data"]["deviceLeases"][0]["heldByCaller"], true);
     assert!(own["data"]["deviceLeases"][0]["holder"].is_null());
     let foreign = hub.post(Some(&other), LIST_LEASES, json!({})).await;
     assert_eq!(foreign["data"]["deviceLeases"], json!([]));
 
     let account = hub.post(Some(&operator), LIST_LEASES, json!({})).await;
+    assert_eq!(account["data"]["deviceLeases"][0]["heldByCaller"], false);
     let holder = &account["data"]["deviceLeases"][0]["holder"];
     assert!(holder["id"].as_str().is_some());
     assert_eq!(holder["kind"], "API_KEY");

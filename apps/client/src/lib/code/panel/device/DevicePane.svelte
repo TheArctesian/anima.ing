@@ -15,10 +15,9 @@
   let asking = $state(false);
   let requestId = $state<string>();
   let changing = $state<string>();
-  const created = $state<string[]>([]);
   const choices = $derived(runtimes?.find((item) => item.value === runtime)?.devices ?? []);
   const active = $derived(leases?.filter((lease) => lease.stage !== 'ENDED') ?? []);
-  const offered = $derived(!active.some((lease) => created.includes(lease.id)));
+  const offered = $derived(!active.some((lease) => lease.heldByCaller === true && lease.platform === 'IOS'));
   const ended = $derived(leases?.filter((lease) => lease.stage === 'ENDED') ?? []);
   let mounted = false;
   let refreshId = 0;
@@ -61,7 +60,6 @@
     if (!mounted) return;
     asking = false;
     if (answer.ok) {
-      created.push(answer.value.requestDeviceLease.id);
       requestId = undefined;
       await refresh();
     } else {
@@ -108,7 +106,7 @@
           {#if lease.holder?.displayName != null}<span>Held by {lease.holder.displayName}</span>{/if}
           {#if lease.endsAt !== null}<span>Expires {new Date(lease.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{/if}
           <div class="lease-actions">
-            {#if lease.stage === 'READY' && created.includes(lease.id)}<FormButton size="sm" disabled={changing !== undefined} onclick={() => void change(lease, 'renew')}>Renew</FormButton>{/if}
+            {#if lease.stage === 'READY' && lease.heldByCaller === true}<FormButton size="sm" disabled={changing !== undefined} onclick={() => void change(lease, 'renew')}>Renew</FormButton>{/if}
             {#if lease.stage !== 'RELEASING' && lease.stage !== 'RECLAIMING'}<FormButton size="sm" tone="ghost" disabled={changing !== undefined} onclick={() => void change(lease, 'release')}>Release</FormButton>{/if}
           </div>
         </div>

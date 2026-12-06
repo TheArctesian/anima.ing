@@ -68,7 +68,7 @@ type Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": typeof types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
-    "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName attention { kind reason } holder { kind displayName }\n    }\n  }\n": typeof types.CodeDeviceLeasesDocument,
+    "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n": typeof types.CodeDeviceLeasesDocument,
     "\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n      }\n    }\n  }\n": typeof types.CodeDeviceInventoryDocument,
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": typeof types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": typeof types.CodeRenewSimulatorDocument,
@@ -329,7 +329,7 @@ const documents: Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
-    "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName attention { kind reason } holder { kind displayName }\n    }\n  }\n": types.CodeDeviceLeasesDocument,
+    "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n": types.CodeDeviceLeasesDocument,
     "\n  query CodeDeviceInventory {\n    capabilities {\n      device { id name }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n      }\n    }\n  }\n": types.CodeDeviceInventoryDocument,
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": types.CodeRenewSimulatorDocument,
@@ -769,7 +769,7 @@ export function graphql(source: "\n  mutation SetCheckNotifications($checkId: ID
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName attention { kind reason } holder { kind displayName }\n    }\n  }\n"): (typeof documents)["\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName attention { kind reason } holder { kind displayName }\n    }\n  }\n"];
+export function graphql(source: "\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n"): (typeof documents)["\n  query CodeDeviceLeases {\n    deviceLeases {\n      id generation platform kind stage endsAt estimateSeconds\n      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
