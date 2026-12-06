@@ -3,6 +3,7 @@ import { shelfOf } from '../listing/shelf';
 import { folderName } from '../thread';
 import type { RequestKind, Update } from './run';
 import type { LiveThread } from './timeline';
+import { allowsCodeNotice, storedNotices, type CodeNoticeEvent } from './notice-preferences';
 
 export const ASK_WORDS: Readonly<Record<RequestKind, string>> = {
   command: 'Asks to run a command',
@@ -46,14 +47,15 @@ function caused(before: LiveThread | undefined, after: LiveThread, update: Updat
   return { kind: after.row.lastTurn === 'failed' ? 'failed' : 'done', at };
 }
 
-function words(trigger: Trigger, thread: LiveThread): string | undefined {
+function message(trigger: Trigger, thread: LiveThread): { words: string; event: CodeNoticeEvent } | undefined {
   if (trigger.kind === 'ask') {
     const request = thread.asks.find(({ request }) => request === trigger.request);
-    return request === undefined ? undefined : ASK_WORDS[request.ask.kind];
+    if (request === undefined) return undefined;
+    return { words: ASK_WORDS[request.ask.kind], event: request.ask.kind === 'question' ? 'question' : 'approval' };
   }
   if (thread.row.state !== 'idle' || thread.asks.length > 0) return undefined;
-  if (trigger.kind === 'failed') return thread.row.lastTurn === 'failed' ? 'Turn failed' : undefined;
-  return thread.row.lastTurn === 'failed' ? undefined : 'Your turn';
+  if (trigger.kind === 'failed') return thread.row.lastTurn === 'failed' ? { words: 'Turn failed', event: 'failed' } : undefined;
+  return thread.row.lastTurn === 'failed' ? undefined : { words: 'Your turn', event: 'finished' };
 }
 
 function suppressed(listing: Listing | undefined, thread: LiveThread, trigger: Trigger, now: Date): boolean {
@@ -116,17 +118,18 @@ export class ThreadNotices {
     if (thread === undefined || (view.front && view.chosen === id)) return;
     const now = this.source.now();
     const listing = this.source.listing(id);
+    const prefs = storedNotices();
     const possible = pending.turn === undefined ? pending.asks : [...pending.asks, pending.turn];
     for (const trigger of possible) {
-      const text = words(trigger, thread);
-      if (text === undefined || suppressed(listing, thread, trigger, now)) continue;
+      const notice = message(trigger, thread);
+      if (notice === undefined || !allowsCodeNotice(prefs, notice.event, now) || suppressed(listing, thread, trigger, now)) continue;
       const still = trigger.at.getTime() + DONE_MS - now.getTime();
       if (trigger.kind === 'done' && still > 0) {
         this.waiting.set(id, { asks: [], turn: trigger, timer: setTimeout(() => this.send(id), still) });
         return;
       }
       const title = listing?.title || thread.row.title || folderName(thread.row.folder);
-      this.source.deliver({ thread: id, title, words: text });
+      this.source.deliver({ thread: id, title, words: notice.words });
       return;
     }
   }
