@@ -1,0 +1,132 @@
+use chrono::{DateTime, Utc};
+use sqlx::{PgConnection, PgExecutor};
+
+use super::{Admission, Attempt, Check, Key, RECEIPT_AGE, ResultState};
+use crate::fleet::device_leases::{Error, store};
+use crate::ids::OperatorId;
+
+struct Receipt {
+    state: ResultState,
+    fingerprint: Vec<u8>,
+    expires_at: DateTime<Utc>,
+}
+
+/// Admission and its receipt share the lease transaction. No input is sent inside it.
+pub async fn admit_in(
+    conn: &mut PgConnection,
+    check: Check<'_>,
+) -> Result<Result<Admission, Error>, sqlx::Error> {
+    let key = check.key();
+    if key.operation.is_nil() || check.request.observation.is_nil() {
+        return Ok(Err(Error::Validation));
+    }
+    if let Err(error) = store::edit_in(conn, key.account, |book| {
+        book.ready(check.caller, check.scope, check.now)
+    })
+    .await?
+    {
+        return Ok(Err(error));
+    }
+    if let Some(prior) = receipt(conn, key, check.now).await? {
+        return Ok(if prior.fingerprint == check.request.fingerprint {
+            Ok(Admission::Existing(prior.state))
+        } else {
+            Err(Error::Conflict)
+        });
+    }
+    if let Err(error) = check.current() {
+        return Ok(Err(error));
+    }
+    let expires_at = check
+        .now
+        .checked_add_signed(RECEIPT_AGE)
+        .ok_or_else(|| sqlx::Error::Protocol("input receipt expiry is out of range".into()))?;
+    let fingerprint = check.request.fingerprint;
+    let reserved = sqlx::query(
+        "INSERT INTO devices.device_lease_input_receipts \
+         (account_id,token_id,lease_id,generation,operation_id,fingerprint,result,expires_at) \
+         VALUES ($1,$2,$3,$4,$5,$6,'pending',$7) \
+         ON CONFLICT (account_id,token_id,lease_id,generation,operation_id) DO UPDATE \
+           SET fingerprint = EXCLUDED.fingerprint, result = 'pending', expires_at = EXCLUDED.expires_at \
+         WHERE devices.device_lease_input_receipts.expires_at <= $8",
+    ).bind(key.account).bind(key.token).bind(key.scope.lease).bind(key.scope.generation)
+        .bind(key.operation).bind(fingerprint.as_slice()).bind(expires_at).bind(check.now)
+        .execute(conn).await?;
+    if reserved.rows_affected() != 1 {
+        return Ok(Err(Error::Conflict));
+    }
+    Ok(Ok(Admission::Dispatch(Attempt {
+        key,
+        fingerprint,
+        expires_at,
+    })))
+}
+
+/// Preserve the first settled result. Completing a receipt can never schedule a new action.
+pub async fn complete_in(
+    conn: &mut PgConnection,
+    attempt: &Attempt,
+    outcome: ResultState,
+    now: DateTime<Utc>,
+) -> Result<Result<ResultState, Error>, sqlx::Error> {
+    let key = attempt.key;
+    store::lock_in(conn, key.account).await?;
+    let Some(prior) = receipt(conn, key, now).await? else {
+        return Ok(Err(Error::NotFound));
+    };
+    if prior.fingerprint != attempt.fingerprint
+        || prior.expires_at != attempt.expires_at
+        || outcome == ResultState::Pending
+    {
+        return Ok(Err(Error::Conflict));
+    }
+    if prior.state != ResultState::Pending {
+        return Ok(Ok(prior.state));
+    }
+    sqlx::query(
+        "UPDATE devices.device_lease_input_receipts SET result = $6 \
+         WHERE account_id = $1 AND token_id = $2 AND lease_id = $3 AND generation = $4 AND operation_id = $5",
+    ).bind(key.account).bind(key.token).bind(key.scope.lease).bind(key.scope.generation)
+        .bind(key.operation).bind(outcome.as_str()).execute(conn).await?;
+    Ok(Ok(outcome))
+}
+
+async fn receipt(
+    conn: &mut PgConnection,
+    key: Key,
+    now: DateTime<Utc>,
+) -> Result<Option<Receipt>, sqlx::Error> {
+    let stored = sqlx::query_as::<_, (Vec<u8>, String, DateTime<Utc>)>(
+        "SELECT fingerprint, result, expires_at FROM devices.device_lease_input_receipts \
+         WHERE account_id = $1 AND token_id = $2 AND lease_id = $3 AND generation = $4 \
+           AND operation_id = $5 AND expires_at > $6",
+    )
+    .bind(key.account)
+    .bind(key.token)
+    .bind(key.scope.lease)
+    .bind(key.scope.generation)
+    .bind(key.operation)
+    .bind(now)
+    .fetch_optional(conn)
+    .await?;
+    stored
+        .map(|(fingerprint, result, expires_at)| {
+            ResultState::parse(&result)
+                .map(|state| Receipt {
+                    state,
+                    fingerprint,
+                    expires_at,
+                })
+                .ok_or_else(|| sqlx::Error::Protocol("unknown device input receipt state".into()))
+        })
+        .transpose()
+}
+
+pub async fn reap<'e>(
+    executor: impl PgExecutor<'e>,
+    account: OperatorId,
+    now: DateTime<Utc>,
+) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query("DELETE FROM devices.device_lease_input_receipts WHERE account_id = $1 AND expires_at <= $2")
+        .bind(account).bind(now).execute(executor).await?.rows_affected())
+}

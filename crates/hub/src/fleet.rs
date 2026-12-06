@@ -8,6 +8,7 @@ pub mod checks;
 pub(crate) mod code_previews;
 pub mod compute;
 pub mod credentials;
+pub mod device_leases;
 pub mod devices;
 pub mod events;
 pub mod link;
