@@ -21,7 +21,7 @@ mod folders;
 mod permissions;
 mod queue;
 mod terminal;
-use permissions::{allowed_socket, for_the_person, thread_of};
+use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
 mod repositories;

@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
+mod fencing;
 mod repositories;
 mod scripts;
 
@@ -313,17 +314,4 @@ fn substitute_folder(original: &Path) {
     std::fs::create_dir(original).expect("substitute a directory at its path");
     std::fs::copy(moved.join(".git"), original.join(".git"))
         .expect("copy the nominal Git registration");
-}
-
-#[test]
-fn th49_the_child_refuses_a_substituted_worktree_inode() {
-    let workspace = tempfile::tempdir().expect("workspace");
-    let executable = Path::new(env!("CARGO_BIN_EXE_anima-daemon"));
-    let checked = std::process::Command::new(executable)
-        .arg("local-terminal-helper")
-        .arg(workspace.path())
-        .args(["0", "0", "/dev/null", "24", "80"])
-        .status()
-        .expect("run helper");
-    assert!(!checked.success());
 }

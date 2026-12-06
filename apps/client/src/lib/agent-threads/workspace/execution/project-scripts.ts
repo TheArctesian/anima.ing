@@ -1,4 +1,4 @@
-import type { TerminalSize } from './terminal';
+import type { TerminalSize } from '../terminal';
 import { terminalIdentifier } from './terminal-id';
 
 export interface ScriptDraft {

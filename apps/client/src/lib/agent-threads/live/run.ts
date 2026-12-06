@@ -14,7 +14,7 @@ import { repositoriesFrom, workspaceSearchFrom, type WorkspaceRepositoriesOutcom
 import { repositoryStatusFrom, type RepositoryStatusOutcome } from '../workspace/repository-status';
 import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
-import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/workflows';
+import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/execution/workflows';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';

@@ -2,7 +2,12 @@ import { expect, type Page } from '@playwright/test';
 
 export async function openSecondaryTerminal(page: Page, thread: string, root: string): Promise<void> {
   await page.evaluate(({ thread, root }) => {
-    type Request = { readonly call: string; readonly thread?: string; readonly read?: string; readonly terminal?: { readonly kind: string; readonly thread?: string } };
+    interface Request {
+      readonly call: string;
+      readonly thread?: string;
+      readonly read?: string;
+      readonly terminal?: { readonly kind: string; readonly thread?: string };
+    }
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (command: string, args?: { action?: Request }) => Promise<unknown> };
     const before = shell.invoke;
     shell.invoke = (command, args) => {

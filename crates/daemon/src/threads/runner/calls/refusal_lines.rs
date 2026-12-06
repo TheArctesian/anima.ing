@@ -101,6 +101,7 @@ pub(in crate::threads::runner) const fn refusal_word(why: &Refusal) -> &'static 
 pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
         Action::LocalTerminal { terminal } => Some(terminal.thread()),
+        Action::LocalWorkflow { workflow } => Some(workflow.thread()),
         Action::SideChat { parent: thread, .. }
         | Action::StartManaged { thread, .. }
         | Action::Send { thread, .. }
