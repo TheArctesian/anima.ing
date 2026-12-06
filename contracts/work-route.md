@@ -876,6 +876,12 @@ The existing work queue dispatches `device_prepare` and `device_reclaim` to elig
 same-account nodes that explicitly advertise the type. The lease, generation, and
 work attempt fence progress and completion. The work does not take a build slot.
 
+R-NEW-testphoneenrolment accepts the [test-phone amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#test-phone-enrollment-and-return).
+A successful test-phone reclaim uses `phone_clean` with its immutable receipt ID and at most
+64 removed apps and relative file names. Each label is at most 160 bytes. The receipt is kept
+with the exact lease, generation and work attempt. A plain `clean` report remains valid for
+simulators and emulators. It cannot make a test phone eligible for confirmation.
+
 ## 7. Report, log and stop
 
 For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-threads-th30).

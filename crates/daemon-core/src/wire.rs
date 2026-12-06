@@ -55,7 +55,7 @@ pub use work::{
     DeviceParameters, DevicePlatform, DevicePrepare, DeviceReclaim, DeviceReport, DeviceReported,
     DeviceScope, DeviceSpec, DeviceStage, ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Freed,
     Held, HostWork, InvalidDeviceWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
-    MODEL_TYPES, ModelOutcome, ModelState, Progress, Removed, Reported, SecretRequest, ServerLoads,
-    StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport,
-    WorkRepository, WorkResult, WorkState, WorkType,
+    MODEL_TYPES, ModelOutcome, ModelState, PhoneCleanupReceipt, PhoneRemoval, Progress, Removed,
+    Reported, SecretRequest, ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob,
+    WorkKind, WorkOs, WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

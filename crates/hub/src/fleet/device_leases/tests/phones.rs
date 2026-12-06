@@ -1,4 +1,5 @@
 use super::*;
+use daemon_core::wire::{PhoneCleanupReceipt, PhoneRemoval};
 
 fn request(request_id: u128) -> Request {
     Request {
@@ -34,20 +35,41 @@ fn first_phone() -> (LeaseBook, Caller, Caller, LeaseScope) {
     (book, holder, operator, scope)
 }
 
+fn complete_receipt(book: &mut LeaseBook, scope: LeaseScope) -> PhoneCleanupReceipt {
+    let reclaim = claim(1, 60, 62, 1);
+    book.bind_reclaim(scope, reclaim, at(3))
+        .expect("reclaim claimed");
+    let receipt = PhoneCleanupReceipt {
+        id: id(80),
+        removed: vec![
+            PhoneRemoval::App {
+                identifier: "ing.anima.sample".into(),
+            },
+            PhoneRemoval::File {
+                relative_name: "fixtures/draft.txt".into(),
+            },
+        ],
+    };
+    let cleaned = book
+        .reclaim_finished(
+            scope,
+            reclaim,
+            ReclaimOutcome::PhoneClean(receipt.clone()),
+            at(4),
+        )
+        .expect("phone cleanup receipt");
+    assert_eq!(cleaned.attention, Some(Attention::WaitingForConfirmation));
+    receipt
+}
+
 #[test]
 fn a_phone_returns_only_after_clean_reclaim_and_confirmation_by_its_operator() {
     let (mut book, holder, operator, first) = first_phone();
-    let reclaim = claim(1, 60, 62, 1);
     assert_eq!(
-        book.confirm_phone_cleanup(&operator, first, at(3)),
+        book.confirm_phone_cleanup(&operator, (first, id(80)), at(3)),
         Err(Error::Conflict)
     );
-    book.bind_reclaim(first, reclaim, at(3))
-        .expect("reclaim claimed");
-    let cleaned = book
-        .reclaim_finished(first, reclaim, ReclaimOutcome::Clean, at(4))
-        .expect("phone cleanup receipt");
-    assert_eq!(cleaned.attention, Some(Attention::WaitingForConfirmation));
+    complete_receipt(&mut book, first);
     let second = book
         .request(&holder, request(12), id(22), at(4))
         .expect("new request can wait")
@@ -57,20 +79,11 @@ fn a_phone_returns_only_after_clean_reclaim_and_confirmation_by_its_operator() {
         book.bind_prepare(second, second_prepare, at(4)),
         Err(Error::Conflict)
     );
-    assert_eq!(
-        book.confirm_phone_cleanup(&holder, first, at(4)),
-        Err(Error::Forbidden)
-    );
-    let outsider = caller(2, 7, HolderKind::Login);
-    assert_eq!(
-        book.confirm_phone_cleanup(&outsider, first, at(4)),
-        Err(Error::NotFound)
-    );
     let confirmed = book
-        .confirm_phone_cleanup(&operator, first, at(4))
+        .confirm_phone_cleanup(&operator, (first, id(80)), at(4))
         .expect("human confirmation");
     assert_eq!(
-        book.confirm_phone_cleanup(&operator, first, at(4)),
+        book.confirm_phone_cleanup(&operator, (first, id(80)), at(4)),
         Ok(confirmed)
     );
     book.bind_prepare(second, second_prepare, at(5))
@@ -84,17 +97,57 @@ fn a_phone_returns_only_after_clean_reclaim_and_confirmation_by_its_operator() {
 }
 
 #[test]
-fn failed_reclaim_does_not_make_a_phone_eligible_or_confirmable() {
+fn only_the_operator_can_read_or_confirm_the_first_exact_receipt() {
+    let (mut book, holder, operator, first) = first_phone();
+    let receipt = complete_receipt(&mut book, first);
+    let reclaim = claim(1, 60, 62, 1);
+    assert_eq!(
+        book.confirm_phone_cleanup(&holder, (first, id(80)), at(4)),
+        Err(Error::Forbidden)
+    );
+    let outsider = caller(2, 7, HolderKind::Login);
+    assert_eq!(
+        book.confirm_phone_cleanup(&outsider, (first, id(80)), at(4)),
+        Err(Error::NotFound)
+    );
+    assert_eq!(
+        book.phone_cleanup_receipt(&operator, first),
+        Ok(Some(&receipt))
+    );
+    assert_eq!(
+        book.phone_cleanup_receipt(&holder, first),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(
+        book.confirm_phone_cleanup(&operator, (first, id(81)), at(4)),
+        Err(Error::Conflict)
+    );
+    assert_eq!(
+        book.reclaim_finished(
+            first,
+            reclaim,
+            ReclaimOutcome::PhoneClean(PhoneCleanupReceipt {
+                id: id(81),
+                ..receipt
+            }),
+            at(4),
+        ),
+        Err(Error::Conflict)
+    );
+}
+
+#[test]
+fn legacy_clean_report_does_not_make_a_phone_eligible_or_confirmable() {
     let (mut book, holder, operator, first) = first_phone();
     let reclaim = claim(1, 60, 62, 1);
     book.bind_reclaim(first, reclaim, at(3))
         .expect("reclaim claimed");
     let failed = book
-        .reclaim_finished(first, reclaim, ReclaimOutcome::Failed, at(4))
+        .reclaim_finished(first, reclaim, ReclaimOutcome::Clean, at(4))
         .expect("failed cleanup receipt");
     assert_eq!(failed.attention, Some(Attention::ReclaimFailed));
     assert_eq!(
-        book.confirm_phone_cleanup(&operator, first, at(4)),
+        book.confirm_phone_cleanup(&operator, (first, id(80)), at(4)),
         Err(Error::Conflict)
     );
     let second = book

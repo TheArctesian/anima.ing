@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use daemon_core::wire::PhoneCleanupReceipt;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -17,7 +18,6 @@ pub struct EnrolledPhone {
 pub(super) struct Phone {
     pub(super) enrolled: EnrolledPhone,
     pub(super) held: Option<LeaseScope>,
-    pub(super) confirmed: Option<LeaseScope>,
 }
 
 impl LeaseBook {
@@ -44,7 +44,6 @@ impl LeaseBook {
             Phone {
                 enrolled,
                 held: None,
-                confirmed: None,
             },
         );
         Ok(())
@@ -62,25 +61,44 @@ impl LeaseBook {
     }
 
     /// # Errors
+    /// Refuses non-operators and foreign leases. An incomplete reclaim has no receipt.
+    pub fn phone_cleanup_receipt(
+        &self,
+        caller: &Caller,
+        scope: LeaseScope,
+    ) -> Result<Option<&PhoneCleanupReceipt>, Error> {
+        if !caller.is_operator() {
+            return Err(Error::Forbidden);
+        }
+        Ok(self
+            .checked(caller.holder().account, scope)?
+            .phone_cleanup
+            .as_ref())
+    }
+
+    /// # Errors
     /// Returns `Forbidden` for a non-operator, `NotFound` for an unowned lease, or `Conflict` when
     /// this phone has no clean reclaim awaiting confirmation.
     pub fn confirm_phone_cleanup(
         &mut self,
         caller: &Caller,
-        scope: LeaseScope,
+        (scope, receipt): (LeaseScope, Uuid),
         now: DateTime<Utc>,
     ) -> Result<View, Error> {
-        if !caller.is_operator() {
-            return Err(Error::Forbidden);
+        if self
+            .phone_cleanup_receipt(caller, scope)?
+            .is_none_or(|found| found.id != receipt)
+        {
+            return Err(Error::Conflict);
         }
         let account = caller.holder().account;
         let row = self.checked(account, scope)?;
+        if row.stage == Stage::Ended && row.attention.is_none() {
+            return Ok(row.view(self.policy));
+        }
         let reference = row.request.phone().ok_or(Error::Conflict)?;
         let phone_key = (account, reference);
         let phone = self.phones.get(&phone_key).ok_or(Error::Conflict)?;
-        if phone.confirmed == Some(scope) {
-            return Ok(row.view(self.policy));
-        }
         if row.stage != Stage::Ended
             || row.attention != Some(Attention::WaitingForConfirmation)
             || phone.held != Some(scope)
@@ -89,7 +107,6 @@ impl LeaseBook {
         }
         let phone = self.phones.get_mut(&phone_key).ok_or(Error::Conflict)?;
         phone.held = None;
-        phone.confirmed = Some(scope);
         let row = self.leases.get_mut(&scope.lease).ok_or(Error::NotFound)?;
         row.attention = None;
         self.audit.push(event(

@@ -27,17 +27,25 @@ fn offered(lease: Uuid) -> serde_json::Value {
 
 #[test]
 fn th133_exact_terminal_receipt_survives_restart_and_stays_bound_to_its_enrollment() {
+    use daemon_core::wire::{PhoneCleanupReceipt, PhoneRemoval};
+
     let home = tempfile::tempdir().expect("private isolated test home");
     let lease = Uuid::now_v7();
     let mut work = Work::claimed(offered(lease)).expect("known typed K10 work");
     let receipt = Completed {
         state: WorkState::Done,
-        device: DeviceReport::Clean {
+        device: DeviceReport::PhoneClean {
             lease,
             generation: DeviceGeneration::try_from(4).expect("valid generation"),
+            receipt: PhoneCleanupReceipt {
+                id: Uuid::now_v7(),
+                removed: vec![PhoneRemoval::App {
+                    identifier: "ing.anima.fixture".into(),
+                }],
+            },
         },
     };
-    work.complete = Some(receipt);
+    work.complete = Some(receipt.clone());
     let first = Journal {
         directory: home.path().to_owned(),
         device: Uuid::now_v7(),

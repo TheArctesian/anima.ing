@@ -5,6 +5,7 @@
   import { useHub } from '$lib/hub/context';
   import { androidImages, simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
   import DeviceScreen from './DeviceScreen.svelte';
+  import PhoneCleanup from './PhoneCleanup.svelte';
 
   const { onScreenshot, screenshotLabel }: {
     onScreenshot?: ((file: File) => string | null) | undefined;
@@ -17,11 +18,13 @@
   let runtime = $state('');
   let model = $state('');
   let problem = $state('');
+  let cleanupNotice = $state('');
   let inventoryProblem = $state(false);
   let asking = $state(false);
   let requestId = $state<string>();
   let changing = $state<string>();
   let shownScreen = $state<string>();
+  let endedSummary = $state<HTMLElement>();
   const choices = $derived(runtimes?.find((item) => item.value === runtime)?.devices ?? []);
   const active = $derived(leases?.filter((lease) => lease.stage !== 'ENDED') ?? []);
   const offered = $derived(!active.some((lease) => lease.heldByCaller === true && lease.platform === 'IOS'));
@@ -111,6 +114,7 @@
   </header>
 
   {#if problem !== ''}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if cleanupNotice !== ''}<p role="status">{cleanupNotice}</p>{/if}
   {#if leases === undefined && problem === ''}<p role="status">Loading device leases…</p>{/if}
 
   {#if active.length > 0}
@@ -175,13 +179,23 @@
 
   {#if ended.length > 0}
     <details>
-      <summary>Ended leases ({ended.length})</summary>
+      <summary bind:this={endedSummary}>Ended leases ({ended.length})</summary>
       <ul>
         {#each ended as lease (lease.id)}
           <li>{lease.kind === 'TEST_PHONE' ? 'Test phone' : lease.platform === 'IOS' ? 'iOS simulator' : 'Android emulator'}
             {#if lease.attention?.kind === 'WAITING_FOR_CONFIRMATION'} · Awaiting cleanup confirmation
             {:else if lease.attention?.reason === 'NO_WORKER'} · No eligible worker
-            {:else if lease.attention?.kind === 'NEEDS_ATTENTION'} · Needs attention{/if}</li>
+            {:else if lease.attention?.kind === 'NEEDS_ATTENTION'} · Needs attention{/if}
+            {#if lease.kind === 'TEST_PHONE' && lease.holder !== null && lease.attention?.kind === 'WAITING_FOR_CONFIRMATION'}
+              {#key screenKey(lease)}
+                <PhoneCleanup id={lease.id} generation={lease.generation} onConfirmed={() => {
+                  cleanupNotice = 'Cleanup confirmed. The test phone can return to the pool.';
+                  endedSummary?.focus();
+                  void refresh();
+                }} />
+              {/key}
+            {/if}
+          </li>
         {/each}
       </ul>
     </details>

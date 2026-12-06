@@ -30,7 +30,7 @@ pub(crate) async fn report_in(
     report: &WorkReport,
     (client, clock): (ClientAddr, &dyn Clock),
 ) -> Result<Reporting, Error> {
-    let Some(device) = report.device else {
+    let Some(device) = report.device.as_ref() else {
         return Ok(Reporting::Malformed);
     };
     if report.log.is_some() || report.result.is_some() || report.progress.is_some() {
@@ -56,13 +56,13 @@ pub(crate) async fn report_in(
     }
     let incoming = Recorded {
         state: report.state,
-        device,
+        device: device.clone(),
     };
     if job.state.is_final() {
         return Ok(replay(
             &job,
-            incoming,
-            recorded.report.map(|prior| prior.0),
+            &incoming,
+            recorded.report.as_ref().map(|prior| &prior.0),
             clock.now(),
         ));
     }
@@ -98,7 +98,7 @@ async fn accept(
     };
     let claim = attempt(worker, job)?;
     let permission = leases::edit_in(conn, worker.account, |book| {
-        apply(book, (scope, claim, kind), (incoming.device, clock.now()))
+        apply(book, (scope, claim, kind), (&incoming.device, clock.now()))
     })
     .await?;
     let Ok(deadline) = permission else {
@@ -107,7 +107,7 @@ async fn accept(
     if let (Some(hard_end), Some(renewed)) = (deadline, next.lease_ends_at) {
         next.lease_ends_at = Some(renewed.min(hard_end));
     }
-    store::save_report(conn, job.id, worker.account, incoming).await?;
+    store::save_report(conn, job.id, worker.account, &incoming).await?;
     job_store::save(conn, &next).await?;
     if next.state.is_final() {
         trail::attempt_ended(
@@ -129,7 +129,12 @@ async fn accept(
     Ok(acknowledged(&next, now))
 }
 
-fn replay(job: &Job, incoming: Recorded, prior: Option<Recorded>, now: DateTime<Utc>) -> Reporting {
+fn replay(
+    job: &Job,
+    incoming: &Recorded,
+    prior: Option<&Recorded>,
+    now: DateTime<Utc>,
+) -> Reporting {
     let same = prior == Some(incoming)
         && match incoming.state {
             WorkState::Done => job.state == State::Done,
@@ -147,7 +152,7 @@ fn replay(job: &Job, incoming: Recorded, prior: Option<Recorded>, now: DateTime<
 fn apply(
     book: &mut LeaseBook,
     (scope, claim, kind): (LeaseScope, leases::Claim, WorkType),
-    (report, now): (DeviceReport, DateTime<Utc>),
+    (report, now): (&DeviceReport, DateTime<Utc>),
 ) -> Result<Option<DateTime<Utc>>, leases::Error> {
     match report {
         DeviceReport::Progress {
@@ -167,7 +172,8 @@ fn apply(
                 DeviceStage::Booting => Progress::Booting,
                 DeviceStage::Reclaiming => return Err(leases::Error::Validation),
             };
-            let current = book.prepare_progress(scope, claim, (progress, estimate_seconds), now)?;
+            let current =
+                book.prepare_progress(scope, claim, (progress, *estimate_seconds), now)?;
             return Ok(current.ends_at);
         }
         DeviceReport::Ready { .. } => {
@@ -175,6 +181,14 @@ fn apply(
         }
         DeviceReport::Clean { .. } => {
             book.reclaim_finished(scope, claim, ReclaimOutcome::Clean, now)?;
+        }
+        DeviceReport::PhoneClean { receipt, .. } => {
+            book.reclaim_finished(
+                scope,
+                claim,
+                ReclaimOutcome::PhoneClean(receipt.clone()),
+                now,
+            )?;
         }
         DeviceReport::Failed { .. } if kind == WorkType::DevicePrepare => {
             book.prepare_finished(scope, claim, PrepareOutcome::Failed, now)?;

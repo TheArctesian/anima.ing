@@ -1,4 +1,5 @@
 use chrono::{DateTime, TimeDelta, Utc};
+use daemon_core::wire::PhoneCleanupReceipt;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -185,6 +186,8 @@ pub struct Lease {
     pub(super) reclaim: Option<Claim>,
     pub(super) end: Option<End>,
     pub(super) release_receipt: Option<View>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) phone_cleanup: Option<PhoneCleanupReceipt>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

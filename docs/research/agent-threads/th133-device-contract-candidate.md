@@ -102,6 +102,34 @@ wait streams show a placeholder throughout. The holder can see the fixed reason 
 app name and cannot supply input until the request closes. The panel’s current action comes
 from fixed templates. It carries no raw key data, credentials or typed value.
 
+## Test-phone enrollment and return
+
+R-NEW-testphoneenrolment approves this amendment to K1 and K10. It covers TH148 and TH149.
+TH145 still owns the security review for phone input.
+
+- On the enrolled machine, the operator explicitly selects one connected, unlocked and trusted
+  test phone. The authenticated node reports one opaque selection reference, the platform and the
+  allowed expiry. The reference expires after 90 seconds and is valid only for that node and
+  account. It identifies neither an OS serial number nor a command. The hub has no endpoint that
+  lists these selections. The node keeps the local mapping and rechecks the selected device before
+  admission and when it performs work. An unknown, expired or foreign reference is unavailable.
+- A write-scoped login or browser token enrolls the selection on the owning account after an
+  explicit confirmation. An exact retry with the same request ID returns the first result. A
+  changed request with that ID is a conflict. The operator may list enrolled phones and remove one.
+  Removal blocks new leases immediately and ends an active scoped lease so its reclaim can finish.
+  It retains the local resource mapping until affected leases are safely reclaimed.
+- A phone reclaim carries a versioned itemized report with a stable receipt UUID, the K10 work
+  identity, and the exact lease and generation. The worker returns only apps and files introduced
+  by that generation. It derives the report from its saved scope of changes and verifies each
+  removal. File labels are bounded relative names. The report carries no file contents, absolute
+  paths, secrets or unregistered device identity. An empty complete report is valid when the worker
+  established that the lease introduced nothing.
+- An exact retry preserves the accepted receipt. A changed receipt for the same work is a conflict.
+  A missing, partial or failed report keeps the phone unavailable. The operator can inspect the
+  exact receipt before independently confirming its UUID. Existing workers can still return a
+  plain clean completion for owned simulators and emulators. A plain clean completion cannot
+  make a test phone eligible for confirmation.
+
 ## Qualification
 
 Test previous clients and daemons against the new hub, exact retry and lost acknowledgments,

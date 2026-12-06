@@ -12,6 +12,7 @@ export const FOREIGN_ORIGIN = "https://evil.example";
  */
 export const REFUSED_ROOTS: readonly string[] = [
   "createApiKey",
+  "deviceLeasePhoneCleanupReceipt",
   "confirmDeviceLeasePhoneCleanup",
   "revokeApiKey",
   "apiKeys",
@@ -122,7 +123,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
-  "applicationWork", "deviceLeases",
+  "applicationWork", "deviceLeasePhoneCleanupReceipt", "deviceLeases",
 ];
 
 const SUBSCRIPTION_ROOTS: readonly string[] = ["deviceLeaseChanged"];
