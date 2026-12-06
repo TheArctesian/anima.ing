@@ -7306,7 +7306,8 @@ route of the workspace hand-off. (b) The checkout `POST /daemon/v3/workspaces/ch
 15.8: a device with no `confirmed` key gets no repository token. (c) The `GET` of a checkpoint signs an empty body:
 the method line is `GET` and the last line is the SHA-256 of zero bytes. The upload of a checkpoint, whose body is
 streamed, signs the value of its header `anima-workspace-checkpoint` in place of the body, as K10 Section 15.5 signs the
-headers of `POST /work/v1/artifact`. (d) The text of
+headers of `POST /work/v1/artifact`. The session that built W7 proposed this rule for the upload; the operator
+accepted it, first-hand in the same session of wave 2, on 2026-12-06. (d) The text of
 [managed-code.md](../contracts/managed-code.md), section "Device key", is the text of this ruling.
 
 It does not decide: what the daemon does after a `SIGNATURE_REFUSED` of these routes beyond the one more try that each
