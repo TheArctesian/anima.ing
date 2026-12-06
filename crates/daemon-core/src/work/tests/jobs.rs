@@ -48,6 +48,7 @@ fn pro_067_the_container_has_no_right_no_socket_and_no_way_to_the_computer() {
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges",
         "--pull=never",
+        "--log-driver=none",
         "--no-hosts",
         container::NETWORK,
     ] {

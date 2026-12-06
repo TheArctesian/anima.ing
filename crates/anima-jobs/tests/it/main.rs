@@ -27,6 +27,7 @@ use tokio::sync::{mpsc, watch};
 use uuid::Uuid;
 
 mod rules;
+mod socket;
 
 const PODMAN: &str = "/usr/bin/podman";
 const IMAGE: &str = "docker.io/library/alpine:3";

@@ -15,6 +15,9 @@ pub const SUPERVISOR: &str = "supervisor";
 /// The controllers that the limits of a container need.
 pub const CONTROLLERS: [&str; 3] = ["memory", "pids", "cpu"];
 
+/// The files of the limits that a cgroup of a job must set: `max` is no limit.
+pub const LIMITS: [&str; 3] = ["memory.max", "pids.max", "cpu.max"];
+
 const MOUNT: &str = "/sys/fs/cgroup";
 
 /// The cgroup of the unit from the text of `/proc/self/cgroup` (cgroup v2 only), also when the
@@ -71,4 +74,47 @@ pub fn enter() -> io::Result<PathBuf> {
 pub fn holds(unit: &Path) -> bool {
     fs::read_to_string(unit.join("cgroup.subtree_control"))
         .is_ok_and(|text| missing(&text).is_empty())
+}
+
+/// The cgroup of a process from the text of its `/proc/<pid>/cgroup` (cgroup v2 only), when it is
+/// a cgroup of a job: below `unit`, and not [`SUPERVISOR`] or below it.
+#[must_use]
+pub fn of_job(unit: &Path, text: &str) -> Option<PathBuf> {
+    let path = text
+        .lines()
+        .find_map(|line| line.strip_prefix("0::"))?
+        .trim()
+        .trim_start_matches('/');
+    if path.split('/').any(|part| part == "..") {
+        return None;
+    }
+    let cgroup = Path::new(MOUNT).join(path);
+    (cgroup.starts_with(unit) && cgroup != unit && !cgroup.starts_with(unit.join(SUPERVISOR)))
+        .then_some(cgroup)
+}
+
+/// Whether a limit is set in the text of a file of [`LIMITS`].
+#[must_use]
+pub fn is_limit(text: &str) -> bool {
+    text.split_whitespace()
+        .next()
+        .is_some_and(|value| value != "max")
+}
+
+/// Whether the process `pid` runs in a cgroup of a job under `unit`, and a cgroup from that one up
+/// to the unit, the unit left out, sets each limit of [`LIMITS`] (SF-NEW-jobscgroup).
+#[must_use]
+pub fn limits_hold(unit: &Path, pid: u32) -> bool {
+    let Some(cgroup) = fs::read_to_string(format!("/proc/{pid}/cgroup"))
+        .ok()
+        .and_then(|text| of_job(unit, &text))
+    else {
+        return false;
+    };
+    LIMITS.iter().all(|file| {
+        cgroup
+            .ancestors()
+            .take_while(|above| *above != unit)
+            .any(|above| fs::read_to_string(above.join(file)).is_ok_and(|text| is_limit(&text)))
+    })
 }

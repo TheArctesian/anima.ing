@@ -59,14 +59,14 @@ pub fn mapped(answer: &[u8], transaction: [u8; 12]) -> Option<IpAddr> {
     None
 }
 
-/// The public IPv4 address of the router, from the first server that answers.
-pub async fn router() -> Option<IpAddr> {
-    for server in SERVERS {
-        if let Some(address) = ask(server).await {
-            return Some(address);
-        }
-    }
-    None
+/// The public IPv4 address of the router as each server that answers sees it, once each; empty
+/// when no server answers. A server that gives a wrong address cannot take an address out of the
+/// rule, since the rule denies the answer of each server.
+pub async fn router() -> Vec<IpAddr> {
+    let (first, second) = tokio::join!(ask(SERVERS[0]), ask(SERVERS[1]));
+    let mut found: Vec<IpAddr> = first.into_iter().chain(second).collect();
+    found.dedup();
+    found
 }
 
 async fn ask(server: &str) -> Option<IpAddr> {

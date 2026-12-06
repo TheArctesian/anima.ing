@@ -18,7 +18,7 @@ use tokio::{
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-use crate::{Context, folder::Folder, output};
+use crate::{Context, folder::Folder, output, unit::cgroup};
 
 /// How often the program measures the folder of a job.
 const DISK_EVERY: Duration = Duration::from_secs(10);
@@ -29,6 +29,16 @@ const STOP_WAIT: Duration = Duration::from_secs(30);
 
 /// The exit code of the runtime when it could not make the container.
 const EXIT_RUNTIME: i32 = 125;
+
+/// The longest time that the runtime may take to start the process of a container.
+const PLACE_WAIT: Duration = Duration::from_mins(1);
+
+/// How often the program asks the runtime for the process of a new container.
+const PLACE_EVERY: Duration = Duration::from_millis(250);
+
+/// How long a container whose cgroup is not of a job may take to end by itself, so that a job that
+/// ended at once gets its own result.
+const ENDED_WAIT: Duration = Duration::from_secs(1);
 
 pub struct Attempt {
     id: Uuid,
@@ -97,6 +107,7 @@ struct Process {
 
 enum Turn {
     Exited(std::io::Result<ExitStatus>),
+    Placed(bool),
     Line(String),
     End(Ending),
     Measure,
@@ -188,9 +199,14 @@ impl Attempt {
         let idle = start + Duration::from_secs(self.limits.idle_seconds);
         let mut measure = tokio::time::interval(DISK_EVERY);
         let mut working = !self.waits;
+        let name = self.name();
+        let placement = placed(context, &name);
+        tokio::pin!(placement);
+        let mut checked = false;
         loop {
             let turn = tokio::select! {
                 status = process.child.wait() => Turn::Exited(status),
+                held = &mut placement, if !checked => Turn::Placed(held),
                 Some(line) = process.output.recv() => Turn::Line(line),
                 () = sleep_until(deadline) => Turn::End(Ending::LimitSeconds),
                 () = sleep_until(idle), if !working => Turn::End(Ending::Idle),
@@ -199,6 +215,12 @@ impl Attempt {
             };
             match turn {
                 Turn::Exited(status) => return self.exit_ending(context, status).await,
+                Turn::Placed(held) => {
+                    checked = true;
+                    if !held {
+                        return self.unplaced(context, process).await;
+                    }
+                }
                 Turn::Line(line) => {
                     working = working || line.contains(RUNNER_JOB_STARTED);
                     let _ = process.lines.try_send(Told::Line { text: line });
@@ -224,6 +246,15 @@ impl Attempt {
         }
     }
 
+    /// The end of a container whose cgroup is not of a job, or has no limit: `isolation_failed`,
+    /// unless it already ended by itself.
+    async fn unplaced(&self, context: &Context, process: &mut Process) -> Ending {
+        match tokio::time::timeout(ENDED_WAIT, process.child.wait()).await {
+            Ok(status) => self.exit_ending(context, status).await,
+            Err(_) => Ending::IsolationFailed,
+        }
+    }
+
     /// Removes the container and the folder, and says what each removal did (K10 Section 7).
     pub async fn clean(self, context: &Context) -> Cleaned {
         let name = self.name();
@@ -244,6 +275,20 @@ impl Attempt {
             secrets,
         }
     }
+}
+
+/// Whether the process of the container runs in a cgroup of a job of the unit with each limit
+/// (SF-NEW-jobscgroup). It waits while the runtime starts the container; false when no process
+/// comes in [`PLACE_WAIT`].
+async fn placed(context: &Context, name: &str) -> bool {
+    let until = Instant::now() + PLACE_WAIT;
+    while Instant::now() < until {
+        if let Some(pid) = context.podman.pid(name).await.filter(|pid| *pid != 0) {
+            return cgroup::limits_hold(&context.cgroup, pid);
+        }
+        tokio::time::sleep(PLACE_EVERY).await;
+    }
+    false
 }
 
 /// Each processor of the computer but one, so that a job leaves room for the daemon and the person.

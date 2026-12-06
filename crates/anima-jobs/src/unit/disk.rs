@@ -1,8 +1,9 @@
 //! The file system of the job folders (K10 Section 3; PRO-066): a new ext4 file system in a file of
 //! root, mounted for the user of the jobs at each start of the unit. Its size is the disk limit of
 //! the machine, at most three quarters of the free space, so that a job that fills it, or uses each
-//! inode, fills only its own file system and never the one of the computer. The unit runs this step
-//! as root before the program, and unmounts the file system after the program.
+//! inode, fills only its own file system and never the one of the computer. The step reserves the
+//! whole size on the disk at once, so that the space stays the jobs' while the unit runs. The unit
+//! runs this step as root before the program, and unmounts the file system after the program.
 
 use std::{
     fs::{self, DirBuilder, OpenOptions},
@@ -47,7 +48,7 @@ pub fn make(limit: u64) -> io::Result<()> {
     let image = folder.join(IMAGE);
     private_folder(folder, 0o711)?;
     if fs::symlink_metadata(mounted).is_ok() && is_mount(mounted)? {
-        let _ = run(Command::new("umount").arg(mounted));
+        let _ = run(Command::new("umount").arg("-l").arg(mounted));
         if is_mount(mounted)? {
             return Err(io::Error::other(
                 "the file system of an earlier start is still mounted",
@@ -62,12 +63,13 @@ pub fn make(limit: u64) -> io::Result<()> {
     let free = rustix::fs::statvfs(folder)?;
     let size = size(limit, free.f_bavail.saturating_mul(free.f_frsize))
         .ok_or_else(|| io::Error::other("the disk has too little free space for the jobs"))?;
-    OpenOptions::new()
+    let file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
-        .open(&image)?
-        .set_len(size)?;
+        .open(&image)?;
+    rustix::fs::fallocate(&file, rustix::fs::FallocateFlags::empty(), 0, size)?;
+    drop(file);
     run(Command::new("mkfs.ext4")
         .args(["-q", "-F", "-m", "0"])
         .arg(&image))?;

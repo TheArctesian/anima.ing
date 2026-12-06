@@ -6,7 +6,7 @@ use std::{
     os::unix::fs::{FileTypeExt as _, MetadataExt as _, PermissionsExt as _},
     path::Path,
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use daemon_core::work::socket::{Ask, Ending, Job, Told};
@@ -32,6 +32,14 @@ const ACCEPT_WAIT: Duration = Duration::from_secs(1);
 
 /// The longest time from `prepared` to `run`, and of the last messages to the daemon.
 const SECRETS_WAIT: Duration = Duration::from_secs(120);
+
+/// The longest time from a `ready` that was ready to the `prepare` of the job: the checks of
+/// `ready` hold for one job only (R-NEW-jobspublic).
+const READY_FRESH: Duration = Duration::from_mins(1);
+
+/// When the last `ready` was ready; a `prepare` takes it, so each job needs a `ready` of its own.
+/// The lock also lets one attempt run at a time.
+type Readied = Arc<Mutex<Option<Instant>>>;
 
 /// Binds the socket. Each user may connect, so that the daemon needs no group of the jobs; the
 /// program then drops each connection of a different user.
@@ -59,7 +67,7 @@ pub fn bind(path: &Path) -> io::Result<UnixListener> {
 /// # Errors
 /// None at this time; the type keeps the place of a fault of the listener.
 pub async fn serve(context: Arc<Context>, listener: UnixListener) -> io::Result<()> {
-    let one = Arc::new(Mutex::new(()));
+    let one: Readied = Arc::new(Mutex::new(None));
     loop {
         let Ok((stream, _)) = listener.accept().await else {
             tokio::time::sleep(ACCEPT_WAIT).await;
@@ -74,20 +82,29 @@ pub async fn serve(context: Arc<Context>, listener: UnixListener) -> io::Result<
     }
 }
 
-async fn connection(stream: UnixStream, context: Arc<Context>, one: Arc<Mutex<()>>) {
+async fn connection(stream: UnixStream, context: Arc<Context>, one: Readied) {
     let (reader, mut writer) = stream.into_split();
     let mut reader = BufReader::new(reader);
     while let Ok(Some(ask)) = frame::read::<Ask>(&mut reader).await {
         let told = match ask {
             Ask::Ready { hub } => match one.try_lock() {
-                Ok(_held) => ready(&context, &hub).await,
+                Ok(mut readied) => {
+                    let told = ready(&context, &hub).await;
+                    *readied = matches!(told, Told::Ready { ready: true, .. }).then(Instant::now);
+                    told
+                }
                 Err(_) => Told::Ready {
                     ready: false,
                     clean: true,
                 },
             },
             Ask::Prepare { job } => {
-                if let Ok(_held) = one.try_lock() {
+                let fresh = one
+                    .try_lock()
+                    .ok()
+                    .filter(|readied| readied.is_some_and(|at| at.elapsed() <= READY_FRESH));
+                if let Some(mut readied) = fresh {
+                    *readied = None;
                     held(&context, &job, reader, writer).await;
                 } else {
                     let _ = frame::write(&mut writer, &Told::NoIsolation).await;
@@ -102,9 +119,9 @@ async fn connection(stream: UnixStream, context: Arc<Context>, one: Arc<Mutex<()
     }
 }
 
-/// The program is ready when no job is left, the image is there, the limits of a container can
-/// hold, and the network rule denies each current address of the computer, its router and the hub
-/// (R-NEW-jobspublic).
+/// The program is ready when no job is left, the image is there, the network rule denies each
+/// current address of the computer, its router and the hub (R-NEW-jobspublic), and the limits of a
+/// container can hold. A `prepare` needs a `ready` of its own, less than [`READY_FRESH`] before.
 async fn ready(context: &Context, hub: &[std::net::IpAddr]) -> Told {
     let clean = sweep(context).await;
     let image = context
@@ -113,8 +130,8 @@ async fn ready(context: &Context, hub: &[std::net::IpAddr]) -> Told {
         .await;
     let ready = clean
         && image
-        && cgroup::holds(&context.cgroup)
-        && network::holds(&context.request, hub).await;
+        && network::holds(&context.request, hub).await
+        && cgroup::holds(&context.cgroup);
     Told::Ready { ready, clean }
 }
 

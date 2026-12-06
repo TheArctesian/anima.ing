@@ -4,7 +4,10 @@
 use std::net::IpAddr;
 
 use anima_jobs::{
-    network::{addresses::is_public, deny, stun},
+    network::{
+        addresses::{is_public, network},
+        deny, stun,
+    },
     settings::Settings,
     unit::{cgroup, disk, setup},
 };
@@ -58,14 +61,21 @@ fn r_jobspublic_the_root_step_takes_at_most_sixteen_public_addresses_of_a_reques
 }
 
 #[test]
-fn r_jobspublic_the_rule_keeps_the_fixed_ranges_and_adds_each_address_once() {
-    let rule = deny::rule(&[
-        address("203.0.113.9"),
-        address("203.0.113.7"),
-        address("203.0.113.9"),
-    ]);
-    assert_eq!(rule, format!("{} 203.0.113.7 203.0.113.9", deny::RANGES));
-    assert_eq!(deny::rule(&[]), deny::RANGES);
+fn r_jobspublic_the_rule_keeps_the_fixed_ranges_and_adds_each_network_and_address_once() {
+    let networks = ["203.0.113.0/24".to_owned(), "203.0.113.0/24".to_owned()];
+    let rule = deny::rule(
+        &[
+            address("203.0.113.9"),
+            address("203.0.113.7"),
+            address("203.0.113.9"),
+        ],
+        &networks,
+    );
+    assert_eq!(
+        rule,
+        format!("{} 203.0.113.0/24 203.0.113.7 203.0.113.9", deny::RANGES)
+    );
+    assert_eq!(deny::rule(&[], &[]), deny::RANGES);
     assert!(
         setup::UNIT_TEXT.contains(&format!("\nIPAddressDeny={}\n", deny::RANGES)),
         "the unit and the root step name the same ranges"
@@ -113,6 +123,54 @@ fn r_jobspublic_the_router_address_is_the_xor_mapped_address_of_the_answer() {
     let mut error = answer.clone();
     error[1] = 0x11;
     assert_eq!(stun::mapped(&error, transaction), None, "an error answer");
+}
+
+#[test]
+fn r_jobspublic_the_rule_denies_the_network_of_a_public_interface_up_to_a_lan_size() {
+    assert_eq!(
+        network(address("203.0.113.77"), 24).as_deref(),
+        Some("203.0.113.0/24")
+    );
+    assert_eq!(
+        network(address("2001:db8:5:6::9"), 64).as_deref(),
+        Some("2001:db8:5:6::/64")
+    );
+    assert_eq!(
+        network(address("203.0.113.77"), 32),
+        None,
+        "a whole address"
+    );
+    assert_eq!(
+        network(address("203.0.113.77"), 4),
+        None,
+        "wider than a LAN"
+    );
+    assert_eq!(network(address("2001:db8::9"), 8), None, "wider than a LAN");
+    assert_eq!(network(address("192.168.1.7"), 24), None, "a fixed range");
+}
+
+#[test]
+fn sf_jobscgroup_a_job_runs_below_its_unit_and_outside_the_cgroup_of_the_program() {
+    let unit = std::path::Path::new("/sys/fs/cgroup/system.slice/anima-jobs.service");
+    let job = "0::/system.slice/anima-jobs.service/libpod-1/container\n";
+    assert_eq!(
+        cgroup::of_job(unit, job).as_deref(),
+        Some(unit.join("libpod-1/container").as_path())
+    );
+    for text in [
+        "0::/system.slice/anima-jobs.service\n",
+        "0::/system.slice/anima-jobs.service/supervisor/x\n",
+        "0::/user.slice/user-1000.slice/libpod-1\n",
+        "0::/system.slice/anima-jobs.service/../x\n",
+        "1:name=systemd:/system.slice/anima-jobs.service/x\n",
+    ] {
+        assert_eq!(cgroup::of_job(unit, text), None, "{text}");
+    }
+    assert!(cgroup::is_limit("268435456\n"));
+    assert!(cgroup::is_limit("200000 100000\n"));
+    assert!(!cgroup::is_limit("max\n"));
+    assert!(!cgroup::is_limit("max 100000\n"));
+    assert!(!cgroup::is_limit(""));
 }
 
 #[test]

@@ -31,7 +31,7 @@ StateDirectoryMode=0700
 # unmounts it after the program.
 ExecStartPre=+/usr/local/libexec/anima/anima-jobs disk /etc/anima/jobs.json
 ExecStart=/usr/local/libexec/anima/anima-jobs serve /etc/anima/jobs.json /var/lib/anima-jobs-disk/mnt /run/anima-jobs/jobs.sock
-ExecStopPost=+-/usr/bin/umount /var/lib/anima-jobs-disk/mnt
+ExecStopPost=+-/usr/bin/umount -l /var/lib/anima-jobs-disk/mnt
 # The cgroups of the containers go under this unit (cgroupfs), and a stop of the unit ends each. The
 # program moves itself to the child `supervisor` and gives the memory, pids and cpu controllers to
 # the children, so that the limits of each container hold.

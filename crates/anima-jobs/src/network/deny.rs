@@ -56,16 +56,24 @@ pub fn parse(text: &str) -> Vec<IpAddr> {
         .collect()
 }
 
-/// The value of `IPAddressDeny=` for the unit: the fixed ranges, then each address once.
+/// The value of `IPAddressDeny=` for the unit: the fixed ranges, then each network and each
+/// address once.
 #[must_use]
-pub fn rule(addresses: &[IpAddr]) -> String {
+pub fn rule(addresses: &[IpAddr], networks: &[String]) -> String {
     let mut addresses: Vec<IpAddr> = addresses.to_vec();
     addresses.sort_unstable();
     addresses.dedup();
+    let mut networks: Vec<&String> = networks.iter().collect();
+    networks.sort_unstable();
+    networks.dedup();
     let mut rule = RANGES.to_owned();
-    for address in addresses {
+    for entry in networks
+        .into_iter()
+        .cloned()
+        .chain(addresses.iter().map(IpAddr::to_string))
+    {
         rule.push(' ');
-        rule.push_str(&address.to_string());
+        rule.push_str(&entry);
     }
     rule
 }
@@ -109,8 +117,8 @@ pub fn read_request(path: &Path) -> io::Result<String> {
 }
 
 /// The root step: sets the rule of the unit, for this boot only, to the fixed ranges, the addresses
-/// of the hub in the settings, the addresses of the computer and the public addresses of the
-/// request. A request that cannot be read adds nothing.
+/// of the hub in the settings, the addresses of the computer with the networks of their interfaces,
+/// and the public addresses of the request. A request that cannot be read adds nothing.
 ///
 /// # Errors
 /// When `systemctl` cannot run or refuses the rule.
@@ -121,7 +129,10 @@ pub fn set(hub: &[IpAddr], request: &Path) -> io::Result<()> {
     addresses.extend(asked);
     let status = Command::new(SYSTEMCTL)
         .args(["set-property", "--runtime", UNIT, "IPAddressDeny="])
-        .arg(format!("IPAddressDeny={}", rule(&addresses)))
+        .arg(format!(
+            "IPAddressDeny={}",
+            rule(&addresses, &addresses::networks_of_computer())
+        ))
         .status()?;
     if status.success() {
         Ok(())

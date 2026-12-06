@@ -36,24 +36,73 @@ fn public_v6(address: Ipv6Addr) -> bool {
         || address.is_unique_local())
 }
 
+/// The widest network of an interface that the rule denies: an IPv4 `/8` and an IPv6 `/16`. A
+/// wider mask is not a network of a LAN, and the rule then denies the address alone.
+const WIDEST: (u32, u32) = (8, 16);
+
+/// The network of a public address with the prefix of its interface, as an entry of the rule
+/// (`203.0.113.0/24`); `None` for a whole address or a prefix wider than [`WIDEST`].
+#[must_use]
+pub fn network(address: IpAddr, prefix: u32) -> Option<String> {
+    let (widest, bits) = match address {
+        IpAddr::V4(_) => (WIDEST.0, 32),
+        IpAddr::V6(_) => (WIDEST.1, 128),
+    };
+    if !is_public(address) || prefix < widest || prefix >= bits {
+        return None;
+    }
+    let first = match address {
+        IpAddr::V4(v4) => IpAddr::V4(Ipv4Addr::from_bits(
+            v4.to_bits() >> (32 - prefix) << (32 - prefix),
+        )),
+        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from_bits(
+            v6.to_bits() >> (128 - prefix) << (128 - prefix),
+        )),
+    };
+    Some(format!("{first}/{prefix}"))
+}
+
 /// Each public address of each interface of the computer, in order and once. An error of the
 /// system gives none; the probe of the router and of the ranges still runs.
 #[must_use]
 pub fn of_computer() -> Vec<IpAddr> {
-    let Ok(interfaces) = nix::ifaddrs::getifaddrs() else {
-        return Vec::new();
-    };
-    let mut found: Vec<IpAddr> = interfaces
-        .filter_map(|interface| {
-            let address = interface.address?;
-            address
-                .as_sockaddr_in()
-                .map(|v4| IpAddr::V4(v4.ip()))
-                .or_else(|| address.as_sockaddr_in6().map(|v6| IpAddr::V6(v6.ip())))
-        })
-        .filter(|address| is_public(*address))
+    let mut found: Vec<IpAddr> = interfaces()
+        .into_iter()
+        .map(|(address, _)| address)
         .collect();
     found.sort_unstable();
     found.dedup();
     found
+}
+
+/// The network of each public address of each interface of the computer, so that the rule denies
+/// the other computers of a public LAN too.
+#[must_use]
+pub fn networks_of_computer() -> Vec<String> {
+    let mut found: Vec<String> = interfaces()
+        .into_iter()
+        .filter_map(|(address, prefix)| network(address, prefix))
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+/// Each public address of each interface, with the prefix of its mask.
+fn interfaces() -> Vec<(IpAddr, u32)> {
+    let Ok(interfaces) = nix::ifaddrs::getifaddrs() else {
+        return Vec::new();
+    };
+    interfaces
+        .filter_map(|interface| {
+            let (address, mask) = (interface.address?, interface.netmask?);
+            let v4 = address.as_sockaddr_in().zip(mask.as_sockaddr_in());
+            let v6 = address.as_sockaddr_in6().zip(mask.as_sockaddr_in6());
+            v4.map(|(at, mask)| (IpAddr::V4(at.ip()), mask.ip().to_bits().count_ones()))
+                .or_else(|| {
+                    v6.map(|(at, mask)| (IpAddr::V6(at.ip()), mask.ip().to_bits().count_ones()))
+                })
+        })
+        .filter(|(address, _)| is_public(*address))
+        .collect()
 }

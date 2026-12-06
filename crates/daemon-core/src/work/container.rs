@@ -150,8 +150,10 @@ pub struct Container<'a> {
 
 /// The arguments of `podman run` for one job. The floor of Section 3.3 of the W2 record: no
 /// capability, no new privileges, a read-only root, `--init` so that a stop reaches the job
-/// (PRO-066), limits of memory, processes and processors, the user of the jobs inside, one job folder, no
-/// socket of an engine (PRO-067), and the network of [`NETWORK`].
+/// (PRO-066), limits of memory, processes and processors, the user of the jobs inside, one job
+/// folder, no socket of an engine (PRO-067), and the network of [`NETWORK`]. The output goes to
+/// the jobs program only: the runtime keeps no log of it, so that a job cannot fill the disk of
+/// the computer through its output.
 #[must_use]
 pub fn arguments(container: &Container<'_>) -> Vec<String> {
     let memory = container.limits.memory_bytes.to_string();
@@ -164,6 +166,7 @@ pub fn arguments(container: &Container<'_>) -> Vec<String> {
         "--label",
         &format!("{LABEL}.attempt={}", container.attempt),
         "--pull=never",
+        "--log-driver=none",
         "--init",
         "--read-only",
         "--cap-drop=ALL",

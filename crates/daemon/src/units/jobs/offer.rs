@@ -34,7 +34,7 @@ const CONTAINER_PROGRAMS: [&str; 4] = [
 pub enum Error {
     #[error("{0} was not found: install podman, slirp4netns and uidmap")]
     NoContainers(&'static str),
-    #[error("{PROGRAM_NAME} is not beside the daemon program")]
+    #[error("{PROGRAM_NAME} is not a file beside the daemon program")]
     NotBeside,
     #[error(
         "root runs {PROGRAM_NAME} in the admin step, so it and each folder above it must be of root and not writable by others; install the programs of Anima in a folder of root, such as /usr/local/bin: {0}"
@@ -68,17 +68,7 @@ pub fn on(program: &Path, uid: u32, home: &Home) -> Result<Offer, Error> {
     if let Some(missing) = CONTAINER_PROGRAMS.into_iter().find(|path| !exists(path)) {
         return Err(Error::NoContainers(missing));
     }
-    let folder = program.parent().unwrap_or(Path::new("/"));
-    let jobs = folder
-        .join(PROGRAM_NAME)
-        .canonicalize()
-        .map_err(|_| Error::NotBeside)?;
-    let root = Installer {
-        target: Target::System,
-        uid: 0,
-        private_group: None,
-    };
-    check_binary(&jobs, root).map_err(Error::NotOfRoot)?;
+    let jobs = program_of_root(program)?;
     let system = read_system("/etc/passwd")?;
     let (daemon_uid, config) = match accepted(uid, exists(SYSTEM_UNIT_FILE)).ok_or(Error::Root)? {
         Accepted::SystemAccount => (
@@ -95,7 +85,7 @@ pub fn on(program: &Path, uid: u32, home: &Home) -> Result<Offer, Error> {
         hub: &hub,
     };
     let heading = format!(
-        "Jobs run builds and runners of the hub in rootless containers, as the system user {USER}, for the daemon of user {daemon_uid} only. They need these commands:"
+        "Jobs run builds and runners of the hub in rootless containers, as the system user {USER}, for the daemon of user {daemon_uid} only. While they are on, they keep up to the disk limit of the machine, at most three quarters of the free space, on the disk. They need these commands:"
     );
     let Some(elevation) = elevation(uid, io::stdin().is_terminal()) else {
         return Ok(Offer::NoTerminal);
@@ -176,6 +166,30 @@ fn hub_addresses(config: &Path) -> Result<Vec<IpAddr>, Error> {
         return Err(Error::NoHub);
     }
     Ok(found)
+}
+
+/// The jobs program beside the daemon program, which root installs and runs: a plain file, never
+/// a link, in the real folder of the daemon program; the file and each folder above it are of root
+/// and no one else can write them, so that no program of the person can change it before root
+/// copies it (SF-NEW-jobsadmin).
+fn program_of_root(program: &Path) -> Result<std::path::PathBuf, Error> {
+    let folder = program
+        .parent()
+        .unwrap_or(Path::new("/"))
+        .canonicalize()
+        .map_err(Error::System)?;
+    let jobs = folder.join(PROGRAM_NAME);
+    let plain = std::fs::symlink_metadata(&jobs).map_err(|_| Error::NotBeside)?;
+    if !plain.file_type().is_file() {
+        return Err(Error::NotBeside);
+    }
+    let root = Installer {
+        target: Target::System,
+        uid: 0,
+        private_group: None,
+    };
+    check_binary(&jobs, root).map_err(Error::NotOfRoot)?;
+    Ok(jobs)
 }
 
 fn account(passwd: &str) -> Result<Account, Error> {

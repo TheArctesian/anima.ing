@@ -16,14 +16,16 @@ const RULE_WAIT: Duration = Duration::from_secs(15);
 const PROBE_EVERY: Duration = Duration::from_millis(500);
 
 /// Whether the rule denies each range, each address of the computer, the public address of its
-/// router and each address of the hub. When it does not, the program writes the request at
-/// `request`, which the root step reads, and probes again until [`RULE_WAIT`]. With no answer of
-/// a STUN server the public address of the router is not known, and the rule does not hold.
+/// router as each STUN server sees it, and each address of the hub. When it does not, the program
+/// writes the request at `request`, which the root step reads, and probes again until
+/// [`RULE_WAIT`]. When no STUN server answers, the public address of the router is not known, and
+/// the rule does not hold.
 pub async fn holds(request: &Path, hub: &[IpAddr]) -> bool {
-    let Some(router) = stun::router().await else {
+    let router = stun::router().await;
+    if router.is_empty() {
         return false;
-    };
-    let mut asked: Vec<IpAddr> = hub.iter().copied().chain([router]).collect();
+    }
+    let mut asked: Vec<IpAddr> = hub.iter().copied().chain(router).collect();
     asked.extend(addresses::of_computer());
     if probe::holds(&asked) {
         return true;
