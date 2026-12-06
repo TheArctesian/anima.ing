@@ -329,15 +329,6 @@ impl Runner {
         Ok(last_write)
     }
 
-    fn expect_queued_write(&mut self, id: Uuid, queued: Option<Uuid>, line: &mut String) {
-        if let Some(queued) = queued
-            && let Some(thread) = self.threads.get_mut(&id)
-            && thread.program() != Program::ClaudeCode
-        {
-            thread.expect_queue_receipt(queued, line);
-        }
-    }
-
     /// Sends a command to the holder; a closed link is found by the loop and connected again.
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).

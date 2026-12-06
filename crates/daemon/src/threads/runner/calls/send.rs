@@ -1,6 +1,7 @@
 //! The call `send`: a prompt to a thread, with the files that the person attached for it (TH111)
 //! and the skills that the person chose for it (TH117).
 
+use agent_threads::Program;
 use agent_threads::control::{Action, Outcome, Queued, Refusal};
 use agent_threads::drive::Prompt;
 use uuid::Uuid;
@@ -62,6 +63,20 @@ impl SentPrompt {
 }
 
 impl Runner {
+    pub(in crate::threads::runner) fn expect_queued_write(
+        &mut self,
+        id: Uuid,
+        queued: Option<Uuid>,
+        line: &mut String,
+    ) {
+        if let Some(queued) = queued
+            && let Some(thread) = self.threads.get_mut(&id)
+            && thread.program() != Program::ClaudeCode
+        {
+            thread.expect_queue_receipt(queued, line);
+        }
+    }
+
     /// A prompt. The client gets its answer when the holder took the line.
     pub(in crate::threads::runner) async fn send(
         &mut self,
