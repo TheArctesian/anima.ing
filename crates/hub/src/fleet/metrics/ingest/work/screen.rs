@@ -151,7 +151,7 @@ async fn publish(
         node,
         deadline,
         header: None,
-        permit_until: None,
+        permit: None,
     };
     let audience = *viewers.borrow_and_update();
     if stream.audience(&mut socket, audience).await.is_none() {
@@ -185,13 +185,23 @@ struct Capture {
     node: NodeScreen,
     deadline: DateTime<Utc>,
     header: Option<ScreenFrame>,
-    permit_until: Option<Instant>,
+    permit: Option<MediaPermit>,
+}
+
+struct MediaPermit {
+    until: Instant,
+    joins: u64,
+}
+
+enum Media {
+    Relay,
+    Drain,
+    Refuse,
 }
 
 impl Capture {
     async fn audience(&mut self, socket: &mut WebSocket, audience: Audience) -> Option<()> {
         if audience.viewers == 0 {
-            self.permit_until = None;
             self.node.pause();
         }
         send_control(
@@ -213,18 +223,17 @@ impl Capture {
         if state.clock.now() >= self.deadline {
             return None;
         }
-        let media_allowed = self.node.audience()?.viewers > 0
-            && self
-                .permit_until
-                .is_some_and(|until| Instant::now() < until);
-        match read(&mut self.node, &mut self.header, message, media_allowed)? {
+        let media = self.media(self.node.audience()?);
+        match read(&mut self.node, &mut self.header, message, media)? {
             Received::Picture => Some(()),
             Received::Permit(challenge) => {
                 self.deadline = current(state, publisher).await?;
-                let viewers = self.node.audience()?.viewers;
-                let permit_ms = permit_time(state.clock.now(), self.deadline, viewers);
-                self.permit_until = (permit_ms > 0)
-                    .then(|| Instant::now() + Duration::from_millis(u64::from(permit_ms)));
+                let audience = self.node.audience()?;
+                let permit_ms = permit_time(state.clock.now(), self.deadline, audience.viewers);
+                self.permit = (permit_ms > 0).then(|| MediaPermit {
+                    until: Instant::now() + Duration::from_millis(u64::from(permit_ms)),
+                    joins: audience.joins,
+                });
                 send_control(
                     socket,
                     HubControl::CapturePermit {
@@ -234,6 +243,19 @@ impl Capture {
                 )
                 .await
             }
+        }
+    }
+
+    fn media(&self, audience: Audience) -> Media {
+        match &self.permit {
+            Some(permit) if Instant::now() < permit.until => {
+                if audience.viewers > 0 && audience.joins == permit.joins {
+                    Media::Relay
+                } else {
+                    Media::Drain
+                }
+            }
+            _ => Media::Refuse,
         }
     }
 }
@@ -265,22 +287,30 @@ fn read(
     node: &mut NodeScreen,
     header: &mut Option<ScreenFrame>,
     message: Message,
-    media_allowed: bool,
+    media: Media,
 ) -> Option<Received> {
     match message {
         Message::Text(text) if header.is_none() && text.len() <= MAX_HEADER => {
             match serde_json::from_slice(text.as_bytes()).ok()? {
-                NodeText::Frame(frame) if media_allowed => *header = Some(frame),
-                NodeText::Frame(_) => return None,
+                NodeText::Frame(frame) => match media {
+                    Media::Relay => *header = Some(frame),
+                    Media::Drain => {}
+                    Media::Refuse => return None,
+                },
                 NodeText::Control(NodeControl::CapturePermit { challenge }) => {
                     return Some(Received::Permit(challenge));
                 }
             }
         }
-        Message::Binary(bytes) if media_allowed => {
+        Message::Binary(bytes) => {
             let frame = header.take();
-            node.publish(frame, bytes.as_ref().into(), Instant::now())
-                .ok()?;
+            match media {
+                Media::Relay => node
+                    .publish(frame, bytes.as_ref().into(), Instant::now())
+                    .ok()?,
+                Media::Drain => {}
+                Media::Refuse => return None,
+            }
         }
         Message::Ping(_) | Message::Pong(_) => {}
         _ => return None,
