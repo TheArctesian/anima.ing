@@ -12,6 +12,7 @@ mod attachments;
 mod calls;
 pub mod codex;
 mod completed;
+mod delegated_reports;
 mod git;
 mod git_reads;
 mod grok;
@@ -158,6 +159,7 @@ pub struct Runner {
     git_reads: git_reads::Reads,
     tree_mcp: Option<thread_mcp::Broker>,
     delegated_starts: agent_threads::control::delegation::DelegatedStarts,
+    delegated_reports: delegated_reports::DelegatedReports,
     remote: remote_code::Remote,
 }
 
@@ -232,6 +234,7 @@ pub async fn run(
         git_reads: git_reads::Reads::default(),
         tree_mcp: None,
         delegated_starts: saved.delegated_starts,
+        delegated_reports: saved.delegated_reports,
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);

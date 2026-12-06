@@ -110,9 +110,18 @@ impl Runner {
             thread_mcp::Operation::Read { child } => {
                 let reply = self
                     .direct_child(actor, child)
-                    .map(|row| json!({"child": child_fact(row)}))
+                    .map(|row| {
+                        json!({
+                            "child": child_fact(row),
+                            "last_report": self.delegated_reports.last(actor, child)
+                        })
+                    })
                     .or_else(refused_child);
                 let _ = result.send(reply);
+            }
+            thread_mcp::Operation::Report { words } => {
+                let reply = self.report_to_parent(actor, words);
+                let _ = result.send(Some(reply));
             }
             thread_mcp::Operation::Stop { child } => {
                 self.stop_tree_child(actor, child, result).await;

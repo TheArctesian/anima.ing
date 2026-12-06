@@ -62,6 +62,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         remote: crate::threads::runner::remote_code::Remote::default(),
         tree_mcp: None,
         delegated_starts: agent_threads::control::delegation::DelegatedStarts::default(),
+        delegated_reports: Default::default(),
     }
 }
 

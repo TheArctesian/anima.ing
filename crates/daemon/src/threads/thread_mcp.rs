@@ -2,10 +2,12 @@
 
 mod broker;
 mod operation;
+mod report_words;
 mod stdio;
 
 pub(super) use broker::{Broker, Request};
 pub(super) use operation::Operation;
+pub(super) use report_words::ReportWords;
 pub use stdio::run;
 
 use std::{path::Path, time::Duration};

@@ -6,12 +6,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::REQUEST_TIME;
+use super::{REQUEST_TIME, ReportWords};
 
 const LIST: &str = "anima_thread_children";
 const START: &str = "anima_start_child";
 const READ: &str = "anima_read_child";
 const STOP: &str = "anima_stop_child";
+const REPORT: &str = "anima_report_to_parent";
 const MAX_BRIEF_BYTES: usize = 16_384;
 pub(super) const OPERATION_BYTES: u64 = 100_000;
 
@@ -22,6 +23,7 @@ pub(in crate::threads) enum Operation {
     Start { request: Uuid, brief: String },
     Read { child: Uuid },
     Stop { child: Uuid },
+    Report { words: ReportWords },
 }
 
 impl Operation {
@@ -48,7 +50,18 @@ impl Operation {
                 "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": false}
             },
             child_tool(READ, "Read the state of a direct delegated child by its runner ID.", true),
-            child_tool(STOP, "Stop the running program of a direct delegated child by its runner ID.", false)
+            child_tool(STOP, "Stop the running program of a direct delegated child by its runner ID.", false),
+            {
+                "name": REPORT,
+                "description": "Save this delegated child's report for its actual parent after the current provider turn completes. Use concise facts and say what remains unverified.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"found": {"type": "string"}, "remaining": {"type": "string"}, "reference": {"type": "string"}},
+                    "required": ["found", "remaining"],
+                    "additionalProperties": false
+                },
+                "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": false}
+            }
         ]})
     }
 
@@ -76,6 +89,11 @@ impl Operation {
                     Self::Stop { child }
                 })
             }
+            REPORT => {
+                let words: ReportWords =
+                    serde_json::from_value(params.get("arguments")?.clone()).ok()?;
+                words.valid().then_some(Self::Report { words })
+            }
             _ => None,
         }
     }
@@ -83,6 +101,7 @@ impl Operation {
     pub(super) fn valid(&self) -> bool {
         match self {
             Self::Children => true,
+            Self::Report { words } => words.valid(),
             Self::Read { child } | Self::Stop { child } => !child.is_nil(),
             Self::Start { request, brief } => {
                 !request.is_nil() && !brief.trim().is_empty() && brief.len() <= MAX_BRIEF_BYTES
@@ -92,7 +111,7 @@ impl Operation {
 
     pub(super) const fn deadline(&self) -> Duration {
         match self {
-            Self::Children | Self::Read { .. } => REQUEST_TIME,
+            Self::Children | Self::Read { .. } | Self::Report { .. } => REQUEST_TIME,
             Self::Start { .. } | Self::Stop { .. } => Duration::from_secs(40),
         }
     }

@@ -150,6 +150,13 @@ impl Thread {
         }
     }
 
+    pub(super) fn live_codex_turn(&self) -> Option<&str> {
+        let Driver::Codex(codex) = &self.driver else {
+            return None;
+        };
+        self.held.then_some(codex.turn.as_deref()).flatten()
+    }
+
     fn decode(&mut self, line: &[u8]) -> Vec<DriveEvent> {
         match &mut self.driver {
             Driver::Grok(grok) => grok.read(line),

@@ -66,6 +66,12 @@ while (my $line = <STDIN>) {
         }
         reply($id, {turn => {id => $turn}});
         note('turn/started', {threadId => $session, turn => {id => $turn, status => 'inProgress'}});
+        if (($params->{input}[0]{text} // '') eq 'hold the report turn') {
+            for (1..300) {
+                last if -f 'settle-report-turn';
+                select undef, undef, undef, 0.02;
+            }
+        }
         if (-f 'usage-fixture') {
             my $for = -f 'wrong-usage-session' ? 'different-provider-session' : $session;
             my $input = $session eq $parent ? $count * 100 : 9000;
