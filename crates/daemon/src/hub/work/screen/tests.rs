@@ -1,4 +1,4 @@
-use std::{num::NonZeroU32, sync::Arc};
+use std::{fs::Permissions, num::NonZeroU32, os::unix::fs::PermissionsExt as _, sync::Arc};
 
 use reqwest::{Client, Url, redirect};
 use rustls::{ServerConfig, pki_types::PrivatePkcs8KeyDer};
@@ -28,6 +28,13 @@ const PROTOCOL: &str = "anima-device-screen-v1";
 const AUDIENCE: &str = r#"{"kind":"audience","viewers":1}"#;
 const CONTROL: &str = r#"{"kind":"capture_permit","challenge":3}"#;
 const FRAME: &str = r#"{"frame":4}"#;
+
+fn private_link_dir() -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .permissions(Permissions::from_mode(0o700))
+        .tempdir()
+        .expect("isolated link directory")
+}
 
 #[expect(
     clippy::result_large_err,
@@ -116,7 +123,7 @@ async fn verify_round_trip(hub: &HubClient, token: &DaemonToken, lease: Uuid) {
 
 #[tokio::test]
 async fn k4_device_publisher_uses_the_authenticated_unix_relay() {
-    let directory = tempfile::tempdir().expect("isolated link directory");
+    let directory = private_link_dir();
     let path = directory.path().join("link.sock");
     let listener = UnixListener::bind(&path).expect("link socket");
     let expected_peer = Expected {
@@ -141,7 +148,7 @@ async fn k4_device_publisher_uses_the_authenticated_unix_relay() {
 
 #[tokio::test]
 async fn k4_device_publisher_writes_no_bearer_to_the_wrong_unix_peer() {
-    let directory = tempfile::tempdir().expect("isolated link directory");
+    let directory = private_link_dir();
     let path = directory.path().join("link.sock");
     let listener = UnixListener::bind(&path).expect("link socket");
     let expected_peer = Expected {
