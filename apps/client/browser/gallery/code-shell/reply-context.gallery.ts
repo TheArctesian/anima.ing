@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
-import { addWorkspaceEvidence, CHILD, PARENT, PATCH, quoteChildReply, sendChildEvidence, SOURCE_LINE, SOURCE_PATH } from './reply-workspace';
+import { addWorkspaceEvidence, CHILD, PARENT, PATCH, quoteChildReply, sendChildEvidence, SOURCE_LINE, SOURCE_PATH, verifyDeviceCoexistence } from './reply-workspace';
 
 const STORED = '0190a000-0000-7000-8000-000000000073';
 const BEFORE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAAxElEQVR4nO3RQQ2EAADEQKzw5YUUrKAJoyfiHpsmk1RB5/jeJ9153emO+UEA+4kAws0PAthPBBAOAAAA6eYHAewnAggHAACAdPODAPYTAYQDAABAuvlBAPuJAMIBAAAg3fwggP1EAOEAAACQbn4QwH4igHAAAABINz8IYD8RQDgAAACkmx8EsJ8IIBwAAADSzQ8C2E8EEA4AAADp5gcB7CcCCAcAAIB084MA9hMBhAMAAEC6+UEA+4kAwgEAACDd/OCf/QBig/G05ItkfwAAAABJRU5ErkJggg==';
@@ -254,6 +254,7 @@ for (const width of [720, 1280]) {
     const childDraft = child.getByRole('textbox', { name: /^Message/ });
     await expect(childDraft).toBeEditable();
     await childDraft.fill('Unsent child draft');
+    await verifyDeviceCoexistence(page, main, parentDraft, childDraft);
     const route = child.getByRole('checkbox', { name: 'Use this draft for parent selections' });
     await expect(route).not.toBeChecked();
     await route.press('Space');

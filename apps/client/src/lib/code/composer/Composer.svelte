@@ -66,7 +66,12 @@
   }
 
   export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
-    return target === thread && card?.addReplyImage(target, selection) === true;
+    return target === thread && card?.addImage(target, selection) === null;
+  }
+
+  export function addDeviceScreenshot(target: string, file: File): string | null {
+    if (target !== thread || card === undefined) return 'The conversation draft is unavailable.';
+    return card.addImage(target, { kind: 'device-screenshot', file });
   }
 
   const phase = $derived(row === null || row.state === 'unknown' ? null : phaseOf(row));

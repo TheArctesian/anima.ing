@@ -3,12 +3,17 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import { useHub } from '$lib/hub/context';
-  import { simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
+  import { androidImages, simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
   import DeviceScreen from './DeviceScreen.svelte';
 
+  const { onScreenshot, screenshotLabel }: {
+    onScreenshot?: ((file: File) => string | null) | undefined;
+    screenshotLabel?: string | undefined;
+  } = $props();
   const api = simulatorApi(useHub());
   let leases = $state<readonly DeviceLease[]>();
   let runtimes = $state<readonly SimulatorRuntime[]>();
+  let android = $state<ReturnType<typeof androidImages>>();
   let runtime = $state('');
   let model = $state('');
   let problem = $state('');
@@ -23,6 +28,7 @@
   const ended = $derived(leases?.filter((lease) => lease.stage === 'ENDED') ?? []);
   let mounted = false;
   let refreshId = 0;
+  let inventoryId = 0;
 
   onMount(() => {
     mounted = true;
@@ -46,10 +52,13 @@
   }
 
   async function loadInventory(): Promise<void> {
+    const id = ++inventoryId;
     const result = await api.inventory();
-    if (!mounted) return;
+    if (!mounted || id !== inventoryId) return;
+    const now = Date.now();
     inventoryProblem = !result.ok;
-    runtimes = result.ok ? simulatorRuntimes(result.value, Date.now()) : [];
+    runtimes = result.ok ? simulatorRuntimes(result.value, now) : [];
+    android = result.ok ? androidImages(result.value, now) : undefined;
   }
 
   async function request(event: SubmitEvent): Promise<void> {
@@ -107,6 +116,7 @@
   {#if active.length > 0}
     <div class="list" aria-live="polite">
       {#each active as lease (lease.id)}
+        {@const screenAvailable = lease.stage === 'READY' && (lease.kind === 'SIMULATOR' || lease.kind === 'EMULATOR')}
         <div class="lease">
           <strong>{lease.kind === 'SIMULATOR' ? 'iOS simulator' : lease.kind === 'EMULATOR' ? 'Android emulator' : 'Test phone'}</strong>
           <span>{STAGE[lease.stage]}{lease.estimateSeconds === null ? '' : ` · ${String(lease.estimateSeconds)}s remaining`}</span>
@@ -114,15 +124,15 @@
           {#if lease.endsAt !== null}<span>Expires {new Date(lease.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{/if}
           <div class="lease-actions">
             {#if lease.stage === 'READY' && lease.heldByCaller === true}<FormButton size="sm" disabled={changing !== undefined} onclick={() => void change(lease, 'renew')}>Renew</FormButton>{/if}
-            {#if lease.stage === 'READY' && lease.kind !== 'TEST_PHONE'}
+            {#if screenAvailable}
               <FormButton size="sm" tone="ghost" onclick={() => { shownScreen = shownScreen === screenKey(lease) ? undefined : screenKey(lease); }}>
                 {shownScreen === screenKey(lease) ? 'Hide screen' : 'View screen'}
               </FormButton>
             {/if}
             {#if lease.stage !== 'RELEASING' && lease.stage !== 'RECLAIMING'}<FormButton size="sm" tone="ghost" disabled={changing !== undefined} onclick={() => void change(lease, 'release')}>Release</FormButton>{/if}
           </div>
-          {#if lease.stage === 'READY' && shownScreen === screenKey(lease)}
-            {#key shownScreen}<DeviceScreen {lease} />{/key}
+          {#if screenAvailable && shownScreen === screenKey(lease)}
+            {#key shownScreen}<DeviceScreen {lease} {onScreenshot} {screenshotLabel} />{/key}
           {/if}
         </div>
       {/each}
@@ -146,9 +156,21 @@
       <FormButton size="sm" type="submit" tone="primary" disabled={model === '' || asking}>{requestId === undefined ? 'Request simulator' : asking ? 'Requesting…' : 'Retry request'}</FormButton>
     </form>
   {:else if inventoryProblem}
-    <p>Simulator inventory is unavailable from this hub.</p>
+    <p>Device inventory is unavailable from this hub.</p>
   {:else if runtimes !== undefined && runtimes.length === 0}
     <p>No enrolled Mac has reported an available iOS simulator.</p>
+  {/if}
+
+  {#if android !== undefined && android.length > 0}
+    <details>
+      <summary>Installed Android system images ({android.length})</summary>
+      <p>Android lease requests need a reported emulator type.</p>
+      <ul>
+        {#each android as image (image.value)}
+          <li>{image.label} · {image.hosts === 1 ? '1 Linux machine' : `${String(image.hosts)} Linux machines`}</li>
+        {/each}
+      </ul>
+    </details>
   {/if}
 
   {#if ended.length > 0}

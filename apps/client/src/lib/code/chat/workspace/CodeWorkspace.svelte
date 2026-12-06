@@ -164,7 +164,12 @@
 
 {#snippet diff()}
   {#if sidePane !== undefined}
-    <div class="side-stack" class:picking={picking !== undefined}>
+    <div class="side-stack" class:picking={picking !== undefined} class:with-device={devicePane !== undefined}>
+      {#if devicePane !== undefined}
+        <div class="device-content">
+          {#key thread}{@render devicePane()}{/key}
+        </div>
+      {/if}
       {#if picking !== undefined}
         {@const choice = picking}
         <section class="side-picker" aria-label="Workspace context for Side Chat" tabindex="-1" bind:this={sidePicker}>
@@ -208,6 +213,9 @@
   .panels { display: flex; align-items: center; }
   .side-stack { display: grid; min-block-size: 0; block-size: 100%; grid-template-rows: minmax(0, 1fr); }
   .side-stack.picking { grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
+  .side-stack.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(14rem, 3fr); overflow: auto; }
+  .side-stack.picking.with-device { grid-template-rows: minmax(10rem, 2fr) minmax(9rem, 2fr) minmax(14rem, 3fr); }
+  .device-content { display: flex; min-block-size: 0; min-inline-size: 0; border-block-end: var(--border-thin) solid var(--code-composer-line); }
   .side-content { display: flex; min-block-size: 0; min-inline-size: 0; }
   .side-picker { display: flex; flex-direction: column; min-block-size: 0; overflow: auto; border-block-end: var(--border-thin) solid var(--code-composer-line); }
   .side-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); font-size: var(--code-text-meta); }
