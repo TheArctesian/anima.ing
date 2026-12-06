@@ -14,10 +14,10 @@ impl Journal {
         })
     }
 
-    fn keys_where(
-        &self,
-        includes: impl Fn(&Entry) -> bool + '_,
-    ) -> impl Iterator<Item = LeaseKey> + '_ {
+    fn keys_where<'a>(
+        &'a self,
+        includes: impl Fn(&Entry) -> bool + 'a,
+    ) -> impl Iterator<Item = LeaseKey> + 'a {
         self.entries.iter().filter_map(move |(lease, entry)| {
             includes(entry).then_some(LeaseKey {
                 lease: *lease,
