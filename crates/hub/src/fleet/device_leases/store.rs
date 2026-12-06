@@ -81,6 +81,9 @@ impl Snapshot {
 
 /// Lock the owning account before touching a job row. Do not hold this lock outside a
 /// transaction: renew, expiry, claim and release must commit their effects together.
+///
+/// # Errors
+/// Returns a SQL error when the lock cannot be taken or the connection is outside a transaction.
 pub async fn lock_in(conn: &mut PgConnection, account: OperatorId) -> Result<(), sqlx::Error> {
     if PgTransactionManager::get_transaction_depth(conn) == 0 {
         return Err(sqlx::Error::Protocol(
@@ -104,6 +107,10 @@ pub async fn lock_in(conn: &mut PgConnection, account: OperatorId) -> Result<(),
 
 /// The inner result is the domain answer. A refusal can record a lapse, so the caller
 /// commits a successful SQL result even when the domain answer is a refusal.
+///
+/// # Errors
+/// Returns a SQL error if locking, loading, or saving fails. The inner result reports the domain
+/// action.
 pub async fn edit_in<R>(
     conn: &mut PgConnection,
     account: OperatorId,
@@ -163,6 +170,9 @@ async fn save(
 }
 
 /// Accounts with an expired lease or with reclaim work not yet held by a worker.
+///
+/// # Errors
+/// Returns an error if due accounts cannot be read.
 pub async fn due<'e>(
     executor: impl PgExecutor<'e>,
     now: DateTime<Utc>,

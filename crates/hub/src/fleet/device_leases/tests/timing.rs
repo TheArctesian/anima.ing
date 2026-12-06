@@ -97,5 +97,5 @@ fn a_queued_lease_waits_ten_minutes_and_never_gets_a_worker_after_expiry() {
         .inspect(&holder, row.scope.lease, at(10))
         .expect("ended");
     assert_eq!(ending.attention, Some(Attention::NoWorker));
-    assert!(book.sweep(at(11)).is_empty());
+    assert_eq!(book.sweep(at(11)), Vec::<View>::new());
 }
