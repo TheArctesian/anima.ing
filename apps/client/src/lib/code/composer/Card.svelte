@@ -46,6 +46,7 @@
     start?: string;
     /** The strip under the card of a chat that is not started, with the permissions at its end (03 B.6.5; T3 shows them there only on a new thread). */
     contextStrip?: boolean;
+    active?: boolean;
   }
 
   /*
@@ -53,7 +54,7 @@
    * footer with the paperclip, the model, the microphone and the round send. The card is opaque and shows a focus
    * ring while the editor has focus: T3's is glass with no ring (R-354, D7 and D9).
    */
-  const { engine, sources, onCompact, draft, title, start, contextStrip = false }: Props = $props();
+  const { engine, sources, onCompact, draft, title, start, contextStrip = false, active = true }: Props = $props();
   const menuId = $props.id();
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
@@ -275,7 +276,9 @@
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
-        {#if engine.dictate.can && engine.phase !== 'ended'}<Dictation onDraft={(text) => appendDictation(editor, card.prompt, text)} onProblem={(reason) => (card.problem = reason)} />{/if}
+        {#if active && engine.dictate.can && engine.phase !== 'ended'}
+          <Dictation onDraft={(text) => { if (active) appendDictation(editor, card.prompt, text); }} onProblem={(reason) => (card.problem = reason)} />
+        {/if}
         {#if showsSend(card.turn)}<SendButton face={card.face} onPress={(alternate) => pressed(() => card.submit(alternate))} />{/if}
         {#if showsStop(card.turn, card.stop)}<StopButton pending={card.stop === 'pending'} onStop={() => pressed(() => card.interrupt())} />{/if}
       </div>

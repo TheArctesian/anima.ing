@@ -183,7 +183,7 @@
       </div>
     {/if}
     {#key draft}
-      <Card {engine} title={draft.handoff === undefined ? 'New thread' : 'Provider handoff draft'}
+      <Card {engine} {active} title={draft.handoff === undefined ? 'New thread' : 'Provider handoff draft'}
         {...(draft.handoff === undefined ? {} : { start: draft.handoff.selection.text })} />
     {/key}
   </div>
