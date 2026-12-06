@@ -6,6 +6,13 @@ use super::{DriveEvent, Driver, Step, Thread};
 const RETAINED_TURNS: usize = 200;
 
 impl Thread {
+    pub(in crate::threads::runner) fn live_codex_turn(&self) -> Option<&str> {
+        let Driver::Codex(codex) = &self.driver else {
+            return None;
+        };
+        self.held.then_some(codex.turn.as_deref()).flatten()
+    }
+
     pub(in crate::threads::runner) fn fork_source(&self, turn: &str) -> Option<ForkSource> {
         let Driver::Codex(codex) = &self.driver else {
             return None;
