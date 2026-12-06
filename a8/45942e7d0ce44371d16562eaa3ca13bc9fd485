@@ -1,0 +1,2 @@
+2026-12-06T22:17:14.069Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-threads.md: screen-changed-after-mockup apps/client/src/lib/code/chat has 1 layout file(s) that changed after e0451743f5449186746f0b049afccbfe9409c78e; compare [agent-threads/index.html](agent-threads/index.html) again
