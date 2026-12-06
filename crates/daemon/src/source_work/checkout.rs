@@ -153,6 +153,7 @@ mod tests {
     fn acknowledge_preparing(coordinator: &mut Coordinator, execution: Uuid, job: &WorkJob) {
         let report = WorkReport {
             progress: None,
+            device: None,
             id: job.id,
             attempt: job.attempt,
             state: WorkState::Preparing,

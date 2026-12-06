@@ -63,6 +63,7 @@ pub(in crate::work::jobs) async fn next(
     let sql = format!(
         "{SELECT_JOB}queued WHERE kind = 'host' AND state = 'queued' AND machine_id = $1
          AND created_at > $2 AND ($3 OR (parameters->>'action' = 'stop') IS TRUE)
+         AND work_type IN ('container_action', 'application_apply', 'application_remove')
          AND work_type = ANY($4)
          AND (work_type NOT IN ('application_apply', 'application_remove') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
@@ -90,6 +91,7 @@ pub(in crate::work::jobs) async fn unclaimed_expired(
 ) -> Result<Vec<Job>, Error> {
     let sql = format!(
         "{SELECT_JOB}WHERE kind = 'host' AND state = 'queued' AND created_at <= $1
+         AND work_type IN ('container_action', 'application_apply', 'application_remove')
          ORDER BY created_at, id LIMIT 50 FOR UPDATE SKIP LOCKED"
     );
     let rows: Vec<JobRow> = sqlx::query_as(&sql)

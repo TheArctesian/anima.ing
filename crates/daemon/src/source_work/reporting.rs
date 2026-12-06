@@ -35,6 +35,7 @@ impl Coordinator {
             log: None,
             result,
             progress: None,
+            device: None,
         };
         self.report(execution, report.clone())?;
         Ok(report)
@@ -158,6 +159,7 @@ mod tests {
             .execution;
         let report = WorkReport {
             progress: None,
+            device: None,
             id: job.id,
             attempt: job.attempt,
             state: WorkState::Running,

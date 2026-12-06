@@ -14,9 +14,14 @@ use uuid::Uuid;
 use super::times;
 
 mod claim;
+mod device;
 mod model;
 
 pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
+pub use device::{
+    DeviceFailure, DeviceGeneration, DeviceKind, DeviceParameters, DevicePlatform, DevicePrepare,
+    DeviceReclaim, DeviceReport, DeviceScope, DeviceSpec, DeviceStage, InvalidDeviceWork,
+};
 pub use model::{
     CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
 };
@@ -49,6 +54,8 @@ pub enum WorkType {
     /// The idle time and the pin of a copy (Section 11.1).
     ModelKeep,
     ModelDrain,
+    DevicePrepare,
+    DeviceReclaim,
     #[serde(other)]
     Unknown,
 }
@@ -90,6 +97,8 @@ impl WorkType {
             Self::ModelMeasure => "model_measure",
             Self::ModelKeep => "model_keep",
             Self::ModelDrain => "model_drain",
+            Self::DevicePrepare => "device_prepare",
+            Self::DeviceReclaim => "device_reclaim",
             Self::Unknown => "unknown",
         }
     }
@@ -102,6 +111,8 @@ impl WorkType {
             Self::ContainerAction,
             Self::ApplicationApply,
             Self::ApplicationRemove,
+            Self::DevicePrepare,
+            Self::DeviceReclaim,
         ]
         .into_iter()
         .chain(MODEL_TYPES)
@@ -111,6 +122,11 @@ impl WorkType {
     #[must_use]
     pub fn is_model(self) -> bool {
         MODEL_TYPES.contains(&self)
+    }
+
+    #[must_use]
+    pub const fn is_device(self) -> bool {
+        matches!(self, Self::DevicePrepare | Self::DeviceReclaim)
     }
 }
 
@@ -270,6 +286,9 @@ pub struct WorkReport {
     /// Only in a report of a running `model_pull` (K11 Section 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<Progress>,
+    /// Lease-scoped progress or result of device work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<DeviceReport>,
 }
 
 /// Why the hub tells a machine to stop a job (K10 Section 7).
