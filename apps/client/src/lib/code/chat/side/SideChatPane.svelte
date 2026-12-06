@@ -43,9 +43,9 @@
       && foot?.addReply(selection, parentId) === true;
   }
 
-  export function addPreviewCapture(capture: PreviewCapture, note: string): boolean {
-    return childOf(live, parentId, childId) !== undefined &&
-      foot?.addPreviewCapture(parentId, capture, note) === true;
+  export function addPreviewCapture(target: string, capture: PreviewCapture, note: string): boolean {
+    return target === childId && childOf(live, parentId, childId) !== undefined &&
+      foot?.addPreviewCapture(target, parentId, capture, note) === true;
   }
 
   export function addWorkspaceContext(source: DraftContext): boolean {

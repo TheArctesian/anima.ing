@@ -139,8 +139,8 @@
   function addPreviewCapture(capture: PreviewCapture, note: string, recipient: PreviewRecipient): boolean {
     if (preview === null || preview.thread !== lineageId) return false;
     return recipient.kind === 'side'
-      ? sideOpen?.child === recipient.thread && sideFoot?.addPreviewCapture(capture, note) === true
-      : preview.thread === recipient.thread && foot?.addPreviewCapture(recipient.thread, capture, note) === true;
+      ? sideOpen?.child === recipient.thread && sideFoot?.addPreviewCapture(recipient.thread, capture, note) === true
+      : preview.thread === recipient.thread && foot?.addPreviewCapture(recipient.thread, preview.thread, capture, note) === true;
   }
 
   function closeWorkspace(): void {
