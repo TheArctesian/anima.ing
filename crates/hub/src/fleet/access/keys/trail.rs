@@ -1,5 +1,5 @@
 //! What an API key change leaves behind: one audit entry on the key and one `ACCESS` event
-//! (LOG-004, LOG-005). The change holds the name, the scope and the expiry; never the secret,
+//! (LOG-004, LOG-005). The change holds the name, the scope, the permissions and the expiry; never the secret,
 //! its hash or its prefix (LOG-007).
 
 use serde_json::json;
@@ -36,6 +36,7 @@ pub(super) fn created(key: &ApiKey) -> TrailEntry {
             "name": key.name,
             "scope": key.scope.as_str(),
             "madeFor": key.made_for.as_str(),
+            "permissions": key.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>(),
             "expiresAt": key.expires_at,
         }),
     )

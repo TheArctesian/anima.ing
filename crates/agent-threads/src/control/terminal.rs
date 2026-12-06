@@ -9,11 +9,46 @@ pub const MAX_READ: usize = 16_384;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Action {
-    Open { thread: Uuid, rows: u16, cols: u16 },
-    Read { thread: Uuid, after: u64 },
-    Write { thread: Uuid, bytes: Vec<u8> },
-    Resize { thread: Uuid, rows: u16, cols: u16 },
-    Close { thread: Uuid },
+    Open {
+        thread: Uuid,
+        rows: u16,
+        cols: u16,
+    },
+    Read {
+        thread: Uuid,
+        after: u64,
+    },
+    Write {
+        thread: Uuid,
+        bytes: Vec<u8>,
+    },
+    Resize {
+        thread: Uuid,
+        rows: u16,
+        cols: u16,
+    },
+    Close {
+        thread: Uuid,
+    },
+    ListSessions {
+        thread: Uuid,
+    },
+    Session {
+        thread: Uuid,
+        session: Uuid,
+        command: SessionAction,
+    },
+}
+
+/// A separate frame keeps older runners from applying a request to the default terminal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SessionAction {
+    Open { rows: u16, cols: u16 },
+    Read { after: u64 },
+    Write { bytes: Vec<u8> },
+    Resize { rows: u16, cols: u16 },
+    Close,
 }
 
 impl Action {
@@ -24,7 +59,9 @@ impl Action {
             | Self::Read { thread, .. }
             | Self::Write { thread, .. }
             | Self::Resize { thread, .. }
-            | Self::Close { thread } => thread,
+            | Self::Close { thread }
+            | Self::ListSessions { thread }
+            | Self::Session { thread, .. } => thread,
         }
     }
 }
@@ -33,6 +70,9 @@ impl Action {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Outcome {
     Ready,
+    Sessions {
+        sessions: Vec<Uuid>,
+    },
     Chunk {
         bytes: Vec<u8>,
         next: u64,

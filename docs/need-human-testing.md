@@ -6793,7 +6793,7 @@ branch is in the build.
 
 Result: Open.
 
-### HT-150: the `/` list of the composer of Code (TC4S)
+### HT-150: the `/` and `$` lists of the composer of Code (TC4S)
 
 Built on the branch `code/slash-runnable`. The `/` list of the composer shows only a command that can run now. With
 the runner of today it is `/model` when the runner can change the model of a chat, and nothing else: the program's
@@ -6814,6 +6814,12 @@ tried it in the installed application.
    Expected: `/model` only.
 6. Press Escape.
    Expected: the list closes, and the `/` stays in the editor.
+7. In an idle local Codex thread registered to a worktree with a repository skill, type `$`.
+   Expected: the catalog lists the skill with its source. Choose it by keyboard and open its draft card to see the scope
+   and skill file. The operator can remove the card before sending.
+8. Select the skill again and send a message asking Codex to use it.
+   Expected: the real provider receives the selected skill. Repeat with a typed reference and Escape. The next message
+   contains the literal reference and has no selected skill.
 
 Result: Open.
 
@@ -7541,6 +7547,9 @@ real account.
 7. Start a Claude Code thread in a folder that has `.claude/commands/deploy.md`, and run
    `anima agents commands --thread <thread>`.
    Expected: the built-in commands of Claude Code and `deploy` are listed, one line each.
+8. In the Codex thread from step 4, run `anima code send <thread> "Use the hello skill" --skill hello`.
+   Expected: the provider receives the catalog entry for `hello` with the prompt. A missing or ambiguous name refuses
+   before Send. A catalog still loading asks the operator to try again.
 
 Result: Open.
 
