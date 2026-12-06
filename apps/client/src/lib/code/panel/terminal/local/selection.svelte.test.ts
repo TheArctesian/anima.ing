@@ -20,6 +20,7 @@ vi.mock('$lib/sessions/screen/screen', () => ({
       paste: () => undefined,
       find: () => false,
       clearFind: () => undefined,
+      jumpToLive: () => undefined,
       selection: () => surface.selected,
       dispose: () => undefined,
     });
