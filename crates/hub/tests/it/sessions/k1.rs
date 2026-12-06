@@ -22,7 +22,12 @@ async fn k1_the_sessions_part_declares_exactly_its_root_fields_as_k1_does() {
     assert_eq!(fields(&part, "SessionsQuery"), ["sessions"]);
     assert_eq!(
         fields(&part, "SessionsMutation"),
-        ["endSession", "startSession", "testConnection"]
+        [
+            "endSession",
+            "openDeviceLeaseScreen",
+            "startSession",
+            "testConnection"
+        ]
     );
     for (ours, theirs) in [("SessionsQuery", "Query"), ("SessionsMutation", "Mutation")] {
         for (field, signature) in &part[ours].members {
