@@ -23,6 +23,7 @@ async fn a_reviewed_push_refuses_a_new_destination_and_sends_only_the_reviewed_c
     };
     assert_eq!(commit, expected);
     let other = bench.project.with_file_name("other.git");
+    std::fs::create_dir(&other).expect("second local destination");
     let config = "remote.origin.pushurl";
     bench.git_in(&other, &["init", "--quiet", "--bare"]).await;
     bench
