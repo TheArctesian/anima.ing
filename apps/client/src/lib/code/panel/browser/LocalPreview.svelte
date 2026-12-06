@@ -5,7 +5,7 @@
   import LocalEmbeddedView from './embedded/LocalEmbeddedView.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewAddress } from './address';
-  import type { LocalPreviewObservation } from './observations';
+  import type { LocalPreviewObservation } from './embedded/observations';
   import { rememberPreview, rememberedPreview } from './embedded/memory';
 
   const { thread, terminalPort, sideVisible = false, onCapture, onObservation, openBrowser = (address) => webViewShell().openSystemBrowser(address) }: {
