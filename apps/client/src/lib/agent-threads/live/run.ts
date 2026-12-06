@@ -168,7 +168,7 @@ export type Action =
   /** The `@` list of the composer (TH108): at most `most` paths that match `query`; `most` is 1 to 200. */
   | { readonly call: 'files'; readonly thread: string; readonly query: string; readonly most: number }
   | { readonly call: 'models' }
-  | { readonly call: 'commands'; readonly thread: string }
+  | { readonly call: 'commands' | 'compact'; readonly thread: string }
   | { readonly call: 'commands'; readonly program: Program; readonly folder: string }
   /** The queue of a thread (TH109): only the person changes it. */
   | { readonly call: 'queue'; readonly thread: string; readonly text: string }

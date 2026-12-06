@@ -1647,13 +1647,19 @@ The sign-in test now waits for Continue.</pre>
             <button class="btn sm" type="button">Terminal excerpt</button>
             <div style="border-block-start:var(--border-thin) solid var(--border-subtle); padding:var(--space-1)">Tools</div>
             <button class="btn sm" type="button">/model</button>
+            <details open><summary>Saved prompts</summary>
+              <button class="btn sm" type="button">Save draft text</button>
+              <p>Check the build output for regressions.</p>
+              <button class="btn sm" type="button">Insert</button>
+              <button class="btn sm" type="button">Remove</button>
+            </details>
           </div>
         </div>
       </div>
     </div>
   </section>
 </div>
-<figcaption>Code composer (TC4). The add control opens the system pickers and offers the available workspace selectors and tools. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. Opening a workspace excerpt shows its source thread and worktree. Choosing a skill from the $ picker in an idle local Codex worktree adds a removable card with its catalog scope and file. In a docked Side Chat, the same File lines and Diff hunk actions open a picker above the child conversation. Confirming a reply from Side Chat adds a removable quotation to the parent draft.</figcaption>
+<figcaption>Code composer (TC4). The add control opens the system pickers and offers the available workspace selectors and tools. Exact workspace excerpts appear above the editor, where they can be opened or removed before the message is sent. Opening a workspace excerpt shows its source thread and worktree. The slash picker offers /compact when the idle local Codex session advertises the native action. Choosing it keeps the rest of the draft. Choosing a skill from the $ picker in an idle local Codex worktree adds a removable card with its catalog scope and file. In a docked Side Chat, the same File lines and Diff hunk actions open a picker above the child conversation. Confirming a reply from Side Chat adds a removable quotation to the parent draft.</figcaption>
 </figure>
 </body>
 </html>

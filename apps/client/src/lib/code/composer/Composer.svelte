@@ -35,6 +35,7 @@
     /** The runner's file list for this chat (`live.files`), for the `@` list; without it the list says there is no search. */
     onFiles?: FileSearch;
     onCommands?: CommandSearch | undefined;
+    onCompact?: (() => Promise<void>) | undefined;
     onSkills?: CommandSearch | undefined;
     /** The chat's id, as the page names it in its calls: the key of the unsent text and the thread of each file. */
     draft?: string;
@@ -45,7 +46,7 @@
    * The composer of a chat of the Code section (TC4; 03 Part B). It sets no width and no place: the chat column
    * gives it the lane and pins it to the foot.
    */
-  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, onCommands, onSkills, draft, sources }: Props = $props();
+  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, onCommands, onCompact, onSkills, draft, sources }: Props = $props();
   const chat = $derived(row?.id);
   // Looked up apart from the engine: the engine must follow the queue's messages, and state is not followed by the
   // computation that made it.
@@ -120,7 +121,7 @@
   {/if}
   <ReadOnlyBar status={engine.ended} />
 {:else}
-  {#key draft ?? row?.id}<Card bind:this={card} {engine} {sources} draft={thread} title={row?.title} />{/key}
+  {#key draft ?? row?.id}<Card bind:this={card} {engine} {sources} {onCompact} draft={thread} title={row?.title} />{/key}
 {/if}
 
 <style>
