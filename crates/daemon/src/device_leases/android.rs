@@ -4,6 +4,7 @@ mod journal;
 mod sdk;
 #[cfg(test)]
 pub(crate) mod tests;
+mod video;
 
 use std::collections::BTreeMap;
 use std::path::Path;
