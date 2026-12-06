@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeAdd } from '$lib/application-routes/adding/tests/adding.fixture';
 import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/routes.fixture';
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
@@ -70,7 +71,7 @@ async function open(id = 'm-pop'): Promise<MachinePageStore> {
   };
   const routes = fakeRoutes([route({ id: 'r-photos', name: 'photos.example.com', deviceId: 'm-pop' }), route({ id: 'r-wiki', name: 'wiki.example.com', deviceId: 'm-nas' })]);
   const store = new MachinePageStore(id, { hosting, metrics, copies, routes, catalogue: fakeCatalogue() }, false, () => NOW);
-  app = mount(MachinePage, { target: document.body, props: { store } });
+  app = mount(MachinePage, { target: document.body, props: { store, adder: fakeAdd() } });
   await store.load();
   await settle();
   return store;
