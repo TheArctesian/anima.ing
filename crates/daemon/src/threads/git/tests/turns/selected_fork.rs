@@ -11,28 +11,7 @@ async fn selected_fork_keeps_only_the_exact_recorded_tree_and_its_original_base(
     let bench = Bench::new().await;
     let parent = bench.worktree().await;
     let base = bench.git_in(&parent, &["rev-parse", "HEAD"]).await;
-    std::fs::write(parent.join("a.txt"), "selected contents").unwrap();
-    std::fs::write(parent.join("secret.env"), "synthetic ignored fixture").unwrap();
-    bench
-        .engine
-        .turn_checkpoint(
-            target(),
-            1,
-            Some(ReviewCompletion {
-                sequence: 10,
-                undisturbed: Arc::new(AtomicBool::new(true)),
-            }),
-        )
-        .await
-        .unwrap();
-    let GitOutcome::Checkpoints { checkpoints } = bench.call(PERSON, GitAction::Checkpoints).await
-    else {
-        panic!("no checkpoints");
-    };
-    let checkpoint = checkpoints
-        .iter()
-        .find(|entry| entry.turn_end == Some(10))
-        .unwrap();
+    let checkpoint = recorded_checkpoint(&bench, &parent).await;
     std::fs::write(parent.join("a.txt"), "later contents").unwrap();
     std::fs::write(parent.join("later.txt"), "only after selected turn").unwrap();
     bench.turn_ended(2).await;
@@ -52,7 +31,7 @@ async fn selected_fork_keeps_only_the_exact_recorded_tree_and_its_original_base(
     ));
     let destination = bench
         .engine
-        .fork_worktree_pending(request(&checkpoint.commit), child)
+        .fork_worktree_pending(request(&checkpoint), child)
         .await
         .unwrap()
         .keep();
@@ -66,7 +45,7 @@ async fn selected_fork_keeps_only_the_exact_recorded_tree_and_its_original_base(
     assert!(!folder.join("secret.env").exists());
     assert_eq!(bench.git_in(folder, &["rev-parse", "HEAD"]).await, base);
     assert_eq!(bench.git_in(&parent, &["rev-parse", "HEAD"]).await, base);
-    let object = ["cat-file", "-e", &checkpoint.commit];
+    let object = ["cat-file", "-e", &checkpoint];
     assert!(
         bench
             .git
@@ -82,8 +61,34 @@ async fn selected_fork_keeps_only_the_exact_recorded_tree_and_its_original_base(
     assert!(matches!(
         bench
             .engine
-            .fork_worktree_pending(request(&checkpoint.commit), child)
+            .fork_worktree_pending(request(&checkpoint), child)
             .await,
         Err(GitRefusal::BranchExists)
     ));
+}
+
+async fn recorded_checkpoint(bench: &Bench, parent: &std::path::Path) -> String {
+    std::fs::write(parent.join("a.txt"), "selected contents").unwrap();
+    std::fs::write(parent.join("secret.env"), "synthetic ignored fixture").unwrap();
+    bench
+        .engine
+        .turn_checkpoint(
+            target(),
+            1,
+            Some(ReviewCompletion {
+                sequence: 10,
+                undisturbed: Arc::new(AtomicBool::new(true)),
+            }),
+        )
+        .await
+        .unwrap();
+    let GitOutcome::Checkpoints { checkpoints } = bench.call(PERSON, GitAction::Checkpoints).await
+    else {
+        panic!("no checkpoints");
+    };
+    checkpoints
+        .into_iter()
+        .find(|entry| entry.turn_end == Some(10))
+        .unwrap()
+        .commit
 }

@@ -42,7 +42,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         projects: Vec::new(),
         project_scripts: BTreeMap::new(),
         project_runs: ProjectRuns::default(),
-        selected_forks: Default::default(),
+        selected_forks: crate::threads::runner::selected_forks::SelectedForks::default(),
         workflow_confirmations: calls::WorkflowConfirmations::default(),
         watchers: Vec::new(),
         waits: crate::threads::runner::Outstanding::new(),

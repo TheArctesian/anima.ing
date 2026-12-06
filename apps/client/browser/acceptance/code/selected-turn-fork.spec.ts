@@ -40,6 +40,12 @@ async function install(context: BrowserContext): Promise<void> {
     const invoke = shell.invoke;
     const requests: ForkAction[] = [];
     Reflect.set(window, 'forkRequests', requests);
+    function forkReceipt(fork: NonNullable<ForkAction['fork']>): Promise<unknown> {
+      if (fork.action === 'prepare' && fork.checkpoint?.source_turn === source && fork.checkpoint.turn_end === completion && fork.checkpoint.commit === commit) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'prepared', ticket: child } });
+      if (fork.action === 'run' && fork.ticket === child) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'creating', ticket: child } });
+      if (fork.action === 'status' && fork.ticket === child) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'ready', child } });
+      return Promise.resolve({ outcome: 'refused', why: 'bad_value' });
+    }
     shell.invoke = (command, args) => {
       const action = args?.action;
       if (command !== 'agent_runner_call' || action === undefined) return invoke(command, args);
@@ -49,11 +55,7 @@ async function install(context: BrowserContext): Promise<void> {
       } });
       if (action.call !== 'selected_fork' || action.parent !== parent || action.fork === undefined) return invoke(command, args);
       requests.push(action);
-      const fork = action.fork;
-      if (fork.action === 'prepare' && fork.checkpoint?.source_turn === source && fork.checkpoint.turn_end === completion && fork.checkpoint.commit === commit) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'prepared', ticket: child } });
-      if (fork.action === 'run' && fork.ticket === child) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'creating', ticket: child } });
-      if (fork.action === 'status' && fork.ticket === child) return Promise.resolve({ outcome: 'selected_fork', fork: { status: 'ready', child } });
-      return Promise.resolve({ outcome: 'refused', why: 'bad_value' });
+      return forkReceipt(action.fork);
     };
   }, { parent: PARENT, child: CHILD, source: TURN, commit: COMMIT, completion: COMPLETION });
   await (await installSyntheticHub(context)).signIn();
