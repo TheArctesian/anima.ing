@@ -86,7 +86,7 @@ async fn open(
     upgrade
         .max_message_size(MAX_VIEWER_MESSAGE)
         .max_frame_size(MAX_VIEWER_MESSAGE)
-        .on_upgrade(move |socket| viewing(socket, state, binding, deadline, viewer))
+        .on_upgrade(move |socket| viewing(socket, state, (binding, deadline), viewer))
 }
 
 impl Access {
@@ -196,8 +196,7 @@ pub async fn node_deadline_in(
 async fn viewing(
     mut socket: WebSocket,
     state: Access,
-    binding: Binding,
-    mut deadline: DateTime<Utc>,
+    (binding, mut deadline): (Binding, DateTime<Utc>),
     mut viewer: Viewer,
 ) {
     let mut check = time::interval(RECHECK);
