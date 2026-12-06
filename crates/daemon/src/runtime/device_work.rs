@@ -29,30 +29,47 @@ const TYPES: [WorkType; 2] = [WorkType::DevicePrepare, WorkType::DeviceReclaim];
 const RECHECK: Duration = Duration::from_mins(15);
 const RECHECK_OFFERS: Duration = Duration::from_secs(45);
 
-pub(super) async fn run(home: Home, target: HubTarget) {
+pub(super) fn begin(
+    home: &Home,
+    target: HubTarget,
+    local_phone_selection: bool,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(run(home.clone(), target, local_phone_selection))
+}
+
+async fn run(home: Home, target: HubTarget, local_phone_selection: bool) {
+    let select_phone = async {
+        if local_phone_selection {
+            super::phone_selection::run(home.clone(), target.clone()).await;
+        }
+    };
+    tokio::join!(run_leases(&home, &target), select_phone);
+}
+
+async fn run_leases(home: &Home, target: &HubTarget) {
     if target.device.is_nil()
         || matches!(target.origin.reach(), Reach::OwnLinkSocket)
         || !private_file::running_user().is_ok_and(|user| user != 0)
     {
         return;
     }
-    let Some(mut worker) = Worker::open(&home, &target).await else {
+    let Some(mut worker) = Worker::open(home, target).await else {
         return;
     };
     let mut cadence = tokio::time::interval(Duration::from_secs(11));
     cadence.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         cadence.tick().await;
-        worker.tick(&target);
+        worker.tick(target);
         worker.refresh().await;
         worker.refresh_android_offers().await;
-        worker.screens.refresh(&target, &worker.store);
-        if let Some(claim) = worker.claim(&target)
-            && let Some(credentials) = credential(&target).await
+        worker.screens.refresh(target, &worker.store);
+        if let Some(claim) = worker.claim(target)
+            && let Some(credentials) = credential(target).await
             && let Answer::Accepted(Some(item)) =
                 target.hub.claim_work(&credentials.token, &claim).await
         {
-            worker.submit(&target, item);
+            worker.submit(target, item);
         }
     }
 }

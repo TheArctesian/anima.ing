@@ -21,11 +21,14 @@ macro_rules! documents {
 
 documents!(TestPhoneList, TestPhoneEnroll, TestPhoneRemove);
 
+const ENROLL_NOTICE: &str = "A lease may install apps and create files on this test phone. Returning it removes the apps and files added by that lease.";
+
 #[derive(Debug, clap::Subcommand)]
 pub enum TestPhoneCommand {
     /// List phones already enrolled on this account.
     List,
     /// Enroll one current selection from the enrolled node.
+    #[command(long_about = ENROLL_NOTICE)]
     Enroll(EnrollArgs),
     /// Remove enrollment and end leases of this phone.
     Remove(RemoveArgs),
@@ -64,7 +67,7 @@ impl TestPhoneCommand {
             Self::Enroll(offer) => {
                 invocation
                     .prompter
-                    .confirm("Enroll this selected test phone?")?;
+                    .confirm(&format!("{ENROLL_NOTICE} Enroll this selected test phone?"))?;
                 let result = hub
                     .run::<TestPhoneEnroll>(test_phone_enroll::Variables {
                         input: test_phone_enroll::EnrollTestPhoneInput {

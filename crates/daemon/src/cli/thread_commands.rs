@@ -1,6 +1,13 @@
 //! Local thread runner and holder entry points.
 use std::process::ExitCode;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "phone_selection.rs"]
+mod phone_selection;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) use phone_selection::select_android_test_phone as select_phone;
+
 #[cfg(unix)]
 use super::{failure, stop};
 

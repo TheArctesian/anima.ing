@@ -1,6 +1,6 @@
 //! Publish the enrolled node's read-only screen on the K4 device channel.
 
-mod upgrade;
+pub(super) mod upgrade;
 
 use std::{num::NonZeroU32, time::Duration};
 
@@ -23,10 +23,10 @@ const CONTROL_BYTES: usize = 2 * 1024;
 const AVCC_BYTES: usize = 4 * 1024 * 1024;
 const WRITE_WAIT: Duration = Duration::from_secs(2);
 
-trait SocketIo: AsyncRead + AsyncWrite + Unpin + Send {}
+pub(super) trait SocketIo: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> SocketIo for T {}
 
-type Stream = WebSocketStream<Box<dyn SocketIo>>;
+pub(super) type Stream = WebSocketStream<Box<dyn SocketIo>>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum DeviceScreenSocketError {
@@ -63,7 +63,22 @@ impl HubClient {
         if lease.is_nil() || i32::try_from(generation.get()).is_err() {
             return Err(DeviceScreenSocketError::Scope);
         }
-        let handshake = upgrade::open(self, token, (lease, generation), config());
+        let mut url = self.base.clone();
+        url.set_path("/daemon/v3/device-screen");
+        url.set_fragment(None);
+        url.set_query(None);
+        url.query_pairs_mut()
+            .append_pair("lease", &lease.to_string())
+            .append_pair("generation", &generation.to_string());
+        let handshake = upgrade::open(
+            self,
+            token,
+            upgrade::Endpoint {
+                url,
+                protocol: "anima-device-screen-v1",
+                config: config(),
+            },
+        );
         let stream = timeout(self.timeout.min(TIMEOUT), handshake)
             .await
             .map_err(|_| DeviceScreenSocketError::Timeout)??;

@@ -15,5 +15,6 @@ mod maintenance;
 mod screen_sharing;
 mod sessions;
 mod sites;
+mod test_phone;
 mod watches;
 mod web_interfaces;

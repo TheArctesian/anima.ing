@@ -20,6 +20,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
+       anima-daemon select-android-test-phone
        anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
@@ -59,6 +60,8 @@ pub enum Command {
     },
     KeyForget,
     Threads,
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    SelectAndroidTestPhone,
     /// Internal transient login pipe, launched only inside a managed workspace.
     #[cfg(target_os = "linux")]
     WorkspaceAuthCodex,
@@ -114,6 +117,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
             }
             _ => Err(CliError::Usage),
         },
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        Some("select-android-test-phone") if args.next().is_none() => {
+            Ok(Command::SelectAndroidTestPhone)
+        }
         Some("threads") if args.next().is_none() => Ok(Command::Threads),
         #[cfg(target_os = "linux")]
         Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),

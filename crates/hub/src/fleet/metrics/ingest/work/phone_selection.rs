@@ -157,18 +157,14 @@ async fn checked(socket: &mut WebSocket, offer: PhoneOffer, state: &DaemonState)
         return None;
     }
     let nonce = Uuid::new_v4();
-    if send(
+    send(
         socket,
         HubReply::Check {
             selection: offer.selection,
             nonce,
         },
     )
-    .await
-    .is_none()
-    {
-        return None;
-    }
+    .await?;
     let reply = read::<Rechecked>(socket).await?;
     (reply.nonce == nonce).then_some(reply.eligible)
 }

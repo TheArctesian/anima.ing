@@ -105,6 +105,8 @@ async fn daemon(args: Vec<String>) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
         Command::Threads => threads(home.dir().to_owned()).await,
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        Command::SelectAndroidTestPhone => Box::pin(thread_commands::select_phone(&home)).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
             ExitCode::FAILURE

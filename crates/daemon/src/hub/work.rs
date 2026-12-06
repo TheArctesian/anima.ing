@@ -70,3 +70,6 @@ pub(crate) use secrets::ReleasedSecret;
 
 #[cfg(unix)]
 pub mod screen;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) mod phone;

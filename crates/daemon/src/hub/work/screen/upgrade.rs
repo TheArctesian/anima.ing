@@ -1,5 +1,3 @@
-use std::num::NonZeroU32;
-
 use bytes::Bytes;
 use daemon_core::wire::DaemonToken;
 use http_body_util::Empty;
@@ -19,7 +17,6 @@ use tokio_tungstenite::{
         protocol::{Role, WebSocketConfig},
     },
 };
-use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::{DeviceScreenSocketError as Error, SocketIo, Stream};
@@ -29,47 +26,46 @@ use crate::hub::{
     unix::{Connection, Local},
 };
 
-const PATH: &str = "/daemon/v3/device-screen";
-const PROTOCOL: &str = "anima-device-screen-v1";
 const HEADER_BYTES: usize = 16 * 1024;
 
-pub(super) async fn open(
+pub(in crate::hub::work) struct Endpoint {
+    pub(in crate::hub::work) url: Url,
+    pub(in crate::hub::work) protocol: &'static str,
+    pub(in crate::hub::work) config: WebSocketConfig,
+}
+
+pub(in crate::hub::work) async fn open(
     hub: &HubClient,
     token: &DaemonToken,
-    (lease, generation): (Uuid, NonZeroU32),
-    config: WebSocketConfig,
+    endpoint: Endpoint,
 ) -> Result<Stream, Error> {
-    let mut url = hub.base.clone();
-    url.set_path(PATH);
-    url.set_fragment(None);
-    url.set_query(None);
-    url.query_pairs_mut()
-        .append_pair("lease", &lease.to_string())
-        .append_pair("generation", &generation.to_string());
     let authorization = bearer(token)?;
     if let Some(local) = &hub.local {
-        let query = url.query().ok_or(Error::Protocol)?;
-        open_link(local, query, authorization, config).await
+        open_link(local, endpoint, authorization).await
     } else {
+        let url = &endpoint.url;
         if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {
             return Err(Error::Protocol);
         }
-        open_https(hub, url, authorization, config).await
+        open_https(hub, endpoint, authorization).await
     }
 }
 
 async fn open_https(
     hub: &HubClient,
-    url: Url,
+    Endpoint {
+        url,
+        protocol,
+        config,
+    }: Endpoint,
     authorization: HeaderValue,
-    config: WebSocketConfig,
 ) -> Result<Stream, Error> {
     let key = generate_key();
     let response = hub
         .http
         .get(url)
         .version(Version::HTTP_11)
-        .headers(request_headers(authorization, &key)?)
+        .headers(request_headers(authorization, &key, protocol)?)
         .send()
         .await
         .map_err(|error| {
@@ -80,10 +76,10 @@ async fn open_https(
             }
         })?;
     verify(
-        response.status(),
-        response.version(),
+        (response.status(), response.version()),
         response.headers(),
         key.as_bytes(),
+        protocol,
     )?;
     let stream: Box<dyn SocketIo> = Box::new(response.upgrade().await.map_err(|_| Error::Network)?);
     Ok(WebSocketStream::from_raw_socket(stream, Role::Client, Some(config)).await)
@@ -91,9 +87,12 @@ async fn open_https(
 
 async fn open_link(
     local: &Local,
-    query: &str,
+    Endpoint {
+        url,
+        protocol,
+        config,
+    }: Endpoint,
     authorization: HeaderValue,
-    config: WebSocketConfig,
 ) -> Result<Stream, Error> {
     let stream = local.connect().await.map_err(|cause| match cause {
         Cause::NotTheLink => Error::Peer,
@@ -109,11 +108,16 @@ async fn open_link(
         .map_err(|_| Error::Network)?;
     let _driver = Connection(tokio::spawn(connection.with_upgrades()).abort_handle());
     let key = generate_key();
-    let mut request = Request::get(format!("{PATH}?{query}"))
+    let mut path = url.path().to_owned();
+    if let Some(query) = url.query() {
+        path.push('?');
+        path.push_str(query);
+    }
+    let mut request = Request::get(path)
         .version(Version::HTTP_11)
         .body(Empty::<Bytes>::new())
         .map_err(|_| Error::Protocol)?;
-    *request.headers_mut() = request_headers(authorization, &key)?;
+    *request.headers_mut() = request_headers(authorization, &key, protocol)?;
     request
         .headers_mut()
         .insert(HOST, HeaderValue::from_static("127.0.0.1"));
@@ -122,10 +126,10 @@ async fn open_link(
         .await
         .map_err(|_| Error::Network)?;
     verify(
-        response.status(),
-        response.version(),
+        (response.status(), response.version()),
         response.headers(),
         key.as_bytes(),
+        protocol,
     )?;
     let upgraded = hyper::upgrade::on(response)
         .await
@@ -134,7 +138,11 @@ async fn open_link(
     Ok(WebSocketStream::from_raw_socket(stream, Role::Client, Some(config)).await)
 }
 
-fn request_headers(authorization: HeaderValue, key: &str) -> Result<HeaderMap, Error> {
+fn request_headers(
+    authorization: HeaderValue,
+    key: &str,
+    protocol: &'static str,
+) -> Result<HeaderMap, Error> {
     let mut headers = HeaderMap::with_capacity(7);
     headers.insert(AUTHORIZATION, authorization);
     headers.insert(CONNECTION, HeaderValue::from_static("Upgrade"));
@@ -144,7 +152,7 @@ fn request_headers(authorization: HeaderValue, key: &str) -> Result<HeaderMap, E
         SEC_WEBSOCKET_KEY,
         HeaderValue::from_str(key).map_err(|_| Error::Protocol)?,
     );
-    headers.insert(SEC_WEBSOCKET_PROTOCOL, HeaderValue::from_static(PROTOCOL));
+    headers.insert(SEC_WEBSOCKET_PROTOCOL, HeaderValue::from_static(protocol));
     Ok(headers)
 }
 
@@ -156,10 +164,10 @@ fn bearer(token: &DaemonToken) -> Result<HeaderValue, Error> {
 }
 
 fn verify(
-    status: StatusCode,
-    version: Version,
+    (status, version): (StatusCode, Version),
     headers: &HeaderMap,
     key: &[u8],
+    protocol: &str,
 ) -> Result<(), Error> {
     if status != StatusCode::SWITCHING_PROTOCOLS {
         return Err(Error::Refused(status.as_u16()));
@@ -183,7 +191,7 @@ fn verify(
         || size > HEADER_BYTES
         || !upgraded
         || !connected
-        || unique(headers, SEC_WEBSOCKET_PROTOCOL) != Some(PROTOCOL)
+        || unique(headers, SEC_WEBSOCKET_PROTOCOL) != Some(protocol)
         || unique(headers, SEC_WEBSOCKET_ACCEPT) != Some(derive_accept_key(key).as_str())
         || headers.contains_key(SEC_WEBSOCKET_EXTENSIONS)
     {

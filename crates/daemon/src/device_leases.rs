@@ -6,6 +6,9 @@ pub mod ios;
 #[cfg(unix)]
 pub mod android;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) mod android_phone;
+
 #[cfg(unix)]
 mod screenshot;
 

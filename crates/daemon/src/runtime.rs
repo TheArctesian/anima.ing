@@ -14,6 +14,8 @@ pub mod model_work;
 pub mod old_origin;
 #[cfg(target_os = "linux")]
 pub(crate) mod owner_socket;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub mod phone_selection;
 mod sampling;
 #[cfg(target_os = "linux")]
 mod source_work;
@@ -135,7 +137,7 @@ pub async fn run(
     #[cfg(target_os = "linux")]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     #[cfg(any(target_os = "macos", target_os = "linux"))]
-    let leased_devices = tokio::spawn(device_work::run(home.clone(), pusher.runtime_target()));
+    let leased_devices = device_work::begin(home, pusher.runtime_target(), !refusal_ends);
     let mut sampling = tokio::spawn(sampling::sample(sampling::source(hosted_hub), sender));
     report::running(device);
     let outcome = tokio::select! {

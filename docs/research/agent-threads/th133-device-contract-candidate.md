@@ -130,6 +130,29 @@ TH145 still owns the security review for phone input.
   plain clean completion for owned simulators and emulators. A plain clean completion cannot
   make a test phone eligible for confirmation.
 
+### Local Android test-phone selection (TH148)
+
+From the enrolled daemon's login account on Linux or macOS, start Android SDK Platform
+Tools' ADB server on a filesystem Unix socket called `android-adb.sock` in the existing
+private daemon state folder. The operator can use `adb -L "localfilesystem:<daemon-state-folder>/android-adb.sock" nodaemon server`
+in a separate terminal. The exact state folder is `ANIMA_DAEMON_HOME` when configured.
+Use a dedicated test phone with no personal accounts or data, connect it by USB, enable
+USB debugging, authorize this host on the phone, and unlock it.
+
+Run `anima-daemon select-android-test-phone` in a terminal under the same account and
+enter the phone's hardware serial at the hidden prompt. Keep this terminal open and
+run the printed `anima device test-phone enroll` command with the owning account's
+login in a separate terminal. The printed selection expires after 90 seconds. The
+daemon requires the same transport and a fresh positive lock and authentication check
+when the hub asks. A missing private ADB socket, multiple USB devices without explicit
+transport metadata, and an unsupported or ambiguous lock result make selection unavailable.
+
+Installed acceptance for TH148 uses a disposable Android test phone on a test hub.
+Verify one offer at a time, a successful operator-confirmed enrollment, stable opaque
+identity for the same phone on the same enrolled node, and refusal when the phone
+locks, disconnects, or loses USB debugging authorization before confirmation.
+Confirm the raw serial is absent from the hub request and the enrollment list.
+
 ## Qualification
 
 Test previous clients and daemons against the new hub, exact retry and lost acknowledgments,
