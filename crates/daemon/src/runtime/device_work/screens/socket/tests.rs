@@ -126,6 +126,7 @@ async fn publish_one(
 
 #[expect(
     clippy::result_large_err,
+    clippy::unnecessary_wraps,
     reason = "Tungstenite fixes the fixture handshake callback error type"
 )]
 fn screen_protocol(_request: &Request, mut response: Response) -> Result<Response, ErrorResponse> {
@@ -174,13 +175,21 @@ async fn verify_picture(mut socket: WebSocketStream<UnixStream>) -> Result<(), &
     )
     .await
     .ok_or("failed to grant capture permit")?;
-    let config = bytes(&mut socket)
+    check_avcc(&mut socket).await?;
+    socket
+        .close(None)
+        .await
+        .map_err(|_| "test relay could not close its screen")
+}
+
+async fn check_avcc(socket: &mut WebSocketStream<UnixStream>) -> Result<(), &'static str> {
+    let config = bytes(socket)
         .await
         .ok_or("camera did not send video configuration")?;
-    let header = bytes(&mut socket)
+    let header = bytes(socket)
         .await
         .ok_or("camera did not send frame metadata")?;
-    let picture = bytes(&mut socket)
+    let picture = bytes(socket)
         .await
         .ok_or("camera did not send encoded video")?;
     let header: ScreenFrame =
@@ -191,10 +200,7 @@ async fn verify_picture(mut socket: WebSocketStream<UnixStream>) -> Result<(), &
     {
         return Err("camera sent invalid picture or codec configuration");
     }
-    socket
-        .close(None)
-        .await
-        .map_err(|_| "test relay could not close its screen")
+    Ok(())
 }
 
 async fn bytes(socket: &mut WebSocketStream<UnixStream>) -> Option<bytes::Bytes> {
