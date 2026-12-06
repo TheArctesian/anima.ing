@@ -113,7 +113,7 @@ pub async fn lock_in(conn: &mut PgConnection, account: OperatorId) -> Result<(),
 /// # Errors
 /// Returns a SQL error outside a transaction or for unreadable state, or an inner denial
 /// for an unavailable or expired lease.
-pub async fn ready_in(
+pub(crate) async fn ready_in(
     conn: &mut PgConnection,
     caller: &Caller,
     scope: LeaseScope,
