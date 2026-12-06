@@ -234,7 +234,7 @@ pub async fn run(
         git_reads: git_reads::Reads::default(),
         tree_mcp: None,
         delegated_starts: saved.delegated_starts,
-        delegated_reports: saved.delegated_reports,
+        delegated_reports: saved.delegated_reports.after_restart(),
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);

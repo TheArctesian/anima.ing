@@ -84,6 +84,7 @@ impl Runner {
     /// an older holder, and the records of the Git engine.
     async fn look_around(&mut self) {
         self.end_the_silent().await;
+        self.advance_child_reports(chrono::Utc::now()).await;
         self.attached.expire(std::time::Instant::now());
         self.replace_older_holder().await;
         self.git_touch();

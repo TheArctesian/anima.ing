@@ -1,7 +1,9 @@
 //! The completed turns of this exact Codex session, newest at the back.
 
 use super::super::codex::ForkSource;
-use super::{DriveEvent, Driver, Step, Thread};
+use agent_threads::drive::{Mode, Prompt};
+
+use super::{DriveEvent, Driver, RunState, Step, Thread};
 
 const RETAINED_TURNS: usize = 200;
 
@@ -11,6 +13,42 @@ impl Thread {
             return None;
         };
         self.held.then_some(codex.turn.as_deref()).flatten()
+    }
+
+    pub(in crate::threads::runner) fn takes_child_report(&self) -> bool {
+        self.row.state == RunState::Idle
+            && self.row.provider_address.is_none()
+            && self.row.workspace.as_ref().is_some_and(|workspace| {
+                workspace.kind == agent_threads::control::WorkspaceKind::Worktree
+            })
+            && matches!(self.row.mode, Mode::Ask | Mode::AcceptEdits)
+            && self.turns_waiting() == 0
+            && self.row.queued.is_empty()
+            && self.can_take_a_prompt().is_ok()
+            && matches!(&self.driver, Driver::Codex(codex) if codex.thread.is_some() && !codex.steers())
+    }
+
+    pub(in crate::threads::runner) fn begin_child_report(
+        &mut self,
+        prompt: &Prompt,
+    ) -> Option<(i64, String)> {
+        if !self.takes_child_report() {
+            return None;
+        }
+        let Driver::Codex(codex) = &mut self.driver else {
+            return None;
+        };
+        let request = codex.report_prompt(prompt)?;
+        self.pending += 1;
+        Some(request)
+    }
+
+    pub(in crate::threads::runner) fn forget_child_report(&mut self, request: i64) {
+        if let Driver::Codex(codex) = &mut self.driver
+            && codex.forget_waiting_report(request)
+        {
+            self.not_sent(true);
+        }
     }
 
     pub(in crate::threads::runner) fn fork_source(&self, turn: &str) -> Option<ForkSource> {

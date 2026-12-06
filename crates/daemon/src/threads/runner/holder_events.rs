@@ -156,6 +156,7 @@ impl Runner {
             }
             if line.stream == Stream::Out {
                 self.delegated_brief_reply(id, &line.text);
+                self.child_report_reply(id, &line.text);
             }
         }
         if signed_out {

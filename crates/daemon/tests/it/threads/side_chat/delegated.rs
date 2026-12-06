@@ -129,13 +129,21 @@ pub(super) async fn start_parent(
     calls: &mut super::Client,
     project: std::path::PathBuf,
 ) -> (Uuid, std::path::PathBuf) {
+    start_parent_in_mode(calls, project, Mode::FullAccess).await
+}
+
+pub(super) async fn start_parent_in_mode(
+    calls: &mut super::Client,
+    project: std::path::PathBuf,
+    mode: Mode,
+) -> (Uuid, std::path::PathBuf) {
     let parent_start = call(
         calls,
         Action::Start {
             program: Program::Codex,
             provider_address: None,
             folder: project,
-            mode: Mode::FullAccess,
+            mode,
             model: Some(MODEL.to_owned()),
             effort: None,
             speed: None,

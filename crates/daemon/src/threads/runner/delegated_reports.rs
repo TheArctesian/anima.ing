@@ -9,7 +9,10 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::{Runner, thread::Step};
+
+mod delivery;
 use crate::threads::thread_mcp::ReportWords;
+use delivery::Delivery;
 
 const REPORT_LIMIT: usize = 384;
 const TURN_ID_BYTES: usize = 256;
@@ -25,9 +28,20 @@ struct Report {
     turn: String,
     words: ReportWords,
     outcome: Option<TurnOutcome>,
+    #[serde(default)]
+    delivery: Delivery,
 }
 
 impl DelegatedReports {
+    pub(super) fn after_restart(mut self) -> Self {
+        for report in &mut self.0 {
+            if matches!(report.delivery, Delivery::Waiting { .. }) {
+                report.delivery = Delivery::Unconfirmed;
+            }
+        }
+        self
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -41,6 +55,7 @@ impl DelegatedReports {
                 json!({
                     "turn": item.turn,
                     "turn_outcome": item.outcome,
+                    "delivery": item.delivery.label(),
                     "untrusted_child_report": item.words
                 })
             })
@@ -89,6 +104,7 @@ impl Runner {
             turn: turn.clone(),
             words,
             outcome: None,
+            delivery: Delivery::Queued,
         }) {
             Err(why) => report_refused(why),
             Ok(true) if !self.written() => {
