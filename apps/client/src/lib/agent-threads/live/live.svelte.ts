@@ -197,7 +197,7 @@ export class LiveThreads {
     }
   }
 
-  async call(action: Action): Promise<CallResult> {
+  async call(action: Action, { retryOnLimit = true }: { retryOnLimit?: boolean } = {}): Promise<CallResult> {
     let outcome: Outcome;
     try {
       outcome = await this.shell.call(action);
@@ -208,7 +208,7 @@ export class LiveThreads {
       return { ok: false, words: runnerWords(reason) };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };
-    if (outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;
+    if (retryOnLimit && outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;
     const words = outcome.said ?? REFUSAL_WORDS[outcome.why];
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
   }

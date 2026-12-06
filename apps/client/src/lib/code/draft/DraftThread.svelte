@@ -23,11 +23,12 @@
     projects: readonly Project[];
     /** The thread started by the first send: its id. */
     onStarted: (thread: string) => void;
+    onCancelHandoff?: () => void;
     /** Open the project picker from the start, for the gallery. */
     picking?: boolean;
   }
 
-  const { draft, live, projects, onStarted, picking = false }: Props = $props();
+  const { draft, live, projects, onStarted, onCancelHandoff, picking = false }: Props = $props();
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
@@ -38,7 +39,7 @@
   const saved = $derived([...projects, ...registered.filter((project) => !projects.some((known) => known.folder === project.folder)).map((project) => ({ ...project, count: 0 }))]);
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
-  const engine = $derived(draft.engine((action) => live.call(action), onStarted, models, loadModels));
+  const engine = $derived(draft.engine((action) => live.call(action, { retryOnLimit: draft.handoff === undefined }), onStarted, models, loadModels));
   const notice = $derived(draft.notice !== null && draft.notice.folder === draft.folder && draft.notice.lines.length > 0 ? draft.notice.lines : null);
 
   let asks = 0;
@@ -63,7 +64,7 @@
 
   $effect(() => {
     untrack(loadModels);
-    untrack(loadProjects);
+    if (draft.handoff === undefined) untrack(loadProjects);
   });
 
   async function loadProjects(): Promise<void> {
@@ -100,6 +101,14 @@
     {#if draft.sent !== null}
       <!-- The send is starting the thread: the prompt shows at once, with the program at work (T3 opens the thread on send). -->
       <div class="sent"><Timeline entries={withSent([], { thread: '', ...draft.sent })} working onDecide={() => undefined} /></div>
+    {:else if draft.handoff !== undefined}
+      <div class="hero">
+        <h1>Handoff to Claude Code</h1>
+        <p>From {draft.handoff.selection.title} · Claude Code Plan</p>
+        <p>Worktree <code>{draft.handoff.selection.worktree}</code></p>
+        {#if draft.handoffUncertain}<p role="status">Check the thread list for the receiving thread before opening another handoff.</p>{/if}
+        <button type="button" class="quiet" onclick={onCancelHandoff}>Return to source thread</button>
+      </div>
     {:else}
     <div class="hero">
       <h1>
@@ -136,7 +145,10 @@
         {/each}
       </div>
     {/if}
-    {#key draft}<Card {engine} title="New thread" />{/key}
+    {#key draft}
+      <Card {engine} title={draft.handoff === undefined ? 'New thread' : 'Provider handoff draft'}
+        {...(draft.handoff === undefined ? {} : { start: draft.handoff.selection.text })} />
+    {/key}
   </div>
 </div>
 

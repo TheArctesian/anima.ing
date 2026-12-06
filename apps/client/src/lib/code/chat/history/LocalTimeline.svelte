@@ -9,6 +9,7 @@
   import type { ReplySelectionHost } from '../../timeline/visual/selection';
   import { offersSideChat, SideChatLaunch } from '../side/launch.svelte';
   import RetainedSession from './RetainedSession.svelte';
+  import { handoffOf, type LocalHandoff } from '../handoff/local';
   import { works, type Turn } from '../../timeline/turns';
 
   interface Props {
@@ -20,9 +21,10 @@
     replySelection?: ReplySelectionHost | undefined;
     onDecide: (request: string, decision: string) => void;
     afterTurn?: Snippet<[Turn]>;
+    onHandoff?: (selection: LocalHandoff) => void;
   }
 
-  const { thread, live, sent, position, onSideStarted, replySelection, onDecide, afterTurn }: Props = $props();
+  const { thread, live, sent, position, onSideStarted, replySelection, onDecide, afterTurn, onHandoff }: Props = $props();
   const history = new LocalHistory(untrack(() => thread.row.id), (action) => live.call(action));
   const sideChat = new SideChatLaunch((action) => live.call(action));
   onDestroy(() => {
@@ -54,6 +56,7 @@
 >
   {#snippet turnActions(turn)}
     {@const source = turn.sourceTurn}
+    {@const handoff = onHandoff === undefined ? undefined : handoffOf(thread.row, turn)}
     {#if source !== undefined && offersSideChat(thread.row) && onSideStarted !== undefined}
       <SideChatButton
         busy={sideChat.pending !== null}
@@ -64,6 +67,9 @@
           void sideChat.start(parent, source, (child) => onSideStarted?.(parent.id, child));
         }}
       />
+    {/if}
+    {#if handoff !== undefined && live.linked === true}
+      <button type="button" onclick={() => onHandoff?.(handoff)}>Prepare provider handoff</button>
     {/if}
     {@render afterTurn?.(turn)}
   {/snippet}

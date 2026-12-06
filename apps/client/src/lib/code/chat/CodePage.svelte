@@ -44,6 +44,8 @@
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
+  import HandoffPreview from './handoff/HandoffPreview.svelte';
+  import { HandoffState } from './handoff/state.svelte';
 
   interface Props {
     store: ThreadsStore;
@@ -70,6 +72,7 @@
   const selected = $derived(store.chosen !== null && (view.engine.started.has(store.chosen) || store.chosen === startedHere));
   /** The new thread that is not started yet (T3's draft): the chat column shows it in place of a thread. */
   let draft = $state<ThreadDraft | null>(null);
+  const handoff = new HandoffState(() => store.live, () => store.chosen);
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
@@ -177,12 +180,18 @@
     draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
   }
 
+  function prepareHandoff(): void {
+    draft = handoff.prepare() ?? draft;
+    if (narrow && draft !== null) sheetOpen = false;
+  }
+
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
     if (!started && !view.engine.started.has(id)) return;
     if (started) startedHere = id;
     if (narrow) sheetOpen = false;
     draft = null;
+    handoff.selection = undefined;
     visits.opened(id);
     await store.open(id, started, sent);
     await tick();
@@ -312,7 +321,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} onCancelHandoff={() => { draft = null; }} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onHandoff={(selection) => handoff.offer(selection)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
@@ -324,6 +333,7 @@
 </div>
 <p class="said" data-code-page-status role="status">{said}</p>
 <CommandPalette host={palette} />
+{#if handoff.selection !== undefined}<HandoffPreview selection={handoff.selection} problem={handoff.problem()} onPrepare={prepareHandoff} onClose={() => { handoff.selection = undefined; }} />{/if}
 {#if live !== null}
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
 {/if}
