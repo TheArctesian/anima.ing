@@ -21,7 +21,7 @@ use crate::{
     },
     clock::Clock,
     fleet::{
-        access::Authenticated,
+        access::{Authenticated, operator_only},
         devices::{self, Device},
         events::{AuditAction, AuditTarget, Severity, Source, Trail, TrailEntry},
     },
@@ -82,8 +82,9 @@ pub struct Mutation;
 
 #[Object(name = "ComputeMutation")]
 impl Mutation {
-    /// Replaces the device policy of a device. A value out of range is refused with
-    /// `VALIDATION` on its field; an unknown device with `NOT_FOUND`.
+    /// Replaces the device policy of a device. An API key needs the permission `DEVICE_POLICY`
+    /// (K1 `KeyPermission`, R-335) and gets `FORBIDDEN` without it. A value out of range is
+    /// refused with `VALIDATION` on its field; an unknown device with `NOT_FOUND`.
     #[graphql(guard = "Authenticated")]
     async fn set_device_policy(
         &self,
@@ -91,6 +92,7 @@ impl Mutation {
         device_id: ID,
         input: DevicePolicyInput,
     ) -> Result<DevicePolicyView> {
+        operator_only(ctx, "setDevicePolicy")?;
         let wanted = policy_of(&input)?;
         let device = device_of(ctx, &device_id).await?;
         let trail = Trail::from_context(ctx)?;

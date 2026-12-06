@@ -25,13 +25,12 @@ function filePath(input: string, root: string): string | undefined {
 }
 
 export function latestFile(entries: readonly LiveEntry[], root: string, after: number): { seq: number; path: string } | undefined {
-  for (let index = entries.length - 1; index >= 0; index -= 1) {
-    const entry = entries[index];
-    if (entry?.seq === undefined) continue;
-    if (entry.seq <= after) break;
-    if (entry.kind !== 'tool' || !FILE_TOOLS.includes(entry.tool.name) || entry.tool.failed || entry.tool.output === null) continue;
+  let latest: { seq: number; path: string } | undefined;
+  for (const entry of entries) {
+    if (entry.kind !== 'tool' || entry.completedSeq === undefined || entry.completedSeq <= (latest?.seq ?? after)) continue;
+    if (!FILE_TOOLS.includes(entry.tool.name) || entry.tool.failed) continue;
     const path = filePath(entry.tool.input, root);
-    if (path !== undefined) return { seq: entry.seq, path };
+    if (path !== undefined) latest = { seq: entry.completedSeq, path };
   }
-  return undefined;
+  return latest;
 }

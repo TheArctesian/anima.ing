@@ -52,9 +52,12 @@
     const ask = ++asks;
     if (models.state !== 'listed') models = { state: 'waiting', since: models.state === 'waiting' ? (models.since ?? Date.now()) : Date.now() };
     void live.call({ call: 'models' }).then((answer) => {
-      const listed = answer.ok && answer.outcome.outcome === 'models' ? answer.outcome.models : null;
-      if (listed !== null && (ask === asks || models.state !== 'listed')) models = { state: 'listed', lists: listed };
-      else if (listed === null && models.state !== 'listed') models = { state: 'failed', words: answer.ok ? 'the runner gave no list' : answer.words };
+      if (answer.ok && answer.outcome.outcome === 'models') {
+        const { models: lists, statuses } = answer.outcome;
+        if (ask === asks || models.state !== 'listed') models = { state: 'listed', lists, statuses };
+      } else if (ask === asks && models.state !== 'listed') {
+        models = { state: 'failed', words: answer.ok ? 'the runner gave no list' : answer.words };
+      }
     });
   }
 

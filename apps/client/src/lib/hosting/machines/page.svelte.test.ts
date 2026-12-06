@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/routes.fixture';
+import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
+import { installAnimations } from '$lib/forms/animations.fixture';
+import type { HubResult } from '$lib/hub/hub';
+import type { DeviceMetricsView } from '$lib/metrics/api';
+import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
+import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
+import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import MachinePage from './MachinePage.svelte';
+import { MachinePageStore, NOT_A_MACHINE } from './page.svelte';
+
+vi.mock('motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion')>()),
+  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
+}));
+
+const NOW = Date.parse('2026-12-04T10:00:00Z');
+const at = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+
+/** The last hour of pop-os: the processor peaked at 64 % twenty minutes ago; the disk of the reading is `/`. */
+const HOUR: DeviceMetricsView = {
+  metricsSource: 'DAEMON',
+  gpus: [NVIDIA],
+  series: [
+    series('CPU_PERCENT', 'cpu', [{ ...point(at(20), 60), max: 64 }, point(at(1), 12)]),
+    series('MEMORY_PERCENT', 'memory', [point(at(1), 40)]),
+    series('DISK_PERCENT', '/data', [point(at(1), 20)]),
+    series('DISK_PERCENT', '/', [point(at(1), 91)]),
+    series('VRAM_PERCENT', 'GPU 0', [point(at(1), 33)], 0),
+  ],
+  drives: [],
+  readings: { at: at(1), cpuPercent: 12, memoryPercent: 40, diskPercent: 91, diskMount: '/', otherDrives: 1, vramPercent: 33, vramGpu: NVIDIA },
+  batteries: [],
+};
+
+let app: ReturnType<typeof mount> | undefined;
+let hosting: FakeHosting;
+let copies: FakeCopies;
+let hour: HubResult<DeviceMetricsView | null>;
+const asked: string[] = [];
+
+beforeEach(() => {
+  installAnimations();
+  hosting = fakeHosting();
+  copies = fakeCopies();
+  hour = { ok: true, value: HOUR };
+  asked.length = 0;
+});
+
+afterEach(async () => {
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+});
+
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
+  flushSync();
+}
+
+async function open(id = 'm-pop'): Promise<MachinePageStore> {
+  const metrics = {
+    series: (deviceId: string) => {
+      asked.push(deviceId);
+      return Promise.resolve(hour);
+    },
+  };
+  const routes = fakeRoutes([route({ id: 'r-photos', name: 'photos.example.com', deviceId: 'm-pop' }), route({ id: 'r-wiki', name: 'wiki.example.com', deviceId: 'm-nas' })]);
+  const store = new MachinePageStore(id, { hosting, metrics, copies, routes, catalogue: fakeCatalogue() }, false, () => NOW);
+  app = mount(MachinePage, { target: document.body, props: { store } });
+  await store.load();
+  await settle();
+  return store;
+}
+
+const section = (name: string) => document.querySelector(`section[aria-labelledby="machine-${name}"]`);
+const tiles = () => [...document.querySelectorAll('ul[aria-label="The last hour"] > li')].map((tile) => [...tile.querySelectorAll('.title, b, .peak')].map((part) => part.textContent.trim()).join(' | '));
+const button = (word: string) => [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === word);
+
+it('HSE-018: the header has the name, the status words of the Devices page, the age of the reading and a link to the device page', async () => {
+  await open();
+  const head = document.querySelector('header.head');
+  expect(head?.querySelector('h2')?.textContent).toBe('pop-os');
+  expect(head?.textContent).toContain('Up');
+  expect(head?.textContent).toContain('30 s ago');
+  expect([...(head?.querySelectorAll('a') ?? [])].find((link) => link.textContent === 'Device page')?.getAttribute('href')).toMatch(/\/devices\/m-pop$/);
+});
+
+it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM now, with the peak of the last hour', async () => {
+  await open();
+  expect(asked).toEqual(['m-pop']);
+  expect(tiles()).toEqual([
+    'Processor | 12 % | Peak in the last hour · 64 %',
+    'Memory | 40 % | Peak in the last hour · 43 %',
+    'Disk / | 91 % | Peak in the last hour · 94 %',
+    'VRAM | 33 % | Peak in the last hour · 36 %',
+  ]);
+});
+
+it('HSE-018: a machine with no metrics says so in place of the tiles, and a failed read gives the words of the hub', async () => {
+  hour = { ok: true, value: { ...HOUR, series: [] } };
+  await open();
+  expect(document.body.textContent).toContain('No metrics in the last hour.');
+  hour = { ok: false, error: { code: 'UNAVAILABLE', message: 'The hub did not answer.' } };
+  await open();
+  expect(document.body.textContent).toContain('The hub did not answer.');
+});
+
+it('HSE-018: the applications, models, volumes and routes are those of this machine only, in the rows of their sections', async () => {
+  await open();
+  // Applications and Volumes each read the containers of the machine, as their sections do.
+  expect(new Set([...hosting.containersAsked, ...hosting.storageAsked])).toEqual(new Set(['m-pop']));
+  expect(section('applications')?.textContent).toContain('watchtower');
+  expect(section('applications')?.textContent).not.toContain('samba');
+  expect(section('models')?.textContent).toContain('gemma3:4b-q8_0');
+  expect(section('models')?.textContent).not.toContain('checksum');
+  expect(section('volumes')?.textContent).toContain('old-photos');
+  expect(section('volumes')?.textContent).not.toContain('samba-shares');
+  expect(section('routes')?.textContent).toContain('photos.example.com');
+  expect(section('routes')?.textContent).not.toContain('wiki.example.com');
+});
+
+it('HSE-018, HSE-022: Install here opens the catalogue picker with this machine chosen', async () => {
+  await open();
+  button('Install here')?.click();
+  await settle();
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Install on pop-os');
+});
+
+it('HSE-018, PULL-001: Pull a model here opens the pull dialog with this machine chosen, and pulls to it', async () => {
+  await open();
+  button('Pull a model here')?.click();
+  await settle();
+  const [machine, variant] = [...document.querySelectorAll<HTMLSelectElement>('[role="dialog"] select')];
+  expect(machine?.value).toBe('m-pop');
+  if (variant !== undefined) {
+    variant.value = 'qwen3:8b-q4_k_m';
+    variant.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  await settle();
+  button('Pull')?.click();
+  await settle();
+  expect(copies.pulls).toEqual([['m-pop', 'qwen3:8b-q4_k_m']]);
+});
+
+it('HSE-018: a device that cannot host says why, and nothing else is read', async () => {
+  await open('m-unknown');
+  expect(document.body.textContent).toContain(NOT_A_MACHINE);
+  expect(asked).toEqual([]);
+  expect(hosting.containersAsked).toEqual([]);
+});

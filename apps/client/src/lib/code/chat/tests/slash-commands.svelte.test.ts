@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { installAnimations } from '$lib/forms/animations.fixture';
+import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+import { outcomeFrom, type Action } from '$lib/agent-threads/live/run';
+import { begun } from '$lib/agent-threads/live/timeline';
+import ChatFoot from '../ChatFoot.svelte';
+
+const AT = new Date('2026-12-05T18:00:00Z');
+const THREAD = '0190b000-0000-7000-8000-000000000045';
+let view: ReturnType<typeof mount> | undefined;
+
+beforeEach(() => {
+  installAnimations();
+  localStorage.clear();
+  Element.prototype.scrollIntoView ??= () => undefined;
+  vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+});
+
+afterEach(async () => {
+  if (view !== undefined) await unmount(view);
+  view = undefined;
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function say(box: HTMLElement, data: string): void {
+  box.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data, bubbles: true, cancelable: true }));
+  flushSync();
+}
+
+function press(box: HTMLElement, key: string): void {
+  box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  flushSync();
+}
+
+const catalog = {
+  outcome: 'commands', pending: false, skills: [],
+  commands: [
+    { name: 'review:changes', description: 'Review approved changes', run: 'text' },
+    { name: 'review:remote', run: 'text', leaves_computer: true },
+    { name: 'review:call', run: 'call' },
+    { name: 'review invalid', run: 'text' },
+  ],
+};
+
+it('shows runnable Claude commands only on request and leaves selection in the draft until Send', async () => {
+  vi.useFakeTimers();
+  const calls: Action[] = [];
+  let pending = true;
+  const live = new LiveThreads({
+    call: (action: Action) => {
+      calls.push(action);
+      const payload = action.call !== 'commands' ? { outcome: 'ok' } : pending
+        ? { outcome: 'commands', commands: [], skills: [], pending: true }
+        : catalog;
+      return Promise.resolve(outcomeFrom(payload) ?? expect.fail('Unexpected runner reply'));
+    },
+    watch: async () => () => undefined,
+    notify: async () => undefined,
+  }, () => ({ front: true, chosen: THREAD }));
+  live.linked = true;
+  const thread = begun({ id: THREAD, program: 'claude_code', state: 'idle', folder: '/work/sample', mode: 'ask', model: null,
+    session: null, title: 'Check the changes', started: AT, ended: null, open: [] }, AT);
+  view = mount(ChatFoot, { target: document.body, props: { thread, live, id: THREAD } });
+  flushSync();
+  const box = document.querySelector<HTMLElement>('[role="textbox"]') ?? expect.fail('Composer missing');
+  box.focus();
+  expect(calls.filter((call) => call.call === 'commands')).toEqual([]);
+  say(box, '/review');
+  await tick();
+  expect(box.textContent).toContain('/review');
+  expect(calls.filter((call) => call.call === 'commands')).toEqual([{ call: 'commands', thread: THREAD }]);
+  expect(document.body.textContent).toContain('Loading provider commands');
+  pending = false;
+  await vi.advanceTimersByTimeAsync(1_000);
+  await tick();
+  expect(calls.filter((call) => call.call === 'commands')).toHaveLength(2);
+  const list = document.querySelector('[role="listbox"][aria-label="Commands"]') ?? expect.fail('Commands list missing');
+  expect(list.textContent).toContain('/review:changes');
+  expect(list.textContent).not.toMatch(/review:remote|review:call|review invalid/);
+  press(box, 'Enter');
+  await tick();
+  expect(box.textContent).toContain('/review:changes');
+  expect(calls.filter((call) => call.call === 'send')).toEqual([]);
+  say(box, 'today');
+  press(box, 'Enter');
+  await tick();
+  expect(calls.filter((call) => call.call === 'send')).toEqual([{ call: 'send', thread: THREAD, text: '/review:changes today' }]);
+});

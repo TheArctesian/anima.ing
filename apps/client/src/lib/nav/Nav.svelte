@@ -89,7 +89,7 @@
       </CollapseToggle>
     </div>
   {:else}
-    <div class="brand">
+    <div class="brand" data-tauri-drag-region={capabilities().framelessWindow ? 'deep' : undefined}>
       <img src={asset('/logo.png')} alt="" width="24" height="24" />
       <span class="words">Anima.ing</span>
     </div>

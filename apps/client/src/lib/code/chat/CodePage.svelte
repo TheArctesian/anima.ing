@@ -100,8 +100,8 @@
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   let beside = $state<{ parent: string; child: string } | null>(null);
   let sideReturn: HTMLElement | null = null;
-  let previewThread = $state<string | null>(null);
-  const previewOpen = $derived(previewThread !== null && previewThread === lineageId);
+  let preview = $state<{ thread: string; port?: string } | null>(null);
+  const previewOpen = $derived(preview !== null && preview.thread === lineageId);
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
@@ -127,24 +127,24 @@
     return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
   }
 
-  function toggleLocalPreview(thread: string): void {
+  function toggleLocalPreview(thread: string, port?: string): void {
     if (thread !== lineageId) return;
-    const next = previewOpen ? null : thread;
+    const next = port !== undefined ? { thread, port } : previewOpen ? null : { thread };
     closeWorkspace();
     dock.files = false;
     dock.changes = false;
-    previewThread = next;
+    preview = next;
   }
 
   function closeWorkspace(): void {
     closeBeside();
-    previewThread = null;
+    preview = null;
   }
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
     if (beside?.child !== child) sideVisualTarget = false;
-    previewThread = null;
+    preview = null;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dock.files = false;
@@ -315,7 +315,7 @@
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
-  {#snippet previewPane()}<LocalPreview />{/snippet}
+  {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
       {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
