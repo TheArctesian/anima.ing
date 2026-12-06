@@ -48,6 +48,9 @@ case "$0" in
     elif [ "$5" = shell ] && [ "$6" = getprop ] && [ "$7" = sys.boot_completed ]; then
         printf '%s\n' boot >> calls
         printf '%s\n' 1
+    elif [ "$5" = exec-out ] && [ "$6" = screencap ] && [ "$7" = -p ]; then
+        printf '%s\n' shot >> calls
+        cat test-screen.png
     else
         exit 106
     fi

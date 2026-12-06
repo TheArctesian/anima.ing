@@ -183,6 +183,15 @@ async fn run(
     timeout: Duration,
     input: Option<&[u8]>,
 ) -> Result<String, EmulatorError> {
+    String::from_utf8(run_bytes::<OUTPUT>(command, timeout, input).await?)
+        .map_err(|_| EmulatorError::Tool)
+}
+
+async fn run_bytes<const LIMIT: usize>(
+    command: &mut Command,
+    timeout: Duration,
+    input: Option<&[u8]>,
+) -> Result<Vec<u8>, EmulatorError> {
     command.stdout(Stdio::piped());
     if input.is_some() {
         command.stdin(Stdio::piped());
@@ -192,7 +201,7 @@ async fn run(
         .stdout
         .take()
         .ok_or(EmulatorError::Tool)?
-        .take((OUTPUT + 1) as u64);
+        .take((LIMIT + 1) as u64);
     tokio::time::timeout(timeout, async {
         if let Some(words) = input {
             let mut stdin = child.stdin.take().ok_or(EmulatorError::Tool)?;
@@ -206,7 +215,7 @@ async fn run(
             .read_to_end(&mut bytes)
             .await
             .map_err(|_| EmulatorError::Tool)?;
-        if bytes.len() > OUTPUT
+        if bytes.len() > LIMIT
             || !child
                 .wait()
                 .await
@@ -215,7 +224,7 @@ async fn run(
         {
             return Err(EmulatorError::Tool);
         }
-        String::from_utf8(bytes).map_err(|_| EmulatorError::Tool)
+        Ok(bytes)
     })
     .await
     .map_err(|_| EmulatorError::Tool)?

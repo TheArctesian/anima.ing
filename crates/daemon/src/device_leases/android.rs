@@ -1,15 +1,20 @@
 //! TH137. Android emulator leases isolated from the operator's AVD and ADB server.
 
 mod journal;
+mod screen;
 mod sdk;
 #[cfg(test)]
 mod tests;
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tokio::time::Instant;
 use uuid::Uuid;
+
+pub use screen::EmulatorScreenshot;
 
 use self::{
     journal::{Entry, Journal, Stage},
@@ -236,6 +241,44 @@ impl EmulatorLeases {
         }
         entry.stage = Stage::Clean { boot_failed };
         self.journal.save(lease.lease, &entry)
+    }
+
+    /// Captures one image for a trusted node-local caller holding live screenshot authority.
+    /// The caller checks its viewing permission and the sign-in placeholder before requesting it.
+    /// # Errors
+    /// Refuses a stale generation, ended lease, expired permit, or unverified image.
+    pub async fn capture_screenshot(
+        &mut self,
+        lease: LeaseKey,
+        authority_until: Instant,
+    ) -> Result<EmulatorScreenshot, EmulatorError> {
+        let deadline = authority_until.min(Instant::now() + Duration::from_secs(5));
+        if deadline <= Instant::now() {
+            return Err(EmulatorError::Ended);
+        }
+        let entry = self.journal.exact(lease)?;
+        if !matches!(entry.stage, Stage::Ready { .. }) {
+            return Err(EmulatorError::Ended);
+        }
+        let scope = self.journal.scope(&entry)?;
+        scope.verify_bound(entry.binding.ok_or(EmulatorError::Ownership)?)?;
+        let owned = self
+            .running
+            .get_mut(&lease.lease)
+            .ok_or(EmulatorError::Unconfirmed)?;
+        tokio::time::timeout_at(deadline, async {
+            let png = self.sdk.capture(&scope, owned).await?;
+            let screenshot = tokio::task::spawn_blocking(move || screen::decode(png))
+                .await
+                .map_err(|_| EmulatorError::Tool)??;
+            scope.verify_bound(entry.binding.ok_or(EmulatorError::Ownership)?)?;
+            if Instant::now() >= deadline {
+                return Err(EmulatorError::Unconfirmed);
+            }
+            Ok(screenshot)
+        })
+        .await
+        .map_err(|_| EmulatorError::Unconfirmed)?
     }
 
     /// Continue only cleanup that already crossed the local lease fence.
