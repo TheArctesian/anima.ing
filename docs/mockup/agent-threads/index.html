@@ -1077,7 +1077,11 @@ await continueButton.click();</code></pre>
       <section class="changes" aria-label="Device workspace">
         <div class="change-bar"><h2>Test devices</h2><button class="btn sm" type="button">Refresh</button></div>
         <div class="composer"><strong>iOS simulator</strong><p>Ready</p><p>Expires 9:15 PM</p>
-          <button class="btn sm" type="button">Renew</button> <button class="btn sm" type="button">Release</button></div>
+          <button class="btn sm" type="button">Renew</button>
+          <button class="btn sm" type="button">Hide screen</button>
+          <button class="btn sm" type="button">Release</button>
+          <div class="composer" aria-label="Read-only device screen">Simulator screen</div>
+        </div>
         <div class="change-bar">
           <label>iOS version <select><option>iOS 26.5</option></select></label>
           <label>Simulator type <select><option>iPhone 16</option></select></label>
@@ -1087,7 +1091,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Test devices in the Code workspace (TH140, TH144). The panel shows lease status and lifecycle controls. The conversation and unsent message keep their place.</figcaption>
+<figcaption>Test devices in the Code workspace (TH140, TH144). The panel shows lease status, lifecycle controls and an optional read-only simulator screen. Closing the screen disconnects it. The conversation and unsent message keep their place.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">

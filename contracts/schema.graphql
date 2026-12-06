@@ -4959,6 +4959,8 @@ type Query {
 }
 
 type Mutation {
+  "Issues a single-use read-only ticket for a ready disposable device generation (K4 §13)."
+  openDeviceLeaseScreen(id: ID!, generation: Int!): SessionTicket!
   requestDeviceLease(input: RequestDeviceLeaseInput!): DeviceLease!
   renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
   releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!

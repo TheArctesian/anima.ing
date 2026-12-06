@@ -66,7 +66,6 @@ pub(super) fn hash_of(presented: &str) -> Option<TicketHash> {
 
 pub struct Ticket {
     pub session: SessionId,
-    pub protocol: Protocol,
     token: TicketToken,
     pub expires_at: DateTime<Utc>,
     /// The protocol's, or [`FILES_PATH`] for a files ticket (K4 Section 1 `tunnelPath`).
@@ -82,14 +81,7 @@ impl Ticket {
         token: TicketToken,
         expires_at: DateTime<Utc>,
     ) -> Self {
-        Self {
-            session,
-            protocol,
-            token,
-            expires_at,
-            tunnel_path: protocol.tunnel_path(),
-            wake_sent: false,
-        }
+        Self::for_path(session, token, expires_at, protocol.tunnel_path())
     }
 
     pub(super) const fn files(
@@ -97,12 +89,20 @@ impl Ticket {
         token: TicketToken,
         expires_at: DateTime<Utc>,
     ) -> Self {
+        Self::for_path(session, token, expires_at, FILES_PATH)
+    }
+
+    pub(super) const fn for_path(
+        session: SessionId,
+        token: TicketToken,
+        expires_at: DateTime<Utc>,
+        tunnel_path: &'static str,
+    ) -> Self {
         Self {
             session,
-            protocol: Protocol::Ssh,
             token,
             expires_at,
-            tunnel_path: FILES_PATH,
+            tunnel_path,
             wake_sent: false,
         }
     }
@@ -118,7 +118,6 @@ impl fmt::Debug for Ticket {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Ticket")
             .field("session", &self.session)
-            .field("protocol", &self.protocol)
             .field("token", &"[redacted]")
             .field("expires_at", &self.expires_at)
             .field("tunnel_path", &self.tunnel_path)

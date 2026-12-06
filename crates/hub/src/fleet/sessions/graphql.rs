@@ -96,6 +96,17 @@ pub struct Mutation;
 /// Merged into the root `Mutation`.
 #[Object(name = "SessionsMutation")]
 impl Mutation {
+    /// Issues a single-use read-only ticket for a ready disposable device generation (K4 §13).
+    #[graphql(guard = "Authenticated")]
+    async fn open_device_lease_screen(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+        generation: i32,
+    ) -> Result<Ticket> {
+        super::device_screen::graphql::open(ctx, &id, generation).await
+    }
+
     /// Starts a session and returns its single-use tunnel ticket (K4 §1, API-009). A stored
     /// credential entered for another host than the device's host now refuses the start
     /// (SEC-011).

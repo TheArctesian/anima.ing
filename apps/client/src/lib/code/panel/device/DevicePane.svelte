@@ -4,6 +4,7 @@
   import Select from '$lib/forms/input/Select.svelte';
   import { useHub } from '$lib/hub/context';
   import { simulatorApi, simulatorRuntimes, STAGE, type DeviceLease, type SimulatorRuntime } from '../../devices/api';
+  import DeviceScreen from './DeviceScreen.svelte';
 
   const api = simulatorApi(useHub());
   let leases = $state<readonly DeviceLease[]>();
@@ -15,6 +16,7 @@
   let asking = $state(false);
   let requestId = $state<string>();
   let changing = $state<string>();
+  let shownScreen = $state<string>();
   const choices = $derived(runtimes?.find((item) => item.value === runtime)?.devices ?? []);
   const active = $derived(leases?.filter((lease) => lease.stage !== 'ENDED') ?? []);
   const offered = $derived(!active.some((lease) => lease.heldByCaller === true && lease.platform === 'IOS'));
@@ -79,12 +81,17 @@
   async function change(lease: DeviceLease, intent: 'renew' | 'release'): Promise<void> {
     if (changing !== undefined) return;
     changing = lease.id;
+    if (intent === 'release') shownScreen = undefined;
     problem = '';
     const answer = await api[intent](lease);
     if (!mounted) return;
     changing = undefined;
     if (!answer.ok) problem = intent === 'renew' ? 'The hub could not renew the lease.' : 'The hub could not confirm release.';
     await refresh();
+  }
+
+  function screenKey(lease: DeviceLease): string {
+    return `${lease.id}:${String(lease.generation)}`;
   }
 </script>
 
@@ -107,8 +114,16 @@
           {#if lease.endsAt !== null}<span>Expires {new Date(lease.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{/if}
           <div class="lease-actions">
             {#if lease.stage === 'READY' && lease.heldByCaller === true}<FormButton size="sm" disabled={changing !== undefined} onclick={() => void change(lease, 'renew')}>Renew</FormButton>{/if}
+            {#if lease.stage === 'READY' && lease.kind !== 'TEST_PHONE'}
+              <FormButton size="sm" tone="ghost" onclick={() => { shownScreen = shownScreen === screenKey(lease) ? undefined : screenKey(lease); }}>
+                {shownScreen === screenKey(lease) ? 'Hide screen' : 'View screen'}
+              </FormButton>
+            {/if}
             {#if lease.stage !== 'RELEASING' && lease.stage !== 'RECLAIMING'}<FormButton size="sm" tone="ghost" disabled={changing !== undefined} onclick={() => void change(lease, 'release')}>Release</FormButton>{/if}
           </div>
+          {#if lease.stage === 'READY' && shownScreen === screenKey(lease)}
+            {#key shownScreen}<DeviceScreen {lease} />{/key}
+          {/if}
         </div>
       {/each}
     </div>
