@@ -101,14 +101,14 @@ async fn th133_catalogue_claim_and_same_attempt_receipts_fence_prepare_and_pinne
         ));
     }
     assert_eq!(
-        leases::store::edit_in(&mut tx, account, |book| book.ready(&who, scope, now))
+        leases::edit_in(&mut tx, account, |book| book.ready(&who, scope, now))
             .await
             .expect("open lease")
             .expect("ready lease")
             .stage,
         Stage::Ready
     );
-    leases::store::edit_in(&mut tx, account, |book| book.release(&who, scope, now))
+    leases::edit_in(&mut tx, account, |book| book.release(&who, scope, now))
         .await
         .expect("release transaction")
         .expect("release");
@@ -184,7 +184,7 @@ async fn th133_a_queue_wait_is_ended_with_no_worker_and_cannot_be_claimed_later(
         .expect("known job");
     assert_eq!(ended.state, State::Failed);
     assert_eq!(ended.attempt, 0);
-    let lease = leases::store::edit_in(&mut tx, who.holder().account, |book| {
+    let lease = leases::edit_in(&mut tx, who.holder().account, |book| {
         book.inspect(&who, scope.lease, ended_at)
     })
     .await
@@ -242,7 +242,7 @@ async fn th133_lost_prepare_attempt_never_publishes_ready_and_leaves_exact_recla
             .expect("no duplicate reclaim"),
         0
     );
-    let view = leases::store::edit_in(&mut tx, account, |book| {
+    let view = leases::edit_in(&mut tx, account, |book| {
         book.inspect(&who, scope.lease, deadline)
     })
     .await

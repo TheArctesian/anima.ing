@@ -56,7 +56,7 @@ pub(super) async fn queue(
         },
     };
     let mut tx = pool.begin().await.expect("request transaction");
-    let scope = leases::store::edit_in(&mut tx, account, |book| {
+    let scope = leases::edit_in(&mut tx, account, |book| {
         Ok(book.request(caller, request, Uuid::now_v7(), now)?.scope)
     })
     .await
