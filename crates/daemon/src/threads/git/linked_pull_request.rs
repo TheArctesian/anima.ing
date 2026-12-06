@@ -77,7 +77,7 @@ impl Engine {
                 Some(record.link)
             }
             Operation::Detach { expected, number } => {
-                if expected != head || !saved.is_some_and(|old| old.link.number == number) {
+                if expected != head || saved.is_none_or(|old| old.link.number != number) {
                     return Err(changed());
                 }
                 self.home.remove_state(&path(worktree)).map_err(failed)?;

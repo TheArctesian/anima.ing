@@ -263,6 +263,10 @@ impl Engine {
                     .await
             }
             GitAction::AskRemote => self.ask_remote(caller, worktree, index).await,
+            GitAction::RecordedPullRequest { operation } => {
+                self.recorded_pull_request(caller, worktree, operation)
+                    .await
+            }
             action => self.act(caller, worktree, action).await,
         }
     }
@@ -322,10 +326,6 @@ impl Engine {
             GitAction::PullRequest => GitOutcome::PullRequest(
                 pull_request::prepare(&self.home, git, worktree, &listed().await?).await?,
             ),
-            GitAction::RecordedPullRequest { operation } => {
-                self.recorded_pull_request(caller, worktree, operation)
-                    .await?
-            }
             GitAction::Forget { before } => GitOutcome::Checkpoints {
                 checkpoints: checkpoint::forget_before(git, worktree, before).await?,
             },
@@ -334,11 +334,11 @@ impl Engine {
                 self.accepting(caller, (git, worktree), Some(&shown))
                     .await?
             }
-            // A push has its own way through the locks ([`Engine::push`]).
             GitAction::Push { .. }
             | GitAction::PreviewPush
             | GitAction::ConfirmPush { .. }
-            | GitAction::AskRemote => {
+            | GitAction::AskRemote
+            | GitAction::RecordedPullRequest { .. } => {
                 return Err(GitRefusal::Running);
             }
         })
