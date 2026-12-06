@@ -206,7 +206,7 @@ fn edit_queue(thread: &mut Thread, action: Action) -> Result<(Vec<Step>, &'stati
     }
 }
 
-fn queue_record_failure() -> Refusal {
+pub(super) fn queue_record_failure() -> Refusal {
     Refusal::CannotChange {
         said: "Anima could not save the queue. Check the runner's storage before trying again."
             .into(),

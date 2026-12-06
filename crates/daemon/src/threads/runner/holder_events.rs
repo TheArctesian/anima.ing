@@ -82,13 +82,13 @@ impl Runner {
         let ids: Vec<Uuid> = self.threads.keys().copied().collect();
         for id in ids {
             let found = held.iter().find(|entry| entry.thread == id.to_string());
-            let Some(thread) = self
-                .threads
-                .get_mut(&id)
-                .filter(|thread| thread.row.state != RunState::Stopped)
-            else {
+            let Some(thread) = self.threads.get_mut(&id) else {
                 continue;
             };
+            thread.receipt_process(found.map(|holder| holder.pid));
+            if thread.row.state == RunState::Stopped {
+                continue;
+            }
             let steps = match found {
                 None => thread.lost(),
                 Some(Held {

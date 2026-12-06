@@ -150,7 +150,7 @@ impl Thread {
             last_error: None,
             codex_turns: VecDeque::new(),
             prepared_queue: Vec::new(),
-            queue_receipts: queue_receipt::Receipts::new(),
+            queue_receipts: queue_receipt::Receipts::default(),
             claude_queue_replay,
             claude_price_floor: None,
             pending: 0,

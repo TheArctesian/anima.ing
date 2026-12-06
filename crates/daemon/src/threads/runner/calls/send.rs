@@ -89,13 +89,20 @@ impl Runner {
             .takes(&skills)?;
         let mut prompt = self.prompt_of(id, text, &attachments)?;
         prompt.skills = skills;
-        let (lines, counted) = match self.lines_for(id, &prompt, sender) {
+        let (lines, counted, durable_receipt) = match self.lines_for(id, &prompt, sender) {
             Ok(went) => went,
             Err(why) => {
                 self.attached.restore(id, &attachments);
                 return Err(why);
             }
         };
+        if durable_receipt && !self.written() {
+            if let Some(thread) = self.threads.get_mut(&id) {
+                thread.not_sent(counted);
+            }
+            self.attached.restore(id, &attachments);
+            return Err(super::queue::queue_record_failure());
+        }
         let shown = Shown::of(&prompt);
         let steps = lines.into_iter().map(Step::Write).collect();
         match self.apply(id, steps).await {
@@ -168,19 +175,18 @@ impl Runner {
         id: Uuid,
         prompt: &Prompt,
         sender: Sender,
-    ) -> Result<(Vec<String>, bool), Refusal> {
+    ) -> Result<(Vec<String>, bool, bool), Refusal> {
         let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
         if sender == Sender::Agent && thread.row.lineage.is_some() {
             return Err(Refusal::FromAnAgent);
         }
         let before = thread.turns_waiting();
         let mut lines = thread.send(prompt, sender != Sender::Agent)?;
-        if let Sender::Queue(queued) = sender
-            && let Some(line) = lines.last_mut()
-        {
-            thread.expect_queue_receipt(queued, line);
-        }
-        Ok((lines, thread.turns_waiting() > before))
+        let durable_receipt = match (sender, lines.last_mut()) {
+            (Sender::Queue(queued), Some(line)) => thread.expect_queue_receipt(queued, line),
+            _ => false,
+        };
+        Ok((lines, thread.turns_waiting() > before, durable_receipt))
     }
 
     /// The holder answered a prompt: it is shown as sent, or refused, and its files and its

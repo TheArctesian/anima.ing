@@ -55,6 +55,11 @@ impl Runner {
         outcome: &HolderOutcome,
     ) -> Option<Outcome> {
         let (prompt, files, back) = first;
+        if let HolderOutcome::Started { pid } = outcome
+            && let Some(thread) = self.threads.get_mut(&id)
+        {
+            thread.receipt_process(Some(*pid));
+        }
         if matches!(outcome, HolderOutcome::Refused { .. }) {
             self.revoke_tree_mcp(id);
             self.threads.remove(&id);

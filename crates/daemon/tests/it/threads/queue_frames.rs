@@ -3,9 +3,10 @@
 //! close the connection before.
 
 use std::os::unix::fs::PermissionsExt as _;
+use std::time::Duration;
 
-use agent_threads::control::{Action, ListingChange, Outcome, Refusal};
-use agent_threads::drive::{Mode, Program};
+use agent_threads::control::{Action, Change, ListingChange, Outcome, Refusal};
+use agent_threads::drive::{DriveEvent, Mode, Program};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -54,7 +55,7 @@ async fn th109_each_call_of_the_queue_is_read_and_answered_through_the_socket() 
     }
 }
 
-// Gives the holder time to acknowledge delivery to its input queue before the provider echoes.
+// Hold provider evidence across a real runner restart, while this same child stays in the holder.
 const DELAYED_ECHO: &str = r#"#!/usr/bin/perl
 $| = 1;
 print qq({"type":"system","subtype":"init","session_id":"queue","model":"made"}\n);
@@ -62,23 +63,23 @@ while (my $line = <STDIN>) {
     next unless $line =~ /"uuid":"([^"]+)"/;
     my $receipt = $1;
     die "missing replay flag" unless grep { $_ eq "--replay-user-messages" } @ARGV;
-    select(undef, undef, undef, 0.01) until -f "allow-echo";
-    print qq({"type":"user","isReplay":true,"uuid":"$receipt"}\n);
+    open(my $seen, ">>", "provider-inputs"); print $seen "$$\n"; close($seen);
+    select(undef, undef, undef, 0.01) until -f "echo-wrong";
+    print qq({"type":"user","isReplay":true,"uuid":"wrong","session_id":"queue"}\n);
+    print qq({"type":"user","isReplay":true,"uuid":"$receipt","session_id":"wrong"}\n);
+    print qq({"type":"assistant","message":{"content":[{"type":"text","text":"wrong receipt sent"}]}}\n);
+    select(undef, undef, undef, 0.01) until -f "echo-right";
+    print qq({"type":"user","isReplay":true,"uuid":"$receipt","session_id":"queue"}\n) for 1..2;
 }
 "#;
 
 #[tokio::test]
-async fn thr196_the_holders_ack_does_not_remove_the_prompt_before_the_provider_echoes() {
-    let kit = Kit::with(DELAYED_ECHO);
+async fn th64_only_the_same_held_claude_process_can_confirm_delivery_after_restart() {
+    let mut kit = Kit::with(DELAYED_ECHO);
     let mut client = kit.client().await;
     let thread = start_claude(&kit, &mut client).await;
-    let queue = client
-        .call(Action::Queue {
-            thread,
-            text: "delayed".to_owned(),
-        })
-        .await;
-    assert_eq!(client.done(queue).await, Outcome::Ok);
+    queue(&mut client, thread, "delayed").await;
+    queue(&mut client, thread, "waiting").await;
     let id = record(&kit)["threads"][0]["row"]["queued"][0]["id"]
         .as_str()
         .expect("waiting id")
@@ -90,14 +91,66 @@ async fn thr196_the_holders_ack_does_not_remove_the_prompt_before_the_provider_e
         record(&kit)["threads"][0]["prepared_queue"][0]["text"],
         "delayed"
     );
-    std::fs::write(kit.path("work/allow-echo"), "").expect("allow provider replay");
-    tokio::time::timeout(std::time::Duration::from_secs(3), async {
-        while !record(&kit)["threads"][0]["prepared_queue"].is_null() {
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+
+    kit.end_runner();
+    kit.start();
+    let mut client = kit.client().await;
+    let watch = client.call(Action::Watch).await;
+    assert_eq!(client.done(watch).await, Outcome::Ok);
+    let list = client.call(Action::List).await;
+    let Outcome::Threads { threads, .. } = client.done(list).await else {
+        panic!("runner threads");
+    };
+    assert_eq!(threads[0].id, thread);
+    assert!(threads[0].queue_paused);
+    assert!(threads[0].queued[0].maybe_sent);
+    assert_eq!(threads[0].queued[0].text, "delayed");
+
+    std::fs::write(kit.path("work/echo-wrong"), "").expect("send mismatched evidence");
+    client
+        .until(|reply| {
+            matches!(super::runner::change(reply), Some(Change::Said {
+            event: DriveEvent::Message { text, .. }
+        }) if text == "wrong receipt sent")
+        })
+        .await;
+    assert_eq!(
+        record(&kit)["threads"][0]["row"]["queued"][0]["text"],
+        "delayed"
+    );
+
+    std::fs::write(kit.path("work/echo-right"), "").expect("send the exact receipt twice");
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let saved = record(&kit);
+            if saved["threads"][0]["row"]["queued"][0]["text"] == "waiting" {
+                assert!(saved["threads"][0]["row"]["queued"][1].is_null());
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
     })
     .await
-    .expect("only the provider replay clears the prepared prompt");
+    .expect("the exact provider replay clears only its uncertain queue entry");
+    let consumed = std::fs::read_to_string(kit.path("work/provider-inputs"))
+        .expect("the real child logged its input");
+    assert_eq!(
+        consumed.lines().count(),
+        1,
+        "no duplicate send across restart"
+    );
+    let pid = consumed.trim().parse::<u32>().expect("same child PID");
+    assert!(anima_daemon::threads::tree::alive(pid));
+}
+
+async fn queue(client: &mut super::runner::Client, thread: Uuid, text: &str) {
+    let queue = client
+        .call(Action::Queue {
+            thread,
+            text: text.to_owned(),
+        })
+        .await;
+    assert_eq!(client.done(queue).await, Outcome::Ok);
 }
 
 async fn start_claude(kit: &Kit, client: &mut super::runner::Client) -> Uuid {

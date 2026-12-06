@@ -89,21 +89,50 @@ fn thr_196_a_buffered_claude_receipt_reconciles_after_exit() {
     }
 }
 
+#[test]
+fn th64_a_receipt_cannot_resolve_an_edited_dispatch_or_a_different_child() {
+    for (pid, edited) in [(32, false), (31, true)] {
+        let (thread, queued, replay) = prepared_claude();
+        let mut restored = Thread::restore(thread.saved(), None);
+        restored.receipt_process(Some(pid));
+        if edited {
+            restored.requeue(queued, "edited".into()).expect("edit");
+        }
+        line(&mut restored, &replay);
+        assert_eq!(restored.row.queued.len(), 1);
+        assert!(restored.row.queued[0].maybe_sent);
+        assert_eq!(
+            restored.row.queued[0].text,
+            if edited { "edited" } else { "uncertain" }
+        );
+    }
+}
+
 fn prepared_claude() -> (Thread, Uuid, String) {
     let mut thread = held_claude();
+    line(
+        &mut thread,
+        r#"{"type":"system","subtype":"init","session_id":"queue","model":"made"}"#,
+    );
+    thread.receipt_process(Some(31));
     queue(&mut thread, 1, "uncertain");
-    let mut steps = line(&mut thread, DONE);
+    let steps = line(&mut thread, DONE);
     let queued = Uuid::from_u128(1);
     let wire = steps
-        .iter_mut()
+        .iter()
         .find_map(|step| match step {
             super::Step::Write(line) => Some(line),
             _ => None,
         })
         .expect("prepared write");
-    thread.expect_queue_receipt(queued, wire);
     let value: serde_json::Value = serde_json::from_str(wire).expect("outgoing input");
-    let replay = serde_json::json!({ "type": "user", "isReplay": true, "uuid": value["uuid"] });
+    assert!(
+        value["uuid"].is_string(),
+        "the queued input carries its receipt"
+    );
+    let replay = serde_json::json!({
+        "type": "user", "isReplay": true, "uuid": value["uuid"], "session_id": "queue",
+    });
     (thread, queued, replay.to_string())
 }
 

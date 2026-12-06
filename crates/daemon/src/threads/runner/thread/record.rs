@@ -59,6 +59,8 @@ pub struct Saved {
     pub prepared_queue: Vec<Queued>,
     #[serde(default)]
     pub claude_queue_replay: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    claude_queue_receipts: Option<super::queue_receipt::ClaudeReceipts>,
     #[serde(default, skip_serializing_if = "ClaudeUsageScope::disabled")]
     claude_usage_scope: ClaudeUsageScope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -94,6 +96,7 @@ impl Thread {
             row: self.row.clone(),
             prepared_queue: self.prepared_queue.clone(),
             claude_queue_replay: self.claude_queue_replay,
+            claude_queue_receipts: self.saved_claude_receipts(),
             claude_usage_scope: self.claude_usage_scope(),
             claude_price_floor: self.claude_price_floor,
             effort: self.row.effort,
@@ -223,6 +226,7 @@ impl Thread {
         thread.set_claude_usage_scope(saved.claude_usage_scope);
         thread.claude_price_floor = saved.claude_price_floor;
         thread.recover_prepared_queue();
+        thread.restore_claude_receipts(saved.claude_queue_receipts);
         if let (Driver::Grok(grok), Some(saved)) = (&mut thread.driver, saved.grok) {
             thread.pending = u32::from(saved.turn.is_some());
             grok.failed = !saved.ready;
