@@ -4,5 +4,9 @@
 <dict>
   <key>NSScreenCaptureUsageDescription</key>
   <string>Anima.ing captures the display during a Remote Desktop session you enable on this Mac.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Anima uses the microphone when the operator starts dictation in Code.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Anima transcribes dictation on this Mac and adds it to the selected Code draft when the operator finishes.</string>
 </dict>
 </plist>

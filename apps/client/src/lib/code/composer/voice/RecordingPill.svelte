@@ -33,6 +33,9 @@
     <Tooltip text="Finish voice input"><IconButton label="Finish voice input" icon="check" disabled={phase !== 'recording'} onclick={onFinish} /></Tooltip>
   {:else}
     <span class="words" role="status">{phaseWords(phase)}</span>
+    {#if phase === 'ready'}
+      <Tooltip text="Finish voice input"><IconButton label="Finish voice input" icon="check" onclick={onFinish} /></Tooltip>
+    {/if}
   {/if}
 </div>
 

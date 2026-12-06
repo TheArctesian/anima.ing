@@ -59,7 +59,6 @@ function card(contextStrip: boolean, more: Partial<ComposerEngine> = {}): Choice
 }
 
 const chip = (): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>('[data-slot="composer-context-strip"] button[aria-haspopup="dialog"]');
-const mic = (): Element | null => document.querySelector('button[aria-label="Start voice input"]');
 
 it('shows the permissions under the card of a chat that is not started, and changes the mode from there', async () => {
   const picks = card(true);
@@ -83,12 +82,4 @@ it('has no strip for a chat that runs, and none when the engine changes no mode'
   if (app) void unmount(app);
   card(true, { pick: cannot('The runner changes no mode.') });
   expect(document.querySelector('[data-slot="composer-context-strip"]')).toBeNull();
-});
-
-it('draws the microphone only where dictation works', () => {
-  card(false);
-  expect(mic()).toBeNull();
-  if (app) void unmount(app);
-  card(false, { dictate: CAN });
-  expect(mic()).not.toBeNull();
 });

@@ -1,4 +1,5 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
+import { dictationCapability } from '../composer/voice/native';
 import type { Action } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
@@ -19,7 +20,6 @@ const NOT_STARTED = 'The thread did not start.';
 const NO_FILES = 'Files can be attached after the thread has started.';
 const NO_QUEUE = 'The thread has not started: nothing is running for a message to wait for.';
 const NO_SEARCH = 'The folder is searched after the thread has started.';
-const NO_DICTATE = 'Voice input is not built yet.';
 const NO_COMMAND = 'The runner has no such command yet.';
 
 const SOURCES: MentionSources = {
@@ -82,7 +82,7 @@ export class ThreadDraft {
       send: async (message) => (message.attachments.length > 0 ? { ok: false, words: NO_FILES } : this.#start(message.prompt, call, started)),
       interrupt: () => Promise.resolve({ ok: true }),
       attach: cannot(NO_FILES),
-      dictate: cannot(NO_DICTATE),
+      dictate: dictationCapability(),
       steer: CAN,
       queue: cannot(NO_QUEUE),
       queued: [],

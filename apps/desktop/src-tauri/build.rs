@@ -33,6 +33,7 @@ const APP_COMMANDS: &[&str] = &[
     "agent_runner_call",
     "agent_runner_watch",
     "agent_thread_notify",
+    "code_dictation",
     "model_chat_models",
     "model_chat_send",
     "model_chat_cancel",
@@ -135,7 +136,22 @@ fn link_phone_library() {
         .expect("copy the phone link into the Android package");
 }
 
+fn link_macos_dictation() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
+    println!("cargo:rerun-if-changed=native/dictation.m");
+    cc::Build::new()
+        .file("native/dictation.m")
+        .flag("-fobjc-arc")
+        .compile("anima_dictation");
+    println!("cargo:rustc-link-lib=framework=Speech");
+    println!("cargo:rustc-link-lib=framework=AVFoundation");
+    println!("cargo:rustc-link-lib=framework=Foundation");
+}
+
 fn main() {
+    link_macos_dictation();
     link_phone_library();
     tauri_build::try_build(
         Attributes::new().app_manifest(AppManifest::new().commands(APP_COMMANDS)),

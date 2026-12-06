@@ -1,6 +1,7 @@
 //! The desktop application: the main window and the OS services of macOS and Linux (REPO-003).
 //! This file wires; it holds no rules.
 
+mod dictation;
 mod model_chat;
 
 use std::sync::Arc;
@@ -87,6 +88,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_call,
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
+        dictation::code_dictation,
         model_chat::model_chat_models,
         model_chat::model_chat_send,
         model_chat::model_chat_cancel,
@@ -187,9 +189,13 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
 fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
     if matches!(event, tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == web_view::MAIN)
     {
+        #[cfg(target_os = "macos")]
+        dictation::close();
         app.state::<agent_threads::watch::Watching>().stop();
     }
     if matches!(event, tauri::RunEvent::Exit) {
+        #[cfg(target_os = "macos")]
+        dictation::close();
         app.state::<agent_threads::watch::Watching>().stop();
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         link::rdp::close();

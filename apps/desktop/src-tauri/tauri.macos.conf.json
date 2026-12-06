@@ -17,7 +17,7 @@
     ]
   },
   "bundle": {
-    "macOS": { "infoPlist": "RdpHostPermissions.plist" },
+    "macOS": { "infoPlist": "RdpHostPermissions.plist", "entitlements": "DictationEntitlements.plist" },
     "resources": {
       "../../../LICENSE": "licences/LICENSE",
       "../../../crates/shortening/NOTICE": "licences/NOTICE",
