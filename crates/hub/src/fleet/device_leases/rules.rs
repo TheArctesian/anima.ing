@@ -46,6 +46,7 @@ impl LeaseBook {
                 result.push(ListedLease {
                     view: row.view(self.policy),
                     holder: caller.is_operator().then(|| row.holder.clone()),
+                    held_by_caller: caller.holder().token == row.holder.token,
                 });
             }
         }

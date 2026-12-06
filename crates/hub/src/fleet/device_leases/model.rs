@@ -205,6 +205,7 @@ pub struct View {
 pub struct ListedLease {
     pub view: View,
     pub holder: Option<Holder>,
+    pub held_by_caller: bool,
 }
 
 impl Lease {

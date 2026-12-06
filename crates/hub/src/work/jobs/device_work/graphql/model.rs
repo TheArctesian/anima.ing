@@ -79,6 +79,8 @@ pub(super) struct DeviceLease {
     ends_at: Option<DateTime<Utc>>,
     attention: Option<DeviceLeaseAttention>,
     holder: Option<DeviceLeaseHolder>,
+    /// Whether this connection holds the lease, when listing leases.
+    held_by_caller: Option<bool>,
 }
 
 impl From<View> for DeviceLease {
@@ -104,6 +106,7 @@ impl From<View> for DeviceLease {
             ends_at: view.ends_at,
             attention: view.attention.map(DeviceLeaseAttention::from),
             holder: None,
+            held_by_caller: None,
         }
     }
 }
@@ -112,6 +115,7 @@ impl From<ListedLease> for DeviceLease {
     fn from(item: ListedLease) -> Self {
         let mut lease = Self::from(item.view);
         lease.holder = item.holder.map(DeviceLeaseHolder::from);
+        lease.held_by_caller = Some(item.held_by_caller);
         lease
     }
 }

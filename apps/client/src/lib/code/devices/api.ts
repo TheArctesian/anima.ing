@@ -6,7 +6,7 @@ const LEASES = graphql(`
   query CodeDeviceLeases {
     deviceLeases {
       id generation platform kind stage endsAt estimateSeconds
-      nodeId displayName attention { kind reason } holder { kind displayName }
+      nodeId displayName heldByCaller attention { kind reason } holder { kind displayName }
     }
   }
 `);

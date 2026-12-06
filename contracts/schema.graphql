@@ -4694,6 +4694,8 @@ type DeviceLease {
   endsAt: DateTime
   attention: DeviceLeaseAttention
   holder: DeviceLeaseHolder
+  """Whether this connection holds the lease, when listing leases."""
+  heldByCaller: Boolean
 }
 
 input RequestDeviceLeaseInput {
