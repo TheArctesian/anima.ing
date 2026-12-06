@@ -11,6 +11,7 @@ use super::super::{
     PrepareOutcome, Request, Spec, Worker,
 };
 use super::{edit_in, lock_in};
+use crate::clock::{Clock, FixedClock};
 use crate::fleet::access::Scope;
 use crate::ids::OperatorId;
 
@@ -147,21 +148,15 @@ async fn input_receipts_survive_transactions_and_a_lazy_lapse_fences_further_inp
             current_display: observation.display,
             observation,
         }),
-        now,
     };
-    let attempt = first_attempt(&pool, check).await;
-    complete_and_replay(&pool, check, &attempt).await;
+    let clock = FixedClock(now);
+    let attempt = first_attempt(&pool, check, &clock).await;
+    complete_and_replay(&pool, check, &attempt, &clock).await;
     let mut tx = pool.begin().await.expect("lapse transaction");
     assert_eq!(
-        admit_in(
-            &mut tx,
-            Check {
-                now: at(15),
-                ..check
-            }
-        )
-        .await
-        .expect("lapse recorded"),
+        admit_in(&mut tx, check, &FixedClock(at(15)))
+            .await
+            .expect("lapse recorded"),
         Err(Error::Conflict)
     );
     tx.commit()
@@ -170,9 +165,9 @@ async fn input_receipts_survive_transactions_and_a_lazy_lapse_fences_further_inp
     assert_lapsed(&pool, &holder, scope).await;
 }
 
-async fn first_attempt(pool: &PgPool, check: Check<'_>) -> InputAttempt {
+async fn first_attempt(pool: &PgPool, check: Check<'_>, clock: &dyn Clock) -> InputAttempt {
     let mut tx = pool.begin().await.expect("operation transaction");
-    let Admission::Dispatch(attempt) = admit_in(&mut tx, check)
+    let Admission::Dispatch(attempt) = admit_in(&mut tx, check, clock)
         .await
         .expect("input receipt")
         .expect("admitted")
@@ -183,10 +178,17 @@ async fn first_attempt(pool: &PgPool, check: Check<'_>) -> InputAttempt {
     attempt
 }
 
-async fn complete_and_replay(pool: &PgPool, check: Check<'_>, attempt: &InputAttempt) {
+async fn complete_and_replay(
+    pool: &PgPool,
+    check: Check<'_>,
+    attempt: &InputAttempt,
+    clock: &dyn Clock,
+) {
     let mut tx = pool.begin().await.expect("result transaction");
     assert_eq!(
-        admit_in(&mut tx, check).await.expect("stored outcome"),
+        admit_in(&mut tx, check, clock)
+            .await
+            .expect("stored outcome"),
         Ok(Admission::Existing(ResultState::Pending))
     );
     let changed = Check {
@@ -197,11 +199,13 @@ async fn complete_and_replay(pool: &PgPool, check: Check<'_>, attempt: &InputAtt
         ..check
     };
     assert_eq!(
-        admit_in(&mut tx, changed).await.expect("stored digest"),
+        admit_in(&mut tx, changed, clock)
+            .await
+            .expect("stored digest"),
         Err(Error::Conflict)
     );
     assert_eq!(
-        complete_in(&mut tx, attempt, ResultState::PossiblySent, check.now)
+        complete_in(&mut tx, attempt, ResultState::PossiblySent, clock)
             .await
             .expect("result written"),
         Ok(ResultState::PossiblySent)
@@ -214,7 +218,7 @@ async fn complete_and_replay(pool: &PgPool, check: Check<'_>, attempt: &InputAtt
         ..check
     };
     assert_eq!(
-        admit_in(&mut tx, other_observation)
+        admit_in(&mut tx, other_observation, clock)
             .await
             .expect("stored observation"),
         Err(Error::Conflict)
@@ -227,7 +231,7 @@ async fn complete_and_replay(pool: &PgPool, check: Check<'_>, attempt: &InputAtt
         ..check
     };
     assert_eq!(
-        admit_in(&mut tx, replay)
+        admit_in(&mut tx, replay, clock)
             .await
             .expect("stored delivery result"),
         Ok(Admission::Existing(ResultState::PossiblySent))

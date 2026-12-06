@@ -45,14 +45,13 @@ fn expired_rotated_or_wrong_generation_observations_cannot_accept_input() {
             fingerprint: [42; 32],
         },
         current: Some(current),
-        now: observed.observed_at + TimeDelta::seconds(2),
     };
-    assert_eq!(check.current(), Ok(()));
-    let too_old = Check {
-        now: check.now + TimeDelta::milliseconds(1),
-        ..check
-    };
-    assert_eq!(too_old.current(), Err(Error::Conflict));
+    let current_at = observed.observed_at + TimeDelta::seconds(2);
+    assert_eq!(check.current(current_at), Ok(()));
+    assert_eq!(
+        check.current(current_at + TimeDelta::milliseconds(1)),
+        Err(Error::Conflict)
+    );
     let new_display = Check {
         current: Some(CurrentObservation {
             current_display: Uuid::from_u128(6),
@@ -60,7 +59,7 @@ fn expired_rotated_or_wrong_generation_observations_cannot_accept_input() {
         }),
         ..check
     };
-    assert_eq!(new_display.current(), Err(Error::Conflict));
+    assert_eq!(new_display.current(current_at), Err(Error::Conflict));
     let wrong_scope = Check {
         scope: LeaseScope {
             generation: 2,
@@ -68,7 +67,7 @@ fn expired_rotated_or_wrong_generation_observations_cannot_accept_input() {
         },
         ..check
     };
-    assert_eq!(wrong_scope.current(), Err(Error::Conflict));
+    assert_eq!(wrong_scope.current(current_at), Err(Error::Conflict));
     let after = observed.observed_at + TimeDelta::seconds(30);
     let stale_observation = Check {
         current: Some(CurrentObservation {
@@ -78,8 +77,7 @@ fn expired_rotated_or_wrong_generation_observations_cannot_accept_input() {
             },
             ..current
         }),
-        now: after,
         ..check
     };
-    assert_eq!(stale_observation.current(), Err(Error::Conflict));
+    assert_eq!(stale_observation.current(after), Err(Error::Conflict));
 }
