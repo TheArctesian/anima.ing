@@ -10,3 +10,4 @@ The repository carries the [Apache License 2.0 text](crates/shortening/LICENSE-A
 
 | Anima file | Upstream path and revision | License | Copyright and notice |
 | --- | --- | --- | --- |
+| [iOS simulator lifecycle](crates/daemon/src/device_leases/ios/simulator.rs) | Simlock [simulator-boot.ts](https://github.com/callstackincubator/simlock/blob/4bfc744e2760a6f007f203f83832bb3806a9e895/src/drivers/ios/simulator-boot.ts), [simctl.ts](https://github.com/callstackincubator/simlock/blob/4bfc744e2760a6f007f203f83832bb3806a9e895/src/drivers/ios/simctl.ts), and [seeds.ts](https://github.com/callstackincubator/simlock/blob/4bfc744e2760a6f007f203f83832bb3806a9e895/src/drivers/ios/seeds.ts) | MIT | Copyright (c) 2026 Szymon Chmal. [License and notice](crates/daemon/src/device_leases/ios/NOTICE). |
