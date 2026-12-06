@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
-import { outcomeFrom, type Action } from '$lib/agent-threads/live/run';
+import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+import { outcomeFrom, type Action, type Outcome } from '$lib/agent-threads/live/run';
 import { draftCatalogue, FIRST_CHOICE } from './choice';
 import DraftThread from './DraftThread.svelte';
 import { ThreadDraft } from './thread-draft.svelte';
@@ -26,6 +26,7 @@ afterEach(() => {
 /** A runner that answers `models` as this Mac's did, through the page's own reading of the answer; `silent` never answers. */
 function realRunner(calls: Action[], silent = false, modelAnswer = (): unknown => REAL_MODELS_ANSWER): LiveThreads {
   return {
+    linked: true,
     call: (action: Action) => {
       calls.push(action);
       if (silent) return new Promise(() => undefined);
@@ -96,6 +97,46 @@ it('shows the selected provider’s runner status and refreshes it on Retry', as
   flushSync();
   expect(calls.filter((call) => call.call === 'models')).toHaveLength(asked + 1);
   expect(document.querySelector('.notice')?.textContent).toContain('The runner could not find Grok on this device.');
+});
+
+it('refreshes the open Grok picker on reconnect and discards earlier link replies', async () => {
+  let changeLink: (linked: boolean) => void = () => expect.fail('Watch did not start');
+  const models: ((outcome: Outcome) => void)[] = [];
+  const live = new LiveThreads({
+    watch: (_update, link) => { changeLink = link; link(false); return Promise.resolve(() => undefined); },
+    call: (action) => {
+      if (action.call === 'models') return new Promise((resolve) => models.push(resolve));
+      if (action.call === 'list') return Promise.resolve({ outcome: 'threads', threads: [] });
+      if (action.call === 'projects') return Promise.resolve({ outcome: 'projects', projects: [] });
+      return Promise.resolve({ outcome: 'listings', listings: [] });
+    },
+    notify: () => Promise.resolve(),
+  }, () => ({ front: false, chosen: null }));
+  const stop = await live.begin();
+  try {
+    await openPage(live);
+    togglePicker();
+    document.querySelector<HTMLButtonElement>('button[aria-label="Grok"]')?.click();
+    flushSync();
+    expect(models).toHaveLength(0);
+    expect(document.querySelector('.notice')?.textContent).toContain('the Code runner is disconnected');
+
+    flushSync(() => changeLink(true));
+    expect(models).toHaveLength(1);
+    flushSync(() => { changeLink(false); changeLink(true); });
+    expect(models).toHaveLength(2);
+    const report = (value: string, name: string): Outcome => ({
+      outcome: 'models', models: { grok: [{ id: value, label: name, efforts: [], defaultEffort: null }] },
+    });
+    models[0]?.(report('stale', 'Stale Grok model'));
+    await tick();
+    await tick();
+    expect(document.body.textContent).not.toContain('Stale Grok model');
+    models[1]?.(report('fresh', 'Fresh Grok model'));
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Fresh Grok model'));
+  } finally {
+    stop();
+  }
 });
 
 it('counts the seconds while the runner does not answer', async () => {

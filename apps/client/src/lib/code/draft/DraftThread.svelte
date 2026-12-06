@@ -75,20 +75,32 @@
    * long it has waited. An older answer does not replace a list that a newer one gave.
    */
   function loadModels(): void {
+    const runner = live;
+    if (!active || runner.linked !== true) return;
+    const connection = runner.connectionGeneration;
     const ask = ++asks;
     if (models.state !== 'listed') models = { state: 'waiting', since: models.state === 'waiting' ? (models.since ?? Date.now()) : Date.now() };
-    void live.call({ call: 'models' }).then((answer) => {
+    void runner.call({ call: 'models' }).then((answer) => {
+      if (!active || ask !== asks || live !== runner || runner.linked !== true || runner.connectionGeneration !== connection) return;
       if (answer.ok && answer.outcome.outcome === 'models') {
         const { models: lists, statuses } = answer.outcome;
-        if (ask === asks || models.state !== 'listed') models = { state: 'listed', lists, statuses };
-      } else if (ask === asks && models.state !== 'listed') {
+        models = { state: 'listed', lists, statuses };
+      } else if (models.state !== 'listed') {
         models = { state: 'failed', words: answer.ok ? 'the runner gave no list' : answer.words };
       }
     });
   }
 
   $effect(() => {
-    untrack(loadModels);
+    if (!active) return;
+    void live.connectionGeneration;
+    if (live.linked === true) untrack(loadModels);
+    else if (live.linked === false && untrack(() => models.state) !== 'listed') {
+      models = { state: 'failed', words: untrack(() => live.problem) ?? 'the Code runner is disconnected' };
+    }
+  });
+
+  $effect(() => {
     if (draft.handoff === undefined) untrack(loadProjects);
   });
 

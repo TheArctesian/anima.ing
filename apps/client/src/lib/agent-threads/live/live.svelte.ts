@@ -44,7 +44,12 @@ export class LiveThreads {
   seenOpen: ((id: string) => void) | null = null;
   daemonWords: (() => Promise<string | null>) | null = null;
   private quietUntil = 0;
-  private linkGeneration = 0;
+  private linkGeneration = $state(0);
+
+  /** The identity of the current watch link. Replies from an earlier link are stale. */
+  get connectionGeneration(): number {
+    return this.linkGeneration;
+  }
   private listingChanges = 0;
   private readonly notices = new ThreadNotices({
     now: () => this.now(),
