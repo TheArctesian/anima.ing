@@ -74,7 +74,7 @@
         feedback = 'The device screenshot could not be captured.';
         return;
       }
-      const name = lease.kind === 'SIMULATOR' ? 'iOS simulator screenshot.png' : 'Device screenshot.png';
+      const name = lease.kind === 'SIMULATOR' ? 'iOS simulator screenshot.png' : 'Android emulator screenshot.png';
       feedback = attach(new File([png], name, { type: png.type })) ?? 'Screenshot added to the conversation draft.';
     } catch {
       if (attempt === revision) feedback = 'The device screenshot could not be captured.';

@@ -129,6 +129,7 @@
   {#if active.length > 0}
     <div class="list" aria-live="polite">
       {#each active as lease (lease.id)}
+        {@const screenAvailable = lease.stage === 'READY' && (lease.kind === 'SIMULATOR' || lease.kind === 'EMULATOR')}
         <div class="lease">
           <strong>{lease.kind === 'SIMULATOR' ? 'iOS simulator' : lease.kind === 'EMULATOR' ? 'Android emulator' : 'Test phone'}</strong>
           <span>{STAGE[lease.stage]}{lease.estimateSeconds === null ? '' : ` · ${String(lease.estimateSeconds)}s remaining`}</span>
@@ -136,15 +137,14 @@
           {#if lease.endsAt !== null}<span>Expires {new Date(lease.endsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{/if}
           <div class="lease-actions">
             {#if lease.stage === 'READY' && lease.heldByCaller === true}<FormButton size="sm" disabled={changing !== undefined} onclick={() => void change(lease, 'renew')}>Renew</FormButton>{/if}
-            {#if lease.stage === 'READY' && lease.kind === 'SIMULATOR'}
+            {#if screenAvailable}
               <FormButton size="sm" tone="ghost" onclick={() => { shownScreen = shownScreen === screenKey(lease) ? undefined : screenKey(lease); }}>
                 {shownScreen === screenKey(lease) ? 'Hide screen' : 'View screen'}
               </FormButton>
             {/if}
             {#if lease.stage !== 'RELEASING' && lease.stage !== 'RECLAIMING'}<FormButton size="sm" tone="ghost" disabled={changing !== undefined} onclick={() => void change(lease, 'release')}>Release</FormButton>{/if}
           </div>
-          {#if lease.stage === 'READY' && lease.kind === 'EMULATOR'}<p>Screen streaming is unavailable for this Android emulator.</p>{/if}
-          {#if lease.stage === 'READY' && lease.kind === 'SIMULATOR' && shownScreen === screenKey(lease)}
+          {#if screenAvailable && shownScreen === screenKey(lease)}
             {#key shownScreen}<DeviceScreen {lease} {onScreenshot} {screenshotLabel} />{/key}
           {/if}
         </div>
