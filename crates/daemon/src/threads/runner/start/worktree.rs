@@ -16,8 +16,8 @@ use super::super::codex::Codex;
 use super::super::launcher::Seat;
 use super::super::launcher::read::Confinement;
 use super::{Asking, NewThread, Runner};
-use crate::threads::git::Engine;
-use crate::threads::git::worktree::{Pending, Plan};
+use crate::threads::git::worktree::{ForkCheckpoint, Pending, Plan};
+use crate::threads::git::{Engine, Target};
 
 /// What the task that makes a worktree answers. The worktree stays only when its start passed:
 /// a [`Pending`] that is dropped takes back what the engine made (THR-097).
@@ -27,21 +27,28 @@ impl Runner {
     /// Decides the thread of a start in a new worktree and makes its worktree in a task; the
     /// start goes on in [`Runner::worktree_made`].
     pub(super) fn make_worktree(&mut self, mut asking: Asking) -> Result<(), Refusal> {
-        let Some(workspace) = asking.new.worktree.clone() else {
-            return Err(Refusal::BadValue);
-        };
+        let workspace = asking.new.worktree.clone();
+        let fork = asking.new.writable_fork.clone();
+        if fork.is_some()
+            && !super::super::selected_forks::measured(self.silence.version(&asking.path))
+        {
+            return Err(super::super::selected_forks::unavailable());
+        }
         // A worktree is of a repository: a start with no project has none.
         if asking.new.folder.as_os_str().is_empty() {
             return Err(Refusal::BadValue);
         }
-        let repositories = self.workspace_sources(&asking.new.folder, workspace.repositories)?;
+        let repositories = workspace.as_ref().map_or_else(
+            || Ok(Vec::new()),
+            |workspace| self.workspace_sources(&asking.new.folder, workspace.repositories.clone()),
+        )?;
         // The starts that wait for a copy or a worktree count against the soft limit, before a
         // history is copied for a start that would be refused after (THR-114).
         let waiting = self.asks.open.len() + self.asks.making.len();
         self.may_start(u32::try_from(waiting).unwrap_or(u32::MAX))?;
         let worktree = |why| Refusal::Worktree { why };
         let engine = self.git.engine().map_err(worktree)?.clone();
-        let id = Uuid::now_v7();
+        let id = fork.as_ref().map_or_else(Uuid::now_v7, |fork| fork.child);
         let Some(folder) = self.git.thread_folder(id) else {
             return Err(worktree(GitRefusal::BadPath));
         };
@@ -73,12 +80,27 @@ impl Runner {
         self.rights_now();
         let sender = self.asks.worktrees.clone();
         tokio::spawn(async move {
-            let primary = Plan {
-                thread: id,
-                project: &project,
-                base: workspace.base.as_deref(),
+            let made = if let Some(fork) = fork {
+                let reviewed = ForkCheckpoint {
+                    source: Target {
+                        thread: fork.origin.parent,
+                        repository: &fork.repository,
+                    },
+                    folder: &fork.folder,
+                    turn_end: fork.checkpoint.turn_end,
+                    commit: &fork.checkpoint.commit,
+                };
+                engine.fork_worktree_pending(reviewed, id).await
+            } else {
+                let primary = Plan {
+                    thread: id,
+                    project: &project,
+                    base: workspace
+                        .as_ref()
+                        .and_then(|workspace| workspace.base.as_deref()),
+                };
+                prepare_repositories(&engine, primary, &repositories).await
             };
-            let made = prepare_repositories(&engine, primary, &repositories).await;
             // A runner that ended does not need the answer: the dropped worktree goes again.
             let _ = sender.send((id, made)).await;
         });
@@ -146,12 +168,20 @@ impl Runner {
             return;
         };
         let back = asking.back.clone();
+        let writable_fork = asking.new.writable_fork.is_some();
         // No turn and no Git action runs in the worktree before it is kept: the start is the
         // first, and a refused start takes the worktree back.
         let started = match made {
             Ok(pending) => {
                 asking.new.folder = pending.made().worktree.folder().to_owned();
-                self.start_in(asking).await.map(|()| pending.keep())
+                if writable_fork {
+                    // The recorded destination must remain available if the provider dispatch is
+                    // later uncertain. The selected-fork receipt was saved before making it.
+                    let made = pending.keep();
+                    self.start_in(asking).await.map(|()| made)
+                } else {
+                    self.start_in(asking).await.map(|()| pending.keep())
+                }
             }
             Err(why) => Err(Refusal::Worktree { why }),
         };
@@ -168,6 +198,9 @@ impl Runner {
             rights.coming.remove(&id);
         }
         self.rights_now();
+        if writable_fork {
+            self.fail_selected_fork(id);
+        }
         self.note(
             super::super::log::Kind::Refusal,
             Some(id),

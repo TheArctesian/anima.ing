@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::project_runs::ScriptReceipt;
+use super::selected_forks::Receipt as ForkReceipt;
 use super::thread::{Saved, Step, Thread};
 use super::{Runner, RunnerError};
 
@@ -35,6 +36,8 @@ pub struct Record {
     pub project_scripts: BTreeMap<PathBuf, Vec<Script>>,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub(super) script_receipts: VecDeque<ScriptReceipt>,
+    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
+    pub(super) fork_receipts: VecDeque<ForkReceipt>,
 }
 
 impl Default for Record {
@@ -46,6 +49,7 @@ impl Default for Record {
             projects: Vec::new(),
             project_scripts: BTreeMap::new(),
             script_receipts: VecDeque::new(),
+            fork_receipts: VecDeque::new(),
         }
     }
 }
@@ -262,6 +266,7 @@ impl Runner {
             projects: self.projects.clone(),
             project_scripts: self.project_scripts.clone(),
             script_receipts: self.project_runs.receipts(),
+            fork_receipts: self.selected_forks.receipts(),
         };
         write_record(&self.dir, &record)
     }

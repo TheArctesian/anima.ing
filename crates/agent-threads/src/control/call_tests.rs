@@ -230,10 +230,11 @@ const fn kind(action: &Action) -> usize {
         Action::StartWorkspace { .. } => 44,
         Action::WorkspaceRepositoryViewed(_) => 45,
         Action::LocalWorkflow { .. } => 46,
+        Action::SelectedFork { .. } => 47,
     }
 }
 
-const KINDS: usize = 47;
+const KINDS: usize = 48;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -269,6 +270,16 @@ fn th109_each_call_reads_back_from_its_frame() {
                 thread: Uuid::nil(),
             }),
         ])
+        .chain([Action::SelectedFork {
+            parent: Uuid::nil(),
+            fork: super::selected_fork::Action::Prepare {
+                checkpoint: super::selected_fork::Checkpoint {
+                    source_turn: "provider-turn".into(),
+                    turn_end: 12,
+                    commit: "a".repeat(40),
+                },
+            },
+        }])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),

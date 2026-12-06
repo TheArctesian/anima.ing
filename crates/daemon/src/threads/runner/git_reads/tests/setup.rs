@@ -72,6 +72,8 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         id: THREAD,
         provider_address: None,
         lineage: None,
+        writable_fork: None,
+        writable_fork_capable: false,
         side_chat_capable: false,
         local_terminal_capable: false,
         program: Program::ClaudeCode,

@@ -240,3 +240,44 @@ it('opens the exact completed turn beside the conversation and refuses a mismatc
   expect(document.querySelector('[aria-label="Changes"]')?.textContent).not.toContain('selected.txt');
   stop?.();
 });
+
+it('creates an isolated fork from the reviewed completed turn and checks an uncertain create without sending it twice', async () => {
+  const worktree = '/projects/work';
+  const row = { id: FIRST, program: 'codex', title: 'First local thread', folder: worktree, state: 'idle', mode: 'ask', started: NOW.toISOString(), open: [], writable_fork_capable: true, workspace: { kind: 'worktree', top: worktree } };
+  const commit = 'b'.repeat(40);
+  const call = vi.fn<RunnerShell['call']>(async (action) => {
+    if (action.call === 'listings') return shown({ outcome: 'listings', listings: [{ thread: FIRST, started_by_anima: true }] });
+    if (action.call === 'list') return shown({ outcome: 'threads', threads: [row] });
+    if (action.call === 'workspace_changes') return shown({ outcome: 'workspace_changes', result: {
+      result: 'ready', turns: [2], checkpoint: { turn: 2, commit, turn_end: 42 },
+      changes: { files: [], additions: 0, deletions: 0, truncated: false },
+    } });
+    if (action.call !== 'selected_fork') return { outcome: 'ok' };
+    if (action.fork.action === 'prepare') return shown({ outcome: 'selected_fork', fork: { status: 'prepared', ticket: SECOND } });
+    if (action.fork.action === 'run') return shown({ outcome: 'selected_fork', fork: { status: 'creating', ticket: SECOND } });
+    return shown({ outcome: 'selected_fork', fork: { status: 'ready', child: SECOND } });
+  });
+  const store = await open(call);
+  const stop = await store.live?.begin();
+  for (const frame of [
+    { thread: FIRST, seq: 40, change: 'prompt', text: 'The exact earlier turn', source: 'person' },
+    { thread: FIRST, seq: 41, change: 'said', event: { kind: 'message', text: 'The exact earlier reply', parent: null } },
+    { thread: FIRST, seq: 42, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'provider-earlier' } },
+  ]) store.live?.take(updateFrom(frame) ?? expect.fail('Invalid timeline update'));
+  await settle();
+  const click = (label: string) => ([...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === label) ?? expect.fail(label)).click();
+  click('Fork from here');
+  await settle();
+  expect(call).toHaveBeenCalledWith({ call: 'workspace_changes', scope: { scope: 'thread' }, thread: FIRST, turn_end: 42 });
+  click('Create fork');
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The fork is still being prepared.'));
+  expect(store.chosen).toBe(FIRST);
+  click('Check fork status');
+  await vi.waitFor(() => expect(store.chosen).toBe(SECOND));
+  expect(call.mock.calls.flatMap(([action]) => action.call === 'selected_fork' ? [action] : [])).toEqual([
+    { call: 'selected_fork', parent: FIRST, fork: { action: 'prepare', checkpoint: { source_turn: 'provider-earlier', turn_end: 42, commit } } },
+    { call: 'selected_fork', parent: FIRST, fork: { action: 'run', ticket: SECOND } },
+    { call: 'selected_fork', parent: FIRST, fork: { action: 'status', ticket: SECOND } },
+  ]);
+  stop?.();
+});

@@ -48,6 +48,15 @@ impl Codex {
                     .flat_map(|prompt| self.prompt(prompt))
                     .collect())
             }
+            Call::SideChatConfig if self.writable_fork => {
+                let mcp = result["config"].get("mcp_servers");
+                if !mcp.is_some_and(|value| {
+                    value.is_null() || value.as_object().is_some_and(serde_json::Map::is_empty)
+                }) {
+                    return Err("The writable fork needs a folder and account with no configured MCP servers.".to_owned());
+                }
+                Ok(vec![self.ask_to_fork()?])
+            }
             Call::SideChatConfig if result["sideChatToolsInactive"] == true => {
                 Ok(vec![self.ask_to_fork()?])
             }
@@ -71,7 +80,7 @@ impl Codex {
     }
 
     fn initialized(&mut self, result: &Value) -> Vec<String> {
-        if self.side_chat {
+        if self.side_chat || self.writable_fork {
             return vec![CodexInput::initialized(), self.read_side_chat_config()];
         }
         let mcp = self

@@ -177,6 +177,7 @@ impl Runner {
                 continue;
             };
             let back = asking.back.clone();
+            let selected = asking.new.writable_fork.as_ref().map(|fork| fork.child);
             let refusal = if answered {
                 self.start_checked(asking).await.err()
             } else {
@@ -186,6 +187,9 @@ impl Runner {
                 )
             };
             if let Some(why) = refusal {
+                if let Some(child) = selected {
+                    self.fail_selected_fork(child);
+                }
                 self.note(
                     super::log::Kind::Refusal,
                     None,
@@ -227,7 +231,9 @@ impl Runner {
     /// A start with no project gets its new folder here, after each check that needs no folder,
     /// and loses it again when a later check refuses the start (THR-041).
     async fn start_checked(&mut self, mut asking: Asking) -> Result<(), Refusal> {
-        if asking.new.worktree.is_some() && asking.id.is_none() {
+        if (asking.new.worktree.is_some() || asking.new.writable_fork.is_some())
+            && asking.id.is_none()
+        {
             return self.make_worktree(asking);
         }
         let no_project = asking.new.folder.as_os_str().is_empty();
@@ -271,6 +277,10 @@ impl Runner {
         if let Some(said) = self.shared_root(id) {
             self.remove_refused_start(id);
             return Err(Refusal::FolderShared { said });
+        }
+        if new.writable_fork.is_some() && !self.written() {
+            self.remove_refused_start(id);
+            return Err(super::selected_forks::unavailable());
         }
         self.say_priority();
         if !notice.is_empty() {

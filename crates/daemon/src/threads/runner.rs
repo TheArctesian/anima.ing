@@ -28,6 +28,7 @@ mod project_runs;
 mod projects;
 pub mod record;
 mod remote_code;
+mod selected_forks;
 mod serving;
 mod silence;
 pub mod socket;
@@ -124,6 +125,7 @@ pub struct Runner {
     projects: Vec<agent_threads::control::Project>,
     project_scripts: BTreeMap<PathBuf, Vec<agent_threads::control::terminal::scripts::Script>>,
     project_runs: project_runs::ProjectRuns,
+    selected_forks: selected_forks::SelectedForks,
     workflow_confirmations: calls::WorkflowConfirmations,
     watchers: Vec<Client>,
     waits: Outstanding<Waits>,
@@ -215,6 +217,7 @@ pub async fn run(
         projects: saved.projects,
         project_scripts: saved.project_scripts,
         project_runs: project_runs::ProjectRuns::with_receipts(saved.script_receipts),
+        selected_forks: selected_forks::SelectedForks::restored(saved.fork_receipts),
         workflow_confirmations: calls::WorkflowConfirmations::default(),
         watchers: Vec::new(),
         waits: Outstanding::new(),

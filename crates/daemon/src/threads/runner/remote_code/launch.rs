@@ -142,6 +142,7 @@ impl Runner {
         let new = NewThread {
             managed_id: None,
             side_chat: None,
+            writable_fork: None,
             side_chat_capable: false,
             program: parameters.program,
             provider_address: None,

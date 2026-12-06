@@ -18,7 +18,10 @@ use agent_threads::control::Refusal;
 pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
     let codex = codex.map(|codex| match &new.side_chat {
         Some(side) => codex.for_side_chat(side.source.clone()),
-        None => codex,
+        None => match &new.writable_fork {
+            Some(fork) => codex.for_writable_fork(fork.source.clone()),
+            None => codex,
+        },
     });
     let mut thread = Thread::new(row, new.effort, codex);
     if new.managed_id.is_none()
@@ -43,6 +46,7 @@ pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Co
 pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
     pub side_chat: Option<SideChatStart>,
+    pub writable_fork: Option<super::super::selected_forks::ForkStart>,
     pub side_chat_capable: bool,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
@@ -93,6 +97,7 @@ impl NewThread {
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
                 side_chat: None,
+                writable_fork: None,
                 side_chat_capable: managed_id.is_none()
                     && program == Program::Codex
                     && provider_address.is_none(),
@@ -183,6 +188,14 @@ impl Runner {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
+            writable_fork: new.writable_fork.as_ref().map(|fork| fork.origin.clone()),
+            writable_fork_capable: super::super::selected_forks::measured(
+                self.silence.version(path),
+            ) && new.side_chat.is_none()
+                && new.managed_id.is_none()
+                && new.program == Program::Codex
+                && new.provider_address.is_none()
+                && self.git.terminal_folder(id, &folder).is_some(),
             side_chat_capable: new.side_chat_capable,
             local_terminal_capable: new.managed_id.is_none()
                 && new.side_chat.is_none()

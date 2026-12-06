@@ -1143,6 +1143,22 @@ $ </pre>
 <figcaption>File-only restoration (TH44). Preview shows the patch from the current files to the selected checkpoint. If the worktree changes after review, the runner asks for a fresh preview. The result offers Undo while the worktree still matches the restore.</figcaption>
 </figure>
 
+<figure id="selected-turn-fork">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Fork a completed turn">
+    <div class="thead"><div class="row1"><h2>Fix the sign-in test</h2></div></div>
+    <div class="timeline">
+      <p>The test now waits for the sign-in button.</p>
+      <button class="btn sm" type="button">Review this turn</button>
+      <p>Use this completed turn and recorded files from checkpoint <code>9aac46cec0f5</code> in a new writable worktree. Unrecorded files stay in the original worktree.</p>
+      <button class="btn sm" type="button">Create fork</button> <button class="btn sm" type="button">Cancel</button>
+    </div>
+    <div class="composer"><p>Ask anything. @ files, $ skills, / commands</p></div>
+  </section>
+</div>
+<figcaption>Writable fork (TH44, TH81). Fork from here opens confirmation under a completed turn with a recorded checkpoint. If creation is uncertain, Check fork status looks up the same request. The original conversation stays available.</figcaption>
+</figure>
+
 <figure id="changes-draft">
 <div class="v2 w4" data-theme="dark">
   <section class="changes" aria-label="Add a reviewed hunk to the message draft">

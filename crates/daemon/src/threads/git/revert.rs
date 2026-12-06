@@ -50,7 +50,16 @@ pub(super) async fn files_as_at(
     worktree: &Worktree,
     (from, to): (&str, &str),
 ) -> Result<(), GitError> {
-    let dir = worktree.folder();
+    project_tree(git, worktree, worktree.folder(), (from, to)).await
+}
+
+pub(super) async fn project_tree(
+    git: &Git,
+    source: &Worktree,
+    destination: &std::path::Path,
+    (from, to): (&str, &str),
+) -> Result<(), GitError> {
+    let dir = source.folder();
     let differ = [
         "diff",
         "--no-renames",
@@ -63,7 +72,7 @@ pub(super) async fn files_as_at(
     ];
     let differ = git.output(Run::new(dir, differ)).await?;
     let (written, removed) = read(&differ);
-    let restore = worktree.record().own.join("restore");
+    let restore = source.record().own.join("restore");
     let _ = std::fs::remove_dir_all(&restore);
     place::private_folder(&restore).map_err(GitError::Files)?;
     let index = restore.join("index");
@@ -87,7 +96,7 @@ pub(super) async fn files_as_at(
     ];
     let out = Run::new(dir, out).with_env("GIT_INDEX_FILE", &index);
     git.output(out.with_input(names)).await?;
-    let root = files::Root::open(dir).map_err(GitError::Files)?;
+    let root = files::Root::open(destination).map_err(GitError::Files)?;
     let safe = |name: &Vec<u8>| Some(files::path(name)).filter(|path| files::inside(path));
     // Removals first: a file can be where a folder comes, and a folder where a file comes.
     for path in removed.iter().filter_map(safe) {

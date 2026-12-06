@@ -14,6 +14,8 @@ fn row(program: Program) -> ThreadRow {
         preview_files: false,
         provider_address: None,
         lineage: None,
+        writable_fork: None,
+        writable_fork_capable: false,
         side_chat_capable: false,
         local_terminal_capable: false,
         id: Uuid::nil(),

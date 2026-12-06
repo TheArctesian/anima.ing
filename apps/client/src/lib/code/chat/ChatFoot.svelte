@@ -32,6 +32,7 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
+  const origin = $derived(thread?.row.writableFork);
   const commandsThread = $derived(thread?.row.id === id && program === 'claude_code' && runState === 'idle' && lineage == null ? id : null);
   const onCommands = $derived.by((): CommandSearch | undefined => {
     const runner = live;
@@ -125,6 +126,8 @@
   {#if lineage != null}
     <p class="side">Read-only Side Chat</p>
     {#key id}<SourceTurn {lineage} {live} />{/key}
+  {:else if origin != null}
+    <p class="side">Writable fork · isolated worktree</p>
   {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}

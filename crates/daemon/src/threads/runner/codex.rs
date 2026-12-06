@@ -50,6 +50,7 @@ pub struct Codex {
     pub(super) thread_mcp: Option<serde_json::Value>,
     thread_mcp_sent: bool,
     side_chat: bool,
+    writable_fork: bool,
     fork: Option<side_chat::Fork>,
     effort: Option<Effort>,
     /// The speed that each turn carries, as the effort (TH117).
@@ -98,6 +99,7 @@ impl Codex {
             thread_mcp: None,
             thread_mcp_sent: false,
             side_chat: false,
+            writable_fork: false,
             fork: None,
             effort,
             speed: None,
@@ -178,6 +180,10 @@ impl Codex {
                 },
                 prompt,
             )];
+        }
+        if self.writable_fork {
+            let id = self.call(Call::TurnStart { leaves: false });
+            return vec![CodexInput::selected_fork_turn(id, &thread, prompt)];
         }
         // While a turn that leaves the profile waits for its answer, the profile may be gone:
         // this turn sends its policy too, never counting on the profile.

@@ -36,6 +36,7 @@ impl Runner {
         let daemon = self.dir.parent().unwrap_or(&self.dir);
         let mut codex = Codex::for_row(row, new.effort, daemon)?;
         if new.managed_id.is_none()
+            && new.writable_fork.is_none()
             && self
                 .silence
                 .version(path)

@@ -31,6 +31,19 @@ impl Codex {
         self
     }
 
+    pub(in crate::threads::runner) fn for_writable_fork(mut self, source: ForkSource) -> Self {
+        self.writable_fork = true;
+        self.fork = Some(Fork {
+            source,
+            child: None,
+        });
+        self
+    }
+
+    pub(in crate::threads::runner) fn recover_writable_fork(&mut self) {
+        self.writable_fork = true;
+    }
+
     pub(in crate::threads::runner) fn side_chat_model(&self) -> Option<Model> {
         self.changed.model.clone().or_else(|| self.model.clone())
     }
@@ -45,7 +58,7 @@ impl Codex {
     }
 
     pub(in crate::threads::runner) fn waiting_for_side_chat(&self) -> bool {
-        self.side_chat && self.thread.is_none()
+        (self.side_chat || self.writable_fork) && self.thread.is_none()
     }
 
     pub(super) fn read_side_chat_config(&mut self) -> String {
@@ -55,11 +68,24 @@ impl Codex {
 
     pub(super) fn ask_to_fork(&mut self) -> Result<String, String> {
         let id = self.call(Call::SideChatFork);
-        let source = &self.fork.as_ref().ok_or_else(unverified)?.source;
+        let source = &self
+            .fork
+            .as_ref()
+            .ok_or_else(|| unverified(self.writable_fork))?
+            .source;
         let boundary = CodexTurn {
             thread: &source.session,
             turn: &source.turn,
         };
+        if self.writable_fork {
+            return Ok(CodexInput::selected_fork(
+                id,
+                boundary,
+                &self.folder,
+                &source.model,
+                &source.provider,
+            ));
+        }
         Ok(CodexInput::side_chat(
             id,
             boundary,
@@ -69,26 +95,40 @@ impl Codex {
     }
 
     pub(super) fn check_fork(&mut self, result: &Value) -> Result<Vec<String>, String> {
-        let id = self.call(Call::SideChatGoal);
-        let fork = self.fork.as_mut().ok_or_else(unverified)?;
+        let fork = self
+            .fork
+            .as_mut()
+            .ok_or_else(|| unverified(self.writable_fork))?;
         let thread = &result["thread"];
         let child = thread["id"]
             .as_str()
             .filter(|value| !value.is_empty())
-            .ok_or_else(unverified)?;
-        if !fork.matches(result, child, &self.folder) {
-            return Err(unverified());
+            .ok_or_else(|| unverified(self.writable_fork))?;
+        if !fork.matches(result, child, &self.folder)
+            || !matches_policy(result, &self.folder, self.writable_fork)
+        {
+            return Err(unverified(self.writable_fork));
+        }
+        if self.writable_fork {
+            self.thread = Some(child.to_owned());
+            self.model_provider = Some(fork.source.provider.clone());
+            self.fork = None;
+            return Ok(Vec::new());
         }
         fork.child = Some(child.to_owned());
+        let id = self.call(Call::SideChatGoal);
         Ok(vec![CodexInput::side_chat_goal(id, child)])
     }
 
     pub(super) fn check_side_chat_goal(&mut self, result: &Value) -> Result<Vec<String>, String> {
         if result.get("goal") != Some(&Value::Null) {
-            return Err(unverified());
+            return Err(unverified(self.writable_fork));
         }
-        let fork = self.fork.take().ok_or_else(unverified)?;
-        self.thread = Some(fork.child.ok_or_else(unverified)?);
+        let fork = self
+            .fork
+            .take()
+            .ok_or_else(|| unverified(self.writable_fork))?;
+        self.thread = Some(fork.child.ok_or_else(|| unverified(self.writable_fork))?);
         self.model_provider = Some(fork.source.provider);
         Ok(Vec::new())
     }
@@ -109,11 +149,31 @@ impl Fork {
                 .as_str()
                 .is_some_and(|cwd| Path::new(cwd) == folder)
             && result["approvalPolicy"] == "never"
-            && result["sandbox"]["type"] == "readOnly"
-            && result["sandbox"]["networkAccess"] == false
     }
 }
 
-fn unverified() -> String {
-    "Codex could not verify the selected turn and read-only policy for this side chat.".to_owned()
+fn matches_policy(result: &Value, folder: &Path, writable: bool) -> bool {
+    let sandbox = &result["sandbox"];
+    if sandbox["networkAccess"] != false {
+        return false;
+    }
+    if !writable {
+        return sandbox["type"] == "readOnly";
+    }
+    sandbox["type"] == "workspaceWrite"
+        && sandbox["writableRoots"].as_array().is_some_and(Vec::is_empty)
+        && sandbox["excludeTmpdirEnvVar"] == true
+        && sandbox["excludeSlashTmp"] == true
+        && result["runtimeWorkspaceRoots"].as_array().is_some_and(|roots| {
+            matches!(roots.as_slice(), [root] if root.as_str().is_some_and(|root| Path::new(root) == folder))
+        })
+}
+
+fn unverified(writable: bool) -> String {
+    if writable {
+        "Codex could not verify the selected turn and worktree policy for this writable fork."
+    } else {
+        "Codex could not verify the selected turn and read-only policy for this side chat."
+    }
+    .to_owned()
 }

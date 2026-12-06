@@ -25,6 +25,7 @@ use permissions::{allowed_socket, for_the_person};
 mod reads;
 mod refusal_lines;
 mod repositories;
+mod selected_fork;
 pub(super) mod send;
 mod set;
 mod transcript;
@@ -83,6 +84,9 @@ impl Runner {
                     return None;
                 }
                 Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
+                Action::SelectedFork { parent, fork } => {
+                    return self.selected_fork_call(parent, fork, back).await;
+                }
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::WorkspaceRepositoryViewed(request) => self.mark_repository_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),

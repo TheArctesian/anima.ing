@@ -50,11 +50,30 @@ impl Runner {
             .threads
             .get(&id)
             .map(|thread| thread.row.folder.clone());
-        if let Some(folder) = folder.filter(|_| self.written()) {
-            self.note(Kind::Start, Some(id), "side chat started");
-            self.answer_call(&back, Some(id), Outcome::Started { thread: id, folder });
+        let writable = self
+            .threads
+            .get(&id)
+            .is_some_and(|thread| thread.row.writable_fork.is_some());
+        if let Some(folder) = folder.filter(|_| {
+            if writable && !self.selected_forks.finish(id) {
+                return false;
+            }
+            self.written()
+        }) {
+            if writable {
+                self.note(Kind::Start, Some(id), "writable fork started");
+                let fork = agent_threads::control::selected_fork::Outcome::Ready { child: id };
+                self.answer_call(&back, Some(id), Outcome::SelectedFork { fork });
+            } else {
+                self.note(Kind::Start, Some(id), "side chat started");
+                self.answer_call(&back, Some(id), Outcome::Started { thread: id, folder });
+            }
             true
         } else {
+            if writable {
+                self.selected_forks.lose_receipt(id);
+                self.fail_selected_fork(id);
+            }
             self.answer_call(&back, Some(id), refused());
             if let Some(thread) = self.threads.get_mut(&id) {
                 thread.reject_side_chat();
@@ -87,6 +106,7 @@ impl Runner {
 
     pub(in crate::threads::runner) fn side_chat_ended(&mut self, id: Uuid) {
         if let Some((_, back)) = self.opening_side_chats.remove(&id) {
+            self.fail_selected_fork(id);
             self.answer_call(&back, Some(id), refused());
         }
     }
@@ -106,6 +126,7 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
             lineage,
             source: source.clone(),
         }),
+        writable_fork: None,
         side_chat_capable: true,
         program: Program::Codex,
         provider_address: None,

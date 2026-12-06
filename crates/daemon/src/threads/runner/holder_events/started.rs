@@ -61,6 +61,7 @@ impl Runner {
             thread.receipt_process(Some(*pid));
         }
         if matches!(outcome, HolderOutcome::Refused { .. }) {
+            self.fail_selected_fork(id);
             self.revoke_tree_mcp(id);
             self.threads.remove(&id);
             self.attached.give_back(id);
@@ -75,11 +76,9 @@ impl Runner {
                 }),
                 _ => refused(Refusal::Holder),
             })
-        } else if self
-            .threads
-            .get(&id)
-            .is_some_and(|thread| thread.row.lineage.is_some())
-        {
+        } else if self.threads.get(&id).is_some_and(|thread| {
+            thread.row.lineage.is_some() || thread.row.writable_fork.is_some()
+        }) {
             self.side_chat_began(id, back.clone()).await;
             None
         } else {
