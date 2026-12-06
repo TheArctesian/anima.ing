@@ -266,19 +266,28 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
         Action::WorkspaceRepository(_) => 43,
+        Action::StartWorkspace { .. } => 44,
     }
 }
 
-const KINDS: usize = 44;
+const KINDS: usize = 45;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
     let mut named = [false; KINDS];
+    let mut start = reads()[2].clone();
+    if let Action::Start { worktree, .. } = &mut start {
+        *worktree = true;
+    }
     for action in reads()
         .into_iter()
         .chain(changes())
         .chain(lists())
         .chain(files())
+        .chain([Action::StartWorkspace {
+            start: Box::new(start),
+            repositories: vec!["/work/docs".into()],
+        }])
         .chain([Action::SideChat {
             parent: Uuid::nil(),
             source_turn: "selected-turn".into(),

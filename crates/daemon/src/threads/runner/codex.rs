@@ -39,6 +39,7 @@ enum Call {
 pub struct Codex {
     pub decoder: CodexDecoder,
     folder: PathBuf,
+    workspace_roots: Vec<super::git::WorkspaceRoot>,
     /// The folder of Anima in `folder`, which the sandbox keeps read-only (THR-041).
     kept: Option<KeptFolder>,
     /// The profile that keeps it is in force: no turn has sent a policy of its own yet.
@@ -88,6 +89,7 @@ impl Codex {
         Self {
             decoder: CodexDecoder::new(),
             folder,
+            workspace_roots: Vec::new(),
             kept: None,
             keeps: false,
             mode,
@@ -148,6 +150,14 @@ impl Codex {
         CodexInput::initialize(id)
     }
 
+    pub(super) fn set_workspace_roots(&mut self, roots: Vec<super::git::WorkspaceRoot>) {
+        self.workspace_roots = roots;
+    }
+
+    pub(super) fn workspace_roots(&self) -> &[super::git::WorkspaceRoot] {
+        &self.workspace_roots
+    }
+
     /// A prompt: queued until the thread is there, a steer of the running turn, else a turn.
     pub fn prompt(&mut self, prompt: &Prompt) -> Vec<String> {
         let Some(thread) = self.thread.clone() else {
@@ -172,10 +182,17 @@ impl Codex {
         // While a turn that leaves the profile waits for its answer, the profile may be gone:
         // this turn sends its policy too, never counting on the profile.
         let keeps = self.keeps && !self.leaving();
-        let sends_policy = self
-            .changed
-            .mode
-            .is_some_and(|mode| !(keeps && mode.folder_sandbox()));
+        let mut roots = Vec::new();
+        let mut mode = self.changed.mode;
+        if !self.workspace_roots.is_empty() && self.kept.is_none() {
+            roots.extend(
+                self.workspace_roots
+                    .iter()
+                    .filter_map(super::git::WorkspaceRoot::current),
+            );
+            mode = Some(mode.unwrap_or(self.mode));
+        }
+        let sends_policy = mode.is_some_and(|mode| !(keeps && mode.folder_sandbox()));
         // A policy takes the place of the profile, for good, once Codex takes the turn.
         let leaves = self.keeps && sends_policy;
         self.calls.insert(id, Call::TurnStart { leaves });
@@ -183,8 +200,9 @@ impl Codex {
             model: self.changed.model.as_ref(),
             effort: self.effort,
             speed: self.speed.as_deref(),
-            mode: self.changed.mode,
+            mode,
             keeps,
+            writable_roots: &roots,
         };
         vec![CodexInput::turn_start(id, &thread, prompt, &turn)]
     }

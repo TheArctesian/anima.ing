@@ -93,6 +93,11 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
     },
+    /// A local operator starts Codex with a primary repository and additional saved projects.
+    StartWorkspace {
+        start: Box<Action>,
+        repositories: Vec<PathBuf>,
+    },
     /// An `AnimaOS` owner supplies a durable thread identity before dispatch. Only
     /// the root-authenticated managed socket accepts this wrapper, and `start`
     /// must be a direct Start without a new worktree.

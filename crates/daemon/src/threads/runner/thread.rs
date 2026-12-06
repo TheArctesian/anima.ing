@@ -112,6 +112,13 @@ pub struct Thread {
 }
 
 impl Thread {
+    pub(super) fn workspace_roots(&self) -> &[super::git::WorkspaceRoot] {
+        match &self.driver {
+            Driver::Codex(codex) => codex.workspace_roots(),
+            _ => &[],
+        }
+    }
+
     #[must_use]
     pub fn new(mut row: ThreadRow, effort: Option<Effort>, codex: Option<Codex>) -> Self {
         // A record of an older runner keeps the effort beside the row.

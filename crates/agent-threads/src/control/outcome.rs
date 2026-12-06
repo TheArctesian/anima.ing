@@ -119,6 +119,8 @@ pub enum Outcome {
         version: String,
         #[serde(default)]
         workspace_changes: bool,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        workspace_start: bool,
     },
     Refused {
         why: Refusal,

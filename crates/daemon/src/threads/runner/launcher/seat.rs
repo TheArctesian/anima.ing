@@ -6,6 +6,7 @@
 //!
 //! I/O: resolves the paths of the folders.
 
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
@@ -13,6 +14,7 @@ use agent_threads::drive::Mode;
 use uuid::Uuid;
 
 use super::super::Runner;
+use super::super::git::WorkspaceRoot;
 use super::read::Confinement;
 use crate::threads::git::place::records::held_by;
 
@@ -27,6 +29,7 @@ pub struct Seat {
     /// The real paths of the folders that the sandbox of its agent can write: its folder, its
     /// `TMPDIR` and `/tmp`, resolved once, when the seat is made. None in Full access.
     pub roots: Vec<PathBuf>,
+    workspace_roots: Vec<WorkspaceRoot>,
 }
 
 impl Seat {
@@ -50,11 +53,34 @@ impl Seat {
             confinement,
             tmp,
             roots,
+            workspace_roots: Vec::new(),
         }
     }
 }
 
 impl Seat {
+    pub(super) fn with_workspace_roots(mut self, roots: &[WorkspaceRoot]) -> Self {
+        self.workspace_roots = roots.to_vec();
+        if self.confinement.mode != Mode::FullAccess {
+            self.roots.extend(
+                roots
+                    .iter()
+                    .filter_map(WorkspaceRoot::current)
+                    .map(Path::to_owned),
+            );
+        }
+        self
+    }
+
+    pub(super) fn allows(&self, directory: &Path) -> io::Result<bool> {
+        Ok(directory.starts_with(std::fs::canonicalize(&self.folder)?)
+            || self
+                .workspace_roots
+                .iter()
+                .filter_map(WorkspaceRoot::current)
+                .any(|root| directory.starts_with(root)))
+    }
+
     /// Why the sandbox of this new thread must not start, or `None`. No root of it but `/tmp`
     /// may lie inside or hold a root of a different running sandboxed thread, in either
     /// direction: that agent could put a link on its path between the check and the start of the

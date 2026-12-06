@@ -153,7 +153,11 @@ impl CodexInput {
             params["approvalPolicy"] = Value::from(approval);
             // A policy of a turn takes the place of the profile of the thread.
             if !(turn.keeps && mode.folder_sandbox()) {
-                params["sandboxPolicy"] = sandbox_policy(sandbox);
+                let mut policy = sandbox_policy(sandbox);
+                if sandbox == "workspace-write" && !turn.writable_roots.is_empty() {
+                    policy["writableRoots"] = json!(turn.writable_roots);
+                }
+                params["sandboxPolicy"] = policy;
             }
         }
         call(id, CodexMethod::TurnStart, &params)
@@ -268,6 +272,8 @@ pub struct TurnSettings<'a> {
     /// The thread has the profile that keeps a folder read-only (THR-041): a mode in the sandbox
     /// of the folder goes with its approvals only, so that the profile stays.
     pub keeps: bool,
+    /// Additional registered worktrees for a workspace-writing turn.
+    pub writable_roots: &'a [&'a Path],
 }
 
 /// Where a thread of Codex works: its folder, and the folder in it that its sandbox keeps
