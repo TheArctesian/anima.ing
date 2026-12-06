@@ -61,15 +61,13 @@ impl DelegatedStarts {
     ///
     /// # Errors
     /// A request cannot reuse an identity with a different owner or a different brief/scope.
-    /// The supplied child ID must be independently allocated for a first reservation.
     pub fn reserve(
         &mut self,
         owner: Uuid,
         request: Uuid,
         fingerprint: [u8; 32],
-        child: Uuid,
     ) -> Result<Reservation, ReserveError> {
-        if owner.is_nil() || request.is_nil() || child.is_nil() || owner == child {
+        if owner.is_nil() || request.is_nil() {
             return Err(ReserveError::BadIdentity);
         }
         if let Some(saved) = self.0.get(&request) {
@@ -80,7 +78,8 @@ impl DelegatedStarts {
         if self.0.len() >= MAX_SAVED_STARTS {
             return Err(ReserveError::Full);
         }
-        if self.0.values().any(|saved| saved.receipt.child == child) {
+        let child = Uuid::now_v7();
+        if child == owner || self.0.values().any(|saved| saved.receipt.child == child) {
             return Err(ReserveError::Conflict);
         }
         let receipt = StartReceipt {
@@ -152,24 +151,24 @@ mod tests {
         let mut former = DelegatedStarts::default();
         let owner = Uuid::from_u128(1);
         let request = Uuid::from_u128(2);
-        let child = Uuid::from_u128(3);
         let other = Uuid::from_u128(4);
-        let Reservation::Fresh(reserved) = former.reserve(owner, request, [5; 32], child).unwrap()
-        else {
+        let Reservation::Fresh(reserved) = former.reserve(owner, request, [5; 32]).unwrap() else {
             panic!("new reservation");
         };
+        let child = reserved.child;
+        assert_ne!(child, owner);
         let bytes = serde_json::to_vec(&former).unwrap();
         let mut later: DelegatedStarts = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(
-            later.reserve(owner, request, [5; 32], other),
+            later.reserve(owner, request, [5; 32]),
             Ok(Reservation::Existing(reserved))
         );
         assert_eq!(
-            later.reserve(other, request, [5; 32], child),
+            later.reserve(other, request, [5; 32]),
             Err(ReserveError::Conflict)
         );
         assert_eq!(
-            later.reserve(owner, request, [6; 32], child),
+            later.reserve(owner, request, [6; 32]),
             Err(ReserveError::Conflict)
         );
         assert_eq!(later.children(owner).count(), 0);
