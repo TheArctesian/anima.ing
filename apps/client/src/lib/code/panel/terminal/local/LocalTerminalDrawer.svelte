@@ -3,6 +3,7 @@
   import { checkLink, linkRefusalText } from '$lib/sessions/screen/remote/links';
   import type { ScreenHooks } from '$lib/sessions/screen/screen';
   import type { ScriptRunStatus } from '$lib/agent-threads/workspace/project-scripts';
+  import { observeScriptResult, scriptResultWords } from './script-result';
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
@@ -11,7 +12,6 @@
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
   import type { AddDraftContext } from '../../../composer/context/context';
-  import { observeScriptResult, scriptResultWords } from './script-result';
 
   interface Props {
     thread: string;
