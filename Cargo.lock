@@ -485,6 +485,7 @@ name = "anima-jobs"
 version = "0.1.0"
 dependencies = [
  "daemon-core",
+ "nix 0.31.3",
  "rustix",
  "serde",
  "serde_json",

@@ -19,7 +19,11 @@ use tokio::{
     sync::{Mutex, mpsc, watch},
 };
 
-use crate::{Context, attempt, frame, probe, sweep::sweep};
+#[cfg(target_os = "macos")]
+use crate::native::ready;
+use crate::{Context, attempt, frame};
+#[cfg(target_os = "linux")]
+use crate::{probe, sweep::sweep};
 
 /// The lines of output that wait for the daemon; more are lost.
 const WAITING_LINES: usize = 1024;
@@ -103,6 +107,7 @@ async fn connection(stream: UnixStream, context: Arc<Context>, one: Arc<Mutex<()
 }
 
 /// The program is ready when no job is left, the image is there and the network rule holds.
+#[cfg(target_os = "linux")]
 async fn ready(context: &Context, hub: &[std::net::IpAddr]) -> Told {
     let clean = sweep(context).await;
     let image = context

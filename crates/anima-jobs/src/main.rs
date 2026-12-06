@@ -83,8 +83,14 @@ fn usage() -> ExitCode {
     ExitCode::FAILURE
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn main() -> ExitCode {
-    eprintln!("anima-jobs: jobs run on Linux in this version.");
+    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    anima_jobs::native::program::main(&arguments)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn main() -> ExitCode {
+    eprintln!("anima-jobs: jobs run on Linux and on a Mac in this version.");
     ExitCode::FAILURE
 }

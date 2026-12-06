@@ -5,6 +5,7 @@
 pub mod checks;
 pub mod container;
 pub mod holding;
+pub mod native;
 pub use crate::work_repositories as permitted;
 pub mod record;
 pub mod refusal;

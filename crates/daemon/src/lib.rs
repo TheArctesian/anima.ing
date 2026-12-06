@@ -30,7 +30,7 @@ pub mod units;
 #[cfg(test)]
 mod test_links;
 pub use daemon_core::work;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod work_machine;
 pub mod work_switch;
 
