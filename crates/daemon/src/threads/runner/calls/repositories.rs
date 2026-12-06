@@ -12,6 +12,7 @@ use uuid::Uuid;
 use super::super::git::{Mark, RepositoryReview, repository_viewed};
 use super::super::{Caller, Runner};
 use super::files::{PreviewRoot, preview_file, repository_files, search};
+use crate::threads::git::place::Worktree;
 use crate::threads::git::{Engine, Target};
 
 static REPOSITORY_READS: Semaphore = Semaphore::const_new(4);
@@ -99,33 +100,43 @@ async fn read(
                 thread,
                 repository: &repository,
             };
-            let scope = scope.unwrap_or(Scope::Uncommitted);
-            let identity = RepositoryReview::of(&repository, &worktree).ok_or_else(unavailable)?;
-            let mut result = engine.workspace_changes(target, (scope, turn_end)).await;
-            let reviewed = match &result {
-                workspace::Outcome::Ready {
-                    checkpoint: Some(found),
-                    ..
-                } => Some(ViewScope::Turn { turn: found.turn }),
-                _ => ViewScope::of(scope),
-            };
-            if let Some(scope) = reviewed {
-                if !matches!(engine.selected_repository(target), Ok(current)
-                    if RepositoryReview::of(&repository, &current).as_ref() == Some(&identity))
-                {
-                    return Ok(Outcome::WorkspaceChanges {
-                        result: workspace::Outcome::Refused {
-                            why: workspace::Refusal::NoWorktree,
-                        },
-                    });
-                }
-                repository_viewed((thread, scope, identity), &mut result, &marks);
-            }
-            Ok(Outcome::WorkspaceChanges { result })
+            changes(engine, target, &worktree, (scope, turn_end), &marks).await
         }
         Read::Search { query, .. } => Ok(search::search(root, folder, private, &query)),
         Read::List => unreachable!("list handled without a selected repository"),
     }
+}
+
+async fn changes(
+    engine: &Engine,
+    target: Target<'_>,
+    worktree: &Worktree,
+    (scope, turn_end): (Option<Scope>, Option<u64>),
+    marks: &[Mark],
+) -> Result<Outcome, Refusal> {
+    let scope = scope.unwrap_or(Scope::Uncommitted);
+    let identity = RepositoryReview::of(target.repository, worktree).ok_or_else(unavailable)?;
+    let mut result = engine.workspace_changes(target, (scope, turn_end)).await;
+    let reviewed = match &result {
+        workspace::Outcome::Ready {
+            checkpoint: Some(found),
+            ..
+        } => Some(ViewScope::Turn { turn: found.turn }),
+        _ => ViewScope::of(scope),
+    };
+    if let Some(scope) = reviewed {
+        if !matches!(engine.selected_repository(target), Ok(current)
+            if RepositoryReview::of(target.repository, &current).as_ref() == Some(&identity))
+        {
+            return Ok(Outcome::WorkspaceChanges {
+                result: workspace::Outcome::Refused {
+                    why: workspace::Refusal::NoWorktree,
+                },
+            });
+        }
+        repository_viewed((target.thread, scope, identity), &mut result, marks);
+    }
+    Ok(Outcome::WorkspaceChanges { result })
 }
 
 fn list(engine: &Engine, thread: Uuid) -> Result<Outcome, Refusal> {
