@@ -62,7 +62,7 @@ fn run_through_uncertain_test(folder: &Path) -> [(Uuid, Uuid); 3] {
     save(folder, &reopened);
     effect(folder, build);
     reopened
-        .observe(build, first_attempt, StepResult::Passed)
+        .observe(build, first_attempt, 0)
         .expect("known build result");
     reopened
         .reserve(test, second_attempt)
@@ -91,7 +91,8 @@ fn local_named_steps_stop_on_an_ambiguous_effect_and_continue_only_to_the_follow
         reopened.steps()[0].state,
         StepState::Reported {
             attempt: first_attempt,
-            result: StepResult::Passed
+            result: StepResult::Passed,
+            exit_code: Some(0),
         }
     );
     assert_eq!(
@@ -136,7 +137,7 @@ fn run_final_review(folder: &Path, test: (Uuid, Uuid), (review, third_attempt): 
     save(folder, &reopened);
     effect(folder, review);
     reopened
-        .observe(review, third_attempt, StepResult::Passed)
+        .observe(review, third_attempt, 0)
         .expect("known review result");
     assert!(
         fs::read_to_string(folder.join(test.0.to_string()))
@@ -154,11 +155,11 @@ fn a_late_matching_receipt_can_resolve_uncertainty_but_a_failure_does_not_unlock
     workflow.reserve(build, attempt).expect("reserve build");
     workflow.recovering();
     assert_eq!(
-        workflow.observe(build, Uuid::now_v7(), StepResult::Passed),
+        workflow.observe(build, Uuid::now_v7(), 0),
         Err(WorkflowError::AttemptChanged)
     );
     workflow
-        .observe(build, attempt, StepResult::Failed)
+        .observe(build, attempt, 1)
         .expect("matching late failure");
     assert_eq!(
         workflow.acknowledge(build, attempt),

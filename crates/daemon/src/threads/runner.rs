@@ -124,6 +124,7 @@ pub struct Runner {
     projects: Vec<agent_threads::control::Project>,
     project_scripts: BTreeMap<PathBuf, Vec<agent_threads::control::terminal::scripts::Script>>,
     project_runs: project_runs::ProjectRuns,
+    workflow_confirmations: calls::WorkflowConfirmations,
     watchers: Vec<Client>,
     waits: Outstanding<Waits>,
     /// The commands that change a program and that the holder did not answer yet: a new link
@@ -214,6 +215,7 @@ pub async fn run(
         projects: saved.projects,
         project_scripts: saved.project_scripts,
         project_runs: project_runs::ProjectRuns::with_receipts(saved.script_receipts),
+        workflow_confirmations: calls::WorkflowConfirmations::default(),
         watchers: Vec::new(),
         waits: Outstanding::new(),
         unanswered: Outstanding::new(),

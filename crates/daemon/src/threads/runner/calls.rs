@@ -33,6 +33,7 @@ pub(super) use files::Walked;
 use refusal_lines::refusal_to_daemon_log;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
 pub(super) use send::SentPrompt;
+pub(super) use workflows::WorkflowConfirmations;
 
 /// What the runner can see of the source of a call: the local socket (THR-044).
 const SOURCE: &str = "local socket";

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::listing::checked_title;
+use super::terminal::scripts::Script;
 
 const MOST_STEPS: usize = 8;
 
@@ -32,9 +33,19 @@ pub enum StepResult {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum StepState {
     Pending,
-    Reserved { attempt: Uuid },
-    Reported { attempt: Uuid, result: StepResult },
-    EffectsUnconfirmed { attempt: Uuid, acknowledged: bool },
+    Reserved {
+        attempt: Uuid,
+    },
+    Reported {
+        attempt: Uuid,
+        result: StepResult,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exit_code: Option<i32>,
+    },
+    EffectsUnconfirmed {
+        attempt: Uuid,
+        acknowledged: bool,
+    },
 }
 
 impl StepState {
@@ -111,6 +122,19 @@ impl Workflow {
         &self.steps
     }
 
+    #[must_use]
+    pub fn next_pending(&self) -> Option<&Step> {
+        self.steps
+            .get(self.first_unsettled()?)
+            .filter(|step| step.state == StepState::Pending)
+    }
+
+    fn first_unsettled(&self) -> Option<usize> {
+        self.steps
+            .iter()
+            .position(|step| !step.state.permits_next())
+    }
+
     /// Reserves the next step for the terminal session that the operator reviewed.
     /// The owner writes this state before any effect can begin.
     ///
@@ -126,15 +150,30 @@ impl Workflow {
         {
             return Err(refused);
         }
-        let next = self
-            .steps
-            .iter_mut()
-            .find(|step| !step.state.permits_next())
-            .ok_or(refused)?;
+        let index = self.first_unsettled().ok_or(refused)?;
+        let next = &mut self.steps[index];
         if next.id != step || next.state != StepState::Pending {
             return Err(refused);
         }
         next.state = StepState::Reserved { attempt };
+        Ok(())
+    }
+
+    /// Records that the exact attempt has no confirmed terminal outcome.
+    /// # Errors
+    /// The step or attempt is unknown, or its result has already been observed.
+    pub fn uncertain(&mut self, step: Uuid, attempt: Uuid) -> Result<(), WorkflowError> {
+        let item = self.attempt(step, attempt)?;
+        match item.state {
+            StepState::Reserved { .. } => {
+                item.state = StepState::EffectsUnconfirmed {
+                    attempt,
+                    acknowledged: false,
+                };
+            }
+            StepState::EffectsUnconfirmed { .. } => {}
+            _ => return Err(WorkflowError::AttemptChanged),
+        }
         Ok(())
     }
 
@@ -158,10 +197,19 @@ impl Workflow {
         &mut self,
         step: Uuid,
         attempt: Uuid,
-        result: StepResult,
+        exit_code: i32,
     ) -> Result<(), WorkflowError> {
         let item = self.attempt(step, attempt)?;
-        let observed = StepState::Reported { attempt, result };
+        let result = if exit_code == 0 {
+            StepResult::Passed
+        } else {
+            StepResult::Failed
+        };
+        let observed = StepState::Reported {
+            attempt,
+            result,
+            exit_code: Some(exit_code),
+        };
         if item.state == observed {
             return Ok(());
         }
@@ -215,6 +263,17 @@ pub enum Action {
         id: Uuid,
         thread: Uuid,
     },
+    Prepare {
+        id: Uuid,
+        thread: Uuid,
+        step: Uuid,
+    },
+    Run {
+        id: Uuid,
+        thread: Uuid,
+        step: Uuid,
+        session: Uuid,
+    },
     Acknowledge {
         id: Uuid,
         thread: Uuid,
@@ -230,6 +289,8 @@ impl Action {
             Self::List { thread }
             | Self::Create { thread, .. }
             | Self::Read { thread, .. }
+            | Self::Prepare { thread, .. }
+            | Self::Run { thread, .. }
             | Self::Acknowledge { thread, .. } => thread,
         }
     }
@@ -238,9 +299,11 @@ impl Action {
     pub const fn workflow(&self) -> Option<Uuid> {
         match *self {
             Self::List { .. } => None,
-            Self::Create { id, .. } | Self::Read { id, .. } | Self::Acknowledge { id, .. } => {
-                Some(id)
-            }
+            Self::Create { id, .. }
+            | Self::Read { id, .. }
+            | Self::Prepare { id, .. }
+            | Self::Run { id, .. }
+            | Self::Acknowledge { id, .. } => Some(id),
         }
     }
 }
@@ -248,7 +311,18 @@ impl Action {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Outcome {
-    Listed { workflows: Vec<Workflow> },
-    Saved { state: Workflow },
-    Refused { words: String },
+    Listed {
+        workflows: Vec<Workflow>,
+    },
+    Saved {
+        state: Workflow,
+    },
+    Prepared {
+        step: Uuid,
+        session: Uuid,
+        script: Script,
+    },
+    Refused {
+        words: String,
+    },
 }

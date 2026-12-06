@@ -119,6 +119,8 @@ pub enum Outcome {
         version: String,
         #[serde(default)]
         workspace_changes: bool,
+        #[serde(default)]
+        workflow_runs: bool,
     },
     Refused {
         why: Refusal,

@@ -9,6 +9,8 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
+mod execution;
+
 async fn workflow(client: &mut Client, workflow: Control) -> WorkflowOutcome {
     let call = client.call(Action::LocalWorkflow { workflow }).await;
     let Outcome::LocalWorkflow { workflow } = client.done(call).await else {

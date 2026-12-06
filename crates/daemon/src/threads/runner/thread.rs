@@ -28,6 +28,7 @@ mod step;
 mod usage;
 
 pub use record::Saved;
+pub(super) use record::Workflows;
 pub(super) use review::Review;
 pub use settings::Changes;
 pub use step::Step;

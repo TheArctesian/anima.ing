@@ -1,9 +1,10 @@
 //! Local workflow state pinned to the worktree identity of its registration.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agent_threads::control::workflow::{Action, Outcome, Workflow};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::threads::git::run::folder::FolderId;
 
@@ -28,6 +29,42 @@ impl Workflows {
         for saved in &mut self.0 {
             saved.state.recovering();
         }
+    }
+
+    pub(in super::super::super) fn workflow(
+        &self,
+        (folder, identity): (&Path, FolderId),
+        id: Uuid,
+    ) -> Result<&Workflow, String> {
+        self.index(folder, identity, id)
+            .map(|index| &self.0[index].state)
+    }
+
+    pub(in super::super::super) fn update(
+        &mut self,
+        (folder, identity): (&Path, FolderId),
+        id: Uuid,
+        change: impl FnOnce(&mut Workflow) -> Result<(), String>,
+    ) -> Result<Outcome, String> {
+        let index = self.index(folder, identity, id)?;
+        let state = &mut self.0[index].state;
+        change(state)?;
+        Ok(Outcome::Saved {
+            state: state.clone(),
+        })
+    }
+
+    fn index(&self, folder: &Path, identity: FolderId, id: Uuid) -> Result<usize, String> {
+        let index = self
+            .0
+            .iter()
+            .position(|saved| saved.state.id == id)
+            .ok_or("This thread has no workflow with that ID.")?;
+        let existing = &self.0[index];
+        if existing.folder != folder || existing.identity != identity {
+            return Err("The workflow belongs to an earlier worktree registration.".into());
+        }
+        Ok(index)
     }
 
     pub(in super::super::super) fn apply(
@@ -81,6 +118,9 @@ impl Scoped {
                 .state
                 .acknowledge(step, attempt)
                 .map_err(|error| error.to_string()),
+            Action::Prepare { .. } | Action::Run { .. } => {
+                Err("Use the registered project script launcher for this workflow action.".into())
+            }
             Action::Create {
                 id, name, steps, ..
             } => {
