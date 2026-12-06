@@ -79,6 +79,10 @@ impl Screens {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    pub(super) fn contains(&self, scope: Scope) -> bool {
+        self.held().contains_key(&scope)
+    }
+
     /// Register the node after checking its credential and the lease's ready node.
     ///
     /// # Errors

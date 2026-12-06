@@ -21,6 +21,7 @@ use crate::{
 
 pub mod relay;
 pub use route::{node_deadline_in, router};
+pub(super) mod graphql;
 mod route;
 
 pub const PATH: &str = "/device-screen";
@@ -52,6 +53,10 @@ pub struct Issued {
 }
 
 impl Issued {
+    pub(super) fn into_ticket(self, session: crate::ids::SessionId) -> super::Ticket {
+        super::Ticket::for_path(session, self.token, self.expires_at, PATH)
+    }
+
     #[must_use]
     pub fn token(&self) -> &str {
         self.token.expose()

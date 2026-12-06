@@ -73,6 +73,7 @@ type Documents = {
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": typeof types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": typeof types.CodeRenewSimulatorDocument,
     "\n  mutation CodeReleaseSimulator($id: ID!, $generation: Int!) {\n    releaseDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": typeof types.CodeReleaseSimulatorDocument,
+    "\n  mutation CodeOpenDeviceScreen($id: ID!, $generation: Int!) {\n    openDeviceLeaseScreen(id: $id, generation: $generation) { token tunnelPath }\n  }\n": typeof types.CodeOpenDeviceScreenDocument,
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSnapshotDocument,
@@ -334,6 +335,7 @@ const documents: Documents = {
     "\n  mutation CodeRequestSimulator($input: RequestDeviceLeaseInput!) {\n    requestDeviceLease(input: $input) { id generation stage }\n  }\n": types.CodeRequestSimulatorDocument,
     "\n  mutation CodeRenewSimulator($id: ID!, $generation: Int!) {\n    renewDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": types.CodeRenewSimulatorDocument,
     "\n  mutation CodeReleaseSimulator($id: ID!, $generation: Int!) {\n    releaseDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n": types.CodeReleaseSimulatorDocument,
+    "\n  mutation CodeOpenDeviceScreen($id: ID!, $generation: Int!) {\n    openDeviceLeaseScreen(id: $id, generation: $generation) { token tunnelPath }\n  }\n": types.CodeOpenDeviceScreenDocument,
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileThreadSnapshotDocument,
@@ -786,6 +788,10 @@ export function graphql(source: "\n  mutation CodeRenewSimulator($id: ID!, $gene
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeReleaseSimulator($id: ID!, $generation: Int!) {\n    releaseDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n"): (typeof documents)["\n  mutation CodeReleaseSimulator($id: ID!, $generation: Int!) {\n    releaseDeviceLease(id: $id, generation: $generation) { id generation stage }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeOpenDeviceScreen($id: ID!, $generation: Int!) {\n    openDeviceLeaseScreen(id: $id, generation: $generation) { token tunnelPath }\n  }\n"): (typeof documents)["\n  mutation CodeOpenDeviceScreen($id: ID!, $generation: Int!) {\n    openDeviceLeaseScreen(id: $id, generation: $generation) { token tunnelPath }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -21,10 +21,11 @@ pub enum Permission {
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 6] = [
+const GATED_ROOTS: [(&str, Permission); 7] = [
     ("setDevicePolicy", Permission::DevicePolicy),
     ("deviceLeases", Permission::DeviceLease),
     ("deviceLeaseChanged", Permission::DeviceLease),
+    ("openDeviceLeaseScreen", Permission::DeviceLease),
     ("requestDeviceLease", Permission::DeviceLease),
     ("renewDeviceLease", Permission::DeviceLease),
     ("releaseDeviceLease", Permission::DeviceLease),
