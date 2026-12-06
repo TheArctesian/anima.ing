@@ -243,6 +243,8 @@ pub struct Status {
 pub struct Checkpoint {
     pub turn: u32,
     pub commit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_end: Option<u64>,
     /// Seconds since 1970.
     pub at: i64,
 }

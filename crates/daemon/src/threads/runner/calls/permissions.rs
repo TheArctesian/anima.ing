@@ -235,6 +235,7 @@ mod tests {
                 Action::WorkspaceChanges(workspace::Request {
                     thread,
                     scope: Scope::Uncommitted,
+                    turn_end: None,
                 }),
                 Action::WorkspaceViewed(workspace::ViewRequest {
                     thread,

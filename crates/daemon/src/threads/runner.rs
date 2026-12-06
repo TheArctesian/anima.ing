@@ -260,6 +260,7 @@ impl Runner {
                 | Step::EndChildren
                 | Step::EndProgram
                 | Step::Workspace
+                | Step::Checkpoint
                 | Step::SideChatReady,
                 _,
             ) => {}
@@ -314,12 +315,17 @@ impl Runner {
                 }
                 if step == Step::Workspace {
                     self.look_at_workspace(id).await;
+                }
+                if step == Step::Checkpoint {
                     self.git_turn_ended(id);
                 }
                 self.own_step(id, step, last_write);
                 continue;
             };
             let write = matches!(action, Action::Write { .. });
+            if write {
+                self.interrupt_review_checkpoint(id);
+            }
             let command = self.command(action).await.ok_or(NotSent::LinkDown)?;
             if write {
                 last_write = Some(command);

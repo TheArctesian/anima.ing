@@ -14,10 +14,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::PoisonError;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use agent_threads::control::{Outcome, RunState};
-use agent_threads::drive::Mode;
+use agent_threads::control::{Change, Outcome, RunState};
+use agent_threads::drive::{DriveEvent, Mode, TurnOutcome};
 use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 use uuid::Uuid;
 
@@ -26,6 +27,7 @@ use super::launcher::{self, SharedRights};
 use super::log::Kind;
 use super::socket::Caller;
 use crate::config::home::HOME_VARIABLE;
+use crate::threads::git::checkpoint::ReviewCompletion;
 use crate::threads::git::place::{Home, records};
 use crate::threads::git::run::folder::FolderId;
 use crate::threads::git::run::hooks::Access;
@@ -49,7 +51,13 @@ pub(super) struct Gits {
     home: Option<Home>,
     touched: Option<Instant>,
     /// One checkpoint of a thread at a time, so that two ends of a turn never take one number.
-    turns: BTreeMap<Uuid, Arc<tokio::sync::Mutex<()>>>,
+    turns: BTreeMap<Uuid, Capturing>,
+}
+
+#[derive(Debug, Default)]
+struct Capturing {
+    ordered: Arc<tokio::sync::Mutex<()>>,
+    undisturbed: Option<Arc<AtomicBool>>,
 }
 
 impl Gits {
@@ -248,7 +256,24 @@ impl Runner {
             return;
         };
         let engine = engine.clone();
-        let one_at_a_time = Arc::clone(self.git.turns.entry(thread).or_default());
+        let sequence = row.kept().last().and_then(|update| match &update.change {
+            Change::Said {
+                event:
+                    DriveEvent::TurnEnded {
+                        outcome: TurnOutcome::Completed,
+                        ..
+                    },
+            } => Some(update.seq),
+            _ => None,
+        });
+        let pending = self.git.turns.entry(thread).or_default();
+        let undisturbed = Arc::new(AtomicBool::new(true));
+        let completion = sequence.map(|sequence| ReviewCompletion {
+            sequence,
+            undisturbed: Arc::clone(&undisturbed),
+        });
+        pending.undisturbed = Some(undisturbed);
+        let one_at_a_time = Arc::clone(&pending.ordered);
         tokio::spawn(async move {
             let _alone = one_at_a_time.lock().await;
             let target = Target {
@@ -269,10 +294,26 @@ impl Runner {
             };
             let turn = last.map_or(1, |last| last.saturating_add(1));
             // The answer of `git` can hold text of the repository: only the fact is logged.
-            if engine.turn_ended(target, turn).await.is_err() {
+            let taken = if completion.is_none() {
+                engine.turn_ended(target, turn).await
+            } else {
+                engine.turn_checkpoint(target, turn, completion).await
+            };
+            if taken.is_err() {
                 tracing::warn!(%thread, turn, "the checkpoint of a turn was not taken");
             }
         });
+    }
+
+    pub(super) fn interrupt_review_checkpoint(&mut self, thread: Uuid) {
+        if let Some(pending) = self
+            .git
+            .turns
+            .get_mut(&thread)
+            .and_then(|work| work.undisturbed.take())
+        {
+            pending.store(false, Ordering::SeqCst);
+        }
     }
 
     /// Touches the records once a day, away from the loop.

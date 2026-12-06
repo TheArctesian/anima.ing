@@ -213,9 +213,9 @@ export class LiveThreads {
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
   }
 
-  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+  async workspaceChanges(thread: string, scope: Scope, turnEnd?: number): Promise<WorkspaceChanges | { result: 'unsupported' }> {
     try {
-      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope, ...(turnEnd === undefined ? {} : { turn_end: turnEnd }) });
       if (answer.outcome === 'workspace_changes') return answer.result;
     } catch (reason) {
       if (reason instanceof RunnerShellError) {

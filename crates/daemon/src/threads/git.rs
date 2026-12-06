@@ -164,13 +164,22 @@ impl Engine {
     /// # Errors
     /// A [`GitRefusal`] when the thread has no worktree or `git` fails.
     pub async fn turn_ended(&self, target: Target<'_>, turn: u32) -> Result<(), GitRefusal> {
+        self.turn_checkpoint(target, turn, None).await
+    }
+
+    pub(super) async fn turn_checkpoint(
+        &self,
+        target: Target<'_>,
+        turn: u32,
+        completion: Option<checkpoint::ReviewCompletion>,
+    ) -> Result<(), GitRefusal> {
         self.closed()?;
         let _alone = self.alone(target.thread, target.repository).await;
         let _index = self.index(target).await;
         self.closed()?;
         let worktree = self.home.worktree(target.thread, target.repository)?;
         let git = self.git.for_worktree(&worktree).await?;
-        checkpoint::capture(&git, &worktree, turn).await?;
+        checkpoint::capture(&git, &worktree, turn, completion).await?;
         Ok(())
     }
 

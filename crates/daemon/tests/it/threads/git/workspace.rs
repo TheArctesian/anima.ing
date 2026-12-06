@@ -11,6 +11,7 @@ use uuid::Uuid;
 use super::{CLAUDE_TURNS, Client, Kit, git, one_commit, state_is, turns_of};
 
 mod review_comments;
+mod turn_review;
 
 pub(super) async fn start(client: &mut Client, folder: &Path, worktree: bool) -> (Uuid, PathBuf) {
     let asked = client
@@ -39,9 +40,19 @@ pub(super) async fn start(client: &mut Client, folder: &Path, worktree: bool) ->
 }
 
 async fn changes(client: &mut Client, thread: Uuid, scope: Scope) -> Read {
-    let asked = client
-        .call(Action::WorkspaceChanges(Request { thread, scope }))
-        .await;
+    read_changes(
+        client,
+        Request {
+            thread,
+            scope,
+            turn_end: None,
+        },
+    )
+    .await
+}
+
+async fn read_changes(client: &mut Client, request: Request) -> Read {
+    let asked = client.call(Action::WorkspaceChanges(request)).await;
     let answer = client.done(asked).await;
     let Outcome::WorkspaceChanges { result } = answer else {
         panic!("runner answers the workspace read: {answer:?}");
