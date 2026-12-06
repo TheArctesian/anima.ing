@@ -1,10 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import type { Bounds, WebViewEvent, WebViewStep } from '$lib/web-interfaces/shell/shell';
   import { boundsOf, hasArea, nativeView, type ViewState } from '$lib/web-interfaces/tab/view';
   import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
+  import LocalAddress from './LocalAddress.svelte';
+  import { PRESETS } from '../viewport';
+  import { drivePreview } from '$lib/desktop/web-view/local-control';
+  import { fitViewport, previewAddress } from './control';
+  import { rememberPreview, rememberedPreview } from './memory';
   import CapturedPreview from './CapturedPreview.svelte';
   import { capturePreview } from './capture';
   import IconButton from '../../../kit/IconButton.svelte';
@@ -16,6 +21,12 @@
   const shell = webViewShell();
   const tabId = `code-local-${crypto.randomUUID()}`;
   const loadFailed = 'The preview did not load. Check that the server is running, then retry.';
+  let apparentAddress = $state(untrack(() => new URL(address).href));
+  let selectedPreset = $state(untrack(() => rememberedPreview(thread).preset ?? ''));
+  let zoom = $state(1);
+  let sentZoom: number | undefined;
+  let navigationProblem = $state('');
+  let stopped = $state(false);
   let area: HTMLDivElement | undefined = $state();
   let bounds = $state<Bounds>();
   let ready = $state(false);
@@ -32,6 +43,20 @@
 
   const view = nativeView({ shell, tabId, onstate: (next) => { phase = next; }, onfail: () => { if (alive) failed(); } });
 
+  async function navigate(typed: string): Promise<void> {
+    const target = previewAddress(apparentAddress, typed);
+    if (target === null) { navigationProblem = 'Enter a path or address on this local preview port.'; return; }
+    if (phase !== 'open') return;
+    navigationProblem = '';
+    stopped = false;
+    startWaiting();
+    try {
+      await drivePreview(tabId, { operation: 'navigate', url: target });
+    } catch {
+      if (alive) failed();
+    }
+  }
+
   function failed(): void {
     clearTimeout(pending);
     failure = loadFailed;
@@ -47,20 +72,31 @@
   function measure(): void {
     if (area === undefined) return;
     const rect = area.getBoundingClientRect();
-    const next = boundsOf(rect);
+    const device = PRESETS.find(({ id }) => id === selectedPreset);
+    const next = device === undefined ? boundsOf(rect) : fitted(rect, device);
+    if (device === undefined) zoom = 1;
     bounds = rect.top >= 0 && rect.left >= 0 && rect.right <= window.innerWidth + 1 &&
       rect.bottom <= window.innerHeight + 1 && hasArea(next) ? next : undefined;
     if (bounds !== undefined) view.place(bounds);
   }
 
+  function fitted(rect: DOMRect, device: { width: number; height: number }): Bounds {
+    zoom = fitViewport(rect.width, rect.height, device);
+    const width = Math.floor(device.width * zoom);
+    const height = Math.floor(device.height * zoom);
+    return { x: Math.round(rect.left + (rect.width - width) / 2), y: Math.round(rect.top), width, height };
+  }
+
   function changed(event: WebViewEvent): void {
     if (!alive || event.tabId !== tabId) return;
-    if (event.kind === 'LOADED') {
+    if (event.kind === 'LOADED' && !stopped && previewAddress(address, event.url) !== null) {
       clearTimeout(pending);
       failure = '';
+      apparentAddress = event.url;
       loaded = true;
+      stopped = false;
     } else if (event.kind === 'LOADING') {
-      startWaiting();
+      if (!stopped) startWaiting();
     } else if (event.kind === 'FAILED' || event.kind === 'UNTRUSTED' || event.kind === 'MISMATCH') {
       failed();
     }
@@ -98,14 +134,44 @@
   $effect(() => {
     if (ready && areaVisible && bounds !== undefined && phase === 'none' && failure === '') {
       startWaiting();
+      sentZoom = undefined;
       view.open({ deviceId: thread, url: address, pin: null, localPreview: true }, bounds);
     }
   });
-  $effect(() => { if (phase === 'open') view.show(pageVisible && areaVisible && bounds !== undefined && !overlayCovers() && failure === '' && capture === undefined); });
+  $effect(() => { if (phase === 'open') view.show(pageVisible && areaVisible && bounds !== undefined && !overlayCovers() && failure === '' && capture === undefined && !stopped && zoom >= 0.1); });
+
+  $effect(() => {
+    if (phase !== 'open' || zoom < 0.1 || zoom === sentZoom) return;
+    if (zoom === 1 && sentZoom === undefined) { sentZoom = zoom; return; }
+    sentZoom = zoom;
+    void drivePreview(tabId, { operation: 'zoom', scale: zoom }).catch(() => {
+      if (alive) navigationProblem = 'This desktop build could not size the preview.';
+    });
+  });
 
   function go(step: WebViewStep): void {
-    if (phase === 'open') view.go(step);
+    if (phase === 'open') {
+      stopped = false;
+      if (step === 'RELOAD') startWaiting();
+      view.go(step);
+    }
   }
+
+  function selectPreset(id: string): void {
+    selectedPreset = id;
+    rememberPreview(thread, { preset: id });
+    navigationProblem = '';
+    measure();
+  }
+
+  function stop(): void {
+    clearTimeout(pending);
+    stopped = true;
+    void drivePreview(tabId, { operation: 'stop' }).catch(() => {
+      if (alive) failed();
+    });
+  }
+
 
   async function takeCapture(): Promise<void> {
     if (capturing || capture !== undefined || !loaded) return;
@@ -133,15 +199,25 @@
   <div class="tools" role="group" aria-label="Preview navigation">
     <Tooltip text="Back" side="below"><IconButton label="Back" icon="arrow-left" disabled={!loaded} onclick={() => go('BACK')} /></Tooltip>
     <Tooltip text="Forward" side="below"><IconButton label="Forward" icon="arrow-right" disabled={!loaded} onclick={() => go('FORWARD')} /></Tooltip>
-    <Tooltip text="Reload preview" side="below"><IconButton label="Reload preview" icon="refresh-cw" disabled={phase !== 'open' || failure !== ''} onclick={() => go('RELOAD')} /></Tooltip>
+    {#if phase === 'open' && !loaded && !stopped && failure === ''}
+      <Tooltip text="Stop loading" side="below"><IconButton label="Stop loading" icon="x" onclick={stop} /></Tooltip>
+    {:else}
+      <Tooltip text="Reload preview" side="below"><IconButton label="Reload preview" icon="refresh-cw" disabled={phase !== 'open' || failure !== ''} onclick={() => go('RELOAD')} /></Tooltip>
+    {/if}
     {#if onCapture !== undefined}<Tooltip text="Capture preview" side="below"><IconButton label="Capture preview" icon="image" disabled={!loaded || capturing || capture !== undefined} onclick={() => { void takeCapture(); }} /></Tooltip>{/if}
     <Tooltip text="Close preview" side="below"><IconButton label="Close preview" icon="x" onclick={onClose} /></Tooltip>
   </div>
+  <LocalAddress url={apparentAddress} preset={selectedPreset} busy={phase !== 'open'} onNavigate={(typed) => { void navigate(typed); }} onPreset={selectPreset} />
+  {#if navigationProblem !== ''}<p role="alert">{navigationProblem}</p>{/if}
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
       <CapturedPreview {capture} {sideVisible} onAdd={onCapture} onCancel={() => (capture = undefined)} />
     {:else if failure !== ''}
       <div class="notice"><p role="alert">{failure}</p><button type="button" onclick={retry}>{ready ? 'Retry' : 'Back to port'}</button></div>
+    {:else if stopped}
+      <p class="notice" role="status">Loading stopped. Reload to try again.</p>
+    {:else if zoom < 0.1}
+      <p class="notice" role="status">Make the pane larger or choose Fit panel.</p>
     {:else if !loaded}
       <p class="notice" role="status">Loading preview…</p>
     {/if}
