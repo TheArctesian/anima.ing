@@ -143,7 +143,7 @@ impl Runner {
                 Ready::Answers(id, answers) => self.asked(id, answers).await,
                 Ready::Completed(result) => self.completed(result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
-                Ready::TreeMcp(request) => self.answer_tree_mcp(request),
+                Ready::TreeMcp(request) => self.answer_tree_mcp(request).await,
                 Ready::Look => self.look_around().await,
                 Ready::Remote(event) => self.remote_event(*event).await,
             }

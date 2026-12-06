@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use agent_threads::control::{RunState, ThreadRow};
+use agent_threads::control::{Outcome, Reply, RunState, ThreadRow};
 use agent_threads::drive::Program;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::json;
@@ -11,6 +11,8 @@ use uuid::Uuid;
 use super::{
     Runner,
     codex::{Codex, TREE_MCP_VERSION},
+    log::Kind,
+    socket,
     start::NewThread,
     thread_mcp,
 };
@@ -78,24 +80,58 @@ impl Runner {
         }
     }
 
-    pub(super) fn answer_tree_mcp(&self, request: thread_mcp::Request) {
-        if let Some(broker) = &self.tree_mcp {
-            broker.answer(request, |id| {
-                let thread = self.threads.get(&id)?;
-                if !self.holder.fits || !local_root(&thread.row) || !thread.thread_mcp_ready() {
-                    return None;
-                }
-                let children = self
+    pub(super) async fn answer_tree_mcp(&mut self, request: thread_mcp::Request) {
+        let Some((actor, operation, result)) = self
+            .tree_mcp
+            .as_ref()
+            .and_then(|broker| broker.authorize(request))
+        else {
+            return;
+        };
+        let Some(thread) = self.threads.get(&actor) else {
+            return;
+        };
+        if !self.holder.fits || !local_root(&thread.row) || !thread.thread_mcp_ready() {
+            return;
+        }
+        match operation {
+            thread_mcp::Operation::Children => {
+                let children: Vec<_> = self
                     .delegated_starts
-                    .children(id)
+                    .children(actor)
                     .filter_map(|receipt| {
                         let child = self.threads.get(&receipt.child)?;
                         (child.row.lineage.is_none() && child.row.provider_address.is_none())
-                            .then_some((receipt.child, child.row.state))
+                            .then(|| json!({"id": receipt.child, "state": child.row.state}))
                     })
                     .collect();
-                Some((thread.row.state, children))
-            });
+                let body = json!({ "thread": {"id": actor, "state": thread.row.state}, "children": children });
+                let _ = result.send(Some(body));
+            }
+            thread_mcp::Operation::Start { request, brief } => {
+                let (back, mut returns) = socket::internal_caller();
+                self.note(
+                    Kind::Start,
+                    Some(actor),
+                    "scoped agent requested a delegated child",
+                );
+                if let Err(why) = self.start_child(actor, request, brief, back.clone()).await {
+                    self.answer_call(&back, Some(actor), Outcome::Refused { why });
+                }
+                tokio::spawn(async move {
+                    let reply =
+                        returns
+                            .recv()
+                            .await
+                            .and_then(|frame| {
+                                match serde_json::from_str::<Reply>(&frame).ok()? {
+                                    Reply::Done { result, .. } => serde_json::to_value(result).ok(),
+                                    _ => None,
+                                }
+                            });
+                    let _ = result.send(reply);
+                });
+            }
         }
     }
 }

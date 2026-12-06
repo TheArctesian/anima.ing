@@ -1,9 +1,11 @@
-//! The private, read-only MCP transport for fresh local Codex roots (TH82, THR-127).
+//! The private, scoped MCP transport for fresh local Codex roots (TH82, THR-127).
 
 mod broker;
+mod operation;
 mod stdio;
 
 pub(super) use broker::{Broker, Request};
+pub(super) use operation::Operation;
 pub use stdio::run;
 
 use std::{path::Path, time::Duration};

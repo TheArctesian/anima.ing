@@ -53,7 +53,7 @@ while (my $line = <STDIN>) {
     next unless defined $id;
     if ($method eq 'initialize') {
         my $version = -f 'older-initialize' ? '0.170.0' : '0.174.0';
-        reply($id, {userAgent => "anima/$version (synthetic fixture)"});
+        reply($id, {userAgent => "Codex Desktop/$version (synthetic fixture)"});
     } elsif ($method eq 'thread/start') {
         reply($id, {thread => {id => $parent}, model => $model, modelProvider => 'fixture'});
         note('thread/started', {thread => {id => $parent}});

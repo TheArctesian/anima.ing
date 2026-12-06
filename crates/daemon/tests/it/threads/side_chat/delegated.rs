@@ -117,7 +117,7 @@ async fn th82_an_unrelated_provider_reply_does_not_confirm_the_brief() {
     assert_eq!(wire(&children[0].folder, "turn/start").len(), 1);
 }
 
-async fn start_parent(
+pub(super) async fn start_parent(
     calls: &mut super::Client,
     project: std::path::PathBuf,
 ) -> (Uuid, std::path::PathBuf) {
