@@ -171,10 +171,12 @@ impl NodeScreen {
         if !held
             .get(&self.scope)
             .is_some_and(|live| Arc::ptr_eq(live, &self.channel))
-            || *self.channel.viewers.borrow() == 0
         {
-            self.sequence = Sequence::default();
             return Err(Refused);
+        }
+        if *self.channel.viewers.borrow() == 0 {
+            self.sequence = Sequence::default();
+            return Ok(());
         }
         let packet = Packet::decode(&bytes).map_err(|_| Refused)?;
         let picture = matches!(packet, Packet::KeyFrame(_) | Packet::DeltaFrame(_));

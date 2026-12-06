@@ -12,6 +12,7 @@ fn binding() -> Binding {
     Binding {
         account: Uuid::from_u128(100).into(),
         token: Uuid::from_u128(101).into(),
+        token_kind: TokenKind::Login,
         lease: Uuid::from_u128(102),
         generation: NonZeroU32::MIN,
         node: Uuid::from_u128(103).into(),

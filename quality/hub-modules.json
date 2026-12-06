@@ -69,6 +69,7 @@
       "notifications"
     ],
     "sessions": [
+      "device_leases",
       "access",
       "devices",
       "credentials",
@@ -95,6 +96,7 @@
       "events",
       "agent_usage",
       "agent_threads",
+      "sessions",
       "jobs",
       "artifacts",
       "checkout"

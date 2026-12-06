@@ -81,6 +81,7 @@ pub struct Live {
     policy: Arc<AddressPolicy>,
     files: files::Tickets,
     device_screens: Arc<device_screen::Tickets>,
+    device_screen_streams: device_screen::relay::Screens,
     changes: Changes,
 }
 
@@ -122,6 +123,7 @@ impl Live {
             policy: Arc::default(),
             files: files::Tickets::default(),
             device_screens: Arc::default(),
+            device_screen_streams: device_screen::relay::Screens::default(),
             changes: Changes::default(),
         }
     }
@@ -167,6 +169,11 @@ impl Live {
     #[must_use]
     pub fn device_screens(&self) -> &device_screen::Tickets {
         &self.device_screens
+    }
+
+    #[must_use]
+    pub const fn device_screen_streams(&self) -> &device_screen::relay::Screens {
+        &self.device_screen_streams
     }
 
     pub(in crate::fleet::sessions) fn discard_device_screen_ticket(&self, token: &str) {
