@@ -67,6 +67,7 @@ fn sf_jobsadmin_on_makes_the_user_its_range_and_the_unit_with_fixed_commands_onl
     assert!(shown.contains(
         &"/usr/local/libexec/anima/anima-jobs setup 1000 203.0.113.7 2001:db8::7".to_owned()
     ));
+    assert!(shown.contains(&"/usr/bin/systemctl revert anima-jobs.service".to_owned()));
     // No file of the person but the checked program reaches root.
     assert!(!shown.iter().any(|line| line.contains("/tmp")));
     assert_eq!(

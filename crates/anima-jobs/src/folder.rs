@@ -16,6 +16,13 @@ use zeroize::Zeroizing;
 /// The folder of the job folders, under the root of the jobs program.
 pub const JOBS: &str = "jobs";
 
+/// The file that the program writes when the cgroup of the container holds; the steps wait for it.
+pub const PLACED: &str = ".anima/placed";
+
+/// The first lines of each script of steps: nothing of the job runs before the program has checked
+/// the cgroup of the container (SF-NEW-jobscgroup).
+pub const GATE: &str = "while [ ! -e /work/.anima/placed ]; do sleep 0.2; done\n";
+
 #[derive(Debug)]
 pub struct Folder {
     path: PathBuf,
@@ -53,8 +60,17 @@ impl Folder {
         directory(&folder.path.join(".anima"))?;
         directory(&folder.path.join(SECRETS))?;
         directory(&folder.path.join("home"))?;
-        private_file(&folder.path.join(".anima/steps"), 0o400, steps.as_bytes())?;
+        let script = format!("{GATE}{steps}");
+        private_file(&folder.path.join(".anima/steps"), 0o400, script.as_bytes())?;
         Ok(folder)
+    }
+
+    /// Lets the steps run: the cgroup of the container holds.
+    ///
+    /// # Errors
+    /// When the file cannot be written.
+    pub fn placed(&self) -> io::Result<()> {
+        private_file(&self.path.join(PLACED), 0o400, b"")
     }
 
     #[must_use]

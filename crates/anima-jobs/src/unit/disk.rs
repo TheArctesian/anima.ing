@@ -2,7 +2,8 @@
 //! root, mounted for the user of the jobs at each start of the unit. Its size is the disk limit of
 //! the machine, at most three quarters of the free space, so that a job that fills it, or uses each
 //! inode, fills only its own file system and never the one of the computer. The step reserves the
-//! whole size on the disk at once, so that the space stays the jobs' while the unit runs. The unit
+//! whole size on the disk at once, so that the space stays the jobs' while the unit runs (a file
+//! system that copies on write, such as Btrfs, does not keep such a reserve). The unit
 //! runs this step as root before the program, and unmounts the file system after the program.
 
 use std::{
@@ -68,10 +69,13 @@ pub fn make(limit: u64) -> io::Result<()> {
         .create_new(true)
         .mode(0o600)
         .open(&image)?;
-    rustix::fs::fallocate(&file, rustix::fs::FallocateFlags::empty(), 0, size)?;
+    let length = i64::try_from(size).map_err(io::Error::other)?;
+    nix::fcntl::posix_fallocate(&file, 0, length)?;
     drop(file);
+    // `nodiscard`: by default mkfs punches holes in the whole file, which would give the reserved
+    // space back to the computer.
     run(Command::new("mkfs.ext4")
-        .args(["-q", "-F", "-m", "0"])
+        .args(["-q", "-F", "-m", "0", "-E", "nodiscard"])
         .arg(&image))?;
     run(Command::new("mount")
         .args(["-t", "ext4", "-o", "loop,nosuid,nodev,noatime"])

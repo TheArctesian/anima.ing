@@ -100,7 +100,8 @@ pub struct Account {
 }
 
 /// The commands that set jobs on: the user, its range, the program, the files that the installed
-/// program writes as root, and the start of the unit.
+/// program writes as root, the end of the network rule of an earlier start, and the start of the
+/// unit.
 #[must_use]
 pub fn on_steps(elevation: Elevation, setup: &Setup<'_>, account: Account) -> Vec<Step> {
     let mut steps = Vec::new();
@@ -128,9 +129,13 @@ pub fn on_steps(elevation: Elevation, setup: &Setup<'_>, account: Account) -> Ve
     ]);
     let mut files = vec!["setup".to_owned(), setup.daemon_uid.to_string()];
     files.extend(setup.hub.iter().map(ToString::to_string));
+    // The network rule of an earlier start goes, so that the root step sets it again whole.
+    let mut revert = step(elevation, SYSTEMCTL, words(&["revert", UNIT]));
+    revert.may_fail = true;
     steps.extend([
         step(elevation, INSTALL, install),
         step(elevation, setup::PROGRAM, files),
+        revert,
         step(elevation, SYSTEMCTL, words(&["daemon-reload"])),
         step(elevation, SYSTEMCTL, words(&["enable", UNIT])),
         step(elevation, SYSTEMCTL, words(&["restart", UNIT])),

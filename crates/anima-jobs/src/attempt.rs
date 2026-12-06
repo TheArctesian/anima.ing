@@ -36,10 +36,6 @@ const PLACE_WAIT: Duration = Duration::from_mins(1);
 /// How often the program asks the runtime for the process of a new container.
 const PLACE_EVERY: Duration = Duration::from_millis(250);
 
-/// How long a container whose cgroup is not of a job may take to end by itself, so that a job that
-/// ended at once gets its own result.
-const ENDED_WAIT: Duration = Duration::from_secs(1);
-
 pub struct Attempt {
     id: Uuid,
     number: u32,
@@ -217,8 +213,8 @@ impl Attempt {
                 Turn::Exited(status) => return self.exit_ending(context, status).await,
                 Turn::Placed(held) => {
                     checked = true;
-                    if !held {
-                        return self.unplaced(context, process).await;
+                    if !held || self.folder.placed().is_err() {
+                        return Ending::IsolationFailed;
                     }
                 }
                 Turn::Line(line) => {
@@ -246,15 +242,6 @@ impl Attempt {
         }
     }
 
-    /// The end of a container whose cgroup is not of a job, or has no limit: `isolation_failed`,
-    /// unless it already ended by itself.
-    async fn unplaced(&self, context: &Context, process: &mut Process) -> Ending {
-        match tokio::time::timeout(ENDED_WAIT, process.child.wait()).await {
-            Ok(status) => self.exit_ending(context, status).await,
-            Err(_) => Ending::IsolationFailed,
-        }
-    }
-
     /// Removes the container and the folder, and says what each removal did (K10 Section 7).
     pub async fn clean(self, context: &Context) -> Cleaned {
         let name = self.name();
@@ -279,7 +266,7 @@ impl Attempt {
 
 /// Whether the process of the container runs in a cgroup of a job of the unit with each limit
 /// (SF-NEW-jobscgroup). It waits while the runtime starts the container; false when no process
-/// comes in [`PLACE_WAIT`].
+/// comes in [`PLACE_WAIT`]. Until it is true, the steps wait at their gate ([`crate::folder::GATE`]).
 async fn placed(context: &Context, name: &str) -> bool {
     let until = Instant::now() + PLACE_WAIT;
     while Instant::now() < until {
