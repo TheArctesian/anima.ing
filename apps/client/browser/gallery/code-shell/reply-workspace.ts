@@ -72,3 +72,21 @@ export async function sendChildEvidence(page: Page, childDraft: Locator) {
   expect(sent?.text).not.toMatch(/Unsent parent draft|data:image\/png/);
   return calls;
 }
+
+export async function verifyDeviceCoexistence(page: Page, main: Locator, parentDraft: Locator, childDraft: Locator): Promise<void> {
+  const deviceToggle = page.getByRole('button', { name: 'Toggle test devices', exact: true });
+  const device = page.getByRole('region', { name: 'Device workspace', exact: true });
+  await childDraft.evaluate((node) => { Reflect.set(window, '__mountedSideDraft', node); });
+  await deviceToggle.press('Enter');
+  await expect(device).toBeVisible();
+  await expect(childDraft).toHaveText('Unsent child draft');
+  await expect(parentDraft).toHaveText('Unsent parent draft');
+  await childDraft.fill('Child draft with the device open');
+  await expect(main.getByText('Parent is still streaming.')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('device-and-side-chat.png') });
+  await deviceToggle.press('Enter');
+  await expect(device).toHaveCount(0);
+  expect(await childDraft.evaluate((node) => node === Reflect.get(window, '__mountedSideDraft'))).toBe(true);
+  await expect(childDraft).toHaveText('Child draft with the device open');
+  await childDraft.fill('Unsent child draft');
+}

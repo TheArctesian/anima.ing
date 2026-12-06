@@ -141,7 +141,7 @@
   function toggleDevices(): void {
     if (lineageId === null) return;
     const next = deviceOpen ? null : lineageId;
-    closeWorkspace();
+    preview = null;
     dock.files = false;
     dock.changes = false;
     deviceFor = next;
@@ -157,7 +157,6 @@
     if (lineageId === null || live === null || child === lineageId) return;
     if (beside?.child !== child) sideVisualTarget = false;
     preview = null;
-    deviceFor = null;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dock.files = false;
