@@ -12,7 +12,7 @@ pub(super) async fn threads(daemon_dir: std::path::PathBuf) -> ExitCode {
         Err(error) => return failure(&error),
     };
     let daemon = runner::login::of_the_daemon();
-    match runner::run(&daemon_dir, &program, daemon, stop()).await {
+    match Box::pin(runner::run(&daemon_dir, &program, daemon, stop())).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => failure(&error),
     }
