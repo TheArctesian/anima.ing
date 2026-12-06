@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use super::{
     Attention, AuditKind, EndReason, Error, LeaseBook, LeaseScope, Stage, View, Worker, event,
 };
-use crate::fleet::device_leases::Request;
+use crate::fleet::device_leases::{Holder, Request};
 use crate::ids::{DeviceId, OperatorId};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,6 +20,40 @@ pub enum QueueWork {
 }
 
 impl LeaseBook {
+    /// Read the exact holder who must still authorize device preparation.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for a stale or ended scope.
+    pub fn prepare_holder(
+        &mut self,
+        account: OperatorId,
+        scope: LeaseScope,
+        now: DateTime<Utc>,
+    ) -> Result<Holder, Error> {
+        self.live(account, scope, now).map(|row| row.holder.clone())
+    }
+
+    /// End the exact lease after the authenticated token store reports its holder is unusable.
+    ///
+    /// # Errors
+    /// Returns `NotFound` for an unowned lease or `Conflict` for a stale scope or prior end
+    /// for a different reason.
+    pub fn revoke_holder(
+        &mut self,
+        account: OperatorId,
+        scope: LeaseScope,
+        now: DateTime<Utc>,
+    ) -> Result<View, Error> {
+        self.checked(account, scope)?;
+        self.expire(scope.lease, now);
+        match self.checked(account, scope)?.end {
+            Some(end) if end.reason == EndReason::TokenRevoked => {}
+            Some(_) => return Err(Error::Conflict),
+            None => self.stop(scope.lease, (now, EndReason::TokenRevoked), None)?,
+        }
+        Ok(self.checked(account, scope)?.view(self.policy))
+    }
+
     /// Derive K10 work from the authenticated lease and its recorded worker.
     ///
     /// # Errors

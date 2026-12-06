@@ -40,10 +40,10 @@ fn worker_node_attempt_and_generation_have_to_match_for_every_transition() {
         book.prepare_finished(scope, replacement, PrepareOutcome::Ready, at(2)),
         Err(Error::Conflict)
     );
-    check_reclaim_fence(book, &holder, scope, worker);
+    check_reclaim_fence(&mut book, &holder, scope, worker);
 }
 
-fn check_reclaim_fence(mut book: LeaseBook, holder: &Caller, scope: LeaseScope, worker: Claim) {
+fn check_reclaim_fence(book: &mut LeaseBook, holder: &Caller, scope: LeaseScope, worker: Claim) {
     assert_eq!(
         book.bind_reclaim(scope, claim(1, 31, 50, 1), at(2)),
         Err(Error::Conflict)
@@ -101,5 +101,69 @@ fn unclaimed_reclaim_timeout_leaves_the_device_ineligible_and_records_the_failur
             .filter(|event| event.kind == (AuditKind::Reclaimed { clean: false }))
             .count(),
         1
+    );
+}
+
+#[test]
+fn revoking_the_exact_holder_fences_preparation_and_keeps_cleanup_on_the_original_node() {
+    let (mut book, holder, scope, prepare) = active();
+    let account = holder.holder().account;
+    let original_holder = book
+        .prepare_holder(account, scope, at(1))
+        .expect("queued holder");
+    assert_eq!(&original_holder, holder.holder());
+    let outsider = caller(2, 7, HolderKind::Login);
+    assert_eq!(
+        book.revoke_holder(outsider.holder().account, scope, at(1)),
+        Err(Error::NotFound)
+    );
+    let ended = book
+        .revoke_holder(account, scope, at(1))
+        .expect("scoped revoke");
+    assert_eq!(ended.stage, Stage::Releasing);
+    assert_eq!(
+        ended.end.expect("recorded end").reason,
+        EndReason::TokenRevoked
+    );
+    assert_eq!(book.revoke_holder(account, scope, at(2)), Ok(ended));
+    assert_eq!(
+        book.prepare_holder(account, scope, at(2)),
+        Err(Error::Conflict)
+    );
+    assert_eq!(book.ready(&holder, scope, at(2)), Err(Error::Conflict));
+    assert_eq!(
+        book.work_to_queue(account, scope, at(2)),
+        Ok(QueueWork::Reclaim {
+            worker: prepare.worker
+        })
+    );
+    assert_eq!(
+        book.audit(&holder)
+            .filter(|entry| matches!(entry.kind, AuditKind::Ended(_)))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn revocation_before_preparation_never_grants_or_queues_cleanup() {
+    let mut book = LeaseBook::default();
+    let holder = caller(1, 5, HolderKind::ApiKey);
+    let account = holder.holder().account;
+    let scope = book
+        .request(&holder, requested(10, Platform::Ios), id(20), at(0))
+        .expect("request")
+        .scope;
+    let ended = book
+        .revoke_holder(account, scope, at(1))
+        .expect("scoped revoke");
+    assert_eq!(ended.stage, Stage::Ended);
+    assert_eq!(
+        book.bind_prepare(scope, claim(1, 30, 40, 1), at(1)),
+        Err(Error::Conflict)
+    );
+    assert_eq!(
+        book.work_to_queue(account, scope, at(1)),
+        Err(Error::Conflict)
     );
 }

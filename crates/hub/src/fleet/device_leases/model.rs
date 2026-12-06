@@ -118,6 +118,7 @@ pub enum EndReason {
     MaximumAge,
     NoWorker,
     PreparationFailed,
+    TokenRevoked,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
