@@ -10,6 +10,7 @@
 mod artifact_upload;
 mod devices;
 mod remote_threads;
+mod screen;
 mod secret_response;
 mod secret_route;
 mod workspace_secret;
@@ -115,6 +116,7 @@ pub(super) fn routes() -> Router<DaemonState> {
         .route("/work/v1/report", post(report))
         .route("/work/v1/secret", post(secret_of_job))
         .merge(remote_threads::routes())
+        .merge(screen::routes())
         .route("/daemon/v3/workspaces/checkout", post(secret_of_workspace));
     #[cfg(unix)]
     let routes = routes.route(daemon_core::artifact::ROUTE, post(artifact_upload::serve));

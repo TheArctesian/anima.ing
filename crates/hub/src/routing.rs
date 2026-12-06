@@ -24,6 +24,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         metrics_feed,
         vault,
         sources,
+        live,
         ..
     } = dependencies;
     let daemon = fleet::metrics::daemon_router(
@@ -31,6 +32,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         metrics_feed.clone(),
         vault.clone(),
     )
+    .layer(axum::Extension(live.device_screen_streams().clone()))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))
@@ -237,5 +239,9 @@ pub fn tunnels(dependencies: &schema::Dependencies) -> Router {
         live.clone(),
         policy.clone(),
     );
-    logged(terminal).merge(logged(tunnel)).merge(logged(files))
+    let screen = fleet::sessions::device_screen::router(&serving);
+    logged(terminal)
+        .merge(logged(tunnel))
+        .merge(logged(files))
+        .merge(logged(screen))
 }

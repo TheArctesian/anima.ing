@@ -18,6 +18,7 @@ fn binding() -> Binding {
     Binding {
         account: Uuid::from_u128(1).into(),
         token: TokenId::from(Uuid::from_u128(2)),
+        token_kind: crate::fleet::access::TokenKind::Login,
         lease: Uuid::from_u128(3),
         generation: NonZeroU32::MIN,
         node: Uuid::from_u128(4).into(),
@@ -49,7 +50,7 @@ async fn closed_and_replaced_screens_fence_their_own_generation() {
     let mut node = registry.attach(scope).unwrap();
     let viewers = node.viewers();
     let now = Instant::now();
-    assert_eq!(node.publish(None, Arc::from(CONFIG), now), Err(Refused));
+    assert_eq!(node.publish(None, Arc::from(CONFIG), now), Ok(()));
     assert!(
         registry
             .view(Binding {

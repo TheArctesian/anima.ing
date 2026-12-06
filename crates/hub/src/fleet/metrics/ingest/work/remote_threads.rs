@@ -75,7 +75,7 @@ impl Holder {
     }
 }
 
-enum EdgeError {
+pub(super) enum EdgeError {
     Unmounted,
     Busy,
     Refused(RefusalCode),
@@ -91,7 +91,7 @@ impl IntoResponse for EdgeError {
     }
 }
 
-async fn holder(state: &DaemonState, headers: &HeaderMap) -> Result<Holder, EdgeError> {
+pub(super) async fn holder(state: &DaemonState, headers: &HeaderMap) -> Result<Holder, EdgeError> {
     let token = credential::bearer(headers).ok_or(EdgeError::Refused(RefusalCode::TokenRefused))?;
     let device = credential::authenticate(&state.db, &token, state.clock.now())
         .await

@@ -15,13 +15,16 @@ use super::{
 };
 use crate::{
     clock::Clock,
-    fleet::events::ClientAddr,
+    fleet::{access::TokenKind, events::ClientAddr},
     ids::{DeviceId, OperatorId, TokenId},
 };
 
 pub mod relay;
+pub use route::{node_deadline_in, router};
+mod route;
 
 pub const PATH: &str = "/device-screen";
+pub const PROTOCOL: &str = "anima-device-screen-v1";
 const MAX_PENDING: usize = 128;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -35,6 +38,7 @@ pub enum Access {
 pub struct Binding {
     pub account: OperatorId,
     pub token: TokenId,
+    pub token_kind: TokenKind,
     pub lease: Uuid,
     pub generation: NonZeroU32,
     pub node: DeviceId,
