@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import { moved, type KeyAction } from '$lib/agent-threads/keys';

@@ -147,10 +147,7 @@ export class ThreadDraft {
     const blocker = await this.#noticeBeforeStart(folder, repositories, choice.program, call);
     if (blocker !== undefined) return { ok: false, words: blocker };
     if (handoff !== undefined && !await handoff.verify()) return { ok: false, words: NO_SCOPE };
-    const { program, model, effort, mode, speed } = choice;
-    const start: StartAction = { call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) };
-    const action: Action = repositories.length === 0 ? start : { call: 'start_workspace', start: { ...start, worktree: true }, repositories };
-    return this.#sendStart(prompt, action, call, started);
+    return this.#sendStart(prompt, startAction(folder, prompt, choice, repositories), call, started);
   }
 
   async #sendStart(prompt: string, action: Action, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
@@ -185,6 +182,12 @@ export class ThreadDraft {
     return repositories.length === 0 ? SEND_AGAIN : 'Review what the selected repositories can run. Send again to start this workspace.';
   }
 
+}
+
+function startAction(folder: string, prompt: string, choice: DraftChoice, repositories: readonly string[]): Action {
+  const { program, model, effort, mode, speed } = choice;
+  const start: StartAction = { call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) };
+  return repositories.length === 0 ? start : { call: 'start_workspace', start: { ...start, worktree: true }, repositories };
 }
 
 async function readWorkspaceNotice(folder: string, repositories: readonly string[], call: (action: Action) => Promise<CallResult>): Promise<FolderNotice> {
