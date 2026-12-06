@@ -49,15 +49,17 @@ impl Runner {
         }
         let scope = serde_json::to_vec(&(row.program, row.mode, &row.model, &project, &brief))
             .map_err(|_| Refusal::BadValue)?;
-        let child = Uuid::now_v7();
         let fingerprint = Sha256::digest(scope).into();
         let reservation = self
             .delegated_starts
-            .reserve(parent, request, fingerprint, child)
+            .reserve(parent, request, fingerprint)
             .map_err(|_| Refusal::BadValue)?;
-        if let Reservation::Existing(receipt) = reservation {
-            return self.existing_child(receipt.child, receipt.state, back);
-        }
+        let child = match reservation {
+            Reservation::Fresh(receipt) => receipt.child,
+            Reservation::Existing(receipt) => {
+                return self.existing_child(receipt.child, receipt.state, back);
+            }
+        };
         let new = NewThread {
             managed_id: None,
             delegation: Some(Identity { parent, child }),
