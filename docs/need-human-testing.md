@@ -6814,7 +6814,9 @@ Result: Open.
 5. On macOS keep a Side Chat open, capture the local preview, select a region, and add a note.
    Expected: the selected pixels, loopback path, viewport and note go only to the draft the operator selects.
    The other draft stays available and nothing is sent until the operator sends that draft.
-
+6. With a fresh capture and a region around a visible page control, use Fit region to center element.
+   Expected: the crop outline fits the visible control. The operator can adjust the outline before adding it.
+   A refused element selection leaves the manual crop available.
 
 Result: Open.
 

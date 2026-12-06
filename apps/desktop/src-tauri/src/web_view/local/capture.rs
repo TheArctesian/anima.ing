@@ -71,7 +71,7 @@ pub async fn web_view_local_capture(
     })
 }
 
-fn address_for_draft(mut url: Url) -> String {
+pub(super) fn address_for_draft(mut url: Url) -> String {
     url.set_query(None);
     url.set_fragment(None);
     url.to_string()

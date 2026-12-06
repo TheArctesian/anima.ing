@@ -221,7 +221,7 @@
   {#if navigationProblem !== ''}<p role="alert">{navigationProblem}</p>{/if}
   <div class="area" bind:this={area}>
     {#if capture !== undefined && onCapture !== undefined}
-      <CapturedPreview {capture} {sideVisible} onAdd={onCapture} onCancel={() => (capture = undefined)} />
+      <CapturedPreview {tabId} {capture} {sideVisible} onAdd={onCapture} onCancel={() => (capture = undefined)} />
     {:else if failure !== ''}
       <div class="notice"><p role="alert">{failure}</p><button type="button" onclick={retry}>{ready ? 'Retry' : 'Back to port'}</button></div>
     {:else if stopped}

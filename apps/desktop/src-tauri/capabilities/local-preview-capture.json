@@ -4,5 +4,5 @@
   "description": "Capture the operator’s embedded local Code preview from the main desktop web view.",
   "webviews": ["main"],
   "platforms": ["macOS"],
-  "permissions": ["allow-web-view-local-capture"]
+  "permissions": ["allow-web-view-local-capture", "allow-web-view-local-element"]
 }
