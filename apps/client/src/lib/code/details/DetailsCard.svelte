@@ -38,10 +38,11 @@
     refsTotal?: number | undefined;
     /** The Git rows of the Git stage (the quick action, "Changes", the repositories) in Version Control. */
     git?: Snippet<[Density]> | undefined;
+    execution?: Snippet | undefined;
     projectScripts?: Snippet | undefined;
   }
 
-  const { details, choices, onChoices, density = 'full', on = {}, refs = [], refsLoading, refsTotal, git, projectScripts }: Props = $props();
+  const { details, choices, onChoices, density = 'full', on = {}, refs = [], refsLoading, refsTotal, git, execution, projectScripts }: Props = $props();
   const show = $derived({
     run: details.runContext !== undefined && shows(choices, 'environment') && fits(density, 'runContext'),
     openIn: details.openIn !== undefined && shows(choices, 'openIn') && fits(density, 'openIn'),
@@ -63,7 +64,7 @@
   const workspace = $derived(show.run || show.openIn || show.scripts);
   const branch = $derived(show.branch ? details.branch : undefined);
   const version = $derived(branch !== undefined || requests.length > 0 || issues.length > 0 || show.git);
-  const empty = $derived(!workspace && !version && servers.length + automations.length + lineage.length + sideChats.length === 0 && automationsError === undefined && usage === undefined && context === undefined && threadUsage === undefined);
+  const empty = $derived(execution === undefined && !workspace && !version && servers.length + automations.length + lineage.length + sideChats.length === 0 && automationsError === undefined && usage === undefined && context === undefined && threadUsage === undefined);
   let allRequests = $state(false);
   let allIssues = $state(false);
   let menu = $state<{ left: number; top: number; width: number; height: number }>();
@@ -107,6 +108,7 @@
       {#if show.git}{@render git?.(density)}{/if}
     </Section>
   {/if}
+  {@render execution?.()}
   {#if servers.length > 0}<Servers {servers} modifier={on.modifier} onOpen={on.openServer} onForward={on.forward} onStop={on.stopServer} busy={on.busyServer} />{/if}
   {#if automations.length > 0 || automationsError !== undefined}
     <Automations {automations} error={automationsError} busy={on.busyAutomation} onManage={on.manageAutomations} onEdit={on.editAutomation} onRun={on.runAutomation} onEnable={on.enableAutomation} />

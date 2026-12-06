@@ -105,6 +105,7 @@ type Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": typeof types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
+    "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": typeof types.CodeMobileInventoryDocument,
     "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": typeof types.CodeTestPhoneReceiptDocument,
     "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": typeof types.CodeConfirmTestPhoneReceiptDocument,
     "\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n": typeof types.CodeEnrolledTestPhonesDocument,
@@ -174,6 +175,10 @@ type Documents = {
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": typeof types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": typeof types.HostingFindModelsDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingUseFoundModelDocument,
+    "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": typeof types.HostingModelHubSearchDocument,
+    "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": typeof types.HostingModelHubSettingsDocument,
+    "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": typeof types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": typeof types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
@@ -281,6 +286,8 @@ type Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": typeof types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": typeof types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": typeof types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": typeof types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": typeof types.RunningWorkDocument,
 };
 const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n    }\n  }\n": types.LoginDocument,
@@ -374,6 +381,7 @@ const documents: Documents = {
     "\n  query CodeWorkspaceRepositories($after: String) {\n    projects(first: 100, after: $after) {\n      edges { node { repositories { id fullName private archived leftOut gone access } } }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.CodeWorkspaceRepositoriesDocument,
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
+    "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": types.CodeMobileInventoryDocument,
     "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n": types.CodeTestPhoneReceiptDocument,
     "\n  mutation CodeConfirmTestPhoneReceipt($id: ID!, $generation: Int!, $receipt: ID!) {\n    confirmDeviceLeasePhoneCleanup(id: $id, generation: $generation, receiptId: $receipt) { id generation }\n  }\n": types.CodeConfirmTestPhoneReceiptDocument,
     "\n  query CodeEnrolledTestPhones {\n    enrolledTestPhones { id nodeId platform }\n  }\n": types.CodeEnrolledTestPhonesDocument,
@@ -443,6 +451,10 @@ const documents: Documents = {
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": types.HostingFindModelsDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": types.HostingUseFoundModelDocument,
+    "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": types.HostingModelHubSearchDocument,
+    "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": types.HostingModelHubSettingsDocument,
+    "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
@@ -550,6 +562,8 @@ const documents: Documents = {
     "\n  mutation AcceptWebInterfaceSuggestion($checkId: ID!) {\n    acceptWebInterfaceSuggestion(checkId: $checkId) {\n      ...WebInterfaceFields\n    }\n  }\n": types.AcceptWebInterfaceSuggestionDocument,
     "\n  mutation DismissWebInterfaceSuggestion($checkId: ID!) {\n    dismissWebInterfaceSuggestion(checkId: $checkId)\n  }\n": types.DismissWebInterfaceSuggestionDocument,
     "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n": types.AcceptWebCertificateDocument,
+    "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n": types.RunningJobFragmentDoc,
+    "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n": types.RunningWorkDocument,
 };
 
 /**
@@ -933,6 +947,10 @@ export function graphql(source: "mutation CodeNodeProviderReply($session: ID!, $
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n"): (typeof documents)["\n  query CodeTestPhoneReceipt($id: ID!, $generation: Int!) {\n    deviceLeasePhoneCleanupReceipt(id: $id, generation: $generation) {\n      id\n      removed { kind label }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1206,6 +1224,22 @@ export function graphql(source: "\n  mutation HostingFindModels($deviceId: ID!) 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n"): (typeof documents)["\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n"): (typeof documents)["\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"): (typeof documents)["\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1634,6 +1668,14 @@ export function graphql(source: "\n  mutation DismissWebInterfaceSuggestion($che
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptWebCertificate($id: ID!, $fingerprintSha256: String!) {\n    acceptWebCertificate(id: $id, fingerprintSha256: $fingerprintSha256) {\n      id\n      pinnedFingerprintSha256\n      pinnedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"): (typeof documents)["\n  fragment RunningJob on WorkJob {\n    id\n    type\n    kind\n    projectId\n    repository\n    state\n    deviceId\n    createdAt\n    claimedAt\n    placement\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"): (typeof documents)["\n  query RunningWork($first: Int) {\n    queued: jobs(state: QUEUED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    claimed: jobs(state: CLAIMED, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    preparing: jobs(state: PREPARING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    running: jobs(state: RUNNING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n    finishing: jobs(state: FINISHING, first: $first) {\n      nodes {\n        ...RunningJob\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

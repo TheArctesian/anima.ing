@@ -20,6 +20,7 @@ import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 import { askFrom, type Ask } from './wire/request';
 import { isRecord, oneOf, str, strings, type Fields } from './wire/fields';
 
@@ -109,6 +110,7 @@ export type Outcome =
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
   | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -151,6 +153,7 @@ export type Action =
   | SelectedForkAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
   | GitAction
   | WorkspaceViewedAction
@@ -313,6 +316,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_repositories':
       return repositoriesFrom(value.repositories);
     case 'workspace_search': return workspaceSearchFrom(value.hits, value.limited);

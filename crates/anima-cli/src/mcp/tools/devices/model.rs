@@ -19,9 +19,11 @@ use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
 mod memory;
+mod search;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
+use search::{search, search_definition};
 use validation::{combinations, combinations_definition, validate, validate_definition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +40,7 @@ pub enum ModelTool {
     Keep,
     Validate,
     Combinations,
+    Search,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -89,7 +92,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::List,
         Self::Show,
         Self::Copies,
@@ -102,6 +105,7 @@ impl ModelTool {
         Self::Keep,
         Self::Validate,
         Self::Combinations,
+        Self::Search,
     ];
 
     #[must_use]
@@ -155,16 +159,13 @@ impl ModelTool {
                  stops and the copy goes at once; else the machine deletes the files. Returns \
                  the copy in state REMOVING, or null when it is gone.",
             )
-            .returns(&[(
-                "copy",
-                "object",
-                "What is left of the copy; null when gone.",
-            )]),
+            .returns(&[("copy", "object", "The copy left; null when gone.")]),
             Self::Keep => keep_definition(),
             Self::Validate => validate_definition(),
             Self::Combinations => combinations_definition(),
             Self::Found | Self::Find | Self::Use => self.found_definition(),
             Self::Fit => fit_definition(),
+            Self::Search => search_definition(),
         }
     }
 
@@ -223,6 +224,7 @@ impl ModelTool {
             Self::Keep => keep(hub, arguments).await,
             Self::Validate => validate(hub, arguments).await,
             Self::Combinations => combinations(hub, arguments).await,
+            Self::Search => search(hub, arguments).await,
         }
     }
 }

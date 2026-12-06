@@ -51,6 +51,7 @@ export interface VersionOutcome {
   readonly workspaceChanges: boolean;
   readonly workspaceStart?: true;
   readonly workflowRuns?: true;
+  readonly executionReceipts?: true;
 }
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
 
@@ -84,6 +85,7 @@ function versionFrom(frame: Readonly<Record<string, unknown>>): VersionOutcome |
     ? { outcome: 'version', workspaceChanges: supported,
       ...(frame.workspace_start === true ? { workspaceStart: true } : {}),
       ...(frame.workflow_runs === true ? { workflowRuns: true } : {}),
+      ...(frame.execution_receipts === true ? { executionReceipts: true } : {}),
     }
     : null;
 }
