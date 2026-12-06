@@ -1,29 +1,45 @@
 <script lang="ts">
   import type { RunLineage } from '$lib/agent-threads/live/details';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+  import { shownTitle } from '$lib/agent-threads/thread';
   import { turnsOf } from '../../timeline/turns';
 
   const { lineage, live }: { lineage: RunLineage; live: LiveThreads | null } = $props();
   let open = $state(false);
-  const entries = $derived(open ? live?.threads.get(lineage.parent)?.entries : undefined);
-  const excerpt = $derived.by(() => {
-    if (entries === undefined) return null;
-    const source = turnsOf(entries, { streaming: '', asks: [], working: false })
-      .find((turn) => turn.sourceTurn === lineage.sourceTurn && turn.ended !== null && !turn.stopped);
-    const prompt = source?.prompt?.text.trim().replace(/\s+/gu, ' ');
-    if (prompt === undefined || prompt === '') return null;
-    const preview = /^.{0,240}/su.exec(prompt)?.[0] ?? '';
-    return preview.length < prompt.length ? `${preview}…` : preview;
-  });
+  const parent = $derived(open ? live?.threads.get(lineage.parent) : undefined);
+  const source = $derived(parent === undefined ? undefined : turnsOf(parent.entries, { streaming: '', asks: [], working: false })
+    .find((turn) => turn.sourceTurn === lineage.sourceTurn && turn.ended !== null && !turn.stopped));
+  const replies = $derived(source?.parts.filter((part) => part.kind === 'reply' && !part.streaming).slice(-3) ?? []);
+  const prompt = $derived(source?.prompt?.text);
+
+  const MAX_EXCERPT = 4_000;
+
+  function excerpt(text: string): string {
+    if (text.length <= MAX_EXCERPT) return text;
+    return `${text.slice(0, MAX_EXCERPT)}…`;
+  }
 </script>
 
 <details bind:open>
   <summary>Source turn</summary>
   {#if open}
-    {#if excerpt === null}
-      <p>The source prompt isn’t in the loaded history.</p>
+    {#if source === undefined}
+      <p>The completed source turn isn’t in the loaded parent history.</p>
     {:else}
-      <blockquote aria-label="Source prompt">{excerpt}</blockquote>
+      <p>{parent === undefined ? 'Parent conversation' : shownTitle(parent.row)}{#if source.ended !== null} · <time datetime={source.ended.toISOString()}>{source.ended.toLocaleString()}</time>{/if}</p>
+      <p>This Side Chat starts from the parent conversation through this completed turn.</p>
+      <div class="anchor">
+        {#if prompt !== undefined && prompt !== ''}
+          <h3>Prompt</h3>
+          <blockquote aria-label="Source prompt">{excerpt(prompt)}</blockquote>
+        {/if}
+        {#if replies.length > 0}
+          <h3>Replies in the loaded history</h3>
+          <div aria-label="Source replies">
+            {#each replies as reply (reply.key)}<blockquote>{excerpt(reply.text)}</blockquote>{/each}
+          </div>
+        {/if}
+      </div>
     {/if}
   {/if}
 </details>
@@ -40,6 +56,10 @@
     max-inline-size: 100%;
     cursor: pointer;
   }
+
+  .anchor { max-block-size: 14rem; overflow: auto; }
+
+  h3 { margin-block: var(--space-2) 0; font-size: inherit; color: var(--text); }
 
   blockquote, p {
     margin: var(--space-2) 0 0;
