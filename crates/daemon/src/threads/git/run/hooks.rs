@@ -264,13 +264,26 @@ impl Hooks<'_> {
             input: with.input.map(Path::to_owned),
             within: HOOK_TIME,
         };
-        let ended = self.start.start(run).await;
+        let ended = self.start_copy(run).await;
         Self::drop_copy(&program_of_run);
         match ended {
             Ok(Ended { code: Some(0), .. }) => Ok(()),
             Ok(ended) => Err(refused(&said::without_credentials(&ended.said))),
             Err(failed) => Err(refused(&failed.to_string())),
         }
+    }
+
+    async fn start_copy(&self, run: ThreadRun) -> std::io::Result<Ended> {
+        // A fork can briefly keep the copy open while exec refuses to start it.
+        for delay in [5, 15, 40] {
+            let result = self.start.start(run.clone()).await;
+            if !matches!(&result, Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy)
+            {
+                return result;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+        }
+        self.start.start(run).await
     }
 
     /// Runs `pre-commit` and `commit-msg` for `commit`, a commit that no branch names yet and

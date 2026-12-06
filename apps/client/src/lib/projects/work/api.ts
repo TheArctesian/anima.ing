@@ -87,6 +87,7 @@ const LINKED_PULL_REQUEST = graphql(`
     pullRequest(repository: $repository, number: $number, fresh: $fresh) {
       repository
       number
+      state
       headBranch
       headSha
       headRepository

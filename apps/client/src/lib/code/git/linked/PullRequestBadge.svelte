@@ -47,7 +47,7 @@
 <svelte:document onvisibilitychange={() => { front = document.visibilityState === 'visible'; }} />
 {#if checks?.available(thread) === true}
   <span class="pr-checks" {@attach track}>
-    {#if request !== null}
+    {#if request?.state === 'OPEN'}
       <span title={checkCounts(request)}>PR #{request.number} · {checkLabel(request)}</span>
     {/if}
   </span>

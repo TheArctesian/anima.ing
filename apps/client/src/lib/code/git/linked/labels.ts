@@ -2,8 +2,11 @@ import type { LinkedPullRequest } from '$lib/projects/work/linked-pull-request';
 
 export function checkLabel(request: LinkedPullRequest): string {
   switch (request.checks?.state) {
-    case 'FAILED': return 'Failed';
-    case 'PENDING': return 'Running';
+    case 'FAILED': {
+      const failed = request.checks.failed;
+      return failed > 0 ? `${failed} ${failed === 1 ? 'check' : 'checks'} failed` : 'Checks failed';
+    }
+    case 'PENDING': return 'Checks running';
     case 'PASSED': return 'Passed';
     case 'NONE': return 'No checks';
     default: return 'Checks unavailable';
