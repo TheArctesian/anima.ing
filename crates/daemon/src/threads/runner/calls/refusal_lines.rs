@@ -97,38 +97,6 @@ pub(in crate::threads::runner) const fn refusal_word(why: &Refusal) -> &'static 
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn met_019_a_loop_of_refusals_of_one_thread_gives_ten_lines_a_minute() {
-        let mut lines = RefusalLines::default();
-        let thread = Some(Uuid::now_v7());
-        let said: Vec<Say> = (0..15).map(|_| lines.admit(thread, 1)).collect();
-        assert_eq!(said.iter().filter(|say| **say == Say::Line).count(), 9);
-        assert_eq!(said[9], Say::LastLine);
-        assert!(said[10..].iter().all(|say| *say == Say::Nothing));
-        assert_eq!(
-            lines.admit(Some(Uuid::now_v7()), 1),
-            Say::Line,
-            "another thread"
-        );
-        assert_eq!(lines.admit(thread, 2), Say::Line, "the next minute");
-    }
-
-    #[test]
-    fn met_019_new_thread_ids_in_a_loop_stop_at_the_bound_of_all() {
-        let mut lines = RefusalLines::default();
-        let said: Vec<Say> = (0..150)
-            .map(|_| lines.admit(Some(Uuid::now_v7()), 7))
-            .collect();
-        assert_eq!(said[99], Say::LastLine);
-        assert!(said[100..].iter().all(|say| *say == Say::Nothing));
-        assert!(lines.counts.len() <= IN_ALL as usize);
-    }
-}
-
 /// The thread a call names, for the line of the log of a refusal (THR-044).
 pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
@@ -160,5 +128,37 @@ pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
         Action::WorkspaceViewed(request) => Some(request.thread),
         Action::WorkspaceReview(request) => Some(request.thread),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn met_019_a_loop_of_refusals_of_one_thread_gives_ten_lines_a_minute() {
+        let mut lines = RefusalLines::default();
+        let thread = Some(Uuid::now_v7());
+        let said: Vec<Say> = (0..15).map(|_| lines.admit(thread, 1)).collect();
+        assert_eq!(said.iter().filter(|say| **say == Say::Line).count(), 9);
+        assert_eq!(said[9], Say::LastLine);
+        assert!(said[10..].iter().all(|say| *say == Say::Nothing));
+        assert_eq!(
+            lines.admit(Some(Uuid::now_v7()), 1),
+            Say::Line,
+            "another thread"
+        );
+        assert_eq!(lines.admit(thread, 2), Say::Line, "the next minute");
+    }
+
+    #[test]
+    fn met_019_new_thread_ids_in_a_loop_stop_at_the_bound_of_all() {
+        let mut lines = RefusalLines::default();
+        let said: Vec<Say> = (0..150)
+            .map(|_| lines.admit(Some(Uuid::now_v7()), 7))
+            .collect();
+        assert_eq!(said[99], Say::LastLine);
+        assert!(said[100..].iter().all(|say| *say == Say::Nothing));
+        assert!(lines.counts.len() <= IN_ALL as usize);
     }
 }
