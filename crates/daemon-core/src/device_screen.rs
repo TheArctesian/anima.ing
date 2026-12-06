@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub mod avcc;
+pub mod wire;
 
 const OBSERVATION_LIFETIME: Duration = Duration::from_secs(30);
 const INPUT_FRAME_AGE: Duration = Duration::from_secs(2);

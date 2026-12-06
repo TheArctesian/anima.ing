@@ -7,6 +7,7 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
+pub use daemon_core::device_screen::wire::PROTOCOL;
 use uuid::Uuid;
 
 use super::{
@@ -25,7 +26,6 @@ pub(super) mod graphql;
 mod route;
 
 pub const PATH: &str = "/device-screen";
-pub const PROTOCOL: &str = "anima-device-screen-v1";
 const MAX_PENDING: usize = 128;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
