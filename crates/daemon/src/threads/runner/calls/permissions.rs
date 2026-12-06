@@ -6,7 +6,8 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         Action::StartManaged { .. }
         | Action::ManagedTranscript { .. }
         | Action::ManagedAttention => managed_owner,
-        Action::WorkspaceFile { .. }
+        Action::ExecutionReceipts { .. }
+        | Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
         | Action::WorkspacePullRequest(_)
@@ -40,6 +41,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::WorkspacePullRequest(_)
             | Action::WorkspaceViewed(_)
             | Action::WorkspaceReview(_)
+            | Action::ExecutionReceipts { .. }
             | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
@@ -190,6 +192,16 @@ mod tests {
                 attachment: other,
             },
         ]
+    }
+
+    #[test]
+    fn execution_receipts_require_the_local_person() {
+        let action = Action::ExecutionReceipts {
+            thread: Uuid::nil(),
+        };
+        assert!(super::for_the_person(&action));
+        assert!(super::allowed_socket(&action, false));
+        assert!(!super::allowed_socket(&action, true));
     }
 
     #[test]

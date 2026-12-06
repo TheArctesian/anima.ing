@@ -12,6 +12,9 @@ use super::super::codex::{Changed, Codex};
 use super::settings::Asked;
 use super::{Driver, Open, Step, Thread, said};
 
+mod execution;
+pub(in super::super) use execution::Execution;
+
 /// What the runner writes to its record for a thread.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Saved {
@@ -21,6 +24,8 @@ pub struct Saved {
     viewed: Vec<super::super::git::Mark>,
     #[serde(default, skip_serializing_if = "super::Review::is_empty")]
     review: super::Review,
+    #[serde(default, skip_serializing_if = "Execution::is_empty")]
+    execution: Execution,
     pub row: ThreadRow,
     pub effort: Option<Effort>,
     pub codex_thread: Option<String>,
@@ -83,6 +88,7 @@ impl Thread {
             viewed: self.viewed.clone(),
             review: self.review.clone(),
             row: self.row.clone(),
+            execution: self.execution.clone(),
             prepared_queue: self.prepared_queue.clone(),
             claude_queue_replay: self.claude_queue_replay,
             claude_usage_scope: self.claude_usage_scope(),
@@ -174,6 +180,7 @@ impl Thread {
                 .collect::<Vec<_>>(),
             self.claude_usage_scope(),
             self.claude_price_floor,
+            self.execution.revision(),
         ))
         .unwrap_or_default()
     }
@@ -205,6 +212,7 @@ impl Thread {
             thread.review = saved.review;
         }
         thread.row.preview_files = thread.preview_root.is_some();
+        thread.execution = saved.execution;
         thread.prepared_queue = saved.prepared_queue;
         thread.claude_queue_replay = saved.claude_queue_replay;
         thread.set_claude_usage_scope(saved.claude_usage_scope);

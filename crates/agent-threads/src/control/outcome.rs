@@ -79,6 +79,10 @@ pub enum Outcome {
     Earlier {
         updates: Vec<Update>,
     },
+    ExecutionReceipts {
+        thread: Uuid,
+        receipts: Vec<super::CommandReceipt>,
+    },
     Projects {
         projects: Vec<Project>,
     },
@@ -116,6 +120,8 @@ pub enum Outcome {
         version: String,
         #[serde(default)]
         workspace_changes: bool,
+        #[serde(default)]
+        execution_receipts: bool,
     },
     Refused {
         why: Refusal,

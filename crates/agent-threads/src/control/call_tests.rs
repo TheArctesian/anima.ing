@@ -257,10 +257,11 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceViewed(_) => 40,
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
+        Action::ExecutionReceipts { .. } => 43,
     }
 }
 
-const KINDS: usize = 43;
+const KINDS: usize = 44;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -285,6 +286,9 @@ fn th109_each_call_reads_back_from_its_frame() {
         )])
         .chain([
             git::review_send(),
+            Action::ExecutionReceipts {
+                thread: Uuid::nil(),
+            },
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
                 thread: Uuid::nil(),
             }),
@@ -298,10 +302,7 @@ fn th109_each_call_reads_back_from_its_frame() {
         }])
     {
         named[kind(&action)] = true;
-        let call = Call {
-            id: 42,
-            action: action.clone(),
-        };
+        let call = Call { id: 42, action };
         let frame = serde_json::to_string(&call).expect("a frame");
         let read: Call =
             serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
