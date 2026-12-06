@@ -187,6 +187,7 @@
     "jobs": [
       "events",
       "devices",
+      "device_leases",
       "credentials",
       "access",
       "checks",
