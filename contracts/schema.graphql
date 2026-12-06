@@ -4964,6 +4964,7 @@ type Mutation {
   requestDeviceLease(input: RequestDeviceLeaseInput!): DeviceLease!
   renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
   releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!
+  "Confirm cleanup for a returned test phone. Login or browser token only (D-23)."
   confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!): DeviceLease!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
