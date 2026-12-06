@@ -18,7 +18,10 @@ impl<'a> Startup<'a> {
     }
 
     pub(super) fn failed(&self, error: &LinkError) {
-        self.publish(issue(error));
+        // An unclassified retry preserves the age of the last confirmed status.
+        if let Some(issue) = issue(error) {
+            self.publish(Some(issue));
+        }
     }
 
     fn publish(&self, issue: Option<StartupIssue>) {
@@ -72,10 +75,12 @@ pub(super) fn connection_attempt(
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, UNIX_EPOCH};
+
     use super::*;
 
     #[test]
-    fn publishes_only_known_reasons_and_clears_them_when_the_retry_ends() {
+    fn unknown_retries_preserve_confirmed_status_until_a_known_change() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(FILE);
         let startup = Startup::new(dir.path());
@@ -87,17 +92,22 @@ mod tests {
         startup.failed(&blocked);
         assert_eq!(fs::read_to_string(&path).unwrap(), "\"keychain_wait\"");
 
-        let unavailable = io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "holder channel credential unavailable",
-        );
-        assert!(matches!(
-            connection_attempt(Err(unavailable.into())),
-            Ok(None)
-        ));
-
-        startup.failed(&io::Error::from(io::ErrorKind::WouldBlock).into());
-        assert!(!path.exists());
+        let unavailable = || {
+            io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "holder channel credential unavailable",
+            )
+            .into()
+        };
+        assert!(matches!(connection_attempt(Err(unavailable())), Ok(None)));
+        let observed = UNIX_EPOCH + Duration::from_secs(1);
+        fs::File::open(&path)
+            .unwrap()
+            .set_modified(observed)
+            .unwrap();
+        startup.failed(&unavailable());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "\"keychain_wait\"");
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), observed);
 
         startup.failed(&io::Error::other(StartupIssue::HolderLocked).into());
         assert_eq!(fs::read_to_string(&path).unwrap(), "\"holder_locked\"");
