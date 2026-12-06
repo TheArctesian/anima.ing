@@ -35,7 +35,7 @@ impl Runner {
                 .get(&thread)
                 .is_some_and(|thread| thread.row.state != RunState::Stopped);
             let result = if running {
-                self.began(thread, &prompt, &files, &back).await
+                self.began(thread, (&prompt, &files, &back)).await
             } else {
                 self.threads.remove(&thread);
                 self.attached.give_back(thread);
@@ -57,10 +57,9 @@ impl Runner {
     pub(super) async fn began(
         &mut self,
         id: Uuid,
-        prompt: &str,
-        files: &[Uuid],
-        back: &Caller,
+        first: (&str, &[Uuid], &Caller),
     ) -> Option<Outcome> {
+        let (prompt, files, back) = first;
         if self
             .threads
             .get(&id)
@@ -137,7 +136,7 @@ impl Runner {
             self.side_chat_began(id, back.clone()).await;
             None
         } else {
-            self.began(id, prompt, files, back).await
+            self.began(id, (prompt, files, back)).await
         }
     }
 }
