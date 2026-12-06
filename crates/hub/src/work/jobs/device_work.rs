@@ -3,6 +3,7 @@
 mod authority;
 mod enqueue;
 mod expiry;
+pub(crate) mod graphql;
 mod reports;
 mod store;
 #[cfg(test)]

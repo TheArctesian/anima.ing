@@ -151,6 +151,15 @@ impl Identity {
         self.grant.expires_at
     }
 
+    /// The ID of the authenticating token, without its credential value.
+    pub(crate) fn token_id(&self) -> TokenId {
+        TokenId::from(self.grant.token)
+    }
+
+    pub(crate) fn token_name(&self) -> Option<&str> {
+        self.grant.key_name.as_deref()
+    }
+
     pub(super) const fn token(&self) -> Uuid {
         self.grant.token
     }

@@ -34,6 +34,8 @@
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
     previewPane?: Snippet | undefined;
+    devicePane?: Snippet | undefined;
+    onDevices?: (() => void) | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
     onContext: AddDraftContext;
@@ -45,7 +47,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, devicePane, onDevices, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -54,7 +56,7 @@
   const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
   const terminalThread = $derived(row?.localTerminalCapable === true && row.lineage == null && row.workspace?.kind === 'worktree' ? row.id : null);
   const showPreview = $derived(terminalThread !== null && previewPane !== undefined);
-  const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
+  const open = $derived(sidePane !== undefined || devicePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
   const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
@@ -144,6 +146,9 @@
     {#if terminalThread !== null && onPreview !== undefined}
       <IconButton label="Toggle local preview" icon="globe" pressed={showPreview} onclick={() => { if (terminalThread !== null) onPreview?.(terminalThread); }} />
     {/if}
+    {#if onDevices !== undefined}
+      <IconButton label="Toggle test devices" icon="monitor" pressed={devicePane !== undefined} onclick={onDevices} />
+    {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
 {/snippet}
@@ -176,6 +181,8 @@
         } })}
       </div>
     </div>
+  {:else if devicePane !== undefined}
+    {#key thread}{@render devicePane()}{/key}
   {:else if showPreview && previewPane !== undefined}
     {#key terminalThread}{@render previewPane()}{/key}
   {:else}
