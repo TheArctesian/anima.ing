@@ -11,11 +11,12 @@ const SESSION = '0190f000-0000-7000-8000-000000000014';
 const ROOT = '/workspace/fixture/topic';
 const COMMAND = "printf 'Built fixture\n'";
 const TITLE = 'Workflow proof';
+const KEY = 'synthetic-runner-workflow';
 
 interface NativeAction {
   readonly call: string;
   readonly workflow?: { readonly kind: string; readonly id?: string; readonly name?: string; readonly thread: string; readonly step?: string; readonly session?: string; readonly steps?: readonly { name: string; script: string; revision: string }[] };
-  readonly terminal?: { readonly kind: string; readonly command?: { readonly kind: string }; readonly action?: { readonly kind: string } };
+  readonly terminal?: { readonly kind: string; readonly thread?: string; readonly worktree?: string; readonly session?: string; readonly command?: { readonly kind: string }; readonly action?: { readonly kind: string; readonly session?: string } };
 }
 
 interface SavedFixture {
@@ -24,7 +25,9 @@ interface SavedFixture {
   steps: { id: string; draft: { name: string; script: string; revision: string }; state: Record<string, unknown> }[];
 }
 
-async function install(context: BrowserContext, supported: boolean, loseReply = false): Promise<void> {
+type Mode = 'complete' | 'cancel' | 'already-exited';
+
+async function install(context: BrowserContext, supported: boolean, loseReply = false, mode: Mode = 'complete'): Promise<void> {
   await installDesktopShell(context, {
     rows: [],
     threads: {},
@@ -35,12 +38,13 @@ async function install(context: BrowserContext, supported: boolean, loseReply = 
     listings: [{ thread: THREAD, title: TITLE, started_by_anima: true, pinned: true, archived: false, removed: false }],
     updates: [{ thread: THREAD, seq: 1, change: 'prompt', text: 'Review the saved workflow', source: 'initial' }],
   });
-  await installWorkflowRunner(context, supported, loseReply);
+  await installWorkflowRunner(context, supported, loseReply, mode);
+  await installWorkflowTerminal(context, mode);
   await (await installSyntheticHub(context)).signIn();
 }
 
-async function installWorkflowRunner(context: BrowserContext, supported: boolean, loseReply: boolean): Promise<void> {
-  await context.addInitScript(({ supported, loseReply, thread, root, expected, step, session }) => {
+async function installWorkflowRunner(context: BrowserContext, supported: boolean, loseReply: boolean, mode: Mode): Promise<void> {
+  await context.addInitScript(({ supported, loseReply, thread, root, expected, step, session, mode, key }) => {
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (command: string, args?: { action?: NativeAction }) => Promise<unknown> };
     const invoke = shell.invoke;
     const requests: NativeAction[] = [];
@@ -48,7 +52,10 @@ async function installWorkflowRunner(context: BrowserContext, supported: boolean
     Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
     const workflow = (body: Record<string, unknown>) => Promise.resolve({ outcome: 'local_workflow', workflow: body });
     const terminal = (body: Record<string, unknown>) => Promise.resolve({ outcome: 'local_terminal', terminal: body });
-    const key = 'synthetic-runner-workflow';
+    const load = (): SavedFixture | null => {
+      const raw = localStorage.getItem(key);
+      return raw === null ? null : JSON.parse(raw) as SavedFixture;
+    };
     const write = (state: unknown): Promise<unknown> => {
       localStorage.setItem(key, JSON.stringify(state));
       return workflow({ kind: 'saved', state });
@@ -65,14 +72,15 @@ async function installWorkflowRunner(context: BrowserContext, supported: boolean
       if (call.kind === 'prepare') return workflow({ kind: 'prepared', step, session, script: expected });
       const current = saved.steps[0];
       if (call.kind !== 'run' || call.session !== session || current?.state['state'] !== 'pending') return null;
-      current.state = { state: 'reported', attempt: session, result: 'failed', exit_code: 7 };
+      current.state = mode === 'complete'
+        ? { state: 'reported', attempt: session, result: 'failed', exit_code: 7 }
+        : { state: 'reserved', attempt: session };
       return loseReply
         ? write(saved).then(() => Promise.reject(Object.assign(new Error('outcome_unknown'), { code: 'outcome_unknown' })))
         : write(saved);
     }
     function handle(call: NonNullable<NativeAction['workflow']>): Promise<unknown> {
-      const raw = localStorage.getItem(key);
-      const saved = raw === null ? null : JSON.parse(raw) as SavedFixture;
+      const saved = load();
       if (call.kind === 'list') return workflow({ kind: 'listed', workflows: saved === null ? [] : [saved] });
       const response = call.kind === 'create' ? save(call) : saved === null ? null : select(call, saved);
       return response ?? workflow({ kind: 'refused', words: 'The fixture refused this workflow action.' });
@@ -85,12 +93,57 @@ async function installWorkflowRunner(context: BrowserContext, supported: boolean
         requests.push(action);
         return handle(action.workflow);
       }
-      if (action.call === 'local_terminal' && action.terminal?.kind === 'project_scripts') {
-        return terminal({ kind: 'project_scripts', worktree: root, project: root, scripts: [expected] });
+      if (action.call === 'local_terminal' && action.terminal !== undefined) {
+        const route = Reflect.get(window, 'workflowTestTerminal') as (call: NativeAction) => Promise<unknown> | undefined;
+        const reply = route(action);
+        if (reply !== undefined) return reply;
+        if (action.terminal.kind === 'project_scripts') return terminal({ kind: 'project_scripts', worktree: root, project: root, scripts: [expected] });
       }
       return invoke(command, args);
     };
-  }, { supported, loseReply, thread: THREAD, root: ROOT, expected: { id: SCRIPT, revision: REVISION, name: 'Build source', command: COMMAND }, step: STEP, session: SESSION });
+  }, { supported, loseReply, mode, key: KEY, thread: THREAD, root: ROOT, expected: { id: SCRIPT, revision: REVISION, name: 'Build source', command: COMMAND }, step: STEP, session: SESSION });
+}
+
+async function installWorkflowTerminal(context: BrowserContext, mode: Mode): Promise<void> {
+  await context.addInitScript(({ mode, thread, root, session, key }) => {
+    const terminals: NativeAction[] = [];
+    Reflect.set(window, 'workflowTerminalRequests', terminals);
+    const terminal = (body: Record<string, unknown>) => Promise.resolve({ outcome: 'local_terminal', terminal: body });
+    function status(call: NonNullable<NativeAction['terminal']>, saved: SavedFixture): Promise<unknown> {
+      const current = saved.steps[0];
+      if (call.worktree !== root || call.action?.session !== session || current === undefined) {
+        return terminal({ kind: 'refused', words: 'The fixture did not find this script receipt.' });
+      }
+      if (mode === 'already-exited' && Reflect.get(window, 'workflowExitRecorded') === true && current.state['state'] === 'reserved') {
+        current.state = { state: 'reported', attempt: session, result: 'failed', exit_code: 7 };
+        localStorage.setItem(key, JSON.stringify(saved));
+      }
+      const state = current.state['state'];
+      const result = state === 'reported' ? { kind: 'exited', code: 7 } : { kind: state === 'effects_unconfirmed' ? 'closed' : 'submitted' };
+      return terminal({ kind: 'script_status', session, status: result });
+    }
+    function close(call: NonNullable<NativeAction['terminal']>, saved: SavedFixture): Promise<unknown> {
+      const current = saved.steps[0];
+      if (mode !== 'cancel' || call.session !== session || current?.state['state'] !== 'reserved') {
+        return terminal({ kind: 'refused', words: 'The fixture refused this terminal close.' });
+      }
+      current.state = { state: 'effects_unconfirmed', attempt: session, acknowledged: false };
+      localStorage.setItem(key, JSON.stringify(saved));
+      return Promise.reject(Object.assign(new Error('outcome_unknown'), { code: 'outcome_unknown' }));
+    }
+    Reflect.set(window, 'workflowTestTerminal', (action: NativeAction): Promise<unknown> | undefined => {
+      const call = action.terminal;
+      const raw = localStorage.getItem(key);
+      if (call?.thread !== thread || raw === null) return undefined;
+      const saved = JSON.parse(raw) as SavedFixture;
+      if (call.kind === 'project_scripts' && call.action?.kind === 'status') return status(call, saved);
+      if (call.kind === 'session' && call.command?.kind === 'close') {
+        terminals.push(action);
+        return close(call, saved);
+      }
+      return undefined;
+    });
+  }, { mode, thread: THREAD, root: ROOT, session: SESSION, key: KEY });
 }
 
 async function openWorkflows(page: Page): Promise<void> {
@@ -108,18 +161,27 @@ async function launches(page: Page): Promise<NativeAction[]> {
   return page.evaluate(() => (Reflect.get(window, 'workflowRequests') as NativeAction[]).filter((call) => call.workflow?.kind === 'run'));
 }
 
+async function closes(page: Page): Promise<NativeAction[]> {
+  return page.evaluate(() => Reflect.get(window, 'workflowTerminalRequests') as NativeAction[]);
+}
+
+async function startWorkflow(page: Page): Promise<void> {
+  await openWorkflows(page);
+  await page.getByRole('button', { name: 'New workflow' }).click();
+  const draft = page.getByRole('dialog', { name: 'New workflow' });
+  await draft.getByRole('textbox', { name: 'Workflow name' }).fill('Check branch');
+  await draft.getByRole('combobox', { name: 'Project script' }).selectOption(SCRIPT);
+  await draft.getByRole('button', { name: 'Add step' }).click();
+  await draft.getByRole('button', { name: 'Save workflow' }).click();
+}
+
 for (const width of [720, 1440]) {
   test(`a local workflow reviews the exact command and reopens its terminal receipt at ${String(width)}px`, async ({ context, page }) => {
     await page.setViewportSize({ width, height: 860 });
     await install(context, true, width === 720);
     await page.goto(`${HUB_ORIGIN}/code`);
-    await openWorkflows(page);
-    await page.getByRole('button', { name: 'New workflow' }).click();
+    await startWorkflow(page);
     const draft = page.getByRole('dialog', { name: 'New workflow' });
-    await draft.getByRole('textbox', { name: 'Workflow name' }).fill('Check branch');
-    await draft.getByRole('combobox', { name: 'Project script' }).selectOption(SCRIPT);
-    await draft.getByRole('button', { name: 'Add step' }).click();
-    await draft.getByRole('button', { name: 'Save workflow' }).click();
     await expect(draft).toHaveCount(0);
     const preview = page.getByRole('button', { name: 'Review and run' });
     await preview.press('Enter');
@@ -140,6 +202,38 @@ for (const width of [720, 1440]) {
     await openWorkflows(page);
     await expect(steps.getByText('Failed (exit 7)', { exact: true })).toBeVisible();
     expect(await launches(page)).toEqual([]);
+  });
+}
+
+for (const width of [720, 1440]) {
+  test(`cancellation only closes a still-running reviewed session at ${String(width)}px`, async ({ context, page }) => {
+    const cancel = width === 720;
+    await page.setViewportSize({ width, height: 860 });
+    await install(context, true, false, cancel ? 'cancel' : 'already-exited');
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await startWorkflow(page);
+    await page.getByRole('button', { name: 'Review and run' }).press('Enter');
+    await page.getByRole('dialog', { name: 'Run Build source?' }).getByRole('button', { name: 'Run step' }).press('Enter');
+    const steps = page.getByRole('list', { name: 'Workflow steps' });
+    const stop = steps.getByRole('button', { name: 'Cancel running step' });
+    if (!cancel) {
+      await stop.evaluate((button) => button.addEventListener('keydown', () => {
+        Reflect.set(window, 'workflowExitRecorded', true);
+      }, { once: true }));
+    }
+    await stop.press('Enter');
+    if (cancel) {
+      await expect(steps.getByText('Script terminal closed. Effects unconfirmed')).toBeVisible();
+      await expect(steps.getByRole('button', { name: 'Continue workflow' })).toBeVisible();
+      expect(await closes(page)).toEqual([{ call: 'local_terminal', terminal: { kind: 'session', thread: THREAD, session: SESSION, command: { kind: 'close' } } }]);
+      await page.reload();
+      await openWorkflows(page);
+      await expect(steps.getByText('Script terminal closed. Effects unconfirmed')).toBeVisible();
+    } else {
+      await expect(steps.getByText('Failed (exit 7)', { exact: true })).toBeVisible();
+      expect(await closes(page)).toEqual([]);
+    }
+    await expect(steps.getByRole('button', { name: 'Cancel running step' })).toHaveCount(0);
   });
 }
 

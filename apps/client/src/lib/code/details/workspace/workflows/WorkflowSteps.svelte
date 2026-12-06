@@ -4,13 +4,15 @@
 
   interface Props {
     flow: Workflow;
+    closedSessions: ReadonlySet<string>;
     busy: boolean;
     onPrepare: (step: WorkflowStep) => void;
+    onCancel: (step: WorkflowStep) => void;
     onConfirmContinue: (step: WorkflowStep) => void;
     onOutput: (session: string) => void;
   }
 
-  const { flow, busy, onPrepare, onConfirmContinue, onOutput }: Props = $props();
+  const { flow, closedSessions, busy, onPrepare, onCancel, onConfirmContinue, onOutput }: Props = $props();
   const next = $derived(flow.steps.find(({ state }) => !(state.state === 'reported' && state.result === 'passed')
     && !(state.state === 'effects_unconfirmed' && state.acknowledged)));
 </script>
@@ -18,6 +20,7 @@
 <ol class="steps" aria-label="Workflow steps">
   {#each flow.steps as step (step.id)}
     {@const state = step.state}
+    {@const closed = state.state === 'effects_unconfirmed' && closedSessions.has(state.attempt)}
     <li>
       <strong>{step.draft.name}</strong>
       <p>
@@ -25,16 +28,19 @@
         {:else if state.state === 'reported'}
           {state.result === 'passed' ? 'Passed' : 'Failed'}{state.exit_code === undefined ? '' : ` (exit ${String(state.exit_code)})`}
         {:else if state.state === 'effects_unconfirmed'}
+          {closed ? 'Script terminal closed. ' : ''}
           {state.acknowledged ? 'Effects unconfirmed · Acknowledged' : 'Effects unconfirmed'}
         {:else}Pending{/if}
       </p>
       {#if state.state !== 'pending'}
         <code class="receipt" title={state.attempt}>Session {state.attempt}</code>
-        <Control part="meta" tone="muted" onclick={() => onOutput(state.attempt)}>Open terminal output</Control>
+        {#if !closed}<Control part="meta" tone="muted" onclick={() => onOutput(state.attempt)}>Open terminal output</Control>{/if}
       {/if}
       {#if next?.id === step.id}
         {#if state.state === 'pending'}
           <Control part="meta" tone="primary" blocked={busy} onclick={() => onPrepare(step)}>Review and run</Control>
+        {:else if state.state === 'reserved'}
+          <Control part="meta" blocked={busy} onclick={() => onCancel(step)}>Cancel running step</Control>
         {:else if state.state === 'effects_unconfirmed' && !state.acknowledged}
           <Control part="meta" blocked={busy} onclick={() => onConfirmContinue(step)}>Continue workflow</Control>
         {/if}

@@ -11,6 +11,7 @@
   import Control from '../../row/Control.svelte';
   import WorkflowDraftDialog from './WorkflowDraftDialog.svelte';
   import WorkflowSteps from './WorkflowSteps.svelte';
+  import { cancelWorkflowTerminal, workflowTerminalStatus } from './workflow-terminal';
 
   interface Props {
     thread: string;
@@ -36,8 +37,22 @@
   let confirmation = $state.raw<Confirm>();
   let add = $state.raw<{ readonly id: string; readonly scripts: readonly ProjectScript[] }>();
   let awaiting = $state.raw<{ readonly id: string; readonly step: string; readonly session: string }>();
+  let closedSessions = $state.raw<ReadonlySet<string>>(new Set());
+  let cancellationProblem = $state.raw<{ readonly session: string; readonly words: string }>();
   const flow = $derived(flows.find(({ id }) => id === selected));
-  const active = $derived(flow?.steps.some(({ state }) => state.state === 'reserved') === true);
+  const running = $derived(flow?.steps.find(({ state }) => state.state === 'reserved')?.state);
+  const active = $derived(running?.state === 'reserved');
+  const unconfirmedSessions = $derived(flow?.steps.flatMap(({ state }) => state.state === 'effects_unconfirmed' ? [state.attempt] : []).join(' ') ?? '');
+
+  $effect(() => {
+    const sessions = unconfirmedSessions.split(' ').filter(Boolean);
+    let current = true;
+    void Promise.all(sessions.map(async (session) => {
+      const status = await workflowTerminalStatus(terminal.calls, { thread, worktree, session });
+      return status?.kind === 'closed' ? [session] : [];
+    })).then((matches) => { if (current) closedSessions = new Set(matches.flat()); });
+    return () => { current = false; };
+  });
 
   onMount(() => {
     mounted = true;
@@ -173,6 +188,19 @@
     }
   }
 
+  async function cancelStep(step: WorkflowStep): Promise<void> {
+    const id = selected;
+    if (busy || awaiting !== undefined || id === undefined || step.state.state !== 'reserved') return;
+    const session = step.state.attempt;
+    busy = true;
+    cancellationProblem = undefined;
+    const cancelled = await cancelWorkflowTerminal(terminal.calls, { thread, worktree, session }, () => mounted);
+    if (!mounted) return;
+    busy = false;
+    if (cancelled !== '') cancellationProblem = { session, words: cancelled };
+    await read(id, true);
+  }
+
   function reviewUncertain(step: WorkflowStep): void {
     if (busy || selected === undefined || step.state.state !== 'effects_unconfirmed') return;
     problem = '';
@@ -235,11 +263,12 @@
       <p>No workflows for this worktree.</p>
     {/if}
     {#if flow !== undefined}
-      <WorkflowSteps {flow} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)}
+      <WorkflowSteps {flow} {closedSessions} busy={busy || awaiting !== undefined} onPrepare={(step) => void prepare(step)} onCancel={(step) => void cancelStep(step)}
         onConfirmContinue={reviewUncertain} onOutput={(session) => terminal.attach(thread, worktree, session)} />
     {/if}
   {/if}
   {#if problem !== '' && add === undefined}<p role="alert">{problem}</p>{/if}
+  {#if running?.state === 'reserved' && cancellationProblem?.session === running.attempt}<p role="alert">{cancellationProblem.words}</p>{/if}
   {#if awaiting !== undefined && awaiting.id === selected}<p>Session <code>{awaiting.session}</code></p>{/if}
 </div>
 
