@@ -24,7 +24,7 @@
   import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
   import ModelPicker from './picker/ModelPicker.svelte';
-  import PermissionsChip from './picker/popup/PermissionsChip.svelte';
+  import PermissionStrip from './picker/popup/PermissionStrip.svelte';
   import SendButton from './primary/SendButton.svelte';
   import StopButton from './primary/StopButton.svelte';
   import { enterSends, showsSend, showsStop } from './primary/send';
@@ -282,9 +282,7 @@
   </form>
   {#if contextStrip && engine.pick.can}
     {@const shown = card.shownChoice(engine.choice)}
-    <div class="context-strip" data-slot="composer-context-strip">
-      <PermissionsChip modes={engine.catalogue.modes} value={shown.mode} onChange={(mode) => void card.choose({ ...shown, mode })} />
-    </div>
+    <PermissionStrip modes={engine.catalogue.modes} value={shown.mode} onChange={(mode) => void card.choose({ ...shown, mode })} />
   {/if}
 </div>
 <Preview {images} openId={previewed} onOpen={(id) => (previewed = id)} onClose={() => (previewed = null)} />
@@ -310,15 +308,6 @@
   .card:has(:global([role='textbox']:focus)) {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-thin) * -1);
-  }
-
-  .context-strip {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
-    inline-size: 100%;
-    padding: var(--space-2) var(--space-2) 0;
-    font-size: var(--code-text-meta);
   }
 
   /* Files are dragged over it (03 B.2.6): a fill and a line in the accent. */
