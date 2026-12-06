@@ -31,6 +31,9 @@
   import QueuedMessages from './queue/QueuedMessages.svelte';
   import { labelled, queueKeys, sendsFirst } from './queue/queue';
   import MicButton from './voice/MicButton.svelte';
+  import PromptStash from './stash/PromptStash.svelte';
+  import { promptStash } from './stash/store';
+  import { LIMITS } from './attachments/attach';
   import './composer.css';
   import './mentions/mentions.css';
 
@@ -54,6 +57,16 @@
    */
   const { engine, sources, draft, title, start, contextStrip = false }: Props = $props();
   const menuId = $props.id();
+  const stash = promptStash();
+  function insertSavedPrompt(text: string): boolean {
+    if (editor === undefined) return false;
+    const offset = card.prompt.length;
+    const next = offset === 0 ? text : '\n\n' + text;
+    if (offset + next.length > LIMITS.promptChars) return false;
+    editor.replace(offset, offset, next);
+    editor.focus();
+    return true;
+  }
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
   const card = new CardState(() => engine, draft, isMac(navigator.userAgent) ? '⌘' : 'Ctrl');
@@ -263,7 +276,9 @@
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
       <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
-        workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace} />
+        workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace}
+        saved={stash === undefined ? undefined : savedPrompts} />
+      {#snippet savedPrompts()}{#if stash !== undefined}<PromptStash scope={stash} draft={card.prompt} onInsert={insertSavedPrompt} />{/if}{/snippet}
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
