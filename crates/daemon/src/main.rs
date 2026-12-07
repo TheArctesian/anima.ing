@@ -4,6 +4,8 @@
 mod holder_mode;
 #[path = "cli/logging.rs"]
 mod logging;
+#[path = "cli/run_mode.rs"]
+mod run_mode;
 #[cfg(target_os = "linux")]
 #[path = "cli/stdio.rs"]
 mod stdio;
@@ -25,8 +27,8 @@ use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
-use anima_daemon::{report, runtime, work_switch};
-use thread_commands::{serves_a_person, threads};
+use anima_daemon::work_switch;
+use thread_commands::threads;
 use zeroize::Zeroizing;
 
 fn main() -> ExitCode {
@@ -107,7 +109,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
 
 async fn run_command(command: Command, home: &Home) -> ExitCode {
     match command {
-        Command::Run { hosted_hub } => run(home, hosted_hub).await,
+        Command::Run { hosted_hub } => run_mode::run(home, hosted_hub).await,
         Command::Threads => threads(home.dir().to_owned()).await,
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         Command::SelectAndroidTestPhone => Box::pin(thread_commands::select_phone(home)).await,
@@ -282,19 +284,6 @@ fn read_code() -> Result<daemon_core::wire::EnrolmentCode, CliError> {
     }
 }
 
-#[cfg(unix)]
-async fn stop() {
-    use tokio::signal::unix::{SignalKind, signal};
-    let Ok(mut terminate) = signal(SignalKind::terminate()) else {
-        tokio::signal::ctrl_c().await.ok();
-        return;
-    };
-    tokio::select! {
-        _ = terminate.recv() => {}
-        _ = tokio::signal::ctrl_c() => {}
-    }
-}
-
 fn usage(error: &CliError) -> ExitCode {
     eprintln!("{error}");
     ExitCode::from(2)
@@ -303,31 +292,4 @@ fn usage(error: &CliError) -> ExitCode {
 fn failure(error: &dyn std::error::Error) -> ExitCode {
     eprintln!("{error}");
     ExitCode::FAILURE
-}
-
-#[cfg(windows)]
-async fn stop() {
-    let _ = tokio::signal::ctrl_c().await;
-}
-
-/// The system unit and a hosted hub start no agent (THR-128).
-async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
-    // SF-259: a newer unit restarts this daemon here. The daemon of a hosted hub has no unit.
-    #[cfg(unix)]
-    if hosted_hub.is_none() {
-        units::refresh::at_start(home);
-    }
-    let runner = (hosted_hub.is_none() && serves_a_person(home.dir()))
-        .then(|| tokio::spawn(threads(home.dir().to_owned())));
-    let outcome = match runtime::run(home, hosted_hub, stop()).await {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            report::run_ended(&error);
-            failure(&error)
-        }
-    };
-    if let Some(runner) = runner {
-        runner.abort();
-    }
-    outcome
 }
