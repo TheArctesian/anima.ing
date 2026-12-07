@@ -1,7 +1,7 @@
 //! The proof that the walls of the build user hold before a job starts (PRO-022, PRO-064): a
 //! process of the build user, with no sandbox profile, must fail to list each hidden folder, and a
-//! datagram of it to an address of each denied range and to each address of the hub must fail at
-//! once, which only the rule of the firewall gives for the loopback address. Else the daemon
+//! datagram of it to an address of each denied range, to each address of the hub and to each
+//! address of the Mac must fail at once, which only the rule of the firewall gives for the loopback address. Else the daemon
 //! refuses each item with `no_isolation`.
 
 use std::{
@@ -13,6 +13,7 @@ use std::{
     time::Duration,
 };
 
+use daemon_core::work::native::Network;
 use rustix::io::Errno;
 use tokio::process::Command;
 
@@ -40,13 +41,22 @@ const PROBE_WAIT: Duration = Duration::from_secs(30);
 const ADDRESSES: &str = "--";
 
 /// Whether the walls hold, measured by a process of the build user.
-pub async fn holds(context: &Context, hub: &[IpAddr]) -> bool {
+pub async fn holds(context: &Context, blocked: &[Network]) -> bool {
+    let hosts = blocked
+        .iter()
+        .filter(|network| network.is_host())
+        .map(Network::address);
     let mut probe = context.user.command(&context.program.to_string_lossy());
     probe
         .arg("probe")
         .args(&context.hidden)
         .arg(ADDRESSES)
-        .args(DENIED.iter().chain(hub).map(ToString::to_string))
+        .args(
+            DENIED
+                .into_iter()
+                .chain(hosts)
+                .map(|address| address.to_string()),
+        )
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut probe = Command::from(probe);

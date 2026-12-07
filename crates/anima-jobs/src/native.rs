@@ -7,7 +7,7 @@
 
 use std::{net::IpAddr, path::PathBuf};
 
-use daemon_core::work::socket::Told;
+use daemon_core::work::{native::Network, socket::Told};
 use tokio::sync::Mutex;
 
 pub mod attempt;
@@ -29,18 +29,20 @@ pub struct Context {
     /// The folders that a job must not read: the home folder of the person of the daemon, and each
     /// folder of the settings.
     pub hidden: Vec<PathBuf>,
-    /// The addresses of the hub in the rules of the firewall now.
-    pub loaded: Mutex<Option<Vec<IpAddr>>>,
+    /// The networks of [`firewall::blocked`] in the rules of the firewall now.
+    pub loaded: Mutex<Option<Vec<Network>>>,
 }
 
 /// The program is ready when nothing of an earlier job is left, the build user is not an
 /// administrator, the rule of the firewall is in force, and a process of the build user can read
-/// no hidden folder and reach no denied address.
+/// no hidden folder and reach no denied address, no address of the hub and no address of the Mac.
 pub async fn ready(context: &Context, hub: &[IpAddr]) -> Told {
     let clean = clean::sweep(context).await;
+    let blocked = firewall::blocked(hub).unwrap_or_default();
     let ready = clean
+        && !blocked.is_empty()
         && !context.user.is_admin().await
-        && firewall::in_force_for(context, hub).await
-        && probe::holds(context, hub).await;
+        && firewall::in_force_for(context, &blocked).await
+        && probe::holds(context, &blocked).await;
     Told::Ready { ready, clean }
 }

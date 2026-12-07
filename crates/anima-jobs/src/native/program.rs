@@ -32,7 +32,7 @@ enum Error {
         "the build user is missing or is not a user of its own group: run `anima-daemon jobs on`"
     )]
     NoBuildUser,
-    #[error("this program must be a file of root that only root can write")]
+    #[error("this program and each folder above it must be of root, and only root can write them")]
     Program,
     #[error("a hidden folder cannot be found: {0}")]
     Hidden(PathBuf),
@@ -96,8 +96,8 @@ fn serve() -> Result<(), Error> {
     }
     let settings = Settings::read(Path::new(SETTINGS))?;
     let user = BuildUser::find(settings.daemon_uid).ok_or(Error::NoBuildUser)?;
-    let program = std::env::current_exe()?;
-    if !of_root(&program) || !program.parent().is_some_and(of_root) {
+    let program = std::env::current_exe()?.canonicalize()?;
+    if !program.ancestors().all(of_root) {
         return Err(Error::Program);
     }
     let hidden = hidden(&settings)?;
@@ -119,7 +119,12 @@ fn serve() -> Result<(), Error> {
         if !clean::sweep(&context).await {
             eprintln!("anima-jobs: a process or a folder of an earlier job is left");
         }
-        if !firewall::load(context.user.uid, &[]).await {
+        if !firewall::load(
+            context.user.uid,
+            &firewall::blocked(&[]).unwrap_or_default(),
+        )
+        .await
+        {
             eprintln!("anima-jobs: the rule of the firewall cannot be loaded now");
         }
         let listener = server::bind(socket)?;

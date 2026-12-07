@@ -56,20 +56,20 @@ async fn has_processes(user: BuildUser) -> Option<bool> {
     succeeds(check).await
 }
 
-/// Ends each process of the build user: a process of that user sends KILL to each process that it
-/// may signal, which are the processes of that user, until none is left. True when none is left.
+/// Ends each process of the build user: launchd first takes out each job of the domain of that
+/// user, also a job with no process now that would start later, and then a process of that user
+/// sends KILL to each process that it may signal, which are the processes of that user, until none
+/// is left. True when none is left.
 pub async fn end_processes(context: &Context) -> bool {
     let user = context.user;
-    for round in 0..END_TRIES {
+    let mut bootout = Command::new(LAUNCHCTL);
+    bootout.args(["bootout", &format!("user/{}", user.uid)]);
+    let _ = succeeds(bootout).await;
+    for _ in 0..END_TRIES {
         match has_processes(user).await {
             Some(false) => return true,
             Some(true) => {}
             None => return false,
-        }
-        if round == 0 {
-            let mut bootout = Command::new(LAUNCHCTL);
-            bootout.args(["bootout", &format!("user/{}", user.uid)]);
-            let _ = succeeds(bootout).await;
         }
         let mut end = user.command(&context.program.to_string_lossy());
         end.arg("end");
@@ -157,8 +157,21 @@ pub fn user_folders(context: &Context) -> Option<Vec<PathBuf>> {
         .collect()
 }
 
-/// Removes each thing in `folder`, and keeps the folder.
-pub async fn empty(folder: &Path) -> bool {
+/// Whether `folder` is still a real folder of the build user at its own path, and not a link or a
+/// folder that a job put in its place.
+fn is_own_folder(folder: &Path, user: BuildUser) -> bool {
+    let real = fs::canonicalize(folder).is_ok_and(|real| real == folder);
+    real && fs::symlink_metadata(folder)
+        .is_ok_and(|metadata| metadata.is_dir() && metadata.uid() == user.uid)
+}
+
+/// Removes each thing in `folder`, a folder of the build user, and keeps the folder. The caller
+/// ends each process of the build user first; a link or a different folder in place of `folder` is
+/// never followed, so that root never removes a thing outside it.
+pub async fn empty(folder: &Path, user: BuildUser) -> bool {
+    if !is_own_folder(folder, user) {
+        return false;
+    }
     let Ok(entries) = fs::read_dir(folder) else {
         return false;
     };
@@ -197,7 +210,7 @@ pub async fn sweep(context: &Context) -> bool {
     match user_folders(context) {
         Some(folders) => {
             for folder in folders {
-                clean &= empty(&folder).await;
+                clean &= empty(&folder, context.user).await;
             }
         }
         None => clean = false,

@@ -81,8 +81,12 @@ fn pro_024_on_puts_the_settings_of_root_and_the_launch_daemon_in_place() {
 
 #[test]
 fn pro_066_off_ends_each_process_of_the_build_user_and_removes_the_folder_of_the_jobs() {
-    let steps = off_steps();
+    let steps = off_steps(Some(405));
     let lines: Vec<String> = steps.iter().map(line).collect();
+    let domain = lines
+        .iter()
+        .position(|line| line.ends_with("/bin/launchctl bootout user/405"))
+        .expect("the end of the jobs of launchd of the build user");
     let kill = lines
         .iter()
         .position(|line| line.ends_with(&format!("-KILL -U {BUILD_USER}")))
@@ -91,17 +95,24 @@ fn pro_066_off_ends_each_process_of_the_build_user_and_removes_the_folder_of_the
         .iter()
         .position(|line| line.ends_with(&format!("/bin/rm -rf -- {ROOT}")))
         .expect("the removal of the folder");
-    assert!(kill < remove);
+    assert!(domain < kill && kill < remove);
+    assert!(
+        !off_steps(None)
+            .iter()
+            .map(line)
+            .any(|line| line.contains("user/"))
+    );
     assert!(!steps[remove].may_fail);
     assert!(lines.iter().any(|line| line.contains(SETTINGS)));
     assert!(!lines.iter().any(|line| line.contains("dscl")));
 }
 
 #[test]
-fn pro_024_the_settings_name_the_user_of_the_daemon_only() {
-    let text = settings_text(501);
+fn pro_024_the_settings_name_the_user_of_the_daemon_and_hide_its_folder() {
+    let home = Path::new("/opt/anima/daemon");
+    let text = settings_text(501, home);
     let value: serde_json::Value = serde_json::from_str(&text).expect("json");
     assert_eq!(value["daemonUid"], 501);
-    assert_eq!(value["hidden"], serde_json::json!([]));
+    assert_eq!(value["hidden"], serde_json::json!(["/opt/anima/daemon"]));
     assert!(value["limits"]["processes"].is_u64());
 }

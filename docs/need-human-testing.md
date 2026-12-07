@@ -5184,19 +5184,24 @@ of Xcode: each needs root or a real account.
 1. On a Mac with an enrolled daemon of the branch, run `anima-daemon jobs on` in a terminal and
    answer `y`. Expected: the commands run; `dscl . -read /Users/_animabuild UniqueID
    PrimaryGroupID UserShell IsHidden` shows one ID from 400 to 499 for both IDs, `/usr/bin/false`
-   and `1`; `id _animabuild` shows no group `staff` (20) and no group `admin` (80); the user is not
-   in the login window; `sudo launchctl print system/ing.anima.jobs` says `state = running`;
+   and `1`; `id _animabuild` shows no group `staff` (20) and no group `admin` (80);
+   `dsmemberutil checkmembership -U _animabuild -G staff` says "user is not a member of the group"
+   (SF-NEW-macjobsgroups); `ls -ld /Library/PrivilegedHelperTools/ing.anima.jobs` shows owner root
+   and mode `-rwxr-xr-x`; the user is not in the login window; `sudo launchctl print system/ing.anima.jobs` says `state = running`;
    `/private/var/log/anima-jobs.log` has no line that starts with `anima-jobs:`.
 2. Run `sudo -u _animabuild ls ~ "$HOME/Library/Application Support/anima-daemon"`. Expected: each
    is refused (the wall of the user, without the sandbox profile). Run `ls -ld /Users/*`. Expected:
    no home folder of a person gives read or search to others (`drwxr-x---` or stricter); record
    each that does.
-3. Run `sudo pfctl -a com.apple/250.AnimaJobs -s rules`. Expected: one rule `block return out quick
-   proto { tcp udp } from any to <anima_jobs_denied> user` with the ID of step 1. Run
-   `sudo -u _animabuild /usr/bin/nc -z -G 2 127.0.0.1 22; echo $?` and the same for an address of
-   the LAN. Expected: each fails at once with "No route to host" (record the message); a name such
-   as `github.com` still resolves for the build user (the resolver of macOS, see the open
-   decision of the plan).
+3. Run `sudo pfctl -a com.apple/250.AnimaJobs -s rules`. Expected: the rule `block return out quick
+   proto { tcp udp } from any to <anima_jobs_denied> user` and the rule `block return in quick proto
+   tcp from any to any user ... flags S/SA`, each with the ID of step 1. Run
+   `sudo pfctl -a com.apple/250.AnimaJobs -t anima_jobs_denied -T show`. Expected: the table holds
+   each address of the Mac (`ifconfig | grep inet`) and the network of each interface. Run
+   `sudo -u _animabuild /usr/bin/nc -z -G 2 127.0.0.1 22; echo $?`, the same for an address of the
+   LAN, and the same for the global IPv6 address of the Mac, if it has one. Expected: each fails at
+   once with "No route to host" (record the message); a name such as `github.com` still resolves
+   for the build user (the resolver of macOS, see the open decision of the plan).
 4. Run `anima-daemon work on` and `anima-daemon work repositories <the owner of the test
    repository>`. Expected: within 30 seconds the hub shows that this Mac asks for work with the kind
    `native`. Then run `sudo mv /private/etc/anima/jobs.json /private/etc/anima/jobs.off`.
@@ -5207,15 +5212,23 @@ of Xcode: each needs root or a real account.
    curl -m 5 http://192.168.1.1/; curl -m 5 https://github.com/; security list-keychains;
    xcodebuild -version`. Expected: the workflow runs on this Mac as `_animabuild`; the reads of the
    home folder and of the daemon file fail; the address of the LAN fails; GitHub succeeds; record
-   what the keychain step and Xcode say. Until task B2 the hub refuses the secret of the runner and
+   what the keychain step and Xcode say. Add the steps `rmdir "$TMPDIR" || echo refused;
+   ln -s /private/etc "$TMPDIR/link"; ls /Volumes /System/Volumes/Data/Users;
+   launchctl submit -l anima.test -- /bin/sleep 3600; launchctl print user/$(id -u) | grep anima.test`.
+   Expected: the `rmdir` is refused, the link is made in the folder, both lists fail, and record
+   what `launchctl` says (SF-NEW-macjobslaunchd). After the end of the job, `ls -l /private/etc`
+   shows its files as before, and `sudo launchctl print user/<the ID of step 1>` shows no job
+   `anima.test`. Until task B2 the hub refuses the secret of the runner and
    the attempt ends `failed`/`secret_failed`: then record that result and do steps 6 and 7 with a
    job that runs `sleep 600` from the steps of a later version.
 6. While a job runs, run `sudo kill -9 $(pgrep -f "anima-jobs serve")`. Expected: launchd starts the
    program again; within 2 minutes `pgrep -U _animabuild` finds nothing, `/private/var/anima-jobs/jobs`
    is empty, `/private/var/anima-jobs/home` is empty, and the temporary folders of the build user
-   (`sudo -u _animabuild getconf DARWIN_USER_TEMP_DIR`) are empty.
+   (`sudo -u _animabuild getconf DARWIN_USER_TEMP_DIR`) are empty. Start a new job, and while it
+   runs, run `sudo pfctl -a com.apple/250.AnimaJobs -F rules`. Expected: within 20 seconds the job
+   ends `isolation_failed`, and the next `ready` loads the rule again.
 7. Run `anima-daemon jobs off` and answer `y`. Expected: `/Library/LaunchDaemons/ing.anima.jobs.plist`,
-   `/usr/local/libexec/anima/anima-jobs`, `/private/etc/anima/jobs.json` and
+   `/Library/PrivilegedHelperTools/ing.anima.jobs`, `/private/etc/anima/jobs.json` and
    `/private/var/anima-jobs` are gone; `sudo pfctl -a com.apple/250.AnimaJobs -s rules` shows no
    rule; the user `_animabuild` stays.
 

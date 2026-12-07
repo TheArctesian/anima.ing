@@ -5,8 +5,8 @@
 //! and runs it.
 
 use std::{
-    fmt::Write as _,
-    net::IpAddr,
+    fmt::{self, Write as _},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
     path::{Path, PathBuf},
 };
 
@@ -46,6 +46,10 @@ pub const TABLE: &str = "anima_jobs_denied";
 
 /// The Docker sockets of a Mac; a job never connects to one (PRO-067).
 pub const DOCKER_SOCKETS: [&str; 2] = ["/private/var/run/docker.sock", "/var/run/docker.sock"];
+
+/// The folders that each profile hides (PRO-022): the home folders of the people, also by the
+/// path of the data volume, and the other volumes, whose files macOS may give to each user.
+pub const HIDDEN: [&str; 3] = ["/Users", "/System/Volumes/Data/Users", "/Volumes"];
 
 /// The programs that a job finds, in this order. The folders of Homebrew are readable by each user.
 pub const PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin";
@@ -120,6 +124,60 @@ pub fn is_folder_name(name: &str) -> bool {
         && !attempt.starts_with('+')
 }
 
+/// An address or a network that a job must not reach besides [`DENIED_RANGES`]: an address of the
+/// hub, or an address of the Mac and the network of its interface (PRO-064).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Network {
+    address: IpAddr,
+    prefix: u8,
+}
+
+impl Network {
+    /// The network of `address` with a prefix of `prefix` bits; the bits of the host are cleared.
+    #[must_use]
+    pub fn new(address: IpAddr, prefix: u8) -> Self {
+        match address {
+            IpAddr::V4(v4) => {
+                let prefix = prefix.min(32);
+                let mask = u32::MAX.checked_shl(32 - u32::from(prefix)).unwrap_or(0);
+                let address = IpAddr::V4(Ipv4Addr::from(u32::from(v4) & mask));
+                Self { address, prefix }
+            }
+            IpAddr::V6(v6) => {
+                let prefix = prefix.min(128);
+                let mask = u128::MAX.checked_shl(128 - u32::from(prefix)).unwrap_or(0);
+                let address = IpAddr::V6(Ipv6Addr::from(u128::from(v6) & mask));
+                Self { address, prefix }
+            }
+        }
+    }
+
+    /// The one address `address`.
+    #[must_use]
+    pub const fn host(address: IpAddr) -> Self {
+        let prefix = if address.is_ipv4() { 32 } else { 128 };
+        Self { address, prefix }
+    }
+
+    /// The first address of the network.
+    #[must_use]
+    pub const fn address(&self) -> IpAddr {
+        self.address
+    }
+
+    /// Whether the network is one address.
+    #[must_use]
+    pub const fn is_host(&self) -> bool {
+        self.prefix == if self.address.is_ipv4() { 32 } else { 128 }
+    }
+}
+
+impl fmt::Display for Network {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}/{}", self.address, self.prefix)
+    }
+}
+
 /// What the profile of one job lets through and hides.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Walls {
@@ -148,24 +206,50 @@ fn quoted(path: &Path) -> Option<String> {
     holds.then(|| format!("\"{text}\""))
 }
 
+/// A rule that matches each path below `path` and never `path` itself, so that a job cannot remove
+/// the folder or put a link in its place: the clean-up of root empties it later. Only the letters,
+/// digits and `/._+-` of the paths of macOS may be in it.
+fn below(path: &Path) -> Option<String> {
+    let text = path.to_str()?;
+    let holds = path.is_absolute()
+        && text.len() > 1
+        && !text.ends_with('/')
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"/._+-".contains(&byte));
+    let pattern: String = text
+        .chars()
+        .map(|character| match character {
+            '.' | '+' => format!("[{character}]"),
+            _ => character.to_string(),
+        })
+        .collect();
+    holds.then(|| format!(" (regex #\"^{pattern}/\")"))
+}
+
 /// The sandbox profile of a job (Section 3.1 of the W2 record, measured): each read is permitted
 /// but of the hidden folders and of `/Users`; each write is denied but in the job folder and the
-/// writable folders; no connection to a Docker socket or to the loopback address. The last rule
+/// writable folders, below each writable folder and never at it; no connection to a Docker socket
+/// or to the loopback address. The last rule
 /// that matches wins. `None` when a path cannot go in a profile.
 #[must_use]
 pub fn profile(walls: &Walls) -> Option<String> {
     let mut text = String::from("(version 1)\n(allow default)\n");
-    let hidden = std::iter::once(Path::new("/Users"))
+    let hidden = HIDDEN
+        .iter()
+        .map(Path::new)
         .chain(walls.hidden.iter().map(PathBuf::as_path))
         .map(|path| quoted(path).map(|path| format!(" (subpath {path})")))
         .collect::<Option<String>>()?;
     let _ = writeln!(text, "(deny file-read*{hidden})");
     let job = quoted(&walls.job)?;
     let _ = writeln!(text, "(allow file-read* (subpath {job}))");
-    let writable = std::iter::once(&walls.job)
-        .chain(&walls.writable)
-        .map(|path| quoted(path).map(|path| format!(" (subpath {path})")))
+    let below = walls
+        .writable
+        .iter()
+        .map(|path| below(path))
         .collect::<Option<String>>()?;
+    let writable = format!(" (subpath {job}){below}");
     text.push_str("(deny file-write*)\n");
     let _ = writeln!(
         text,
@@ -183,17 +267,18 @@ pub fn profile(walls: &Walls) -> Option<String> {
 }
 
 /// The rules of [`ANCHOR`] for the build user `uid` (PRO-064): each packet of a socket of that
-/// user to a denied range or to an address of the hub is refused at once, so that the program
-/// gets an error and does not wait.
+/// user to a denied range or to a network of `blocked` is refused at once, so that the program
+/// gets an error and does not wait, and no connection from a different computer reaches a socket
+/// of that user.
 #[must_use]
-pub fn anchor(uid: u32, hub: &[IpAddr]) -> String {
+pub fn anchor(uid: u32, blocked: &[Network]) -> String {
     let mut addresses: Vec<String> = DENIED_RANGES
         .iter()
         .map(|range| (*range).to_owned())
         .collect();
-    addresses.extend(hub.iter().map(ToString::to_string));
+    addresses.extend(blocked.iter().map(ToString::to_string));
     format!(
-        "table <{TABLE}> const {{ {} }}\nblock return out quick proto {{ tcp udp }} from any to <{TABLE}> user {uid}\n",
+        "table <{TABLE}> const {{ {} }}\nblock return out quick proto {{ tcp udp }} from any to <{TABLE}> user {uid}\nblock return in quick proto tcp from any to any user {uid} flags S/SA\n",
         addresses.join(", ")
     )
 }

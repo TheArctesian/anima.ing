@@ -9,7 +9,7 @@
     <string>ing.anima.jobs</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/libexec/anima/anima-jobs</string>
+        <string>/Library/PrivilegedHelperTools/ing.anima.jobs</string>
         <string>serve</string>
     </array>
     <key>UserName</key>

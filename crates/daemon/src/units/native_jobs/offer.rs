@@ -74,11 +74,12 @@ fn private_file(text: &str) -> Result<tempfile::NamedTempFile, Error> {
     Ok(file)
 }
 
-/// Sets native jobs on for the daemon of the user `uid`, with the program beside `program`.
+/// Sets native jobs on for the daemon of the user `uid` with its folder `daemon_home`, with the
+/// program beside `program`.
 ///
 /// # Errors
 /// [`Error`] when the program is missing, the users cannot be read, or a command fails.
-pub fn on(program: &Path, uid: u32) -> Result<Done, Error> {
+pub fn on(program: &Path, uid: u32, daemon_home: &Path) -> Result<Done, Error> {
     if uid == 0 {
         return Err(Error::Root);
     }
@@ -98,7 +99,7 @@ pub fn on(program: &Path, uid: u32) -> Result<Done, Error> {
         steps.extend(account_steps(id));
         id
     };
-    let settings = private_file(&settings_text(uid))?;
+    let settings = private_file(&settings_text(uid, daemon_home))?;
     let plist = private_file(PLIST_TEXT)?;
     let sources = Sources {
         folder,
@@ -121,19 +122,23 @@ pub fn off() -> Result<Done, Error> {
         return Ok(Done::NotNeeded);
     }
     let heading = "Native jobs off stops each job, removes the folder of the jobs, and removes the jobs program. The build user stays. It needs these commands:";
-    confirmed_run(&off_steps(), (heading, QUESTION_OFF))
+    let build_user = listed("/Users", "UniqueID")
+        .ok()
+        .and_then(|users| id_of(&users, BUILD_USER));
+    confirmed_run(&off_steps(build_user), (heading, QUESTION_OFF))
 }
 
-/// Sets native jobs on or off for the user that runs this program, and says the result on standard
-/// error.
+/// Sets native jobs on or off for the user that runs this program, whose daemon has its folder
+/// `daemon_home`, and says the result on standard error.
 ///
 /// # Errors
 /// As [`on`] and [`off`].
-pub fn turn_and_say(turn_on: bool) -> Result<(), Error> {
+pub fn turn_and_say(turn_on: bool, daemon_home: &Path) -> Result<(), Error> {
     let uid = rustix::process::getuid().as_raw();
     let done = if turn_on {
         let program = std::env::current_exe().map_err(Error::Temporary)?;
-        on(&program.canonicalize().unwrap_or(program), uid)?
+        let home = daemon_home.canonicalize().map_err(Error::Temporary)?;
+        on(&program.canonicalize().unwrap_or(program), uid, &home)?
     } else {
         off()?
     };

@@ -31,8 +31,12 @@ pub const PLIST: &str = "/Library/LaunchDaemons/ing.anima.jobs.plist";
 
 pub const PLIST_TEXT: &str = include_str!("../../units/ing.anima.jobs.plist");
 
-/// The jobs program, in a folder of root.
-pub const PROGRAM: &str = "/usr/local/libexec/anima/anima-jobs";
+/// The folder of the programs that run as root. Each folder above it is a folder of root on each
+/// Mac; a folder below `/usr/local` can be of the person (Homebrew).
+const HELPERS: &str = "/Library/PrivilegedHelperTools";
+
+/// The jobs program, in the folder of the programs that run as root.
+pub const PROGRAM: &str = "/Library/PrivilegedHelperTools/ing.anima.jobs";
 
 /// The IDs that the step gives to the build user and its group: the range of the role accounts of
 /// macOS that Apple leaves to other programs.
@@ -70,13 +74,14 @@ pub fn free_id(users: &str, groups: &str) -> Option<u32> {
     IDS.into_iter().find(|id| !taken.contains(id))
 }
 
-/// The settings of the jobs program: the user of the daemon that it takes, and the limits of the
-/// machine.
+/// The settings of the jobs program: the user of the daemon that it takes, the folder of the daemon,
+/// which a job must not read also when it is not in the home folder of the person, and the limits
+/// of the machine.
 #[must_use]
-pub fn settings_text(daemon_uid: u32) -> String {
+pub fn settings_text(daemon_uid: u32, daemon_home: &Path) -> String {
     let settings = serde_json::json!({
         "daemonUid": daemon_uid,
-        "hidden": [],
+        "hidden": [daemon_home],
         "limits": MachineLimits::default(),
     });
     format!("{settings}\n")
@@ -148,7 +153,7 @@ pub fn on_steps(sources: &Sources<'_>, id: u32) -> Vec<Step> {
         folder("0711", ROOT),
         folder("0711", JOBS),
         sudo(INSTALL, &["-d", "-o", &id, "-g", &id, "-m", "0700", HOME]),
-        folder("0755", "/usr/local/libexec/anima"),
+        folder("1755", HELPERS),
         copy("0755", &sources.folder.join(PROGRAM_NAME), PROGRAM),
         folder("0755", "/private/etc/anima"),
         copy("0644", sources.settings, SETTINGS),
@@ -160,24 +165,33 @@ pub fn on_steps(sources: &Sources<'_>, id: u32) -> Vec<Step> {
 
 /// The commands that set native jobs off: the launch daemon stops, each process of the build user
 /// ends, the folder of the jobs goes with each job folder that a killed program left (PRO-066),
-/// and the rules of the firewall, the program, its settings and the launch daemon go. The build
-/// user stays, so that a new `on` gives it the same ID.
+/// and the rules of the firewall, the program, its settings and the launch daemon go. When the
+/// build user `build_user` exists, launchd first takes out each job of its domain, so that no job of
+/// launchd starts a process of that user later. The build user stays, so that a new `on` gives it
+/// the same ID.
 #[must_use]
-pub fn off_steps() -> Vec<Step> {
+pub fn off_steps(build_user: Option<u32>) -> Vec<Step> {
     let mut stop = sudo(LAUNCHCTL, &["bootout", &format!("system/{LABEL}")]);
     stop.may_fail = true;
+    let domain = build_user.map(|id| {
+        let mut domain = sudo(LAUNCHCTL, &["bootout", &format!("user/{id}")]);
+        domain.may_fail = true;
+        domain
+    });
     let mut end = sudo(PKILL, &["-KILL", "-U", BUILD_USER]);
     end.may_fail = true;
     let mut flags = sudo(CHFLAGS, &["-R", "-P", "nouchg,nouappnd", ROOT]);
     flags.may_fail = true;
     let mut rules = sudo(PFCTL, &["-a", ANCHOR, "-F", "all"]);
     rules.may_fail = true;
-    vec![
-        stop,
-        end,
-        flags,
-        sudo(REMOVE, &["-rf", "--", ROOT]),
-        rules,
-        sudo(REMOVE, &["-f", PLIST, PROGRAM, SETTINGS]),
-    ]
+    [Some(stop), domain, Some(end)]
+        .into_iter()
+        .flatten()
+        .chain([
+            flags,
+            sudo(REMOVE, &["-rf", "--", ROOT]),
+            rules,
+            sudo(REMOVE, &["-f", PLIST, PROGRAM, SETTINGS]),
+        ])
+        .collect()
 }

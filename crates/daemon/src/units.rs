@@ -70,10 +70,7 @@ pub fn turn_jobs(on: bool, home: &crate::config::home::Home) -> std::process::Ex
     #[cfg(target_os = "linux")]
     let result = jobs::offer::turn_and_say(on, home);
     #[cfg(target_os = "macos")]
-    let result = {
-        let _ = home;
-        native_jobs::offer::turn_and_say(on)
-    };
+    let result = native_jobs::offer::turn_and_say(on, home.dir());
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let result: Result<(), &str> = {
         let _ = (on, home);

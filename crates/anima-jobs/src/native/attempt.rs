@@ -29,6 +29,7 @@ use zeroize::Zeroizing;
 use super::{
     Context,
     clean::{self, end_processes},
+    firewall,
     limits::{self, EXIT_LIMITS, SHELL},
 };
 use crate::{folder::private_file, output};
@@ -254,8 +255,12 @@ impl Attempt {
         }
     }
 
-    /// The limit of memory or disk that the job is over now, if any.
+    /// The limit of memory or disk that the job is over now, if any; a failed isolation when the
+    /// rule of the firewall is no longer in force, as a different program can set `pf` off.
     async fn over_limit(&self, context: &Context) -> Option<Ending> {
+        if !firewall::in_force().await {
+            return Some(Ending::IsolationFailed);
+        }
         let memory = limits::memory_bytes(context.user.uid).await;
         if memory.is_some_and(|bytes| bytes > self.limits.memory_bytes) {
             return Some(Ending::LimitMemory);
@@ -271,7 +276,7 @@ impl Attempt {
         let isolation = if self.started {
             let mut gone = end_processes(context).await && clean::reset_home(context.user).await;
             for folder in self.writable.iter().skip(1) {
-                gone &= clean::empty(folder).await;
+                gone &= clean::empty(folder, context.user).await;
             }
             deleted(gone && end_processes(context).await)
         } else {
