@@ -8634,3 +8634,34 @@ This check observes a real GitHub rerun by the conductor.
    from the disconnect to the final outcome.
 
 Result: Open.
+
+## HT-NEW-consolefixes — Administration terminal size, Wi-Fi retry and the reasons of failed steps on Anima OS
+
+Status: Open. Related: HT-069 (hardware and enrollment).
+
+Built on the branch `fix/console-terminal-wifi-enrol`:
+
+- The administration terminal (`os/console/terminal.py`) gives its xterm the size of its window, and each new size.
+  `os/console/test_terminal.py` proves this on a virtual X display at scale 1, not on a laptop panel with scaling.
+- A Wi-Fi connection (`crates/anima-os-session/src/linux/network.rs`) first deletes the saved profiles of that network
+  that are not in use, and deletes the profile of an attempt that fails. Before this change, a failed attempt left a
+  profile with its password, and each retry used that profile. No test has a real access point.
+- A step that fails shows the program and the last line of its error output (`command.rs`), for example
+  `nmcli: Error: Connection activation failed: Secrets were required, but not provided.`, in place of
+  "The operation failed. Check the connection and try again." The session writes the same line to the journal
+  (`journalctl -t anima-os-session`).
+
+Steps, on a laptop with Anima OS of this build:
+
+1. Unlock the console and open the administration terminal.
+   Expected: the terminal fills the whole window below its title bar. `tput cols; tput lines` gives more than 80 and 24.
+2. On the Network page, connect to a secured Wi-Fi network with a wrong password.
+   Expected: the dialog shows a reason that starts with `nmcli:`, not the general text.
+3. Connect to the same network again with the correct password.
+   Expected: the computer connects. Lock and unlock the console, and restart the computer: it connects again.
+4. Sign in to Anima and choose Add this computer.
+   Expected: the computer is added, or the dialog names the program that stopped and its reason. If it stops, run
+   `journalctl -b -t anima-os-session -u anima-link -u anima-remote-access -u anima-daemon` in the administration
+   terminal and record the lines, without tokens.
+
+Result: Open.
