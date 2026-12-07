@@ -18,6 +18,8 @@ Set the keystore secret from Terminal with `base64 -i "$RELEASE_KEYSTORE" | gh s
 
 ## Build on Linux
 
+Bun applies the pinned SvelteKit patch in the lockfile so route numbers do not depend on filesystem order. The Android Go build omits its compiler-path-dependent build ID. These settings keep the embedded web assets and phone link reproducible across build machines.
+
 1. Use a fresh Git checkout of the commit to build. Install Git, a C compiler, `make`, `pkg-config`, and JDK 21.
 2. Install Bun 1.3.14 and Go 1.27.4. Keep both on `PATH`. The repository lockfiles pin the application dependencies and Tauri CLI 2.12.4.
 3. Install Rust through `rustup`. Run `rustup target add aarch64-linux-android` in the checkout. The repository pins the compiler version in [`rust-toolchain.toml`](../../../rust-toolchain.toml).

@@ -145,7 +145,23 @@ pub struct ApplicationApplies;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/containers/prune.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct QueueDockerPrune;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/containers/apply_log.graphql",
     response_derives = "Debug, Serialize"
 )]
 pub struct ApplicationApplyLog;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/prune_status.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct DockerPruneStatus;

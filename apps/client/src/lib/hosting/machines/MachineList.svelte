@@ -5,6 +5,9 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Meters from '$lib/devices/list/Meters.svelte';
   import { MACHINE_TONES } from '../list';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
+  import type { CleanUpCalls } from '../cleanup/api';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
   import { machinePills, shownMachines } from './shown';
   import type { MachineStore } from './store.svelte';
@@ -16,7 +19,8 @@
    * of its last reading. Its room for a new thing belongs to the OS stream (spare-computer-os.md), and the clusters to
    * clusters.md; this list shows them when those exist, with no empty column before.
    */
-  const { store }: { store: MachineStore } = $props();
+  const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
+  let cleaning = $state<{ id: string; name: string } | null>(null);
   const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }));
   const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
   const COUNTS = [
@@ -25,6 +29,10 @@
     ['volumes', 'Volumes'],
   ] as const;
 </script>
+
+{#if cleanUp && cleaning}
+  <CleanUpDialog calls={cleanUp} machine={cleaning} onClose={() => { cleaning = null; }} />
+{/if}
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
@@ -42,6 +50,7 @@
           <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
           {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
           <th scope="col" class="last">Last read</th>
+          {#if cleanUp}<th scope="col"><span class="visually-hidden">Clean up</span></th>{/if}
         </tr>
       </thead>
       <tbody>
@@ -55,6 +64,7 @@
               <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
             {/each}
             <td class="last quiet">{readText(machine.readings, store.readAt)}</td>
+            {#if cleanUp}<td><FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton></td>{/if}
           </tr>
         {/each}
       </tbody>

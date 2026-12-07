@@ -4,6 +4,7 @@ import type {
   HostingApplyStatusQuery,
   HostingApplyTargetsQuery,
   HostingCheckComposeQuery,
+  HostingComposeFromRunQuery,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -37,13 +38,20 @@ const CHECK = graphql(`
     composeFileCheck(file: $file) {
       syntaxValid
       problems { code severity line column }
+      cut
     }
+  }
+`);
+const FROM_RUN = graphql(`
+  query HostingComposeFromRun($command: String!) {
+    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }
   }
 `);
 
 export type ApplyStatus = NonNullable<HostingApplyStatusQuery['applicationApply']>;
 export type ApplyTarget = HostingApplyTargetsQuery['applicationApplyTargets'][number];
 export type ComposeCheck = HostingCheckComposeQuery['composeFileCheck'];
+export type ComposeFromRun = HostingComposeFromRunQuery['composeFromDockerRun'];
 
 export interface ApplyCalls {
   targets(): Promise<HubResult<readonly ApplyTarget[]>>;
@@ -54,6 +62,7 @@ export interface ApplyCalls {
   applies(deviceId: string): Promise<HubResult<readonly ApplyStatus[]>>;
   /** HSE-025: the step lines of one apply (K10 Section 7); empty for an unknown apply. */
   log(id: string): Promise<HubResult<string>>;
+  fromRun(command: string): Promise<HubResult<ComposeFromRun>>;
 }
 
 export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
@@ -81,6 +90,10 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
     check: async (file) => {
       const result = await hub.request(CHECK, { file });
       return result.ok ? { ok: true, value: result.value.composeFileCheck } : result;
+    },
+    fromRun: async (command) => {
+      const result = await hub.request(FROM_RUN, { command });
+      return result.ok ? { ok: true, value: result.value.composeFromDockerRun } : result;
     },
   };
 }

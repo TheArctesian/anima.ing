@@ -1,14 +1,16 @@
 """An authenticated console owns one local administration PTY, never a coding run."""
 import os
 import pwd
+import subprocess
 from pathlib import Path
-from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
+from PySide6.QtCore import QEvent, QProcess, QProcessEnvironment, Qt, QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from remote_status import RemoteConnections
 
 POWERLINE_FONT = 'JetBrainsMono Nerd Font'
 POWERLINE_CONFIG = '/etc/anima/starship-powerline.toml'
+XDOTOOL = '/run/current-system/sw/bin/xdotool'
 
 
 def host_environment(environment, font):
@@ -53,9 +55,16 @@ class AdminTerminal(QWidget):
         self.surface.setAttribute(Qt.WidgetAttribute.WA_NativeWindow)
         self.surface.setAccessibleName('Administration terminal')
         layout.addWidget(self.surface, 1)
+        self.surface.installEventFilter(self)
         self.process = None
+        self.xterm_window = None
         self.closing = False
         self.next_session = None
+        # xterm -into keeps its own 80x24 window inside the surface; the terminal
+        # finds that window and gives it the size of the surface (and each new size).
+        self.finder = QTimer(self)
+        self.finder.setInterval(100)
+        self.finder.timeout.connect(self.find_xterm_window)
 
     def open_session(self):
         self.open('Node administration · admin')
@@ -106,12 +115,42 @@ class AdminTerminal(QWidget):
             '-xrm', 'XTerm*disallowedWindowOps: SetSelection,GetSelection,SetXprop',
             *terminal_args,
         ])
+        self.xterm_window = None
+        self.finder.start()
+
+    def find_xterm_window(self):
+        process = self.process
+        if process is None or process.processId() <= 0:
+            self.finder.stop()
+            return
+        found = subprocess.run([XDOTOOL, 'search', '--pid', str(process.processId()), '--class', 'XTerm'],
+                               capture_output=True, text=True, timeout=2, check=False).stdout.split()
+        if found:
+            self.finder.stop()
+            self.xterm_window = found[0]
+            self.fit_xterm()
+
+    def fit_xterm(self):
+        if self.xterm_window is None or self.process is None:
+            return
+        scale = self.surface.devicePixelRatioF()
+        width = max(1, round(self.surface.width() * scale))
+        height = max(1, round(self.surface.height() * scale))
+        subprocess.run([XDOTOOL, 'windowsize', self.xterm_window, str(width), str(height)],
+                       capture_output=True, timeout=2, check=False)
+
+    def eventFilter(self, watched, event):
+        if watched is self.surface and event.type() == QEvent.Type.Resize:
+            self.fit_xterm()
+        return super().eventFilter(watched, event)
 
     def ended(self, process):
         process.deleteLater()
         if self.process is not process:
             return
         self.process = None
+        self.xterm_window = None
+        self.finder.stop()
         self.closing = False
         self.hide()
         requested, self.next_session = self.next_session, None
