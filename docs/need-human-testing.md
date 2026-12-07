@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
@@ -5132,6 +5133,75 @@ restored database or opened a session with a restored credential.
    opens with no question for the credential.
 
 Result: Deferred (R-169, operator, 2026-11-18: "Approve the sorting"). Reason: the operator starts fresh on the hosted hub (R-140), so no hub is restored on a server now. The function is built (task F1); the check stays for the self-host path. Before this ruling the entry was Open, and no step was done on a real server.
+
+## HT-312 — The jobs program of a Linux machine in its system unit
+
+Status: Open. Requirements: PRO-006, PRO-064 to PRO-067, R-185 (task W4 of projects-and-builds-plan.md).
+
+Built on the branch `daemon/w4-linux-jobs`: the program `anima-jobs` (`crates/anima-jobs/`), its
+system units in `crates/anima-jobs/units/` (the jobs, and the root step of the network rule with its
+path unit, R-748), the admin step `anima-daemon jobs on` (`crates/daemon/src/units/jobs.rs`)
+and the claim loop of the daemon (`crates/daemon/src/runtime/jobs.rs`). The tests run real rootless
+containers as the user of the tests: a job cannot read a token file or the home folder, it does not
+reach a service on the loopback, its limits of memory, processes and processors hold in its cgroup,
+the steps of each job wait until the program has checked the cgroup of its container (with the root
+cgroup as the unit), and nothing stays after a
+stop, a limit or a kill of the program. Tests of the pure rules prove the request and the rule of the
+network with the networks of the interfaces, the answer of a STUN server, the cgroup of the unit and
+of a job, the size of the file system of the job folders, and the files that `anima-jobs setup`
+writes. The tests do not
+run the system unit, so they do not prove its network rule (`IPAddressDeny`) and its change at run
+time, the move of the program to the cgroup `supervisor` and the place of each container under the
+unit, the file system of the job folders and its unmount while a process holds it, the runtime with
+no log of a container, the separate user of the jobs, the peer check of the socket, or a real runner
+of GitHub.
+
+1. On a Linux computer with an enrolled daemon of the branch, installed in a folder of root (for
+   example `/usr/local/bin`), run `anima-daemon jobs on` in a terminal and answer `y`. Expected: the
+   commands run, and none names a file in `/tmp`; `systemctl status anima-jobs` says active;
+   `getent passwd anima-jobs` shows a user with the shell `/usr/sbin/nologin`; `/etc/subuid` has one
+   range for `anima-jobs` that overlaps no other range; `findmnt /var/lib/anima-jobs-disk/mnt`
+   shows an ext4 file system with `nosuid,nodev`, and `du -h --apparent-size` and `du -h` of
+   `/var/lib/anima-jobs-disk/jobs.ext4` give the same size: the space is kept (SF-419); `cat /sys/fs/cgroup/system.slice/anima-jobs.service/cgroup.subtree_control`
+   names `memory`, `pids` and `cpu`, and the program is in the child `supervisor`
+   (SF-417). Run `anima-daemon jobs on` a second time and answer `y`; then
+   `systemctl show -p IPAddressDeny anima-jobs` names only the fixed ranges until the next job,
+   and `ls /etc/systemd/system/anima-jobs.service` still shows the unit. With the daemon in a folder of the person, `anima-daemon jobs on` must
+   refuse and name the folder; with a link `anima-jobs` beside the daemon to a program of root, it
+   must refuse too (SF-416).
+2. Run `sudo -u anima-jobs ls /var/lib/anima-daemon ~/.config/anima-daemon`. Expected: each is
+   refused.
+3. Run `anima-daemon work on` and `anima-daemon work repositories <the owner of the test
+   repository>`. Expected: within 30 seconds, `journalctl -u anima-jobs` shows no warning, and
+   the hub shows that this machine asks for work; `systemctl show -p IPAddressDeny anima-jobs`
+   names the public addresses of the computer, the network of each public interface, and the
+   public address of the router (R-748). If a computer with systemd 249 (Ubuntu 22.04)
+   is at hand, do steps 1 and 3 there too, and record the version: the root step changes the rule
+   with `systemctl set-property --runtime`.
+4. Start a workflow of the test repository with `runs-on: [self-hosted, linux]` and the steps
+   `cat /etc/anima/jobs.json; curl -m 5 http://192.168.1.1/; curl -m 5 https://<the hub>/;
+   curl -m 5 https://github.com/; curl -m 5 http://$(curl -s https://ifconfig.me)/`. Expected:
+   the workflow runs on this computer; the first three steps fail (no file; no route to the
+   address; no route to the hub); the fourth succeeds; the fifth (the public address of the
+   router, SF-422) fails with no route.
+   Until task B2 the hub refuses the secret of the runner, and the attempt ends
+   `failed`/`secret_failed`: then record that result and stop here.
+5. While a job runs, run
+   `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman ps`. Expected: one container
+   `anima-job-...`. Run `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman exec
+   <that name> cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max /sys/fs/cgroup/cpu.max`.
+   Expected: numbers, not `max` (SF-417). Run `sudo cat /proc/$(sudo -u anima-jobs
+   XDG_RUNTIME_DIR=/run/anima-jobs podman inspect --format '{{.State.Pid}}' <that name>)/cgroup`.
+   Expected: a path below `/system.slice/anima-jobs.service/`, not below `supervisor`. Run
+   `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman inspect --format
+   '{{.HostConfig.LogConfig.Type}}' <that name>`. Expected: `none`, and the lines of the job still
+   reach the hub. In a second terminal, run `sudo -s` and `cd /var/lib/anima-jobs-disk/mnt`, and
+   keep that shell open. Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts
+   (the file system of the earlier start is unmounted lazily); within 2 minutes no container of a
+   job is left and `/var/lib/anima-jobs-disk/mnt/jobs` is empty. Close the second shell.
+6. Run `anima-daemon jobs off` and answer `y`. Expected: the unit is gone,
+   `/var/lib/anima-jobs` and `/var/lib/anima-jobs-disk` are gone, `findmnt` shows no mount of the
+   jobs, and the user `anima-jobs` stays.
 
 ## Passed
 
