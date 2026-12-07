@@ -57,6 +57,8 @@ use crate::{
 
 /// The longest wait for the request line of the proxy.
 pub const REQUEST_WAIT: Duration = Duration::from_secs(10);
+/// The wait after a failed accept on the socket.
+const ACCEPT_PAUSE: Duration = Duration::from_millis(100);
 /// The default of [`Door::idle`].
 pub const IDLE_DEFAULT: Duration = Duration::from_secs(300);
 
@@ -172,6 +174,8 @@ fn from_proxy(socket: &UnixStream, proxy_uid: u32) -> bool {
 pub async fn serve(listener: UnixListener, door: Arc<Door>) {
     loop {
         let Ok((socket, _)) = listener.accept().await else {
+            // Out of descriptors, say: wait, so the loop does not spin.
+            tokio::time::sleep(ACCEPT_PAUSE).await;
             continue;
         };
         if !from_proxy(&socket, door.proxy_uid) {

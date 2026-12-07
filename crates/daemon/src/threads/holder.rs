@@ -10,11 +10,14 @@
 //! A new connection takes the place of the one before it, so that a daemon that starts again
 //! is never locked out by the one that died.
 
+mod attachment;
 mod channel;
 mod connection;
 mod records;
 mod remote_code;
 mod remote_peer;
+#[cfg(test)]
+mod replay;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
@@ -29,9 +32,10 @@ use super::outbox::{LIMIT, Outbox};
 use super::program::Input;
 use super::record;
 use super::tree;
-use super::wire::{self, Event, Exit, Held, Outcome, ThreadKey};
+use super::wire::{self, Exit, Held, Outcome, ThreadKey};
 
 mod git_reads;
+use attachment::Attached;
 use git_reads::GitReads;
 
 /// The name of the socket file in the folder of the holder.
@@ -87,7 +91,7 @@ pub struct Shared {
     pub(crate) relays: Arc<super::program::relay::Relays>,
     pub threads: BTreeMap<ThreadKey, Slot>,
     pub dir: PathBuf,
-    connection: Option<(u64, mpsc::UnboundedSender<String>)>,
+    connection: Option<Attached>,
     pub(super) done: BTreeMap<u64, Outcome>,
     done_order: VecDeque<u64>,
     /// The daemon speaks a different version: no new start (THR-113).
@@ -104,17 +108,11 @@ pub struct Shared {
 }
 
 impl Shared {
-    /// Gives an event to the daemon if one is connected; else the outbox keeps the lines. A
-    /// connection that closed is the same as none: its lines come again at the next `Hello`.
-    pub fn send(&self, event: &Event) {
-        if let Some((_, sender)) = &self.connection {
-            let _ = sender.send(wire::frame(event));
-        }
-    }
-
     /// Whether the connection `me` is the one that the holder serves now.
     fn serves(&self, me: u64) -> bool {
-        self.connection.as_ref().is_some_and(|(id, _)| *id == me)
+        self.connection
+            .as_ref()
+            .is_some_and(|connection| connection.id == me)
     }
 
     pub fn remember(&mut self, id: u64, outcome: Outcome) {
@@ -280,9 +278,11 @@ fn lock(dir: &Path) -> Result<std::fs::File, HolderError> {
         .write(true)
         .open(dir.join(LOCK))?;
     std::fs::set_permissions(dir.join(LOCK), std::fs::Permissions::from_mode(0o600))?;
-    rustix::fs::flock(&lock, rustix::fs::FlockOperation::NonBlockingLockExclusive)
-        .map_err(|_| HolderError::AlreadyRunning)?;
-    Ok(lock)
+    match rustix::fs::flock(&lock, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
+        Ok(()) => Ok(lock),
+        Err(rustix::io::Errno::WOULDBLOCK) => Err(HolderError::AlreadyRunning),
+        Err(error) => Err(io::Error::from(error).into()),
+    }
 }
 
 /// Binds the socket file with mode 0600, in place of one an older holder left (THR-128).
@@ -302,13 +302,18 @@ fn take_place(shared: &Mutex<Shared>, me: u64, sender: mpsc::UnboundedSender<Str
     let Ok(mut state) = shared.lock() else {
         return false;
     };
-    if state.closing || state.connection.as_ref().is_some_and(|(id, _)| *id > me) {
+    if state.closing
+        || state
+            .connection
+            .as_ref()
+            .is_some_and(|connection| connection.id > me)
+    {
         return false;
     }
     state.git_reads.negotiated = false;
-    if let Some((older, _)) = state.connection.replace((me, sender)) {
+    if let Some(older) = state.connection.replace(Attached::new(me, sender)) {
         tracing::warn!(
-            older,
+            older = older.id,
             newer = me,
             "a newer connection took the place of an older one at the holder"
         );

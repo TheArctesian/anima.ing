@@ -80,6 +80,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "containerDetail",
   "queueApplicationApply",
   "queueApplicationRemove",
+  "queueDockerPrune",
   "applicationWork",
   "createLocationIngestToken",
   "connectDawarich",
@@ -88,7 +89,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "removeApplicationRoute",
   "addApprovedModelSource",
   "setModelPublisherApproval",
-  "setDevicePolicy",
+  "setModelHubCommunitySearch",
   "setDaemonNeed",
   "agentThreadStartTargets",
   "agentThreadLaunch",
@@ -104,6 +105,12 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setProjectWorkMachine",
   "setDeviceWorkExcluded",
 ];
+
+/**
+ * The roots that the hub refuses to an API key that does not hold the permission they need (R-335,
+ * `Permission::gating` in `crates/hub/src/fleet/access/keys/permission.rs`). The probe's key holds none.
+ */
+export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
 
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",

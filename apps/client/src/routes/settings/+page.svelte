@@ -13,6 +13,7 @@
   import { desktopLocalHubShell, LocalHubWatch } from '$lib/local-hub/local-hub.svelte';
   import LocalHubSection from '$lib/local-hub/LocalHubSection.svelte';
   import ShortcutReference from '$lib/code/settings/ShortcutReference.svelte';
+  import NoticeRows from '$lib/code/settings/NoticeRows.svelte';
   import ReaderRows from '$lib/code/settings/ReaderRows.svelte';
   import McpSection from '$lib/mcp/McpSection.svelte';
   import NotificationsSection from '$lib/notifications/NotificationsSection.svelte';
@@ -208,6 +209,14 @@
     <div class="panel" hidden={active !== SECTIONS.codeShortcuts.id}>
       <SettingsSection {...SECTIONS.codeShortcuts}>
         {#if active === SECTIONS.codeShortcuts.id}<ShortcutReference />{/if}
+      </SettingsSection>
+    </div>
+  {/if}
+
+  {#if agentThreads}
+    <div class="panel" hidden={active !== SECTIONS.codeNotifications.id}>
+      <SettingsSection {...SECTIONS.codeNotifications}>
+        {#if active === SECTIONS.codeNotifications.id}<NoticeRows />{/if}
       </SettingsSection>
     </div>
   {/if}

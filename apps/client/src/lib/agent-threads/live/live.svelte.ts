@@ -1,6 +1,6 @@
 import { RunnerShellError, type RunnerShell } from '$lib/desktop/agent-threads/runner';
 import { foreseen, type Listing, type ListingChange } from '../listing/listing';
-import { noticeFor, type Looking } from './notify';
+import { ThreadNotices, type Looking } from './notify';
 import type { FoundFile } from './files';
 import { REFUSAL_WORDS } from './refusals';
 import type { Action, Outcome, Update } from './run';
@@ -34,13 +34,29 @@ export class LiveThreads {
   listings = $state<ReadonlyMap<string, Listing>>(new Map());
   overLimit = $state<Action | null>(null);
   /** Words of the update of this computer's daemon (HMD-055). */
-  daemon = $state<string | null>(null);
+  private daemonUpdate = $state<string | null>(null);
+  private startup = $state<string | undefined>();
+
+  get daemon(): string | null {
+    return this.startup ?? this.daemonUpdate;
+  }
   /** Called with a thread that changed while the person looks at it (THR-055). */
   seenOpen: ((id: string) => void) | null = null;
   daemonWords: (() => Promise<string | null>) | null = null;
   private quietUntil = 0;
   private linkGeneration = 0;
   private listingChanges = 0;
+  private readonly notices = new ThreadNotices({
+    now: () => this.now(),
+    looking: () => this.looking(),
+    thread: (id) => this.threads.get(id),
+    listing: (id) => this.listings.get(id),
+    deliver: (notice) => {
+      this.shell.notify(notice.title, notice.words).catch((reason: unknown) => {
+        this.problem = reason instanceof Error ? reason.message : 'The notification was not shown.';
+      });
+    },
+  });
 
   constructor(
     private readonly shell: RunnerShell,
@@ -61,10 +77,13 @@ export class LiveThreads {
         (update) => {
           if (active) this.take(update);
         },
-        (linked) => {
-          if (!active || linked === this.linked) return;
+        (linked, startup) => {
+          if (!active) return;
+          this.startup = linked ? undefined : startup;
+          if (linked === this.linked) return;
           this.linked = linked;
           this.linkGeneration += 1;
+          this.notices.clear();
           if (!linked) return;
           this.quietUntil = this.now().getTime() + REPLAY_MS;
           this.problem = null;
@@ -78,6 +97,7 @@ export class LiveThreads {
         if (!active) return;
         active = false;
         this.linkGeneration += 1;
+        this.notices.clear();
         stop();
       };
     } catch (reason) {
@@ -104,7 +124,7 @@ export class LiveThreads {
   /** The update of the daemon ends after the app started; words of an earlier read stay until new words come. */
   private async readDaemon(): Promise<void> {
     const words = await this.daemonWords?.().catch(() => null);
-    if (words !== null && words !== undefined) this.daemon = words;
+    if (words !== null && words !== undefined) this.daemonUpdate = words;
   }
 
   /** The holder is replaced when no thread runs: its words go when the list no longer has them. */
@@ -173,6 +193,10 @@ export class LiveThreads {
     return result.outcome.outcome === 'files' ? { ok: true, paths: result.outcome.paths, more: result.outcome.more } : { ok: false, words: 'The thread runner did not answer with files.' };
   }
 
+  markSeen(thread: string): void {
+    this.notices.saw(thread);
+  }
+
   take(update: Update): void {
     const at = this.now();
     const before = this.threads.get(update.thread);
@@ -189,12 +213,7 @@ export class LiveThreads {
       this.quietUntil = Math.max(this.quietUntil, at.getTime() + REPLAY_GAP_MS);
       return;
     }
-    const notice = noticeFor(before, after, update, looking);
-    if (notice !== null) {
-      this.shell.notify(notice.title, notice.words).catch((reason: unknown) => {
-        this.problem = reason instanceof Error ? reason.message : 'The notification was not shown.';
-      });
-    }
+    this.notices.schedule(before, after, update, at);
   }
 
   async call(action: Action): Promise<CallResult> {

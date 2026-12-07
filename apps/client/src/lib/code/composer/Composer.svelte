@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { CallResult } from '$lib/agent-threads/live/live.svelte';
+  import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
   import type { RunRow } from '$lib/agent-threads/live/run';
   import Card from './Card.svelte';
   import type { DraftContext } from './context/context';
@@ -18,7 +19,7 @@
     /** The run of the chat; null for a chat that is only read, which no program of this computer runs. */
     row: RunRow | null;
     /** `files`: the runner's ids of the files of the prompt (TH111), for the `attachments` of its `send`; left out when there are none. */
-    onSend: (text: string, files?: readonly string[]) => Promise<CallResult>;
+    onSend: (text: string, files?: readonly string[], skills?: readonly ChosenSkill[]) => Promise<CallResult>;
     onInterrupt: () => Promise<CallResult>;
     /** Ends the program. The composer has no control for it (T3's Stop interrupts the turn): the chat's header has. */
     onStop: () => Promise<CallResult>;
@@ -33,6 +34,7 @@
     /** The runner's file list for this chat (`live.files`), for the `@` list; without it the list says there is no search. */
     onFiles?: FileSearch;
     onCommands?: CommandSearch | undefined;
+    onSkills?: CommandSearch | undefined;
     /** The chat's id, as the page names it in its calls: the key of the unsent text and the thread of each file. */
     draft?: string;
     sources?: ContextSources | undefined;
@@ -42,7 +44,7 @@
    * The composer of a chat of the Code section (TC4; 03 Part B). It sets no width and no place: the chat column
    * gives it the lane and pins it to the foot.
    */
-  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, onCommands, draft, sources }: Props = $props();
+  const { row, onSend, onInterrupt, onQueue, onAttach, onSet, models, onFiles, onCommands, onSkills, draft, sources }: Props = $props();
   const chat = $derived(row?.id);
   // Looked up apart from the engine: the engine must follow the queue's messages, and state is not followed by the
   // computation that made it.
@@ -55,7 +57,7 @@
     const call = onAttach;
     return call === undefined || mine === undefined ? undefined : (act) => call(act, mine);
   });
-  const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles, onCommands }, queue));
+  const engine = $derived(row === null ? null : runEngine(row, { onSend, onInterrupt, onQueue, onAttach: attachHere, onSet, models, onFiles, onCommands, onSkills }, queue));
   // A run whose state is not known says nothing of its turn: the queue is told only of states that are.
   let card = $state<Card>();
 

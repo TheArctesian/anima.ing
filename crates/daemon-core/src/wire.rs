@@ -51,9 +51,9 @@ pub use update::{
 };
 pub use work::{
     ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim, Cleanup,
-    ContainerAction, ContainerVerb, CopyOutcome, ENVIRONMENT_FILE, FileHash, FoundEntry, Free,
-    Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES,
-    ModelOutcome, ModelState, Progress, Removed, Reported, SecretRequest, ServerLoads, StopOrder,
-    StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport, WorkRepository,
-    WorkResult, WorkState, WorkType,
+    ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
+    FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
+    MODEL_TYPES, ModelOutcome, ModelState, Progress, PruneMember, Removed, Reported, SecretRequest,
+    ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
+    WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

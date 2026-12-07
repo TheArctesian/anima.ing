@@ -1,0 +1,815 @@
+== setup
+ProductName:		macOS ProductVersion:		27.3 BuildVersion:		26C5047e arm64; the shell of this script: session Aqua, uid 501
+override list of the user before: 1 line(s) for ing.anima.g1
+== P1 the user domain: a job file with no session type
+Bootstrap failed: 5: Input/output error
+Try re-running the command as root for richer errors.
+exit 5
+== P2 one label in two domains: user, then gui
+Bootstrap failed: 5: Input/output error
+Try re-running the command as root for richer errors.
+exit 5
+== gui/501 K1 KeepAlive true, serve: launchctl kill SIGTERM (a person; the program exits 0)
+t+ 0.04s state = running;runs = 2;pid = 58700;immediate reason = inefficient;last exit code = 0;state = active;state = active;
+-- launchd log:
+15:17:22.657 Df launchd[1:23557f5] [gui/501/ing.anima.g1.watch [58372]:] signal service: caller = launchctl[58698]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768], value = 0xf
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58372]:] exited due to exit(0), ran for 11059ms
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58372]:] service state: exited
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58372]:] internal event: EXITED, code = 0
+15:17:22.658 Df launchd[1:23557f6] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58372]:] service state: not running
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:17:22.658 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:17:22.659 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58700]:] xpcproxy spawned with pid 58700
+15:17:22.659 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58700]:] internal event: SPAWNED, code = 0
+15:17:22.659 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58700]:] service state: xpcproxy
+15:17:22.659 Df launchd[1:23557f6] [gui/501/ing.anima.g1.watch [58700]:] internal event: SOURCE_ATTACH, code = 0
+15:17:22.666 Df launchd[1:23557f5] [gui/501/ing.anima.g1.watch [58700]:] service state: running
+15:17:22.666 Df launchd[1:23557f5] [gui/501/ing.anima.g1.watch [58700]:] internal event: INIT, code = 0
+15:17:22.666 Df launchd[1:23557f5] [gui/501/ing.anima.g1.watch [58700]:] Successfully spawned g1prog[58700] because inefficient
+== gui/501 K2 KeepAlive true, plain: kill -TERM from a shell (the builtin of sh)
+t+ 0.05s state = running;runs = 2;pid = 60148;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:17:50.355 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [59821]:] exited due to SIGTERM | sent by g1prog[59821], ran for 11053ms
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [59821]:] service state: exited
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [59821]:] internal event: EXITED, code = 0
+15:17:50.356 Df launchd[1:23568bd] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [59821]:] service state: not running
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:17:50.356 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:17:50.360 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [60148]:] xpcproxy spawned with pid 60148
+15:17:50.360 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [60148]:] internal event: SPAWNED, code = 0
+15:17:50.360 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [60148]:] service state: xpcproxy
+15:17:50.360 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [60148]:] internal event: SOURCE_ATTACH, code = 0
+15:17:50.366 Df launchd[1:2356233] [gui/501/ing.anima.g1.watch [60148]:] service state: running
+15:17:50.366 Df launchd[1:2356233] [gui/501/ing.anima.g1.watch [60148]:] internal event: INIT, code = 0
+15:17:50.366 Df launchd[1:2356233] [gui/501/ing.anima.g1.watch [60148]:] Successfully spawned g1prog[60148] because inefficient
+== gui/501 K2b KeepAlive true, g1fault hold (catches no signal): kill -TERM from a shell (the builtin of sh)
+t+ 0.03s state = running;runs = 2;pid = 61617;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61266]:] exited due to SIGTERM | sent by bash[58248], ran for 11050ms
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61266]:] service state: exited
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61266]:] internal event: EXITED, code = 0
+15:18:17.858 Df launchd[1:23568ba] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61266]:] service state: not running
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:18:17.858 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:18:17.860 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61617]:] xpcproxy spawned with pid 61617
+15:18:17.860 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61617]:] internal event: SPAWNED, code = 0
+15:18:17.860 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61617]:] service state: xpcproxy
+15:18:17.860 Df launchd[1:23568ba] [gui/501/ing.anima.g1.watch [61617]:] internal event: SOURCE_ATTACH, code = 0
+15:18:17.867 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61617]:] service state: running
+15:18:17.867 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61617]:] internal event: INIT, code = 0
+15:18:17.867 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61617]:] Successfully spawned g1fault[61617] because inefficient
+== gui/501 K2c KeepAlive true, g1fault hold: /bin/kill -TERM (a program of its own)
+t+ 0.05s state = running;runs = 2;pid = 62403;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61998]:] exited due to SIGTERM | sent by kill[62401], ran for 11055ms
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61998]:] service state: exited
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61998]:] internal event: EXITED, code = 0
+15:18:36.286 Df launchd[1:23568bd] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [61998]:] service state: not running
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:18:36.286 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:18:36.287 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [62403]:] xpcproxy spawned with pid 62403
+15:18:36.287 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [62403]:] internal event: SPAWNED, code = 0
+15:18:36.287 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [62403]:] service state: xpcproxy
+15:18:36.287 Df launchd[1:23568bd] [gui/501/ing.anima.g1.watch [62403]:] internal event: SOURCE_ATTACH, code = 0
+15:18:36.292 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62403]:] service state: running
+15:18:36.292 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62403]:] internal event: INIT, code = 0
+15:18:36.292 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62403]:] Successfully spawned g1fault[62403] because inefficient
+== gui/501 K3 KeepAlive true, plain: kill -KILL from a shell
+t+ 0.04s state = running;runs = 2;pid = 63155;immediate reason = inefficient;last terminating signal = Killed: 9;state = active;state = active;
+-- launchd log:
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62813]:] exited due to SIGKILL | sent by bash[58248], ran for 11056ms
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62813]:] service state: exited
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62813]:] internal event: EXITED, code = 0
+15:18:54.731 Df launchd[1:2357e12] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [62813]:] service state: not running
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:18:54.731 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:18:54.732 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [63155]:] xpcproxy spawned with pid 63155
+15:18:54.732 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [63155]:] internal event: SPAWNED, code = 0
+15:18:54.732 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [63155]:] service state: xpcproxy
+15:18:54.732 Df launchd[1:2357e12] [gui/501/ing.anima.g1.watch [63155]:] internal event: SOURCE_ATTACH, code = 0
+15:18:54.738 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] service state: running
+15:18:54.738 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] internal event: INIT, code = 0
+15:18:54.738 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] Successfully spawned g1prog[63155] because inefficient
+-- all of launchctl print, with no environment block:
+gui/501/ing.anima.g1.watch = {
+	active count = 1
+	path = <work>/ing.anima.g1.watch.plist
+	type = LaunchAgent
+	state = running
+
+	program = <bin>/g1prog
+	arguments = {
+		<bin>/g1prog
+		plain
+	}
+
+	working directory = <work>
+
+
+
+
+	domain = gui/501 [100021]
+	asid = 100021
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 2
+	pid = 63155
+	immediate reason = inefficient
+	forks = 0
+	execs = 1
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	checked allocations = 0 (queried = 1)
+	checked allocations reason = no host
+	checked allocations flags = 0x0
+	last terminating signal = Killed: 9
+
+	resource coalition = {
+		ID = 312031
+		type = resource
+		state = active
+		active count = 1
+		name = ing.anima.g1.watch
+	}
+
+	jetsam coalition = {
+		ID = 312032
+		type = jetsam
+		state = active
+		active count = 1
+		name = ing.anima.g1.watch
+	}
+
+	spawn type = daemon (3)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	sanitizer flags = 0x0
+
+	properties = keepalive | runatload | inferred program
+}
+== gui/501 K4 KeepAlive true, crash: the program exits 1 after 2 s
+t+ 2.09s state = running;runs = 1;pid = 64390;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.27s state = spawn scheduled;runs = 1;last exit code = 1;state = active;state = active;
+-- launchd log:
+15:19:10.086 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] bootout initiated by: launchctl[64360]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:19:10.086 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] signaled service: Terminated: 15
+15:19:10.086 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] service state: SIGTERMed
+15:19:10.086 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [63155]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:19:10.087 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [63155]:] exited due to SIGTERM | sent by g1prog[63155], ran for 15354ms
+15:19:10.087 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [63155]:] service state: exited
+15:19:10.087 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [63155]:] internal event: EXITED, code = 0
+15:19:10.087 Df launchd[1:2359c7e] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:19:10.087 Df launchd[1:2359c7e] [gui/501 [100021]:] removing service: ing.anima.g1.watch
+15:19:10.087 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [63155]:] internal event: PETRIFIED, code = 0
+15:19:10.087 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [63155]:] service state: not running
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] launching: speculative
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64390]:] xpcproxy spawned with pid 64390
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64390]:] internal event: SPAWNED, code = 0
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64390]:] service state: xpcproxy
+15:19:11.114 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64390]:] internal event: SOURCE_ATTACH, code = 0
+15:19:11.124 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] service state: running
+15:19:11.124 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] internal event: INIT, code = 0
+15:19:11.124 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] Successfully spawned g1prog[64390] because speculative
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] exited due to exit(1), ran for 2016ms
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] service state: exited
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] internal event: EXITED, code = 0
+15:19:13.131 Df launchd[1:2359d6f] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [64390]:] service state: not running
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:13.131 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:19:15.646 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+== gui/501 K5 KeepAlive true, g1fault: a write to address 0 after 2 s
+t+ 2.06s state = running;runs = 1;pid = 64992;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.19s state = spawn scheduled;runs = 1;last terminating signal = Segmentation fault: 11;state = active;state = active;
+-- launchd log:
+15:19:20.095 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] bootout initiated by: launchctl[64958]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:19:20.095 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: not running
+15:19:20.095 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] canceling throttled spawn
+15:19:20.095 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:19:20.095 Df launchd[1:23587ee] [gui/501 [100021]:] removing service: ing.anima.g1.watch
+15:19:20.095 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+15:19:21.114 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:21.114 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:21.114 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:19:21.114 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] launching: speculative
+15:19:21.115 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [64992]:] xpcproxy spawned with pid 64992
+15:19:21.115 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [64992]:] internal event: SPAWNED, code = 0
+15:19:21.115 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [64992]:] service state: xpcproxy
+15:19:21.115 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [64992]:] internal event: SOURCE_ATTACH, code = 0
+15:19:21.122 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] service state: running
+15:19:21.122 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] internal event: INIT, code = 0
+15:19:21.122 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] Successfully spawned g1fault[64992] because speculative
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] exited due to SIGSEGV | sent by exc handler[64992], ran for 2160ms
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] service has crashed 1 times in a row (last was not dirty)
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] service state: exited
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] internal event: EXITED, code = 0
+15:19:23.275 Df launchd[1:23587ee] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [64992]:] service state: not running
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:23.275 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:19:27.249 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] bootout initiated by: launchctl[65536]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:19:27.249 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: not running
+15:19:27.249 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] canceling throttled spawn
+15:19:27.249 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:19:27.249 Df launchd[1:23587ee] [gui/501 [100021]:] removing service: ing.anima.g1.watch
+15:19:27.249 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+== gui/501 K6 KeepAlive true, g1fault: abort() after 2 s
+t+ 2.05s state = running;runs = 1;pid = 65766;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.28s state = spawn scheduled;runs = 1;last terminating signal = Abort trap: 6;state = active;state = active;
+-- launchd log:
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] launching: speculative
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [65766]:] xpcproxy spawned with pid 65766
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [65766]:] internal event: SPAWNED, code = 0
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [65766]:] service state: xpcproxy
+15:19:31.540 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch [65766]:] internal event: SOURCE_ATTACH, code = 0
+15:19:31.545 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] service state: running
+15:19:31.545 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] internal event: INIT, code = 0
+15:19:31.545 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] Successfully spawned g1fault[65766] because speculative
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] exited due to SIGABRT | sent by g1fault[65766], ran for 2142ms
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] service has crashed 1 times in a row (last was not dirty)
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] service state: exited
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] internal event: EXITED, code = 0
+15:19:33.682 Df launchd[1:2359d6f] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch [65766]:] service state: not running
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:33.682 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:19:33.840 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:33.844 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:33.861 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.021 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.039 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.105 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.109 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.118 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.120 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.300 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.304 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.305 Df launchd[1:2359d6f] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.532 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:34.540 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:35.161 Df launchd[1:2359c7e] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:19:37.750 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] bootout initiated by: launchctl[66365]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:19:37.750 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] service state: not running
+15:19:37.750 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] canceling throttled spawn
+15:19:37.750 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:19:37.750 Df launchd[1:23587ee] [gui/501 [100021]:] removing service: ing.anima.g1.watch
+15:19:37.750 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+== gui/501 K7 KeepAlive true, serve, runs for 11 s: launchctl kickstart -k (the restart of WDG-021)
+kickstart -k: exit 0, returned at t+ 0.02s
+t+ 0.05s state = running;runs = 2;pid = 66898;immediate reason = inefficient;last exit code = 0;state = active;state = active;
+-- launchd log:
+15:19:53.687 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66500]:] signaled service: Terminated: 15
+15:19:53.687 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66500]:] service state: SIGTERMed
+15:19:53.687 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66500]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66500]:] exited due to exit(0), ran for 12037ms
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66500]:] service state: exited
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66500]:] internal event: EXITED, code = 0
+15:19:53.690 Df launchd[1:235bae8] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66500]:] service state: not running
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:19:53.690 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:19:53.692 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66898]:] xpcproxy spawned with pid 66898
+15:19:53.692 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66898]:] internal event: SPAWNED, code = 0
+15:19:53.692 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66898]:] service state: xpcproxy
+15:19:53.692 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [66898]:] internal event: SOURCE_ATTACH, code = 0
+15:19:53.700 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66898]:] service state: running
+15:19:53.701 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66898]:] internal event: INIT, code = 0
+15:19:53.701 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [66898]:] Successfully spawned g1prog[66898] because inefficient
+== gui/501 K7b KeepAlive true, serve, runs for 3 s: launchctl kickstart -k
+kickstart -k: exit 0, returned at t+ 7.03s
+-- launchd log:
+15:20:03.970 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67346]:] signaled service: Terminated: 15
+15:20:03.970 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67346]:] service state: SIGTERMed
+15:20:03.970 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67346]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:20:03.970 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [67346]:] exited due to exit(0), ran for 3031ms
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [67346]:] service state: exited
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [67346]:] internal event: EXITED, code = 0
+15:20:03.971 Df launchd[1:235bae8] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch [67346]:] service state: not running
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] Service only ran for 3 seconds. Pushing respawn out by 7 seconds.
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] service spawn deferred by 7 seconds due to throttle
+15:20:03.971 Df launchd[1:235bae8] [gui/501/ing.anima.g1.watch:] launch already in progress
+15:20:10.329 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:20:10.978 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch:] service state: spawning
+15:20:10.978 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch:] launching: inefficient
+15:20:10.978 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] xpcproxy spawned with pid 67662
+15:20:10.979 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] internal event: SPAWNED, code = 0
+15:20:10.979 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] service state: xpcproxy
+15:20:10.979 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] deferred event: domain spawn response: 0
+15:20:10.979 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] internal event: SOURCE_ATTACH, code = 0
+15:20:10.983 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] service state: running
+15:20:10.983 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] internal event: INIT, code = 0
+15:20:10.983 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] Successfully spawned g1prog[67662] because inefficient
+== gui/501 K8 KeepAlive true, serve: launchctl bootout (a person)
+bootout: exit 0, returned at t+ 0.02s
+t+ 0.06s Bad request.;Could not find service "ing.anima.g1.watch" in domain for user gui: 501;
+-- launchd log:
+15:20:14.388 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] bootout initiated by: launchctl[67781]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:20:14.388 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] signaled service: Terminated: 15
+15:20:14.388 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] service state: SIGTERMed
+15:20:14.388 Df launchd[1:235bae6] [gui/501/ing.anima.g1.watch [67662]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:20:14.390 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] exited due to exit(0), ran for 3410ms
+15:20:14.390 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] service state: exited
+15:20:14.390 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] internal event: EXITED, code = 0
+15:20:14.390 Df launchd[1:23587ee] [gui/501 [100021]:] service inactive: ing.anima.g1.watch
+15:20:14.390 Df launchd[1:23587ee] [gui/501 [100021]:] removing service: ing.anima.g1.watch
+15:20:14.390 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] internal event: PETRIFIED, code = 0
+15:20:14.390 Df launchd[1:23587ee] [gui/501/ing.anima.g1.watch [67662]:] service state: not running
+== user/501 K1 KeepAlive true, serve: launchctl kill SIGTERM (a person; the program exits 0)
+t+ 0.06s state = running;runs = 2;pid = 68620;immediate reason = inefficient;last exit code = 0;state = active;state = active;
+-- launchd log:
+15:20:30.401 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [68087]:] signal service: caller = launchctl[68618]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768], value = 0xf
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68087]:] exited due to exit(0), ran for 11040ms
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68087]:] service state: exited
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68087]:] internal event: EXITED, code = 0
+15:20:30.402 Df launchd[1:235bae6] [user/501:] service inactive: ing.anima.g1.watch
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68087]:] service state: not running
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch:] service state: spawning
+15:20:30.402 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:20:30.403 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] xpcproxy spawned with pid 68620
+15:20:30.403 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] internal event: SPAWNED, code = 0
+15:20:30.403 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] service state: xpcproxy
+15:20:30.403 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] internal event: SOURCE_ATTACH, code = 0
+15:20:30.408 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] service state: running
+15:20:30.408 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] internal event: INIT, code = 0
+15:20:30.408 Df launchd[1:235bae6] [user/501/ing.anima.g1.watch [68620]:] Successfully spawned g1prog[68620] because inefficient
+== user/501 K2 KeepAlive true, plain: kill -TERM from a shell (the builtin of sh)
+t+ 0.04s state = running;runs = 2;pid = 70165;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [69804]:] exited due to SIGTERM | sent by g1prog[69804], ran for 11038ms
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [69804]:] service state: exited
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [69804]:] internal event: EXITED, code = 0
+15:20:58.092 Df launchd[1:235d08f] [user/501:] service inactive: ing.anima.g1.watch
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [69804]:] service state: not running
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawning
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [70165]:] xpcproxy spawned with pid 70165
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [70165]:] internal event: SPAWNED, code = 0
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [70165]:] service state: xpcproxy
+15:20:58.092 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [70165]:] internal event: SOURCE_ATTACH, code = 0
+15:20:58.096 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [70165]:] service state: running
+15:20:58.096 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [70165]:] internal event: INIT, code = 0
+15:20:58.096 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [70165]:] Successfully spawned g1prog[70165] because inefficient
+== user/501 K2b KeepAlive true, g1fault hold (catches no signal): kill -TERM from a shell (the builtin of sh)
+t+ 0.04s state = running;runs = 2;pid = 71677;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71329]:] exited due to SIGTERM | sent by bash[58248], ran for 11035ms
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71329]:] service state: exited
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71329]:] internal event: EXITED, code = 0
+15:21:25.690 Df launchd[1:235d08f] [user/501:] service inactive: ing.anima.g1.watch
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71329]:] service state: not running
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawning
+15:21:25.690 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:21:25.691 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71677]:] xpcproxy spawned with pid 71677
+15:21:25.691 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71677]:] internal event: SPAWNED, code = 0
+15:21:25.691 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71677]:] service state: xpcproxy
+15:21:25.691 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [71677]:] internal event: SOURCE_ATTACH, code = 0
+15:21:25.699 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [71677]:] service state: running
+15:21:25.699 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [71677]:] internal event: INIT, code = 0
+15:21:25.699 Df launchd[1:235e602] [user/501/ing.anima.g1.watch [71677]:] Successfully spawned g1fault[71677] because inefficient
+== user/501 K2c KeepAlive true, g1fault hold: /bin/kill -TERM (a program of its own)
+t+ 0.03s state = running;runs = 2;pid = 72463;immediate reason = inefficient;last terminating signal = Terminated: 15;state = active;state = active;
+-- launchd log:
+15:21:44.174 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72076]:] exited due to SIGTERM | sent by kill[72461], ran for 11034ms
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72076]:] service state: exited
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72076]:] internal event: EXITED, code = 0
+15:21:44.175 Df launchd[1:235d08f] [user/501:] service inactive: ing.anima.g1.watch
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72076]:] service state: not running
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawning
+15:21:44.175 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:21:44.176 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72463]:] xpcproxy spawned with pid 72463
+15:21:44.176 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72463]:] internal event: SPAWNED, code = 0
+15:21:44.176 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72463]:] service state: xpcproxy
+15:21:44.176 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72463]:] internal event: SOURCE_ATTACH, code = 0
+15:21:44.182 Df launchd[1:2360269] [user/501/ing.anima.g1.watch [72463]:] service state: running
+15:21:44.183 Df launchd[1:2360269] [user/501/ing.anima.g1.watch [72463]:] internal event: INIT, code = 0
+15:21:44.183 Df launchd[1:2360269] [user/501/ing.anima.g1.watch [72463]:] Successfully spawned g1fault[72463] because inefficient
+== user/501 K3 KeepAlive true, plain: kill -KILL from a shell
+t+ 0.05s state = running;runs = 2;pid = 73320;immediate reason = inefficient;last terminating signal = Killed: 9;state = active;state = active;
+-- launchd log:
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72952]:] exited due to SIGKILL | sent by bash[58248], ran for 11047ms
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72952]:] service state: exited
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72952]:] internal event: EXITED, code = 0
+15:22:03.055 Df launchd[1:235d08f] [user/501:] service inactive: ing.anima.g1.watch
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [72952]:] service state: not running
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] service state: spawning
+15:22:03.055 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:22:03.056 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [73320]:] xpcproxy spawned with pid 73320
+15:22:03.056 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [73320]:] internal event: SPAWNED, code = 0
+15:22:03.056 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [73320]:] service state: xpcproxy
+15:22:03.056 Df launchd[1:235d08f] [user/501/ing.anima.g1.watch [73320]:] internal event: SOURCE_ATTACH, code = 0
+15:22:03.062 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [73320]:] service state: running
+15:22:03.062 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [73320]:] internal event: INIT, code = 0
+15:22:03.062 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [73320]:] Successfully spawned g1prog[73320] because inefficient
+-- all of launchctl print, with no environment block:
+user/501/ing.anima.g1.watch = {
+	active count = 1
+	path = <work>/ing.anima.g1.watch.plist
+	type = LaunchAgent
+	state = running
+
+	program = <bin>/g1prog
+	arguments = {
+		<bin>/g1prog
+		plain
+	}
+
+	working directory = <work>
+
+
+
+	domain = user/501
+	asid = 100054
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 2
+	pid = 73320
+	immediate reason = inefficient
+	forks = 0
+	execs = 1
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	checked allocations = 0 (queried = 1)
+	checked allocations reason = no host
+	checked allocations flags = 0x0
+	last terminating signal = Killed: 9
+
+	resource coalition = {
+		ID = 312189
+		type = resource
+		state = active
+		active count = 1
+		name = ing.anima.g1.watch
+	}
+
+	jetsam coalition = {
+		ID = 312190
+		type = jetsam
+		state = active
+		active count = 1
+		name = ing.anima.g1.watch
+	}
+
+	spawn type = daemon (3)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	sanitizer flags = 0x0
+
+	properties = keepalive | runatload | inferred program
+}
+== user/501 K4 KeepAlive true, crash: the program exits 1 after 2 s
+t+ 2.08s state = running;runs = 1;pid = 76659;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.28s state = spawn scheduled;runs = 1;last exit code = 1;state = active;state = active;
+-- launchd log:
+15:22:18.660 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [73320]:] bootout initiated by: launchctl[74901]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:22:18.660 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [73320]:] signaled service: Terminated: 15
+15:22:18.660 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [73320]:] service state: SIGTERMed
+15:22:18.660 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [73320]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:22:18.661 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [73320]:] exited due to SIGTERM | sent by g1prog[73320], ran for 15605ms
+15:22:18.661 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [73320]:] service state: exited
+15:22:18.661 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [73320]:] internal event: EXITED, code = 0
+15:22:18.661 Df launchd[1:23613b2] [user/501:] service inactive: ing.anima.g1.watch
+15:22:18.661 Df launchd[1:23613b2] [user/501:] removing service: ing.anima.g1.watch
+15:22:18.661 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [73320]:] internal event: PETRIFIED, code = 0
+15:22:18.661 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [73320]:] service state: not running
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: spawning
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] launching: speculative
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] xpcproxy spawned with pid 76659
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] internal event: SPAWNED, code = 0
+15:22:19.679 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] service state: xpcproxy
+15:22:19.680 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] internal event: SOURCE_ATTACH, code = 0
+15:22:19.684 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] service state: running
+15:22:19.684 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] internal event: INIT, code = 0
+15:22:19.684 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [76659]:] Successfully spawned g1prog[76659] because speculative
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [76659]:] exited due to exit(1), ran for 2039ms
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [76659]:] service state: exited
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [76659]:] internal event: EXITED, code = 0
+15:22:21.719 Df launchd[1:2361ae4] [user/501:] service inactive: ing.anima.g1.watch
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [76659]:] service state: not running
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:21.719 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:22:28.106 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+== user/501 K5 KeepAlive true, g1fault: a write to address 0 after 2 s
+t+ 2.06s state = running;runs = 1;pid = 95437;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.19s state = spawn scheduled;runs = 1;last terminating signal = Segmentation fault: 11;state = active;state = active;
+-- launchd log:
+15:22:28.106 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:22:28.543 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] bootout initiated by: launchctl[94374]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:22:28.543 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: not running
+15:22:28.543 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] canceling throttled spawn
+15:22:28.543 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:22:28.543 Df launchd[1:2360bf6] [user/501:] removing service: ing.anima.g1.watch
+15:22:28.543 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: spawning
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] launching: speculative
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] xpcproxy spawned with pid 95437
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] internal event: SPAWNED, code = 0
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] service state: xpcproxy
+15:22:29.560 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] internal event: SOURCE_ATTACH, code = 0
+15:22:29.565 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [95437]:] service state: running
+15:22:29.565 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [95437]:] internal event: INIT, code = 0
+15:22:29.565 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [95437]:] Successfully spawned g1fault[95437] because speculative
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] exited due to SIGSEGV | sent by exc handler[95437], ran for 2154ms
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] service has crashed 1 times in a row (last was not dirty)
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] service state: exited
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] internal event: EXITED, code = 0
+15:22:31.715 Df launchd[1:23613b2] [user/501:] service inactive: ing.anima.g1.watch
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [95437]:] service state: not running
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:31.715 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:22:35.593 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] bootout initiated by: launchctl[96829]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:22:35.593 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service state: not running
+15:22:35.593 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] canceling throttled spawn
+15:22:35.593 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:22:35.593 Df launchd[1:2361ae4] [user/501:] removing service: ing.anima.g1.watch
+15:22:35.593 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+== user/501 K6 KeepAlive true, g1fault: abort() after 2 s
+t+ 2.05s state = running;runs = 1;pid = 97441;immediate reason = speculative;last exit code = (never exited);state = active;state = active;
+t+ 3.39s state = spawn scheduled;runs = 1;last terminating signal = Abort trap: 6;state = active;state = active;
+-- launchd log:
+15:22:39.884 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:39.884 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:39.884 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: spawning
+15:22:39.884 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] launching: speculative
+15:22:39.885 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [97441]:] xpcproxy spawned with pid 97441
+15:22:39.885 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [97441]:] internal event: SPAWNED, code = 0
+15:22:39.885 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [97441]:] service state: xpcproxy
+15:22:39.885 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [97441]:] internal event: SOURCE_ATTACH, code = 0
+15:22:39.895 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [97441]:] service state: running
+15:22:39.895 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [97441]:] internal event: INIT, code = 0
+15:22:39.895 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [97441]:] Successfully spawned g1fault[97441] because speculative
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [97441]:] exited due to SIGABRT | sent by g1fault[97441], ran for 2159ms
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [97441]:] service has crashed 1 times in a row (last was not dirty)
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [97441]:] service state: exited
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [97441]:] internal event: EXITED, code = 0
+15:22:42.045 Df launchd[1:2361ae4] [user/501:] service inactive: ing.anima.g1.watch
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [97441]:] service state: not running
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] Service only ran for 2 seconds. Pushing respawn out by 8 seconds.
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:22:42.045 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service spawn deferred by 8 seconds due to throttle
+15:22:42.584 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:22:44.573 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:22:44.574 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:22:44.584 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:22:46.060 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] bootout initiated by: launchctl[98589]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:22:46.060 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: not running
+15:22:46.060 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] canceling throttled spawn
+15:22:46.060 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] internal event: SPAWNED, code = 89
+15:22:46.060 Df launchd[1:23613b2] [user/501:] removing service: ing.anima.g1.watch
+15:22:46.060 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] internal event: PETRIFIED, code = 0
+== user/501 K7 KeepAlive true, serve, runs for 11 s: launchctl kickstart -k (the restart of WDG-021)
+kickstart -k: exit 0, returned at t+ 0.02s
+t+ 0.04s state = running;runs = 2;pid = 99950;immediate reason = inefficient;last exit code = 0;state = active;state = active;
+-- launchd log:
+15:23:02.240 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99216]:] signaled service: Terminated: 15
+15:23:02.240 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99216]:] service state: SIGTERMed
+15:23:02.240 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99216]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99216]:] exited due to exit(0), ran for 12041ms
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99216]:] service state: exited
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99216]:] internal event: EXITED, code = 0
+15:23:02.242 Df launchd[1:23613b2] [user/501:] service inactive: ing.anima.g1.watch
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99216]:] service state: not running
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] service state: spawning
+15:23:02.242 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:23:02.243 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99950]:] xpcproxy spawned with pid 99950
+15:23:02.243 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99950]:] internal event: SPAWNED, code = 0
+15:23:02.243 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99950]:] service state: xpcproxy
+15:23:02.243 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [99950]:] internal event: SOURCE_ATTACH, code = 0
+15:23:02.247 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99950]:] service state: running
+15:23:02.247 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99950]:] internal event: INIT, code = 0
+15:23:02.247 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [99950]:] Successfully spawned g1prog[99950] because inefficient
+== user/501 K7b KeepAlive true, serve, runs for 3 s: launchctl kickstart -k
+kickstart -k: exit 0, returned at t+ 7.03s
+-- launchd log:
+15:23:12.816 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [589]:] signaled service: Terminated: 15
+15:23:12.816 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [589]:] service state: SIGTERMed
+15:23:12.816 Df launchd[1:23613b2] [user/501/ing.anima.g1.watch [589]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [589]:] exited due to exit(0), ran for 3037ms
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [589]:] service state: exited
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [589]:] internal event: EXITED, code = 0
+15:23:12.817 Df launchd[1:2360bf6] [user/501:] service inactive: ing.anima.g1.watch
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [589]:] service state: not running
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] Service only ran for 3 seconds. Pushing respawn out by 7 seconds.
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] internal event: WILL_SPAWN, code = 0
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service state: spawn scheduled
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] service spawn deferred by 7 seconds due to throttle
+15:23:12.817 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] launch already in progress
+15:23:18.007 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:23:18.345 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch:] cannot spawn: service is throttled
+15:23:19.826 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] service state: spawning
+15:23:19.826 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch:] launching: inefficient
+15:23:19.828 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] xpcproxy spawned with pid 963
+15:23:19.828 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] internal event: SPAWNED, code = 0
+15:23:19.828 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] service state: xpcproxy
+15:23:19.828 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] deferred event: domain spawn response: 0
+15:23:19.828 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] internal event: SOURCE_ATTACH, code = 0
+15:23:19.835 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] service state: running
+15:23:19.835 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] internal event: INIT, code = 0
+15:23:19.835 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] Successfully spawned g1prog[963] because inefficient
+== user/501 K8 KeepAlive true, serve: launchctl bootout (a person)
+bootout: exit 0, returned at t+ 0.01s
+t+ 0.03s Bad request.;Could not find service "ing.anima.g1.watch" in domain for uid: 501;
+-- launchd log:
+15:23:23.096 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] bootout initiated by: launchctl[1117]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+15:23:23.096 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] signaled service: Terminated: 15
+15:23:23.096 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] service state: SIGTERMed
+15:23:23.096 Df launchd[1:2361ae4] [user/501/ing.anima.g1.watch [963]:] scheduling cleanup in 5 sec after sending Terminated: 15
+15:23:23.097 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] exited due to exit(0), ran for 3270ms
+15:23:23.097 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] service state: exited
+15:23:23.097 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] internal event: EXITED, code = 0
+15:23:23.097 Df launchd[1:2360bf6] [user/501:] service inactive: ing.anima.g1.watch
+15:23:23.097 Df launchd[1:2360bf6] [user/501:] removing service: ing.anima.g1.watch
+15:23:23.097 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] internal event: PETRIFIED, code = 0
+15:23:23.097 Df launchd[1:2360bf6] [user/501/ing.anima.g1.watch [963]:] service state: not running
+== R a job in gui/501 restarts the watched job in gui/501
+helper: session Aqua, uid 501
+print gui/501/ing.anima.g1.watch: exit 0
+kickstart -k gui/501/ing.anima.g1.watch: exit 0, after 0.02 s
+pid after kickstart: 1874
+kill SIGTERM gui/501/ing.anima.g1.watch: exit 0
+print system/com.apple.logd: state = running
+done
+pid before 1388
+-- launchd log:
+15:23:40.151 Df launchd[1:236b81b] [gui/501/ing.anima.g1.helper [1861]:] Successfully spawned sh[1861] because speculative
+15:23:40.207 Df launchd[1:2360bf6] [gui/501/ing.anima.g1.watch [1388]:] signaled service: Terminated: 15
+15:23:40.209 Df launchd[1:236b81b] [gui/501/ing.anima.g1.watch [1388]:] exited due to exit(0), ran for 12137ms
+15:23:40.209 Df launchd[1:236b81b] [gui/501/ing.anima.g1.watch [1388]:] service state: exited
+15:23:40.216 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.watch [1874]:] Successfully spawned g1prog[1874] because inefficient
+15:23:40.234 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.watch [1874]:] signal service: caller = launchctl[1885]<-bash[1861], value = 0xf
+15:23:40.235 Df launchd[1:236b81b] [gui/501/ing.anima.g1.watch [1874]:] exited due to exit(0), ran for 25ms
+15:23:40.235 Df launchd[1:236b81b] [gui/501/ing.anima.g1.watch [1874]:] service state: exited
+15:23:40.241 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.helper [1861]:] exited due to exit(0), ran for 97ms
+15:23:40.241 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.helper [1861]:] service state: exited
+15:23:41.177 Df launchd[1:236b81b] [gui/501/ing.anima.g1.helper:] bootout initiated by: launchctl[1920]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+== R a job in user/501 restarts the watched job in gui/501
+helper: session Background, uid 501
+print gui/501/ing.anima.g1.watch: exit 0
+kickstart -k gui/501/ing.anima.g1.watch: exit 0, after 0.02 s
+pid after kickstart: 2426
+kill SIGTERM gui/501/ing.anima.g1.watch: exit 0
+print system/com.apple.logd: state = running
+done
+pid before 2058
+-- launchd log:
+15:23:57.511 Df launchd[1:236c605] [user/501/ing.anima.g1.helper [2415]:] Successfully spawned sh[2415] because speculative
+15:23:57.570 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.watch [2058]:] signaled service: Terminated: 15
+15:23:57.572 Df launchd[1:236c605] [gui/501/ing.anima.g1.watch [2058]:] exited due to exit(0), ran for 12127ms
+15:23:57.572 Df launchd[1:236c605] [gui/501/ing.anima.g1.watch [2058]:] service state: exited
+15:23:57.580 Df launchd[1:236c7e9] [gui/501/ing.anima.g1.watch [2426]:] Successfully spawned g1prog[2426] because inefficient
+15:23:57.598 Df launchd[1:236c7e9] [gui/501/ing.anima.g1.watch [2426]:] signal service: caller = launchctl[2435]<-bash[2415], value = 0xf
+15:23:57.599 Df launchd[1:236c605] [gui/501/ing.anima.g1.watch [2426]:] exited due to exit(0), ran for 26ms
+15:23:57.599 Df launchd[1:236c605] [gui/501/ing.anima.g1.watch [2426]:] service state: exited
+15:23:57.605 Df launchd[1:236c7e9] [user/501/ing.anima.g1.helper [2415]:] exited due to exit(0), ran for 102ms
+15:23:57.605 Df launchd[1:236c7e9] [user/501/ing.anima.g1.helper [2415]:] service state: exited
+15:23:58.532 Df launchd[1:236c605] [user/501/ing.anima.g1.helper:] bootout initiated by: launchctl[2478]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+== R a job in gui/501 restarts the watched job in user/501
+helper: session Aqua, uid 501
+print user/501/ing.anima.g1.watch: exit 0
+kickstart -k user/501/ing.anima.g1.watch: exit 0, after 0.02 s
+pid after kickstart: 3043
+kill SIGTERM user/501/ing.anima.g1.watch: exit 0
+print system/com.apple.logd: state = running
+done
+pid before 2618
+-- launchd log:
+15:24:14.933 Df launchd[1:236cfe3] [gui/501/ing.anima.g1.helper [3032]:] Successfully spawned sh[3032] because speculative
+15:24:15.009 Df launchd[1:236c0d7] [user/501/ing.anima.g1.watch [2618]:] signaled service: Terminated: 15
+15:24:15.010 Df launchd[1:236cfe4] [user/501/ing.anima.g1.watch [2618]:] exited due to exit(0), ran for 12141ms
+15:24:15.010 Df launchd[1:236cfe4] [user/501/ing.anima.g1.watch [2618]:] service state: exited
+15:24:15.018 Df launchd[1:236c0d7] [user/501/ing.anima.g1.watch [3043]:] Successfully spawned g1prog[3043] because inefficient
+15:24:15.035 Df launchd[1:236c0d7] [user/501/ing.anima.g1.watch [3043]:] signal service: caller = launchctl[3052]<-bash[3032], value = 0xf
+15:24:15.036 Df launchd[1:236cfe4] [user/501/ing.anima.g1.watch [3043]:] exited due to exit(0), ran for 24ms
+15:24:15.036 Df launchd[1:236cfe4] [user/501/ing.anima.g1.watch [3043]:] service state: exited
+15:24:15.042 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.helper [3032]:] exited due to exit(0), ran for 115ms
+15:24:15.042 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.helper [3032]:] service state: exited
+15:24:15.966 Df launchd[1:236c0d7] [gui/501/ing.anima.g1.helper:] bootout initiated by: launchctl[3084]<-bash[58248]<-zsh[58241]<-claude[77890]<-disclaimer[77889]<-Claude[53768]
+== S the system domain, read by this shell (no root)
+state = running
+runs = 1
+last exit code = (never exited)
+== A the oldest line of launchd in the log store, and the oldest line of any process
+now: 2026-12-05 15:24:19; boot: Sun Nov 29 09:23:52 2026
+launchd: 2026-12-05 07:14:36.620
+any process: 2026-11-20 13:30:05.202
+== W1 gui/501, KeepAlive SuccessfulExit=false, crash after 1 s with code 1, for 150 s
+t+ 2.07s state = spawn scheduled;runs = 1;last exit code = 1;state = active;state = active;
+t+11.22s state = running;runs = 2;pid = 13150;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+12.17s state = spawn scheduled;runs = 2;last exit code = 1;state = active;state = active;
+t+21.28s state = running;runs = 3;pid = 13934;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+22.24s state = spawn scheduled;runs = 3;last exit code = 1;state = active;state = active;
+t+31.28s state = running;runs = 4;pid = 14791;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+32.24s state = spawn scheduled;runs = 4;last exit code = 1;state = active;state = active;
+t+41.36s state = running;runs = 5;pid = 15620;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+42.30s state = spawn scheduled;runs = 5;last exit code = 1;state = active;state = active;
+t+51.41s state = running;runs = 6;pid = 16419;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+52.37s state = spawn scheduled;runs = 6;last exit code = 1;state = active;state = active;
+t+61.43s state = running;runs = 7;pid = 17185;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+62.38s state = spawn scheduled;runs = 7;last exit code = 1;state = active;state = active;
+t+71.27s state = running;runs = 8;pid = 18022;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+72.43s state = spawn scheduled;runs = 8;last exit code = 1;state = active;state = active;
+t+81.49s state = running;runs = 9;pid = 18796;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+82.46s state = spawn scheduled;runs = 9;last exit code = 1;state = active;state = active;
+t+91.33s state = running;runs = 10;pid = 19569;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+92.51s state = spawn scheduled;runs = 10;last exit code = 1;state = active;state = active;
+t+101.50s state = running;runs = 11;pid = 20264;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+102.42s state = spawn scheduled;runs = 11;last exit code = 1;state = active;state = active;
+t+111.33s state = xpcproxy;runs = 12;pid = 20869;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+111.57s state = running;runs = 12;pid = 20869;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+112.48s state = spawn scheduled;runs = 12;last exit code = 1;state = active;state = active;
+t+121.44s state = running;runs = 13;pid = 21484;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+122.60s state = spawn scheduled;runs = 13;last exit code = 1;state = active;state = active;
+t+131.52s state = running;runs = 14;pid = 22138;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+132.47s state = spawn scheduled;runs = 14;last exit code = 1;state = active;state = active;
+t+141.60s state = running;runs = 15;pid = 22747;immediate reason = semaphore;last exit code = 1;state = active;state = active;
+t+142.58s state = spawn scheduled;runs = 15;last exit code = 1;state = active;state = active;
+-- launchd log, the throttle lines:
+15:29:04.091 Df launchd[1:23749ea] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:29:14.118 Df launchd[1:2375327] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:29:24.147 Df launchd[1:23749ea] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:29:34.172 Df launchd[1:23749ea] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:29:44.200 Df launchd[1:2376a1d] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:29:54.226 Df launchd[1:23771af] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:04.254 Df launchd[1:2377762] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:14.277 Df launchd[1:2377762] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:24.298 Df launchd[1:2378ed4] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:34.320 Df launchd[1:23787bb] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:44.348 Df launchd[1:237964d] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:30:54.371 Df launchd[1:237a184] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:31:04.398 Df launchd[1:237a184] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:31:14.423 Df launchd[1:237a184] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+15:31:24.450 Df launchd[1:237a184] [gui/501/ing.anima.g1.watch:] Service only ran for 1 seconds. Pushing respawn out by 9 seconds.
+== end
+crash reports of g1fault: 4
+"type":"EXC_CRASH" "signal":"SIGABRT" 
+"type":"EXC_BAD_ACCESS" "signal":"SIGSEGV" 
+"type":"EXC_CRASH" "signal":"SIGABRT" 
+"type":"EXC_BAD_ACCESS" "signal":"SIGSEGV" 
+gui/501/ing.anima.g1.watch: Bad request.;Could not find service "ing.anima.g1.watch" in domain for user gui: 501;
+user/501/ing.anima.g1.watch: Bad request.;Could not find service "ing.anima.g1.watch" in domain for uid: 501;
+override list of the user after: 1 line(s) for ing.anima.g1
+script exit: 0

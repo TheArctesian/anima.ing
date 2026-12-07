@@ -79,6 +79,7 @@ export class ThreadsStore {
 
   markSeen(id: string): void {
     this.seen = markSeen(this.storage, this.seen, id, this.now());
+    this.live?.markSeen(id);
   }
 
   /** A thread the runner just `started` has no session file yet, so its row is read from the runner instead. */

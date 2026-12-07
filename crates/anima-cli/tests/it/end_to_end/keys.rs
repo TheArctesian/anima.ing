@@ -143,3 +143,84 @@ async fn int_003_keys_are_made_for_a_user_or_an_agent_and_a_read_key_changes_not
                            "maintenanceWindows": [] });
     assert_eq!(left, expected);
 }
+
+#[sqlx::test(migrations = "../hub/migrations")]
+async fn r_335_a_key_made_with_permission_device_policy_sets_a_device_policy(pool: PgPool) {
+    let hub = RealHub::start(pool).await;
+    let reader = hub.login_token().await;
+    let operator = hub.anima().with("ANIMA_TOKEN", &reader);
+    let id = site_and_device(&operator).await;
+    let made = operator
+        .run(&words(
+            "key create --name tuner --scope write --for agent --permission device-policy \
+             --expires 30d --json",
+        ))
+        .await;
+    assert_eq!(made.code, 0, "{made:?}");
+    let secret = made.json()["secret"].as_str().expect("a secret").to_owned();
+    assert_eq!(made.json()["key"]["permissions"], json!(["DEVICE_POLICY"]));
+    let plain = make_key(&operator, "plain", "write", "agent").await;
+
+    let holder = hub.anima().with("ANIMA_TOKEN", &secret);
+    let set = holder
+        .run(&words("compute policy set nas --mains-only false --json"))
+        .await;
+    assert_eq!(set.code, 0, "{set:?}");
+    let without = hub.anima().with("ANIMA_TOKEN", &plain);
+    let refused = without
+        .run(&words("compute policy set nas --mains-only true --json"))
+        .await;
+    assert_refused(&refused, "compute policy set without the permission").await;
+
+    let query = "{ devicePolicies { device { id } mainsOnly isDefault } }";
+    let stored = hub.data(&reader, query, json!({})).await;
+    let row = stored["devicePolicies"]
+        .as_array()
+        .and_then(|rows| rows.iter().find(|row| row["device"]["id"] == id))
+        .cloned()
+        .expect("the device");
+    assert_eq!(row["mainsOnly"], false, "{row}");
+    let listed = operator.run(&words("key list --json")).await;
+    let permissions: Vec<_> = listed
+        .json()
+        .as_array()
+        .expect("keys")
+        .iter()
+        .map(|key| (key["name"].clone(), key["permissions"].clone()))
+        .collect();
+    assert_eq!(
+        permissions,
+        [
+            (json!("plain"), json!([])),
+            (json!("tuner"), json!(["DEVICE_POLICY"]))
+        ]
+    );
+}
+
+#[sqlx::test(migrations = "../hub/migrations")]
+async fn r_335_a_read_key_cannot_be_made_with_a_permission_and_a_key_cannot_grant_one(
+    pool: PgPool,
+) {
+    let hub = RealHub::start(pool).await;
+    let reader = hub.login_token().await;
+    let operator = hub.anima().with("ANIMA_TOKEN", &reader);
+    let read = operator
+        .run(&words(
+            "key create --name viewer --for user --permission device-policy --expires 30d --json",
+        ))
+        .await;
+    assert_ne!(read.code, 0, "{read:?}");
+    assert_eq!(read.error()["code"], "VALIDATION", "{read:?}");
+
+    let write = make_key(&operator, "writer", "write", "user").await;
+    let script = hub.anima().with("ANIMA_TOKEN", &write);
+    let grabbed = script
+        .run(&words(
+            "key create --name grabbed --scope write --for user --permission device-policy \
+             --expires 30d --json",
+        ))
+        .await;
+    assert_refused(&grabbed, "key create with a permission").await;
+    let keys = hub.data(&reader, "{ apiKeys { name } }", json!({})).await;
+    assert_eq!(keys["apiKeys"], json!([{ "name": "writer" }]));
+}

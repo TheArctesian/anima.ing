@@ -31,6 +31,7 @@
 </div>
 {#if problem !== undefined}<Notice tone="error" title="The hub did not check the route" line={problem} />{/if}
 
+{#if store.sameSiteAsHub.has(route.id)}<Notice tone="warning" title="This name shares a domain with the hub" line="The cookie attribute SameSite does not stop a request from a page of this application to the hub. Prefer a domain of its own." />{/if}
 {#if route.proof !== 'PROVEN'}<DnsRecords {route} />{/if}
 
 <section class="card rows" aria-label="Route">
