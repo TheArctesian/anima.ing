@@ -70,13 +70,11 @@ pub fn build(app: &AppHandle, status: Status) -> tauri::Result<()> {
         ],
     )?;
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    menu.append(&MenuItem::with_id(
-        app,
-        STOP_RDP,
-        "Stop Remote Desktop",
-        true,
-        none,
-    )?)?;
+    let stop_rdp = {
+        let line = MenuItem::with_id(app, STOP_RDP, "Stop Remote Desktop", false, none)?;
+        menu.append(&line)?;
+        line
+    };
     let mut tray = TrayIconBuilder::with_id("anima")
         .menu(&menu)
         .tooltip("Anima.ing")
@@ -84,7 +82,11 @@ pub fn build(app: &AppHandle, status: Status) -> tauri::Result<()> {
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
-    tray.build(app)?;
+    let tray = tray.build(app)?;
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    remote::watch(tray, stop_rdp);
+    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+    drop(tray);
     app.manage(lines);
     show(app, status);
     Ok(())
@@ -125,5 +127,61 @@ fn on_menu_event(app: &AppHandle, event: &MenuEvent) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+    }
+}
+
+/// The local mark of the bundled RDP host (MRDP-005): the stop line works only while the host
+/// runs, and the menu bar says when a remote client sees this desktop.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod remote {
+    use std::{thread, time::Duration};
+    use tauri::{menu::MenuItem, tray::TrayIcon};
+
+    const LOOK: Duration = Duration::from_secs(1);
+
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Remote {
+        Off,
+        Waiting,
+        Active,
+    }
+
+    fn now() -> Remote {
+        if crate::link::rdp::in_session() {
+            Remote::Active
+        } else if crate::link::rdp::running() {
+            Remote::Waiting
+        } else {
+            Remote::Off
+        }
+    }
+
+    pub fn watch(tray: TrayIcon, stop: MenuItem<tauri::Wry>) {
+        thread::spawn(move || {
+            let mut shown = None;
+            loop {
+                let remote = now();
+                if shown != Some(remote) {
+                    show(&tray, &stop, remote);
+                    shown = Some(remote);
+                }
+                thread::sleep(LOOK);
+            }
+        });
+    }
+
+    /// A mark that could not be redrawn keeps its old state until the next change.
+    fn show(tray: &TrayIcon, stop: &MenuItem<tauri::Wry>, remote: Remote) {
+        let _ = stop.set_enabled(remote != Remote::Off);
+        let (tooltip, title) = match remote {
+            Remote::Off => ("Anima.ing", None),
+            Remote::Waiting => ("Anima.ing: Remote Desktop is on", None),
+            Remote::Active => (
+                "Anima.ing: a remote session sees this desktop",
+                Some("Remote session"),
+            ),
+        };
+        let _ = tray.set_tooltip(Some(tooltip));
+        let _ = tray.set_title(title);
     }
 }

@@ -31,6 +31,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-bundledmacosrdp | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
+| HT-NEW-mrdpindicator | The menu bar shows an active RDP session; Stop Remote Desktop works only while the host runs (MRDP-005) | A signed desktop build on an Apple Silicon Mac and a second RDP client | Open |
 | HT-181 | The runner relay with real Claude Code and Codex (TH118) | Final security review with no High, operator permission for the first forward, API-key sign-in first | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
@@ -3310,6 +3311,19 @@ State: Open. Requirements MRDP-001 to MRDP-005, R-451.
 5. Close the Anima window on the Mac. The RDP session continues. Disconnect and open a VNC session to the same device entry. The Mac's VNC settings still work.
 6. Start an RDP session again. Choose Stop Remote Desktop in the Anima menu bar. The RDP session ends, the hub cannot reach the RDP port and VNC still works.
 7. Retry with another application listening on port 3389. Anima reports that its host cannot start and Link never routes RDP to the other application.
+
+### HT-NEW-mrdpindicator — the local mark of a remote session
+
+State: Open. Requirement MRDP-005.
+
+Built: the tray of the desktop application (`apps/desktop/src-tauri/src/stay_awake/tray.rs`, module `remote`) reads the bundled RDP host each second (`apps/desktop/src-tauri/src/link/rdp/host.rs`, `in_session`). The host marks a session as active when the client gets the screen (`crates/anima-rdp-host/src/server.rs`). The host now starts outside its lock, so closing the window during a start does not wait. The tests do not cover the menu bar, the tooltip or a real RDP client.
+
+1. Install the signed desktop build on an Apple Silicon Mac with Remote Desktop off. Open the Anima menu bar item. Expected: "Stop Remote Desktop" is dimmed and cannot be chosen. No text shows beside the icon.
+2. Enable Remote Desktop in Anima. Expected: within 2 s, "Stop Remote Desktop" can be chosen. The tooltip says "Anima.ing: Remote Desktop is on". No text shows beside the icon.
+3. Connect to the Mac from another RDP client and sign in. Expected: within 2 s of the remote screen showing, the menu bar shows "Remote session" beside the Anima icon, and the tooltip says "Anima.ing: a remote session sees this desktop".
+4. Disconnect the RDP client. Expected: within 2 s, the text beside the icon goes away and "Stop Remote Desktop" can still be chosen.
+5. Connect again, then choose "Stop Remote Desktop". Expected: the RDP session ends, the text beside the icon goes away and "Stop Remote Desktop" is dimmed again.
+6. Enable Remote Desktop and, while Anima starts the host, close the Anima window. Expected: the window closes or hides at once, with no beach ball.
 
 ## Deferred
 

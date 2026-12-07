@@ -88,21 +88,35 @@ impl Record {
     }
 }
 
+/// Starts the host outside the lock: the start waits up to 5 s, and the window and the tray read the lock.
 fn run(folder: &Path, record: &Record) -> Result<(), &'static str> {
-    let mut host = HOST.lock().map_err(|_| "The RDP host is busy.")?;
-    if host.as_ref().is_some_and(Host::running) {
+    if running() {
         return Ok(());
     }
-    *host = None;
-    let running = Host::start(folder.join(SOCKET), record.identity())
+    let started = Host::start(folder.join(SOCKET), record.identity())
         .map_err(|_| "The bundled RDP host could not start. Check permissions and port 3389.")?;
-    *host = Some(running);
+    let mut host = HOST.lock().map_err(|_| "The RDP host is busy.")?;
+    // A host that a different caller started first wins; the spare stops after the lock is free.
+    let spare = if host.as_ref().is_some_and(Host::running) {
+        Some(started)
+    } else {
+        *host = Some(started);
+        None
+    };
+    drop(host);
+    drop(spare);
     Ok(())
 }
 
 pub fn running() -> bool {
     HOST.lock()
         .is_ok_and(|host| host.as_ref().is_some_and(Host::running))
+}
+
+/// Whether a remote client sees this desktop now (MRDP-005).
+pub fn in_session() -> bool {
+    HOST.lock()
+        .is_ok_and(|host| host.as_ref().is_some_and(Host::in_session))
 }
 
 pub fn close() {

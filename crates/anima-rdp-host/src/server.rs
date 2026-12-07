@@ -16,7 +16,7 @@ use ironrdp_server::{
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     net::{TcpListener, UnixListener},
-    sync::oneshot,
+    sync::{oneshot, watch},
 };
 use tokio_rustls::{TlsAcceptor, rustls};
 use zeroize::Zeroizing;
@@ -41,6 +41,7 @@ pub struct Identity {
 
 pub struct Host {
     stop: Option<oneshot::Sender<()>>,
+    shown: watch::Receiver<bool>,
     thread: Option<thread::JoinHandle<()>>,
 }
 
@@ -51,15 +52,21 @@ impl Host {
     /// The listener or socket cannot be bound, the identity is unusable, or permission is absent.
     pub fn start(path: PathBuf, identity: Identity) -> Result<Self> {
         let (stop, stopped) = oneshot::channel();
-        let (ready, started) = mpsc::sync_channel(1);
+        let (ready, bound) = mpsc::sync_channel(1);
+        let (showing, shown) = watch::channel(false);
+        let started = Started {
+            ready: Some(ready),
+            showing,
+        };
         let thread = thread::Builder::new()
             .name("anima-rdp-host".into())
-            .spawn(move || worker(path, identity, stopped, ready))?;
+            .spawn(move || worker(path, identity, stopped, started))?;
         let host = Self {
             stop: Some(stop),
+            shown,
             thread: Some(thread),
         };
-        started.recv_timeout(START_LIMIT)??;
+        bound.recv_timeout(START_LIMIT)??;
         Ok(host)
     }
 
@@ -68,6 +75,12 @@ impl Host {
         self.thread
             .as_ref()
             .is_some_and(|thread| !thread.is_finished())
+    }
+
+    /// Whether a remote client sees this desktop now (MRDP-005).
+    #[must_use]
+    pub fn in_session(&self) -> bool {
+        self.running() && *self.shown.borrow()
     }
 }
 
@@ -84,14 +97,19 @@ impl Drop for Host {
 
 type StartReport = mpsc::SyncSender<std::io::Result<()>>;
 
-fn worker(path: PathBuf, identity: Identity, stop: oneshot::Receiver<()>, ready: StartReport) {
+/// What the worker reports: that it bound its sockets, and whether a client sees the desktop.
+struct Started {
+    ready: Option<StartReport>,
+    showing: watch::Sender<bool>,
+}
+
+fn worker(path: PathBuf, identity: Identity, stop: oneshot::Receiver<()>, mut started: Started) {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build();
-    let mut ready = Some(ready);
     if let Err(error) =
-        runtime.and_then(|runtime| runtime.block_on(serve(path, identity, stop, &mut ready)))
-        && let Some(ready) = ready
+        runtime.and_then(|runtime| runtime.block_on(serve(path, identity, stop, &mut started)))
+        && let Some(ready) = started.ready
     {
         let _ = ready.try_send(Err(error));
     }
@@ -101,10 +119,10 @@ async fn serve(
     path: PathBuf,
     identity: Identity,
     stop: oneshot::Receiver<()>,
-    ready: &mut Option<StartReport>,
+    started: &mut Started,
 ) -> std::io::Result<()> {
-    let host = Bound::start(path, identity).await?;
-    if let Some(ready) = ready.take() {
+    let host = Bound::start(path, identity, started.showing.clone()).await?;
+    if let Some(ready) = started.ready.take() {
         let _ = ready.try_send(Ok(()));
     }
     Box::pin(host.run(stop)).await
@@ -117,10 +135,15 @@ struct Bound {
     address: SocketAddr,
     identity: Identity,
     tls: TlsAcceptor,
+    showing: Arc<watch::Sender<bool>>,
 }
 
 impl Bound {
-    async fn start(path: PathBuf, identity: Identity) -> std::io::Result<Self> {
+    async fn start(
+        path: PathBuf,
+        identity: Identity,
+        showing: watch::Sender<bool>,
+    ) -> std::io::Result<Self> {
         Desktop::main().map_err(std::io::Error::other)?;
         let tls = tls(&identity).map_err(std::io::Error::other)?;
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, PORT));
@@ -133,6 +156,7 @@ impl Bound {
             address,
             identity,
             tls,
+            showing: Arc::new(showing),
         })
     }
 
@@ -175,19 +199,24 @@ impl Bound {
             .with_addr(self.address)
             .with_hybrid(self.tls.clone(), self.identity.public_key.clone())
             .with_input_handler(Input::new(desktop))
-            .with_display_handler(Display(desktop))
+            .with_display_handler(Display {
+                desktop,
+                showing: Arc::clone(&self.showing),
+            })
             .build();
         server.set_credentials(Some(Credentials {
             username: self.identity.username.clone(),
             password: self.identity.password.to_string(),
             domain: None,
         }));
-        tokio::select! {
+        let ended = tokio::select! {
             biased;
             _ = stopped => true,
             () = permission_lost(tick) => true,
             _ = server.run_connection(stream) => false,
-        }
+        };
+        self.showing.send_replace(false);
+        ended
     }
 }
 
@@ -207,23 +236,28 @@ async fn permission_lost(interval: &mut tokio::time::Interval) {
     }
 }
 
-struct Display(Desktop);
+/// The screen of one session; it reports when the client starts to see it.
+struct Display {
+    desktop: Desktop,
+    showing: Arc<watch::Sender<bool>>,
+}
 
 #[async_trait::async_trait]
 impl RdpServerDisplay for Display {
     async fn size(&mut self) -> DesktopSize {
-        self.0.size
+        self.desktop.size
     }
 
     async fn updates(
         &mut self,
         _context: DisplayContext,
     ) -> ServerResult<Box<dyn RdpServerDisplayUpdates>> {
-        let desktop = self.0;
+        let desktop = self.desktop;
         let capture = tokio::task::spawn_blocking(move || Capture::start(desktop))
             .await
             .map_err(|_| ServerError::channel("screen capture did not start"))?
             .map_err(|_| ServerError::channel("screen capture did not start"))?;
+        self.showing.send_replace(true);
         Ok(Box::new(capture))
     }
 }
