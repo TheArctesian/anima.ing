@@ -1,7 +1,7 @@
 """Separate, off-record sign-in browser with compact native navigation."""
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
 import qrcode
@@ -29,8 +29,11 @@ class SigninCode(QWidget):
         painter.fillRect(self.rect(), Qt.GlobalColor.white)
         if not self.matrix:
             return
-        unit = self.width() // len(self.matrix)
-        offset = (self.width() - unit * len(self.matrix)) // 2
+        scale = self.devicePixelRatioF()
+        pixels = round(self.width() * scale)
+        unit = pixels // len(self.matrix)
+        offset = (pixels - unit * len(self.matrix)) // 2
+        painter.scale(1 / scale, 1 / scale)
         for y, row in enumerate(self.matrix):
             for x, filled in enumerate(row):
                 if filled:
@@ -98,7 +101,8 @@ class SigninWindow(QWidget):
         layout.addWidget(header, 0)
         self.pages = QStackedWidget(self)
         self.pages.addWidget(self.web)
-        self.pages.addWidget(self.code_page())
+        self.code_scroll = self.code_page()
+        self.pages.addWidget(self.code_scroll)
         layout.addWidget(self.pages, 1)
         back.clicked.connect(self.hide)
         self.alternative.clicked.connect(self.toggle_method)
@@ -106,19 +110,24 @@ class SigninWindow(QWidget):
 
     def code_page(self):
         scroll = QScrollArea(self)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         content = QWidget()
         outer = QVBoxLayout(content)
-        outer.setContentsMargins(24, 24, 24, 24)
-        self.code_content = QWidget()
+        outer.setContentsMargins(12, 8, 12, 8)
+        self.code_content = QFrame()
+        self.code_content.setObjectName('signinCard')
+        self.code_content.setStyleSheet(
+            '#signinCard{background:#212429;border:1px solid #353941;border-radius:8px;}'
+            '#signinCard QLabel{background:transparent;}')
         column = QVBoxLayout(self.code_content)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(12)
+        column.setContentsMargins(16, 16, 16, 16)
+        column.setSpacing(8)
         title = QLabel('Sign in on another device')
         title.setStyleSheet('font-size:24px;')
         title.setWordWrap(True)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        note = QLabel('Scan with your phone, or open the sign-in link on another computer.\nConfirm the code below when asked. This computer will continue automatically.')
+        note = QLabel('Scan with your phone’s camera and confirm the code to continue.')
         note.setWordWrap(True)
         note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.qr = SigninCode()
@@ -127,24 +136,21 @@ class SigninWindow(QWidget):
         self.code.setAccessibleName('Sign-in confirmation code')
         self.code.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.code.setStyleSheet('font-size:24px;letter-spacing:3px;padding:8px;')
-        self.code.setMinimumWidth(280)
-        self.code.setMaximumWidth(360)
         self.link = QLineEdit()
         self.link.setReadOnly(True)
         self.link.setAccessibleName('Sign-in link for another device')
         self.link.setCursorPosition(0)
-        actions = QHBoxLayout()
-        actions.addStretch()
-        for label, field in (('Copy code', self.code), ('Copy link', self.link)):
+        actions = QGridLayout()
+        actions.setSpacing(8)
+        actions.setColumnStretch(0, 1)
+        for row, (label, field) in enumerate((('Copy code', self.code), ('Copy link', self.link))):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, field=field: QApplication.clipboard().setText(field.text()))
-            actions.addWidget(button)
-        actions.addStretch()
+            actions.addWidget(field, row, 0)
+            actions.addWidget(button, row, 1)
         column.addWidget(title)
         column.addWidget(note)
         column.addWidget(self.qr, 0, Qt.AlignmentFlag.AlignHCenter)
-        column.addWidget(self.code, 0, Qt.AlignmentFlag.AlignHCenter)
-        column.addWidget(self.link)
         column.addLayout(actions)
         outer.addStretch()
         outer.addWidget(self.code_content, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -154,7 +160,15 @@ class SigninWindow(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.code_content.setFixedWidth(max(280, min(560, self.width()-64)))
+        margins = self.code_scroll.widget().layout().contentsMargins()
+        width = max(264, min(560, self.width() - margins.left() - margins.right()))
+        column = self.code_content.layout()
+        controls_height = column.totalHeightForWidth(width) - self.qr.minimumHeight()
+        available_height = self.height() - self.pages.y() - margins.top() - margins.bottom()
+        available_width = width - column.contentsMargins().left() - column.contentsMargins().right()
+        size = max(192, min(360, available_width, available_height - controls_height))
+        self.code_content.setFixedWidth(width)
+        self.qr.setFixedSize(size, size)
 
     def toggle_method(self):
         remote = self.pages.currentIndex() == 0
@@ -162,7 +176,8 @@ class SigninWindow(QWidget):
         self.alternative.setText('Sign in here' if remote else 'QR / code')
         self.alternative.setAccessibleName('Sign in on this computer' if remote else 'Sign in with a phone or another computer')
         if remote:
-            self.code.setFocus()
+            self.code_scroll.setFocus()
+            self.code_scroll.verticalScrollBar().setValue(0)
 
     def open_signin(self, url, code):
         self.confirmation.setText('Confirm code: '+code)

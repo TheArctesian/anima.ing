@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod prune;
 pub mod removal;
 pub mod source;
 
@@ -43,6 +44,11 @@ pub enum Command {
     ApplyFollow(source::SetFollow),
     /// Apply the commit that waits for you (needs a login).
     ApplyPending(source::Pending),
+    /// Remove the stopped containers, unused networks and unused images of a device, as the
+    /// signed-in operator (needs a login). Asks first; `--yes` answers for you.
+    Prune(prune::Prune),
+    /// Show the state of a clean-up and what it took away.
+    PruneStatus(prune::Status),
 }
 
 impl Command {
@@ -56,6 +62,8 @@ impl Command {
             Self::ApplySource(args) => args.run(invocation).await,
             Self::ApplyFollow(args) => args.run(invocation).await,
             Self::ApplyPending(args) => args.run(invocation).await,
+            Self::Prune(args) => args.run(invocation).await,
+            Self::PruneStatus(args) => args.run(invocation).await,
         }
     }
 }

@@ -6,6 +6,7 @@ import type {
   HostingApplyStatusQuery,
   HostingApplyTargetsQuery,
   HostingCheckComposeQuery,
+  HostingComposeFromRunQuery,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -41,7 +42,13 @@ const CHECK = graphql(`
     composeFileCheck(file: $file) {
       syntaxValid
       problems { code severity line column }
+      cut
     }
+  }
+`);
+const FROM_RUN = graphql(`
+  query HostingComposeFromRun($command: String!) {
+    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }
   }
 `);
 
@@ -50,6 +57,7 @@ export type ApplyTarget = HostingApplyTargetsQuery['applicationApplyTargets'][nu
 export type ComposeCheck = HostingCheckComposeQuery['composeFileCheck'];
 type ListedRepository = HostingSourceRepositoriesQuery['projects']['edges'][number]['node']['repositories'][number];
 export type SourceRepository = Pick<ListedRepository, 'id' | 'fullName'>;
+export type ComposeFromRun = HostingComposeFromRunQuery['composeFromDockerRun'];
 
 export interface ApplyCalls {
   targets(): Promise<HubResult<readonly ApplyTarget[]>>;
@@ -58,6 +66,7 @@ export interface ApplyCalls {
   check(file: string): Promise<HubResult<ComposeCheck>>;
   repositories(): Promise<HubResult<readonly SourceRepository[]>>;
   queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
+  fromRun(command: string): Promise<HubResult<ComposeFromRun>>;
 }
 
 export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
@@ -85,6 +94,10 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
     queueFromRepository: async (input) => {
       const result = await hub.request(FROM_REPOSITORY, { input });
       return result.ok ? { ok: true, value: result.value.queueApplicationApplyFromRepository } : result;
+    },
+    fromRun: async (command) => {
+      const result = await hub.request(FROM_RUN, { command });
+      return result.ok ? { ok: true, value: result.value.composeFromDockerRun } : result;
     },
   };
 }

@@ -136,7 +136,7 @@ mod tests {
 
         let shared = super::super::holder_state(dir.path(), 0, vec![]);
         let (events, _receiver) = mpsc::unbounded_channel();
-        shared.lock().unwrap().connection = Some((1, events));
+        assert!(super::super::take_place(&shared, 1, events));
         let mut client = UnixStream::connect(dir.path().join(holder_channel::SOCKET))
             .await
             .unwrap();

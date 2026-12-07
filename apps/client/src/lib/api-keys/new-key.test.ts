@@ -25,7 +25,19 @@ function form(changes: Partial<NewKeyForm>): NewKeyForm {
 
 describe('the create form (INT-003, D-23)', () => {
   it('D-23, LOG-015: the form starts with scope Read, expiry 90 days and no choice of who uses the key', () => {
-    expect(emptyForm()).toEqual({ name: '', scope: 'READ', madeFor: null, expiry: '90d', date: '' });
+    expect(emptyForm()).toEqual({ name: '', scope: 'READ', deviceLease: false, madeFor: null, expiry: '90d', date: '' });
+  });
+
+  it('R-724: lease access needs an explicit grant on a write key', () => {
+    for (const [scope, deviceLease, permissions] of [
+      ['WRITE', false, undefined],
+      ['READ', true, undefined],
+      ['WRITE', true, ['DEVICE_LEASE']],
+    ] as const) {
+      const checked = checkNewKey(form({ scope, deviceLease }), NOW);
+      expect(checked.ok).toBe(true);
+      expect(checked.ok ? checked.input.permissions : null).toEqual(permissions);
+    }
   });
 
   it('LOG-015: a key nobody chose a user for is refused; the operator must set it', () => {
