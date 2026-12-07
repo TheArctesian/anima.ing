@@ -13,7 +13,7 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-one gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-two gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
@@ -31,11 +31,12 @@ It runs twenty-one gates as separate processes, in this order, and stops at the 
 14. `bun run check`
 15. `bun run test`
 16. `bun run --cwd apps/client build`
-17. `bun run quality:limits`
-18. `bun run quality:names`
-19. `bun run quality:imports`
-20. `bun run quality:documents`
-21. `bun run quality:baseline -- --base <BASE_REF>`
+17. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
+18. `bun run quality:limits`
+19. `bun run quality:names`
+20. `bun run quality:imports`
+21. `bun run quality:documents`
+22. `bun run quality:baseline -- --base <BASE_REF>`
 
 Gates 6 to 11 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.

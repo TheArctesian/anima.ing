@@ -128,6 +128,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
+| HT-316 | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
 | HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
@@ -6760,7 +6761,7 @@ The preview includes a graphical node console and native session, update, and in
 
 OS3-R6: On 2026-11-22 the operator rejected the Network layout in the VM and asked for the corrected preview to reopen after validation. Review the revised installer and installed Network pages: Ethernet status, Wi-Fi list, contextual connection controls, password entry, and adapter/radio/scan states. Automated fixture checks do not qualify real Wi-Fi hardware. The same review requested compact icon-led installer Settings, a clearer disk Review summary, and door artwork with a stationary-progress note on Install; these remain subject to the operator’s graphical acceptance.
 
-OS3-R7: Scan the sign-in QR with a real phone, open/copy its link on another computer, and confirm the account before explicitly adding this computer. Separately paste an enrollment code and hub address generated on another machine. Check expiry/cancel and failed enrollment. From the locked console, use the labelled Turn screen off button without unlocking. Also check the labelled footer action after unlocking. Wake with keyboard/mouse/touch, and confirm that background compute remains active and the local console stays locked. Hardware panel power-off and touch wake require physical checks; VM black-screen tests do not prove them.
+OS3-R7: In the secure sign-in window, choose **QR / code**. The panel should be centered and the entire QR should be visible, including its white border. Scan it with a real phone’s camera. The sign-in page should open with the displayed confirmation code. Also open the copied link on another computer, and confirm the account before explicitly adding this computer. Separately paste an enrollment code and hub address generated on another machine. Check expiry/cancel and failed enrollment. From the locked console, use the labelled Turn screen off button without unlocking. Also check the labelled footer action after unlocking. Wake with keyboard/mouse/touch, and confirm that background compute remains active and the local console stays locked. Hardware panel power-off and touch wake require physical checks; VM black-screen tests do not prove them.
 
 Result: Open; deferred to the final step by the operator. No production release is authorized.
 
@@ -8625,6 +8626,20 @@ has seen the columns with real machines.
 
 Result: Open.
 
+## HT-316 — Clean up a machine
+
+Status: Open. Requirement: HOST-023 (task H11 of hosted-applications-plan.md).
+
+The tests use a fake hub and a fake machine; no clean-up ran on a real Docker.
+
+1. On the machine, stop a container of an application that Anima installed, and pull an image that no container uses.
+2. Open Hosting > Machines and select Clean up on that machine. The dialog offers Stopped containers, Unused networks
+   and Unused images, all chosen, and no volumes. Beside Stopped containers and Unused images is the size that Docker
+   says it can free.
+3. Select Clean up. The dialog says Queued, then Cleaned up. On the machine, `docker volume ls` lists the same volumes
+   as before.
+4. Run `anima containers prune <machine> --images`. It asks before it queues; answer no and nothing is queued.
+5. With an API key, `queueDockerPrune` is refused.
 ## HT-310 — The route proxy serves a private route on a real hub
 
 Built on the branch `hosted/routes-proxy-wiring` (task H21): the hub serves the socket of the route proxy when
@@ -8715,6 +8730,32 @@ tests use a fake hub. Nobody has seen the section with a real hub, a real build 
 
 Result: Open.
 
+## HT-313 — Add a repository of an untrusted organisation
+
+Status: Open. Requirement: LIBM-003, LIBM-004, SEC-C-009, R-751 (task L1-NEW-open of compute-plan.md, Section 4.1.2).
+
+Built: `confirmUntrusted` of `addLibraryModel` (`crates/hub/src/fleet/compute/library/`), `anima model add --untrusted`,
+the confirm step of Hosting > Models > Hugging Face (`apps/client/src/lib/model-hub/RepositoryDetail.svelte`), the
+community search on by default (migration 1053), and the machine setting `organisations` with no default list
+(`crates/daemon-core/src/model_work/machine.rs`). The tests use recorded answers and a fake machine. They do not read a
+real repository of Hugging Face, pull to a real machine or show the page in a real window.
+
+1. On a hub with network and no change of the community search, open Hosting > Models > Hugging Face.
+   Expected: Look at shows Approved and Community, and the switch Community search is on.
+2. Choose Community, search `llama`, and select a result of an organisation that is not `unsloth` or `mlx-community`.
+   Expected: the right side says the organisation is not trusted and shows Add to library.
+3. Press Add to library. Expected: a warning that the organisation is not trusted, with Add anyway and Cancel. Press
+   Cancel. Expected: nothing is added.
+4. Press Add to library, then Add anyway. Expected: the variants of the model show. In Events, the audit entry of the
+   add says that the organisation is not trusted and that a person confirmed it.
+5. Run `anima model add <that repository> --name test-untrusted` with no `--untrusted`.
+   Expected: the hub refuses it on `repository` and reads nothing.
+6. Pull a variant of the model to a machine with no `organisations` in its `model-work.json`.
+   Expected: the copy downloads and validates.
+7. On that machine, write `{"organisations":["unsloth"]}` in `model-work.json`, restart the daemon, and pull a different
+   variant of the same model. Expected: the copy fails with "The machine does not take files from this source."
+Result: Open.
+
 ## HT-307 — Retry a disconnected runner on the same train
 
 Status: Open. Requirement: R-252 (task B8s of projects-and-builds-plan.md).
@@ -8733,5 +8774,63 @@ This check observes a real GitHub rerun by the conductor.
    conductor land the tested tree under the normal train rules. A failed
    retry follows the split rule without a third attempt. Record the time
    from the disconnect to the final outcome.
+
+Result: Open.
+
+## HT-314 — RDP to the Anima OS shared console
+
+Status: Open. Defect correction; no plan task.
+
+Built: the gateway keeps an RDP session when a clipboard message arrives while the device
+changes its screen size (`crates/anima-gateway/src/rdp/resizing.rs`). xrdp does this when it
+joins the Anima OS shared console, so every sign-in ended with "The gateway reported an error".
+The xrdp sign-in window of Anima OS now looks like a dialog of the console: a patch to xrdp draws
+flat windows, fields and buttons, with anti-aliased IBM Plex Sans text, on the corridor of the lock
+screen
+(`os/packages/xrdp-sign-in/`, `os/modules/remote.nix`). The gateway test uses the loopback RDP test
+device. A container with xrdp 0.10.7 and Xvnc showed both the failure and the correction, and
+showed the patched sign-in window. The patch also applies to and builds with xrdp 0.10.6.1 of the
+pinned nixpkgs. No test used an installed Anima OS image or the client.
+
+1. Update an Anima OS device to a build with this change. In the client, set the RDP account of
+   the device to `admin` with the password of the device. Open RDP. Expected: no xrdp window; the
+   shared console appears, scaled to the view, and the session stays open.
+2. Click and type in the console. Expected: the pointer and the keys reach it.
+3. Change the RDP account to a wrong password and open RDP. Expected: the xrdp sign-in window is a
+   flat dark card with a thin border, on a dim corridor drawing. The card shows the Anima.ing
+   wordmark, "Sign in to the shared console", the fields Session, Username and Password with thin
+   borders, a dark Cancel button and a light blue OK button. The text is IBM Plex Sans with smooth
+   edges, and "Username" does not look like "Usemame". There is no title bar and no raised or
+   sunken edge. Typed password characters show as dots.
+4. Press Tab. Expected: a light blue border of two pixels moves to the next field or button. Type
+   `admin` and the right password and press OK. Expected: the console appears.
+## HT-315 — Administration terminal size, Wi-Fi retry and the reasons of failed steps on Anima OS
+
+Status: Open. Related: HT-069 (hardware and enrollment).
+
+Built on the branch `fix/console-terminal-wifi-enrol`:
+
+- The administration terminal (`os/console/terminal.py`) gives its xterm the size of its window, and each new size.
+  `os/console/test_terminal.py` proves this on a virtual X display at scale 1, not on a laptop panel with scaling.
+- A Wi-Fi connection (`crates/anima-os-session/src/linux/network.rs`) first deletes the saved profiles of that network
+  that are not in use, and deletes the profile of an attempt that fails. Before this change, a failed attempt left a
+  profile with its password, and each retry used that profile. No test has a real access point.
+- A step that fails shows the program and the last line of its error output (`command.rs`), for example
+  `nmcli: Error: Connection activation failed: Secrets were required, but not provided.`, in place of
+  "The operation failed. Check the connection and try again." The session writes the same line to the journal
+  (`journalctl -t anima-os-session`).
+
+Steps, on a laptop with Anima OS of this build:
+
+1. Unlock the console and open the administration terminal.
+   Expected: the terminal fills the whole window below its title bar. `tput cols; tput lines` gives more than 80 and 24.
+2. On the Network page, connect to a secured Wi-Fi network with a wrong password.
+   Expected: the dialog shows a reason that starts with `nmcli:`, not the general text.
+3. Connect to the same network again with the correct password.
+   Expected: the computer connects. Lock and unlock the console, and restart the computer: it connects again.
+4. Sign in to Anima and choose Add this computer.
+   Expected: the computer is added, or the dialog names the program that stopped and its reason. If it stops, run
+   `journalctl -b -t anima-os-session -u anima-link -u anima-remote-access -u anima-daemon` in the administration
+   terminal and record the lines, without tokens.
 
 Result: Open.
