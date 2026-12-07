@@ -69,3 +69,9 @@ export function focusThreadRow(page: HTMLElement | undefined, id: string, from: 
   row?.focus();
   return row != null;
 }
+
+/** Return focus to the element that opened a pane; when it is gone, to the details toggle of the page. */
+export function focusOpener(opener: HTMLElement | null, page: HTMLElement | undefined): void {
+  if (opener?.isConnected) opener.focus();
+  else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
+}
