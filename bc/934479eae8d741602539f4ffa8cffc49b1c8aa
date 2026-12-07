@@ -1,0 +1,2 @@
+2026-12-07T17:52:11.507Z
+a conflict in apps/client/src/lib/hosting/compose/ComposeApply.svelte, apps/client/src/lib/hosting/compose/api.ts, apps/client/src/lib/hosting/compose/compose.svelte.test.ts, apps/client/src/lib/hosting/hosting.fixture.ts, apps/client/src/lib/hub/generated/gql.ts, apps/client/src/lib/hub/generated/graphql.ts, crates/anima-cli/src/containers/apply.rs, crates/anima-cli/src/containers/documents.rs, crates/hub/src/fleet/access/guard/refused.rs, docs/mockup/hosting/index.html
