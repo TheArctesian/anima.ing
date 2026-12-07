@@ -30,6 +30,9 @@ use crate::{
 const PORT: u16 = 3389;
 const START_LIMIT: Duration = Duration::from_secs(5);
 const PERMISSION_INTERVAL: Duration = Duration::from_secs(1);
+/// The longest a client may take from its connection to its first screen. The host serves one
+/// client at a time, so a client that stops in the handshake must not hold it.
+const HANDSHAKE_LIMIT: Duration = Duration::from_secs(30);
 
 pub struct Identity {
     pub username: String,
@@ -213,7 +216,7 @@ impl Bound {
             biased;
             _ = stopped => true,
             () = permission_lost(tick) => true,
-            _ = server.run_connection(stream) => false,
+            () = connection(&mut server, stream, &self.showing, HANDSHAKE_LIMIT) => false,
         };
         self.showing.send_replace(false);
         ended
@@ -223,6 +226,26 @@ impl Bound {
 impl Drop for Bound {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.path);
+    }
+}
+
+/// Serves one client, and drops it when it does not get the screen within `limit`.
+async fn connection<S>(
+    server: &mut RdpServer,
+    stream: S,
+    showing: &watch::Sender<bool>,
+    limit: Duration,
+) where
+    S: AsyncRead + AsyncWrite + Send + Sync + Unpin,
+{
+    let mut shown = showing.subscribe();
+    let mut run = Box::pin(server.run_connection(stream));
+    tokio::select! {
+        _ = &mut run => {}
+        _ = shown.wait_for(|shown| *shown) => {
+            let _ = run.await;
+        }
+        () = tokio::time::sleep(limit) => {}
     }
 }
 
@@ -309,12 +332,18 @@ fn tls(identity: &Identity) -> Result<TlsAcceptor> {
 
 #[cfg(test)]
 mod tests {
-    use super::bind_socket;
+    use super::{bind_socket, connection};
+    use ironrdp_server::RdpServer;
+    use std::time::Duration;
     use std::{
         fs,
         os::unix::fs::PermissionsExt,
         path::PathBuf,
         sync::atomic::{AtomicU32, Ordering},
+    };
+    use tokio::{
+        io::{AsyncReadExt as _, AsyncWriteExt as _},
+        sync::watch,
     };
 
     /// A short, fresh socket path: a Unix socket path holds at most 104 bytes on macOS.
@@ -328,6 +357,52 @@ mod tests {
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir(&folder).expect("make the socket folder");
         folder.join("rdp.sock")
+    }
+
+    fn server() -> RdpServer {
+        RdpServer::builder()
+            .with_addr(([127, 0, 0, 1], 0))
+            .with_no_security()
+            .with_no_input()
+            .with_no_display()
+            .build()
+    }
+
+    #[tokio::test]
+    async fn mrdp_a_silent_client_does_not_hold_the_host_from_the_next_client() {
+        let mut server = server();
+        let (showing, _) = watch::channel(false);
+        let limit = Duration::from_millis(200);
+        let bound = Duration::from_secs(5);
+
+        let (_silent_client, silent) = tokio::io::duplex(4096);
+        let first = connection(&mut server, silent, &showing, limit);
+        assert!(
+            tokio::time::timeout(bound, first).await.is_ok(),
+            "a client that sends nothing still holds the host"
+        );
+
+        // The next client asks for a standard RDP connection and must get the X.224 confirm.
+        let (mut next_client, next) = tokio::io::duplex(4096);
+        let request = [3, 0, 0, 19, 14, 0xe0, 0, 0, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0];
+        next_client
+            .write_all(&request)
+            .await
+            .expect("the next client writes");
+        let mut reply = [0; 4];
+        let answered = tokio::time::timeout(bound, async {
+            tokio::select! {
+                () = connection(&mut server, next, &showing, Duration::from_secs(60)) => None,
+                read = next_client.read_exact(&mut reply) => Some(read.is_ok()),
+            }
+        })
+        .await;
+        assert_eq!(
+            answered,
+            Ok(Some(true)),
+            "the next client got no answer after the silent one"
+        );
+        assert_eq!(reply[0], 3, "the answer is not a TPKT");
     }
 
     #[tokio::test]
