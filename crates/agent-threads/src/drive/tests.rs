@@ -9,6 +9,7 @@ mod account;
 mod claude;
 mod codex;
 mod commands;
+mod evaluations;
 mod kept;
 mod launch;
 mod prompt_files;
