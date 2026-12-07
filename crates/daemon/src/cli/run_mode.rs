@@ -8,8 +8,8 @@ use anima_daemon::config::home::Home;
 use anima_daemon::units;
 use anima_daemon::{report, runtime};
 
-use super::failure;
 use super::thread_commands::{serves_a_person, threads};
+use super::{failure, stop};
 
 /// The system unit and a hosted hub start no agent (THR-128).
 pub(super) async fn run(home: &Home, hosted_hub: Option<PathBuf>) -> ExitCode {
@@ -31,22 +31,4 @@ pub(super) async fn run(home: &Home, hosted_hub: Option<PathBuf>) -> ExitCode {
         runner.abort();
     }
     outcome
-}
-
-#[cfg(unix)]
-async fn stop() {
-    use tokio::signal::unix::{SignalKind, signal};
-    let Ok(mut terminate) = signal(SignalKind::terminate()) else {
-        tokio::signal::ctrl_c().await.ok();
-        return;
-    };
-    tokio::select! {
-        _ = terminate.recv() => {}
-        _ = tokio::signal::ctrl_c() => {}
-    }
-}
-
-#[cfg(windows)]
-async fn stop() {
-    let _ = tokio::signal::ctrl_c().await;
 }
