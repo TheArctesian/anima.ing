@@ -206,11 +206,33 @@ fn a_pause_survives_restart_and_fences_new_steps_without_losing_the_running_resu
 }
 
 #[test]
-fn older_workflow_records_reopen_without_a_pause() {
-    let flow = sample();
+fn older_workflow_records_reopen_after_a_reported_step_without_a_pause() {
+    let mut flow = sample();
+    let build = flow.steps()[0].id;
+    let test = flow.steps()[1].id;
+    let attempt = Uuid::now_v7();
+    flow.reserve(build, attempt).expect("reserve build");
+    flow.observe(build, attempt, 0)
+        .expect("record build result");
     let mut old = serde_json::to_value(&flow).expect("workflow record");
     old.as_object_mut().expect("object").remove("control");
-    let restored: Workflow = serde_json::from_value(old).expect("load older record");
-    assert_eq!(restored, flow);
-    assert_eq!(restored.next_pending(), flow.steps().first());
+    old["steps"][0]["state"]
+        .as_object_mut()
+        .expect("reported state")
+        .remove("exit_code");
+    let mut restored: Workflow = serde_json::from_value(old).expect("load older record");
+    assert_eq!(
+        restored.steps()[0].state,
+        StepState::Reported {
+            attempt,
+            result: StepResult::Passed,
+            exit_code: None,
+        }
+    );
+    assert_eq!(restored.control_revision(), 0);
+    assert_eq!(restored.next_pending().map(|step| step.id), Some(test));
+    assert_eq!(
+        restored.reserve(build, Uuid::now_v7()),
+        Err(WorkflowError::CannotReserve)
+    );
 }
