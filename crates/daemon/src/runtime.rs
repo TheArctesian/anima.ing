@@ -3,6 +3,8 @@
 mod agent_usage;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod device_work;
+#[cfg(target_os = "linux")]
+mod jobs;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
@@ -179,6 +181,7 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     tasks.spawn(workspaces::run(home.clone(), target.clone()));
     tasks.spawn(workspaces::handoffs::run(target.clone()));
     tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(jobs::run(home.clone(), target.clone()));
     tasks.spawn(managed_transcripts::run(home.clone(), target));
     tasks
 }

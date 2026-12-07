@@ -7311,3 +7311,23 @@ The operator confirms that receipt separately before the phone can be leased aga
 The operator, 2026-12-06 (America/Los_Angeles), answered first-hand: “Approve the Android offer catalogue”.
 
 This accepts option A of OD-NEW-androidemulatoroffers in [agent-threads.md](proposals/agent-threads.md#10-open-decisions). The offer is scoped to an enrolled Android worker and its accepted K10 device-prepare claim. The hub expires it after 90 seconds and checks the exact disposable emulator pair at request and at dispatch.
+## R-748 — The jobs deny the addresses of the computer and of its router again before each job
+
+The operator, 2026-12-05, first-hand in the session that leads wave 1 of the projects and builds plan, answered the
+question of SF-422 of [security-findings.md](security-findings.md): how a job of the work route on Linux
+is kept from the public address of its computer and of the router in front of it (PRO-064). The options were: deny
+the addresses of the computer and of the router again at each `ready`; or allow only public ranges with those
+addresses left out. The operator wrote: "Re-deny at each ready (Recommended)".
+
+It decides: before each job, the machine reads the current addresses of the computer and the public address of its
+router, and adds them to the network rule of the jobs; a job starts only when the probe proves that the rule denies
+each of them. The jobs program of task W4 reads them, not the daemon, because the daemon connects to the hub only
+(W1-P1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)). It reads the public address of the
+router with a STUN request (RFC 5389) to each of two public servers, and the rule denies each answer; when no server
+answers, the machine takes no job. A root step of the system, started by a path unit, sets the rule: it takes only
+public addresses from the jobs program, so that the program can add to the rule and never remove from it. The root
+step also denies the network of each public interface of the computer. The checks of a `ready` hold for one job: a job
+starts only after a `ready` of its own, less than one minute before.
+
+It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
+address while a job runs (the next job denies the new one).
