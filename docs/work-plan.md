@@ -53,6 +53,7 @@ Where the documents are:
 | [rulings.md](rulings.md) | Rulings | The one log of decisions, with one series of numbers (R, CR; PLN-021) |
 | [mockup/](mockup/README.md) | Mockups | Static HTML of a layout, with an index that holds the state of each. A mockup agrees with the application (PLN-019) |
 | [procedures/](procedures/) | Procedures | How to install, set up and release |
+| [user/](user/README.md) | User pages | The source of the user documentation that docs.anima.ing publishes, in the plain style of [user/STYLE.md](user/STYLE.md). Not a plan: a page adds no requirement. The rules are in [proposals/user-documentation.md](proposals/user-documentation.md) |
 | [research/](research/) | Reports | Audits and measurements. They add no requirement |
 | [archive/](archive/) | Finished work | Phase 1, Phase 2, the logs of the work packages, old reviews. Do not build from it |
 
