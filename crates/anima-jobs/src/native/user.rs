@@ -13,6 +13,9 @@ use daemon_core::work::native::{BUILD_USER, HOME, PATH};
 /// of the people and of their home folders) and `admin`.
 const GROUPS_OF_PEOPLE: [u32; 3] = [0, 20, 80];
 
+/// The names of the same groups, for the check of membership.
+const NAMES_OF_GROUPS_OF_PEOPLE: [&str; 3] = ["wheel", "staff", "admin"];
+
 const DSEDITGROUP: &str = "/usr/sbin/dseditgroup";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,17 +35,24 @@ impl BuildUser {
         holds.then_some(Self { uid, gid })
     }
 
-    /// Whether the build user is in the group `admin`. A check that cannot run says yes, so that
-    /// the machine takes no job.
-    pub async fn is_admin(self) -> bool {
-        let mut check = tokio::process::Command::new(DSEDITGROUP);
-        check
-            .args(["-o", "checkmember", "-m", BUILD_USER, "admin"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .kill_on_drop(true);
-        check.status().await.map_or(true, |status| status.success())
+    /// Whether the build user is a member of a group of the people, also through a nested group,
+    /// as `staff` can hold `localaccounts`: a program that launchd or `sudo`
+    /// starts as the build user gets each such group. A check that cannot run says yes, so that the
+    /// machine takes no job.
+    pub async fn has_group_of_people(self) -> bool {
+        for group in NAMES_OF_GROUPS_OF_PEOPLE {
+            let mut check = tokio::process::Command::new(DSEDITGROUP);
+            check
+                .args(["-o", "checkmember", "-m", BUILD_USER, group])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .kill_on_drop(true);
+            if check.status().await.map_or(true, |status| status.success()) {
+                return true;
+            }
+        }
+        false
     }
 
     /// A program that runs as the build user, with its own group only, no input, and an

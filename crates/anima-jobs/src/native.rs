@@ -33,15 +33,15 @@ pub struct Context {
     pub loaded: Mutex<Option<Vec<Network>>>,
 }
 
-/// The program is ready when nothing of an earlier job is left, the build user is not an
-/// administrator, the rule of the firewall is in force, and a process of the build user can read
-/// no hidden folder and reach no denied address, no address of the hub and no address of the Mac.
+/// The program is ready when nothing of an earlier job is left, the build user is in no group of
+/// the people, the rule of the firewall is in force, and a process of the build user can read no
+/// hidden folder and reach no denied address, no address of the hub and no address of the Mac.
 pub async fn ready(context: &Context, hub: &[IpAddr]) -> Told {
     let clean = clean::sweep(context).await;
     let blocked = firewall::blocked(hub).unwrap_or_default();
     let ready = clean
         && !blocked.is_empty()
-        && !context.user.is_admin().await
+        && !context.user.has_group_of_people().await
         && firewall::in_force_for(context, &blocked).await
         && probe::holds(context, &blocked).await;
     Told::Ready { ready, clean }

@@ -5224,7 +5224,8 @@ of Xcode: each needs root or a real account.
    PrimaryGroupID UserShell IsHidden` shows one ID from 400 to 499 for both IDs, `/usr/bin/false`
    and `1`; `id _animabuild` shows no group `staff` (20) and no group `admin` (80);
    `dsmemberutil checkmembership -U _animabuild -G staff` says "user is not a member of the group"
-   (SF-NEW-macjobsgroups); `ls -ld /Library/PrivilegedHelperTools/ing.anima.jobs` shows owner root
+   (SF-NEW-macjobsgroups). If it says "user is a member of the group", the machine must take no
+   job: the log of the daemon says that the jobs program is not ready. `ls -ld /Library/PrivilegedHelperTools/ing.anima.jobs` shows owner root
    and mode `-rwxr-xr-x`; the user is not in the login window; `sudo launchctl print system/ing.anima.jobs` says `state = running`;
    `/private/var/log/anima-jobs.log` has no line that starts with `anima-jobs:`.
 2. Run `sudo -u _animabuild ls ~ "$HOME/Library/Application Support/anima-daemon"`. Expected: each

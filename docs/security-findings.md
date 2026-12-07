@@ -326,19 +326,6 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-NEW-jobspublic | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobshub | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open |
-| SF-NEW-jobsdisk | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobsadmin | `jobs on` copies files that the person can change while it waits for the answer. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobscgroup | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open |
-| SF-NEW-jobsconf | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
-| SF-NEW-jobsminor | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
-| SF-NEW-jobshubempty | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
-| SF-NEW-macjobslaunchd | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Open |
-| SF-NEW-macjobsgroups | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open |
-| SF-NEW-macjobsmemory | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Open |
-| SF-NEW-macjobsids | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
-| SF-NEW-macjobsnet | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
 | SF-422 | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-420 | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-419 | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
@@ -346,6 +333,12 @@ that owns the area.
 | SF-417 | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-418 | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
 | SF-421 | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
+| SF-NEW-jobshubempty | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
+| SF-NEW-macjobslaunchd | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Open |
+| SF-NEW-macjobsgroups | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open (corrected in the code of W4-mac; HT-NEW-macjobs checks it) |
+| SF-NEW-macjobsmemory | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Open |
+| SF-NEW-macjobsids | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
+| SF-NEW-macjobsnet | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5346,7 +5339,7 @@ Where: `crates/daemon/src/units/native_jobs.rs` (`account_steps`), `crates/anima
 
 Effect, and who can cause it: The author of a job, together with SF-NEW-macjobslaunchd. The processes that the jobs program starts have no extra group (`setgroups` with no group), so the probe does not see it.
 
-Mitigation now: each job process has only the group of the build user. Step 1 of HT-NEW-macjobs runs `dsmemberutil checkmembership`. A correction: the program checks the membership at its start and refuses to serve when the build user is in `staff`.
+Mitigation now: each job process has only the group of the build user. At each `ready`, the program asks Open Directory (`dseditgroup -o checkmember`, which also reads nested groups) whether the build user is a member of `wheel`, `staff` or `admin`. When it is, or when the check cannot run, the machine is not ready and takes no job. Step 1 of HT-NEW-macjobs runs `dsmemberutil checkmembership` on a Mac.
 
 State: Open.
 
