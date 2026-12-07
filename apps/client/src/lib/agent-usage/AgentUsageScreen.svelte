@@ -7,6 +7,7 @@
   import LoadingState from '$lib/states/LoadingState.svelte';
   import { batteryBar } from '$lib/metrics/battery/battery';
   import type { LiveCharges } from '$lib/metrics/battery/charges.svelte';
+  import { programIcon } from './programs';
   import { utcDay, type UsageQuery } from './query';
   import { sourceName, stateWords } from './report/words';
   import type { UsageStore } from './store.svelte';
@@ -14,7 +15,7 @@
   import AccountList from './view/AccountList.svelte';
   import RepositoryList from './view/RepositoryList.svelte';
   import SessionList from './view/SessionList.svelte';
-  import { countOf, dayLines, repositoryLines, sharedHost, type Picked } from './view/shape';
+  import { countOf, dayLines, programTotals, repositoryLines, sharedHost, type Picked } from './view/shape';
   import ShareTable, { type ShareRow } from './view/ShareTable.svelte';
   import TotalsCard from './view/TotalsCard.svelte';
 
@@ -56,13 +57,14 @@
   const modelRows = $derived<ShareRow[]>(
     (view?.models ?? [])
       .toSorted((one, other) => countOf(other, query.count) - countOf(one, query.count))
-      .map((row) => ({ key: keyOf(row), name: sourceName(row.source), detail: row.model ?? 'No model', sums: row })),
+      .map((row) => ({ key: keyOf(row), name: sourceName(row.source), detail: row.model ?? 'No model', icon: programIcon(row.source), sums: row })),
   );
   /** Each device that reports, with its counts; one whose daemon sends none has its state and no number (AIS-024). */
   const deviceRows = $derived<ShareRow[]>(
     (view?.states ?? []).map(({ device, state }) => ({
       key: device.id,
       name: device.name,
+      system: { os: device.os, distribution: device.distribution },
       state: stateWords(state),
       battery: batteryBar(device.batteries, charges?.of(device.id)),
       sums: view?.devices.find((row) => row.device.id === device.id) ?? null,
@@ -131,7 +133,7 @@
             }}
           />
           <div class="main">
-            <TotalsCard total={view.total} pricesAsOf={view.pricesAsOf} lines={dayLines(view, query.count, shown, only)} count={query.count} {only} />
+            <TotalsCard total={view.total} pricesAsOf={view.pricesAsOf} lines={dayLines(view, query.count, shown, only)} programs={programTotals(view.models, query.count)} count={query.count} {only} />
             {#if view.total.sessions === 0}
               <EmptyState title="No use in these days" line="Change the days or the filters." />
             {:else}

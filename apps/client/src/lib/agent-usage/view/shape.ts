@@ -86,6 +86,23 @@ export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'da
   };
 }
 
+export interface ProgramTotal {
+  readonly source: AgentSource | null;
+  readonly value: number;
+  /** 0 to 1 of the sum of every program. */
+  readonly share: number;
+}
+
+/** The count of each program over its models, largest first (AU-12). */
+export function programTotals(models: readonly (UsageSums & { readonly source: AgentSource | null })[], count: Count): ProgramTotal[] {
+  const sums = new Map<AgentSource | null, number>();
+  for (const row of models) sums.set(row.source, (sums.get(row.source) ?? 0) + countOf(row, count));
+  const all = [...sums.values()].reduce((sum, value) => sum + value, 0);
+  return [...sums]
+    .map(([source, value]) => ({ source, value, share: share(value, all) }))
+    .toSorted((one, other) => other.value - one.value);
+}
+
 export interface RepositoryLine {
   /** Null for the use that has no repository. */
   readonly repository: string | null;

@@ -3,6 +3,9 @@
   import { listRow } from '$lib/motion/roles/transitions';
   import type { SessionRow } from '../api';
   import { tokens, whole } from '../report/units';
+  import OsIcon from '$lib/devices/os/OsIcon.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { programIcon } from '../programs';
   import { costText, sourceName } from '../report/words';
   import { isRecent, lastUseText, repositoryName, spanText } from './sessions';
   import { totalTokens } from './shape';
@@ -52,7 +55,7 @@
               <span class="name" title={row.repository ?? undefined}>{repositoryName(row.repository, host)}</span>
               <span class="detail">{row.model ?? 'No model'}</span>
             </th>
-            <td>{sourceName(row.source)}<span class="detail">{row.device.name}</span></td>
+            <td><span class="with"><Icon name={programIcon(row.source)} size="sm" />{sourceName(row.source)}</span><span class="detail with"><OsIcon os={row.device.os} distribution={row.device.distribution} size="sm" />{row.device.name}</span></td>
             <td>
               <span class="when">
                 {#if isRecent(row, now)}<span class="recent"><span class="dot" aria-hidden="true"></span>Recent</span>{/if}
@@ -120,7 +123,7 @@
 
   th,
   td {
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3);
     text-align: start;
     vertical-align: top;
   }
@@ -207,5 +210,12 @@
     td:nth-child(4) {
       display: none;
     }
+  }
+
+  /* A program or a device with its mark before its name. */
+  .with {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 </style>

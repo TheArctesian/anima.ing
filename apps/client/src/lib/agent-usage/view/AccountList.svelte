@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { AgentAccount, DeviceSourceRow } from '../api';
   import type { Count } from '../query';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { programIcon } from '../programs';
   import { sourceName } from '../report/words';
   import { deviceShares, limitFill, limitLevel, limitText, windowWords } from './accounts';
   import { lastUseText } from './sessions';
@@ -34,7 +36,7 @@
     {#each accounts as account (account.key)}
       <li class="card" aria-label={`${sourceName(account.source)} account ${account.shortKey}`}>
         <div class="head">
-          <span class="title"><b>{sourceName(account.source)}</b>{#if account.plan !== null}<span class="quiet">{account.plan}</span>{/if}</span>
+          <span class="title"><Icon name={programIcon(account.source)} size="sm" /><b>{sourceName(account.source)}</b>{#if account.plan !== null}<span class="quiet">{account.plan}</span>{/if}</span>
           <span class="small quiet">account <span class="mono">{account.shortKey}</span> · reported {lastUseText(account.reportedAt, now).toLowerCase()}</span>
         </div>
         {#if account.limits.length === 0}
@@ -139,8 +141,8 @@
 
   .title {
     display: flex;
-    gap: var(--space-1);
-    align-items: baseline;
+    gap: var(--space-2);
+    align-items: center;
   }
 
   b {

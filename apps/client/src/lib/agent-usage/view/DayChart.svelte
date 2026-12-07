@@ -48,7 +48,7 @@
   .day-chart {
     /* The value column and the plot of ChartFrame; the days and the axis stand on the same plot. */
     --chart-value-gutter: calc(var(--space-12) + var(--space-2));
-    --chart-plot-height: calc(var(--space-16) * 3);
+    --chart-plot-height: calc(var(--space-16) * 3.75);
 
     position: relative;
     min-inline-size: 0;

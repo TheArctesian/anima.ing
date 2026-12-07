@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  import type { UsageSums } from '../api';
+  import type { IconName } from '$lib/icons/icons';
+  import type { DeviceSystem, UsageSums } from '../api';
   import type { BatteryBar } from '$lib/metrics/battery/battery';
 
   /** One line of a table of shares: a program and model, or a device. */
@@ -14,10 +15,16 @@
     readonly battery?: BatteryBar | null;
     /** The counts; null for a device that sends none. */
     readonly sums: UsageSums | null;
+    /** The mark of a program: it stands for the name, and the model is the one line beside it (AU-12). */
+    readonly icon?: IconName;
+    /** The system of a device, for its logo (UI-015). */
+    readonly system?: DeviceSystem;
   }
 </script>
 
 <script lang="ts">
+  import OsIcon from '$lib/devices/os/OsIcon.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import BatteryMark from '$lib/metrics/battery/BatteryMark.svelte';
   import type { Count } from '../query';
   import { tokens, whole } from '../report/units';
@@ -41,6 +48,8 @@
 
   const { label, note, head, rows, count, picked = null, onPick }: Props = $props();
   const sum = $derived(rows.reduce((all, row) => all + (row.sums === null ? 0 : countOf(row.sums, count)), 0));
+  /** A row with a mark and a model is one line: the mark, then the model; the name is for a screen reader. */
+  const inline = (row: ShareRow) => row.icon !== undefined && row.detail !== undefined;
 </script>
 
 <!-- The counts of each line, with the share of what the page counts as a bar and as the last number. -->
@@ -56,15 +65,19 @@
         {@const sums = row.sums}
         <tr aria-selected={onPick === undefined ? undefined : picked === row.key}>
           <th scope="row" colspan={sums === null ? 5 : undefined}>
-            {#if onPick === undefined}
-              <span class="name">{row.name}</span>
-            {:else}
-              <button type="button" aria-pressed={picked === row.key} onclick={() => { onPick(picked === row.key ? null : row.key); }}>
+            <span class="line">
+              {#if row.icon !== undefined}<span class="mark" title={row.name}><Icon name={row.icon} size="sm" /></span>{/if}
+              {#if row.system !== undefined}<OsIcon os={row.system.os} distribution={row.system.distribution} size="sm" />{/if}
+              {#if onPick === undefined}
                 <span class="name">{row.name}</span>
-              </button>
-            {/if}
-            {#if row.battery != null}<BatteryMark battery={row.battery} />{/if}
-            {#if row.detail !== undefined}<span class="detail">{row.detail}</span>{/if}
+              {:else}
+                <button type="button" aria-pressed={picked === row.key} onclick={() => { onPick(picked === row.key ? null : row.key); }}>
+                  {#if inline(row)}<span class="sr">{`${row.name} `}</span><span class="detail inline">{row.detail}</span>{:else}<span class="name">{row.name}</span>{/if}
+                </button>
+              {/if}
+              {#if row.battery != null}<BatteryMark battery={row.battery} />{/if}
+            </span>
+            {#if row.detail !== undefined && !inline(row)}<span class="detail">{row.detail}</span>{/if}
             {#if row.state !== undefined}<span class="state" class:reads={row.state.reads}>{row.state.words}</span>{/if}
           </th>
           {#if sums !== null}
@@ -168,10 +181,28 @@
     white-space: nowrap;
   }
 
+  /* The mark, the name and the battery stand on one line. */
+  .line {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .mark {
+    display: inline-flex;
+  }
+
   .detail,
   .state {
     display: block;
     color: var(--text-secondary);
+  }
+
+  /* A model beside the mark of its program is the name of its line. */
+  .detail.inline {
+    display: inline;
+    color: inherit;
+    font-weight: var(--weight-medium);
   }
 
   /* A state is a sentence: it may wrap. */

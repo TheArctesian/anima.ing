@@ -55,8 +55,10 @@ const bars = () => [...document.querySelectorAll('ol.days li .sr')];
 
 it('AIS-020, AIS-021: the totals give the sessions, prompts, tool calls, all tokens and the estimate, which says it is not a bill', async () => {
   await open();
+  const lead = [...document.querySelectorAll('.lead span')].slice(0, 2).map((part) => part.textContent);
   const figures = [...document.querySelectorAll('.figures div')].map((figure) => [figure.querySelector('dt')?.textContent, figure.querySelector('dd')?.textContent]);
-  expect(figures).toEqual([['Sessions', '17'], ['Prompts', '169'], ['Tool calls', '1,330'], ['Tokens', '2.7M'], ['Cost, estimate', '$12.40']]);
+  expect(lead).toEqual(['Cost, estimate', '$12.40']);
+  expect(figures).toEqual([['Sessions', '17'], ['Prompts', '169'], ['Tool calls', '1,330'], ['Tokens', '2.7M']]);
   expect(text()).toContain('list prices of 1 Nov; not a bill. 800 tokens have no known price');
   expect(text()).toContain('Input 19.3k');
   expect(text()).toContain('Cache read 2.2M');
@@ -82,13 +84,28 @@ it('the days of the chart count what the page counts', async () => {
 });
 
 it('AU-12: the figure of what the page counts leads', async () => {
-  const lead = () => document.querySelector('.figures .lead dt')?.textContent;
+  const lead = () => document.querySelector('.lead .label')?.textContent;
   await open();
   expect(lead()).toBe('Cost, estimate');
   if (app !== undefined) await unmount(app);
   app = undefined;
   await open({ ...DEFAULT_QUERY, count: 'sessions' });
   expect(lead()).toBe('Sessions');
+  expect([...document.querySelectorAll('.figures dt')].map((label) => label.textContent)).toContain('Cost, estimate');
+});
+
+it('AU-12: each program has its mark, its count and its share, largest first', async () => {
+  await open();
+  const programs = [...document.querySelectorAll('[aria-label="By program"] li')].map((line) => [line.querySelector('.name')?.textContent, line.querySelector('.amount')?.textContent, line.querySelector('.share')?.textContent]);
+  expect(programs).toEqual([['Claude Code', '$9.30', '75%'], ['Codex', '$3.10', '25%']]);
+  expect(document.querySelectorAll('[aria-label="By program"] li svg')).toHaveLength(2);
+});
+
+it('UI-015: a device line has the logo of its system, named for a screen reader', async () => {
+  await open();
+  const [box, mac] = lines('By device');
+  expect(box?.querySelector('.os')?.getAttribute('aria-label')).toMatch(/Ubuntu/);
+  expect(mac?.querySelector('.os')?.getAttribute('aria-label')).toBe('macOS');
 });
 
 it('AU-12: the lines by program and model stand largest first in what the page counts', async () => {
@@ -141,7 +158,7 @@ it('AIS-024: each device that reports has a line; one whose daemon sends no coun
 });
 
 it('MET-032: a device row with a battery shows its charge and its low warning; a row with none shows nothing new', async () => {
-  const laptop = { state: 'READING' as const, device: { id: 'd-mac', name: 'mac-mini', batteries: [{ name: 'InternalBattery-0', state: 'DISCHARGING' as const }] } };
+  const laptop = { state: 'READING' as const, device: { id: 'd-mac', name: 'mac-mini', os: 'MACOS' as const, distribution: null, batteries: [{ name: 'InternalBattery-0', state: 'DISCHARGING' as const }] } };
   hub = fakeUsageHub({ ...ANSWER, states: DEVICES.map((each) => (each.device.id === laptop.device.id ? laptop : each)) });
   await open(DEFAULT_QUERY, undefined, { of: (id) => (id === laptop.device.id ? new Map([['InternalBattery-0', 9]]) : undefined) });
   const [box, mac] = lines('By device');
