@@ -6,6 +6,7 @@
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
+  import SavedExecution from '../details/execution/SavedExecution.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
   import ThreadProjectScripts from '../details/workspace/ThreadProjectScripts.svelte';
@@ -99,12 +100,19 @@
   {/if}
 {/snippet}
 
+{#snippet execution()}
+  {#if live != null}
+    {#key row.id}<SavedExecution {live} thread={row.id} />{/key}
+  {/if}
+{/snippet}
+
 <!-- T3 Code's thread details card over the top end of the canvas: inline beside the lane, or a popover from the toggle. -->
 <div class="frame" bind:this={frame}>
   {#if open}
     <div class="place" class:popover={shown.mode === 'popover'} {@attach (node) => (shown.mode === 'popover' ? dismiss(node) : undefined)}>
       <DetailsCard
         {details}
+        execution={live == null ? undefined : execution}
         git={mayOpenPullRequest ? gitRows : undefined}
         projectScripts={scriptsWorktree === undefined ? undefined : scriptRows}
         choices={shown.choices}

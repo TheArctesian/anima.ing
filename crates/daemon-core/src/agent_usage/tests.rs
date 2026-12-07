@@ -6,6 +6,7 @@ use crate::wire::BatchAgentUsage;
 
 mod claude;
 mod codex;
+mod comparison;
 mod repository;
 mod session;
 
