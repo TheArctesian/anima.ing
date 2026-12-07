@@ -8730,3 +8730,33 @@ This check observes a real GitHub rerun by the conductor.
    from the disconnect to the final outcome.
 
 Result: Open.
+
+## HT-314 — RDP to the Anima OS shared console
+
+Status: Open. Defect correction; no plan task.
+
+Built: the gateway keeps an RDP session when a clipboard message arrives while the device
+changes its screen size (`crates/anima-gateway/src/rdp/resizing.rs`). xrdp does this when it
+joins the Anima OS shared console, so every sign-in ended with "The gateway reported an error".
+The xrdp sign-in window of Anima OS now looks like a dialog of the console: a patch to xrdp draws
+flat windows, fields and buttons, with anti-aliased IBM Plex Sans text, on the corridor of the lock
+screen
+(`os/packages/xrdp-sign-in/`, `os/modules/remote.nix`). The gateway test uses the loopback RDP test
+device. A container with xrdp 0.10.7 and Xvnc showed both the failure and the correction, and
+showed the patched sign-in window. The patch also applies to and builds with xrdp 0.10.6.1 of the
+pinned nixpkgs. No test used an installed Anima OS image or the client.
+
+1. Update an Anima OS device to a build with this change. In the client, set the RDP account of
+   the device to `admin` with the password of the device. Open RDP. Expected: no xrdp window; the
+   shared console appears, scaled to the view, and the session stays open.
+2. Click and type in the console. Expected: the pointer and the keys reach it.
+3. Change the RDP account to a wrong password and open RDP. Expected: the xrdp sign-in window is a
+   flat dark card with a thin border, on a dim corridor drawing. The card shows the Anima.ing
+   wordmark, "Sign in to the shared console", the fields Session, Username and Password with thin
+   borders, a dark Cancel button and a light blue OK button. The text is IBM Plex Sans with smooth
+   edges, and "Username" does not look like "Usemame". There is no title bar and no raised or
+   sunken edge. Typed password characters show as dots.
+4. Press Tab. Expected: a light blue border of two pixels moves to the next field or button. Type
+   `admin` and the right password and press OK. Expected: the console appears.
+
+Result: Open.
