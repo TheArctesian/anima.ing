@@ -334,9 +334,9 @@ that owns the area.
 | SF-418 | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
 | SF-421 | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
 | SF-NEW-jobshubempty | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
-| SF-NEW-macjobslaunchd | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Open |
+| SF-NEW-macjobslaunchd | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-NEW-macjobsopen): the bootout stays until step 5 of HT-NEW-macjobs |
 | SF-NEW-macjobsgroups | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open (corrected in the code of W4-mac; HT-NEW-macjobs checks it) |
-| SF-NEW-macjobsmemory | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Open |
+| SF-NEW-macjobsmemory | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-NEW-macjobsopen) until task W4-mac-mem |
 | SF-NEW-macjobsids | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
 | SF-NEW-macjobsnet | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
 
@@ -5327,7 +5327,7 @@ Effect, and who can cause it: The author of a job. While the job runs, that proc
 
 Mitigation now: at each end of a job, before each claim and at `jobs off`, the program runs `launchctl bootout user/<uid>` before it ends the processes, also when no process runs, so that no job of launchd outlives the job. Step 5 of HT-NEW-macjobs records what `launchctl submit` does in a job. A correction needs a decision of design: deny the lookup of launchd in the profile (`mach-lookup`), and measure what Xcode and the runner then need.
 
-State: Open.
+State: Accepted by the operator (2026-12-07, R-NEW-macjobsopen). The bootout stays the guard; the gap while a job runs is accepted until step 5 of HT-NEW-macjobs shows what `launchctl submit` does.
 
 ### SF-NEW-macjobsgroups: The build user may be in the group `staff` through a nested group
 
@@ -5355,7 +5355,7 @@ Effect, and who can cause it: The author of a job can fill the swap or the disk 
 
 Mitigation now: the limit of processes and of the size of one file of the start shell; the end of the job at the next measure. A correction needs a decision of design: measure the physical footprint (`proc_pid_rusage`, which needs a crate with no `unsafe` in this workspace, or the program `footprint`), or set a memory limit of the kernel for the processes of the build user.
 
-State: Open.
+State: Accepted by the operator (2026-12-07, R-NEW-macjobsopen) until task W4-mac-mem of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md), which measures the physical footprint with `/usr/bin/footprint`.
 
 ### SF-NEW-macjobsids: The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory
 
