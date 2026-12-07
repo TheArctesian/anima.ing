@@ -102,29 +102,33 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Ok(home) => home,
         Err(error) => return failure(&error),
     };
+    run_command(command, &home).await
+}
+
+async fn run_command(command: Command, home: &Home) -> ExitCode {
     match command {
-        Command::Run { hosted_hub } => run(&home, hosted_hub).await,
+        Command::Run { hosted_hub } => run(home, hosted_hub).await,
         Command::Threads => threads(home.dir().to_owned()).await,
         #[cfg(any(target_os = "linux", target_os = "macos"))]
-        Command::SelectAndroidTestPhone => Box::pin(thread_commands::select_phone(&home)).await,
+        Command::SelectAndroidTestPhone => Box::pin(thread_commands::select_phone(home)).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
             ExitCode::FAILURE
         }
-        Command::Enrol { code, hub } => enrol(code, hub, &home).await,
-        Command::Install { target } => install(target, &home),
-        Command::Uninstall => uninstall(&home),
+        Command::Enrol { code, hub } => enrol(code, hub, home).await,
+        Command::Install { target } => install(target, home),
+        Command::Uninstall => uninstall(home),
         Command::Stop => stop_unit(),
-        Command::Work { on } => work_switch::turn_and_say(&home, on)
+        Command::Work { on } => work_switch::turn_and_say(home, on)
             .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
-        Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
-        Command::Jobs { on } => units::turn_jobs(on, &home),
+        Command::WorkRepositories(entries) => work_switch::set_repositories(home, &entries),
+        Command::Jobs { on } => units::turn_jobs(on, home),
         Command::Applications(ask) => units::turn_applications(ask),
-        Command::KeyRead { name } => key_read(&name, &home),
+        Command::KeyRead { name } => key_read(&name, home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE
         }
-        Command::KeyForget => match KeyStore::open(&home).forget() {
+        Command::KeyForget => match KeyStore::open(home).forget() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => failure(&error),
         },
