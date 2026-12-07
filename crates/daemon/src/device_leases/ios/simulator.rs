@@ -191,7 +191,7 @@ impl Simctl {
         deletion.and(Err(SimulatorError::Unconfirmed))
     }
 
-    async fn run<const N: usize>(
+    pub(super) async fn run<const N: usize>(
         &self,
         args: [&str; N],
         limit: Duration,
