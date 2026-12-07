@@ -26,7 +26,7 @@ fn is_person(ctx: &Context<'_>) -> Result<bool> {
 
 /// Only a person changes the approved sources (R-343). The D-23 list keeps API
 /// keys out before this; this refuses an agent.
-fn person_only(ctx: &Context<'_>) -> Result<()> {
+pub(crate) fn person_only(ctx: &Context<'_>) -> Result<()> {
     if is_person(ctx)? {
         Ok(())
     } else {
