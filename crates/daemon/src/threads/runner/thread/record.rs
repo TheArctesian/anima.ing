@@ -12,6 +12,9 @@ use super::super::codex::{Changed, Codex};
 use super::settings::Asked;
 use super::{Driver, Open, Step, Thread, said};
 
+mod workflows;
+pub(in super::super) use workflows::Workflows;
+
 /// What the runner writes to its record for a thread.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Saved {
@@ -47,6 +50,8 @@ pub struct Saved {
     pub seq: u64,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub codex_turns: VecDeque<String>,
+    #[serde(default, skip_serializing_if = "Workflows::is_empty")]
+    local_workflows: Workflows,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prepared_queue: Vec<Queued>,
     #[serde(default)]
@@ -106,6 +111,7 @@ impl Thread {
                 .collect(),
             seq: self.seq,
             codex_turns: self.codex_turns.clone(),
+            local_workflows: self.local_workflows.clone(),
             asked: self.asked.clone(),
             answering: self
                 .open
@@ -205,6 +211,8 @@ impl Thread {
             thread.review = saved.review;
         }
         thread.row.preview_files = thread.preview_root.is_some();
+        thread.local_workflows = saved.local_workflows;
+        thread.local_workflows.recovering();
         thread.prepared_queue = saved.prepared_queue;
         thread.claude_queue_replay = saved.claude_queue_replay;
         thread.set_claude_usage_scope(saved.claude_usage_scope);

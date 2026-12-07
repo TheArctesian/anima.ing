@@ -28,6 +28,7 @@ COPY apps/desktop/keyboard ./apps/desktop/keyboard
 COPY apps/desktop/account-session ./apps/desktop/account-session
 COPY apps/desktop/runner ./apps/desktop/runner
 COPY apps/desktop/haptics ./apps/desktop/haptics
+COPY apps/desktop/phone-name ./apps/desktop/phone-name
 COPY apps/desktop/workspace-preview ./apps/desktop/workspace-preview
 RUN cargo build --release --locked --bin anima-hub
 
@@ -36,7 +37,8 @@ RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 anima \
-    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima
+    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima \
+    && install -d -o 10001 -g 10001 -m 0750 /run/anima-routes
 COPY --from=build /src/target/release/anima-hub /usr/local/bin/anima-hub
 COPY --from=web /src/apps/client/build /usr/share/anima/web
 USER 10001:10001

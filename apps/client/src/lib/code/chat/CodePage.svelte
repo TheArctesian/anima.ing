@@ -31,6 +31,7 @@
   import { applyReader, storedReader } from '../settings/reader';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
   import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
@@ -74,6 +75,7 @@
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
+  let workspace = $state<CodeWorkspace>();
   let sideFoot = $state<SideChatPane>();
   let sideVisualTarget = $state(false);
   let inbox = $state<ReturnType<typeof InboxColumn>>();
@@ -83,21 +85,6 @@
     follow, (words) => { said = words; });
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
-  const palette = $derived(
-    paletteHost({
-      rows: store.listedRows === null ? null : view.shown,
-      modeSwitch: onModeSwitch,
-      codeActive: active,
-      failed: store.listProblem !== null || live?.linked === false,
-      chosen: selected ? store.chosen : null,
-      nextNeedsYou: draft === null ? attention.next : undefined,
-      doneNextNeedsYou: draft === null && view.canSettleCompleted(store.chosen) ? () => void attention.done() : undefined,
-      newThread: newOff === null ? newThread : undefined,
-      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
-      open: (id) => void choose(id),
-      settings: () => void goto(resolve('/settings')),
-    }),
-  );
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
@@ -116,6 +103,24 @@
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
   const find = new ThreadSearch();
+  const palette = $derived(
+    paletteHost({
+      rows: store.listedRows === null ? null : view.shown,
+      modeSwitch: onModeSwitch,
+      codeActive: active,
+      failed: store.listProblem !== null || live?.linked === false,
+      chosen: selected ? store.chosen : null,
+      nextNeedsYou: draft === null ? attention.next : undefined,
+      doneNextNeedsYou: draft === null && view.canSettleCompleted(store.chosen) ? () => void attention.done() : undefined,
+      newThread: newOff === null ? newThread : undefined,
+      addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
+      open: (id) => void choose(id),
+      settings: () => void goto(resolve('/settings')),
+      findChat: lineageId === null ? undefined : () => { if (lineageId !== null) void find.open(lineageId, document.activeElement); },
+      goToFile: store.liveThread?.row.previewFiles === true && lineageId === store.liveThread.row.id
+        ? () => { workspace?.key('filePicker.toggle', document.activeElement); } : undefined,
+    }),
+  );
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
@@ -245,6 +250,11 @@
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
   function onkeydown(event: KeyboardEvent): void {
     if (!active) return;
+    const panel = workspaceKey(event, document);
+    if (panel !== undefined && workspace?.key(panel, event.target) === true) {
+      event.preventDefault();
+      return;
+    }
     const action = pageKey(event, mac, document);
     if (action === null) return;
     if (action.kind === 'nextNeedsYou') {
@@ -303,7 +313,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
+  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}

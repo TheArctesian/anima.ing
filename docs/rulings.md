@@ -7266,3 +7266,53 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+
+## R-746 — Browse and search of Hugging Face on Hosting > Models
+
+The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).
+
+The card offered a search like the one of Unsloth Studio (design reference only; AGPL-3.0, no code and no list copied). Selected: "Yes, as described (Recommended)". Thus: (1) the search and the browse look only at the approved organisations, `unsloth` first; (2) Anima has its own short featured list; (3) a community search of all owners exists as a hub setting that is off by default. The session drafts the exact K1 text, a reviewer reads it, and the build follows at once; the operator sees the K1 text at the end.
+
+A second choice on the card: "New task beside it". Thus the work is a new task row beside L1-20, on its own branch, and it does not take over L1-20 or its branch.
+
+The rules of the outgoing read (the fixed host, the timeouts, the size and rate limits, the cache, no token, the answer as data) are in Section 4.1.1 of the compute plan. The K2 change is the column `community_search` of `compute.library_settings` (migration 1052, in the range 1040–1059 of R-343).
+## R-747 — The route proxy runs as a second image
+
+Operator, 2026-12-05, first-hand in the orchestrating session. The question was OD-NEW-routeproxydeploy of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): how the deploy starts the route proxy of task H21.
+A: a second image `anima-route-proxy` with its own user, a compose service under a profile `routes` with a fixed
+address on the gateway network, and a named volume for the socket folder mounted in the hub. B: a systemd unit on the
+host. C: wait until the ACME account (OD-HOST-44). The operator chose "A: second image (Recommended)".
+
+It decides: A, with one change the operator made the same day (first-hand, "Own network"): the proxy has a fixed address on a network of its own, `routes`, with egress, which only the proxy joins; it reaches the hub through the socket volume only. GW-002 stays: guacd shares a network only with the hub. It changes R-031 (the image builds only `anima-hub`) to allow the second image, and the mount list of
+SEC-001 to add the named volume of the socket folder. The socket stays off by default until the operator turns on the
+profile `routes`. It does not decide: OD-HOST-44 or any change on the VPS.
+
+## R-748 — The jobs deny the addresses of the computer and of its router again before each job
+
+The operator, 2026-12-05, first-hand in the session that leads wave 1 of the projects and builds plan, answered the
+question of SF-422 of [security-findings.md](security-findings.md): how a job of the work route on Linux
+is kept from the public address of its computer and of the router in front of it (PRO-064). The options were: deny
+the addresses of the computer and of the router again at each `ready`; or allow only public ranges with those
+addresses left out. The operator wrote: "Re-deny at each ready (Recommended)".
+
+It decides: before each job, the machine reads the current addresses of the computer and the public address of its
+router, and adds them to the network rule of the jobs; a job starts only when the probe proves that the rule denies
+each of them. The jobs program of task W4 reads them, not the daemon, because the daemon connects to the hub only
+(W1-P1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)). It reads the public address of the
+router with a STUN request (RFC 5389) to each of two public servers, and the rule denies each answer; when no server
+answers, the machine takes no job. A root step of the system, started by a path unit, sets the rule: it takes only
+public addresses from the jobs program, so that the program can add to the rule and never remove from it. The root
+step also denies the network of each public interface of the computer. The checks of a `ready` hold for one job: a job
+starts only after a `ready` of its own, less than one minute before.
+
+It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
+address while a job runs (the next job denies the new one).
+## R-749 — Code device lease contracts K1, K4 and K10
+
+The operator, 2026-12-05 (America/Los_Angeles), answered first-hand: “Approve the proposed contract”.
+
+The ruling accepts the [TH133 device lease contract](research/agent-threads/th133-device-contract-candidate.md)
+under CON-001. Device work uses the existing hub listener and work queue. Screen and input bind
+to the lease holder, and a reclaimed test phone needs separate operator confirmation before it
+is eligible again. TH145 owns the separate implementation security review before agent input is exposed.

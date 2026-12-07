@@ -106,6 +106,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@sveltejs/kit@2.70.3": "apps/client/patches/@sveltejs%2Fkit@2.70.3.patch",
+  },
   "packages": {
     "@anima/client": ["@anima/client@workspace:apps/client"],
 

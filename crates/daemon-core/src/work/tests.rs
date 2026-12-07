@@ -1,3 +1,4 @@
+mod jobs;
 mod source_build;
 use crate::wire::{WorkKind, WorkRepository, WorkState};
 use chrono::{TimeZone as _, Utc};

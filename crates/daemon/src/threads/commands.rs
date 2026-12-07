@@ -122,6 +122,7 @@ fn hello(shared: &Arc<Mutex<Shared>>, version: u32, git_reads: bool) -> Outcome 
     };
     state.draining = version != wire::VERSION;
     let git_read_roots = state.git_read_hello(git_reads);
+    state.start_replay();
     state.send(&Event::Hello {
         version: wire::VERSION,
         threads: state.held(),
