@@ -92,6 +92,8 @@ pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Unattach { thread, .. }
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
+        Action::WorkspaceRepository(request) => Some(request.thread),
+        Action::WorkspaceRepositoryViewed(request) => Some(request.view.thread),
         Action::WorkspacePullRequest(request) => Some(request.thread),
         Action::WorkspaceViewed(request) => Some(request.thread),
         Action::WorkspaceReview(request) => Some(request.thread),

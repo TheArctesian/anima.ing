@@ -31,8 +31,8 @@ mod transcript;
 mod workflows;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
+use refusal_lines::refusal_to_daemon_log;
 pub(super) use refusal_lines::{RefusalLines, refusal_word};
-use refusal_lines::{refusal_to_daemon_log, thread_of};
 pub(super) use send::SentPrompt;
 
 /// What the runner can see of the source of a call: the local socket (THR-044).

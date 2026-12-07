@@ -36,6 +36,7 @@
   import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
+  import { SideChatBeside } from './side/beside.svelte';
   import { bindVisualDestination } from './side/visual-destination';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
@@ -78,7 +79,6 @@
   let foot = $state<ChatFoot>();
   let workspace = $state<CodeWorkspace>();
   let sideFoot = $state<SideChatPane>();
-  let sideVisualTarget = $state(false);
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
@@ -92,9 +92,8 @@
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
-  let beside = $state<{ parent: string; child: string } | null>(null);
-  let sideReturn: HTMLElement | null = null;
-  const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
+  const beside = new SideChatBeside();
+  const sideOpen = $derived(beside.shownFor(lineageId));
   const preview = bindLocalPreview(
     () => localPreviewOwner(lineageId, store.liveThread?.row),
     () => { dock.files = false; dock.changes = false; },
@@ -102,7 +101,7 @@
     (child, capture, note) => sideOpen?.child === child && sideFoot?.addPreviewCapture(child, capture, note) === true,
   );
   const onVisualReply = $derived(bindVisualDestination(() => ({
-    lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
+    lineage: lineageId, targetChild: beside.useForParent ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
@@ -161,24 +160,14 @@
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
-    if (beside?.child !== child) sideVisualTarget = false;
-    beside = { parent: lineageId, child };
-    sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    beside.open(lineageId, child, document.activeElement);
     Object.assign(dock, { files: false, changes: false });
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
 
   function closeBeside(returnFocus = false): void {
-    if (sideOpen === null) return;
-    beside = null;
-    sideVisualTarget = false;
-    const target = sideReturn;
-    sideReturn = null;
-    if (returnFocus) void tick().then(() => {
-      if (target?.isConnected) target.focus();
-      else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
-    });
+    if (sideOpen !== null) beside.close(returnFocus ? () => page?.querySelector<HTMLElement>('[data-details-toggle] button') : undefined);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -339,7 +328,7 @@
     onCapture={mac ? preview.capture : undefined} sideThread={sideOpen?.child} />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
-      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={beside.useForParent} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
     {/if}
   {/snippet}
 </div>
