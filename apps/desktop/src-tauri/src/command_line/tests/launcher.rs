@@ -142,27 +142,63 @@ fn ins_005_a_moved_or_deleted_appimage_is_told_with_exit_127() {
     assert!(said.contains("moved or deleted"), "{said}");
 }
 
-#[test]
-fn ins_005_the_launcher_selects_a_fuse_fallback_without_overriding_the_caller() {
-    let stage = stage();
-    let appimage = stage.folder.join("Anima.AppImage");
-    write_mode(
-        &appimage,
-        "#!/bin/sh\nprintf '%s\\n' \"${FUSERMOUNT_PROG-unset}\" \"${APPIMAGE_EXTRACT_AND_RUN-unset}\"\n",
-        0o755,
-    );
-    let launcher = stage.folder.join("anima");
-    let text = script(&appimage).unwrap();
-    assert!(u64::try_from(text.len()).unwrap() <= crate::command_line::launcher::SIZE_LIMIT);
-    write_mode(&launcher, &text, 0o755);
-    let tools = stage.folder.join("fuse tools");
-    fs::create_dir(&tools).unwrap();
-    let fuse3 = tools.join("fusermount3");
-    let fuse2 = tools.join("fusermount");
-    let run = |path: &Path, vars: &[(&str, &str)]| {
+/// A `/proc/self` for the launcher: its `status` and `uid_map` files, or none when `None`.
+fn process(status: Option<&str>, uid_map: Option<&str>) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, text) in [("status", status), ("uid_map", uid_map)] {
+        if let Some(text) = text {
+            fs::write(dir.path().join(name), text).unwrap();
+        }
+    }
+    dir
+}
+
+/// A process on a desktop: setuid works.
+const DESKTOP_STATUS: &str = "Name:\tsh\nNoNewPrivs:\t0\nSeccomp:\t0\n";
+const DESKTOP_UID_MAP: &str = "         0          0 4294967295\n";
+
+/// The launcher for a stand-in `AppImage` that prints `FUSERMOUNT_PROG` and
+/// `APPIMAGE_EXTRACT_AND_RUN`, reading `proc` in place of `/proc/self`.
+struct Fuse {
+    stage: Stage,
+    launcher: PathBuf,
+    tools: PathBuf,
+}
+
+impl Fuse {
+    fn new(proc: &Path) -> Self {
+        let stage = stage();
+        let appimage = stage.folder.join("Anima.AppImage");
+        write_mode(
+            &appimage,
+            "#!/bin/sh\nprintf '%s\\n' \"${FUSERMOUNT_PROG-unset}\" \"${APPIMAGE_EXTRACT_AND_RUN-unset}\"\n",
+            0o755,
+        );
+        let text = script(&appimage).unwrap();
+        assert!(u64::try_from(text.len()).unwrap() <= crate::command_line::launcher::SIZE_LIMIT);
+        let proc = format!("{}/", proc.display());
+        assert!(!proc.contains(char::is_whitespace), "{proc}");
+        let launcher = stage.folder.join("anima");
+        write_mode(&launcher, &text.replace("/proc/self/", &proc), 0o755);
+        let tools = stage.folder.join("fuse tools");
+        fs::create_dir(&tools).unwrap();
+        Self {
+            stage,
+            launcher,
+            tools,
+        }
+    }
+
+    fn helper(&self, name: &str) -> PathBuf {
+        let path = self.tools.join(name);
+        write_mode(&path, "#!/bin/sh\nexit 97\n", 0o755);
+        path
+    }
+
+    fn run(&self, path: &Path, vars: &[(&str, &str)]) -> String {
         let output = Command::new("/bin/sh")
-            .arg(&launcher)
-            .current_dir(&stage.folder)
+            .arg(&self.launcher)
+            .current_dir(&self.stage.folder)
             .env_clear()
             .env("PATH", path)
             .envs(vars.iter().copied())
@@ -170,29 +206,73 @@ fn ins_005_the_launcher_selects_a_fuse_fallback_without_overriding_the_caller() 
             .unwrap();
         assert!(output.status.success(), "{output:?}");
         String::from_utf8(output.stdout).unwrap()
-    };
-    assert_eq!(run(&tools, &[]), "unset\n1\n");
-    assert_eq!(
-        run(&tools, &[("APPIMAGE_EXTRACT_AND_RUN", "0")]),
-        "unset\n0\n"
-    );
-    assert_eq!(run(&tools, &[("FUSERMOUNT_PROG", "")]), "\nunset\n");
-    write_mode(&fuse3, "#!/bin/sh\nexit 97\n", 0o755);
-    assert_eq!(run(&tools, &[]), format!("{}\nunset\n", fuse3.display()));
-    assert_eq!(
-        run(Path::new("fuse tools"), &[]),
-        format!("{}\nunset\n", fuse3.canonicalize().unwrap().display())
-    );
-    assert_eq!(
-        run(
-            &tools,
-            &[
-                ("FUSERMOUNT_PROG", "/custom/helper"),
-                ("APPIMAGE_EXTRACT_AND_RUN", "0")
-            ]
+    }
+}
+
+#[test]
+fn ins_005_the_launcher_selects_a_fuse_fallback_without_overriding_the_caller() {
+    for proc in [
+        process(Some(DESKTOP_STATUS), Some(DESKTOP_UID_MAP)),
+        process(None, None),
+    ] {
+        let fuse = Fuse::new(proc.path());
+        let tools = &fuse.tools;
+        assert_eq!(fuse.run(tools, &[]), "unset\n1\n");
+        assert_eq!(
+            fuse.run(tools, &[("APPIMAGE_EXTRACT_AND_RUN", "0")]),
+            "unset\n0\n"
+        );
+        assert_eq!(fuse.run(tools, &[("FUSERMOUNT_PROG", "")]), "\nunset\n");
+        let fuse3 = fuse.helper("fusermount3");
+        assert_eq!(
+            fuse.run(tools, &[]),
+            format!("{}\nunset\n", fuse3.display())
+        );
+        assert_eq!(
+            fuse.run(Path::new("fuse tools"), &[]),
+            format!("{}\nunset\n", fuse3.canonicalize().unwrap().display())
+        );
+        assert_eq!(
+            fuse.run(
+                tools,
+                &[
+                    ("FUSERMOUNT_PROG", "/custom/helper"),
+                    ("APPIMAGE_EXTRACT_AND_RUN", "0")
+                ]
+            ),
+            "/custom/helper\n0\n"
+        );
+        fuse.helper("fusermount");
+        assert_eq!(fuse.run(tools, &[]), "unset\nunset\n");
+    }
+}
+
+#[test]
+fn ins_005_a_sandbox_where_setuid_cannot_work_extracts_the_appimage() {
+    // A sandboxed agent session: no_new_privs, or a user namespace that maps only the user.
+    for proc in [
+        process(
+            Some("Name:\tsh\nNoNewPrivs:\t1\nSeccomp:\t2\n"),
+            Some(DESKTOP_UID_MAP),
         ),
-        "/custom/helper\n0\n"
-    );
-    write_mode(&fuse2, "#!/bin/sh\nexit 97\n", 0o755);
-    assert_eq!(run(&tools, &[]), "unset\nunset\n");
+        process(
+            Some(DESKTOP_STATUS),
+            Some("      1000       1000          1\n"),
+        ),
+        process(None, Some("         0       1000      65536\n")),
+    ] {
+        let fuse = Fuse::new(proc.path());
+        let tools = &fuse.tools;
+        fuse.helper("fusermount");
+        fuse.helper("fusermount3");
+        assert_eq!(fuse.run(tools, &[]), "unset\n1\n");
+        assert_eq!(
+            fuse.run(tools, &[("APPIMAGE_EXTRACT_AND_RUN", "0")]),
+            "unset\n0\n"
+        );
+        assert_eq!(
+            fuse.run(tools, &[("FUSERMOUNT_PROG", "/custom/helper")]),
+            "/custom/helper\nunset\n"
+        );
+    }
 }

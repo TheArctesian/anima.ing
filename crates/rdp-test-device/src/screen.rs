@@ -112,6 +112,21 @@ pub(super) fn deactivate_all(session: &AcceptorResult) -> Vec<u8> {
     encode_vec(&X224(indication)).expect("an X.224 PDU")
 }
 
+/// A Format List Response (MS-RDPECLIP 2.2.3.2), which asks for no answer, on the client's
+/// first channel, where the gateway puts its clipboard.
+pub(super) fn clipboard_reply(session: &AcceptorResult) -> Vec<u8> {
+    // The channel header: the length of the message, then "first" and "last".
+    let mut message = vec![8, 0, 0, 0, 3, 0, 0, 0];
+    // `CB_FORMAT_LIST_RESPONSE`, `CB_RESPONSE_OK`, no data.
+    message.extend([3, 0, 1, 0, 0, 0, 0, 0]);
+    let indication = SendDataIndication {
+        initiator_id: session.user_channel_id,
+        channel_id: session.io_channel_id + 1,
+        user_data: Cow::Owned(message),
+    };
+    encode_vec(&X224(indication)).expect("an X.224 PDU")
+}
+
 fn wire(value: usize) -> u16 {
     u16::try_from(value).expect("a screen coordinate")
 }

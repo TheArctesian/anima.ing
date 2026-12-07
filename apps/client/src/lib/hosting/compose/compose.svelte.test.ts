@@ -63,3 +63,25 @@ it('queues once on the selected device, exposes secret_failed, and opens a fresh
   expect(document.querySelectorAll<HTMLTextAreaElement>('textarea')[1]?.value).toBe('');
   expect(queue).toHaveBeenCalledTimes(1);
 });
+
+it('converts a docker run command and puts the file in the Compose editor', async () => {
+  const fromRun = vi.fn(async () => ({ ok: true as const, value: { composeFile: 'services:\n  nginx:\n    image: nginx:1.27\n', refusal: null, refusedAt: null, notes: ['DETACH_NOT_NEEDED' as const], notConverted: [] } }));
+  const calls = { ...fakeHosting().apply, fromRun };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
+
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const [composeFile, , runCommand] = document.querySelectorAll<HTMLTextAreaElement>('textarea');
+  if (composeFile === undefined || runCommand === undefined) throw new Error('Missing editors');
+  text(runCommand, 'docker run -d nginx:1.27');
+  button('Convert').click();
+  await Promise.resolve();
+  flushSync();
+
+  expect(fromRun).toHaveBeenCalledExactlyOnceWith('docker run -d nginx:1.27');
+  expect(document.body.textContent).toContain('Detach not needed');
+  button('Use this file').click();
+  flushSync();
+  expect(composeFile.value).toContain('image: nginx:1.27');
+});
