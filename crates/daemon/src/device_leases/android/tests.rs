@@ -1,3 +1,4 @@
+use std::time::Duration;
 use std::{fs, num::NonZeroU32, os::unix::fs::PermissionsExt as _, path::PathBuf};
 
 use tempfile::TempDir;
@@ -6,6 +7,12 @@ use super::*;
 
 const IMAGE: &str = "system-images;android-36;google_apis;arm64-v8a";
 const PROFILE: &str = "pixel_9";
+
+static FIXTURE_PORTS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+pub(crate) async fn fixture_port_guard() -> tokio::sync::MutexGuard<'static, ()> {
+    FIXTURE_PORTS.lock().await
+}
 
 struct Fixture {
     _temp: TempDir,
@@ -63,6 +70,7 @@ fn spec() -> EmulatorSpec {
 
 #[tokio::test]
 async fn th137_uses_private_android_tools_and_fences_cleanup_before_reuse() {
+    let _ports = fixture_port_guard().await;
     let fixture = Fixture::new();
     let mut leases = fixture.open();
     let mut stages = vec![];
@@ -167,8 +175,45 @@ async fn th137_release_before_observable_creation_does_not_allow_later_prepare()
 }
 
 #[tokio::test]
+async fn th143_captures_only_the_current_owned_device_with_a_live_permit() {
+    let _ports = fixture_port_guard().await;
+    let fixture = Fixture::new();
+    let mut leases = fixture.open();
+    leases.prepare(key(1), spec(), |_| {}).await.unwrap();
+    let entry = leases.journal.exact(key(1)).unwrap();
+    let scope = leases.journal.scope(&entry).unwrap();
+    let file = fs::File::create(scope.root.join("test-screen.png")).unwrap();
+    let encoder = png::Encoder::new(file, 32, 16);
+    encoder
+        .write_header()
+        .unwrap()
+        .write_image_data(&[40; 32 * 16])
+        .unwrap();
+    assert!(matches!(
+        leases.capture_screenshot(key(1), Instant::now()).await,
+        Err(EmulatorError::Ended)
+    ));
+    let until = Instant::now() + Duration::from_secs(5);
+    assert!(matches!(
+        leases.capture_screenshot(key(2), until).await,
+        Err(EmulatorError::Conflict)
+    ));
+    let image = leases.capture_screenshot(key(1), until).await.unwrap();
+    assert_eq!((image.width, image.height), (32, 16));
+    assert!(image.png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    leases.reclaim(key(1), |_| {}).await.unwrap();
+    assert!(matches!(
+        leases.capture_screenshot(key(1), until).await,
+        Err(EmulatorError::Ended)
+    ));
+    let calls = fs::read_to_string(scope.root.join("calls")).unwrap();
+    assert_eq!(calls.matches("shot\n").count(), 1);
+}
+
+#[tokio::test]
 #[ignore = "requires an installed Android 36 ARM emulator and a local JDK"]
 async fn th137_disposable_android_sdk_emulator_lifecycle() {
+    let _ports = fixture_port_guard().await;
     let temp = tempfile::tempdir().unwrap();
     let home = Home::at(temp.path().join("daemon"));
     let sdk = std::env::var_os("ANIMA_TEST_ANDROID_SDK")
@@ -181,7 +226,19 @@ async fn th137_disposable_android_sdk_emulator_lifecycle() {
     let result = leases
         .prepare(key(1), spec(), |stage| eprintln!("{stage:?}"))
         .await;
+    let screenshot = if result.is_ok() {
+        Some(
+            leases
+                .capture_screenshot(key(1), Instant::now() + Duration::from_secs(5))
+                .await,
+        )
+    } else {
+        None
+    };
     let cleanup = leases.reclaim(key(1), |stage| eprintln!("{stage:?}")).await;
     assert_eq!(cleanup, Ok(()), "prepare returned {result:?}");
     assert_eq!(result, Ok(()));
+    let screenshot = screenshot.unwrap().expect("trusted owned screen");
+    assert!(screenshot.width.max(screenshot.height) <= 1280);
+    assert!(screenshot.png.starts_with(b"\x89PNG\r\n\x1a\n"));
 }

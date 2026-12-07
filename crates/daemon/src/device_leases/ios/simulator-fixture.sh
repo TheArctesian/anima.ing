@@ -46,6 +46,13 @@ case "$1" in
         printf '%s' Booted > power
         ;;
     listapps) [ "$#" = 2 ] && [ "$(cat power)" = Booted ] ;;
+    io)
+        [ "$#" = 5 ] && [ "$3" = screenshot ] && [ "$4" = --type=png ] || exit 104
+        case "$5" in /*/screen.png) ;; *) exit 104 ;; esac
+        [ "$(dirname "$5")/.." -ef . ] && [ "$(cat power)" = Booted ]
+        cp test-screen.png "$5"
+        ;;
+
     shutdown) [ "$#" = 2 ] && printf '%s' Shutdown > power ;;
     delete)
         [ "$#" = 2 ] && [ "$(cat power)" = Shutdown ] && [ ! -f fail-delete ] || exit 100

@@ -1,4 +1,4 @@
-//! "Public ports" (contract K10 Section 6.4.2, version 0.7): the member of the file and the rule
+//! "Public ports" (contract K10 Section 6.4.2, version 0.8): the member of the file and the rule
 //! of what the program reports (OD-HOST-43, SF-391).
 
 use serde_json::json;

@@ -1,4 +1,4 @@
-//! The consent at the machine from the claim member `publicPorts` (K10 version 0.7; OD-HOST-43,
+//! The consent at the machine from the claim member `publicPorts` (K10 version 0.8; OD-HOST-43,
 //! SF-391), against PostgreSQL.
 
 use chrono::{TimeDelta, Utc};

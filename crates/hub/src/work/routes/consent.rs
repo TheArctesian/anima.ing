@@ -1,4 +1,4 @@
-//! The consent at the machine of a public route (K10 version 0.7, Sections 4 and 6.4.2;
+//! The consent at the machine of a public route (K10 version 0.8, Sections 4 and 6.4.2;
 //! OD-HOST-43, R-390, SF-391). Only the claim of the device sets it, from its member
 //! `publicPorts`, which the applications program answers from the setting "Public ports" that only
 //! the administrator writes. No API key, builder token, tool of `anima mcp` or GraphQL field sets

@@ -9,7 +9,8 @@ use tokio::net::TcpStream;
 use tokio::process::Child;
 use tokio::time::{Instant, sleep};
 
-use super::{EmulatorError, Scope, Sdk, scoped_adb};
+use super::{EmulatorError, Scope, Sdk, run_bytes, scoped_adb};
+use crate::device_leases::screenshot::MAX_BYTES;
 
 const FIRST: u16 = 5586;
 const LAST: u16 = 5682;
@@ -172,6 +173,22 @@ impl Sdk {
         }
         owned.stop().await?;
         Err(EmulatorError::BootFailed)
+    }
+
+    pub(in super::super) async fn capture(
+        &self,
+        scope: &Scope,
+        owned: &mut EmulatorProcess,
+    ) -> Result<Vec<u8>, EmulatorError> {
+        self.confirm_ready(scope, owned).await?;
+        let port = owned.pair.server.to_string();
+        let serial = format!("emulator-{}", owned.pair.console);
+        let mut command = self.command(scope, &self.adb);
+        scoped_adb(&mut command, owned.pair.server);
+        command.args(["-P", &port, "-s", &serial, "exec-out", "screencap", "-p"]);
+        let png = run_bytes::<MAX_BYTES>(&mut command, Duration::from_secs(5), None).await?;
+        self.confirm_ready(scope, owned).await?;
+        Ok(png)
     }
 
     pub(in super::super) async fn confirm_ready(

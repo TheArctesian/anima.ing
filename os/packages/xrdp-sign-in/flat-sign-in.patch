@@ -1,0 +1,976 @@
+--- a/fontutils/mkfv1.c
++++ b/fontutils/mkfv1.c
+@@ -77,6 +77,18 @@
+     unsigned int max_ucode;
+     /** Are we generating san10 in compatibility mode? */
+     enum sans10_compat sans10_compatibility;
++    /** File for the 8-bit coverage of each glyph, or NULL (Anima) */
++    const char *coverage_file;
++};
++
++/**
++ * The 8-bit coverage of a glyph: one byte for each pixel (Anima)
++ */
++struct coverage_glyph
++{
++    unsigned short width;
++    unsigned short height;
++    unsigned char data[];
+ };
+ 
+ struct x_dimensions
+@@ -207,8 +219,9 @@
+     pa->point_size = DEFAULT_POINT_SIZE;
+     pa->max_ucode = DEFAULT_MAX_CHAR;
+     pa->sans10_compatibility = S10_AUTO;
++    pa->coverage_file = NULL;
+ 
+-    while ((opt = getopt(argc, argv, "n:p:m:C:")) != -1)
++    while ((opt = getopt(argc, argv, "n:p:m:C:a:")) != -1)
+     {
+         switch (opt)
+         {
+@@ -225,6 +238,10 @@
+                 pa->max_ucode = parse_ucode_name(optarg);
+                 break;
+ 
++            case 'a':
++                pa->coverage_file = optarg;
++                break;
++
+             case 'C':
+                 if (toupper(optarg[0]) == 'A')
+                 {
+@@ -466,6 +483,133 @@
+ }
+ 
+ /**************************************************************************//**
++ * Whether a row of a grey bitmap has no ink
++ */
++static int
++is_blank_grey_row(const FT_Bitmap *bitmap, unsigned int row)
++{
++    const unsigned char *pixel = bitmap->buffer + row * bitmap->pitch;
++    unsigned int x;
++    for (x = 0; x < bitmap->width; ++x)
++    {
++        if (pixel[x] != 0)
++        {
++            return 0;
++        }
++    }
++    return 1;
++}
++
++/**************************************************************************//**
++ * Converts an anti-aliased freetype 2 bitmap to a fv1 glyph and its coverage.
++ * The fv1 glyph has the pixels of at least half coverage, so both agree.
++ *
++ * @param ft_glyph Freetype2 glyph. Must be a grey bitmap
++ * @param ucode Unicode character for error reporting
++ * @param[out] coverage The coverage of the glyph
++ * @return fv1 glyph, or NULL for error
++ */
++static struct fv1_glyph *
++convert_grey_glyph(FT_GlyphSlot ft_glyph, unsigned int ucode,
++                   struct coverage_glyph **coverage)
++{
++    const FT_Bitmap *bitmap = &ft_glyph->bitmap;
++    unsigned int top = 0;
++    unsigned int bottom = bitmap->rows;
++    unsigned int x;
++    unsigned int y;
++    struct fv1_glyph *g;
++
++    /* Leave out the blank rows at the top and at the bottom */
++    while (top < bottom && is_blank_grey_row(bitmap, top))
++    {
++        ++top;
++    }
++    while (bottom > top && is_blank_grey_row(bitmap, bottom - 1))
++    {
++        --bottom;
++    }
++    unsigned short height = bottom - top;
++    unsigned short width = (height > 0) ? bitmap->width : 0;
++
++    *coverage = NULL;
++    if ((g = fv1_alloc_glyph(ucode, width, height)) == NULL)
++    {
++        return NULL;
++    }
++    *coverage = (struct coverage_glyph *)
++                g_malloc(sizeof(struct coverage_glyph) + width * height, 1);
++    if (*coverage == NULL)
++    {
++        g_free(g);
++        return NULL;
++    }
++    g->baseline = top - ft_glyph->bitmap_top;
++    g->offset = ft_glyph->bitmap_left;
++    g->inc_by = (ft_glyph->advance.x + 32) / 64;
++    (*coverage)->width = width;
++    (*coverage)->height = height;
++    g_memset(g->data, 0, FONT_DATASIZE(g));
++    for (y = 0; y < height; ++y)
++    {
++        const unsigned char *src = bitmap->buffer + (top + y) * bitmap->pitch;
++        unsigned char *mono = g->data + y * ((width + 7) / 8);
++        for (x = 0; x < width; ++x)
++        {
++            (*coverage)->data[y * width + x] = src[x];
++            if (src[x] >= 128)
++            {
++                mono[x / 8] |= 0x80 >> (x % 8);
++            }
++        }
++    }
++    return g;
++}
++
++/**************************************************************************//**
++ * Writes the coverage of the glyphs, in the order of the fv1 file: for each
++ * glyph its width and height (16 bits, little-endian), then a byte for each
++ * pixel. A missing glyph has a width and a height of 0.
++ *
++ * @return 0 for success
++ */
++static int
++coverage_file_save(struct list *coverage, const char *filename)
++{
++    int fd = g_file_open_ex(filename, 0, 1, 1, 1);
++    int rv = 0;
++    int i;
++    if (fd < 0)
++    {
++        LOG(LOG_LEVEL_ERROR, "Unable to open %s for writing [%s]", filename,
++            g_get_strerror());
++        return 1;
++    }
++    for (i = 0; i < coverage->count && rv == 0; ++i)
++    {
++        const struct coverage_glyph *c =
++            (const struct coverage_glyph *)list_get_item(coverage, i);
++        unsigned short width = (c == NULL) ? 0 : c->width;
++        unsigned short height = (c == NULL) ? 0 : c->height;
++        unsigned char size[4] =
++        {
++            width & 0xff, width >> 8, height & 0xff, height >> 8
++        };
++        int bytes = width * height;
++        if (g_file_write(fd, (const char *)size, 4) != 4 ||
++                (bytes > 0 &&
++                 g_file_write(fd, (const char *)c->data, bytes) != bytes))
++        {
++            LOG(LOG_LEVEL_ERROR, "Unable to write %s [%s]", filename,
++                g_get_strerror());
++            rv = 1;
++        }
++    }
++    g_file_close(fd);
++    return rv;
++}
++
++/**************************************************************************//**
+  * Main
+  *
+  * @param argc Argument count
+@@ -542,6 +686,13 @@
+                 }
+             }
+ 
++            struct list *coverage = list_create();
++            coverage->auto_free = 1;
++            const int load_flags = FT_LOAD_RENDER |
++                                   ((pa.coverage_file != NULL) ?
++                                    FT_LOAD_TARGET_LIGHT : FT_LOAD_TARGET_MONO);
++            const int pixel_mode = (pa.coverage_file != NULL) ?
++                                   FT_PIXEL_MODE_GRAY : FT_PIXEL_MODE_MONO;
+             unsigned int u;
+             for (u = FV1_MIN_CHAR; u <= pa.max_ucode; ++u)
+             {
+@@ -549,8 +700,8 @@
+                 FT_UInt glyph_index = FT_Get_Char_Index(face, u);
+ 
+                 /* load glyph image into the slot (erase previous one) */
+-                error = FT_Load_Glyph(face, glyph_index,
+-                                      FT_LOAD_RENDER | FT_LOAD_TARGET_MONO);
++                struct coverage_glyph *c = NULL;
++                error = FT_Load_Glyph(face, glyph_index, load_flags);
+                 if (error)
+                 {
+                     get_ft_error(error, errstr, sizeof(errstr));
+@@ -559,21 +710,31 @@
+                     g = NULL;
+                 }
+                 else if (face->glyph->format != FT_GLYPH_FORMAT_BITMAP ||
+-                         face->glyph->bitmap.pixel_mode != FT_PIXEL_MODE_MONO)
++                         face->glyph->bitmap.pixel_mode != pixel_mode)
+                 {
+                     LOG(LOG_LEVEL_WARNING,
+                         "Internal error; U+%04X was not loaded as a bitmap",
+                         u);
+                     g = NULL;
+                 }
++                else if (pa.coverage_file != NULL)
++                {
++                    g = convert_grey_glyph(face->glyph, u, &c);
++                }
+                 else
+                 {
+                     g = convert_mono_glyph(face->glyph, u, &pa);
+                 }
+                 list_add_item(fv1->glyphs, (tintptr)g);
++                list_add_item(coverage, (tintptr)c);
+             }
+ 
+             rv = fv1_file_save(fv1,  pa.output_file);
++            if (rv == 0 && pa.coverage_file != NULL)
++            {
++                rv = coverage_file_save(coverage, pa.coverage_file);
++            }
++            list_delete(coverage);
+         }
+     }
+ 
+--- a/xrdp/xrdp_bitmap.c
++++ b/xrdp/xrdp_bitmap.c
+@@ -110,44 +110,9 @@
+ int
+ xrdp_bitmap_set_focus(struct xrdp_bitmap *self, int focused)
+ {
+-    struct xrdp_painter *painter = (struct xrdp_painter *)NULL;
+-    unsigned int font_height;
+-
+-    if (self == 0)
+-    {
+-        return 0;
+-    }
+-
+-    if (self->type != WND_TYPE_WND) /* 1 */
+-    {
+-        return 0;
+-    }
+-
+-    painter = xrdp_painter_create(self->wm, self->wm->session);
+-    xrdp_painter_font_needed(painter);
+-    xrdp_painter_begin_update(painter);
+-    font_height = xrdp_painter_font_body_height(painter);
+-
+-    if (focused)
+-    {
+-        /* active title bar */
+-        painter->fg_color = self->wm->blue;
+-        xrdp_painter_fill_rect(painter, self, 3, 3,
+-                               self->width - 5, font_height + 5);
+-        painter->fg_color = self->wm->white;
+-    }
+-    else
+-    {
+-        /* inactive title bar */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 3, 3,
+-                               self->width - 5, font_height + 5);
+-        painter->fg_color = self->wm->black;
+-    }
+-
+-    xrdp_painter_draw_text(painter, self, 4, 4, self->caption1);
+-    xrdp_painter_end_update(painter);
+-    xrdp_painter_delete(painter);
++    /* Flat windows (Anima) look the same with and without the focus. */
++    (void)self;
++    (void)focused;
+     return 0;
+ }
+ 
+@@ -503,106 +468,59 @@
+ }
+ 
+ /*****************************************************************************/
+-static int
+-xrdp_bitmap_draw_focus_box(struct xrdp_bitmap *self,
+-                           struct xrdp_painter *painter,
+-                           int x, int y, int cx, int cy)
++/* x and y are in relation to self for 0, 0 is the top left of the control */
++static void
++xrdp_bitmap_draw_frame(struct xrdp_bitmap *self,
++                       struct xrdp_painter *painter,
++                       int x, int y, int w, int h, int colour, int thickness)
+ {
+-    painter->rop = 0xf0;
+-    xrdp_painter_begin_update(painter);
+-    painter->use_clip = 0;
+-    painter->mix_mode = 1;
+-    painter->brush.pattern[0] = 0xaa;
+-    painter->brush.pattern[1] = 0x55;
+-    painter->brush.pattern[2] = 0xaa;
+-    painter->brush.pattern[3] = 0x55;
+-    painter->brush.pattern[4] = 0xaa;
+-    painter->brush.pattern[5] = 0x55;
+-    painter->brush.pattern[6] = 0xaa;
+-    painter->brush.pattern[7] = 0x55;
+-    painter->brush.x_origin = x;
+-    painter->brush.y_origin = y;
+-    painter->brush.style = 3;
+-    painter->fg_color = self->wm->black;
+-    painter->bg_color = self->parent->bg_color;
+-    /* top */
+-    xrdp_painter_fill_rect(painter, self, x, y, cx, 1);
+-    /* bottom */
+-    xrdp_painter_fill_rect(painter, self, x, y + (cy - 1), cx, 1);
+-    /* left */
+-    xrdp_painter_fill_rect(painter, self, x, y + 1, 1, cy - 2);
+-    /* right */
+-    xrdp_painter_fill_rect(painter, self, x + (cx - 1), y + 1, 1, cy - 2);
+-    xrdp_painter_end_update(painter);
+-    painter->rop = 0xcc;
+-    painter->mix_mode = 0;
+-    return 0;
++    painter->fg_color = colour;
++    xrdp_painter_fill_rect(painter, self, x, y, w, thickness);
++    xrdp_painter_fill_rect(painter, self, x, y + h - thickness, w, thickness);
++    xrdp_painter_fill_rect(painter, self, x, y, thickness, h);
++    xrdp_painter_fill_rect(painter, self, x + w - thickness, y, thickness, h);
+ }
+ 
+ /*****************************************************************************/
+-/* x and y are in relation to self for 0, 0 is the top left of the control */
++/* Whether the control has the keyboard focus. */
+ static int
+-xrdp_bitmap_draw_button(struct xrdp_bitmap *self,
+-                        struct xrdp_painter *painter,
+-                        int x, int y, int w, int h,
+-                        int down)
++xrdp_bitmap_has_focus(struct xrdp_bitmap *self)
++{
++    return self->parent != 0 &&
++           self->wm->focused_window == self->parent &&
++           self->parent->focused_control == self;
++}
++
++/*****************************************************************************/
++/* A flat field: the field colour, a border of one pixel, two in focus. */
++static void
++xrdp_bitmap_draw_field(struct xrdp_bitmap *self, struct xrdp_painter *painter)
+ {
+-    if (down)
++    painter->fg_color = self->wm->white;
++    xrdp_painter_fill_rect(painter, self, 0, 0, self->width, self->height);
++    if (self->parent != 0 && self->parent->focused_control == self)
+     {
+-        /* gray box */
+-        painter->fg_color = self->wm->grey;
+-        xrdp_painter_fill_rect(painter, self, x, y, w, h);
+-        /* black top line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x, y, w, 1);
+-        /* black left line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x, y, 1, h);
+-        /* dark grey top line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, x + 1, y + 1, w - 2, 1);
+-        /* dark grey left line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, x + 1, y + 1, 1, h - 2);
+-        /* dark grey bottom line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, x + 1, y + (h - 2), w - 1, 1);
+-        /* dark grey right line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, x + (w - 2), y + 1, 1, h - 1);
+-        /* black bottom line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x, y + (h - 1), w, 1);
+-        /* black right line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x + (w - 1), y, 1, h);
++        xrdp_bitmap_draw_frame(self, painter, 0, 0, self->width, self->height,
++                               self->wm->blue, 2);
+     }
+     else
+     {
+-        /* gray box */
+-        painter->fg_color = self->wm->grey;
+-        xrdp_painter_fill_rect(painter, self, x, y, w, h);
+-        /* white top line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, x, y, w, 1);
+-        /* white left line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, x, y, 1, h);
+-        /* dark grey bottom line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, x + 1, y + (h - 2), w - 1, 1);
+-        /* dark grey right line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, (x + w) - 2, y + 1, 1, h - 1);
+-        /* black bottom line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x, y + (h - 1), w, 1);
+-        /* black right line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, x + (w - 1), y, 1, h);
++        xrdp_bitmap_draw_frame(self, painter, 0, 0, self->width, self->height,
++                               self->wm->dark_grey, 1);
+     }
++}
+ 
+-    return 0;
++/*****************************************************************************/
++/* A window's caption, without a title bar; the sign-in window has none. */
++static void
++xrdp_bitmap_draw_caption(struct xrdp_bitmap *self, struct xrdp_painter *painter)
++{
++    if (self == self->wm->login_window)
++    {
++        return;
++    }
++    painter->fg_color = self->wm->dark_grey;
++    xrdp_painter_draw_text(painter, self, 12, 8, self->caption1);
+ }
+ 
+ /*****************************************************************************/
+@@ -620,7 +538,6 @@
+     struct xrdp_rect r1;
+     struct xrdp_rect r2;
+     struct xrdp_painter *painter;
+-    unsigned int font_height;
+     char *p;
+ 
+     if (self == 0) /* if no bitmap */
+@@ -635,7 +552,6 @@
+ 
+     painter = xrdp_painter_create(self->wm, self->wm->session);
+     xrdp_painter_font_needed(painter);
+-    font_height = xrdp_painter_font_body_height(painter);
+     painter->rop = 0xcc; /* copy */
+ 
+     if (rect == 0)
+@@ -658,50 +574,12 @@
+ 
+     if (self->type == WND_TYPE_WND) /* 1 */
+     {
+-        /* draw grey background */
++        /* Flat card: its colour and a border of one pixel. */
+         painter->fg_color = self->bg_color;
+         xrdp_painter_fill_rect(painter, self, 0, 0, self->width, self->height);
+-        /* top white line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, self->width - 2, 1);
+-        /* left white line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, 1, self->height - 2);
+-        /* bottom dark grey line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 1, self->height - 2,
+-                               self->width - 2, 1);
+-        /* right dark grey line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, self->width - 2, 1, 1,
+-                               self->height - 2);
+-        /* bottom black line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, 0, self->height - 1,
+-                               self->width, 1);
+-        /* right black line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, self->width - 1, 0,
+-                               1, self->height);
+-
+-        if (self->wm->focused_window == self)
+-        {
+-            /* active title bar */
+-            painter->fg_color = self->wm->blue;
+-            xrdp_painter_fill_rect(painter, self, 3, 3,
+-                                   self->width - 5, font_height + 5);
+-            painter->fg_color = self->wm->white;
+-        }
+-        else
+-        {
+-            /* inactive title bar */
+-            painter->fg_color = self->wm->dark_grey;
+-            xrdp_painter_fill_rect(painter, self, 3, 3,
+-                                   self->width - 5, font_height + 5);
+-            painter->fg_color = self->wm->black;
+-        }
+-
+-        xrdp_painter_draw_text(painter, self, 4, 4, self->caption1);
++        xrdp_bitmap_draw_frame(self, painter, 0, 0, self->width, self->height,
++                               self->wm->dark_blue, 1);
++        xrdp_bitmap_draw_caption(self, painter);
+     }
+     else if (self->type == WND_TYPE_SCREEN) /* 2 */
+     {
+@@ -743,44 +621,26 @@
+     }
+     else if (self->type == WND_TYPE_BUTTON) /* 3 */
+     {
+-        if (self->state == BUTTON_STATE_UP) /* 0 */
++        /* Flat: the default button in the accent colour, the others as the card. */
++        int primary = self->parent != 0 && self->parent->default_button == self;
++        int down = self->state == BUTTON_STATE_DOWN;
++        painter->fg_color = primary ? self->wm->blue : self->wm->grey;
++        xrdp_painter_fill_rect(painter, self, 0, 0, self->width, self->height);
++        if (xrdp_bitmap_has_focus(self))
+         {
+-            xrdp_bitmap_draw_button(self, painter, 0, 0,
+-                                    self->width, self->height, 0);
+-            w = xrdp_painter_text_width(painter, self->caption1);
+-            h = xrdp_painter_font_body_height(painter);
+-            painter->fg_color = self->wm->black;
+-            xrdp_painter_draw_text(painter, self, self->width / 2 - w / 2,
+-                                   self->height / 2 - h / 2, self->caption1);
+-
+-            if (self->parent != 0)
+-            {
+-                if (self->wm->focused_window == self->parent)
+-                {
+-                    if (self->parent->focused_control == self)
+-                    {
+-                        xrdp_bitmap_draw_focus_box(self, painter, 4, 4, self->width - 8,
+-                                                   self->height - 8);
+-                    }
+-                }
+-            }
++            xrdp_bitmap_draw_frame(self, painter, 0, 0, self->width, self->height,
++                                   primary ? self->wm->black : self->wm->blue, 2);
+         }
+-        else if (self->state == BUTTON_STATE_DOWN) /* 1 */
++        else if (!primary)
+         {
+-            xrdp_bitmap_draw_button(self, painter, 0, 0,
+-                                    self->width, self->height, 1);
+-            w = xrdp_painter_text_width(painter, self->caption1);
+-            h = xrdp_painter_font_body_height(painter);
+-            painter->fg_color = self->wm->black;
+-            xrdp_painter_draw_text(painter, self, (self->width / 2 - w / 2) + 1,
+-                                   (self->height / 2 - h / 2) + 1, self->caption1);
+-
+-            if (self->parent != 0)
+-                if (self->wm->focused_window == self->parent)
+-                    if (self->parent->focused_control == self)
+-                        xrdp_bitmap_draw_focus_box(self, painter, 4, 4, self->width - 8,
+-                                                   self->height - 8);
++            xrdp_bitmap_draw_frame(self, painter, 0, 0, self->width, self->height,
++                                   down ? self->wm->blue : self->wm->dark_blue, 1);
+         }
++        w = xrdp_painter_text_width(painter, self->caption1);
++        h = xrdp_painter_font_body_height(painter);
++        painter->fg_color = primary ? self->wm->white : self->wm->black;
++        xrdp_painter_draw_text(painter, self, self->width / 2 - w / 2 + down,
++                               self->height / 2 - h / 2 + down, self->caption1);
+     }
+     else if (self->type == WND_TYPE_IMAGE) /* 4 */
+     {
+@@ -789,46 +649,23 @@
+     }
+     else if (self->type == WND_TYPE_EDIT) /* 5 */
+     {
+-        /* draw gray box */
+-        painter->fg_color = self->wm->grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, self->width, self->height);
+-        /* main white background */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, self->width - 3,
+-                               self->height - 3);
+-        /* dark grey top line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, self->width, 1);
+-        /* dark grey left line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, 1, self->height);
+-        /* white bottom line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 0, self->height - 1, self->width, 1);
+-        /* white right line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, self->width - 1, 0, 1, self->height);
+-        /* black left line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, 1, self->height - 3);
+-        /* black top line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, self->width - 3, 1);
+-        /* draw text */
++        xrdp_bitmap_draw_field(self, painter);
++        h = xrdp_painter_font_body_height(painter);
++        y = (self->height - (int)h) / 2;
+         painter->fg_color = self->wm->black;
+ 
+         if (self->password_char != 0)
+         {
+             unsigned int repeat_count = utf8_char_count(self->caption1);
+-            xrdp_painter_draw_char(painter, self, 4, 2, self->password_char,
++            xrdp_painter_draw_char(painter, self, 12, y, self->password_char,
+                                    repeat_count);
+         }
+         else
+         {
+-            xrdp_painter_draw_text(painter, self, 4, 2, self->caption1);
++            xrdp_painter_draw_text(painter, self, 12, y, self->caption1);
+         }
+ 
+-        /* draw xor box(cursor) */
++        /* the text cursor */
+         if (self->parent != 0)
+         {
+             if (self->parent->focused_control == self)
+@@ -845,9 +682,8 @@
+                                                       self->edit_pos);
+                 }
+ 
+-                painter->fg_color = self->wm->white;
+-                painter->rop = 0x5a;
+-                xrdp_painter_fill_rect(painter, self, 4 + w, 3, 2, self->height - 6);
++                painter->fg_color = self->wm->black;
++                xrdp_painter_fill_rect(painter, self, 12 + w, y, 1, h);
+             }
+         }
+ 
+@@ -857,86 +693,26 @@
+     else if (self->type == WND_TYPE_LABEL) /* 6 */
+     {
+         painter->fg_color = self->wm->black;
+-        xrdp_painter_draw_text(painter, self, 0, 0, self->caption1);
++        h = xrdp_painter_font_body_height(painter);
++        xrdp_painter_draw_text(painter, self, 0, (self->height - (int)h) / 2,
++                               self->caption1);
+     }
+     else if (self->type == WND_TYPE_COMBO) /* 7 combo box */
+     {
+-        /* draw gray box */
+-        painter->fg_color = self->wm->grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, self->width, self->height);
+-        /* white background */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, self->width - 3,
+-                               self->height - 3);
+-
+-        if (self->parent->focused_control == self)
+-        {
+-            painter->fg_color = self->wm->dark_blue;
+-            xrdp_painter_fill_rect(painter, self, 3, 3, (self->width - 6) - 18,
+-                                   self->height - 5);
+-        }
+-
+-        /* dark grey top line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, self->width, 1);
+-        /* dark grey left line */
+-        painter->fg_color = self->wm->dark_grey;
+-        xrdp_painter_fill_rect(painter, self, 0, 0, 1, self->height);
+-        /* white bottom line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, 0, self->height - 1, self->width, 1);
+-        /* white right line */
+-        painter->fg_color = self->wm->white;
+-        xrdp_painter_fill_rect(painter, self, self->width - 1, 0, 1, self->height);
+-        /* black left line */
+-        painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, 1, self->height - 3);
+-        /* black top line */
++        xrdp_bitmap_draw_field(self, painter);
++        h = xrdp_painter_font_body_height(painter);
+         painter->fg_color = self->wm->black;
+-        xrdp_painter_fill_rect(painter, self, 1, 1, self->width - 3, 1);
+-
+-        /* draw text */
+-        if (self->parent->focused_control == self)
+-        {
+-            painter->fg_color = self->wm->white;
+-        }
+-        else
+-        {
+-            painter->fg_color = self->wm->black;
+-        }
+-
+-        xrdp_painter_draw_text(painter, self, 4, 2,
++        xrdp_painter_draw_text(painter, self, 12, (self->height - (int)h) / 2,
+                                (char *)list_get_item(self->string_list, self->item_index));
+-        /* draw button on right */
+-        x = self->width - 20;
+-        y = 2;
+-        w = (self->width - x) - 2;
+-        h = self->height - 4;
+-        /* looks better with a background around */
+-        painter->fg_color = self->wm->grey;
+-        xrdp_painter_fill_rect(painter, self, x, y, w, h);
+-
+-        if (self->state == BUTTON_STATE_UP) /* 0 */
+-        {
+-            xrdp_bitmap_draw_button(self, painter, x + 1, y + 1, w - 1, h - 1, 0);
+-        }
+-        else
+-        {
+-            xrdp_bitmap_draw_button(self, painter, x + 1, y + 1, w - 1, h - 1, 1);
+-        }
+-
+-        /* draw the arrow */
+-        w = w / 2;
+-        x = x + (w / 2) + 1;
+-        h = (h / 2) + 2;
+-        y = y + (h / 2) + 1;
+-        painter->fg_color = self->wm->black;
+-
+-        for (i = w; i > 0; i = i - 2)
++        /* a chevron at the right */
++        x = self->width - 24;
++        y = self->height / 2 - 2;
++        painter->fg_color = self->state == BUTTON_STATE_UP ?
++                            self->wm->dark_grey : self->wm->blue;
++        for (i = 0; i < 5; i++)
+         {
+-            xrdp_painter_fill_rect(painter, self, x, y, i, 1);
+-            y++;
+-            x = x + 1;
++            xrdp_painter_fill_rect(painter, self, x + i, y + i, 2, 1);
++            xrdp_painter_fill_rect(painter, self, x + 8 - i, y + i, 2, 1);
+         }
+     }
+     else if (self->type == WND_TYPE_SPECIAL) /* 8 special */
+@@ -969,16 +745,12 @@
+ 
+                 if (i == self->item_index)
+                 {
+-                    painter->fg_color = self->wm->blue;
++                    painter->fg_color = self->wm->dark_blue;
+                     xrdp_painter_fill_rect(painter, self, 0, y, self->width, h);
+-                    painter->fg_color = self->wm->white;
+-                }
+-                else
+-                {
+-                    painter->fg_color = self->wm->black;
+                 }
+ 
+-                xrdp_painter_draw_text(painter, self, 2, y, p);
++                painter->fg_color = self->wm->black;
++                xrdp_painter_draw_text(painter, self, 12, y, p);
+                 y = y + h;
+             }
+         }
+--- a/xrdp/xrdp_font.c
++++ b/xrdp/xrdp_font.c
+@@ -140,6 +140,62 @@
+ }
+ 
+ /*****************************************************************************/
++/* Loads '<font>.a8', the 8-bit coverage of the characters, if it exists.
++ * A character's coverage is used only if its size is the glyph's size. */
++static void
++xrdp_font_load_coverage(struct xrdp_font *self, const char *font_path)
++{
++    char path[512];
++    unsigned char *file;
++    unsigned int u;
++    int fd;
++    int size;
++    int pos = 0;
++
++    g_snprintf(path, sizeof(path), "%s.a8", font_path);
++    size = g_file_get_size(path);
++    if (size < 4)
++    {
++        return;
++    }
++    file = (unsigned char *)g_malloc(size, 0);
++    fd = g_file_open_ro(path);
++    if (file == NULL || fd < 0 || g_file_read(fd, (char *)file, size) != size)
++    {
++        LOG(LOG_LEVEL_WARNING, "xrdp_font_create: Can't read %s", path);
++    }
++    else
++    {
++        for (u = FIRST_CHAR; u < self->char_count && pos + 4 <= size; ++u)
++        {
++            int width = file[pos] | (file[pos + 1] << 8);
++            int height = file[pos + 2] | (file[pos + 3] << 8);
++            int bytes = width * height;
++            pos += 4;
++            if (bytes > size - pos)
++            {
++                break;
++            }
++            if (bytes > 0 && width == self->chars[u].width &&
++                    height == self->chars[u].height)
++            {
++                self->coverage[u] = (unsigned char *)g_malloc(bytes, 0);
++                if (self->coverage[u] != NULL)
++                {
++                    g_memcpy(self->coverage[u], file + pos, bytes);
++                }
++            }
++            pos += bytes;
++        }
++    }
++    if (fd >= 0)
++    {
++        g_file_close(fd);
++    }
++    g_free(file);
++}
++
++/*****************************************************************************/
+ struct xrdp_font *
+ xrdp_font_create(struct xrdp_wm *wm, unsigned int dpi)
+ {
+@@ -363,6 +419,7 @@
+                 {
+                     self->default_char = &self->chars[FIRST_CHAR];
+                 }
++                xrdp_font_load_coverage(self, file_path);
+             }
+         }
+     }
+@@ -395,6 +452,7 @@
+     for (i = FIRST_CHAR; i < self->char_count; i++)
+     {
+         g_free(self->chars[i].data);
++        g_free(self->coverage[i]);
+     }
+ 
+     g_free(self);
+--- a/xrdp/xrdp_login_wnd.c
++++ b/xrdp/xrdp_login_wnd.c
+@@ -428,11 +428,16 @@
+                 b->owner = self->login_window;
+                 b->left = globals->ls_scaled.label_x_pos;
+ 
+-                b->top = globals->ls_scaled.input_y_pos + combo_height + 5 +
+-                         (edit_height + 5) * count;
++                b->top = globals->ls_scaled.input_y_pos + combo_height + 12 +
++                         (edit_height + 12) * count;
+                 b->id = 100 + 2 * count;
+                 name = (char *)list_get_item(mod->names, index);
+                 set_string(&b->caption1, name);
++                /* "username" reads "Username", as "Session" does (Anima). */
++                if (b->caption1[0] >= 'a' && b->caption1[0] <= 'z')
++                {
++                    b->caption1[0] = b->caption1[0] - 'a' + 'A';
++                }
+ 
+                 /* edit */
+                 b = xrdp_bitmap_create(globals->ls_scaled.input_width,
+@@ -445,8 +450,8 @@
+                 b->owner = self->login_window;
+                 b->left = globals->ls_scaled.input_x_pos;
+ 
+-                b->top = globals->ls_scaled.input_y_pos + combo_height + 5 +
+-                         (edit_height + 5) * count;
++                b->top = globals->ls_scaled.input_y_pos + combo_height + 12 +
++                         (edit_height + 12) * count;
+ 
+                 b->id = 100 + 2 * count + 1;
+                 b->pointer = 1;
+@@ -507,7 +512,7 @@
+                 if ((g_strncasecmp(name, "password", 255) == 0) ||
+                         (g_strncasecmp(name, "pampassword", 255) == 0))
+                 {
+-                    b->password_char = '*';
++                    b->password_char = 0x2022; /* a dot, as in the console (Anima) */
+ 
+                     if (username_set)
+                     {
+--- a/xrdp/xrdp_painter.c
++++ b/xrdp/xrdp_painter.c
+@@ -548,6 +548,49 @@
+ }
+ 
+ /*****************************************************************************/
++/* One channel of a 32-bit pixel, from the colour over the pixel at a coverage */
++static unsigned int
++blend_channel(unsigned int pixel, unsigned int colour, unsigned int coverage,
++              int shift)
++{
++    unsigned int under = (pixel >> shift) & 0xff;
++    unsigned int over = (colour >> shift) & 0xff;
++    return ((over * coverage + under * (255 - coverage) + 127) / 255) << shift;
++}
++
++/*****************************************************************************/
++/* Draws an anti-aliased glyph into a 32-bit bitmap, inside the clip (Anima) */
++static void
++blend_glyph(const struct painter_bitmap *dst, const unsigned char *coverage,
++            int width, int height, int x, int y, unsigned int colour,
++            const struct xrdp_rect *clip)
++{
++    int left = MAX(MAX(x, clip->left), 0);
++    int top = MAX(MAX(y, clip->top), 0);
++    int right = MIN(MIN(x + width, clip->right), dst->width);
++    int bottom = MIN(MIN(y + height, clip->bottom), dst->height);
++    int row;
++    int col;
++
++    for (row = top; row < bottom; ++row)
++    {
++        unsigned int *pixel = (unsigned int *)
++                              (dst->data + row * dst->stride_bytes) + left;
++        const unsigned char *ink = coverage + (row - y) * width + (left - x);
++        for (col = left; col < right; ++col, ++pixel, ++ink)
++        {
++            if (*ink != 0)
++            {
++                *pixel = (*pixel & 0xff000000) |
++                         blend_channel(*pixel, colour, *ink, 16) |
++                         blend_channel(*pixel, colour, *ink, 8) |
++                         blend_channel(*pixel, colour, *ink, 0);
++            }
++        }
++    }
++}
++
++/*****************************************************************************/
+ static int
+ get_rgb_from_rdp_color(struct xrdp_painter *self, int rdp_color)
+ {
+@@ -911,10 +954,24 @@
+                         pat.data = font_item->data;
+                         x1 = x + font_item->offset;
+                         y1 = y + (font->body_height + font_item->baseline);
+-                        painter_fill_pattern(self->painter, &dst_pb, &pat,
+-                                             0, 0, x1, y1,
+-                                             font_item->width,
+-                                             font_item->height);
++                        const unsigned char *coverage =
++                            font->coverage[font_item - font->chars];
++                        if (coverage != NULL &&
++                                dst_pb.format == PT_FORMAT_a8r8g8b8)
++                        {
++                            blend_glyph(&dst_pb, coverage, font_item->width,
++                                        font_item->height, x1, y1,
++                                        get_rgb_from_rdp_color(self,
++                                                self->fg_color),
++                                        &draw_rect);
++                        }
++                        else
++                        {
++                            painter_fill_pattern(self->painter, &dst_pb, &pat,
++                                                 0, 0, x1, y1,
++                                                 font_item->width,
++                                                 font_item->height);
++                        }
+                         xrdp_painter_add_dirty_rect(self, x1, y1,
+                                                     font_item->width,
+                                                     font_item->height,
+--- a/xrdp/xrdp_types.h
++++ b/xrdp/xrdp_types.h
+@@ -699,8 +699,8 @@
+ 
+ #define DEFAULT_BUTTON_MARGIN_H 12
+ #define DEFAULT_BUTTON_MARGIN_W 12
+-#define DEFAULT_COMBO_MARGIN_H 6
+-#define DEFAULT_EDIT_MARGIN_H  6
++#define DEFAULT_COMBO_MARGIN_H 22
++#define DEFAULT_EDIT_MARGIN_H  22
+ #define DEFAULT_WND_LOGIN_W   425
+ #define DEFAULT_WND_LOGIN_H   475
+ #define DEFAULT_WND_HELP_W    340
+@@ -723,6 +723,8 @@
+     /** Body height in pixels */
+     int body_height;
+     int style;
++    /* 8-bit coverage of each character, or NULL: '<font>.a8' (Anima) */
++    unsigned char *coverage[MAX_FONT_CHARS];
+ };
+ 
+ /* module */

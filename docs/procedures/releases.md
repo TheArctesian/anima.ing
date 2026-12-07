@@ -415,6 +415,11 @@ container has `fuse3` and removes its unsuffixed compatibility link. If it can o
 it starts the AppImage directly and through the generated launcher, as an unprivileged user with
 both a setuid helper and then a capability-only helper. The launcher must start with
 both helpers absent and the environment unset, even when the runner cannot provide `/dev/fuse`.
+It must also start under `no_new_privs` while a setuid helper is present. A sandboxed agent session
+(for example the MCP server of a coding agent) runs with `no_new_privs` or in a user namespace that
+does not map root, so no setuid helper can mount there. The launcher reads `/proc/self/status` and
+`/proc/self/uid_map` and selects extract-and-run in that case, unless the caller set
+`FUSERMOUNT_PROG` or `APPIMAGE_EXTRACT_AND_RUN`.
 
 The 0.8.31 Linux build used [Tauri CLI 2.12.4](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy.rs),
 which fetched `linuxdeploy-07333c6` and the `continuous` AppImage plugin. The built file reports

@@ -72,7 +72,7 @@ impl Switch {
     }
 }
 
-/// One port that the administrator made public at the machine (K10 Section 6.4.2, version 0.7).
+/// One port that the administrator made public at the machine (K10 Section 6.4.2, version 0.8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicPort {
@@ -102,7 +102,7 @@ pub struct Claim {
     pub holds: Vec<Held>,
     #[serde(default)]
     pub unclean: bool,
-    /// `publicPorts` (version 0.7): sent only by the claim of the applications program. `None`
+    /// `publicPorts` (version 0.8): sent only by the claim of the applications program. `None`
     /// (no member) leaves the consent at the machine as the hub has it; `Some` sets it.
     #[serde(
         default,

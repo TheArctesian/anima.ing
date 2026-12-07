@@ -2530,7 +2530,7 @@ Mitigation now: Nothing sets the consent, so no route serves (the three serving 
 
 The fix to make: The setter gets its own security review by a separate reviewer before it is merged. It is not reachable by an API key, a builder token or a tool of `anima mcp`, and the consent is given at the machine, not at the hub.
 
-State: Open. Found by a separate reviewer on 2026-11-22. The setter is built on the branch `hosted/routes-machine-consent` (K10 0.7, R-NEW-routepublic): only the administrator sets "Public ports" with the settings writer, and only a claim of the device sets the consent of its own routes. A separate reviewer read it on 2026-12-05 and found no High finding (SF-NEW-consentabsent to SF-NEW-consentrace). It stays Open until the branch is merged.
+State: Open. Found by a separate reviewer on 2026-11-22. The setter is built on the branch `hosted/routes-machine-consent` (K10 0.8, R-NEW-routepublic): only the administrator sets "Public ports" with the settings writer, and only a claim of the device sets the consent of its own routes. A separate reviewer read it on 2026-12-05 and found no High finding (SF-NEW-consentabsent to SF-NEW-consentrace). It stays Open until the branch is merged.
 
 ### SF-392: On a hosted hub a route is added with no second factor. Medium
 
@@ -2891,7 +2891,7 @@ Where: [model-work.md](../contracts/compute/model-work.md), version 0.1.
 
 The correction: Waits for the operator (OD-C24, MW-P8). Until he decides, the default list is `unsloth` only.
 
-State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20.
+State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20. Changed by R-751 (2026-12-05): the machine has no default list now and takes a pull from each organisation; a list that its owner writes is the stricter form. The hub adds a repository of an organisation off its trusted list only when a person confirms it (compute plan Section 4.1.2). The risk of SEC-C-009 (a model file from an owner that no one checked, loaded by a parser with faults, with no isolation by default, SF-299) is accepted by the operator with that ruling.
 
 ### SF-303: The loopback check ran only at the start, and missed children, later listeners, UDP and mapped IPv4. Medium
 
@@ -5190,7 +5190,7 @@ Scope: commit `1802d8e4c` on the branch `hosted/routes-machine-consent`: the set
 
 ### SF-NEW-consentabsent: A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium
 
-Requirements: K10 Section 4 (version 0.7); R-NEW-routepublic.
+Requirements: K10 Section 4 (version 0.8); R-NEW-routepublic.
 
 What it is: K10 reads a missing member as an empty list. The code reads it as "no change", because the claims of models and threads do not carry it. The daemon sends the member only in a hosting claim, and it sends a hosting claim only when it offers work.
 

@@ -34,7 +34,7 @@ pub struct Route {
     pub proof: Proof,
     pub failed_reads: u32,
     /// The second consent at the machine (OD-HOST-43), which only a public route waits for
-    /// (R-390). The claim of the device sets it from its member `publicPorts` (K10 version 0.7;
+    /// (R-390). The claim of the device sets it from its member `publicPorts` (K10 version 0.8;
     /// [`super::consent`]).
     pub machine_consent: bool,
     /// The last claim that gave the consent; it counts for [`CONSENT_LASTS`] after it.
@@ -87,7 +87,7 @@ pub enum Waits {
 }
 
 /// A consent at the machine is lost 10 minutes after the last claim that gave it (K10 Section 4,
-/// version 0.7): fail closed.
+/// version 0.8): fail closed.
 pub const CONSENT_LASTS: chrono::TimeDelta = chrono::TimeDelta::minutes(10);
 
 impl Route {

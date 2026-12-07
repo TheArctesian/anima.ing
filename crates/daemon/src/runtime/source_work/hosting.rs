@@ -63,7 +63,7 @@ impl Hosting {
             .map_or_else(|_| Vec::new(), |journal| journal.holds())
     }
 
-    /// The member `publicPorts` of the claim (K10 Section 4, version 0.7).
+    /// The member `publicPorts` of the claim (K10 Section 4, version 0.8).
     pub(super) async fn public_ports(&self) -> Vec<daemon_core::wire::PublicPort> {
         self.client.public_ports().await
     }
@@ -82,6 +82,8 @@ impl Hosting {
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also removes one (H6).
             apply.then_some(WorkType::ApplicationRemove),
+            // The same program removes what no application uses (H11, K10 Section 6.4.10).
+            apply.then_some(WorkType::DockerPrune),
         ]
         .into_iter()
         .flatten()

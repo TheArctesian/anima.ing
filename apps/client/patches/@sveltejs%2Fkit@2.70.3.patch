@@ -1,0 +1,7 @@
+diff --git a/src/core/sync/create_manifest_data/index.js b/src/core/sync/create_manifest_data/index.js
+index 6e97903682f448a9c95a01527530bd0bdb545174..fc9b76cc9f92bc8fbaf8994a2bf7b0c0112d2a3d 100644
+--- a/src/core/sync/create_manifest_data/index.js
++++ b/src/core/sync/create_manifest_data/index.js
+@@ -225 +225 @@
+-			const files = fs.readdirSync(dir).map((name) => ({
++			const files = fs.readdirSync(dir).sort().map((name) => ({

@@ -1,4 +1,4 @@
-//! "Public ports" (contract K10 Section 6.4.2, version 0.7): the ports of applications that the
+//! "Public ports" (contract K10 Section 6.4.2, version 0.8): the ports of applications that the
 //! administrator lets be on the internet through a public route of the hub (OD-HOST-43).
 
 pub use anima_applications_wire::PublicPort;
@@ -35,7 +35,7 @@ pub fn may_be_public(port: u16) -> bool {
     port != 0 && !NEVER_PUBLIC.contains(&port)
 }
 
-/// Reads `publicPorts`. A file written before version 0.7 has no such member: it is read as
+/// Reads `publicPorts`. A file written before version 0.8 has no such member: it is read as
 /// empty. A repeated pair is one entry. An entry on a port of [`NEVER_PUBLIC`] is kept in the
 /// settings and never reported (see [`NotPublic::PortNeverPublic`]).
 pub(super) fn read(members: &mut Members) -> Result<Vec<PublicPort>, SettingsFault> {

@@ -141,7 +141,7 @@ pub struct Settings {
     pub registries: Vec<String>,
     pub limits: Limits,
     pub label_prefixes: Vec<String>,
-    /// "Public ports" (version 0.7): what the administrator made public, before the checks of
+    /// "Public ports" (version 0.8): what the administrator made public, before the checks of
     /// what is reported.
     pub public_ports: Vec<PublicPort>,
 }
