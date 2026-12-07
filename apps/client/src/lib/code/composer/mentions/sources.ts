@@ -52,6 +52,7 @@ export interface MentionSources {
   /** For `/`, in the order to list them with an empty query: built-in first, then the agent's. */
   readonly commands: readonly Command[];
   readonly onCommands?: CommandSearch;
+  readonly onProviderCommand?: ((name: string) => boolean) | undefined;
   readonly onSkills?: CommandSearch;
   /** For `$`, and for `/` when `skillsInCommands` is not false. */
   readonly skills: readonly Skill[];
