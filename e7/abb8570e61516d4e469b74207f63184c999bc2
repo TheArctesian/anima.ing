@@ -1,2 +1,2 @@
-2026-12-07T09:49:33.022Z
+2026-12-07T11:42:37.670Z
 a conflict in apps/client/src/lib/code/chat/workspace/CodeWorkspace.svelte, apps/client/src/lib/code/details/DetailsCard.svelte, crates/agent-threads/src/control/terminal.rs, crates/daemon/src/threads/runner/calls/terminal.rs, crates/daemon/tests/it/threads/git/terminal.rs
