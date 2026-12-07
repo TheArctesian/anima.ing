@@ -1,6 +1,6 @@
 use std::fs;
 
-use super::super::open_ports::{OpenPorts, ask, may_open, open_ports};
+use super::super::open_ports::{MAC_RDP, OpenPorts, ask, may_open, open_ports};
 use super::runs::stand_in;
 
 const PORTS_LINK: &str = r#"
@@ -70,7 +70,7 @@ fn hmd_049_a_port_that_the_link_may_not_open_is_not_asked_for() {
     let device = folder.path().join("device");
     for port in [80, 8080, 3389]
         .into_iter()
-        .filter(|port| *port != 3389 || !cfg!(target_os = "linux"))
+        .filter(|port| *port != 3389 || !(MAC_RDP || cfg!(target_os = "linux")))
     {
         assert!(
             ask(&program, &device, Some((port, true))).is_err(),
