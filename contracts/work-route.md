@@ -871,7 +871,7 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 
 ### 6.6 Device lease work (TH133)
 
-R-NEW-th133device accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
+R-749 accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
 The existing work queue dispatches `device_prepare` and `device_reclaim` to eligible
 same-account nodes that explicitly advertise the type. The lease, generation, and
 work attempt fence progress and completion. The work does not take a build slot.

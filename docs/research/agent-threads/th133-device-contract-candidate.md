@@ -1,7 +1,7 @@
 # Code device lease contract (TH133)
 
 The operator approved this contract under CON-001 on 2026-12-05 (America/Los_Angeles).
-The first-hand answer was “Approve the proposed contract” (R-NEW-th133device). The contract
+The first-hand answer was “Approve the proposed contract” (R-749). The contract
 owners are [K1](../../../contracts/schema.graphql),
 [K10 Section 6.6](../../../contracts/work-route.md#66-device-lease-work-th133), and
 [K4 Section 13](../../../contracts/tunnel.md#13-device-lease-screen-th133).
@@ -38,15 +38,17 @@ Attention is `WAITING_FOR_CONFIRMATION` or `NEEDS_ATTENTION` with a stable reaso
   without a subscriber.
 - `openDeviceLeaseScreen(id: ID!, generation: Int!): SessionTicket!` issues the K4
   single-use ticket. Only a ready lease qualifies. An authorized account operator uses the
-  same fencing as the holder. In the operator’s device panel, confirmation for a returned
-  phone has its own mutation, `confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!)`,
-  available to the account operator with login or browser authentication after successful
-  reclaim. The receipt covers only apps and files introduced by that lease.
+  same fencing as the holder. After successful phone reclaim, the account operator can read
+  `deviceLeasePhoneCleanupReceipt(id: ID!, generation: Int!)` and confirm it with
+  `confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!, receiptId: ID)`. Confirmation
+  requires login or browser authentication and the exact receipt ID. The schema leaves the
+  ID optional for older clients. A missing or mismatched ID is refused. The receipt covers
+  only apps and files introduced by that lease generation.
 
-Holder identity is the authenticating hub token. Only a write API key with the new permission
-`DEVICE_LEASE` can hold a lease. Only login or browser authentication may grant that permission.
-The permission is off by default. A token without permission receives `FORBIDDEN` before any
-work is scheduled. A foreign lease has the same response as an unknown lease. Old generations
+Holder identity is the authenticating hub token. An API key can hold a lease only when it is
+write-scoped and has the `DEVICE_LEASE` permission. Only login or browser authentication may
+grant that permission. The permission is off by default. An API key without the permission
+receives `FORBIDDEN` before any work is scheduled. A foreign lease has the same response as an unknown lease. Old generations
 return `CONFLICT` for the holder. A terminal lease cannot return to ready. Accounts never
 receive another account’s screen, input, or token identity.
 
@@ -67,9 +69,10 @@ same lease generation before booting it. `device_reclaim` parameters are only
 arguments, paths or a direct tool selector.
 
 Progress reports identify the existing K10 item and attempt and the device lease/generation.
-They give the stage and optional estimate in seconds. Completion is `ready`, `clean` or
-`failed`, with stable failure reasons and no executable output or raw command. Work key
-`(lease, generation, type)` prevents duplicate provisioning or reclaim after answer loss.
+They give the stage and optional estimate in seconds. Terminal reports are `ready`, `failed`,
+`clean` for simulator or emulator reclaim, and `phone_clean` for a test phone. They carry stable
+failure reasons where applicable and omit executable output and raw commands. The work key `(lease, generation, type)` prevents duplicate
+provisioning or reclaim after answer loss.
 An older daemon declines unknown work and the scheduler never hands it a lease item.
 Wrong generation or attempt can never publish ready or clean. Failed reclaim leaves the
 device ineligible. On restart a half-made registered device is resumed or removed before

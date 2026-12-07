@@ -316,7 +316,7 @@ ticket.
 
 ## 13. Device lease screen (TH133)
 
-R-NEW-th133device accepts the [K4 device screen and input amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k4-screen-and-input).
+R-749 accepts the [K4 device screen and input amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k4-screen-and-input).
 The `/device-screen` path uses the existing hub access listener and Section 1’s 30-second,
 single-use ticket. The ticket also binds the account, token identity, lease generation, enrolled
 node, and scope. The hub and node check the lease and observation before accepting input.
