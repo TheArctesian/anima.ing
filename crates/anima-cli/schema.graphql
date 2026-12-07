@@ -81,6 +81,8 @@ enum MadeFor {
 enum KeyPermission {
   "May call setDevicePolicy (CAP-010)."
   DEVICE_POLICY
+  "May hold a test device lease (R-724). Grant with a login or browser token."
+  DEVICE_LEASE
 }
 
 type ApiKey {
