@@ -450,6 +450,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .worktree-terminal .terminal-composer { margin-block-end: var(--space-2); padding: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); }
 .worktree-terminal .terminal-drawer { min-block-size: var(--space-16); padding-block-start: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
 .worktree-terminal pre { margin-block: var(--space-2) 0; min-block-size: var(--space-16); padding: var(--space-2); background: var(--surface-sunken); color: var(--text); }
+.v2.worktree-terminal-split { grid-template-columns: minmax(0, 1fr); }
+.worktree-terminal-split .terminal-choosers { justify-content: flex-start; margin-block-end: var(--space-2); }
+.worktree-terminal-split .terminal-choosers label { display: inline-flex; align-items: center; gap: var(--space-2); }
+.worktree-terminal-split .terminal-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.worktree-terminal-split .terminal-pane { min-inline-size: 0; padding-inline: var(--space-2); }
+.worktree-terminal-split .terminal-pane + .terminal-pane { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+@media (max-width: 36rem) {
+  .worktree-terminal-split .terminal-panes { grid-template-columns: minmax(0, 1fr); }
+  .worktree-terminal-split .terminal-pane + .terminal-pane { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
+}
 @media (max-width: 48rem) {
   .v2.worktree-terminal { grid-template-columns: minmax(0, 1fr); }
   .worktree-terminal .terminal-frame + .terminal-frame { border-inline-start: 0; border-block-start: var(--border-thin) solid var(--border-subtle); }
@@ -931,6 +941,35 @@ $ </pre>
 <figcaption>Local worktree terminal (TH49, TH68). The drawer opens below the composer. Open terminal starts or reattaches to the default shell. On a runner with named sessions, New terminal adds a session and the chooser switches between sessions. Close terminal ends the selected session. Add selection to draft quotes the selected session’s output.</figcaption>
 </figure>
 
+<figure id="worktree-terminal-split">
+<div class="v2 worktree-terminal worktree-terminal-split" data-theme="dark">
+  <section class="terminal-frame" aria-label="Terminal split open">
+    <header class="terminal-band"><h2>Check terminal output</h2><button type="button" class="btn sm ghost" aria-label="Toggle terminal drawer" aria-pressed="true">Terminal drawer</button></header>
+    <p class="terminal-conversation">Send a message to start the conversation.</p>
+    <div class="terminal-composer">Ask anything</div>
+    <div class="terminal-drawer">
+      <div class="terminal-band terminal-choosers">
+        <label>Terminal session <select><option>Default terminal</option></select></label>
+        <button type="button" class="btn sm">New terminal</button>
+        <label>Split session <select><option>Terminal 12345678</option></select></label>
+        <button type="button" class="btn sm">Hide split</button>
+      </div>
+      <div class="terminal-panes">
+        <section class="terminal-pane" aria-label="Worktree terminal">
+          <div class="terminal-band"><h2>Terminal</h2><div class="terminal-actions"><button type="button" class="btn sm">Close terminal</button><button type="button" class="btn sm" disabled>Add selection to draft</button></div></div>
+          <pre class="mono">$ </pre>
+        </section>
+        <section class="terminal-pane" aria-label="Split worktree terminal">
+          <div class="terminal-band"><h2>Split terminal</h2><div class="terminal-actions"><button type="button" class="btn sm">Close terminal</button><button type="button" class="btn sm" disabled>Add selection to draft</button></div></div>
+          <pre class="mono">$ </pre>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<figcaption>Terminal split (TH68). Both terminal sessions stay in the same worktree. Hide split detaches its screen. Close terminal ends only the session in that pane.</figcaption>
+</figure>
+
 <figure id="changes-workspace">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Thread">
@@ -1023,7 +1062,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Go to file in the command palette and its shortcut open Files with the search field focused. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">
