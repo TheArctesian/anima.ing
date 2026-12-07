@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lending a machine while it is idle mockups</title>
+<style>
+/* Layout: a review board for lending a machine while it is idle (jobs.md, section "Lending a
+   machine while it is idle", LND-001 to LND-014, tasks IB0 to IB14). Frame 1 is the device policy
+   on the Device page (dark). Frame 2 is the Overview with a Lent machine (light). Frame 3 is the
+   Device page after the person returns: Paused, with borrowed work that finishes (dark). Frame 4 is
+   the tray item (light). Direction decided (R-754), not approved. No font, script or image comes
+   from a third party. */
+:root {
+  color-scheme: dark;
+  --pg-bg: #101214; --pg-fg: #E6E7E9; --pg-muted: #A4A8B0; --pg-rule: #2C3036;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  color-scheme: light; --pg-bg: #E6E8EB; --pg-fg: #1D2024; --pg-muted: #5A5F68; --pg-rule: #C9CDD3;
+} }
+
+/* The app's own tokens, copied from design/tokens (Graphite palette, status roles, sizes, type).
+   A frame is dark (.gd) or light (.gl). */
+.gd {
+  --surface-base: #1B1D21; --surface-raised: #23262B; --surface-sunken: #141618; --surface-hover: #2A2D33;
+  --border-subtle: #34383E; --border-strong: #6C7076;
+  --text: #E6E7E9; --text-secondary: #A4A8B0; --accent: #88C0D0; --on-accent: #1B1D21;
+  --status-up: #A3BE8C; --status-down: #BF616A; --status-degraded: #EBCB8B; --status-unknown: #7B8089;
+  --status-warning: #EBCB8B; --status-warning-text: #EBCB8B;
+  --status-warning-tint: color-mix(in srgb, #EBCB8B 16%, #23262B);
+}
+.gl {
+  --surface-base: #F6F7F8; --surface-raised: #FFFFFF; --surface-sunken: #ECEEF0; --surface-hover: #ECEEF0;
+  --border-subtle: #D8DBDF; --border-strong: #86898E;
+  --text: #1D2024; --text-secondary: #5A5F68; --accent: #2E6E80; --on-accent: #FFFFFF;
+  --status-up: #4F7A3A; --status-down: #A8424C; --status-degraded: #9A7215; --status-unknown: #7B8089;
+  --status-warning: #9A7215; --status-warning-text: #9A7215;
+  --status-warning-tint: color-mix(in srgb, #9A7215 14%, #FFFFFF);
+}
+.gd, .gl {
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-6: 1.5rem; --space-8: 2rem;
+  --text-sm: 0.8125rem; --text-md: 0.875rem; --text-lg: 1rem; --text-display: 2.25rem;
+  --leading-tight: 1.2; --leading-normal: 1.5; --tracking-tight: -0.03em;
+  --weight-light: 200; --weight-medium: 500; --radius-md: 4px; --radius-pill: 999px; --border-thin: 1px;
+  --control-sm: 1.75rem; --control-md: 2rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font-ui); }
+h1.board { margin: 0 0 4px; font-weight: 200; font-size: 28px; letter-spacing: var(--tracking-tight); }
+p.about { margin: 0 0 24px; color: var(--pg-muted); font-size: 14px; max-width: 78ch; line-height: 1.5; }
+.frames { display: grid; gap: 32px; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--pg-muted); max-width: 90ch; line-height: 1.45; }
+.frame { max-inline-size: 1040px; border: var(--border-thin) solid var(--pg-rule); background: var(--surface-base); color: var(--text); font-size: var(--text-md); }
+.app { display: grid; grid-template-columns: 13rem 1fr; min-block-size: 28rem; }
+.side { border-inline-end: var(--border-thin) solid var(--border-subtle); padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
+.nav { color: var(--text-secondary); }
+.nav.on { color: var(--text); font-weight: var(--weight-medium); }
+.group { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin-block-start: var(--space-3); }
+.main { padding: var(--space-6); display: grid; gap: var(--space-4); align-content: start; }
+h2.page { margin: 0; font-weight: var(--weight-light); font-size: 1.35rem; letter-spacing: var(--tracking-tight); }
+.muted { color: var(--text-secondary); font-size: var(--text-sm); }
+.card { background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.title { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); }
+.quiet { color: var(--text-secondary); font-weight: normal; margin-inline-start: var(--space-2); }
+.limit { display: grid; gap: var(--space-1); }
+.line { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+.track { display: block; height: 0.4rem; background: var(--surface-sunken); border-radius: var(--radius-pill); overflow: hidden; }
+.track > i { display: block; height: 100%; background: var(--accent); }
+.track > i.warn { background: var(--status-warning); }
+.devices { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); }
+.caution {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.1rem; height: 1.1rem; padding: 0; border: 0; background: transparent;
+  color: var(--status-warning-text); cursor: default; vertical-align: middle;
+}
+.caution svg { width: 1rem; height: 1rem; display: block; }
+.tip {
+  max-width: 28rem; padding: var(--space-3); border-radius: var(--radius-md);
+  border: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-raised); box-shadow: 0 8px 24px color-mix(in srgb, #000 24%, transparent);
+  font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--text);
+}
+.tip a { color: var(--accent); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-block-end: var(--border-thin) solid var(--border-subtle); }
+.row:last-child { border: 0; }
+.btn { display: inline-flex; align-items: center; block-size: var(--control-sm); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); background: transparent; color: var(--text); }
+.btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.dialog {
+  margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md);
+  border: var(--border-thin) solid var(--border-subtle); background: var(--surface-raised);
+  display: grid; gap: var(--space-3); max-width: 32rem;
+}
+.dialog h3 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+.dialog ul { margin: 0; padding-inline-start: 1.1rem; }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.switch { width: 2.25rem; height: 1.25rem; border-radius: var(--radius-pill); background: var(--accent); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--on-accent); }
+.banner { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); background: var(--status-warning-tint); border: var(--border-thin) solid color-mix(in srgb, var(--status-warning) 40%, var(--border-subtle)); border-radius: var(--radius-md); }
+.sign { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); max-width: 28rem; }
+pre.wire { margin: 0; padding: var(--space-4); background: var(--surface-sunken); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.45; white-space: pre; overflow: auto; }
+.label { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+
+.phones { display: flex; flex-wrap: wrap; gap: 24px; }
+.phone { inline-size: 22rem; min-block-size: 36rem; border: var(--border-thin) solid var(--pg-rule); border-radius: 18px; background: var(--surface-base); color: var(--text); font-size: var(--text-md); padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
+.bar { display: flex; justify-content: space-between; align-items: center; }
+.opt { display: grid; gap: 2px; padding: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); }
+.opt.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt b { font-weight: var(--weight-medium); }
+.composer { padding: var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-secondary); }
+.pill { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: 0.75rem; border: var(--border-thin) solid var(--border-subtle); color: var(--text-secondary); }
+.pill.wait { color: var(--status-warning-text); border-color: var(--status-warning); }
+.switch.off { background: var(--surface-sunken); opacity: 0.6; }
+.switch.off::after { right: auto; left: 2px; background: var(--border-strong); }
+.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: 0.75rem; border: var(--border-thin) solid var(--border-subtle); }
+.badge.lent { color: var(--status-up); border-color: var(--status-up); }
+.badge.paused { color: var(--status-warning-text); border-color: var(--status-warning); }
+.badge.off { color: var(--status-unknown); }
+.field { display: inline-flex; align-items: center; gap: var(--space-2); }
+.input { inline-size: 4rem; block-size: var(--control-sm); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); padding: 0 var(--space-2); display: inline-flex; align-items: center; background: var(--surface-sunken); }
+.tray { inline-size: 20rem; border: var(--border-thin) solid var(--pg-rule); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text); font-size: var(--text-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
+</style>
+</head>
+<body>
+  <h1 class="board">Lending a machine while it is idle</h1>
+  <p class="about">Static mockups for <code>jobs.md</code>, section "Lending a machine while it is idle" (LND-001 to LND-014; tasks IB0 to IB14). Direction decided (R-754), not approved. Lending is off by default and is set at the machine. Machine names, times and counts are illustrative. Other people's work is not offered: OD-THR125 and OD-LND3 are open.</p>
+
+  <div class="frames">
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Overview</div>
+            <div class="nav on">Devices</div>
+            <div class="nav">Code</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Studio <span class="badge off">Lending off</span></h2>
+            <div class="label">When this machine takes work</div>
+            <div class="card">
+              <div class="row"><span>Takes work from your hub</span><span class="switch"></span></div>
+              <div class="row"><span>Only on mains power</span><span class="switch"></span></div>
+              <div class="row"><span>Quiet hours<br><span class="muted">23:00 to 07:00</span></span><span class="btn">Change</span></div>
+              <div class="row"><span>Lend this machine when idle<br><span class="muted">After a time with no keyboard or mouse input, queued jobs, agent threads and model requests can use it. When you come back it takes no new work.</span></span><span class="switch off"></span></div>
+              <div class="row"><span>Idle for</span><span class="field"><span class="input">10</span><span class="muted">minutes</span></span></div>
+              <div class="row"><span>Other people may borrow it<br><span class="muted">Not available yet. Container jobs only, and only after a decision.</span></span><span class="switch off" aria-disabled="true"></span></div>
+            </div>
+            <div class="muted">You can only turn lending on here or at the machine. Your hub cannot turn it on.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 1 (dark). The device policy on the Device page (LND-001). Lending is off by default, beside the switches of CAP-010 to CAP-012. The threshold is 10 minutes (OD-LND5). The row for other people is off and disabled (LND-011, OD-THR125, OD-LND3).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav on">Overview</div>
+            <div class="nav">Devices</div>
+            <div class="nav">Code</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Overview</h2>
+            <div class="card">
+              <div class="row"><span>MacBook</span><span class="muted">In use</span></div>
+              <div class="row"><span>Studio <span class="badge lent">Lent</span></span><span class="muted">Idle 14 min · 1 job, 1 model request</span></div>
+              <div class="row"><span>Laptop <span class="badge paused">Paused</span></span><span class="muted">On battery</span></div>
+              <div class="row"><span>Linux box <span class="badge off">Lending off</span></span><span class="muted">No idle reading</span></div>
+            </div>
+            <div class="label">What runs</div>
+            <div class="card">
+              <div class="row"><span>build anima-site<br><span class="muted">Studio · yours · borrowed: idle 14 min, has cargo 1.83</span></span><span class="pill">Running</span></div>
+              <div class="row"><span>Model request · qwen3-8b<br><span class="muted">Studio · yours · borrowed: idle 14 min</span></span><span class="pill">Running</span></div>
+              <div class="row"><span>e2e suite<br><span class="muted">Waiting: Laptop refused (on battery); MacBook refused (in use)</span></span><span class="pill wait">Queued</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 2 (light). The Overview shows the lent state of each device (LND-013). Each borrowed item names the machine, whose work it is and the reason (ROU-004, ROU-011). A machine with no idle reading never lends (LND-004, OD-LND6). Queued work shows each refusal (ROU-007).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Overview</div>
+            <div class="nav on">Devices</div>
+            <div class="nav">Code</div>
+            <div class="nav">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Studio <span class="badge paused">Paused: you are back</span></h2>
+            <div class="banner"><div><b>Studio takes no new borrowed work.</b><div class="muted">1 borrowed job finishes at low priority. It stops after 30 minutes and goes back to the queue.</div></div></div>
+            <div class="card">
+              <div class="row"><span>build anima-site<br><span class="muted">Borrowed · 6 min left (estimate) · low priority</span></span><span class="btn">Stop now</span></div>
+              <div class="row"><span>Model request · qwen3-8b<br><span class="muted">Ended after 60 seconds; the caller can send it again</span></span><span class="pill">Done</span></div>
+            </div>
+            <div class="actions"><span class="btn">Stop all borrowed work</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 3 (dark). The person returns (LND-007). The machine is Paused at once with the reason. A running job finishes at low priority (LND-008); the 30-minute cap is OD-LND2, option A. The model request follows CAP-013, 60 seconds (OD-LND4, option B). Stop now sends the work back to the queue (USE-007).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phones">
+        <div class="tray gl">
+          <div class="head"><b>Anima.ing</b><span class="badge lent">Lent</span></div>
+          <div class="muted">Studio is idle and working for you: 1 job, 1 model request. Kept awake while it works.</div>
+          <div class="row"><span>Lend this machine when idle</span><span class="switch"></span></div>
+          <div class="row"><span>Stop borrowed work now</span><span class="btn">Stop</span></div>
+        </div>
+        <div class="tray gd">
+          <div class="head"><b>Anima.ing</b><span class="badge paused">Paused</span></div>
+          <div class="muted">You are back. 1 borrowed job is finishing.</div>
+          <div class="row"><span>Lend this machine when idle</span><span class="switch"></span></div>
+          <div class="row"><span>Stop borrowed work now</span><span class="btn">Stop</span></div>
+        </div>
+      </div>
+      <figcaption>Frame 4 (light and dark). The tray item shows the lent state, as AWK-013 places the hold against sleep (LND-009, LND-013). The switch and Stop are at the machine (USE-004).</figcaption>
+    </figure>
+
+  </div>
+</body>
+</html>
