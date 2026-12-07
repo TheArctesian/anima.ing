@@ -7350,3 +7350,14 @@ Selected on a card: "Like Studio, with a warning (Recommended)" (Unsloth Studio 
 
 The readings of the session that records it, the most careful ones where the words do not say: only a person confirms (an API key and an agent cannot), the card of an untrusted repository never widens the trusted list, and the machine has no default list but its owner can still write one. Each is in Section 4.1.2 as written, with its open point. The K2 change is migration 1053 (the default of `community_search` becomes `true`).
 
+## R-753 — Hub projects and the dispatcher environment: the direction
+
+The operator, 2026-12-07, at 11:39 and 11:44 AM PT (America/Los_Angeles): Stephen's first-hand picks in the Anima Product Ideas chat, relayed to the planner on 2026-12-07. Not first-hand in the session that records it; the quoted words are his. Section 4.21 and Section 6.14 of [agent-threads.md](proposals/agent-threads.md) (THR-247 to THR-260, OD-THR122 to OD-THR127, tasks TH169 to TH179); PLN-007; PLN-021.
+
+His framing, 11:39 AM PT: "also want to talk about putting projects on the hub for the coding model one single machine of state that the rest of the compute uses as a sort of shared drive somehow i think that would be helpful and also get ppl to build on the hub and get them to do i know there was idea on this but i want to create it so like selecting an env for the mobile code is an anima ochastor on the hub that can call the other machines for compute needs"
+
+The labels of the options that he picked on the question card, 11:44 AM PT: "Orchestrator is a plain dispatcher on the hub with no AI"; "Shared folder plus git on the forge first"; "No, allow other people's or rented machines too"; "Ship the orchestrator in mobile Code first".
+
+It decides, as a direction only: (1) a project lives on the hub (THR-247); (2) a hub project uses the shared project folder and git on the forge first (THR-258); (3) the orchestrator is a plain dispatcher on the hub with no AI (THR-249); (4) the orchestrator ships in mobile Code first (THR-248); (5) other people's machines and rented machines are in the scope of the first version.
+
+It does not decide: any task (TH169 to TH179 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-THR122); what AI may run on a rented or another person's machine (OD-THR123); whose machines come first besides his own, and whether named people or strangers are in the first version (OD-THR124); sharing a machine between people, the broker and ETH-001 (OD-THR125); the one-line exception to STO-001 (OD-THR126); the editorial fix of THR-023 (OD-THR127). Point (5) puts other people's machines in scope. It does not say when they come, or what kind of work they run. OD-THR122 to OD-THR127 stay Open.
