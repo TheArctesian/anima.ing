@@ -11,6 +11,9 @@ test('Settings shows the desktop Code shortcut reference', async ({ context, pag
   await page.goto(`${HUB_ORIGIN}/settings#settings-code-shortcuts`);
   const keys = page.getByRole('region', { name: 'Code shortcuts' });
   await expect(keys.getByRole('row', { name: /Switch between Code and Chat.*With Chat mode on/ })).toBeVisible();
+  for (const command of ['Go to file', 'Show or hide the diff', 'Show or hide the terminal', 'Show or hide the browser']) {
+    await expect(keys.getByRole('row', { name: new RegExp(command) })).toBeVisible();
+  }
   await expect(keys.getByRole('row', { name: /Split the terminal/ })).toHaveCount(0);
 });
 

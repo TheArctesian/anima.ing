@@ -87,7 +87,7 @@ export interface PaletteHost {
   /** The chat that is open, if any: its actions show, it is left out of the recent chats, and a search lists it last. */
   readonly openChat?: string;
   /** The actions this host runs; the rest are disabled with their reason. */
-  readonly runs: Partial<Record<PaletteAction, () => void>>;
+  readonly runs: Partial<Record<PaletteAction, (from?: Element | null) => void>>;
   readonly availableOnly?: boolean;
   openChatById(id: string): void;
   /**
@@ -122,7 +122,7 @@ const NOT_BUILT: Readonly<Record<PaletteAction, string>> = {
 
 /** An action as the palette shows it: runnable, or disabled with the reason. */
 export interface ShownAction extends ActionLook {
-  readonly run?: () => void;
+  readonly run?: (from?: Element | null) => void;
   readonly reason?: string;
 }
 

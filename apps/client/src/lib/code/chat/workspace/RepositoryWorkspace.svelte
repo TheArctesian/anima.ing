@@ -21,6 +21,12 @@
   }
 
   const { live, thread, row, file, fileRow, reviewEnd, onContext, restoreFor, onRestore }: Props = $props();
+  let files = $state<ThreadFiles>();
+
+  export async function focusFileSearch(): Promise<void> {
+    await files?.focusSearch();
+  }
+
   const registeredFolder = $derived(row?.workspace?.kind === 'worktree' && row.lineage == null ? row.folder : undefined);
 </script>
 
@@ -35,7 +41,7 @@
   {/snippet}
   {#snippet children(selected, primary)}
     {#if file && fileRow !== undefined}
-      <ThreadFiles {live} row={fileRow} repository={selected} {primary} {onContext} />
+      <ThreadFiles bind:this={files} {live} row={fileRow} repository={selected} {primary} {onContext} />
     {:else}
       {@const worktree = selected?.folder ?? row?.workspace?.top}
       <ThreadChanges {live} {thread} {worktree} repository={selected?.name} {reviewEnd} {onContext} restoreStatus={restoreFor(worktree)} {onRestore} />

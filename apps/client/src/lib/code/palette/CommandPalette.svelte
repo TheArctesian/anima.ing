@@ -43,6 +43,7 @@
   /** Which edges of the results have rows scrolled past them, for the fade (T3 Code's `getVirtualizedScrollFadeClassName`). */
   let edges = $state({ top: false, bottom: false });
   let entry: ReturnType<typeof openDialog> | undefined;
+  let from: Element | null = null;
 
   const groups = $derived(open ? paletteGroups(host, typed, now ?? openedAt) : []);
   const rows = $derived(groups.flatMap((group) => group.rows));
@@ -91,12 +92,14 @@
     const opened = openDialog();
     entry = opened;
     const before = document.activeElement;
+    from = before;
     typed = '';
     shadedId = undefined;
     openedAt = Date.now();
     return () => {
       opened.close();
       entry = undefined;
+      from = null;
       if (!focusIsLost() || host.returnFocus?.() === true) return;
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
@@ -136,7 +139,7 @@
     // A second click while the palette fades out runs nothing.
     if (!open || row === undefined || row.disabled) return;
     open = false;
-    row.run();
+    row.run(from);
   }
 
   /** A key of a row typed in the input runs the row; true when the key was taken. */

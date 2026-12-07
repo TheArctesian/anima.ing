@@ -16,6 +16,7 @@
   import type { RestoreStatus } from '../../git/dialogs/FileRestore.svelte';
   import RepositoryWorkspace from './RepositoryWorkspace.svelte';
   import RepositoryPicker from './RepositoryPicker.svelte';
+  import { workspaceSupportsFiles, type WorkspaceKey } from './shortcuts';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -55,7 +56,7 @@
   let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, devicePane, onDevices, onPreview, servers = [], onOpenServer, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
-  const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
+  const canReadFiles = $derived(available && workspaceSupportsFiles(fileRow, thread));
   const showFiles = $derived(canReadFiles && files);
   const showChanges = $derived(available && changes);
   const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
@@ -75,6 +76,7 @@
   let sideContent = $state<HTMLDivElement>();
   const terminalOn = $derived(terminalThread !== null && drawerFor === terminalThread);
   let column = $state<ChatColumn>();
+  let repositoryWorkspace = $state<RepositoryWorkspace>();
   const destinations = $derived<readonly ContextSource[]>([
     ...(canReadFiles ? ['files'] as const : []),
     ...(row?.workspace?.kind === 'worktree' && row.lineage == null ? ['changes'] as const : []),
@@ -102,6 +104,56 @@
     if (thread !== owner) return;
     if (source !== 'terminal' && recipient !== undefined) sidePicker?.focus();
     else column?.focusContext(source === 'terminal' ? 'terminal' : 'workspace');
+  }
+
+  function childAt(target: EventTarget | null): string | undefined {
+    return target instanceof Node && (sideContent?.contains(target) === true || sidePicker?.contains(target) === true)
+      ? sideThread : undefined;
+  }
+
+  async function focusFiles(child: string | undefined): Promise<void> {
+    const owner = thread;
+    await showContext('files', child);
+    if (owner === thread && (child === undefined || child === sideThread)) await repositoryWorkspace?.focusFileSearch();
+  }
+
+  function toggle(part: 'panel' | 'terminal'): void {
+    if (part === 'panel') {
+      const next = !changes;
+      onSwitchWorkspace?.();
+      changes = next;
+      files = false;
+    } else {
+      terminalTarget = undefined;
+      scriptOpening = undefined;
+      drawerFor = terminalOn ? null : terminalThread;
+    }
+  }
+
+  export function key(command: WorkspaceKey, target: EventTarget | null): boolean {
+    const child = childAt(target);
+    switch (command) {
+      case 'filePicker.toggle':
+        if (!canReadFiles) return false;
+        void focusFiles(child);
+        return true;
+      case 'diff.toggle':
+        if (!available) return false;
+        if (child === undefined) toggle('panel');
+        else if (!destinations.includes('changes')) return false;
+        else if (picking?.source === 'changes') closeSidePicker();
+        else void showContext('changes', child);
+        return true;
+      case 'terminal.toggle':
+        if (terminalThread === null) return false;
+        if (terminalOn) toggle('terminal');
+        else void showContext('terminal', child);
+        return true;
+      case 'preview.toggle':
+        if (terminalThread === null || onPreview === undefined) return false;
+        onPreview(terminalThread);
+        return true;
+    }
   }
 
   function closeSidePicker(): void {
@@ -180,14 +232,14 @@
       <IconButton label="Toggle test devices" icon="monitor" pressed={devicePane !== undefined} onclick={onDevices} />
     {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; scriptOpening = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'details') onDetails(); else toggle(part); }} /></span>
 {/snippet}
 
 {#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
   {#if live !== null && thread !== null}
     {#key thread}
       {@const owner = thread}
-      <RepositoryWorkspace {live} {thread} {row} {file} {fileRow} reviewEnd={completion} onContext={add}
+      <RepositoryWorkspace bind:this={repositoryWorkspace} {live} {thread} {row} {file} {fileRow} reviewEnd={completion} onContext={add}
         restoreFor={(worktree) => restoreStatuses[JSON.stringify([owner, worktree])]}
         onRestore={(worktree, status) => { restoreStatuses[JSON.stringify([owner, worktree])] = status; }} />
     {/key}

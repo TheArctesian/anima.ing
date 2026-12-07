@@ -21,7 +21,7 @@ export interface PaletteRow {
   /** The command whose key the row shows. */
   readonly command?: string;
   readonly disabled: boolean;
-  readonly run: () => void;
+  readonly run: (from?: Element | null) => void;
 }
 
 export interface PaletteGroup {

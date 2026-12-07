@@ -57,6 +57,8 @@ export interface PageForPalette {
   readonly settings?: () => void;
   readonly modeSwitch?: (() => void) | undefined;
   readonly codeActive?: boolean;
+  readonly findChat?: ((from?: Element | null) => void) | undefined;
+  readonly goToFile?: ((from?: Element | null) => void) | undefined;
 }
 
 export function paletteHost(page: PageForPalette): PaletteHost {
@@ -81,6 +83,8 @@ export function paletteHost(page: PageForPalette): PaletteHost {
       'settings.open': settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
       'pullRequests.open': page.pullRequests,
+      'chat.find': page.findChat,
+      'filePicker.toggle': page.goToFile,
       'usage.open': () => void goto(resolve('/agents/usage')),
       'thread.nextNeedsYou': page.nextNeedsYou,
       'thread.doneNextNeedsYou': page.doneNextNeedsYou,

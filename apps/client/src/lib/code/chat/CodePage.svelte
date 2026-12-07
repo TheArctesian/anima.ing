@@ -27,6 +27,7 @@
   import { applyReader, storedReader } from '../settings/reader';
   import LocalThreadPreview from './workspace/LocalThreadPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import { workspaceKey, workspaceSupportsFiles } from './workspace/shortcuts';
   import { workspaceSurfaces } from './workspace/surfaces/routing.svelte';
   import DevicePane from '../panel/device/DevicePane.svelte';
   import { bindWorkspaceDestinations } from './workspace/context-destination';
@@ -77,6 +78,7 @@
   let field = $state<HTMLInputElement>();
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
+  let workspace = $state<CodeWorkspace>();
   let sideFoot = $state<SideChatPane>();
   let sideVisualTarget = $state(false);
   let inbox = $state<ReturnType<typeof InboxColumn>>();
@@ -87,6 +89,16 @@
   const attention = threadAttention(() => ({ view, id: store.chosen, ready: active && draft === null, revision: visits.revision }), follow, say);
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
+  const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
+  /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
+  const details = new DetailsShown();
+  const dock = $state({ changes: false, files: false });
+  const lineageId = $derived(draft === null && selected ? store.chosen : null);
+  const fileRow = $derived(lineageId === null ? undefined : store.liveThread?.row);
+  let beside = $state<{ parent: string; child: string } | null>(null);
+  let sideReturn: HTMLElement | null = null;
+  const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
+  const find = new ThreadSearch();
   const palette = $derived(
     paletteHost({
       rows: store.listedRows === null ? null : view.shown,
@@ -99,17 +111,10 @@
       addProject: newOff === null ? () => drafts.addProject(() => new ThreadDraft(draftProjectFolder(open?.folder ?? null))) : undefined,
       open: (id) => void choose(id),
       pullRequests: openPulls.available(store.chosen) && draft === null ? openPulls.open : undefined,
+      findChat: lineageId === null ? undefined : (from) => { if (lineageId !== null) void find.open(lineageId, from ?? null); },
+      goToFile: workspaceSupportsFiles(fileRow, lineageId) ? (from) => { workspace?.key('filePicker.toggle', from ?? null); } : undefined,
     }),
   );
-  const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
-  /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
-  const details = new DetailsShown();
-  const dock = $state({ changes: false, files: false });
-  const lineageId = $derived(draft === null && selected ? store.chosen : null);
-  let beside = $state<{ parent: string; child: string } | null>(null);
-  let sideReturn: HTMLElement | null = null;
-  const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
-  const find = new ThreadSearch();
   const surfaces = workspaceSurfaces({
     current: () => ({ thread: active ? lineageId : null, row: store.liveThread?.row }), dock, find, closeSide: closeBeside,
     receiveMain: (thread, capture, note) => foot?.addPreviewCapture(thread, thread, capture, note) === true,
@@ -226,6 +231,11 @@
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
   function onkeydown(event: KeyboardEvent): void {
     if (!active) return;
+    const panel = workspaceKey(event, document);
+    if (panel !== undefined && workspace?.key(panel, event.target) === true) {
+      event.preventDefault();
+      return;
+    }
     const action = pageKey(event, mac, document);
     if (action === null) return;
     if (attention.key(action.kind, event.target) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
@@ -280,7 +290,7 @@
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
   {#snippet devicePane()}<DevicePane onScreenshot={screenshot?.attach} screenshotLabel={screenshot?.label} />{/snippet}
-  <CodeWorkspace {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
+  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} {fileRow} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
     sideThread={sideOpen?.child} reviewingTurn={surfaces.reviewingTurn} onPreview={preview.toggle} onSwitchWorkspace={surfaces.close} servers={preview.servers} onOpenServer={preview.openServer}
     devicePane={devices.open ? devicePane : undefined} onDevices={lineageId === null ? undefined : () => devices.toggle()}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>

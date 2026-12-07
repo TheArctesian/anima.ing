@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import type { WorkspaceRepository } from '$lib/agent-threads/workspace/repositories';
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -18,6 +18,7 @@
   const { live, row, repository, primary, onContext }: { live: LiveThreads; row: RunRow; repository?: WorkspaceRepository | undefined; primary?: WorkspaceRepository | undefined; onContext?: AddDraftContext } = $props();
   const worktree = $derived(repository?.folder ?? row.workspace?.top ?? row.folder);
   const project = $derived(repository?.name ?? (baseName(row.folder) || 'Workspace'));
+  let surface = $state<FilesSurface>();
   let folder = $state('');
   let query = $state('');
   let contentQuery = $state('');
@@ -94,6 +95,14 @@
     selected = undefined;
   }
 
+  export async function focusSearch(): Promise<void> {
+    const scope = worktree;
+    closeFile();
+    searching = false;
+    await tick();
+    if (scope === worktree) surface?.focusSearch();
+  }
+
   function navigate(path: string): void {
     closeFile();
     folder = path;
@@ -165,7 +174,7 @@
     {#key worktree}<ProjectSearch {live} thread={row.id} folder={worktree} repository={repository ?? primary} bind:query={contentQuery}
       onOpen={(hit) => { void open(hit.path, hit.line); }} />{/key}
   {:else}
-    <FilesSurface {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
+    <FilesSurface bind:this={surface} {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
       loading={list === undefined && error === undefined} listed={list !== undefined} {error} onretry={() => { refresh += 1; }}
       more={list?.more ?? false} noMatch={list !== undefined && list.paths.length === 0 && query.trim() !== ''}>
       {#snippet tree()}

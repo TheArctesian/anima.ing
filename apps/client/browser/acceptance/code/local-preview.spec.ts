@@ -81,6 +81,44 @@ for (const width of [720, 1440]) {
     await expect(panel.getByRole('list', { name: 'Local servers' })).toHaveCount(0);
     await expect(panel.getByRole('textbox', { name: 'Port' })).toHaveValue('');
   });
+  test(`workspace shortcuts and the palette stay with the selected Code draft at ${String(width)}px`, async ({ context, page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await installPreviewRoute(context);
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await chooseThread(page, OWNER);
+    await redirectPreviewCalls(page);
+
+    const main = page.getByRole('textbox', { name: 'Message Local website' });
+    await main.fill('Unsent parent draft');
+    await main.press('Meta+p');
+    const files = page.getByRole('region', { name: 'Workspace files' });
+    await expect(files.getByRole('searchbox')).toBeFocused({ timeout: 3000 });
+    await main.press('Meta+d');
+    await expect(page.getByRole('region', { name: 'Changes', exact: true })).toBeVisible();
+    await main.press('Meta+j');
+    await expect(page.getByRole('region', { name: 'Worktree terminal' })).toBeVisible();
+    await main.press('Meta+Shift+j');
+    await expect(page.getByRole('region', { name: 'Local preview' })).toBeVisible();
+
+    await fork(page, 'First preview').press('Enter');
+    const side = page.getByRole('region', { name: 'Side Chat pane' });
+    const child = side.getByRole('textbox', { name: /Message First inspection/ });
+    await child.fill('Unsent child draft');
+    await child.press('Meta+k');
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await palette.getByRole('combobox').fill('go to file');
+    await expect(palette.getByRole('option', { name: /Go to file/ })).toHaveAttribute('aria-selected', 'true');
+    await palette.getByRole('combobox').press('Enter');
+
+    const picker = page.getByRole('region', { name: 'Workspace context for Side Chat' });
+    await expect(picker.getByRole('searchbox')).toBeFocused();
+    await expect(child).toHaveText('Unsent child draft');
+    await expect(main).toHaveText('Unsent parent draft');
+    await picker.getByRole('button', { name: 'Done' }).press('Enter');
+    await expect(side.getByRole('button', { name: 'Add to message', exact: true })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Local preview' })).toBeVisible();
+  });
+
   test(`opening a terminal link keeps the excerpt targeted at Side Chat at ${String(width)}px`, async ({ context, page }) => {
     await page.setViewportSize({ width, height: 900 });
     await installPreviewRoute(context);

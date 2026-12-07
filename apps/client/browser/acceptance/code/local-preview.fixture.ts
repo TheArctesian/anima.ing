@@ -44,6 +44,7 @@ function row(id: string, title: string, folder: string) {
   return {
     id, title, folder, program: 'codex', mode: 'full_access', started: '@-20', state: 'idle',
     side_chat_capable: true, ended: null, session: null, open: [], local_terminal_capable: true,
+    preview_files: true,
     workspace: { kind: 'worktree', top: folder, branch: 'test-preview' },
   };
 }

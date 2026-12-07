@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { pageKey } from './page-keys';
+import { workspaceKey } from './workspace/shortcuts';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -78,4 +79,16 @@ it('opens the next Needs you chat with the platform shortcut outside typing or t
   expect(pageKey(press(row, 'F8', { ...mac, repeat: true }), true, document)).toBeNull();
   expect(pageKey(press(place('<textarea data-at></textarea>'), 'F8', mac), true, document)).toBeNull();
   expect(pageKey(press(place('<div data-code-terminal-keys><button data-at>Terminal</button></div>'), 'F8', mac), true, document)).toBeNull();
+});
+
+it('reserves the workspace shortcut from browser Print, open dialogs, and input owned by the terminal', () => {
+  const field = place('<textarea data-at></textarea>');
+  const web = { mac: false, web: true };
+  const desktop = { mac: false, web: false };
+  expect(workspaceKey(press(field, 'p', { ctrlKey: true }), document, web)).toBeUndefined();
+  expect(workspaceKey(press(field, 'P', { shiftKey: true, altKey: true }), document, web)).toBe('filePicker.toggle');
+  const terminal = place('<div data-code-terminal-keys><textarea data-at></textarea></div>');
+  expect(workspaceKey(press(terminal, 'd', { ctrlKey: true }), document, desktop)).toBeUndefined();
+  const row = place('<button data-at>Row</button><div aria-modal="true"></div>');
+  expect(workspaceKey(press(row, 'p', { ctrlKey: true }), document, desktop)).toBeUndefined();
 });
