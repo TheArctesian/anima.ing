@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code with bots</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@200;400;500&amp;display=swap">
+<style>
+/* Layout: a review board for the redesign of the page Code toward the model of Orca
+   (docs/research/agent-threads/orca-inventory.md): bots and projects in one list, work as tabs,
+   a right panel that changes with the tab, and items with "Needs you" first.
+   Colours, sizes and spaces are the tokens of design/tokens (Graphite), copied from
+   docs/mockup/agent-threads/index.html; this file adds none. */
+body { margin: 0; padding: 24px 16px 48px; background: #101214; color: #E6E7E9; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+h1.board { margin: 0 0 4px; font-weight: 200; font-size: 28px; }
+p.about { margin: 0 0 24px; color: #A4A8B0; font-size: 14px; max-width: 90ch; }
+figure { margin: 0 0 32px; }
+figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 100ch; line-height: 1.5; }
+.v2[data-theme="dark"] {
+  --surface-sunken: #16181B; --surface-base: #1B1D21; --surface-raised: #23262B; --surface-overlay: #2C3036;
+  --surface-hover: #2C3036; --surface-selected: #333F45; --border-subtle: #2C3036; --border-strong: #6C7076;
+  --text: #E6E7E9; --text-secondary: #A4A8B0; --text-tertiary: #7E838C; --text-quiet: #5C6169;
+  --accent: #88C0D0; --on-accent: #16181B; --accent-tint: #333F45;
+  --status-up: #A3BE8C; --status-down: #BF616A; --status-degraded: #EBCB8B; --status-warning: #D08770;
+  --status-unknown: #7E838C; --status-warning-tint: #3F3636; --status-warning-text: #D2917C;
+  --status-up-tint: #373E3B; --status-up-text: #A3BE8C; --status-down-tint: #3C2F35; --status-down-text: #CA888F;
+  --status-degraded-tint: #43403A; --status-degraded-text: #EBCB8B;
+}
+.v2[data-theme="light"] {
+  --surface-sunken: #EEEFF1; --surface-base: #F6F7F8; --surface-raised: #FFFFFF; --surface-overlay: #FFFFFF;
+  --surface-hover: #EEEFF1; --surface-selected: #E2EBED; --border-subtle: #E3E5E8; --border-strong: #86898E;
+  --text: #1D2024; --text-secondary: #5A5F68; --text-tertiary: #71757D; --text-quiet: #A3A7AE;
+  --accent: #2E6E80; --on-accent: #FFFFFF; --accent-tint: #E2EBED;
+  --status-up: #7C906E; --status-down: #BF616A; --status-degraded: #998762; --status-warning: #B97A66;
+  --status-unknown: #71757D; --status-warning-tint: #F5ECEA; --status-warning-text: #8D6154;
+  --status-up-tint: #EDEFEB; --status-up-text: #617159; --status-down-tint: #F6E9EA; --status-down-text: #9F545C;
+  --status-degraded-tint: #F1EEE9; --status-degraded-text: #786B51;
+}
+.v2 {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --radius-sm: 2px; --radius-md: 4px; --radius-pill: 999px;
+  --control-sm: 28px; --control-md: 32px;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --t-lg: 16px; --t-md: 14px; --t-sm: 13px; --t-xs: 12px;
+  font-family: var(--font-ui); color: var(--text); background: var(--surface-sunken);
+  font-size: var(--t-sm); line-height: 1.4;
+}
+
+/* ---------- Frame: 1280 x 760, four zones ---------- */
+.frame { width: 1280px; height: 760px; display: grid; grid-template-columns: 48px 280px 1fr 300px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+.frame-wrap { overflow-x: auto; }
+.rail { background: var(--surface-sunken); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column;
+  align-items: center; gap: var(--space-2); padding: var(--space-3) 0; }
+.rail i { width: 28px; height: 28px; border-radius: var(--radius-md); display: grid; place-items: center; color: var(--text-tertiary); font-style: normal; font-size: 14px; }
+.rail i.on { background: var(--accent-tint); color: var(--accent); }
+.rail .sp { flex: 1; }
+
+.list { background: var(--surface-sunken); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-width: 0; }
+.search { margin: var(--space-3); height: var(--control-sm); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--surface-base); color: var(--text-quiet); display: flex; align-items: center; padding: 0 var(--space-2); justify-content: space-between; }
+.kbd { font-family: var(--font-mono); font-size: 11px; color: var(--text-quiet); }
+.attn { margin: 0 var(--space-3) var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); background: var(--status-warning-tint);
+  color: var(--status-warning-text); display: flex; justify-content: space-between; font-size: var(--t-xs); }
+.sec { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.row { display: grid; grid-template-columns: 16px 1fr auto; gap: 2px var(--space-2); padding: 6px var(--space-3); border-radius: var(--radius-md); margin: 0 var(--space-1); }
+.row.sel { background: var(--surface-selected); }
+.row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .s { grid-column: 2 / 4; color: var(--text-tertiary); font-size: var(--t-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .m { color: var(--text-quiet); font-size: var(--t-xs); }
+.av { width: 16px; height: 16px; border-radius: var(--radius-sm); display: grid; place-items: center; font-size: 10px; font-weight: 500; color: var(--on-accent); background: var(--accent); }
+.av.b { background: var(--status-up); }
+.child { padding-left: 34px; }
+.proj { padding: 4px var(--space-3); color: var(--text-secondary); font-size: var(--t-xs); }
+
+/* Status glyphs: one 12 px box. Only "working" moves (shown here as a half ring). */
+.g { width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; box-sizing: border-box; display: inline-block; flex: none; }
+.g.need { background: var(--status-warning); }
+.g.work { border: 2px solid var(--status-degraded); border-right-color: transparent; }
+.g.wait { border: 2px solid var(--status-unknown); background: linear-gradient(to top, var(--status-unknown) 50%, transparent 50%); }
+.g.plan { border: 1.5px dashed var(--text-tertiary); }
+.g.done { border: 2px solid var(--status-up); position: relative; }
+.g.fail { background: var(--status-down); }
+.g.idle { border: 1.5px solid var(--text-quiet); }
+.pr { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-radius: var(--radius-sm); background: var(--status-up-tint); color: var(--status-up-text); }
+.pr.open { background: var(--accent-tint); color: var(--accent); }
+
+/* Main column */
+.main { background: var(--surface-base); display: flex; flex-direction: column; min-width: 0; }
+.tabs { display: flex; gap: 2px; padding: var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); background: var(--surface-sunken); }
+.tab { padding: 6px var(--space-3); border-radius: var(--radius-md) var(--radius-md) 0 0; color: var(--text-tertiary); display: flex; gap: 6px; align-items: center; font-size: var(--t-xs); }
+.tab.on { background: var(--surface-base); color: var(--text); }
+.tab .x { color: var(--text-quiet); }
+.head { padding: var(--space-3) var(--space-6) var(--space-2); border-bottom: 1px solid var(--border-subtle); }
+.head .ttl { font-size: var(--t-lg); }
+.head .meta { color: var(--text-tertiary); font-size: var(--t-xs); margin-top: 2px; }
+.tx { flex: 1; overflow: hidden; padding: var(--space-4) var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); max-width: 760px; }
+.fact { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); border-left: 2px solid var(--border-strong); padding-left: var(--space-2); }
+.bub { align-self: flex-end; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); max-width: 80%; }
+.msg { color: var(--text); }
+.msg p { margin: 0 0 6px; }
+.run { display: flex; gap: var(--space-2); align-items: center; color: var(--text-secondary); font-size: var(--t-xs); padding: 4px var(--space-2); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.run b { font-weight: 500; color: var(--text); }
+.card { border: 1px solid var(--status-warning); border-radius: var(--radius-md); background: var(--surface-raised); padding: var(--space-3); }
+.card .h { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
+.btns { display: flex; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
+.btn { height: var(--control-sm); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--border-strong); display: inline-flex; align-items: center; font-size: var(--t-xs); color: var(--text); }
+.btn.p { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.q { border-color: transparent; color: var(--text-secondary); }
+.dock { padding: 0 var(--space-6) var(--space-4); max-width: 760px; }
+.pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px var(--space-2); border-radius: var(--radius-pill); background: var(--surface-raised); border: 1px solid var(--border-subtle); font-size: var(--t-xs); margin-bottom: var(--space-2); }
+.comp { border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-raised); padding: var(--space-2) var(--space-3); }
+.comp .ph { color: var(--text-quiet); min-height: 36px; }
+.comp .bar { display: flex; gap: var(--space-2); align-items: center; font-size: var(--t-xs); color: var(--text-tertiary); }
+.comp .bar .sp { flex: 1; }
+.chip { padding: 2px 6px; border-radius: var(--radius-sm); background: var(--surface-sunken); }
+pre.diff { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; background: var(--surface-sunken); padding: var(--space-2); border-radius: var(--radius-sm); }
+.add { color: var(--status-up-text); } .del { color: var(--status-down-text); }
+
+/* Right panel */
+.side { background: var(--surface-sunken); border-left: 1px solid var(--border-subtle); display: grid; grid-template-columns: 1fr 40px; min-width: 0; }
+.side .bar2 { border-left: 1px solid var(--border-subtle); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-top: var(--space-3); }
+.side .bar2 i { width: 28px; height: 28px; display: grid; place-items: center; font-style: normal; color: var(--text-tertiary); border-radius: var(--radius-md); position: relative; font-size: 13px; }
+.side .bar2 i.on { background: var(--accent-tint); color: var(--accent); }
+.side .bar2 i sup { position: absolute; right: -2px; top: -2px; background: var(--status-warning); color: var(--on-accent); border-radius: var(--radius-pill); font-size: 9px; padding: 0 4px; font-style: normal; }
+.pane { padding: var(--space-3); overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-h { display: flex; gap: var(--space-2); align-items: center; }
+.home-h .av { width: 28px; height: 28px; font-size: 13px; }
+.now { color: var(--text-tertiary); font-size: var(--t-xs); margin: 2px 0 var(--space-2); }
+.item { display: grid; grid-template-columns: 16px 1fr auto; gap: 2px var(--space-2); padding: 6px var(--space-1); border-radius: var(--radius-md); }
+.item .s { grid-column: 2 / 4; color: var(--text-tertiary); font-size: var(--t-xs); }
+.item .n { color: var(--text-quiet); font-family: var(--font-mono); font-size: 11px; }
+.fold { color: var(--text-tertiary); font-size: var(--t-xs); padding: 4px var(--space-1); }
+.trig { font-size: var(--t-xs); color: var(--text-secondary); padding: 3px var(--space-1); display: flex; gap: 6px; }
+.files .f { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; padding: 3px var(--space-1); }
+.note { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2); background: var(--surface-base); font-size: var(--t-xs); margin-top: 4px; }
+
+/* Phone */
+.phone { width: 390px; height: 760px; border: 1px solid var(--border-subtle); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; background: var(--surface-sunken); }
+.phone .top { padding: var(--space-4) var(--space-4) var(--space-2); font-size: var(--t-lg); display: flex; justify-content: space-between; }
+.phone .body { flex: 1; overflow: hidden; }
+.phone .row { margin: 0 var(--space-2); padding: 10px var(--space-3); }
+.phone .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border-subtle); padding: var(--space-2) 0 var(--space-4); text-align: center; font-size: 11px; color: var(--text-tertiary); }
+.phone .tabbar .on { color: var(--accent); }
+.ask { margin: var(--space-2) var(--space-3); }
+.row2 { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+table.del { border-collapse: collapse; font-size: 12px; color: #C9CCD1; margin-top: 8px; }
+table.del td, table.del th { border-bottom: 1px solid #2C3036; padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+table.del th { color: #A4A8B0; font-weight: 500; }
+</style>
+</head>
+<body>
+<h1 class="board">Code with bots</h1>
+<p class="about">Proposed. The page Code, drawn again from the model of Orca
+(<code>docs/research/agent-threads/orca-inventory.md</code>), with the T3 Code thread and composer kept inside it.
+Four zones: the Anima rail, one list (Bots above Projects), the work as tabs, and a right panel that changes
+with the tab. Frame 1: a bot works on a GitHub mention. Frame 2: a plain worktree thread with its changes.
+Frame 3: the phone. The data is invented.</p>
+
+<!-- ============ Frame 1: bot conversation, dark ============ -->
+<figure>
+<div class="frame-wrap">
+<div class="v2 frame" data-theme="dark">
+  <nav class="rail" aria-label="Anima">
+    <i>◎</i><i>▤</i><i class="on">⌘</i><i>◫</i><i>◷</i><span class="sp"></span><i>⚙</i>
+  </nav>
+
+  <aside class="list">
+    <div class="search"><span>Search bots, threads, items</span><span class="kbd">⌘K</span></div>
+    <div class="attn"><span>● 3 need you</span><span>Show</span></div>
+
+    <div class="sec"><span>Bots</span><span>＋</span></div>
+    <div class="row sel"><span class="av">T</span><span class="t">Triage</span><span class="m">2m</span>
+      <span class="s">Fixing #812 with 2 workers · framework</span></div>
+    <div class="row child"><span class="g need"></span><span class="t">GitHub #812 login loop</span><span class="m"></span>
+      <span class="s">Asks: push to fix/812-login?</span></div>
+    <div class="row child"><span class="g work"></span><span class="t">worker · fix/812-login</span><span class="pr open">PR #815</span>
+      <span class="s">Claude Code · framework · tests running</span></div>
+    <div class="row child"><span class="g work"></span><span class="t">worker · repro script</span><span class="m"></span>
+      <span class="s">Codex · mac-mini</span></div>
+    <div class="row"><span class="av b">R</span><span class="t">Releases</span><span class="m">9:00</span>
+      <span class="s">Next: nightly notes · idle</span></div>
+
+    <div class="sec"><span>Projects</span><span>＋</span></div>
+    <div class="proj">anima.ing</div>
+    <div class="row"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="pr open">#808</span>
+      <span class="s">Asks you · framework · ui/usage-groups</span></div>
+    <div class="row"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span>
+      <span class="s">Codex · mac-mini · code/export</span></div>
+    <div class="row"><span class="g done"></span><span class="t">Plan K10 routes</span><span class="pr">merged</span>
+      <span class="s">Done · framework</span></div>
+    <div class="proj">anima-site</div>
+    <div class="row"><span class="g idle"></span><span class="t">Release notes 0.9</span><span class="m">Tue</span>
+      <span class="s">Idle · framework · main</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="tabs">
+      <span class="tab">⌂ Home</span>
+      <span class="tab on"><span class="g need" style="margin:0"></span> #812 login loop <span class="x">×</span></span>
+      <span class="tab"><span class="g work" style="margin:0"></span> fix/812-login <span class="x">×</span></span>
+      <span class="tab">▭ Terminal <span class="x">×</span></span>
+      <span class="tab">＋</span>
+    </div>
+    <div class="head">
+      <div class="ttl">Login loops after the hub restarts</div>
+      <div class="meta">Triage · GitHub stephenokita/anima.ing #812 · item 41 · Claude Code on framework · Ask before edits</div>
+    </div>
+    <div class="tx">
+      <div class="fact">[Anima: GitHub · anima.ing #812 · from @maya, who may ask · not the operator]</div>
+      <div class="bub">@anima-triage the client loops on the sign-in page after the hub restarts. Can you fix it?</div>
+      <div class="msg"><p>I can reproduce it: the token refresh runs before the hub answers, and the client clears the session.
+        I started two workers.</p></div>
+      <div class="run"><span class="g done" style="margin:0"></span><b>Read 6 files, ran 2 commands</b><span>· 41 s</span></div>
+      <div class="run"><span class="g work" style="margin:0"></span><b>worker fix/812-login</b><span>· Claude Code · tests running · PR #815 draft</span></div>
+      <div class="run"><span class="g done" style="margin:0"></span><b>worker repro script</b><span>· Codex · reported: loop in 3 of 3 runs</span></div>
+      <div class="card">
+        <div class="h"><span class="g need" style="margin:0"></span><b>Needs you</b><span style="color:var(--text-tertiary)">· item 41</span></div>
+        The fix is ready and the tests pass. Push <code>fix/812-login</code> and mark PR #815 ready for review?
+        <div class="btns"><span class="btn p">Push and mark ready (recommended)</span><span class="btn">Push only</span>
+          <span class="btn q">Open the changes</span><span class="btn q">Reply…</span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <span class="pill"><span class="g work" style="margin:0"></span>2 workers · 1 running</span>
+      <div class="comp">
+        <div class="ph">Reply to Triage, or @ a worker…</div>
+        <div class="bar"><span>＋</span><span class="chip">Claude Code</span><span class="chip">Ask before edits</span><span class="sp"></span><span>Reply goes to GitHub #812</span><span class="btn p">Send</span></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="pane">
+      <div class="home-h"><span class="av">T</span><div><div>Triage</div><div class="now">3 need you · 2 working · next 9:00</div></div></div>
+      <div class="sec" style="padding-left:4px">Needs you · 3</div>
+      <div class="item"><span class="g need"></span><span>Push fix/812-login?</span><span class="n">41</span><span class="s">GitHub #812 · 1m</span></div>
+      <div class="item"><span class="g need"></span><span>Which branch for the hotfix?</span><span class="n">38</span><span class="s">Slack #ops · 1h</span></div>
+      <div class="item"><span class="g need"></span><span>Allow cargo in repro?</span><span class="n">39</span><span class="s">Permission · worker</span></div>
+      <div class="sec" style="padding-left:4px">In progress · 1</div>
+      <div class="item"><span class="g work"></span><span>Fix flaky device test</span><span class="pr open">#813</span><span class="s">worker on mac-mini</span></div>
+      <div class="sec" style="padding-left:4px">Waiting · 1</div>
+      <div class="item"><span class="g wait"></span><span>CI on #810</span><span class="n">36</span><span class="s">checks 4 of 9</span></div>
+      <div class="fold">▸ Planned 4 · ▸ Closed 18</div>
+      <div class="sec" style="padding-left:4px">Starts on</div>
+      <div class="trig">⎇ GitHub: @anima-triage in anima.ing</div>
+      <div class="trig">⌗ Slack: mention in #ops</div>
+      <div class="trig">✕ GitHub: a check fails on main</div>
+    </div>
+    <div class="bar2"><i class="on">⌂<sup>3</sup></i><i>±</i><i>✓</i><i>▤</i><i>⚙</i></div>
+  </aside>
+</div>
+</div>
+<figcaption><b>Frame 1, dark, 1280 px.</b> A GitHub mention reached the bot Triage. The list shows bots above projects;
+a bot folds open to its conversations (one per GitHub issue or Slack thread) and its workers. The tab strip holds the
+conversation, a worker and a terminal; Home is pinned first. The first line of the conversation is a fact line made by
+the hub, never by the person who wrote. Tool calls fold to one line; workers fold to a pill above the composer. The
+question is an item in the state "Needs you", so the operator can answer it here, on the phone or from Home. The right
+panel shows the Home of the bot: items in the order Needs you, In progress, Waiting, then folded groups. Its icons are
+Home, Changes, Checks, Files and Settings.</figcaption>
+</figure>
+
+<!-- ============ Frame 2: plain thread with changes, light ============ -->
+<figure>
+<div class="frame-wrap">
+<div class="v2 frame" data-theme="light">
+  <nav class="rail" aria-label="Anima">
+    <i>◎</i><i>▤</i><i class="on">⌘</i><i>◫</i><i>◷</i><span class="sp"></span><i>⚙</i>
+  </nav>
+  <aside class="list">
+    <div class="search"><span>Search bots, threads, items</span><span class="kbd">⌘K</span></div>
+    <div class="attn"><span>● 3 need you</span><span>Show</span></div>
+    <div class="sec"><span>Bots</span><span>＋</span></div>
+    <div class="row"><span class="av">T</span><span class="t">Triage</span><span class="g need"></span>
+      <span class="s">3 need you · 2 working</span></div>
+    <div class="row"><span class="av b">R</span><span class="t">Releases</span><span class="m">9:00</span>
+      <span class="s">Next: nightly notes · idle</span></div>
+    <div class="sec"><span>Projects</span><span>＋</span></div>
+    <div class="proj">anima.ing</div>
+    <div class="row sel"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="pr open">#808</span>
+      <span class="s">Asks you · framework · ui/usage-groups</span></div>
+    <div class="row"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span>
+      <span class="s">Codex · mac-mini · code/export</span></div>
+    <div class="row"><span class="g done"></span><span class="t">Plan K10 routes</span><span class="pr">merged</span>
+      <span class="s">Done · framework</span></div>
+  </aside>
+  <main class="main">
+    <div class="tabs">
+      <span class="tab">⌂ anima.ing</span>
+      <span class="tab on"><span class="g need" style="margin:0"></span> Group the usage accounts <span class="x">×</span></span>
+      <span class="tab">± Changes +42 −3 <span class="x">×</span></span>
+      <span class="tab">＋</span>
+    </div>
+    <div class="head">
+      <div class="ttl">Group the usage accounts</div>
+      <div class="meta">anima.ing · ui/usage-groups → dev · Claude Code on framework · PR #808 draft</div>
+    </div>
+    <div class="tx">
+      <div class="bub">Group the machines on Agent usage by account, and keep the totals per account.</div>
+      <div class="msg"><p>I read the page and the store first. The totals come from one query, so I will group in the store.</p></div>
+      <div class="run"><span class="g done" style="margin:0"></span><b>Read 4 files, edited 2</b><span>· +42 −3</span></div>
+      <div class="run"><span class="g fail" style="margin:0"></span><b>bun run quality:limits</b><span>· failed · AccountList.svelte is 312 lines</span></div>
+      <div class="card">
+        <div class="h"><span class="g need" style="margin:0"></span><b>Claude Code asks to change a file</b></div>
+        <pre class="diff"><span class="del">-  {#each machines as m}</span>
+<span class="add">+  {#each groupByAccount(machines) as group}</span>
+<span class="add">+    &lt;AccountGroup {group} /&gt;</span></pre>
+        <div class="btns"><span class="btn p">Allow once</span><span class="btn">Allow for this thread</span><span class="btn q">Decline</span></div>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="comp">
+        <div class="ph">Ask for a change…</div>
+        <div class="bar"><span>＋</span><span class="chip">Claude Code · Opus</span><span class="chip">Ask before edits</span><span class="sp"></span><span class="btn">Stop</span><span class="btn p">Send</span></div>
+      </div>
+    </div>
+  </main>
+  <aside class="side">
+    <div class="pane files">
+      <div class="sec" style="padding-left:4px">Changes · against dev</div>
+      <div class="f"><span>lib/agent-usage/AccountList.svelte</span><span><span class="add">+30</span> <span class="del">−3</span></span></div>
+      <div class="f"><span>lib/agent-usage/group.ts</span><span class="add">+12</span></div>
+      <div class="sec" style="padding-left:4px">Notes for the agent · 2</div>
+      <div class="note"><b>group.ts:14</b> Sort the groups by name, not by total.</div>
+      <div class="note"><b>AccountList.svelte:40</b> Keep the empty state.</div>
+      <div class="btns"><span class="btn p">Send notes to this thread</span><span class="btn q">New thread</span></div>
+      <div class="sec" style="padding-left:4px">Checks · PR #808</div>
+      <div class="trig"><span class="g fail" style="margin:0"></span> gates · quality:limits</div>
+      <div class="trig"><span class="g done" style="margin:0"></span> client tests</div>
+    </div>
+    <div class="bar2"><i>⌂</i><i class="on">±</i><i>✓</i><i>▤</i><i>⚙</i></div>
+  </aside>
+</div>
+</div>
+<figcaption><b>Frame 2, light, 1280 px.</b> A thread that a person started, with no bot. It is the T3 Code thread as it is
+built now: the transcript, the inline approval with a diff, and the composer. What changes is around it: the thread is a tab,
+the changes are a tab or the right panel, and notes on lines collect in the panel and go to an agent with one button.</figcaption>
+</figure>
+
+<!-- ============ Frame 3: phone ============ -->
+<figure>
+<div class="row2">
+<div class="v2 phone" data-theme="dark">
+  <div class="top"><span>Code</span><span style="color:var(--text-tertiary)">＋</span></div>
+  <div class="body">
+    <div class="sec"><span>Needs you · 3</span></div>
+    <div class="row"><span class="g need"></span><span class="t">Push fix/812-login?</span><span class="m">1m</span>
+      <span class="s">Triage · GitHub #812</span></div>
+    <div class="card ask">Push <code>fix/812-login</code> and mark PR #815 ready?
+      <div class="btns"><span class="btn p">Push and mark ready</span><span class="btn">Push only</span></div></div>
+    <div class="row"><span class="g need"></span><span class="t">Which branch for the hotfix?</span><span class="m">1h</span>
+      <span class="s">Triage · Slack #ops</span></div>
+    <div class="row"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="m">4m</span>
+      <span class="s">Asks to change a file · framework</span></div>
+    <div class="sec"><span>Bots</span></div>
+    <div class="row"><span class="av">T</span><span class="t">Triage</span><span class="m">2m</span>
+      <span class="s">Fixing #812 with 2 workers</span></div>
+    <div class="row"><span class="av b">R</span><span class="t">Releases</span><span class="m">9:00</span>
+      <span class="s">Idle</span></div>
+    <div class="sec"><span>Working · 2</span></div>
+    <div class="row"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span>
+      <span class="s">Codex · mac-mini</span></div>
+  </div>
+  <div class="tabbar"><span class="on">Needs you</span><span>Bots</span><span>Threads</span><span>Machines</span></div>
+</div>
+<div style="max-width:560px">
+<figcaption style="margin-top:0"><b>Frame 3, phone, 390 px.</b> The phone opens on "Needs you": each question with its
+buttons, so the operator answers without opening the thread. Then the bots and the threads that work. A push carries only
+opaque ids (MOB-070); a tap opens the item.</figcaption>
+<table class="del">
+  <tr><th>Removed by the redesign</th><th>Lines</th><th>Why</th></tr>
+  <tr><td>The old Threads screen (<code>lib/agent-threads/ThreadsScreen</code>, <code>view/*</code>)</td><td>1,630</td><td>No route reaches it</td></tr>
+  <tr><td>The right dock that is never mounted (<code>lib/code/panel</code> RightPanel, diff, tree, browser, terminal surfaces)</td><td>3,182</td><td>The right panel of this mockup replaces it</td></tr>
+  <tr><td>Git surfaces that are never mounted (<code>git/DetailsGit</code>, three dialogs, two cards)</td><td>995</td><td>No route reaches them</td></tr>
+  <tr><td>The specimen route <code>/code-kit</code> and dead parts it kept alive</td><td>2,610</td><td>Dev only</td></tr>
+  <tr><td>Their tests</td><td>~1,400</td><td>They test dead code</td></tr>
+  <tr><td>Four status vocabularies become one</td><td>~400</td><td>One glyph set (this board)</td></tr>
+  <tr><td>Three transcript renderers become one (mobile, nodes, history)</td><td>~1,000</td><td>One timeline</td></tr>
+</table>
+</div>
+</div>
+</figure>
+</body>
+</html>
