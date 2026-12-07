@@ -78,7 +78,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      # A push to dev reads the runs of the gates, to find the trees that already passed.
+      # Read prior gates results and branch proof artifacts.
       actions: read
     outputs:
       dev_sha: ${{ steps.dev.outputs.dev_sha }}
@@ -89,6 +89,8 @@ jobs:
       rust_crates: ${{ steps.jobs.outputs.rust_crates }}
       proved: ${{ steps.jobs.outputs.proved }}
       macos_required: ${{ steps.native.outputs.required }}
+      merged_tree: ${{ steps.proof.outputs.tree }}
+      proof_plan: ${{ steps.proof.outputs.plan }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,6 +185,26 @@ jobs:
           esac
           echo "required=$required" >> "$GITHUB_OUTPUT"
 
+      - id: proof
+        name: Plan proof for the merged branch tree
+        if: steps.dev.outputs.dev_sha != ''
+        env:
+          DEV_SHA: ${{ steps.dev.outputs.dev_sha }}
+          BEFORE: ${{ github.event.before }}
+          RUST_NEEDED: ${{ steps.jobs.outputs.rust }}
+          RUST_CRATES: ${{ steps.jobs.outputs.rust_crates }}
+          GO_NEEDED: ${{ steps.jobs.outputs.go }}
+          DOCUMENTS_ONLY: ${{ steps.jobs.outputs.documents_only }}
+          MACOS_NEEDED: ${{ steps.native.outputs.required }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          /bin/sh .github/workflows/gates-merge.sh
+          git add -A
+          tree=$(git write-tree)
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          bun quality/src/branch-proof/plan.ts "$tree" >> "$GITHUB_OUTPUT"
+
   # The tests that only a Mac runs (deploy/bin/macos-tests, also used by gates-macos of the release).
   macos:
     needs: base
@@ -204,6 +226,7 @@ jobs:
       - name: Merge the dev of this run into the checkout
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+          GATES_TREE: ${{ needs.base.outputs.merged_tree }}
         run: /bin/sh .github/workflows/gates-merge.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -226,7 +249,7 @@ jobs:
 
   rust-lint:
     needs: base
-    if: needs.base.outputs.rust == 'true'
+    if: needs.base.outputs.rust == 'true' && (!needs.base.outputs.proof_plan || !fromJSON(needs.base.outputs.proof_plan).sources['rust-lint'])
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -244,6 +267,7 @@ jobs:
       - name: Merge the dev of this run into the checkout
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+          GATES_TREE: ${{ needs.base.outputs.merged_tree }}
         run: /bin/sh .github/workflows/gates-merge.sh
       - name: Install the packages that the Tauri shell needs
         run: /bin/sh .github/workflows/gates-packages.sh shell
@@ -267,7 +291,7 @@ jobs:
 
   rust-test:
     needs: base
-    if: needs.base.outputs.rust == 'true'
+    if: needs.base.outputs.rust == 'true' && (!needs.base.outputs.proof_plan || !fromJSON(needs.base.outputs.proof_plan).sources['rust-test'])
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -291,6 +315,7 @@ jobs:
       - name: Merge the dev of this run into the checkout
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+          GATES_TREE: ${{ needs.base.outputs.merged_tree }}
         run: /bin/sh .github/workflows/gates-merge.sh
       - name: Install the packages that the Tauri shell needs, PostgreSQL 17 and a display
         run: /bin/sh .github/workflows/gates-packages.sh shell postgres display
@@ -322,7 +347,7 @@ jobs:
 
   go:
     needs: base
-    if: needs.base.outputs.go == 'true'
+    if: needs.base.outputs.go == 'true' && (!needs.base.outputs.proof_plan || !fromJSON(needs.base.outputs.proof_plan).sources['go'])
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -340,6 +365,7 @@ jobs:
       - name: Merge the dev of this run into the checkout
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+          GATES_TREE: ${{ needs.base.outputs.merged_tree }}
         run: /bin/sh .github/workflows/gates-merge.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -372,6 +398,7 @@ jobs:
       - name: Merge the dev of this run into the checkout
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+          GATES_TREE: ${{ needs.base.outputs.merged_tree }}
         run: /bin/sh .github/workflows/gates-merge.sh
       # A test of the quality package runs Clippy on its fixtures, three tests of
       # deploy/headscale need shellcheck, and the tests of deploy start a PostgreSQL 17.
@@ -385,7 +412,7 @@ jobs:
       - name: Run the bun gates and the quality gates
         env:
           BASE_REF: ${{ inputs.base_ref || needs.base.outputs.baseline_sha }}
-          GATES_DOCUMENTS_ONLY: ${{ needs.base.outputs.documents_only }}
+          GATES_DOCUMENTS_ONLY: ${{ needs.base.outputs.documents_only == 'true' || (needs.base.outputs.proof_plan && fromJSON(needs.base.outputs.proof_plan).sources.bun != null) }}
         run: bun quality/bin/gates.ts --group bun,quality
 
   # One name for a rule of the repository: it passes when each job above passed.
@@ -402,6 +429,7 @@ jobs:
           RUST_NEEDED: ${{ needs.base.outputs.rust }}
           GO_NEEDED: ${{ needs.base.outputs.go }}
           MACOS_NEEDED: ${{ needs.base.outputs.macos_required }}
+          PROOF_PLAN: ${{ needs.base.outputs.proof_plan }}
         run: |
           set -eu
           echo "results: $RESULTS"
@@ -411,4 +439,50 @@ jobs:
             false) ;;
             *) echo 'The base job did not declare macOS coverage.' >&2; exit 1 ;;
           esac
-          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null
+          if [ -z "${PROOF_PLAN:-}" ]; then PROOF_PLAN='{}'; fi
+          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" --argjson proof "$PROOF_PLAN" '
+            to_entries | all(.value.result == "success" or (.value.result == "skipped" and
+              (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or
+               ($go == "false" and .key == "go") or
+               ((.key == "rust-lint" or .key == "rust-test" or .key == "go") and $proof.sources[.key] != null))))' > /dev/null
+
+      - name: Record branch proof
+        if: always() && needs.base.outputs.proof_plan != ''
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          PROOF_PLAN: ${{ needs.base.outputs.proof_plan }}
+          DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+        run: |
+          set -eu
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          report="$RUNNER_TEMP/branch-proof.json"
+          jq --argjson results "$RESULTS" --arg run "$run" --arg branch "$GITHUB_SHA" --arg dev "$DEV_SHA" '
+            .branch = $branch | .dev = $dev | .run = $run |
+            .groups = (. as $plan | .coverage | to_entries | map(
+              ($plan.sources[.key] // null) as $source |
+              {key, value: {coverage: .value, source: $source, result: (
+                if $source then "reused" elif .value == "none" then "not selected"
+                else $results[if .key == "quality" then "bun" else .key end].result end
+              )}}
+            ) | from_entries) | del(.sources)' <<< "$PROOF_PLAN" > "$report"
+          jq -r '
+            "### Branch proof",
+            "",
+            "- Branch: `\(.branch)`",
+            "- Pinned dev: `\(.dev)`",
+            "- Merged tree: `\(.tree)`",
+            "",
+            "| Group | Coverage | Result | GitHub Actions run |",
+            "| --- | --- | --- | --- |",
+            (.run as $run | .groups | to_entries[] |
+              "| \(.key) | \(.value.coverage) | \(.value.result) | \(if .value.source then "[Source](\(.value.source))"
+              elif .value.result == "not selected" then "" else "[This run](\($run))" end) |")
+          ' "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && needs.base.outputs.proof_plan != ''
+        with:
+          name: branch-proof-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/branch-proof.json
+          if-no-files-found: error
+          retention-days: 7

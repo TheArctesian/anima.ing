@@ -3,6 +3,16 @@
 # commit DEV_SHA into the checkout. With an empty DEV_SHA the job tests the commit as it is.
 set -eu
 
+check_tree() {
+  if [ -n "${GATES_TREE:-}" ]; then
+    git add -A
+    if [ "$(git write-tree)" != "$GATES_TREE" ]; then
+      echo "::error::The merged checkout differs from the tree selected by the base job."
+      exit 1
+    fi
+  fi
+}
+
 if [ -z "${DEV_SHA:-}" ]; then
   echo "No merge: this run tests the commit as it is."
   exit 0
@@ -10,6 +20,7 @@ fi
 git fetch --no-tags origin "$DEV_SHA"
 if git merge-base --is-ancestor "$DEV_SHA" HEAD; then
   echo "The branch already holds dev at $DEV_SHA."
+  check_tree
   exit 0
 fi
 if ! git -c user.name="anima gates" -c user.email="gates@anima.invalid" merge --no-edit "$DEV_SHA"; then
@@ -26,3 +37,4 @@ fi
 # The generated files are never merged (PLN-020): write them again from the merged documents.
 bun quality/bin/register.ts
 echo "Tested as merged with dev at $DEV_SHA."
+check_tree
