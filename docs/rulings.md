@@ -7371,3 +7371,11 @@ The labels of the options that he picked: "Running borrowed work finishes"; "Yes
 It decides, as a direction only: (1) borrowed work that runs when the person returns is not stopped at once: it finishes (LND-007); (2) lending a machine while it is idle covers other people in the scope of the first version (LND-011); (3) a lent machine also takes model requests (LND-006, LND-012).
 
 It does not decide: any requirement or task (LND-001 to LND-014 are not approved; IB0 to IB14 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-LND1); a time cap after the return (OD-LND2); container jobs only for other people until a virtual machine for each job passes W2 (OD-LND3); whether a model request finishes past the 60 seconds of CAP-013 (OD-LND4, so CAP-013 is not changed); the threshold (OD-LND5); a machine with no idle reading (OD-LND6); the models of another person's request (OD-LND7). Point (2) puts other people in scope. It does not say when they come or what work they run: the broker and sharing between people stay OD-THR125, and the kind of work stays OD-THR123 and OD-LND3. OD-LND1 to OD-LND7 stay Open.
+
+## R-755 — Task B8u is approved: the hub image build on `dev` and the check of the bun patch files
+
+The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the chat of the planner. The planner explained task B8u of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (the hub image Docker build gate) and asked whether he approves it: "If you say something like 'approve B8u', I'll record that as the ruling and close the gap." The operator wrote: "yeah i approve it".
+
+It decides: task B8u is approved (PLN-007). The change of B8u was already on `dev` before this ruling (`e63688f9a`, test fix `31dbbc48e`): the web stage of `deploy/hub/Dockerfile` copies `apps/client/patches` before `bun install`, the gate `docker-patches` checks the bun patch files, and `.github/workflows/hub-image-check.yml` builds the hub image on a push. This ruling records the approval of the task. It is not evidence that the change is done or that each gate passed.
+
+It does not decide: the open item of version 2.21 (step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast`), and any other task.
