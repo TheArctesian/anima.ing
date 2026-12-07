@@ -122,6 +122,14 @@ impl Podman {
             .is_some_and(|(status, output)| status.success() && output.trim() == "true")
     }
 
+    /// The process of a container on the computer; `Some(0)` when it does not run.
+    pub async fn pid(&self, name: &str) -> Option<u32> {
+        let (status, output) = self
+            .call(&["inspect", "--format", "{{.State.Pid}}", name])
+            .await?;
+        status.success().then(|| output.trim().parse().ok())?
+    }
+
     /// The names of each container of a job, also of a job of a program that stopped (PRO-066).
     /// `None` when the runtime cannot say.
     pub async fn jobs(&self) -> Option<Vec<String>> {

@@ -10,11 +10,12 @@
   import type { Related } from '../../details/model';
   import ThreadChanges from '../../git/changes/ThreadChanges.svelte';
   import { TerminalCalls } from '../../panel/terminal/local/calls';
-  import LocalTerminalDrawer from '../../panel/terminal/local/LocalTerminalDrawer.svelte';
+  import WorkspaceTerminal, { type TerminalLayout } from '../../panel/terminal/local/WorkspaceTerminal.svelte';
   import PanelToggles from '../../panel/PanelToggles.svelte';
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import ThreadFiles from './files/ThreadFiles.svelte';
+  import type { WorkspaceKey } from './shortcuts';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -57,11 +58,13 @@
   const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
   let drawerFor = $state<string | null>(null);
   let terminalTarget = $state<string>();
+  const terminalChoices: Partial<Record<string, TerminalLayout>> = {};
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
   const terminalOn = $derived(terminalThread !== null && drawerFor === terminalThread);
   let column = $state<ChatColumn>();
+  let workspaceFiles = $state<ThreadFiles>();
   const destinations = $derived<readonly ContextSource[]>([
     ...(canReadFiles ? ['files'] as const : []),
     ...(row?.workspace?.kind === 'worktree' && row.lineage == null ? ['changes'] as const : []),
@@ -91,6 +94,47 @@
     else column?.focusContext(source === 'terminal' ? 'terminal' : 'workspace');
   }
 
+  async function focusFiles(target: EventTarget | null): Promise<void> {
+    const owner = thread;
+    const beside = target instanceof Node && sideContent?.contains(target) === true ? sideThread : undefined;
+    await showContext('files', beside);
+    if (thread === owner && (beside === undefined || sideThread === beside)) workspaceFiles?.focusSearch();
+  }
+
+  function toggle(part: 'panel' | 'terminal' | 'details'): void {
+    if (part === 'panel') {
+      onSwitchWorkspace?.();
+      changes = !changes;
+      files = false;
+    } else if (part === 'terminal') {
+      terminalTarget = undefined;
+      drawerFor = terminalOn ? null : terminalThread;
+    } else {
+      onDetails();
+    }
+  }
+
+  export function key(command: WorkspaceKey, target: EventTarget | null): boolean {
+    switch (command) {
+      case 'filePicker.toggle':
+        if (!canReadFiles) return false;
+        void focusFiles(target);
+        return true;
+      case 'diff.toggle':
+        if (!available) return false;
+        toggle('panel');
+        return true;
+      case 'terminal.toggle':
+        if (terminalThread === null) return false;
+        toggle('terminal');
+        return true;
+      case 'preview.toggle':
+        if (terminalThread === null || onPreview === undefined) return false;
+        onPreview(terminalThread);
+        return true;
+    }
+  }
+
   function closeSidePicker(): void {
     sideChoice = undefined;
     sideContent?.querySelector<HTMLButtonElement>('button[aria-label="Add to message"]')?.focus();
@@ -108,6 +152,11 @@
   }
 
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
+
+  function terminalChoice(owner: string, root: string | undefined) {
+    const key = JSON.stringify([owner, root]);
+    return terminalChoices[key] ??= {};
+  }
 
   $effect(() => {
     if (drawerFor !== terminalThread) {
@@ -139,13 +188,13 @@
       <IconButton label="Toggle local preview" icon="globe" pressed={showPreview} onclick={() => { if (terminalThread !== null) onPreview?.(terminalThread); }} />
     {/if}
     <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={toggle} /></span>
 {/snippet}
 
 {#snippet fileOrChange(file: boolean, add: AddDraftContext)}
   {#if live !== null && thread !== null}
     {#key thread}
-      {#if file && fileRow !== undefined}<ThreadFiles {live} row={fileRow} onContext={add} />
+      {#if file && fileRow !== undefined}<ThreadFiles bind:this={workspaceFiles} {live} row={fileRow} onContext={add} />
       {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} onContext={add} />{/if}
     {/key}
   {/if}
@@ -179,7 +228,9 @@
 
 {#snippet drawer()}
   {#if terminalThread !== null}
-    {#key terminalThread}<LocalTerminalDrawer thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} />{/key}
+    {#key terminalThread}
+      {#key row?.workspace?.top}<WorkspaceTerminal thread={terminalThread} calls={terminalCalls} worktree={row?.workspace?.top} onContext={addTerminalContext} sideDraft={terminalTarget === sideThread && terminalTarget !== undefined} onPreview={onPreview === undefined ? undefined : previewTerminalPort} remembered={terminalChoice(terminalThread, row?.workspace?.top)} />{/key}
+    {/key}
   {/if}
 {/snippet}
 

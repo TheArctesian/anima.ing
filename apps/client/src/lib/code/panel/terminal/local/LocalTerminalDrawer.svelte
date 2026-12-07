@@ -15,20 +15,32 @@
     thread: string;
     calls: TerminalCalls;
     worktree?: string | undefined;
+    session?: string | undefined;
+    area?: string;
+    heading?: string;
     onContext?: AddDraftContext | undefined;
+    onSessionClosed?: ((session: string) => void) | undefined;
     sideDraft?: boolean;
     onPreview?: ((thread: string, port: string) => void) | undefined;
   }
 
-  const { thread, calls, worktree, onContext, sideDraft = false, onPreview }: Props = $props();
-  const owner = untrack(() => ({ thread, worktree }));
-  const terminal = new LocalTerminalConnection(owner.thread, (request) => calls.call(request));
-  onDestroy(() => terminal.detach());
+  const { thread, calls, worktree, session, area = 'Worktree terminal', heading = 'Terminal', onContext, onSessionClosed, sideDraft = false, onPreview }: Props = $props();
+  const owner = untrack(() => ({ thread, worktree, session }));
+  const terminal = new LocalTerminalConnection(owner.thread, ({ thread, ...command }) => {
+    if (owner.session === undefined) return calls.call({ thread, ...command });
+    const attach = command.kind === 'open' ? { ...command, kind: 'resize' as const } : command;
+    return calls.call({ kind: 'session', thread, session: owner.session, command: attach });
+  });
   let host = $state<HTMLElement>();
   let finding = $state(false);
   let confirming = $state<{ address: string; port: string | undefined }>();
   let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
+
+  onDestroy(() => {
+    confirming = undefined;
+    terminal.detach();
+  });
 
   const hooks: ScreenHooks = {
     oninput: (bytes) => terminal.input(bytes),
@@ -48,7 +60,7 @@
     },
   };
 
-  function open(): void {
+  export function open(): void {
     const surface = host;
     if (surface === undefined) return;
     actionWords = null;
@@ -57,8 +69,13 @@
     void terminal.open(async () => (await import('$lib/sessions/screen/screen')).openScreen(surface, hooks));
   }
 
+  async function close(): Promise<void> {
+    await terminal.close();
+    if (owner.session !== undefined && terminal.phase === 'ended') onSessionClosed?.(owner.session);
+  }
+
   function addSelection(): void {
-    if (onContext === undefined || thread !== owner.thread || worktree !== owner.worktree) return;
+    if (onContext === undefined || thread !== owner.thread || worktree !== owner.worktree || session !== owner.session) return;
     const selection = terminal.screen?.selection() ?? '';
     if (selection.length > MAX_SELECTION_CHARS) {
       actionWords = `Select at most ${String(MAX_SELECTION_CHARS)} characters of terminal output.`;
@@ -67,7 +84,7 @@
     const text = terminalExcerpt(selection);
     if (text === null) return;
     actionWords = onContext(owner.thread, {
-      kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.thread, text,
+      kind: 'terminal-excerpt', sourceThread: owner.thread, worktree: owner.worktree, terminal: owner.session ?? owner.thread, text,
     }) ? 'Terminal selection added to draft.' : 'Could not add the terminal selection to this draft.';
   }
 
@@ -96,16 +113,16 @@
   }
 </script>
 
-<section class="drawer" aria-label="Worktree terminal">
+<section class="drawer" aria-label={area}>
   <div class="tools">
-    <h2>Terminal</h2>
+    <h2>{heading}</h2>
     {#if terminal.phase === 'opening'}<span role="status">Opening terminal…</span>{/if}
     {#if terminal.phase === 'closing'}<span role="status">Closing terminal…</span>{/if}
     {#if terminal.phase === 'ended'}<span role="status">Terminal ended.</span>{/if}
     <div class="actions">
-      {#if terminal.canOpen}<button type="button" onclick={open}>Open terminal</button>{/if}
+      {#if terminal.canOpen}<button type="button" onclick={open}>{session === undefined ? 'Open terminal' : 'Attach to terminal'}</button>{/if}
       {#if terminal.mayClose && terminal.phase !== 'opening' && terminal.phase !== 'closing'}
-        <button type="button" onclick={() => void terminal.close()}>Close terminal</button>
+        <button type="button" onclick={() => void close()}>Close terminal</button>
       {/if}
       {#if onContext !== undefined && terminal.screen !== null}
         <button type="button" disabled={!hasSelection || thread !== owner.thread || worktree !== owner.worktree} onclick={addSelection}>{sideDraft ? 'Add selection to Side Chat draft' : 'Add selection to draft'}</button>

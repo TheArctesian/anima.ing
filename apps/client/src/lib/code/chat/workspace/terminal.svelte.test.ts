@@ -5,6 +5,7 @@ import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { outcomeFrom, type Outcome } from '$lib/agent-threads/live/run';
 import { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import type { TerminalRequest } from '$lib/agent-threads/workspace/terminal';
+import { RunnerShellError } from '$lib/desktop/agent-threads/runner';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { ScreenOpener } from '$lib/sessions/screen/screen';
 import CodePage from '../CodePage.svelte';
@@ -119,10 +120,10 @@ it('TH49 opens a terminal only by explicit action, starts at the correct cursor 
   expect(calls).toEqual([]);
   button('Toggle terminal drawer').click();
   flushSync();
-  expect(calls).toEqual([]);
+  expect(calls).toEqual([{ kind: 'list_sessions', thread: THREAD }]);
   button('Open terminal').click();
   await vi.waitFor(() => expect(drawer().textContent).toContain('Some terminal output was skipped.'));
-  expect(calls.slice(0, 2)).toEqual([{ kind: 'open', thread: THREAD, rows: 500, cols: 80 }, { kind: 'read', thread: THREAD, after: 0 }]);
+  expect(calls.slice(1, 3)).toEqual([{ kind: 'open', thread: THREAD, rows: 500, cols: 80 }, { kind: 'read', thread: THREAD, after: 0 }]);
   expect(drawer().querySelector('pre')?.textContent).toBe('a');
   await vi.waitFor(() => expect(calls).toContainEqual({ kind: 'read', thread: THREAD, after: 11 }));
   await store.open(OTHER);
@@ -202,4 +203,82 @@ it('TH68 transfers an explicitly chosen loopback root from the terminal to the o
   await store.open(OTHER);
   flushSync();
   expect(document.querySelector('input[name="port"]')).toBeNull();
+});
+
+it('TH68 reconciles an unconfirmed creation and reattaches to that named terminal without opening another shell', async () => {
+  let listed: string[] = [];
+  const { calls } = await openPage(async (request) => {
+    if (request.kind === 'list_sessions') return { kind: 'sessions', sessions: listed };
+    if (request.kind !== 'session') return expect.fail('Unexpected default terminal request');
+    if (request.command.kind === 'open') {
+      listed = [request.session];
+      throw new RunnerShellError('outcome_unknown');
+    }
+    return request.command.kind === 'read'
+      ? { kind: 'chunk', bytes: [], next: request.command.after, skipped: false, ended: false }
+      : READY;
+  });
+  const toggle = button('Toggle terminal drawer');
+  toggle.click();
+  await vi.waitFor(() => expect(button('New terminal')).toBeDefined());
+  button('New terminal').click();
+  await vi.waitFor(() => expect(drawer().querySelector('textarea')).toBe(document.activeElement));
+  const session = listed[0] ?? expect.fail('Missing created session');
+  const attach = { kind: 'session', thread: THREAD, session, command: { kind: 'resize', rows: 500, cols: 80 } };
+  expect(calls).toContainEqual(attach);
+  const chooser = () => [...document.querySelectorAll('select')].find((field) => field.labels?.[0]?.textContent === 'Terminal session') ?? expect.fail('Missing terminal chooser');
+  expect(chooser().value).toBe(session);
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    expect(chooser().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))).toBe(true);
+  }
+  toggle.click();
+  flushSync();
+  toggle.click();
+  await vi.waitFor(() => expect(chooser().value).toBe(session));
+  button('Attach to terminal').click();
+  await vi.waitFor(() => expect(calls.filter((request) => request.kind === 'session' && request.command.kind === 'resize')).toHaveLength(2));
+  expect(calls.filter((request) => request.kind === 'session' && request.command.kind === 'open')).toHaveLength(1);
+  expect(calls.every((request) => request.thread === THREAD)).toBe(true);
+});
+
+it('TH68 splits the drawer without sharing terminal output, keyboard input or close actions', async () => {
+  const primaryWrite = Promise.withResolvers<unknown>();
+  let named: string | undefined;
+  const { calls } = await openPage(async (request) => {
+    if (request.kind === 'list_sessions') return { kind: 'sessions', sessions: named === undefined ? [] : [named] };
+    if (request.kind === 'write') return primaryWrite.promise;
+    const command = request.kind === 'session' ? request.command : request;
+    if (request.kind === 'session' && command.kind === 'open') named = request.session;
+    if (command.kind !== 'read') return READY;
+    const bytes = command.after !== 0 ? [] : [request.kind === 'session' ? 83 : 80];
+    return { kind: 'chunk', bytes, next: command.after + bytes.length, skipped: false, ended: false };
+  });
+  openTerminal();
+  await vi.waitFor(() => expect(drawer().querySelector('pre')?.textContent).toBe('P'));
+  button('Split terminal').click();
+  const second = () => document.querySelector('[aria-label="Split worktree terminal"]');
+  await vi.waitFor(() => expect(second()?.querySelector('pre')?.textContent).toBe('S'));
+
+  function input(pane: Element | null, byte: number): void {
+    const field = pane?.querySelector('textarea') ?? expect.fail('Missing attached terminal');
+    field.dispatchEvent(new CustomEvent('terminal-input', { detail: new Uint8Array([byte]) }));
+  }
+
+  input(drawer(), 80);
+  input(second(), 83);
+  await vi.waitFor(() => expect(calls).toContainEqual({ kind: 'session', thread: THREAD, session: named, command: { kind: 'write', bytes: [83] } }));
+  expect(calls).toContainEqual({ kind: 'write', thread: THREAD, bytes: [80] });
+  primaryWrite.resolve(READY);
+  button('Hide split').click();
+  await vi.waitFor(() => expect(second()).toBeNull());
+  expect(document.activeElement).toBe(button('Split terminal'));
+  expect(calls.some((request) => request.kind === 'close' || (request.kind === 'session' && request.command.kind === 'close'))).toBe(false);
+  button('Split terminal').click();
+  await vi.waitFor(() => expect(second()?.querySelector('pre')?.textContent).toBe('S'));
+  expect(calls.filter((request) => request.kind === 'session' && request.command.kind === 'open')).toHaveLength(1);
+  const close = [...(second()?.querySelectorAll('button') ?? [])].find((action) => action.textContent.trim() === 'Close terminal') ?? expect.fail('Missing split close');
+  close.click();
+  await vi.waitFor(() => expect(second()).toBeNull());
+  expect(calls).toContainEqual({ kind: 'session', thread: THREAD, session: named, command: { kind: 'close' } });
+  expect(drawer().querySelector('pre')?.textContent).toBe('P');
 });

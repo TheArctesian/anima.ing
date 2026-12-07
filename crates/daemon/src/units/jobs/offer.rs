@@ -1,20 +1,24 @@
-//! The I/O of `anima-daemon jobs on` and `off`: the facts of the machine, the private temporary
-//! files, and the run of the fixed commands of [`super::on_steps`] and [`super::off_steps`] after
+//! The I/O of `anima-daemon jobs on` and `off`: the facts of the machine, the check that the jobs
+//! program is a file of root, and the run of the fixed commands of [`super::on_steps`] and [`super::off_steps`] after
 //! the question in the terminal.
 
-use std::io::{self, IsTerminal as _, Write as _};
+use std::io::{self, IsTerminal as _};
 use std::net::{IpAddr, ToSocketAddrs as _};
 use std::path::Path;
 
 use super::{
-    Account, PODMAN, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, RESOLVERS_TEXT, Sources, UNIT_FILE,
-    UNIT_TEXT, drop_in_text, free_range, has_range, off_steps, on_steps, settings_text, uid_in,
+    Account, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, Setup, UNIT_FILE, free_range, has_range,
+    off_steps, on_steps, uid_in,
 };
 use crate::config::{home::Home, origin::Reach};
 use crate::units::applications::{Accepted, accepted};
+use crate::units::folders::{FolderError, check_binary};
 use crate::units::launcher::elevation;
 use crate::units::launcher::offer::{Offer, OfferError, confirmed_run};
+use crate::units::plan::Target;
 use crate::units::plan::{ACCOUNT, SYSTEM_HOME, SYSTEM_UNIT_FILE};
+use crate::units::trust::Installer;
+use anima_jobs::unit::setup::PODMAN;
 use daemon_core::work::socket::USER;
 
 /// The programs of rootless containers that each job needs.
@@ -30,8 +34,12 @@ const CONTAINER_PROGRAMS: [&str; 4] = [
 pub enum Error {
     #[error("{0} was not found: install podman, slirp4netns and uidmap")]
     NoContainers(&'static str),
-    #[error("{PROGRAM_NAME} is not beside the daemon program")]
+    #[error("{PROGRAM_NAME} is not a file beside the daemon program")]
     NotBeside,
+    #[error(
+        "root runs {PROGRAM_NAME} in the admin step, so it and each folder above it must be of root and not writable by others; install the programs of Anima in a folder of root, such as /usr/local/bin: {0}"
+    )]
+    NotOfRoot(FolderError),
     #[error("run this command as the person whose daemon takes the jobs, not as root")]
     Root,
     #[error(
@@ -44,8 +52,6 @@ pub enum Error {
     NoRange,
     #[error("a file of the system could not be read: {0}")]
     System(io::Error),
-    #[error("a temporary file: {0}")]
-    Temporary(io::Error),
     #[error(transparent)]
     Admin(#[from] OfferError),
 }
@@ -62,10 +68,7 @@ pub fn on(program: &Path, uid: u32, home: &Home) -> Result<Offer, Error> {
     if let Some(missing) = CONTAINER_PROGRAMS.into_iter().find(|path| !exists(path)) {
         return Err(Error::NoContainers(missing));
     }
-    let folder = program.parent().unwrap_or(Path::new("/"));
-    if !folder.join(PROGRAM_NAME).is_file() {
-        return Err(Error::NotBeside);
-    }
+    let jobs = program_of_root(program)?;
     let system = read_system("/etc/passwd")?;
     let (daemon_uid, config) = match accepted(uid, exists(SYSTEM_UNIT_FILE)).ok_or(Error::Root)? {
         Accepted::SystemAccount => (
@@ -76,24 +79,18 @@ pub fn on(program: &Path, uid: u32, home: &Home) -> Result<Offer, Error> {
     };
     let hub = hub_addresses(&config)?;
     let account = account(&system)?;
-    let settings = private_file(&settings_text(daemon_uid))?;
-    let resolvers = private_file(RESOLVERS_TEXT)?;
-    let unit = private_file(UNIT_TEXT)?;
-    let drop_in = private_file(&drop_in_text(&hub))?;
-    let sources = Sources {
-        folder,
-        unit: unit.path(),
-        drop_in: drop_in.path(),
-        settings: settings.path(),
-        resolvers: resolvers.path(),
+    let setup = Setup {
+        program: &jobs,
+        daemon_uid,
+        hub: &hub,
     };
     let heading = format!(
-        "Jobs run builds and runners of the hub in rootless containers, as the system user {USER}, for the daemon of user {daemon_uid} only. They need these commands:"
+        "Jobs run builds and runners of the hub in rootless containers, as the system user {USER}, for the daemon of user {daemon_uid} only. While they are on, they keep up to the disk limit of the machine, at most three quarters of the free space, on the disk. They need these commands:"
     );
     let Some(elevation) = elevation(uid, io::stdin().is_terminal()) else {
         return Ok(Offer::NoTerminal);
     };
-    let steps = on_steps(elevation, &sources, account);
+    let steps = on_steps(elevation, &setup, account);
     Ok(confirmed_run(elevation, &steps, (&heading, QUESTION_ON))?)
 }
 
@@ -171,6 +168,30 @@ fn hub_addresses(config: &Path) -> Result<Vec<IpAddr>, Error> {
     Ok(found)
 }
 
+/// The jobs program beside the daemon program, which root installs and runs: a plain file, never
+/// a link, in the real folder of the daemon program; the file and each folder above it are of root
+/// and no one else can write them, so that no program of the person can change it before root
+/// copies it (SF-416).
+fn program_of_root(program: &Path) -> Result<std::path::PathBuf, Error> {
+    let folder = program
+        .parent()
+        .unwrap_or(Path::new("/"))
+        .canonicalize()
+        .map_err(Error::System)?;
+    let jobs = folder.join(PROGRAM_NAME);
+    let plain = std::fs::symlink_metadata(&jobs).map_err(|_| Error::NotBeside)?;
+    if !plain.file_type().is_file() {
+        return Err(Error::NotBeside);
+    }
+    let root = Installer {
+        target: Target::System,
+        uid: 0,
+        private_group: None,
+    };
+    check_binary(&jobs, root).map_err(Error::NotOfRoot)?;
+    Ok(jobs)
+}
+
 fn account(passwd: &str) -> Result<Account, Error> {
     let users = read_ranges("/etc/subuid")?;
     let groups = read_ranges("/etc/subgid")?;
@@ -200,12 +221,4 @@ fn read_ranges(path: &str) -> Result<String, Error> {
 
 fn exists(path: &str) -> bool {
     std::fs::symlink_metadata(path).is_ok()
-}
-
-fn private_file(text: &str) -> Result<tempfile::NamedTempFile, Error> {
-    let mut file = tempfile::NamedTempFile::new().map_err(Error::Temporary)?;
-    file.write_all(text.as_bytes())
-        .and_then(|()| file.flush())
-        .map_err(Error::Temporary)?;
-    Ok(file)
 }

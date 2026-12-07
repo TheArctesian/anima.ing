@@ -13,9 +13,10 @@ import type { WorkspaceReviewAction } from '../workspace/comments';
 import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
-import { commandsFrom, type CommandsOutcome } from './wire/commands';
+import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -80,7 +81,7 @@ export type Said =
   | { readonly kind: 'message'; readonly text: string }
   | { readonly kind: 'tool_call'; readonly id: string; readonly name: string; readonly input: string }
   | { readonly kind: 'tool_output_delta'; readonly id: string; readonly text: string }
-  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean }
+  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean; readonly changedPaths?: readonly string[] }
   | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null; readonly sourceTurn?: string }
   | { readonly kind: 'notice'; readonly text: string };
 
@@ -112,6 +113,7 @@ export type Outcome =
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
   | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -136,6 +138,7 @@ export type Action =
   | TerminalAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
   | WorkspacePullRequestAction
   | WorkspaceViewedAction
@@ -156,7 +159,7 @@ export type Action =
       readonly program_path?: string;
     }
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
-  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[] }
+  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
   | AttachAction
   | { readonly call: 'answer'; readonly thread: string; readonly request: string; readonly answer: Answer }
   | { readonly call: 'interrupt'; readonly thread: string }
@@ -336,6 +339,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

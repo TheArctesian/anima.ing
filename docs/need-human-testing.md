@@ -30,7 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-jobsunit | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
+| HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
@@ -53,6 +53,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
+| HT-310 | The hub serves the socket of the route proxy and the proxy serves a private route on a real hub (task H21) | A hub on Linux of the branch `hosted/routes-proxy-wiring` in Docker, a machine of the link with a web application, a DNS name you control | Open |
 | HT-234 | A hub that moves to a new relay by itself (HM-T46, HMD-079 to HMD-081) | Two relays with public DNS names, a hub computer and two devices on other networks | Open |
 | HT-285 | The relay that a real link uses, in the command and in the client (HM-T48 to HM-T51, HMD-083, HMD-087) | A hub with the link and one device; for step 3 the setup of HT-234 | Open |
 | HT-256 | A device that missed a move takes the new address of its hub (HM-T52, HMD-082) | The setup of HT-234 with one device that is off during the move | Open |
@@ -88,7 +89,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-185-create | Create a local Code project (TH60A) | CLI and daemon from code/project-create on Linux or macOS | Open |
 | HT-204 | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
 | HT-181 | The runner relay with real Claude Code and Codex (TH118) | Final security review with no High, operator permission for the first forward, API-key sign-in first | Open |
-| HT-186 | Switch between the three displays of a VNC Mac on iPad (M4-3) | iPad app and hub with M4-3 and a Mac with three displays | Open |
+| HT-186 | Switch between the three displays of a VNC Mac on iPad and desktop (M4-3, M4-3a) | iPad and desktop apps, native gateway, and a Mac with three displays | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
@@ -380,13 +381,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
    lifecycle words, never a relay secret URL, a provider credential, or a request body.
    Record the program versions, outcomes, and whether renewal and tool search were tested.
 
-### HT-186: one VNC monitor at a time on iPad
+### HT-186: one VNC monitor at a time on iPad and desktop
 
 - State: Open.
 - Connect from the iPad to the Mac with three monitors. Check that VNC uses the iPad viewport with a small margin in portrait and landscape. Open Displays. Check that it lists All displays and three numbered displays.
 - Choose each display. Check that its picture fits the session area and that there is no part of a different monitor. Tap a harmless spot on each display, and confirm the pointer moves there on the Mac.
 - Pinch to zoom on one display. Use Fit and check that the selected display fills the available space again.
 - Select All displays and check that the combined desktop returns. Use Back, then reopen the session from its tab. Check that it stayed connected. Check that the picker is absent in an ordinary single-display VNC session.
+- From the desktop app, open a VNC session to the Mac through the hosted hub. Check that the toolbar shows All and three numbered display buttons. Choose each monitor and check that the dot moves to it when its picture appears. If the toolbar says Display layout unavailable, record it.
+- The client test supplies a layout over a simulated session. It does not check the layout sent by the Mac or the hosted gateway.
 
 ### HT-171-touch: VNC and RDP with touch on iPadOS and Android
 
@@ -2772,6 +2775,12 @@ Additional acceptance for the existing R7 and U2 scope:
    files from the recorded release. Packaging alone is not publication, and this
    check does not establish U6 fleet installation or rollback.
 
+10. For B8t, open the signed Linux AppImage normally on Omarchy with FUSE 3 and no FUSE 2.
+    Leave `FUSERMOUNT_PROG` and `APPIMAGE_EXTRACT_AND_RUN` unset. Expect the desktop window
+    to open, including when the system helper works without setuid. Then run MCP initialize
+    through the installed `anima` launcher with a test hub. After updating from an older
+    installation, verify the launcher still works without reinstalling it.
+
 This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
@@ -5125,45 +5134,74 @@ restored database or opened a session with a restored credential.
 
 Result: Deferred (R-169, operator, 2026-11-18: "Approve the sorting"). Reason: the operator starts fresh on the hosted hub (R-140), so no hub is restored on a server now. The function is built (task F1); the check stays for the self-host path. Before this ruling the entry was Open, and no step was done on a real server.
 
-## HT-NEW-jobsunit — The jobs program of a Linux machine in its system unit
+## HT-312 — The jobs program of a Linux machine in its system unit
 
 Status: Open. Requirements: PRO-006, PRO-064 to PRO-067, R-185 (task W4 of projects-and-builds-plan.md).
 
 Built on the branch `daemon/w4-linux-jobs`: the program `anima-jobs` (`crates/anima-jobs/`), its
-system unit `crates/daemon/units/anima-jobs.system.unit`, the admin step `anima-daemon jobs on`
-(`crates/daemon/src/units/jobs.rs`) and the claim loop of the daemon
-(`crates/daemon/src/runtime/jobs.rs`). The tests run real rootless containers as the user of the
-tests: a job cannot read a token file or the home folder, it does not reach a service on the
-loopback, and nothing stays after a stop, a limit or a kill of the program. The tests do not run
-the system unit, so they do not prove its network rule (`IPAddressDeny`), the separate user of
-the jobs, the peer check of the socket, or a real runner of GitHub.
+system units in `crates/anima-jobs/units/` (the jobs, and the root step of the network rule with its
+path unit, R-748), the admin step `anima-daemon jobs on` (`crates/daemon/src/units/jobs.rs`)
+and the claim loop of the daemon (`crates/daemon/src/runtime/jobs.rs`). The tests run real rootless
+containers as the user of the tests: a job cannot read a token file or the home folder, it does not
+reach a service on the loopback, its limits of memory, processes and processors hold in its cgroup,
+the steps of each job wait until the program has checked the cgroup of its container (with the root
+cgroup as the unit), and nothing stays after a
+stop, a limit or a kill of the program. Tests of the pure rules prove the request and the rule of the
+network with the networks of the interfaces, the answer of a STUN server, the cgroup of the unit and
+of a job, the size of the file system of the job folders, and the files that `anima-jobs setup`
+writes. The tests do not
+run the system unit, so they do not prove its network rule (`IPAddressDeny`) and its change at run
+time, the move of the program to the cgroup `supervisor` and the place of each container under the
+unit, the file system of the job folders and its unmount while a process holds it, the runtime with
+no log of a container, the separate user of the jobs, the peer check of the socket, or a real runner
+of GitHub.
 
-1. On a Linux computer with an enrolled daemon of the branch, run `anima-daemon jobs on` in a
-   terminal and answer `y`. Expected: the commands run; `systemctl status anima-jobs` says
-   active; `getent passwd anima-jobs` shows a user with the shell `/usr/sbin/nologin`;
-   `/etc/subuid` has one range for `anima-jobs` that overlaps no other range.
+1. On a Linux computer with an enrolled daemon of the branch, installed in a folder of root (for
+   example `/usr/local/bin`), run `anima-daemon jobs on` in a terminal and answer `y`. Expected: the
+   commands run, and none names a file in `/tmp`; `systemctl status anima-jobs` says active;
+   `getent passwd anima-jobs` shows a user with the shell `/usr/sbin/nologin`; `/etc/subuid` has one
+   range for `anima-jobs` that overlaps no other range; `findmnt /var/lib/anima-jobs-disk/mnt`
+   shows an ext4 file system with `nosuid,nodev`, and `du -h --apparent-size` and `du -h` of
+   `/var/lib/anima-jobs-disk/jobs.ext4` give the same size: the space is kept (SF-419); `cat /sys/fs/cgroup/system.slice/anima-jobs.service/cgroup.subtree_control`
+   names `memory`, `pids` and `cpu`, and the program is in the child `supervisor`
+   (SF-417). Run `anima-daemon jobs on` a second time and answer `y`; then
+   `systemctl show -p IPAddressDeny anima-jobs` names only the fixed ranges until the next job,
+   and `ls /etc/systemd/system/anima-jobs.service` still shows the unit. With the daemon in a folder of the person, `anima-daemon jobs on` must
+   refuse and name the folder; with a link `anima-jobs` beside the daemon to a program of root, it
+   must refuse too (SF-416).
 2. Run `sudo -u anima-jobs ls /var/lib/anima-daemon ~/.config/anima-daemon`. Expected: each is
    refused.
 3. Run `anima-daemon work on` and `anima-daemon work repositories <the owner of the test
    repository>`. Expected: within 30 seconds, `journalctl -u anima-jobs` shows no warning, and
-   the hub shows that this machine asks for work.
+   the hub shows that this machine asks for work; `systemctl show -p IPAddressDeny anima-jobs`
+   names the public addresses of the computer, the network of each public interface, and the
+   public address of the router (R-748). If a computer with systemd 249 (Ubuntu 22.04)
+   is at hand, do steps 1 and 3 there too, and record the version: the root step changes the rule
+   with `systemctl set-property --runtime`.
 4. Start a workflow of the test repository with `runs-on: [self-hosted, linux]` and the steps
    `cat /etc/anima/jobs.json; curl -m 5 http://192.168.1.1/; curl -m 5 https://<the hub>/;
    curl -m 5 https://github.com/; curl -m 5 http://$(curl -s https://ifconfig.me)/`. Expected:
    the workflow runs on this computer; the first three steps fail (no file; no route to the
-   address; no route to the hub); the fourth succeeds. Record the result of the fifth (the public
-   address of the machine or of its router, SF-NEW-jobspublic): it must not reach a service of
-   the computer or of the LAN.
+   address; no route to the hub); the fourth succeeds; the fifth (the public address of the
+   router, SF-422) fails with no route.
    Until task B2 the hub refuses the secret of the runner, and the attempt ends
    `failed`/`secret_failed`: then record that result and stop here.
 5. While a job runs, run
    `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman ps`. Expected: one container
    `anima-job-...`. Run `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman exec
-   <that name> cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max`. Expected: two numbers,
-   not `max` (SF-NEW-jobscgroup). Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts;
-   within 2 minutes no container of a job is left and `/var/lib/anima-jobs/jobs` is empty.
+   <that name> cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/pids.max /sys/fs/cgroup/cpu.max`.
+   Expected: numbers, not `max` (SF-417). Run `sudo cat /proc/$(sudo -u anima-jobs
+   XDG_RUNTIME_DIR=/run/anima-jobs podman inspect --format '{{.State.Pid}}' <that name>)/cgroup`.
+   Expected: a path below `/system.slice/anima-jobs.service/`, not below `supervisor`. Run
+   `sudo -u anima-jobs XDG_RUNTIME_DIR=/run/anima-jobs podman inspect --format
+   '{{.HostConfig.LogConfig.Type}}' <that name>`. Expected: `none`, and the lines of the job still
+   reach the hub. In a second terminal, run `sudo -s` and `cd /var/lib/anima-jobs-disk/mnt`, and
+   keep that shell open. Run `sudo systemctl kill -s KILL anima-jobs`. Expected: the unit restarts
+   (the file system of the earlier start is unmounted lazily); within 2 minutes no container of a
+   job is left and `/var/lib/anima-jobs-disk/mnt/jobs` is empty. Close the second shell.
 6. Run `anima-daemon jobs off` and answer `y`. Expected: the unit is gone,
-   `/var/lib/anima-jobs` is gone, and the user `anima-jobs` stays.
+   `/var/lib/anima-jobs` and `/var/lib/anima-jobs-disk` are gone, `findmnt` shows no mount of the
+   jobs, and the user `anima-jobs` stays.
 
 ## HT-NEW-macjobs — The native jobs of a Mac as the build user
 
@@ -5714,7 +5752,9 @@ a made runner only; no person saw it in a desktop window.
 10. Put a different application in front, and give a thread a task that ends in a request or ends its turn.
    Expected: one system notification of this Mac with the title of the thread and "Asks to run a command" or "Your
    turn". With the thread open in front, no notification comes. Close the window and open it again: the thread and its
-   timeline are there, and no notification comes again for an old request.
+   timeline are there, and no notification comes again for an old request. Requests in the same two-second window
+   produce one notice. A newer request can notify while an older one is still open. A queued turn that starts before
+   the completion notice is due suppresses "Your turn". Opening the thread during the wait cancels its pending notice.
 11. Start threads until the runner refuses one.
    Expected: the dialog says, word for word: "You are over the recommended guidance and at risk of cyberpsychosis from
    running this many sessions. Do you want to raise the limit?" "Raise the limit" starts the thread.
@@ -6901,7 +6941,7 @@ branch is in the build.
 
 Result: Open.
 
-### HT-150: the `/` list of the composer of Code (TC4S)
+### HT-150: the `/` and `$` lists of the composer of Code (TC4S)
 
 Built on the branch `code/slash-runnable`. The `/` list of the composer shows only a command that can run now. With
 the runner of today it is `/model` when the runner can change the model of a chat, and nothing else: the program's
@@ -6922,6 +6962,12 @@ tried it in the installed application.
    Expected: `/model` only.
 6. Press Escape.
    Expected: the list closes, and the `/` stays in the editor.
+7. In an idle local Codex thread registered to a worktree with a repository skill, type `$`.
+   Expected: the catalog lists the skill with its source. Choose it by keyboard and open its draft card to see the scope
+   and skill file. The operator can remove the card before sending.
+8. Select the skill again and send a message asking Codex to use it.
+   Expected: the real provider receives the selected skill. Repeat with a typed reference and Escape. The next message
+   contains the literal reference and has no selected skill.
 
 Result: Open.
 
@@ -7649,6 +7695,9 @@ real account.
 7. Start a Claude Code thread in a folder that has `.claude/commands/deploy.md`, and run
    `anima agents commands --thread <thread>`.
    Expected: the built-in commands of Claude Code and `deploy` are listed, one line each.
+8. In the Codex thread from step 4, run `anima code send <thread> "Use the hello skill" --skill hello`.
+   Expected: the provider receives the catalog entry for `hello` with the prompt. A missing or ambiguous name refuses
+   before Send. A catalog still loading asks the operator to try again.
 
 Result: Open.
 
@@ -8612,6 +8661,30 @@ has seen the columns with real machines.
 
 Result: Open.
 
+## HT-310 — The route proxy serves a private route on a real hub
+
+Built on the branch `hosted/routes-proxy-wiring` (task H21): the hub serves the socket of the route proxy when
+`ANIMA_ROUTES_SOCKET` is set, and reads the proof of each route every 10 minutes and orders its certificate. The compose
+profile `routes` starts the image `anima-route-proxy` (R-747). The tests use doubles for the link, the machine, DNS and the issuer; nobody
+has run the two processes in Docker. The issuer of the hub answers "not configured", so a real route gets no certificate
+until the ACME account exists (OD-HOST-44); steps 3 and 4 need that account.
+
+1. In `deploy/`, run `ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock docker compose --profile routes up -d --build`.
+   Expected: `docker compose logs hub` has no line with `fault="socket"`; `docker compose logs proxy` says
+   "anima-route-proxy is off: ANIMA_ROUTE_PROXY_LISTEN is not set" and the service stops with no restart.
+2. Run `docker compose exec hub ls -ln /run/anima-routes`.
+   Expected: `routes.sock` with mode `srw-rw----`, owner 10001, group 10001.
+2a. With the host firewall rule for 172.30.5.0/24 in place (deploy/README.md, "Route proxy"), run
+   `docker run --rm --network deploy_routes busybox sh -c 'nc -zw3 172.30.5.1 22; nc -zw3 <ANIMA_HUB_ADDRESS> 443; nc -zw3 172.30.0.20 4822'`.
+   Expected: each of the three connections fails.
+3. Add a private route for a web application of a machine of the link, put its TXT record in the DNS, and wait 10 minutes.
+   Expected: the page of the route in Hosting > Routes says the name is proven; its certificate says "not configured".
+4. With an ACME account, set `ANIMA_ROUTE_PROXY_LISTEN` and the private address of the proxy, start the profile again, and
+   open the name from a computer of the network of Anima.
+   Expected: the page of the application; from outside the network of Anima, no answer.
+
+Result: Open.
+
 ## HT-284 — Split a dev train before the remaining jobs finish
 
 Status: Open. Requirement: R-252 (task B8q of projects-and-builds-plan.md).
@@ -8627,6 +8700,54 @@ They do not exercise cancellation with the GitHub Actions token.
    train starts with the first half whose tips have not moved.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
+
+## HT-309 — Search Hugging Face from Hosting > Models
+
+Status: Open. Requirement: LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
+
+Built: the hub search `modelHubSearch` (`crates/hub/src/fleet/compute/model_search/`), `anima model search`,
+`featured` and `community`, the MCP tool `anima_model_search`, and the page Hosting > Models > Hugging Face
+(`apps/client/src/lib/model-hub`). The tests use recorded answers of Hugging Face. They do not make a real
+connection to huggingface.co and do not check the page in a real window.
+
+1. On a hub with network, open Hosting > Models > Hugging Face.
+   Expected: Featured by Anima and Results show repositories of `unsloth` and `mlx-community` only, with the most
+   downloads first, and a line "Read from Hugging Face at" a time.
+2. Type `qwen` in the search field, then choose Sort > Likes.
+   Expected: the list changes to repositories with `qwen` in their name, with the most likes first.
+3. Select a result that says Not added and press Add to library.
+   Expected: the right side shows the variants of the model, the fit badge of each, and Pull to a machine.
+4. Press Pull. Expected: Hosting > Models shows the copy that downloads.
+5. Look at Look at. Expected: only Approved. Turn on Community search.
+   Expected: Community appears; choose it and search `llama`. Results of other owners say Not approved and have no
+   Add to library.
+6. Run `anima model community on` with an API key. Expected: the hub refuses it (FORBIDDEN).
+7. Turn Community search off. Expected: the search goes back to Approved.
+## HT-311 — Running now at the foot of the bar
+
+Status: Open. Requirements: PRO-026 and PRO-052 (task W6 of projects-and-builds-plan.md).
+
+Built on the branch `client/w6-running-list`: the section Running now of the navigation bar, directly above Live
+sessions, has one row for each work item of the hub that waits or runs (`apps/client/src/lib/work/running/`). The
+tests use a fake hub. Nobody has seen the section with a real hub, a real build or a narrow window.
+
+1. In the desktop application of this build, signed in to a hub where no work waits or runs (`anima job list --state
+   running` and `--state queued` print nothing), open Devices.
+   Expected: the bar has no Running now; Live sessions is directly under the line of the bar.
+2. Queue a build of a project: on its page, in the build panel, press Queue build (or use `anima project build queue`).
+   Expected: within 10 seconds a row appears under the heading Running now. While no machine has it, the row has a
+   clock icon, the name of the repository and "Waiting"; the pointer over it shows the placement line of the hub,
+   the same text as the column of `anima job list`.
+3. Wait until a machine takes the build.
+   Expected: the row has the tool icon with a green dot, and says "Starting", then "Building", with the minutes since
+   the machine took it once a minute has passed. Click the row: the page of that machine opens.
+4. Open a session to a device (SSH, VNC or RDP).
+   Expected: Live sessions shows the count 1, and its popup lists the session. The session is not repeated as a row
+   of Running now.
+5. Collapse the bar to icons.
+   Expected: each row keeps its icon and its dot; the pointer over it shows the name, the state and the placement line.
+6. Let the build end, or stop it with `anima job stop <id>`, and end the session.
+   Expected: within 10 seconds Running now is gone, and Live sessions shows no count.
 
 Result: Open.
 

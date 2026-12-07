@@ -34,6 +34,7 @@ fn arguments() -> Vec<String> {
         image: &image,
         folder: Path::new("/var/lib/anima-jobs/jobs/x-2"),
         limits: &limits(),
+        processors: 3,
         environment: &[("ANIMA_RUNNER_VERSION", "2.338.2".to_owned())],
     })
 }
@@ -47,6 +48,7 @@ fn pro_067_the_container_has_no_right_no_socket_and_no_way_to_the_computer() {
         "--cap-drop=ALL",
         "--security-opt=no-new-privileges",
         "--pull=never",
+        "--log-driver=none",
         "--no-hosts",
         container::NETWORK,
     ] {
@@ -77,6 +79,7 @@ fn pro_066_the_container_is_found_by_its_label_and_limits_hold() {
     let joined = arguments.join(" ");
     assert!(joined.contains("--label ing.anima.job=00000000-0000-0000-0000-000000000000"));
     assert!(joined.contains("--pids-limit 512"));
+    assert!(joined.contains("--cpus 3"));
     assert!(joined.contains(&format!("--memory {0} --memory-swap {0}", 1u64 << 30)));
     assert!(joined.ends_with("/bin/sh /work/.anima/steps"));
 }
