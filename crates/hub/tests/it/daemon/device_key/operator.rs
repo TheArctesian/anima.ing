@@ -1,4 +1,4 @@
-//! What the operator does with the key of a device (K10 Section 15.7; R-NEW-w7key): confirm the
+//! What the operator does with the key of a device (K10 Section 15.7; R-750): confirm the
 //! waiting key by its identifier, ask for a new key, and remove the keys. Each change has its
 //! audit entry; an API key is refused (`tests/it/api_keys/refused.rs`).
 

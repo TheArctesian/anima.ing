@@ -1,4 +1,4 @@
-//! The row of task W7 (R-NEW-w7key; K10 Sections 15.5, 15.6 and 15.8): a request with the
+//! The row of task W7 (R-750; K10 Sections 15.5, 15.6 and 15.8): a request with the
 //! correct daemon token and no signature, or the signature of a different device, gets no item
 //! and no secret; a device with no `confirmed` key gets nothing that needs one.
 

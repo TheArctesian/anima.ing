@@ -48,8 +48,11 @@ pub struct Models {
 }
 
 impl Models {
-    /// The list a program gave at `at`, in place of its earlier list.
+    /// A usable list supersedes the program's earlier list.
     pub fn note(&mut self, program: Program, models: Vec<ModelChoice>, at: DateTime<Utc>) {
+        if models.is_empty() {
+            return;
+        }
         self.rows.retain(|row| row.program != program);
         self.rows.push(ModelRow {
             program,

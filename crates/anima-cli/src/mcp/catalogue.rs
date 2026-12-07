@@ -47,6 +47,8 @@ pub enum Access {
 pub enum KeyPermission {
     /// `setDevicePolicy` (CAP-010).
     DevicePolicy,
+    /// Holding a test device lease (R-724).
+    DeviceLease,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

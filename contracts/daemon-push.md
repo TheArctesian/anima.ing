@@ -30,7 +30,7 @@ The clear of the need of a daemon in Section 4 was added by R-364 (made overnigh
 It changes no message, so it needs no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
-on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-NEW-w7key (operator, 2026-12-05;
+on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
 has a key, so it needs no new version of this contract. Nothing of it is built yet. The member `hub` of `Accepted`
 (R-NEW-w7hubid) and the token alone on `POST /daemon/v1/device-key` (R-NEW-w7loss) were added by the operator on
@@ -1107,7 +1107,7 @@ LVS-001 to LVS-010. In short: the `screenSharing` member of `Accepted` asks the 
 
 ## 12. The key of a device (task W7)
 
-Accepted by R-NEW-w7key (operator, 2026-12-05; CON-001; OD-W55). K10 Section 15
+Accepted by R-750 (operator, 2026-12-05; CON-001; OD-W55). K10 Section 15
 ([work-route.md](work-route.md#15-the-key-of-a-device-version-07-task-w7)) owns the rules: where the key is kept, the
 states of a key, the signed text, the replay window, the rotation, the loss and what a device with no `confirmed` key
 gets. This section holds the messages of K8 only.

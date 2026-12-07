@@ -1,5 +1,5 @@
 //! The key of a device at the hub (K10 Sections 15.4, 15.7 and 15.8; K8 Section 12;
-//! R-NEW-w7key, R-NEW-w7loss): the route `POST /daemon/v1/device-key`, the first 7 days, and the
+//! R-750, R-NEW-w7loss): the route `POST /daemon/v1/device-key`, the first 7 days, and the
 //! rotation with a renewal.
 
 use std::sync::Arc;

@@ -26,6 +26,12 @@ export interface Tip {
 /** The tip of a branch that failed alone in a train, and when (ISO time). */
 export type Refused = ReadonlyMap<string, string>;
 
+/** The notes that the train keeps on tips, by commit: the refusals, and the text of each note of a tip that a train left out (the time, then the reason). */
+export interface TrainNotes {
+  refused: Refused;
+  leftOut: ReadonlyMap<string, string>;
+}
+
 function isWork(branch: string): boolean {
   return branch !== "dev" && branch !== "staging" && branch !== "main" && branch !== "HEAD" && branch !== "platform/windows-desktop" && !branch.startsWith(TRAIN);
 }
@@ -53,22 +59,34 @@ function gatesOf(tip: Tip, runs: GatesRun[]): { passedAt?: string; reason?: stri
   return { reason: "its gates did not run for its tip" };
 }
 
-export function standing(tips: Tip[], runs: GatesRun[], refused: Refused, inDev: (sha: string) => boolean): Standing[] {
+function leftOutNote(note: string | undefined): { at: string; reason: string } | undefined {
+  if (note === undefined || note.trim() === "") return undefined;
+  const [at = "", ...reason] = note.trim().split("\n");
+  return { at, reason: oneLine(reason.join(" ")) };
+}
+
+/** Why the notes keep a tip whose gates passed at `passedAt` out of the queue: a note at or after that pass holds until the tip moves or its gates pass again. */
+function heldBack(sha: string, passedAt: string, notes: TrainNotes): string | undefined {
+  const failedAt = notes.refused.get(sha);
+  if (failedAt !== undefined && failedAt >= passedAt) return `it failed alone in a train at ${failedAt}; run its gates again or push a correction`;
+  const left = leftOutNote(notes.leftOut.get(sha));
+  if (left !== undefined && left.at >= passedAt) return `left out at ${left.at}: ${left.reason}; push a new commit`;
+  return undefined;
+}
+
+export function standing(tips: Tip[], runs: GatesRun[], notes: TrainNotes, inDev: (sha: string) => boolean): Standing[] {
   return tips
     .filter((tip) => isWork(tip.branch) && !inDev(tip.sha))
     .map((tip) => {
       const gates = gatesOf(tip, runs);
-      const failedAt = refused.get(tip.sha);
-      if (gates.passedAt !== undefined && failedAt !== undefined && failedAt >= gates.passedAt) {
-        return { tip, reason: `it failed alone in a train at ${failedAt}; run its gates again or push a correction` };
-      }
-      return { tip, ...gates };
+      const reason = gates.passedAt === undefined ? undefined : heldBack(tip.sha, gates.passedAt, notes);
+      return reason === undefined ? { tip, ...gates } : { tip, reason };
     });
 }
 
-/** Each tip that waits for a train: its own gates passed and no train refused it; the oldest pass first, then the name. */
-export function queue(tips: Tip[], runs: GatesRun[], refused: Refused, inDev: (sha: string) => boolean): Tip[] {
-  const ready = standing(tips, runs, refused, inDev).flatMap((each) => (each.reason === undefined && each.passedAt !== undefined ? [{ tip: each.tip, at: each.passedAt }] : []));
+/** Each tip that waits for a train: its own gates passed, and no train refused it or left it out since; the oldest pass first, then the name. */
+export function queue(tips: Tip[], runs: GatesRun[], notes: TrainNotes, inDev: (sha: string) => boolean): Tip[] {
+  const ready = standing(tips, runs, notes, inDev).flatMap((each) => (each.reason === undefined && each.passedAt !== undefined ? [{ tip: each.tip, at: each.passedAt }] : []));
   ready.sort((a, b) => (a.at === b.at ? (a.tip.branch < b.tip.branch ? -1 : 1) : a.at < b.at ? -1 : 1));
   return ready.map((each) => each.tip);
 }
@@ -84,7 +102,7 @@ export interface Batch {
   conflicts: Conflict[];
 }
 
-/** The first `MOST` tips of the queue that merge with `dev`. A tip with a conflict takes no place; `conflict` is asked again at the next batch. */
+/** The first `MOST` tips of the queue that merge with `dev`. A tip with a conflict takes no place; the conductor notes it as left out. */
 export function batch(waiting: Tip[], conflict: (tip: Tip) => string[]): Batch {
   const taken: Tip[] = [];
   const conflicts: Conflict[] = [];
@@ -128,10 +146,4 @@ export function mergedBranch(subject: string): string | undefined {
 
 export function oneLine(reason: string): string {
   return reason.replace(/\s*\n\s*/g, " ").trim();
-}
-
-export function leftOutSaid(branch: string, note: string | undefined): string | undefined {
-  if (note === undefined || note.trim() === "") return undefined;
-  const [at = "", ...reason] = note.trim().split("\n");
-  return `${branch} was left out of the train at ${at}: ${oneLine(reason.join(" "))}`;
 }

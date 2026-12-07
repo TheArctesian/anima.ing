@@ -15,7 +15,8 @@ let
     runtimeInputs = with pkgs; [ networkmanager systemd util-linux xrandr xinput coreutils ];
     text = ''
       ${lib.optionalString config.services.anima-os-control.enable "export ANIMA_OS_CONTROL=${config.services.anima-os-control.package}/bin/anima-osd"}
-      exec ${session}/bin/anima-os-session
+      # The bridge reads only the replies on stdout; the reasons of failed steps go to the journal.
+      exec ${session}/bin/anima-os-session 2> >(systemd-cat -t anima-os-session)
     '';
   };
   console = pkgs.writeShellApplication {

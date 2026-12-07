@@ -1,4 +1,4 @@
-//! The key of a device at the hub (K10 Section 15, K8 Section 12; R-NEW-w7key): the check of
+//! The key of a device at the hub (K10 Section 15, K8 Section 12; R-750): the check of
 //! the `Anima-Signature` of each daemon route, the route `POST /daemon/v1/device-key`, and the
 //! keys of an enrolment and of a renewal.
 

@@ -184,6 +184,7 @@ dependencies = [
  "tauri-plugin-log",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
+ "tauri-plugin-phone-name",
  "tauri-plugin-process",
  "tauri-plugin-runner",
  "tauri-plugin-updater",
@@ -288,6 +289,7 @@ dependencies = [
  "agent-threads",
  "anima-applications-wire",
  "anima-daemon",
+ "anima-jobs",
  "anima-windows",
  "axum",
  "base64 0.23.1",
@@ -311,6 +313,7 @@ dependencies = [
  "nix 0.29.0",
  "nix 0.31.3",
  "plist",
+ "png",
  "rcgen",
  "redaction",
  "remote-login",
@@ -476,6 +479,22 @@ dependencies = [
  "uuid",
  "x509-parser",
  "yaml-rust2",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-jobs"
+version = "0.1.0"
+dependencies = [
+ "daemon-core",
+ "nix 0.31.3",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
  "zeroize",
 ]
 
@@ -9359,6 +9378,15 @@ dependencies = [
  "url",
  "windows",
  "zbus 5.19.0",
+]
+
+[[package]]
+name = "tauri-plugin-phone-name"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]

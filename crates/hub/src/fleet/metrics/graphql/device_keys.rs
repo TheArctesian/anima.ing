@@ -1,4 +1,4 @@
-//! The key of a device for a person (K10 Section 15.10, R-NEW-w7key; CMD-030): the fields of a
+//! The key of a device for a person (K10 Section 15.10, R-750; CMD-030): the fields of a
 //! device, and the mutations that confirm the `waiting` key, ask for a rotation and remove the
 //! key. Each mutation is a trust decision: closed to an API key, with no MCP tool (MCP-005),
 //! and each writes one audit entry and one event in its transaction (LOG-005).

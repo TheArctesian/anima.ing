@@ -2,7 +2,7 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
-Version 0.7: **accepted**, R-NEW-w7key (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
+Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
 
@@ -873,6 +873,13 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
 
+### 6.6 Device lease work (TH133)
+
+R-749 accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
+The existing work queue dispatches `device_prepare` and `device_reclaim` to eligible
+same-account nodes that explicitly advertise the type. The lease, generation, and
+work attempt fence progress and completion. The work does not take a build slot.
+
 ## 7. Report, log and stop
 
 For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-threads-th30).
@@ -1130,7 +1137,7 @@ The body of each refusal is `{ "error": "<CODE>" }` and nothing else.
 | W1-P1 | The runner program and the checkout come from GitHub. MET-020 says that the daemon connects only to the hub | The job gets them inside the isolation, with the network of the job. The part of the daemon that speaks to the hub makes no request to GitHub. Task W2 must show it |
 | W1-P2 | How the runner program takes the JIT configuration with no command line that a different user can read | Task B1 must prove one way (a file inside the isolation, or the environment of the one process) |
 | W1-P3 | One contract for results that the model work shares ([jobs.md](../docs/proposals/jobs.md), "Needs") | Not in this version. `result` has only fixed codes, so a later contract can add members |
-| W1-P4 | A work token that is not the daemon token | Not proposed: one token proves one device. The security review (SF-006) proposes a different thing: a key of the device that signs each claim and each request for a secret, so that a stolen token alone gets no secret. Not in this version. The operator decided (R-186, 2026-11-18: "A: device list, key later"): the device list now; the key is task W7 of the plan, before a machine that he does not own alone takes work, and it will change this contract with a ruling. Decided by R-NEW-w7key (2026-12-05): Section 15 |
+| W1-P4 | A work token that is not the daemon token | Not proposed: one token proves one device. The security review (SF-006) proposes a different thing: a key of the device that signs each claim and each request for a secret, so that a stolen token alone gets no secret. Not in this version. The operator decided (R-186, 2026-11-18: "A: device list, key later"): the device list now; the key is task W7 of the plan, before a machine that he does not own alone takes work, and it will change this contract with a ruling. Decided by R-750 (2026-12-05): Section 15 |
 | W1-P5 | The work types of the model service (OD-C9, R-165) | Each is one more type of the fixed list, added with a ruling. Not in this version |
 
 **Container types (version 0.4).** Point W1-P6 is decided (R-226, R-246): the applications program.
@@ -1147,11 +1154,11 @@ Version 0.4 (2026-11-19) is the second part of the same ruling, R-209, with the 
 
 Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections of the fourth read (SF-070 to SF-089) and the two changes that the owner of this file asked for. The reviewer was a separate agent of the session that wrote Section 6.4; the owner of this file (the session of the runner path) agreed to the nine points outside Section 6.4 and did not review the security of Section 6.4.
 
-Version 0.7 (2026-12-05) is R-NEW-w7key. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
+Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
 
 ## 15. The key of a device (version 0.7, task W7)
 
-**Accepted by R-NEW-w7key** (operator, 2026-12-05; CON-001; OD-W55 of [decisions.md](../docs/plan/decisions.md)). This
+**Accepted by R-750** (operator, 2026-12-05; CON-001; OD-W55 of [decisions.md](../docs/plan/decisions.md)). This
 section closes point W1-P4 (Section 13). It is the text of the section "The key of a device" of
 [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, with the answer of the operator
 to each of its five questions: a, b, d and e option A; c option C. K8 Section 12
@@ -1185,7 +1192,7 @@ one way to check a signature.
 
 The daemon makes the key itself, at its first enrolment or at its first start with this section. No person types a
 value and no person moves a file. The private part never leaves the machine and never goes to the hub, to a log or to a
-command line (LOG-007). The daemon uses the hardware when the machine has it, else a file (R-NEW-w7key, a).
+command line (LOG-007). The daemon uses the hardware when the machine has it, else a file (R-750, a).
 
 | System | Kind `hardware` | Kind `file`, when there is no such hardware |
 | --- | --- | --- |
@@ -1221,7 +1228,7 @@ the renewal, and the route `POST /daemon/v1/device-key`. The rules:
   - The hub refuses a key that was `confirmed` or `retired` for that device before, so an old key file from a backup
     cannot come back. It never replaces a `confirmed` key by itself.
   - A new key replaces the earlier `waiting` key of the device and writes a new event.
-  - **The first key, in the first 7 days (R-NEW-w7key, c).** For a device that enrolled before the hub had this
+  - **The first key, in the first 7 days (R-750, c).** For a device that enrolled before the hub had this
     section, and that never had a key, the hub takes the first key as `confirmed` with no person when it arrives in
     the first 7 days after the hub first started with this section. The device page shows it as "accepted on first
     use". This is trust on first use: a person who has the token of such a device and sends a key first gets the
@@ -1237,7 +1244,7 @@ the renewal, and the route `POST /daemon/v1/device-key`. The rules:
 
 ### 15.5 What is signed
 
-After the enrolment, each request of the daemon to the hub carries the header `Anima-Signature` (R-NEW-w7key, e): each
+After the enrolment, each request of the daemon to the hub carries the header `Anima-Signature` (R-750, e): each
 route of this contract (Sections 2, 6.5 and the private artifact route `POST /work/v1/artifact`) and each route of K8
 other than the enrolment. One rule for each route leaves no route that a thief with the token can still use.
 
@@ -1308,7 +1315,7 @@ anima-work-signature-v1
 ### 15.8 What a daemon without a key gets
 
 A daemon of a version before this section, a daemon whose key is `waiting`, and a daemon whose key was removed each
-have no `confirmed` key. They get nothing that needs one (R-NEW-w7key, b):
+have no `confirmed` key. They get nothing that needs one (R-750, b):
 
 - Each claim gets `204`, with no item, of each work type. The hub shows the machine as "Needs a device key" for work,
   as it shows "Needs an update" (USE-008).
@@ -1323,7 +1330,7 @@ have no `confirmed` key. They get nothing that needs one (R-NEW-w7key, b):
 - With step 1 of Section 15.11, R-186 is met, and the accepted risks R-231 (for a stolen token) and R-460 end. SF-006
   and SF-026 can close when the code exists. SF-039 closes only with step 3 (the key of the hub).
 
-### 15.9 The key of the hub and the key of the operator (R-NEW-w7key, d)
+### 15.9 The key of the hub and the key of the operator (R-750, d)
 
 R-230 asks for the signature of the operator on `application_remove` with `volumes` true; Section 6.4.9 asks the same
 for `application_back` with `data` true. R-236 asks for "a signature of the hub or of the operator" on each request on
@@ -1352,7 +1359,7 @@ checks a request that comes from the daemon, and the daemon has that key.
   (Section 6.4.1); and the terminal of a container (below). Each request that runs an item needs the signature of the
   hub.
 
-**The key of the operator (R-230).** R-NEW-w7key changes R-292 item (8) ("no keys of clients are planned") for these two
+**The key of the operator (R-230).** R-750 changes R-292 item (8) ("no keys of clients are planned") for these two
 items only: `application_remove` with `volumes` true, and `application_back` with `data` true.
 
 - The client of the person makes one ES256 key on its own device: on macOS and iOS in the Secure Enclave with the
@@ -1372,7 +1379,7 @@ items only: `application_remove` with `volumes` true, and `application_back` wit
 - To remove the key of a lost client, the administrator removes it at each machine. The hub cannot remove it there.
 
 **The terminal of a container is not in this list.** The operator decided on 2026-12-05 (decision D2 of the review of
-task H12, SF-407; recorded on the branch `hosted/h12-rulings`, not on `dev` on the day of R-NEW-w7key) that the terminal
+task H12, SF-407; recorded on the branch `hosted/h12-rulings`, not on `dev` on the day of R-750) that the terminal
 does not wait for task W7. Its guard is the setting "Container terminal" at the machine. The applications program
 accepts a terminal request with no signature of the hub or of the operator. A later ruling can add the key of the hub
 to it.
@@ -1390,7 +1397,7 @@ key of the operator stops that for the two items that delete data, because the h
 - Fields of a device in K1 and in `anima device show`: the kind, the key identifier, the state, "accepted on first
   use", and the time of the last signed request. They are not secret, so the MCP device tool can show them (MCP-004 is
   not touched).
-- R-NEW-w7key rules what these fields and mutations do, not their exact names. K1 takes their exact text in the
+- R-750 rules what these fields and mutations do, not their exact names. K1 takes their exact text in the
   commit of the hub code that serves them (step 2 of Section 15.11): CON-002 keeps K1 equal to the schema that the hub
   serves, and K1 takes no `@pending` mark for them.
 
@@ -1408,7 +1415,7 @@ contract, K8, R-186, R-230, R-231, R-236, R-292, R-460, the H12 decision D2 and 
 found 2 High, 4 Medium, 4 Low and 1 Note, and the draft that the operator ruled has the change for each (routes with no
 signature, a `waiting` key that could change before the confirmation, a lost answer to a renewal, the gaps of the key
 of the hub and of the key of the operator, the identity of the hub for each kind of origin, and changes of the text).
-The two points that it said needed the operator are questions c and e of OD-W55, which R-NEW-w7key answers. No second
+The two points that it said needed the operator are questions c and e of OD-W55, which R-750 answers. No second
 read of the corrected form was done.
 
 ## AnimaOS source-build placement amendment, 2026-11-24

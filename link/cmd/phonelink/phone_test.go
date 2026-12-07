@@ -29,7 +29,7 @@ func TestM31TheCodesAreTheDesktopLinkCodes(t *testing.T) {
 
 func TestM31AJoinWithTextThatIsNotAnInviteChangesNothing(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "link")
-	if _, err := join(state, "not an invite"); !errors.Is(err, errBadInvite) {
+	if _, err := join(state, "not an invite", ""); !errors.Is(err, errBadInvite) {
 		t.Fatalf("join = %v, want errBadInvite", err)
 	}
 	if _, err := os.Stat(state); !errors.Is(err, os.ErrNotExist) {

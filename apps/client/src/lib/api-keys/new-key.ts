@@ -41,13 +41,14 @@ export const MADE_FOR: readonly { readonly id: ApiKeyInput['madeFor']; readonly 
 export interface NewKeyForm {
   name: string;
   scope: ApiKeyInput['scope'];
+  deviceLease?: boolean;
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
   date: string;
 }
 
 export function emptyForm(): NewKeyForm {
-  return { name: '', scope: 'READ', madeFor: null, expiry: '90d', date: '' };
+  return { name: '', scope: 'READ', deviceLease: false, madeFor: null, expiry: '90d', date: '' };
 }
 
 export const NAME_MISSING = 'Enter a name.';
@@ -111,7 +112,10 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   const expiresAt = expiryOf(form, now);
   const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
   if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
-  return { ok: true, input: { name, scope: form.scope, madeFor: form.madeFor, expiresAt: expiresAt.toISOString() } };
+  return { ok: true, input: {
+    name, scope: form.scope, madeFor: form.madeFor, expiresAt: expiresAt.toISOString(),
+    ...(form.scope === 'WRITE' && form.deviceLease === true ? { permissions: ['DEVICE_LEASE'] } : {}),
+  } };
 }
 
 /** The hub's own text is not shown: a fixed sentence never carries anything the operator did not type (LOG-007). */

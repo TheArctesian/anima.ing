@@ -1,4 +1,4 @@
--- The key of a device (K2 0710-0729; R-NEW-w7key; K10 Section 15, K8 Section 12).
+-- The key of a device (K2 0710-0729; R-750; K10 Section 15, K8 Section 12).
 --
 -- `hub_identity` holds the one row of the identity of the hub, which each signature of a daemon
 -- names, and the time the hub first started with this migration, from which a device that

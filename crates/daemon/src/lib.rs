@@ -6,6 +6,7 @@ pub mod applications;
 pub mod cli;
 pub mod config;
 pub mod device_key;
+pub mod device_leases;
 pub mod hub;
 pub mod keychain_wait;
 pub mod keys;
@@ -31,6 +32,8 @@ pub mod units;
 #[cfg(test)]
 mod test_links;
 pub use daemon_core::work;
+#[cfg(target_os = "linux")]
+pub mod work_machine;
 pub mod work_switch;
 
 #[cfg(target_os = "linux")]

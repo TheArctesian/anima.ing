@@ -1,4 +1,4 @@
-//! Where the daemon keeps the key of this device (K10 Section 15.3, R-NEW-w7key a): a key of the
+//! Where the daemon keeps the key of this device (K10 Section 15.3, R-750 a): a key of the
 //! TPM when the machine has one it may use (Linux), else a PKCS#8 file in the daemon's folder,
 //! mode 0600, written as the token is. The private part never goes to the hub, to a log or to a
 //! command line (LOG-007).

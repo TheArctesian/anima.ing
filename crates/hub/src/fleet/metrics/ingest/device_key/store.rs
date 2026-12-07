@@ -1,5 +1,5 @@
 //! The only SQL on `metrics.hub_identity`, `metrics.device_keys` and `metrics.signature_nonces`
-//! (K2 0724; R-NEW-w7key).
+//! (K2 0724; R-750).
 
 use std::net::IpAddr;
 
@@ -16,7 +16,7 @@ mod person;
 pub(in crate::fleet::metrics) use person::{KeyRow, ask_rotation, confirm, keys_of};
 
 /// How long a device enrolled before task W7 may give its first key with no person (K10
-/// Section 15.4, R-NEW-w7key c).
+/// Section 15.4, R-750 c).
 pub(super) const FIRST_KEY_DAYS: TimeDelta = TimeDelta::days(7);
 
 /// How often the time of the last signed request is written.

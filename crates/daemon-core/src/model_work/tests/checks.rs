@@ -183,10 +183,18 @@ fn a_pull_checks_its_files_and_its_organisation() {
             "{name}"
         );
     }
-    assert_eq!(
-        cause_of(&pull("someone", "Q4.gguf")),
-        Some(Cause::SourceNotPermitted)
-    );
+    assert_eq!(cause_of(&pull("someone", "Q4.gguf")), None);
+    let owner_list = MachineSettings::parse(r#"{"organisations":["unsloth"]}"#).expect("reads");
+    let refused = checked_with(&pull("someone", "Q4.gguf"), &owner_list, true);
+    assert!(matches!(
+        refused,
+        Checked::Refuse {
+            cause: Cause::SourceNotPermitted,
+            ..
+        }
+    ));
+    let taken = checked_with(&pull("unsloth", "Q4.gguf"), &owner_list, true);
+    assert!(matches!(taken, Checked::Start(_)));
 }
 
 #[test]

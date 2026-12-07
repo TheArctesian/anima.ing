@@ -1,4 +1,4 @@
-//! The device key of each daemon a test enrols (K10 Section 15; R-NEW-w7key): the harness
+//! The device key of each daemon a test enrols (K10 Section 15; R-750): the harness
 //! signs each request whose bearer token it gave out, as the daemon does.
 
 use std::{
