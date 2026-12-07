@@ -121,17 +121,24 @@
           <ErrorState message={`Agent usage did not load. ${store.loadProblem}`} {onRetry} />
         {/if}
         <div class="columns">
-          <RepositoryList
-            lines={repositoryLines(view)}
-            everything={view.everything}
-            days={query.days}
-            chosen={query.repository}
-            today={utcDay(now().getTime())}
-            leftOut={view.repositoriesLeftOut}
-            onChoose={(repository) => {
-              onQueryChange({ ...query, repository });
-            }}
-          />
+          <!-- The side: the repositories, then the accounts and their limits, so the column has no empty space under a
+               short list (AU-13). -->
+          <div class="side">
+            <RepositoryList
+              lines={repositoryLines(view)}
+              everything={view.everything}
+              days={query.days}
+              chosen={query.repository}
+              today={utcDay(now().getTime())}
+              leftOut={view.repositoriesLeftOut}
+              onChoose={(repository) => {
+                onQueryChange({ ...query, repository });
+              }}
+            />
+            <div class="accounts">
+              <AccountList accounts={view.accounts} shares={view.shares} count={query.count} now={minute} notCounted={notCounted} />
+            </div>
+          </div>
           <div class="main">
             <TotalsCard total={view.total} pricesAsOf={view.pricesAsOf} lines={dayLines(view, query.count, shown, only)} programs={programTotals(view.models, query.count)} count={query.count} {only} />
             {#if view.total.sessions === 0}
@@ -147,7 +154,6 @@
                 onPick={pick}
               />
             {/if}
-            <AccountList accounts={view.accounts} shares={view.shares} count={query.count} now={minute} notCounted={notCounted} />
             <ShareTable
               label="By device"
               note="only devices whose daemon reports; counts only, no text of a session leaves a device"
@@ -187,8 +193,17 @@
     align-items: start;
   }
 
-  .columns > :global(:first-child) {
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
     min-inline-size: calc(var(--space-16) * 3.5);
+  }
+
+  /* The accounts take the width that the repositories give the side; they do not widen it. */
+  .accounts {
+    inline-size: 0;
+    min-inline-size: 100%;
   }
 
   .main {
@@ -207,6 +222,15 @@
   @media (width <= 60rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The accounts stand after the tables: the figures come first on a narrow screen. */
+    .side {
+      display: contents;
+    }
+
+    .accounts {
+      order: 1;
     }
   }
 </style>

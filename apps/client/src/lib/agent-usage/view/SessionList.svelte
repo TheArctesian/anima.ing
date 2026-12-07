@@ -6,6 +6,9 @@
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { programIcon } from '../programs';
+  import { SESSION_COLUMNS, sessionValue, type SessionColumn } from '../sorting/columns';
+  import SortButton from '../sorting/SortButton.svelte';
+  import { ariaSort, nextOrder, orderWords, sortRows, type SortOrder } from '../sorting/sorting';
   import { costText, sourceName } from '../report/words';
   import { isRecent, lastUseText, repositoryName, spanText } from './sessions';
   import { totalTokens } from './shape';
@@ -21,8 +24,12 @@
   }
 
   const { rows, leftOut, host, now }: Props = $props();
+  /** The column that the operator sorts by; null keeps the newest use first, as the hub sends them (AU-13). */
+  let order = $state<SortOrder<SessionColumn> | null>(null);
+  const sorted = $derived(sortRows(rows, order, (row, column) => sessionValue(row, column, host)));
+  const sortedWords = $derived(orderWords(SESSION_COLUMNS, order) ?? 'the newest use first');
   /** A session used again comes to the top: the rows below slide to their places (5.7.3, Reorder). */
-  const track = reorderMotion(() => rows.map((row) => row.id).join('\n'));
+  const track = reorderMotion(() => sorted.map((row) => row.id).join('\n'));
 </script>
 
 <!-- The single sessions, the newest use first (AIS-025). A dot marks a session used in the last 30 minutes; the daemon
@@ -30,25 +37,24 @@
 <div class="block">
   <div class="over">
     <span class="label">Sessions</span>
-    <span class="note">the newest use first; Recent: used in the last 30 minutes</span>
+    <span class="note">{sortedWords}; Recent: used in the last 30 minutes</span>
   </div>
   {#if rows.length === 0}
     <p class="none">No session in these days.</p>
   {:else}
     <table>
-      <caption class="sr">Sessions, the newest use first</caption>
+      <caption class="sr">Sessions, {sortedWords}</caption>
       <thead>
         <tr>
-          <th scope="col">Repository and model</th>
-          <th scope="col">Program and device</th>
-          <th scope="col">Last use</th>
-          <th scope="col" class="n">Prompts</th>
-          <th scope="col" class="n">Tokens</th>
-          <th scope="col" class="n">Cost</th>
+          {#each SESSION_COLUMNS as column (column.column)}
+            <th scope="col" class:n={column.numeric} aria-sort={ariaSort(order, column.column)}>
+              <SortButton {column} {order} onSort={(chosen) => { order = nextOrder(order, chosen); }} />
+            </th>
+          {/each}
         </tr>
       </thead>
       <tbody>
-        {#each rows as row, index (row.id)}
+        {#each sorted as row, index (row.id)}
           <!-- A new row fades in where it stands; under reduced motion it comes at once (5.7.3, Reorder). -->
           <tr transition:listRow={{ index }} {@attach track(row.id)}>
             <th scope="row">

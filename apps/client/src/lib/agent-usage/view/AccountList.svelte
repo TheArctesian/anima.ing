@@ -114,7 +114,7 @@
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 4.5), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-16) * 4.5)), 1fr));
     gap: var(--space-4);
     margin: 0;
     padding: 0;

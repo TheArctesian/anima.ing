@@ -26,6 +26,9 @@
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import BatteryMark from '$lib/metrics/battery/BatteryMark.svelte';
+  import { shareColumns, shareValue, type ShareColumn } from '../sorting/columns';
+  import SortButton from '../sorting/SortButton.svelte';
+  import { ariaSort, nextOrder, orderWords, sortRows, type SortOrder } from '../sorting/sorting';
   import type { Count } from '../query';
   import { tokens, whole } from '../report/units';
   import { costText } from '../report/words';
@@ -50,18 +53,29 @@
   const sum = $derived(rows.reduce((all, row) => all + (row.sums === null ? 0 : countOf(row.sums, count)), 0));
   /** A row with a mark and a model is one line: the mark, then the model; the name is for a screen reader. */
   const inline = (row: ShareRow) => row.icon !== undefined && row.detail !== undefined;
+  const columns = $derived(shareColumns(head));
+  /** The column that the operator sorts by; null keeps the order that the page gives (AU-13). */
+  let order = $state<SortOrder<ShareColumn> | null>(null);
+  const sorted = $derived(sortRows(rows, order, shareValue));
+  const sortedWords = $derived(orderWords(columns, order));
 </script>
 
 <!-- The counts of each line, with the share of what the page counts as a bar and as the last number. -->
 <div class="block">
   <div class="over"><span class="label">{label}</span><span class="note">{note}</span></div>
   <table>
-    <caption class="sr">{label}</caption>
+    <caption class="sr">{sortedWords === null ? label : `${label}, ${sortedWords}`}</caption>
     <thead>
-      <tr><th scope="col">{head}</th><th scope="col" class="n">Sessions</th><th scope="col" class="n">Prompts</th><th scope="col" class="n">Tokens</th><th scope="col" class="n">Cost</th></tr>
+      <tr>
+        {#each columns as column (column.column)}
+          <th scope="col" class:n={column.numeric} aria-sort={ariaSort(order, column.column)}>
+            <SortButton {column} {order} onSort={(chosen) => { order = nextOrder(order, chosen); }} />
+          </th>
+        {/each}
+      </tr>
     </thead>
     <tbody>
-      {#each rows as row (row.key)}
+      {#each sorted as row (row.key)}
         {@const sums = row.sums}
         <tr aria-selected={onPick === undefined ? undefined : picked === row.key}>
           <th scope="row" colspan={sums === null ? 5 : undefined}>
