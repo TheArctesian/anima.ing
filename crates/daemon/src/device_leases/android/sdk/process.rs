@@ -10,7 +10,7 @@ use tokio::process::Child;
 use tokio::time::{Instant, sleep};
 
 use super::{EmulatorError, Scope, Sdk, run_bytes, scoped_adb};
-use crate::device_leases::android::screen::MAX_BYTES;
+use crate::device_leases::screenshot::MAX_BYTES;
 
 const FIRST: u16 = 5586;
 const LAST: u16 = 5682;
