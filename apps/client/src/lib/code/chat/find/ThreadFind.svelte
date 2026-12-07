@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import FindBar, { type FindState } from '../../details/FindBar.svelte';
-  import { matchesIn } from './matches';
+  import { matchesIn, type FindMatch } from './matches';
 
   const { root, onClose }: { root: HTMLElement | undefined; onClose: () => void } = $props();
   const highlight = 'code-find-current';
@@ -10,9 +10,9 @@
   let query = $state('');
   let current = $state(0);
   let limited = $state(false);
-  let ranges = $state.raw<Range[]>([]);
+  let matches = $state.raw<FindMatch[]>([]);
   const find = $derived<FindState>(query === '' ? { kind: 'idle' } : {
-    kind: 'matches', index: ranges.length === 0 ? 0 : current + 1, total: ranges.length, limited,
+    kind: 'matches', index: matches.length === 0 ? 0 : current + 1, total: matches.length, limited,
   });
 
   export function focus(): void {
@@ -26,17 +26,24 @@
   });
 
   function rescan(reset = false): void {
-    const prior = ranges[current];
-    const next = root === undefined ? { ranges: [], limited: false } : matchesIn(root, query);
-    const kept = next.ranges.findIndex((range) => prior !== undefined && range.startContainer === prior.startContainer && range.startOffset === prior.startOffset);
-    ranges = next.ranges;
+    const prior = reset ? undefined : matches[current];
+    const next = root === undefined ? { matches: [], limited: false } : matchesIn(root, query);
+    const kept = prior === undefined ? -1 : retainedIndex(prior, next.matches);
+    matches = next.matches;
     limited = next.limited;
-    current = reset ? 0 : (kept >= 0 ? kept : Math.max(0, Math.min(current, ranges.length - 1)));
+    current = reset ? 0 : (kept >= 0 ? kept : Math.max(0, Math.min(current, matches.length - 1)));
     show(reset);
   }
 
+  function retainedIndex(prior: FindMatch, next: readonly FindMatch[]): number {
+    const sameNode = next.findIndex(({ range }) => range.startContainer === prior.range.startContainer && range.startOffset === prior.range.startOffset);
+    if (sameNode >= 0) return sameNode;
+    return next.findIndex((match) => match.occurrence === prior.occurrence &&
+      (prior.reply === null ? match.reply === null && match.turn === prior.turn : match.reply === prior.reply));
+  }
+
   function show(scroll: boolean): void {
-    const range = ranges[current];
+    const range = matches[current]?.range;
     if (range === undefined) {
       globalThis.CSS?.highlights?.delete(highlight);
       return;
@@ -64,8 +71,8 @@
   }
 
   function step(by: -1 | 1): void {
-    if (ranges.length === 0) return;
-    current = (current + by + ranges.length) % ranges.length;
+    if (matches.length === 0) return;
+    current = (current + by + matches.length) % matches.length;
     show(true);
   }
 

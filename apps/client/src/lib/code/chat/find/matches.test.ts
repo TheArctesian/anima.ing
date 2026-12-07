@@ -14,7 +14,7 @@ it('finds literal text across rendered Markdown spans and skips closed content, 
     </article>
     <article data-turn-key="second"><p>Match (one)</p></article>
   `;
-  expect(matchesIn(transcript, 'Match (one)').ranges.map((range) => range.toString())).toEqual([
+  expect(matchesIn(transcript, 'Match (one)').matches.map(({ range }) => range.toString())).toEqual([
     'match (one)', 'MATCH (ONE)', 'Match (one)',
   ]);
 });
