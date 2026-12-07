@@ -87,21 +87,26 @@ impl Desktop {
         if width == 0 || height == 0 {
             bail!("no main display");
         }
-        let width = u64::from(width);
-        let height = u64::from(height);
-        let bounds = if width * 720 > height * 1280 {
-            (width.min(1280), height * width.min(1280) / width)
-        } else {
-            (width * height.min(720) / height, height.min(720))
-        };
-        let to_even = |pixels: u64| u16::try_from(pixels.max(4)).unwrap_or(4) & !1;
         Ok(Self {
             id,
-            size: DesktopSize {
-                width: to_even(bounds.0),
-                height: to_even(bounds.1),
-            },
+            size: scaled(width, height),
         })
+    }
+}
+
+/// The size sent to the client: the display scaled into 1280 x 720, with even sides.
+fn scaled(width: u32, height: u32) -> DesktopSize {
+    let width = u64::from(width);
+    let height = u64::from(height);
+    let bounds = if width * 720 > height * 1280 {
+        (width.min(1280), height * width.min(1280) / width)
+    } else {
+        (width * height.min(720) / height, height.min(720))
+    };
+    let to_even = |pixels: u64| u16::try_from(pixels.max(4)).unwrap_or(4) & !1;
+    DesktopSize {
+        width: to_even(bounds.0),
+        height: to_even(bounds.1),
     }
 }
 
@@ -200,4 +205,28 @@ extern "C" fn receive(
 extern "C" fn release(context: *mut c_void) {
     // The native capture object calls this exactly once, in dealloc.
     drop(unsafe { Box::from_raw(context.cast::<Frames>()) });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scaled;
+
+    fn sides(width: u32, height: u32) -> (u16, u16) {
+        let size = scaled(width, height);
+        (size.width, size.height)
+    }
+
+    #[test]
+    fn mrdp_a_large_display_is_scaled_into_720p_with_its_aspect() {
+        assert_eq!(sides(2560, 1440), (1280, 720));
+        assert_eq!(sides(3024, 1964), (1108, 720));
+        assert_eq!(sides(3440, 1440), (1280, 534));
+    }
+
+    #[test]
+    fn mrdp_a_small_display_keeps_its_size_and_sides_are_even_and_at_least_four() {
+        assert_eq!(sides(1024, 640), (1024, 640));
+        assert_eq!(sides(1001, 701), (1000, 700));
+        assert_eq!(sides(1280, 1), (1280, 4));
+    }
 }

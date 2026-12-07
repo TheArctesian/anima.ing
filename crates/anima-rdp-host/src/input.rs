@@ -50,6 +50,19 @@ fn key_code(code: u8, extended: bool) -> Option<u16> {
     (found != NONE).then_some(found)
 }
 
+/// The Quartz modifier flags for the keys held down: shift, control, option and command.
+fn modifier_flags(keys: &BTreeSet<u16>) -> u64 {
+    [
+        ([56, 60], 17),
+        ([59, 62], 18),
+        ([58, 61], 19),
+        ([55, 54], 20),
+    ]
+    .into_iter()
+    .filter(|(pair, _)| pair.iter().any(|key| keys.contains(key)))
+    .fold(0, |flags, (_, bit)| flags | (1 << bit))
+}
+
 pub struct Input {
     desktop: Desktop,
     keys: BTreeSet<u16>,
@@ -68,15 +81,7 @@ impl Input {
     }
 
     fn flags(&self) -> u64 {
-        [
-            ([56, 60], 17),
-            ([59, 62], 18),
-            ([58, 61], 19),
-            ([55, 54], 20),
-        ]
-        .into_iter()
-        .filter(|(keys, _)| keys.iter().any(|key| self.keys.contains(key)))
-        .fold(0, |flags, (_, bit)| flags | (1 << bit))
+        modifier_flags(&self.keys)
     }
 
     fn key(&mut self, code: u16, down: bool) {
@@ -216,5 +221,41 @@ impl Drop for Input {
                 self.button(index, false);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{key_code, modifier_flags};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn mrdp_scancodes_map_to_mac_key_codes() {
+        assert_eq!(key_code(0x1e, false), Some(0), "A");
+        assert_eq!(key_code(0x01, false), Some(53), "Escape");
+        assert_eq!(key_code(0x1c, false), Some(36), "Return");
+        assert_eq!(key_code(0x1c, true), Some(76), "keypad Enter");
+        assert_eq!(key_code(0x48, true), Some(126), "up arrow");
+        assert_eq!(key_code(0x5b, true), Some(55), "left Windows is command");
+        assert_eq!(key_code(0x2a, false), Some(56), "left shift");
+    }
+
+    #[test]
+    fn mrdp_unknown_scancodes_give_no_key() {
+        assert_eq!(key_code(0x00, false), None);
+        assert_eq!(key_code(0x54, false), None);
+        assert_eq!(key_code(0xff, false), None);
+        assert_eq!(key_code(0x01, true), None);
+    }
+
+    #[test]
+    fn mrdp_held_modifiers_give_their_quartz_flags() {
+        let held = |keys: &[u16]| modifier_flags(&keys.iter().copied().collect::<BTreeSet<_>>());
+        assert_eq!(held(&[]), 0);
+        assert_eq!(held(&[0, 36]), 0, "letters are no modifiers");
+        assert_eq!(held(&[56]), 1 << 17);
+        assert_eq!(held(&[60]), 1 << 17, "right shift");
+        assert_eq!(held(&[62, 61]), (1 << 18) | (1 << 19));
+        assert_eq!(held(&[55, 54, 56]), (1 << 20) | (1 << 17));
     }
 }

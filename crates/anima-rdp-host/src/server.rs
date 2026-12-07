@@ -272,3 +272,69 @@ fn tls(identity: &Identity) -> Result<TlsAcceptor> {
     )?;
     Ok(TlsAcceptor::from(Arc::new(config)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::bind_socket;
+    use std::{
+        fs,
+        os::unix::fs::PermissionsExt,
+        path::PathBuf,
+        sync::atomic::{AtomicU32, Ordering},
+    };
+
+    /// A short, fresh socket path: a Unix socket path holds at most 104 bytes on macOS.
+    fn socket_path() -> PathBuf {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let folder = PathBuf::from(format!(
+            "/tmp/anima-rdp-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir(&folder).expect("make the socket folder");
+        folder.join("rdp.sock")
+    }
+
+    #[tokio::test]
+    async fn mrdp_the_socket_is_private_to_the_user() {
+        let path = socket_path();
+        let _listener = bind_socket(&path).await.expect("bind");
+        let mode = fs::metadata(&path).expect("socket").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        let _ = fs::remove_dir_all(path.parent().expect("folder"));
+    }
+
+    #[tokio::test]
+    async fn mrdp_a_socket_that_a_live_host_holds_is_refused() {
+        let path = socket_path();
+        let _live = bind_socket(&path).await.expect("first bind");
+        assert!(bind_socket(&path).await.is_err());
+        assert!(path.exists(), "the live socket was removed");
+        let _ = fs::remove_dir_all(path.parent().expect("folder"));
+    }
+
+    #[tokio::test]
+    async fn mrdp_a_stale_socket_is_replaced() {
+        let path = socket_path();
+        drop(std::os::unix::net::UnixListener::bind(&path).expect("stale socket"));
+        assert!(
+            path.exists(),
+            "the stale socket file must remain for this test"
+        );
+        let listener = bind_socket(&path).await.expect("replace the stale socket");
+        let client = tokio::net::UnixStream::connect(&path).await;
+        assert!(client.is_ok(), "the new socket does not accept");
+        drop(listener);
+        let _ = fs::remove_dir_all(path.parent().expect("folder"));
+    }
+
+    #[tokio::test]
+    async fn mrdp_a_path_that_is_not_a_socket_is_left_alone() {
+        let path = socket_path();
+        fs::write(&path, b"keep").expect("plain file");
+        assert!(bind_socket(&path).await.is_err());
+        assert_eq!(fs::read(&path).expect("file"), b"keep");
+        let _ = fs::remove_dir_all(path.parent().expect("folder"));
+    }
+}
