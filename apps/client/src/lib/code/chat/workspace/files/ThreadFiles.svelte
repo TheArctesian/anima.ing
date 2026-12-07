@@ -10,6 +10,12 @@
   import { parentPath } from '../../../panel/files/crumbs';
   import FileSurface from '../../../panel/files/FileSurface.svelte';
   import FilesSurface from '../../../panel/files/FilesSurface.svelte';
+
+  let surface = $state<FilesSurface>();
+
+  export function focusSearch(): void {
+    surface?.focusSearch();
+  }
   import { baseName, type FileRead } from '../../../panel/files/kinds';
   import { followRoot, latestFile } from './follow';
 
@@ -150,7 +156,7 @@
       <FileSurface {project} {path} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path); }} />
     {/key}
   {:else}
-    <FilesSurface {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
+    <FilesSurface bind:this={surface} {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
       loading={list === undefined && error === undefined} listed={list !== undefined} {error} onretry={() => { refresh += 1; }}
       more={list?.more ?? false} noMatch={list !== undefined && list.paths.length === 0 && query.trim() !== ''}>
       {#snippet tree()}
