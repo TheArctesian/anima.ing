@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import type { FindState } from '../../details/FindBar.svelte';
   import '../git.css';
   import type { CommentAnchor, ReviewAction, ReviewComment } from '$lib/agent-threads/workspace/comments';
-  import type { Viewable } from '$lib/agent-threads/workspace/changes';
+  import type { Checkpoint, Viewable } from '$lib/agent-threads/workspace/changes';
   import Counts from '../Counts.svelte';
   import GitIcon from '../GitIcon.svelte';
   import type { Changes, Scope } from '../git';
@@ -20,6 +20,8 @@
     /** The recent completed checkpoints of the chat. */
     turns: readonly number[];
     changes: Changes | undefined;
+    checkpoint?: Checkpoint | undefined;
+    worktree?: string | undefined;
     /** `ready` when there is a diff to show. */
     phase?: PanelState;
     /** The words of a load that failed. */
@@ -34,11 +36,12 @@
     onViewed?: ((file: Viewable, viewed: boolean) => void) | undefined;
     onHunk?: ((path: string, hunk: string, text: string) => void) | undefined;
     contextMessage?: string;
+    actions?: Snippet;
     onScope: (scope: Scope) => void;
     onRefresh: () => void;
   }
 
-  const { scope, turns, changes, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', onScope, onRefresh }: Props = $props();
+  const { scope, turns, changes, checkpoint, worktree, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', actions, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
   let anchor = $state<CommentAnchor | null>(null);
@@ -126,12 +129,21 @@
     onRefresh={() => { expanded = null; anchor = null; onRefresh(); }}
     onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />
 
-  {#if contextMessage !== ''}<p class="banner" role="status">{contextMessage}</p>{/if}
-  {#if markProblem !== undefined}
-    <p class="banner" role="alert">{markProblem}</p>
-  {:else if changes?.truncated === true}
-    <p class="banner">This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.</p>
-  {/if}
+  <div class="banners">
+    {@render actions?.()}
+    {#if checkpoint !== undefined}
+      <p class="banner">
+        Checkpoint <code title={checkpoint.commit}>{checkpoint.commit.slice(0, 12)}</code>
+        {#if worktree !== undefined} · <code>{worktree}</code>{/if}
+      </p>
+    {/if}
+    {#if contextMessage !== ''}<p class="banner" role="status">{contextMessage}</p>{/if}
+    {#if markProblem !== undefined}
+      <p class="banner" role="alert">{markProblem}</p>
+    {:else if changes?.truncated === true}
+      <p class="banner">This preview exceeds the size limit. Changes shown are incomplete. Totals include all changes.</p>
+    {/if}
+  </div>
 
   <div class="body" bind:this={body}>
     {#if phase === 'ready' && scope.scope !== 'uncommitted' && onReview !== undefined}
@@ -219,6 +231,7 @@
     background: var(--surface-sunken);
     color: var(--git-quiet);
     font-size: var(--git-meta);
+    overflow-wrap: anywhere;
   }
 
   .body {
