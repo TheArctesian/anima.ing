@@ -1,2 +1,2 @@
-2026-12-07T02:16:17.799Z
-`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-threads.md: screen-changed-after-mockup apps/client/src/lib/code/chat has 1 layout file(s) that changed after 48783ddc9b0d5103859a4088eb3b4a88ebb9b72f; compare [agent-threads/index.html](agent-threads/index.html) again
+2026-12-07T03:27:46.753Z
+a conflict in apps/client/src/lib/code/chat/CodePage.svelte, apps/client/src/lib/code/chat/workspace/CodeWorkspace.svelte
