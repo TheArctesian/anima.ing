@@ -61,6 +61,7 @@ impl Holder<'_> {
             log: part.clone(),
             result,
             progress: None,
+            device: None,
         };
         let Ok(body) = serde_json::to_value(&report) else {
             return Answered::Malformed;

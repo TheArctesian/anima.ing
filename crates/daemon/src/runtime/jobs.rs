@@ -112,6 +112,7 @@ fn runner_claim(device: uuid::Uuid) -> Option<Claim> {
     let limits = MachineLimits::default();
     Some(Claim {
         build_recipes: Some(BuildRecipes::try_from(Vec::new()).ok()?),
+        android_emulator_offers: None,
         device,
         switch: Switch::On,
         applications: Switch::Off,
