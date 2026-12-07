@@ -33,10 +33,11 @@
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
-  import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
   import { bindVisualDestination } from './side/visual-destination';
+  import { contextDestinations } from './side/context-destination';
+  import { SideChatShown } from './side/shown.svelte';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
@@ -76,7 +77,6 @@
   let foot = $state<ChatFoot>();
   let workspace = $state<CodeWorkspace>();
   let sideFoot = $state<SideChatPane>();
-  let sideVisualTarget = $state(false);
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
@@ -87,13 +87,12 @@
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
-  let beside = $state<{ parent: string; child: string } | null>(null);
-  let sideReturn: HTMLElement | null = null;
+  const side = new SideChatShown();
   let preview = $state<{ thread: string; port?: string } | null>(null);
   const previewOpen = $derived(preview !== null && preview.thread === lineageId);
-  const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
+  const sideOpen = $derived(side.of(lineageId));
   const onVisualReply = $derived(bindVisualDestination(() => ({
-    lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
+    lineage: lineageId, targetChild: side.visualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
@@ -119,18 +118,7 @@
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
-  function addWorkspaceContext(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideReplyToParent(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
-      && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideWorkspaceContext(child: string, thread: string, context: DraftContext): boolean {
-    return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
-  }
+  const contexts = contextDestinations(() => ({ lineage: lineageId, sideChild: sideOpen?.child ?? null, here: foot, beside: sideFoot }));
 
   function toggleLocalPreview(thread: string, port?: string): void {
     if (thread !== lineageId) return;
@@ -160,10 +148,8 @@
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
-    if (beside?.child !== child) sideVisualTarget = false;
     preview = null;
-    beside = { parent: lineageId, child };
-    sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    side.open(lineageId, child, document.activeElement);
     dock.files = false;
     dock.changes = false;
     said = 'Side Chat opened in the workspace pane.';
@@ -172,14 +158,7 @@
 
   function closeBeside(returnFocus = false): void {
     if (sideOpen === null) return;
-    beside = null;
-    sideVisualTarget = false;
-    const target = sideReturn;
-    sideReturn = null;
-    if (returnFocus) void tick().then(() => {
-      if (target?.isConnected) target.focus();
-      else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
-    });
+    side.close(returnFocus ? () => page?.querySelector<HTMLElement>('[data-details-toggle] button') : undefined);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -318,7 +297,7 @@
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
-    onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
+    onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -340,7 +319,7 @@
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
-      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={side.visualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={contexts.sideReply} onClose={() => closeBeside(true)} />{/key}
     {/if}
   {/snippet}
 </div>
