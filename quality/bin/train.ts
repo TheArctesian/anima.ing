@@ -9,7 +9,7 @@ import { isDocument } from "../src/gates/tier.ts";
 import { readNotes, saveNote } from "../src/merge/notes.ts";
 import { conflictsForAHand, parseMergeRule } from "../src/merge/rules.ts";
 import { members, stack, type LeftOut } from "../src/merge/stack.ts";
-import { batch, firstHalf, leftOutSaid, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip } from "../src/merge/train.ts";
+import { batch, firstHalf, firstReadyBatch, leftOutSaid, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip } from "../src/merge/train.ts";
 import { failedGate, runnerDisconnected, type GateJob, type JobAnnotation } from "../src/merge/train-gates.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
@@ -221,18 +221,19 @@ function leaveOut(each: LeftOut, sha: string | undefined, now: Date): void {
   if (sha !== undefined) noteLeftOut(each, sha, now);
 }
 
-function build(chosen: Batch, now: Date): void {
+function build(chosen: Batch, now: Date): boolean {
   for (const { tip, paths } of chosen.conflicts) leaveOut({ branch: tip.branch, reason: `a conflict in ${paths.join(", ")}` }, tip.sha, now);
   const wanted = chosen.taken;
-  if (wanted.length === 0) return say(chosen.conflicts.length === 0 ? "no branch is ready: each is in dev, or has a reason above" : "no branch of the batch merges with dev: no train");
+  if (wanted.length === 0) return false;
   const base = must(["git", "rev-parse", "HEAD"]);
   const made = stack(REPO_ROOT, wanted, finish);
   for (const each of made.leftOut) leaveOut(each, wanted.find((tip) => tip.branch === each.branch)?.sha, now);
-  if (made.merged.length === 0) return say("no branch of the batch merges with dev: no train");
+  if (made.merged.length === 0) return false;
   const name = trainName(base, now);
   must(["git", "push", "--quiet", "origin", `HEAD:refs/heads/${name}`]);
   must(["gh", "workflow", "run", "gates.yml", "--ref", name]);
   say(`the train ${name} holds ${made.merged.length} branch(es) on ${INTO} ${base.slice(0, 8)}, and its gates are started: ${made.merged.map((tip) => tip.branch).join(", ")}`);
+  return true;
 }
 
 const now = new Date();
@@ -268,4 +269,8 @@ const current = new Map(tips().map((tip) => [tip.branch, tip.sha]));
 sayWhoWaits(runs, "with-a-run");
 const still = next?.filter((tip) => current.get(tip.branch) === tip.sha && !inDev(tip.sha));
 // The half of a failed train goes again as it is; a new batch takes no branch that conflicts with `dev`.
-build(still !== undefined && still.length > 0 ? { taken: still, conflicts: [] } : batch(queue(tips(), runs, refused(), inDev), conflictWithDev), now);
+const waiting = queue(tips(), runs, refused(), inDev);
+const started = still !== undefined && still.length > 0
+  ? build({ taken: still, conflicts: [] }, now)
+  : firstReadyBatch(waiting, conflictWithDev, (chosen) => build(chosen, now));
+if (!started) say("no eligible branch passed preflight: no train");
