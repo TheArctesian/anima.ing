@@ -149,6 +149,8 @@ pub async fn ready(
     destination(&url, git.local_remotes())?;
     let commit = own::tip(git, worktree).await?.commit;
     let commit = commit.ok_or(GitRefusal::NoCommits)?;
+    // Only what the runner itself sent counts as pushed: the refs of the repository are
+    // files that an agent can write.
     let sent = status::sent(git, worktree, (&url, &branch)).await;
     Ok(Ready {
         remote,

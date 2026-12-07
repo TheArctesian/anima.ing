@@ -91,6 +91,8 @@ pub async fn prepare(
         return Err(GitRefusal::NotOurBranch);
     }
     let (_, url) = status::remote(listed).ok_or(GitRefusal::NoRemote)?;
+    // Pushed is what the runner itself sent, or what the person's own check of the remote
+    // saw; never what a ref of the repository says.
     let tip = own::tip(git, worktree).await?.commit;
     if tip.is_none() || remote::pushed(home, git, worktree, (&url, &head)).await != tip {
         return Err(GitRefusal::NotPushed);
