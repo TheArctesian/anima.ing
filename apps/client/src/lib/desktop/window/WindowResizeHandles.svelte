@@ -63,7 +63,7 @@
 
     position: fixed;
     inset: 0;
-    z-index: calc(var(--layer-toast) + 1);
+    z-index: var(--layer-toast);
     pointer-events: none;
   }
 
