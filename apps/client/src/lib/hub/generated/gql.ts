@@ -138,10 +138,13 @@ type Documents = {
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": typeof types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.HostingMachinesDocument,
+    "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": typeof types.HostingQueuePruneDocument,
+    "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": typeof types.HostingPruneStatusDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": typeof types.HostingApplyStatusDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": typeof types.HostingApplyTargetsDocument,
-    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
+    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
+    "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": typeof types.HostingComposeFromRunDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingRemovalStatusDocument,
@@ -169,7 +172,7 @@ type Documents = {
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": typeof types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": typeof types.HostingModelHubSettingsDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
-    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": typeof types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": typeof types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
@@ -404,10 +407,13 @@ const documents: Documents = {
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.SetExtensionDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.HostingMachinesDocument,
+    "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": types.HostingQueuePruneDocument,
+    "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": types.HostingPruneStatusDocument,
     "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n": types.HostingQueueApplyDocument,
     "\n  query HostingApplyStatus($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": types.HostingApplyStatusDocument,
     "\n  query HostingApplyTargets {\n    applicationApplyTargets { id name }\n  }\n": types.HostingApplyTargetsDocument,
-    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n": types.HostingCheckComposeDocument,
+    "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": types.HostingCheckComposeDocument,
+    "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": types.HostingComposeFromRunDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingRemovalStatusDocument,
@@ -435,7 +441,7 @@ const documents: Documents = {
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": types.HostingModelHubSettingsDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
-    "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": types.HostingLibraryDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": types.HostingModelFitsDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
@@ -1059,6 +1065,14 @@ export function graphql(source: "\n  query HostingMachines($after: String) {\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"): (typeof documents)["\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"): (typeof documents)["\n  query HostingPruneStatus($id: ID!) {\n    dockerPrune(id: $id) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  mutation HostingQueueApply($input: ApplicationApplyInput!) {\n    queueApplicationApply(input: $input) { id applicationId deviceId state reason health }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1071,7 +1085,11 @@ export function graphql(source: "\n  query HostingApplyTargets {\n    applicatio
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"): (typeof documents)["\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n    }\n  }\n"];
+export function graphql(source: "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n"): (typeof documents)["\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n"): (typeof documents)["\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1183,7 +1201,7 @@ export function graphql(source: "\n  mutation HostingSetModelHubCommunity($on: B
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!) {\n    addLibraryModel(repository: $repository) {\n      name\n    }\n  }\n"];
+export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

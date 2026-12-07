@@ -68,6 +68,8 @@ zeroize.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 des = { version = "0.9", features = ["zeroize"] }
 anima-applications-wire = { path = "../anima-applications-wire" }
+# The frames of the socket of the jobs program (task W4).
+anima-jobs = { path = "../anima-jobs" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }
 
@@ -97,6 +99,7 @@ hyper-util.workspace = true
 http-body-util.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+png = "0.18.1"
 rcgen.workspace = true
 rustls.workspace = true
 tokio-rustls.workspace = true

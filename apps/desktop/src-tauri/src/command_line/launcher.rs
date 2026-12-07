@@ -15,12 +15,31 @@ const FILE_LINE: &str = "appimage=";
 /// The largest launcher this app writes is far below this; a larger file is not one.
 pub const SIZE_LIMIT: u64 = 4096;
 
-const FUSE_SETUP: &str = r#"if [ "${FUSERMOUNT_PROG+x}" != x ] && ! command -v fusermount >/dev/null 2>&1; then
-  if fuse3=$(command -v fusermount3); then
-    case "$fuse3" in /*) ;; *) fuse3="$(pwd -P)/$fuse3" ;; esac
-    export FUSERMOUNT_PROG="$fuse3"
-  elif [ "${APPIMAGE_EXTRACT_AND_RUN+x}" != x ]; then
-    export APPIMAGE_EXTRACT_AND_RUN=1
+/// Picks how the `AppImage` mounts, unless the caller chose. A setuid FUSE helper cannot mount
+/// under `no_new_privs`, nor in a user namespace without host root (a sandboxed agent session):
+/// there the helper shows as owned by `nobody` and the runtime refuses it, so the launcher asks
+/// for extract-and-run. Elsewhere it names `fusermount3` when that is the only helper. Only `sh`
+/// builtins, so it works with any `PATH`.
+const FUSE_SETUP: &str = r#"anima_setuid=1
+if [ -r /proc/self/status ]; then
+  while read -r anima_key anima_value; do
+    [ "$anima_key $anima_value" != "NoNewPrivs: 1" ] || anima_setuid=
+  done < /proc/self/status
+fi
+if [ -r /proc/self/uid_map ]; then
+  read -r anima_inside anima_outside anima_count < /proc/self/uid_map
+  [ "$anima_inside $anima_outside $anima_count" = "0 0 4294967295" ] || anima_setuid=
+fi
+if [ "${FUSERMOUNT_PROG+x}" != x ]; then
+  if [ -z "$anima_setuid" ]; then
+    [ "${APPIMAGE_EXTRACT_AND_RUN+x}" = x ] || export APPIMAGE_EXTRACT_AND_RUN=1
+  elif ! command -v fusermount >/dev/null 2>&1; then
+    if fuse3=$(command -v fusermount3); then
+      case "$fuse3" in /*) ;; *) fuse3="$(pwd -P)/$fuse3" ;; esac
+      export FUSERMOUNT_PROG="$fuse3"
+    elif [ "${APPIMAGE_EXTRACT_AND_RUN+x}" != x ]; then
+      export APPIMAGE_EXTRACT_AND_RUN=1
+    fi
   fi
 fi"#;
 

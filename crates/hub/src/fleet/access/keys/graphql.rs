@@ -17,7 +17,10 @@ use super::{ApiKey, Created, Error, Wanted, create, list, revoke};
 use crate::{
     api_errors::{ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool},
     fleet::{
-        access::{Error as AccessError, MadeFor, Permission, Scope, guard::operator_only, login},
+        access::{
+            Error as AccessError, MadeFor, Permission, Scope, TokenKind, guard::operator_only,
+            login,
+        },
         events::Trail,
     },
     ids::ApiKeyId,
@@ -141,7 +144,12 @@ pub(in crate::fleet::access) async fn create_api_key(
     ctx: &Context<'_>,
     input: ApiKeyInput,
 ) -> Result<ApiKeyCreated> {
-    operator_only(ctx, "createApiKey")?;
+    let identity = operator_only(ctx, "createApiKey")?;
+    if input.permissions.contains(&Permission::DeviceLease)
+        && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
+    {
+        return Err(AccessError::KindRefused.into_graphql());
+    }
     let wanted = Wanted {
         name: input.name,
         scope: input.scope.into(),

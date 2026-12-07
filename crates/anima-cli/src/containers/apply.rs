@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod prune;
 pub mod removal;
 
 const LARGEST_ENVIRONMENT: usize = 64 * 1024;
@@ -36,6 +37,11 @@ pub enum Command {
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
     RemoveStatus(removal::Status),
+    /// Remove the stopped containers, unused networks and unused images of a device, as the
+    /// signed-in operator (needs a login). Asks first; `--yes` answers for you.
+    Prune(prune::Prune),
+    /// Show the state of a clean-up and what it took away.
+    PruneStatus(prune::Status),
 }
 
 impl Command {
@@ -46,6 +52,8 @@ impl Command {
             Self::ApplyTargets => targets(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
+            Self::Prune(args) => args.run(invocation).await,
+            Self::PruneStatus(args) => args.run(invocation).await,
         }
     }
 }
