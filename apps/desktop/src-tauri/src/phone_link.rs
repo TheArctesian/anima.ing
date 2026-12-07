@@ -89,11 +89,12 @@ impl PhoneLink {
         Ok(port)
     }
 
-    fn join(&self, invite: &str) -> Result<Joined, LinkError> {
+    /// `name` is the phone's own name for the hub's device list; empty lets the link choose.
+    fn join(&self, invite: &str, name: &str) -> Result<Joined, LinkError> {
         let _changing = self.changing.try_lock().map_err(|_| LinkError::Busy)?;
         library::stop();
         remove(&self.next).map_err(|_| LinkError::Folder)?;
-        let joined = library::join(&self.next, invite);
+        let joined = library::join(&self.next, invite, name);
         let fingerprint = match joined {
             Ok(fingerprint) => fingerprint,
             Err(error) => {
@@ -196,9 +197,12 @@ async fn blocking<T: Send + 'static>(
 #[tauri::command]
 pub async fn link_join<R: Runtime>(app: AppHandle<R>, invite: String) -> Result<Joined, LinkError> {
     let invite = zeroize::Zeroizing::new(invite);
+    let name = crate::mobile::phone_name::read(&app)
+        .await
+        .unwrap_or_default();
     blocking(move || {
         let link = app.try_state::<PhoneLink>().ok_or(LinkError::NoHome)?;
-        link.join(&invite)
+        link.join(&invite, &name)
     })
     .await
 }

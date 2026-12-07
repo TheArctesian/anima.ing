@@ -4,5 +4,5 @@
 - Owner: [spare-computer-os.md](../../proposals/spare-computer-os.md) OS3-R7
 - Screens: [native sign-in](../../../os/console/signin.py)
 - State: Implemented; awaiting live-account and operator acceptance
-- Compared: `ac9eec483` (2026-11-22). Actual Qt window rendered at 1280×800, 1920×1200, 800×1280 and 640×480; synthetic QR decoded independently with zbar; both copy actions and return to the isolated browser checked. Completion/cancellation clears the QR and link. HT-127 remains Open.
-- Differences: Static synthetic authorization URL/code; remote authentication is never invoked. The actual browser view is provided by the isolated QtWebEngine profile. At short heights the native QR view scrolls.
+- Compared: `a0ee3c239` (2026-12-06). Compared the centered panel and copy rows by source. The native Qt view fit at 1280×800, 800×1280 and 640×480. ZXing decoded the full synthetic URL from the rendered window at 1×, 1.25× and 2× scale. Both copy actions, return to the isolated browser and clearing the QR and link passed. HT-127 remains Open for the physical phone check.
+- Differences: The mockup uses a static synthetic URL and QR pattern. The native QR size uses the available room after measuring the controls. Shorter displays can scroll to reach the copy actions. The local sign-in browser uses the isolated QtWebEngine profile.

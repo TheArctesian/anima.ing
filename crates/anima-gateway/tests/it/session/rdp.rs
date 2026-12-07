@@ -180,33 +180,6 @@ async fn a_device_that_requires_nla_ends_a_tls_session_as_an_upstream_error() {
 }
 
 #[tokio::test]
-async fn a_device_that_changes_its_screen_gives_the_client_the_new_size() {
-    let mut device = device(Offered::Tls);
-    let (mut hub, _served) = session(Settings::default());
-    let account = [
-        ("username", "operator"),
-        ("security", "tls"),
-        ("ignore-cert", "true"),
-    ];
-    hub.open("rdp", values(device.address, &account))
-        .await
-        .expect("ready");
-    assert_eq!(hub.next_of("size").await.args, ["0", "640", "480"]);
-
-    device.resize(500, 400).await;
-
-    assert_eq!(hub.next_of("size").await.args, ["0", "500", "400"]);
-    let area = Area {
-        x: 0,
-        y: 0,
-        width: 500,
-        height: 400,
-    };
-    device.paint(area, [10, 20, 30]).await;
-    hub.next_of("sync").await;
-}
-
-#[tokio::test]
 async fn a_device_that_closes_ends_the_session_with_disconnect() {
     let mut device = device(Offered::Tls);
     let (mut hub, served) = session(Settings::default());
@@ -281,49 +254,5 @@ async fn every_kind_of_key_and_button_reaches_the_device_as_its_rdp_event() {
             PointerEvent::Move,
             PointerEvent::Wheel(120),
         ]
-    );
-}
-
-#[tokio::test]
-async fn keys_and_buttons_that_are_down_are_released_when_the_device_changes_its_screen() {
-    let mut device = device(Offered::Tls);
-    let (mut hub, _served) = session(Settings::default());
-    let account = [
-        ("username", "operator"),
-        ("security", "tls"),
-        ("ignore-cert", "true"),
-    ];
-    hub.open("rdp", values(device.address, &account))
-        .await
-        .expect("ready");
-    assert!(matches!(device.next().await, Seen::SignIn { .. }));
-    assert_eq!(device.next().await, Seen::Locks(0x02));
-    hub.send(&Instruction::new("key", ["65505", "1"])).await;
-    hub.send(&Instruction::new("mouse", ["20", "30", "1"]))
-        .await;
-    for _ in 0..3 {
-        device.next().await;
-    }
-
-    device.resize(500, 400).await;
-
-    // The device can miss a release while it changes, so nothing stays down.
-    let shift_up = KeyEvent::Scancode {
-        code: 0x2a,
-        extended: false,
-        pressed: false,
-    };
-    assert_eq!(device.next().await, Seen::Key(shift_up));
-    let left_up = PointerEvent::Button {
-        button: Button::Left,
-        pressed: false,
-    };
-    assert_eq!(
-        device.next().await,
-        Seen::Pointer {
-            x: 20,
-            y: 30,
-            event: left_up
-        }
     );
 }

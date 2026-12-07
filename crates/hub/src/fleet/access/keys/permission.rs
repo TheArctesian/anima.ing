@@ -15,6 +15,8 @@ use async_graphql::Enum;
 pub enum Permission {
     /// Set the device policy of a device: `setDevicePolicy` (CAP-010).
     DevicePolicy,
+    /// May hold a test device lease (R-724). Grant with a login or browser token.
+    DeviceLease,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -26,6 +28,7 @@ impl Permission {
     pub(in crate::fleet::access) const fn as_str(self) -> &'static str {
         match self {
             Self::DevicePolicy => "DEVICE_POLICY",
+            Self::DeviceLease => "DEVICE_LEASE",
         }
     }
 
@@ -33,6 +36,7 @@ impl Permission {
     pub(in crate::fleet::access) fn from_stored(text: &str) -> Option<Self> {
         match text {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
+            "DEVICE_LEASE" => Some(Self::DeviceLease),
             _ => None,
         }
     }

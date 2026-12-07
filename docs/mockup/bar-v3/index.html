@@ -363,11 +363,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .pop .facts b { font-weight: 500; }
 .v2 .pop .facts span { color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2 .pop .stop { height: var(--control-sm); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; }
+
+/* Frame 4, task W6 of projects-and-builds-plan.md (PRO-026, PRO-052): each row of Running now has the icon of its work,
+   a live dot while it runs, its name and a short state. */
+.v2 .running a.job { align-items: center; color: var(--text); }
+.v2 .running a.job .mk { margin-left: 0; position: relative; display: inline-flex; color: var(--accent); }
+.v2 .running a.job .dot { position: absolute; top: calc(var(--space-1) * -1); right: calc(var(--space-1) * -1); width: var(--space-2); height: var(--space-2); border: var(--border-thin) solid var(--surface-base); border-radius: 999px; background: var(--status-up); }
+.v2 .running a.job.wait .mk { color: var(--text-tertiary); }
+.v2 .running a.job b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.v2 .running a.job b + span { flex: none; color: var(--text-tertiary); }
+.v2 .running a.job.hover { background: var(--surface-hover); border-radius: var(--radius-md); }
+.v2 .tip { max-width: 260px; padding: var(--space-1) var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-overlay); color: var(--text); font-size: var(--t-xs); line-height: 1.4; }
+.v2 .rail { width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) 0; border-radius: var(--radius-lg); background: var(--surface-base); }
 </style>
 </head>
 <body>
 <h1 class="board">The bar v3</h1>
-<p class="about">The navigation bar after two changes from the operator on 2026-11-19: Live sessions sits at the foot of the bar, and Extensions is an entry of its own directly above Settings. Frame A and frame B are the two places that he named for Live sessions; the application has B. The narrow bar and the phone follow. The field "Search or jump to" is drawn where it will be; it is not built (PAL-1). Since the review of 2026-12-04 (R-687) the hub is one row with its state's dot, the narrow bar starts with the mark (no empty row above it without the window buttons of a Mac) and has the count as a badge, and frame 3 draws the popup of Live sessions. A new page replaces the old one at once, with no fade.</p>
+<p class="about">The navigation bar after two changes from the operator on 2026-11-19: Live sessions sits at the foot of the bar, and Extensions is an entry of its own directly above Settings. Frame A and frame B are the two places that he named for Live sessions; the application has B. The narrow bar and the phone follow. The field "Search or jump to" is drawn where it will be; it is not built (PAL-1). Since the review of 2026-12-04 (R-687) the hub is one row with its state's dot, the narrow bar starts with the mark (no empty row above it without the window buttons of a Mac) and has the count as a badge, and frame 3 draws the popup of Live sessions. A new page replaces the old one at once, with no fade. Frame 4 draws Running now, the list of what runs from the hub (task W6 of the projects and builds plan).</p>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 860px;">
 <main style="flex: 1; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8)">
@@ -493,6 +505,39 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </main>
 </div>
 <figcaption>Frame 3, dark: the popup of Live sessions (R-687).</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
+<main style="flex: 1; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8)">
+  <header style="display: flex; flex-direction: column; gap: var(--space-2)">
+    <h1 class="display" style="margin: 0">Running now</h1>
+    <p class="sec" style="margin: 0; max-width: 900px; line-height: 1.5">The foot of the bar of frame B, with the list of what runs from the hub (PRO-026, PRO-052; task W6 of the projects and builds plan). Running now has one row for each item of work that waits or runs; the open sessions stay in Live sessions, directly below it (R-255), and are not repeated. When nothing waits or runs, Running now takes no room.</p>
+  </header>
+  <div style="display: flex; gap: var(--space-8); align-items: flex-start">
+    <section style="display: flex; flex-direction: column; gap: var(--space-3); width: 300px">
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); height: 24px"><b style="font-weight: 500; white-space: nowrap">Something runs</b></div>
+  <aside class="side" style="height: 300px; border-radius: var(--radius-lg); background: var(--surface-raised)"><div class="foot"><section class="running" aria-label="Running now"><span class="label">Running now</span><a href="#" class="job hover"><span class="mk"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l6-6M9.5 3.5a2.5 2.5 0 0 0 3 3l-1.5 1.5-3-3z"/></svg><i class="dot" aria-hidden="true"></i></span><b>anima-site</b><span>Building · 2 min</span></a><a href="#" class="job"><span class="mk"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2"/></svg><i class="dot" aria-hidden="true"></i></span><b>Model pull</b><span>Starting</span></a><a href="#" class="job wait"><span class="mk"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg></span><b>anima</b><span>Waiting · 4 min</span></a></section>
+  <nav class="nav" aria-label="Live sessions"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.5"/><path d="M4.8 4.8a4.5 4.5 0 0 0 0 6.4M11.2 4.8a4.5 4.5 0 0 1 0 6.4"/></svg>Live sessions<span class="n">2</span></a></nav>
+  <div class="hubcard row" title="Connected: Hosted by Anima.ing"><span class="st up">Hosted by Anima.ing</span></div></div></aside>
+  <div class="tip" role="tooltip">studio: has cargo 1.83 and 22 GB free; laptop refused: 2 GB free</div>
+  <p class="sec" style="margin: 0; font-size: var(--t-sm); line-height: 1.5">A row: the icon of the work, a live dot while a machine holds it, the name of its repository or else the kind of work, and its state with its time. A waiting row has a clock and no dot. The tooltip of a row is the hub's placement line, shown as plain text (MCP-008). A row opens the page of its machine, or Projects while it waits. At most five rows; a line under them counts the rest.</p>
+</section>
+    <section style="display: flex; flex-direction: column; gap: var(--space-3); width: 224px">
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); height: 24px"><b style="font-weight: 500; white-space: nowrap">Nothing runs</b></div>
+  <aside class="side" style="height: 300px; border-radius: var(--radius-lg); background: var(--surface-raised)"><div class="foot">
+  <nav class="nav" aria-label="Live sessions"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.5"/><path d="M4.8 4.8a4.5 4.5 0 0 0 0 6.4M11.2 4.8a4.5 4.5 0 0 1 0 6.4"/></svg>Live sessions<span class="n">0</span></a></nav>
+  <div class="hubcard row" title="Connected: Hosted by Anima.ing"><span class="st up">Hosted by Anima.ing</span></div></div></aside>
+  <p class="sec" style="margin: 0; font-size: var(--t-sm); line-height: 1.5">No item waits or runs: the section is gone, and Live sessions sits directly under the line of the bar.</p>
+</section>
+    <section style="display: flex; flex-direction: column; gap: var(--space-3); width: 160px">
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); height: 24px"><b style="font-weight: 500; white-space: nowrap">Narrow bar</b></div>
+  <div class="rail" style="height: 300px; justify-content: flex-end"><a href="#" title="anima-site · Building · 2 min" style="position: relative; display: grid; place-items: center; width: var(--control-md); height: var(--control-md); color: var(--accent)"><span class="mk" style="position: relative; display: inline-flex"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l6-6M9.5 3.5a2.5 2.5 0 0 0 3 3l-1.5 1.5-3-3z"/></svg><i style="position: absolute; top: calc(var(--space-1) * -1); right: calc(var(--space-1) * -1); width: var(--space-2); height: var(--space-2); border: var(--border-thin) solid var(--surface-base); border-radius: 999px; background: var(--status-up)" aria-hidden="true"></i></span></a><a href="#" title="anima · Waiting · 4 min" style="display: grid; place-items: center; width: var(--control-md); height: var(--control-md); color: var(--text-tertiary)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg></a><a href="#" aria-label="Live sessions, 2" title="Live sessions, 2" style="position: relative; display: grid; place-items: center; width: var(--control-md); height: var(--control-md); color: var(--text-secondary)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.5"/><path d="M4.8 4.8a4.5 4.5 0 0 0 0 6.4M11.2 4.8a4.5 4.5 0 0 1 0 6.4"/></svg><span class="n badge">2</span></a></div>
+  <p class="sec" style="margin: 0; font-size: var(--t-sm); line-height: 1.5">Icons only: each row keeps its icon and its live dot, and its words are its tooltip (UI-015).</p>
+</section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 4, dark: Running now, the list of what runs (task W6 of projects-and-builds-plan.md).</figcaption>
 </figure>
 </body>
 </html>

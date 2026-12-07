@@ -1,7 +1,7 @@
 import type { IconName } from '$lib/icons/icons';
 
 /** The address of a section of Hosting: each section has its own, so a link and the back button open it (HSE-001). */
-export type HostingPath = '/hosting' | '/hosting/catalogue' | '/hosting/models' | '/hosting/library' | '/hosting/storage' | '/hosting/routes' | '/hosting/machines';
+export type HostingPath = '/hosting' | '/hosting/catalogue' | '/hosting/models' | '/hosting/library' | '/hosting/hugging-face' | '/hosting/storage' | '/hosting/routes' | '/hosting/machines';
 
 export interface HostingSection {
   readonly path: HostingPath;
@@ -20,6 +20,7 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
   { path: '/hosting/catalogue', title: 'Catalogue', icon: 'carbon:catalog', description: 'The applications that ship with Anima.', below: true },
   { path: '/hosting/models', title: 'Models', icon: 'carbon:chip', description: 'The models that run on your machines.' },
   { path: '/hosting/library', title: 'Library', icon: 'carbon:catalog', description: 'The models of the library and where each one fits.', below: true },
+  { path: '/hosting/hugging-face', title: 'Hugging Face', icon: 'carbon:search', description: 'Find a model on Hugging Face and add it to the library.', below: true },
   { path: '/hosting/storage', title: 'Storage', icon: 'carbon:vmdk-disk', description: 'The volumes of each machine.' },
   { path: '/hosting/routes', title: 'Routes', icon: 'carbon:server-dns', description: 'Names of yours that the hub sends to your applications.', bare: true },
   { path: '/hosting/machines', title: 'Machines', icon: 'carbon:bare-metal-server', description: 'The places where things can run.' },

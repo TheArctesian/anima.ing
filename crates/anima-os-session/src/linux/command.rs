@@ -11,13 +11,50 @@ pub async fn run(
     input: Option<&[u8]>,
     seconds: u64,
 ) -> Result<String> {
-    let (success, text, _) = capture(program, args, input, seconds).await?;
+    let (success, text, errors) = capture(program, args, input, seconds).await?;
     if !success {
-        return Err(Error::Refused(
-            "The operation failed. Check the connection and try again.",
-        ));
+        return Err(failure(program, &errors));
     }
     Ok(text)
+}
+
+/// The error of a program that exited with a failure: its program name and the last line it wrote
+/// to its error output, so that the operator sees why the step stopped.
+fn failure(program: &str, errors: &str) -> Error {
+    let name = program.rsplit('/').next().unwrap_or(program);
+    if let Some(line) = reason(errors) {
+        eprintln!("anima-os-session: {name} failed: {line}");
+        Error::Failed(format!("{name}: {line}"))
+    } else {
+        eprintln!("anima-os-session: {name} failed without a message");
+        Error::Refused("The operation failed. Check the connection and try again.")
+    }
+}
+
+/// The last line of an error output that is safe to show: printable, at most 240 characters,
+/// and without a long run of token characters, which could be a credential.
+fn reason(errors: &str) -> Option<String> {
+    let line: String = errors
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty())?
+        .chars()
+        .filter(|letter| !letter.is_control())
+        .take(240)
+        .collect();
+    let mut run = 0;
+    for letter in line.chars() {
+        run = if letter.is_ascii_alphanumeric() || "+/=_-".contains(letter) {
+            run + 1
+        } else {
+            0
+        };
+        if run >= 32 {
+            return None;
+        }
+    }
+    Some(line)
 }
 
 pub async fn unit_state(name: &str) -> String {
@@ -160,4 +197,51 @@ pub fn atomic(path: &std::path::Path, bytes: &[u8], mode: u32) -> Result<()> {
     std::fs::rename(&temporary, path)?;
     std::fs::File::open(path.parent().ok_or(Error::Refused("Invalid state path."))?)?.sync_all()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_failed_program_names_itself_and_its_last_error_line() {
+        let error = run(
+            "/bin/sh",
+            &[
+                "-c",
+                "echo detail >&2; echo 'Error: Secrets were required.' >&2; exit 4",
+            ],
+            None,
+            5,
+        )
+        .await
+        .expect_err("the program failed");
+        assert_eq!(
+            error.to_string(),
+            "The operation failed: sh: Error: Secrets were required."
+        );
+    }
+
+    #[tokio::test]
+    async fn a_failed_program_without_a_message_keeps_the_general_text() {
+        let error = run("/bin/sh", &["-c", "exit 1"], None, 5)
+            .await
+            .expect_err("the program failed");
+        assert_eq!(
+            error.to_string(),
+            "The operation failed. Check the connection and try again."
+        );
+    }
+
+    #[test]
+    fn an_error_line_that_could_hold_a_credential_is_not_shown() {
+        assert_eq!(
+            reason("invite ab12CD34ef56GH78ij90KL12mn34OP56qr rejected"),
+            None
+        );
+        assert_eq!(
+            reason("\n  Job for anima-link.service failed.\n").as_deref(),
+            Some("Job for anima-link.service failed.")
+        );
+    }
 }
