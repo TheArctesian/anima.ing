@@ -20,6 +20,8 @@
     timeAxis?: boolean;
     quiet?: boolean;
     empty?: string;
+    /** The zone of the time labels: `utc` for values that are UTC days. */
+    zone?: 'local' | 'utc';
     preference?: MotionPreference;
   }
 
@@ -34,6 +36,7 @@
     timeAxis = true,
     quiet = false,
     empty,
+    zone = 'local',
     preference = motionPreference(),
   }: Props = $props();
   const scale = $derived(valueScale(axis, Math.max(0, ...series.map((one) => highestOf(one.points)))));
@@ -60,7 +63,7 @@
 <div class="chart" class:quiet>
   {#key length}
     <div class="layer" transition:crossFade={{ preference }}>
-      <ChartFrame {span} {scale} {format} {threshold} {timeAxis} {quiet} legend={series} {label}>
+      <ChartFrame {span} {scale} {format} {threshold} {timeAxis} {quiet} {zone} legend={series} {label}>
         <svg class="lines" aria-hidden="true" viewBox="0 0 {PLOT.width} {PLOT.height}" preserveAspectRatio="none">
           <g bind:this={lines}>
             {#each plots as plot, index (index)}

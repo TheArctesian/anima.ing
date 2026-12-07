@@ -14,10 +14,12 @@
     quiet?: boolean;
     legend: readonly { readonly label: string; readonly colour: SeriesColour }[];
     label?: string;
+    /** The zone of the time labels: `utc` for values that are UTC days. */
+    zone?: 'local' | 'utc';
     children?: Snippet;
   }
 
-  const { span, scale, format, threshold, timeAxis, quiet = false, legend, label, children }: Props = $props();
+  const { span, scale, format, threshold, timeAxis, quiet = false, legend, label, zone = 'local', children }: Props = $props();
   const values = $derived.by(() => {
     const ticks = valueTicks(scale);
     if (!quiet) return ticks;
@@ -28,7 +30,8 @@
   const thresholdAt = $derived(thresholdY(scale, threshold));
   // The zone is read here, at the edge; the tick rule takes it as a parameter.
   const localOffset = (at: number) => -new Date(at).getTimezoneOffset() * 60_000;
-  const times = $derived(timeAxis ? timeTicks(span, localOffset, quiet ? 4 : undefined) : []);
+  const offsetAt = $derived(zone === 'utc' ? () => 0 : localOffset);
+  const times = $derived(timeAxis ? timeTicks(span, offsetAt, quiet ? 4 : undefined) : []);
   const percentOf = (part: number, whole: number) => `${String((part / whole) * 100)}%`;
 </script>
 

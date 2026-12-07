@@ -51,12 +51,12 @@ const control = (label: string) =>
 const table = (label: string) => [...document.querySelectorAll('table')].find((each) => each.querySelector('caption')?.textContent === label);
 const lines = (label: string) => [...(table(label)?.querySelectorAll('tbody tr') ?? [])];
 const cells = (line: Element | undefined) => [...(line?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent.trim());
-const bars = () => [...document.querySelectorAll('ol.days li')];
+const bars = () => [...document.querySelectorAll('ol.days li .sr')];
 
 it('AIS-020, AIS-021: the totals give the sessions, prompts, tool calls, all tokens and the estimate, which says it is not a bill', async () => {
   await open();
   const figures = [...document.querySelectorAll('.figures div')].map((figure) => [figure.querySelector('dt')?.textContent, figure.querySelector('dd')?.textContent]);
-  expect(figures).toEqual([['Sessions', '17'], ['Prompts', '169'], ['Tool calls', '1330'], ['Tokens', '2.7M'], ['Cost, estimate', '$12.40']]);
+  expect(figures).toEqual([['Sessions', '17'], ['Prompts', '169'], ['Tool calls', '1,330'], ['Tokens', '2.7M'], ['Cost, estimate', '$12.40']]);
   expect(text()).toContain('list prices of 1 Nov; not a bill. 800 tokens have no known price');
   expect(text()).toContain('Input 19.3k');
   expect(text()).toContain('Cache read 2.2M');
@@ -68,17 +68,34 @@ it('with every model priced the estimate names no tokens without a price', async
   expect(text()).not.toContain('no known price');
 });
 
-it('AIS-020: there is one bar for each day, and each bar says its day and its value as text', async () => {
+it('AIS-020: each day of the chart says its day and its value as text', async () => {
   await open();
   expect(bars()).toHaveLength(7);
   expect(bars().at(-1)?.textContent.trim()).toBe('2026-11-17: $5.00');
   expect(document.querySelector('ol.days')?.getAttribute('aria-label')).toBe('Estimated cost for each day (UTC)');
 });
 
-it('the bars count what the page counts', async () => {
+it('the days of the chart count what the page counts', async () => {
   await open({ ...DEFAULT_QUERY, count: 'sessions' });
   expect(bars().at(-1)?.textContent.trim()).toBe('2026-11-17: 7 sessions');
   expect(document.querySelector('ol.days')?.getAttribute('aria-label')).toBe('Sessions for each day (UTC)');
+});
+
+it('AU-12: the figure of what the page counts leads', async () => {
+  const lead = () => document.querySelector('.figures .lead dt')?.textContent;
+  await open();
+  expect(lead()).toBe('Cost, estimate');
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  await open({ ...DEFAULT_QUERY, count: 'sessions' });
+  expect(lead()).toBe('Sessions');
+});
+
+it('AU-12: the lines by program and model stand largest first in what the page counts', async () => {
+  const name = (line: Element | undefined) => line?.querySelector('.detail')?.textContent;
+  hub.answer = { ...ANSWER, models: ANSWER.models.toReversed() };
+  await open();
+  expect(lines('By program and model').map(name)).toEqual(['claude-opus-4', 'gpt-5-codex']);
 });
 
 it('AIS-021: a line for each program and model, with tokens in the units of the command and the estimate in dollars', async () => {
@@ -97,7 +114,7 @@ it('a model with no price reads No price', async () => {
   expect(cells(line).at(-1)).toBe('No price');
 });
 
-it('a picked program and model limits the bars to its days, and a second press shows all again', async () => {
+it('a picked program and model limits the chart to its days, and a second press shows all again', async () => {
   await open();
   const press = () => {
     lines('By program and model')[1]?.querySelector('button')?.click();

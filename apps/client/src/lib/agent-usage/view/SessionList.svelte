@@ -176,10 +176,6 @@
     white-space: nowrap;
   }
 
-  td.n {
-    font-family: var(--font-mono);
-  }
-
   td.n:not(:last-child) {
     color: var(--text-secondary);
   }

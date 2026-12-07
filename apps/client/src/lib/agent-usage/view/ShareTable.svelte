@@ -147,11 +147,6 @@
     inline-size: 1%;
   }
 
-  /* The numbers are in the mono face; their heads are words, in the face of the other heads. */
-  td.n {
-    font-family: var(--font-mono);
-  }
-
   .n {
     font-variant-numeric: tabular-nums;
     text-align: end;
