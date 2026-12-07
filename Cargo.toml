@@ -22,6 +22,7 @@ members = [
     "crates/anima-rdp-host",
     "crates/catalogue",
     "crates/anima-applications",
+    "crates/anima-jobs",
     "crates/anima-applications-wire",
     "crates/anima-osd",
     "crates/anima-os-maintenance",

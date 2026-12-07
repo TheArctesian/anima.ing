@@ -1,0 +1,19 @@
+//! Node-local device lease adapters. K10 work selects the enrolled platform.
+
+#[cfg(target_os = "macos")]
+pub mod ios;
+
+#[cfg(unix)]
+pub mod android;
+
+#[cfg(unix)]
+use std::num::NonZeroU32;
+#[cfg(unix)]
+use uuid::Uuid;
+
+#[cfg(unix)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LeaseKey {
+    pub lease: Uuid,
+    pub generation: NonZeroU32,
+}
