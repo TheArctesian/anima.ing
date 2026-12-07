@@ -14,8 +14,8 @@ use crate::threads::{
 
 use super::super::Runner;
 
-mod scripts;
 mod repositories;
+mod scripts;
 
 impl Runner {
     pub(super) fn local_terminal_call(&mut self, action: Action) -> Outcome {
