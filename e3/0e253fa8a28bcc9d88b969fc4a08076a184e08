@@ -1,2 +1,2 @@
-2026-12-07T13:11:48.468Z
+2026-12-07T13:18:26.168Z
 a conflict in apps/client/src/lib/agent-threads/live/run.ts, apps/client/src/lib/agent-threads/workspace/changes.ts, apps/client/src/lib/code/chat/workspace/CodeWorkspace.svelte, crates/agent-threads/src/control/call_tests.rs, crates/daemon/src/threads/runner/calls/permissions.rs, crates/daemon/tests/it/threads/git/terminal/repositories.rs, docs/mockup/agent-threads/index.html
