@@ -1,0 +1,83 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+const THREAD = '0190f000-0000-7000-8000-000000000071';
+const LINK = 'https://example.test/notes_(v2)?tab=rendering';
+const PROMPT = 'Compare the desktop result';
+const columns = ['Mode', 'Layout', 'Keyboard', 'Models', 'Runtime', 'Draft', 'Origin', 'Status', 'Comments', 'Evidence', 'Review', 'Result'];
+const cells = ['Desktop', 'Compact', 'Ready', 'Local', 'Healthy', 'Retained', 'Local', 'Passed', 'Visible', 'Saved', 'Ready', 'Delivered'];
+const row = (items: readonly string[]) => '| ' + items.join(' | ') + ' |';
+const LINK_MARKDOWN = `[Open build notes](${LINK})`;
+const TABLE_MARKDOWN = [row(columns), row(columns.map(() => '---')), row(cells)].join('\n');
+const REPLY = LINK_MARKDOWN + '\n\n' + TABLE_MARKDOWN;
+const prompt = { thread: THREAD, seq: 1, change: 'prompt', text: PROMPT, source: 'person' };
+const complete = { thread: THREAD, seq: 2, change: 'said', event: { kind: 'message', text: REPLY, parent: null } };
+const end = { thread: THREAD, seq: 3, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'markdown-complete' } };
+
+async function install(context: BrowserContext, replay: boolean): Promise<void> {
+  await installDesktopShell(context, {
+    rows: [], threads: {},
+    running: [{ id: THREAD, title: 'Markdown acceptance', program: 'codex', folder: '/work/transcript-fixture',
+      state: replay ? 'idle' : 'working', mode: 'ask', started: '@-1', open: [] }],
+    listings: [{ thread: THREAD, title: 'Markdown acceptance', started_by_anima: true, pinned: true }],
+    updates: replay ? [prompt, complete, end] : [prompt],
+  });
+  await context.addInitScript(() => {
+    const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Record<string, unknown>) => Promise<unknown> };
+    const invoke = shell.invoke;
+    const opened: unknown[] = [];
+    Reflect.set(window, 'acceptedSystemLinks', opened);
+    shell.invoke = (name, args) => {
+      if (name !== 'system_browser_open') return invoke(name, args);
+      opened.push(args?.['url']);
+      return Promise.resolve(null);
+    };
+  });
+  await (await installSyntheticHub(context)).signIn();
+}
+
+async function openThread(page: Page): Promise<void> {
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const menu = page.getByRole('button', { name: /Toggle the thread list/u });
+  if (await menu.getAttribute('aria-pressed') !== 'true') await menu.click();
+  await page.getByRole('button', { name: /^Pinned.*Markdown acceptance Codex/u }).click();
+  await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
+}
+
+function delta(page: Page, seq: number, text: string): Promise<void> {
+  const update = { thread: THREAD, seq, change: 'said', event: { kind: 'text_delta', text } };
+  return page.evaluate((detail) => window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail })), update).then(() => undefined);
+}
+
+async function checkTranscript(page: Page): Promise<void> {
+  const link = page.getByRole('link', { name: 'Open build notes' });
+  await expect(link).toHaveAttribute('href', LINK);
+  await link.press('Enter');
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'acceptedSystemLinks'))).toEqual([LINK]);
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader', { name: 'Result' })).toHaveAttribute('scope', 'col');
+  await expect(table.getByRole('cell', { name: 'Delivered' })).toBeAttached();
+  const scroll = page.getByRole('group', { name: 'Scrollable table' });
+  await scroll.evaluate((element) => { element.scrollLeft = 0; });
+  await scroll.press('ArrowRight');
+  await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
+}
+
+for (const replay of [false, true]) {
+  test(`TC3 renders keyboard-accessible Markdown in a ${replay ? 'reopened' : 'live'} Code reply`, async ({ context, page }) => {
+    await page.setViewportSize({ width: 640, height: 860 });
+    await install(context, replay);
+    await openThread(page);
+    if (!replay) {
+      await delta(page, 2, LINK_MARKDOWN);
+      await expect(page.getByRole('link', { name: 'Open build notes' })).toBeVisible();
+      await delta(page, 3, '\n\n' + TABLE_MARKDOWN);
+    } else {
+      await openThread(page);
+    }
+    await checkTranscript(page);
+  });
+}
