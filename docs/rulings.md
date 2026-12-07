@@ -5818,6 +5818,7 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
+- **R-752 (operator, 2026-12-04, first-hand in the session of the parent of task H11, relayed by that session; OD-HOST-69 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-023; CON-001; K10 Sections 6.4.10 and 6.4.12).** A: the change of K1 for the clean-up of a machine is approved as proposed. `Mutation.queueDockerPrune(input: DockerPruneInput!)` takes `deviceId` and `what` (`CONTAINERS`, `IMAGES`, `NETWORKS`); there is no member for volumes. `Query.dockerPrune(id)` reads the state, the reason and the counts removed. Only an operator session (a login or browser token) can queue it; an API key and MCP cannot, and there is no MCP tool. `anima containers prune` asks before it queues. It does not decide: the bytes freed, which the applications program does not send yet.
 ## R-745 — The acceptance run of Phase 3 is the nine checks that stay, on the hosted hub
 
 Operator, 2026-12-04, 5:30 PM PT (2026-12-05T01:30Z), first-hand in the chat of the orchestrating session, which
@@ -7266,6 +7267,31 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
+
+Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
+session that wrote the draft to record (CON-001; PLN-021; task W7 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-186; SF-006). The question was OD-W55 of
+[decisions.md](plan/decisions.md): approve the change of K10, K8 and K1 for task W7 as the section "The key of a
+device" of that plan (version 2.17) writes it, with five questions. The operator selected, for each question:
+a "A: hardware, else file (Recommended)"; b "A: nothing (Recommended)"; c "C: 7-day grace (Recommended)"; d "A: hub
++ your key (Recommended)"; e "A: every route (Recommended)".
+
+It decides: (a) The draft is the text of version 0.7 of [work-route.md](../contracts/work-route.md) (its Section 15)
+and of Section 12 of [daemon-push.md](../contracts/daemon-push.md). (b) The key of a device is in the hardware (TPM,
+Secure Enclave) when the machine has it, else in a file; the hub shows which, as said by the machine. (c) A daemon with
+no confirmed key gets no item of any type, no secret and no thread data. (d) For a device that enrolled before the hub
+had W7, the hub takes its first key with no person in the first 7 days; after that, and after each loss, the operator
+confirms each key with a login after a comparison of the key identifier at the machine. (e) The key of the hub signs
+each container item (R-236), and the key of the operator signs `application_remove` with `volumes` true and
+`application_back` with `data` true (R-230). This changes R-292 item (8) ("no keys of clients are planned") for these
+two items only. (f) Each route of K8 and K10 after the enrolment is signed. (g) The fields and mutations for a person
+(K10 Section 15.10) are ruled in what they do; K1 takes their exact text, with no `@pending` mark, in the commit of the
+hub code that serves them.
+
+It does not decide: the container terminal, which stays out of W7 by decision D2 of the review of task H12; the exact
+names of the K1 fields; the human checks of the build (K10 Section 15.3). Task W7 is built in the order of K10 Section
+15.11; this ruling writes no code.
 
 ## R-746 — Browse and search of Hugging Face on Hosting > Models
 
@@ -7330,3 +7356,10 @@ The ruling accepts the [TH133 device lease contract](research/agent-threads/th13
 under CON-001. Device work uses the existing hub listener and work queue. Screen and input bind
 to the lease holder, and a reclaimed test phone needs separate operator confirmation before it
 is eligible again. TH145 owns the separate implementation security review before agent input is exposed.
+## R-751 — Open model sources: any Hugging Face repository after a confirm
+
+The operator, 2026-12-05, first-hand in the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-open of [compute-plan.md](plans/compute-plan.md), Section 4.1.2; LIBM-003, LIBM-004, SEC-C-009; it changes R-342, the default list of K11 Section 10.1, and K1 (CON-001).
+
+Selected on a card: "Like Studio, with a warning (Recommended)" (Unsloth Studio is a design reference only; AGPL-3.0, no code copied). Thus: (1) any Hugging Face repository can be added, by name or from the community search, after a confirm step that says it is not from an approved organisation; (2) the browse stays `unsloth` first; (3) a pull still pins a revision and checks each hash. The operator then added, in their words: "but i think wer let everyone on". The orchestrating session reads this as: the community search of each owner is on by default, and each organisation is allowed; the approved list becomes the trusted list, whose repositories need no warning.
+
+The readings of the session that records it, the most careful ones where the words do not say: only a person confirms (an API key and an agent cannot), the card of an untrusted repository never widens the trusted list, and the machine has no default list but its owner can still write one. Each is in Section 4.1.2 as written, with its open point. The K2 change is migration 1053 (the default of `community_search` becomes `true`).

@@ -34,7 +34,7 @@
 /// login token, never from an API key (R-383).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 97] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 98] = [
     "createApiKey",
     "deviceLeasePhoneCleanupReceipt",
     "confirmDeviceLeasePhoneCleanup",
@@ -109,6 +109,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 97] = [
     "containerDetail",
     "queueApplicationApply",
     "queueApplicationRemove",
+    "queueDockerPrune",
     "applicationWork",
     "createLocationIngestToken",
     "connectDawarich",

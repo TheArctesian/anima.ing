@@ -43,8 +43,8 @@ const SET_COMMUNITY = graphql(`
 `);
 
 const ADD = graphql(`
-  mutation HostingAddLibraryModel($repository: String!) {
-    addLibraryModel(repository: $repository) {
+  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {
+    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {
       name
     }
   }
@@ -67,8 +67,8 @@ export interface HubCalls {
   search(text: string, scope: ModelHubScope, sort: ModelHubSort): Promise<HubResult<HubSearch>>;
   settings(): Promise<HubResult<HubSettings>>;
   setCommunity(on: boolean): Promise<HubResult<boolean>>;
-  /** Reads a repository into the library (LIBM-004); the name of the model. */
-  add(repository: string): Promise<HubResult<string>>;
+  /** Reads a repository into the library (LIBM-004); the name of the model. `untrusted`: a person confirmed an organisation off the trusted list. */
+  add(repository: string, untrusted: boolean): Promise<HubResult<string>>;
 }
 
 export function hubApi(hub: Pick<Hub, 'request'>): HubCalls {
@@ -93,8 +93,8 @@ export function hubApi(hub: Pick<Hub, 'request'>): HubCalls {
       const result = await hub.request(SET_COMMUNITY, { on });
       return result.ok ? { ok: true, value: result.value.setModelHubCommunitySearch } : result;
     },
-    add: async (repository) => {
-      const result = await hub.request(ADD, { repository });
+    add: async (repository, untrusted) => {
+      const result = await hub.request(ADD, { repository, confirmUntrusted: untrusted });
       return result.ok ? { ok: true, value: result.value.addLibraryModel.name } : result;
     },
   };

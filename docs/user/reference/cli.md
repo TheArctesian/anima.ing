@@ -587,6 +587,7 @@ Read a Hugging Face repository of an approved organisation into the library
 | --- | --- |
 | `<REPOSITORY>` | The Hugging Face repository, organisation/name, such as unsloth/Qwen3-8B-GGUF |
 | `--name <NAME>` | The model name; by default the hub makes one from the repository name |
+| `--untrusted` | Confirms a repository of an organisation that is not on the trusted list (`anima model source list`). Its files are not checked by a trusted publisher |
 
 ## anima model search
 
@@ -1691,6 +1692,25 @@ Show the state of an application removal and what it took away
 | Argument or flag | Description |
 | --- | --- |
 | `<ID>` | Removal ID printed when the removal was queued |
+
+## anima containers prune
+
+Remove the stopped containers, unused networks and unused images of a device, as the signed-in operator (needs a login). Asks first; `--yes` answers for you
+
+| Argument or flag | Description |
+| --- | --- |
+| `<DEVICE>` | An enrolled device's ID or exact name |
+| `--containers` | Remove the stopped containers of the applications that Anima installed |
+| `--images` | Remove the images pulled for an application that no container uses |
+| `--networks` | Remove the networks of an application that no container uses |
+
+## anima containers prune-status
+
+Show the state of a clean-up and what it took away
+
+| Argument or flag | Description |
+| --- | --- |
+| `<ID>` | Clean-up ID printed when the clean-up was queued |
 
 ## anima containers images
 

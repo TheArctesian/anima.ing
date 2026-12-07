@@ -68,6 +68,9 @@ docker run --rm --platform linux/amd64 "$@" \
         echo "::warning::Container cannot use FUSE mounts. Checking launcher extract-and-run instead of the native mount."
     fi
 
+    # A sandboxed session (no_new_privs) cannot use a setuid helper that is present.
+    timeout 90 runuser -u nobody -- setpriv --no-new-privs env HOME=/tmp/anima-home /bin/sh /launcher --version
+
     rm /usr/bin/fusermount3
     timeout 90 runuser -u nobody -- env HOME=/tmp/anima-home /bin/sh /launcher --version
 '

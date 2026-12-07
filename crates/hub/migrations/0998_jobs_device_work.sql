@@ -15,6 +15,8 @@ alter table jobs.jobs
                     and limit_seconds <= 1800)
                 or (work_type = 'application_remove' and cardinality(secrets) = 0
                     and limit_seconds <= 600)
+                or (work_type = 'docker_prune' and cardinality(secrets) = 0
+                    and limit_seconds <= 600)
             ))
         or (kind = 'host' and work_type in ('device_prepare', 'device_reclaim')
             and forge is null and owner is null and name is null and project_id is null
