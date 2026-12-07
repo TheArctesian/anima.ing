@@ -1,0 +1,2 @@
+2026-12-07T23:53:12.093Z
+a conflict in crates/daemon-core/src/model_work/order/parameters.rs, crates/daemon-core/src/wire.rs, crates/daemon-core/src/wire/work.rs, crates/hub/src/fleet/access/guard/refused.rs, docs/plan/priorities.md
