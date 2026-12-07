@@ -128,7 +128,8 @@ pub(super) async fn start_registered(
     primary: &Path,
     docs: &Path,
 ) -> (Uuid, PathBuf) {
-    let request = workspace(primary.to_owned(), vec![docs.to_owned()]);
+    let docs = docs.canonicalize().expect("the selected repository");
+    let request = workspace(primary.to_owned(), vec![docs.clone()]);
     assert!(matches!(
         call(client, request.clone()).await,
         Outcome::Refused {
@@ -140,7 +141,7 @@ pub(super) async fn start_registered(
             client,
             Action::ChangeProject {
                 change: ProjectChange::Add {
-                    folder: docs.to_owned(),
+                    folder: docs,
                     name: None
                 }
             }
