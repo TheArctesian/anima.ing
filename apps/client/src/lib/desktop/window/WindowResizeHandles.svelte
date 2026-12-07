@@ -40,9 +40,8 @@
     };
   });
 
-  function resize(event: PointerEvent, direction: ResizeDirection): void {
-    if (!event.isPrimary || event.button !== 0 || event.pointerType === 'touch') return;
-    event.preventDefault();
+  function resize(event: MouseEvent, direction: ResizeDirection): void {
+    if (event.button !== 0) return;
     void frame.startResizeDragging(direction).catch(() => undefined);
   }
 </script>
@@ -50,7 +49,7 @@
 {#if visible}
   <div class="handles" aria-hidden="true">
     {#each directions as direction (direction)}
-      <div role="presentation" data-direction={direction} onpointerdown={(event) => resize(event, direction)}></div>
+      <div role="presentation" data-direction={direction} onmousedown={(event) => resize(event, direction)}></div>
     {/each}
   </div>
 {/if}
