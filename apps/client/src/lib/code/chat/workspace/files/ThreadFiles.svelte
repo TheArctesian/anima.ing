@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import type { WorkspaceRepository } from '$lib/agent-threads/workspace/repositories';
   import type { FoundFile } from '$lib/agent-threads/live/files';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { programName } from '$lib/agent-threads/thread';
@@ -18,12 +19,16 @@
   }
   import { baseName, type FileRead } from '../../../panel/files/kinds';
   import { followRoot, latestFile } from './follow';
+  import ProjectSearch from './ProjectSearch.svelte';
 
-  const { live, row, onContext }: { live: LiveThreads; row: RunRow; onContext?: AddDraftContext } = $props();
-  const worktree = $derived(row.workspace?.top ?? row.folder);
-  const project = $derived(baseName(row.folder) || 'Workspace');
+  const { live, row, repository, primary, onContext }: { live: LiveThreads; row: RunRow; repository?: WorkspaceRepository | undefined; primary?: WorkspaceRepository | undefined; onContext?: AddDraftContext } = $props();
+  const worktree = $derived(repository?.folder ?? row.workspace?.top ?? row.folder);
+  const project = $derived(repository?.name ?? (baseName(row.folder) || 'Workspace'));
   let folder = $state('');
   let query = $state('');
+  let contentQuery = $state('');
+  let searching = $state(false);
+  let line = $state<number>();
   let selected = $state<string>();
   let file = $state<FileRead>({ state: 'loading' });
   let fileWorktree = $state<string>();
@@ -32,7 +37,8 @@
   let refresh = $state(0);
   const run = $derived(live.threads.get(row.id));
   const root = $derived(followRoot(run?.row));
-  const canFollow = $derived(root !== undefined && root === row.folder);
+  const canSearch = $derived(row.workspace?.kind === 'worktree' && live.linked === true);
+  const canFollow = $derived(repository === undefined && root !== undefined && root === row.folder);
   let following = $state<string>();
   let session = $state<{ thread: string; root: string; after: number }>();
   const canJump = $derived(canFollow && session !== undefined && session.thread === row.id && session.root === root);
@@ -69,13 +75,14 @@
   }
 
   async function read(path: string): Promise<FileRead> {
-    const answer = await live.call({ call: 'workspace_file', thread: row.id, path });
+    const answer = await live.call(repository === undefined ? { call: 'workspace_file', thread: row.id, path } : { call: 'workspace_repository', thread: row.id, read: 'file', repository: repository.name, path });
     const result = answer.ok && answer.outcome.outcome === 'workspace_file' ? answer.outcome.result : undefined;
     if (result?.result === 'text') return { state: 'ready', text: result.text, truncated: result.truncated };
     return { state: 'failed', failure: result?.result === 'not_text' ? 'binary_file' : 'operation_failed' };
   }
 
-  async function open(path: string): Promise<void> {
+  async function open(path: string, at?: number): Promise<void> {
+    line = at;
     pauseFollow();
     const request = ++fileRequest;
     selected = path;
@@ -107,7 +114,7 @@
     list = undefined;
     error = undefined;
     const timer = setTimeout(() => {
-      void live.files(row.id, term || (directory === '' ? '' : directory + '/'), 200).then((answer) => {
+      void live.files(row.id, term || (directory === '' ? '' : directory + '/'), 200, repository?.name).then((answer) => {
         if (!current || folder !== directory || query.trim() !== term || revision !== refresh) return;
         if (answer.ok) list = { paths: term === '' ? answer.paths.filter((path) => parentPath(path.path) === directory) : answer.paths, more: answer.more };
         else error = answer.words;
@@ -128,6 +135,7 @@
     void read(latest.path).then((result) => {
       if (request !== followRequest || following !== active || !canFollow || root !== active || live.linked !== true || requestedWorktree !== worktree || result.state !== 'ready') return;
       fileRequest += 1;
+      line = undefined;
       selected = latest.path;
       fileWorktree = requestedWorktree;
       file = result;
@@ -136,9 +144,13 @@
 </script>
 
 <section class="workspace-files" aria-label="Workspace files">
-  {#if selected !== undefined || canFollow}
+  {#if selected !== undefined || canFollow || canSearch}
     <div class="file-actions">
       {#if selected !== undefined}<Button label="Back to files" icon="arrow-left" onclick={closeFile} />{/if}
+      {#if canSearch && selected === undefined}
+        <Button label={searching ? 'Return to file names' : 'Search workspace text'} icon="text-search" pressed={searching}
+          onclick={() => { pauseFollow(); searching = !searching; }} />
+      {/if}
       {#if canFollow}
         <button class="follow" type="button" bind:this={followButton} aria-pressed={following !== undefined} disabled={live.linked !== true} onclick={toggleFollow}>Follow {programName(row.program)}</button>
         {#if canJump && following === undefined}
@@ -153,8 +165,11 @@
       {#if onContext !== undefined && fileWorktree === worktree && file.state === 'ready' && file.truncated !== true && file.text !== undefined}
         <FileContextRange text={file.text} {path} thread={row.id} {worktree} {onContext} />
       {/if}
-      <FileSurface {project} {path} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path); }} />
+      <FileSurface {project} {path} {line} {file} sourceOnly listing={() => ({ state: 'gone' })} onopen={(next) => { void open(next); }} onnavigate={navigate} onretry={() => { void open(path, line); }} />
     {/key}
+  {:else if searching}
+    {#key worktree}<ProjectSearch {live} thread={row.id} folder={worktree} repository={repository ?? primary} bind:query={contentQuery}
+      onOpen={(hit) => { void open(hit.path, hit.line); }} />{/key}
   {:else}
     <FilesSurface bind:this={surface} {project} {query} onquery={(value) => { pauseFollow(); query = value; }} onrefresh={() => { refresh += 1; }}
       loading={list === undefined && error === undefined} listed={list !== undefined} {error} onretry={() => { refresh += 1; }}

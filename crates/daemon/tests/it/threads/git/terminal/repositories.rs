@@ -77,3 +77,51 @@ async fn the_exact_registered_repository_owns_a_named_terminal_and_its_output() 
         Terminal::Ready
     );
 }
+
+#[tokio::test]
+async fn a_multi_repo_thread_can_open_the_selected_sibling_without_rebinding_its_primary_terminal()
+{
+    use super::super::workspace_set::{CODEX, start_registered};
+    use super::{CLAUDE_TURNS, Kit, choose_test_shell, named};
+
+    let mut kit = Kit::unstarted(CLAUDE_TURNS);
+    choose_test_shell(&kit);
+    std::fs::write(kit.path("bin/codex"), CODEX).expect("fixture provider");
+    let (primary, docs) = (kit.path("work"), kit.path("documentation"));
+    std::fs::create_dir(&docs).expect("second project");
+    one_commit(&primary);
+    one_commit(&docs);
+    kit.start();
+    let mut client = kit.client().await;
+    let (thread, root) = start_registered(&mut client, &primary, &docs).await;
+    let session = Uuid::now_v7();
+    let command =
+        |name, command| scope(thread, name, RepositoryAction::Session { session, command });
+    let open = SessionAction::Open { rows: 24, cols: 80 };
+    assert_eq!(
+        terminal(&mut client, command("documentation", open.clone())).await,
+        Terminal::Ready
+    );
+    assert!(matches!(
+        terminal(&mut client, named(thread, session, open)).await,
+        Terminal::Refused { .. }
+    ));
+    let print = SessionAction::Write {
+        bytes: b"printf 'ROOT=%s\\n' \"$PWD\"\n".to_vec(),
+    };
+    assert_eq!(
+        terminal(&mut client, command("documentation", print)).await,
+        Terminal::Ready
+    );
+    let expected = format!("ROOT={}", root.with_file_name("documentation").display());
+    read_until(
+        &mut client,
+        |after| command("documentation", SessionAction::Read { after }),
+        &expected,
+    )
+    .await;
+    assert_eq!(
+        terminal(&mut client, command("documentation", SessionAction::Close)).await,
+        Terminal::Ready
+    );
+}

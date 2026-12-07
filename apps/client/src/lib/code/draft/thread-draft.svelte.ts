@@ -1,5 +1,5 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
-import type { Action } from '$lib/agent-threads/live/run';
+import type { Action, StartAction } from '$lib/agent-threads/live/run';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
@@ -10,6 +10,7 @@ import { chosen, draftCatalogue, FIRST_CHOICE, type DraftChoice, type DraftModel
 export interface FolderNotice {
   readonly folder: string;
   readonly lines: readonly string[];
+  readonly repositories?: readonly string[];
 }
 
 const NO_FOLDER = 'Choose a project first: a thread runs in a folder of this computer.';
@@ -43,6 +44,7 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
+  repositories = $state.raw<readonly string[]>([]);
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
@@ -55,6 +57,7 @@ export class ThreadDraft {
   inFolder(folder: string): void {
     this.folder = folder;
     this.scratch = false;
+    this.repositories = this.repositories.filter((repository) => repository !== folder);
   }
 
   /** The draft starts with no project, in a scratch folder the runner makes. */
@@ -72,6 +75,12 @@ export class ThreadDraft {
   withoutProject(): void {
     this.folder = null;
     this.scratch = true;
+    this.repositories = [];
+  }
+
+  chooseRepository(repository: string, selected: boolean): void {
+    const others = this.repositories.filter((path) => path !== repository);
+    this.repositories = selected && repository !== this.folder ? [...others, repository] : others;
   }
 
   /** The composer's engine for this draft: `call` is the runner, `started` takes the new thread, `retry` asks for the models again. */
@@ -108,17 +117,15 @@ export class ThreadDraft {
   async #start(prompt: string, call: (action: Action) => Promise<CallResult>, started: (thread: string) => void): Promise<Outcome> {
     const folder = this.scratch ? '' : this.folder;
     if (folder === null) return { ok: false, words: NO_FOLDER };
-    // A scratch folder is new and empty: it has no project files to read.
-    if (folder !== '' && this.notice?.folder !== folder) {
-      const read = await call({ call: 'folder', folder });
-      const lines = !read.ok ? [NOT_CHECKED] : read.outcome.outcome === 'folder' ? read.outcome.notice : [];
-      this.notice = { folder, lines };
-      if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
-    }
+    const repositories = this.repositories;
     const { program, model, effort, mode, speed } = this.choice;
+    if (repositories.length > 0 && program !== 'codex') return { ok: false, words: 'Choose Codex to start with additional repositories.' };
+    const blocker = await this.#noticeBeforeStart(folder, repositories, program, call);
+    if (blocker !== undefined) return { ok: false, words: blocker };
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
-    const result = await call({ call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) });
+    const start: StartAction = { call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) };
+    const result = await call(repositories.length === 0 ? start : { call: 'start_workspace', start: { ...start, worktree: true }, repositories });
     if (!result.ok || result.outcome.outcome !== 'started') this.sent = null;
     if (!result.ok) {
       // The files can change before the next send: it reads them again.
@@ -129,4 +136,23 @@ export class ThreadDraft {
     started(result.outcome.thread);
     return { ok: true };
   }
+
+  async #noticeBeforeStart(folder: string, repositories: readonly string[], program: StartAction['program'], call: (action: Action) => Promise<CallResult>): Promise<string | undefined> {
+    if (folder === '' || (this.notice?.folder === folder && JSON.stringify(this.notice.repositories ?? []) === JSON.stringify(repositories))) return undefined;
+    const notice = await readWorkspaceNotice(folder, repositories, call);
+    if (this.folder !== folder || this.repositories !== repositories || this.choice.program !== program) return 'The workspace choice changed. Send again to use the current selection.';
+    this.notice = notice;
+    if (notice.lines.length === 0) return undefined;
+    return repositories.length === 0 ? SEND_AGAIN : 'Review what the selected repositories can run. Send again to start this workspace.';
+  }
+
+}
+
+async function readWorkspaceNotice(folder: string, repositories: readonly string[], call: (action: Action) => Promise<CallResult>): Promise<FolderNotice> {
+  const notices = await Promise.all([folder, ...repositories].map(async (path) => {
+    const answer = await call({ call: 'folder', folder: path });
+    const lines = answer.ok && answer.outcome.outcome === 'folder' ? answer.outcome.notice : [NOT_CHECKED];
+    return lines.length === 0 || repositories.length === 0 ? lines : [path, ...lines];
+  }));
+  return { folder, lines: notices.flat(), ...(repositories.length === 0 ? {} : { repositories }) };
 }

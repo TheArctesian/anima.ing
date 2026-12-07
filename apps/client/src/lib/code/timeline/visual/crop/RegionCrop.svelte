@@ -1,15 +1,18 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import { REPLY_PNG_BYTES_MAX, type ReplyImage } from '../images';
-  import { between, cropImage, imagePoint, validRegion, type CroppedRegion } from './region';
+  import { between, cropImage, imagePoint, validRegion, type CroppedRegion, type ImageRegion } from './region';
 
   interface Props {
     image: ReplyImage;
     onCrop: (selected: CroppedRegion) => boolean;
     onCancel: () => void;
+    actionLabel?: string;
+    maxPngBytes?: number;
+    onSuggest?: (x: number, y: number, width: number, height: number) => Promise<ImageRegion | null>;
   }
 
-  const { image, onCrop, onCancel }: Props = $props();
+  const { image, onCrop, onCancel, onSuggest, actionLabel = 'Add region to chat', maxPngBytes = REPLY_PNG_BYTES_MAX }: Props = $props();
   let img = $state<HTMLImageElement>();
   let loaded = $state(false);
   let x = $state<number>();
@@ -17,6 +20,7 @@
   let width = $state<number>();
   let height = $state<number>();
   let problem = $state('');
+  let suggesting = $state(false);
   let drag: { id: number; point: { x: number; y: number } } | null = null;
   const region = $derived({
     x: x ?? -1, y: y ?? -1, width: width ?? -1, height: height ?? -1,
@@ -35,7 +39,7 @@
   }
 
   function start(event: PointerEvent & { currentTarget: HTMLElement }): void {
-    if (!loaded || event.button !== 0 || drag !== null) return;
+    if (!loaded || suggesting || event.button !== 0 || drag !== null) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, point: point(event) };
@@ -52,9 +56,26 @@
     if (drag?.id === event.pointerId) drag = null;
   }
 
+  async function suggest(): Promise<void> {
+    if (onSuggest === undefined || !valid || suggesting) return;
+    const centerX = region.x + Math.floor(region.width / 2);
+    const centerY = region.y + Math.floor(region.height / 2);
+    problem = '';
+    suggesting = true;
+    try {
+      const suggested = await onSuggest(centerX, centerY, image.width, image.height);
+      if (suggested === null) problem = 'No element bounds found here. Try a different area.';
+      else ({ x, y, width, height } = suggested);
+    } catch (error) {
+      problem = error instanceof Error ? error.message : 'Could not pick an element.';
+    } finally {
+      suggesting = false;
+    }
+  }
+
   function add(): void {
     if (img === undefined || !valid || !loaded) return;
-    const selected = cropImage(img, region, REPLY_PNG_BYTES_MAX);
+    const selected = cropImage(img, region, maxPngBytes);
     if (selected === null) {
       problem = 'This crop could not be added. Try a smaller region.';
       return;
@@ -77,7 +98,7 @@
     {/if}
   </div>
 
-  <fieldset>
+  <fieldset disabled={suggesting}>
     <legend>Region in image pixels</legend>
     <label>X <input type="number" min="0" max={image.width - 1} bind:value={x} /></label>
     <label>Y <input type="number" min="0" max={image.height - 1} bind:value={y} /></label>
@@ -86,8 +107,11 @@
   </fieldset>
   {#if problem !== ''}<p role="alert">{problem}</p>{/if}
   <div class="actions">
+    {#if onSuggest !== undefined}
+      <FormButton size="sm" disabled={!loaded || !valid || suggesting} onclick={() => { void suggest(); }}>Fit region to center element</FormButton>
+    {/if}
     <FormButton size="sm" onclick={onCancel}>Cancel</FormButton>
-    <FormButton size="sm" tone="primary" disabled={!loaded || !valid} onclick={add}>Add region to chat</FormButton>
+    <FormButton size="sm" tone="primary" disabled={!loaded || !valid || suggesting} onclick={add}>{actionLabel}</FormButton>
   </div>
 </section>
 

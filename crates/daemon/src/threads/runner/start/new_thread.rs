@@ -63,31 +63,18 @@ pub(in crate::threads::runner) struct NewThread {
 }
 
 /// The worktree of a new thread.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(in crate::threads::runner) struct NewWorktree {
     /// The branch to start from; `HEAD` of the project when `None`.
     pub base: Option<String>,
+    pub repositories: Vec<PathBuf>,
 }
 
 impl NewThread {
     /// The new thread of a start call; `None` for a different call, and for a start that asks
     /// Codex to plan first, which Codex cannot do (TH105).
     pub(in crate::threads::runner) fn of(action: agent_threads::control::Action) -> Option<Self> {
-        let (action, managed_id) = match action {
-            agent_threads::control::Action::StartManaged { thread, start }
-                if !thread.is_nil()
-                    && matches!(
-                        &*start,
-                        agent_threads::control::Action::Start {
-                            worktree: false,
-                            ..
-                        }
-                    ) =>
-            {
-                (*start, Some(thread))
-            }
-            action => (action, None),
-        };
+        let (action, managed_id, repositories) = start_scope(action)?;
         match action {
             agent_threads::control::Action::Start {
                 program,
@@ -120,10 +107,48 @@ impl NewThread {
                 program_path,
                 draft,
                 attachments,
-                worktree: worktree.then_some(NewWorktree { base }),
+                worktree: worktree.then_some(NewWorktree { base, repositories }),
             }),
             _ => None,
         }
+    }
+}
+
+fn start_scope(
+    action: agent_threads::control::Action,
+) -> Option<(agent_threads::control::Action, Option<Uuid>, Vec<PathBuf>)> {
+    use agent_threads::control::Action;
+    match action {
+        Action::StartManaged { thread, start }
+            if !thread.is_nil()
+                && matches!(
+                    &*start,
+                    Action::Start {
+                        worktree: false,
+                        ..
+                    }
+                ) =>
+        {
+            Some((*start, Some(thread), Vec::new()))
+        }
+        Action::StartWorkspace {
+            start,
+            repositories,
+        } if !repositories.is_empty()
+            && matches!(
+                &*start,
+                Action::Start {
+                    worktree: true,
+                    program: Program::Codex,
+                    provider_address: None,
+                    ..
+                }
+            ) =>
+        {
+            Some((*start, None, repositories))
+        }
+        Action::Start { .. } => Some((action, None, Vec::new())),
+        _ => None,
     }
 }
 

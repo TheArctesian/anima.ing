@@ -18,6 +18,7 @@ mod programs;
 mod project;
 mod queue;
 mod refusal;
+pub mod repositories;
 mod shelf;
 pub mod terminal;
 mod thread;
@@ -95,6 +96,11 @@ pub enum Action {
         /// The branch that the worktree starts from; `HEAD` of the project when `None`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
+    },
+    /// A local operator starts Codex with a primary repository and additional saved projects.
+    StartWorkspace {
+        start: Box<Action>,
+        repositories: Vec<PathBuf>,
     },
     /// An `AnimaOS` owner supplies a durable thread identity before dispatch. Only
     /// the root-authenticated managed socket accepts this wrapper, and `start`
@@ -285,6 +291,8 @@ pub enum Action {
     WorkspacePullRequest(crate::git::workspace::PullRequest),
     WorkspaceViewed(crate::git::workspace::ViewRequest),
     WorkspaceReview(crate::git::workspace::ReviewRequest),
+    WorkspaceRepository(repositories::Request),
+    WorkspaceRepositoryViewed(repositories::ViewedRequest),
     /// An action on the worktree of one repository of a thread (TC7, TH116): the Git engine of
     /// the runner does it. The new tag requires retirement and complete review support.
     #[serde(rename = "git_v2", alias = "git")]

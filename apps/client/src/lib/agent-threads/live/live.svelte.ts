@@ -187,8 +187,8 @@ export class LiveThreads {
   }
 
   /** The `@` list of the composer (TH108): the files of the folder of a thread that match `query`, the best first. */
-  async files(thread: string, query: string, most: number): Promise<{ readonly ok: true; readonly paths: readonly FoundFile[]; readonly more: boolean } | { readonly ok: false; readonly words: string }> {
-    const result = await this.call({ call: 'files', thread, query, most });
+  async files(thread: string, query: string, most: number, repository?: string): Promise<{ readonly ok: true; readonly paths: readonly FoundFile[]; readonly more: boolean } | { readonly ok: false; readonly words: string }> {
+    const result = await this.call(repository === undefined ? { call: 'files', thread, query, most } : { call: 'workspace_repository', thread, read: 'files', repository, query, most });
     if (!result.ok) return result;
     return result.outcome.outcome === 'files' ? { ok: true, paths: result.outcome.paths, more: result.outcome.more } : { ok: false, words: 'The thread runner did not answer with files.' };
   }
@@ -227,14 +227,14 @@ export class LiveThreads {
       return { ok: false, words: runnerWords(reason) };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };
-    if (outcome.why === 'over_limit' && action.call === 'start') this.overLimit = action;
+    if (outcome.why === 'over_limit' && (action.call === 'start' || action.call === 'start_workspace')) this.overLimit = action;
     const words = outcome.said ?? REFUSAL_WORDS[outcome.why];
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
   }
 
-  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+  async workspaceChanges(thread: string, scope: Scope, turnEnd?: number): Promise<WorkspaceChanges | { result: 'unsupported' }> {
     try {
-      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope, ...(turnEnd === undefined ? {} : { turn_end: turnEnd }) });
       if (answer.outcome === 'workspace_changes') return answer.result;
     } catch (reason) {
       if (reason instanceof RunnerShellError) {

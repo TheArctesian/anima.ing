@@ -214,6 +214,7 @@ fn th110_a_turn_carries_the_model_the_effort_and_the_mode_that_the_person_change
             speed: Some("fast"),
             mode: Some(Mode::Ask),
             keeps: false,
+            ..TurnSettings::default()
         },
     ));
     let params = &changed["params"];

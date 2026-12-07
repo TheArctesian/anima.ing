@@ -69,7 +69,7 @@ impl Drop for Undo {
     }
 }
 
-/// A worktree that is made, before the start of its thread. The runner calls
+/// A worktree set that is made, before the start of its thread. The runner calls
 /// [`Pending::keep`] when the start passed, before an agent runs in it. Dropped without that,
 /// what the call made goes again and nothing is saved (THR-097: it holds no work yet); a
 /// worktree that was there already ([`Made::reused`]) stays.
@@ -83,7 +83,7 @@ impl Drop for Undo {
 #[derive(Debug)]
 pub struct Pending {
     made: Made,
-    undo: Option<Undo>,
+    undo: Vec<Undo>,
     /// The locks of making a worktree of the thread and of the actions on this worktree.
     alone: Vec<OwnedMutexGuard<()>>,
 }
@@ -96,9 +96,14 @@ impl Pending {
     ) -> Self {
         Self {
             made,
-            undo,
+            undo: undo.into_iter().collect(),
             alone: alone.into(),
         }
+    }
+
+    pub(super) fn joined(&mut self, undo: Option<Undo>, alone: OwnedMutexGuard<()>) {
+        self.undo.extend(undo);
+        self.alone.push(alone);
     }
 
     /// The worktree, its folder and its branch, to read before the start.
@@ -110,7 +115,7 @@ impl Pending {
     /// The start passed: the worktree is the thread's.
     #[must_use]
     pub fn keep(mut self) -> Made {
-        if let Some(undo) = self.undo.take() {
+        for undo in std::mem::take(&mut self.undo) {
             undo.keep();
         }
         self.made.clone()
@@ -119,9 +124,10 @@ impl Pending {
 
 impl Drop for Pending {
     fn drop(&mut self) {
-        let Some(undo) = self.undo.take() else {
+        if self.undo.is_empty() {
             return;
-        };
+        }
+        let undo = std::mem::take(&mut self.undo);
         let alone = std::mem::take(&mut self.alone);
         match tokio::runtime::Handle::try_current() {
             Ok(runtime) => {

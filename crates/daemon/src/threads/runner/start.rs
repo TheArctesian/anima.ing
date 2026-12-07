@@ -261,8 +261,8 @@ impl Runner {
         let mut notice = crate::threads::notice::before_start(&row.folder, daemon);
         let named = new.program_path.is_some();
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
+        let codex = self.workspace_codex_for_start(&row, &new, &path)?;
         self.rights_copy(id, path.clone());
-        let codex = self.codex_for_start(&row, &new, &path);
         self.silence.started(id, new.program, path);
         self.threads.insert(id, thread_for_start(&new, row, codex));
         // The hold of the Git engine counts the roots of this thread before its agent starts,

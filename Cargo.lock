@@ -161,6 +161,7 @@ dependencies = [
  "nix 0.31.3",
  "notify",
  "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "objc2-web-kit",
  "open",

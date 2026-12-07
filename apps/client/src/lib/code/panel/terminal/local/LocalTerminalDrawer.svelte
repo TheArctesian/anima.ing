@@ -1,19 +1,20 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { getContext, onDestroy, untrack } from 'svelte';
   import { checkLink, linkRefusalText } from '$lib/sessions/screen/remote/links';
   import type { ScreenHooks } from '$lib/sessions/screen/screen';
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';
   import { webViewShell } from '$lib/web-interfaces/shell/client-shell';
   import { localPreviewPort } from '../../browser/address';
-  import type { TerminalCalls } from './calls';
+  import type { TerminalCaller } from './calls';
   import { LocalTerminalConnection } from './connection.svelte';
   import { MAX_SELECTION_CHARS, terminalExcerpt } from './selection';
   import type { AddDraftContext } from '../../../composer/context/context';
+  import { TERMINAL_PORT_CONTEXT, reportedPorts, type ReportTerminalPort } from './reported-ports';
 
   interface Props {
     thread: string;
-    calls: TerminalCalls;
+    calls: TerminalCaller;
     worktree?: string | undefined;
     session?: string | undefined;
     area?: string;
@@ -37,12 +38,18 @@
   let hasSelection = $state(false);
   let actionWords = $state<string | null>(null);
 
+  const reportPort = getContext<ReportTerminalPort | undefined>(TERMINAL_PORT_CONTEXT);
+  let monitoring = true;
+
   onDestroy(() => {
+    monitoring = false;
     confirming = undefined;
     terminal.detach();
   });
 
   const hooks: ScreenHooks = {
+    onRenderedLine: reportPort === undefined ? undefined : reportedPorts(owner, reportPort, () =>
+      monitoring && thread === owner.thread && worktree === owner.worktree && session === owner.session),
     oninput: (bytes) => terminal.input(bytes),
     onresize: (size) => terminal.resize(size),
     ontitle: () => undefined,

@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
@@ -29,9 +27,11 @@
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
   import { applyReader, storedReader } from '../settings/reader';
-  import LocalPreview from '../panel/browser/LocalPreview.svelte';
+  import LocalThreadPreview from './workspace/LocalThreadPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import { workspaceKey } from './workspace/shortcuts';
+  import { localPreviewOwner } from './workspace/preview-endpoints';
+  import { bindLocalPreview } from './workspace/preview/routing.svelte';
   import ChatFoot from './ChatFoot.svelte';
   import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
@@ -42,6 +42,8 @@
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
   import { focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
+  import { pullRequestList } from '../git/linked/open-list';
+  import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -80,6 +82,9 @@
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
+  const say = (words: string): void => { said = words; };
+  const openPulls = pullRequestList(() => active && draft === null && selected ? store.chosen : null, say);
+  const attention = threadAttention(() => ({ view, id: store.chosen, ready: active && draft === null, revision: visits.revision }), follow, say);
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
@@ -89,9 +94,13 @@
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   let beside = $state<{ parent: string; child: string } | null>(null);
   let sideReturn: HTMLElement | null = null;
-  let preview = $state<{ thread: string; port?: string } | null>(null);
-  const previewOpen = $derived(preview !== null && preview.thread === lineageId);
   const sideOpen = $derived(beside !== null && beside.parent === lineageId ? beside : null);
+  const preview = bindLocalPreview(
+    () => localPreviewOwner(lineageId, store.liveThread?.row),
+    () => { dock.files = false; dock.changes = false; },
+    (thread, capture, note) => foot?.addPreviewCapture(thread, thread, capture, note) === true,
+    (child, capture, note) => sideOpen?.child === child && sideFoot?.addPreviewCapture(child, capture, note) === true,
+  );
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: sideVisualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
@@ -107,10 +116,11 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
+      ...attention.commands(),
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
-      settings: () => void goto(resolve('/settings')),
+      pullRequests: openPulls.available(store.chosen) && draft === null ? openPulls.open : undefined,
       findChat: lineageId === null ? undefined : () => { if (lineageId !== null) void find.open(lineageId, document.activeElement); },
       goToFile: store.liveThread?.row.previewFiles === true && lineageId === store.liveThread.row.id
         ? () => { workspace?.key('filePicker.toggle', document.activeElement); } : undefined,
@@ -132,28 +142,29 @@
     return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
   }
 
-  function toggleLocalPreview(thread: string, port?: string): void {
-    if (thread !== lineageId) return;
-    const next = port !== undefined ? { thread, port } : previewOpen ? null : { thread };
+  let reviewingTurn = $state<{ thread: string; completion: number }>();
+
+  function reviewTurn(thread: string, completion: number): void {
+    if (lineageId !== thread) return;
+    if (find.shown(thread)) find.close(false);
     closeWorkspace();
+    reviewingTurn = { thread, completion };
     dock.files = false;
-    dock.changes = false;
-    preview = next;
+    dock.changes = true;
   }
 
   function closeWorkspace(): void {
+    reviewingTurn = undefined;
     closeBeside();
-    preview = null;
+    preview.close();
   }
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
     if (beside?.child !== child) sideVisualTarget = false;
-    preview = null;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dock.files = false;
-    dock.changes = false;
+    Object.assign(dock, { files: false, changes: false });
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
@@ -252,7 +263,7 @@
     }
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (attention.key(action.kind, event.target) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
@@ -270,10 +281,9 @@
     if (detailed === undefined) return;
     const searching = find.shown(lineageId);
     if (searching) find.close(false);
-    if ((!searching && !dock.changes && !dock.files && sideOpen === null && !previewOpen) || !details.open(detailed.id)) details.toggle(detailed.id);
+    if ((!searching && !dock.changes && !dock.files && sideOpen === null && !preview.visible) || !details.open(detailed.id)) details.toggle(detailed.id);
     closeWorkspace();
-    dock.changes = false;
-    dock.files = false;
+    Object.assign(dock, { changes: false, files: false });
   }
 
   function step(by: -1 | 1): void {
@@ -304,8 +314,8 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
-    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
+    sideThread={sideOpen?.child} {reviewingTurn} onPreview={preview.toggle} onSwitchWorkspace={closeWorkspace} servers={preview.servers} onOpenServer={preview.openServer}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader
@@ -322,10 +332,11 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
-  {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
+  {#snippet previewPane()}<LocalThreadPreview opening={preview.opening} current={preview.current} endpoints={preview.endpoints}
+    onCapture={mac ? preview.capture : undefined} sideThread={sideOpen?.child} />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
       {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={sideVisualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}

@@ -12,8 +12,10 @@ use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
 use super::trusted::{HOOKS, PUSH, UNCOMMITTED, commit};
 use super::{Bench, PERSON, refused, target};
 use crate::threads::git::place::Home;
-use crate::threads::git::run::hooks::Access;
+use crate::threads::git::run::hooks::{Access, AsThread};
 use crate::threads::git::{Caller, Engine};
+
+mod retry;
 
 const FULL: Caller = Caller {
     access: Access::Full,
@@ -24,10 +26,13 @@ impl Bench {
     /// The engine of the bench with a way to start hooks: here the `git` of the test itself,
     /// in place of the launcher of a thread. `started` counts each start.
     fn with_hooks(&self, started: &Arc<AtomicUsize>) -> Engine {
+        self.hook_engine(super::copy::as_the_person(Some(Arc::clone(started))))
+    }
+
+    fn hook_engine(&self, launcher: AsThread) -> Engine {
         let records = self.home.with_file_name("records");
         let home = Home::at(&self.home, &records).expect("a home");
-        Engine::new(self.git.clone(), home)
-            .with_launcher(super::copy::as_the_person(Some(Arc::clone(started))))
+        Engine::new(self.git.clone(), home).with_launcher(launcher)
     }
 
     /// Writes the hook `name` of the project with `body`.
@@ -196,7 +201,8 @@ async fn the_hooks_of_a_commit_and_a_push_run_in_their_order_and_no_other_hook_d
     let folder = bench.worktree().await;
     let root = bench.home.parent().expect("the root");
     let started = Arc::new(AtomicUsize::new(0));
-    let engine = bench.with_hooks(&started);
+    let launcher = super::copy::as_the_person(Some(Arc::clone(&started)));
+    let engine = bench.hook_engine(retry::first_push_is_busy(launcher));
     std::fs::write(folder.join("a.txt"), "changed\n").expect("a file");
     let reviewed = bench.reviewed().await;
     bench.one_hook("pre-commit", "exit 0");

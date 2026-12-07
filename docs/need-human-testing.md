@@ -6874,6 +6874,25 @@ branch is in the build.
 
 Result: Open.
 
+### HT-NEW-code-local-preview: a local dev server embedded in Code (TH68, THR-124)
+
+1. In an eligible registered worktree, start a development server on a loopback port. Open Local preview
+   and enter that port. Press Enter.
+   Expected: the desktop app shows the page beside the conversation. The operator can still use the composer.
+2. Navigate within the page, use Back and Reload, then follow a link to another origin.
+   Expected: local paths load and the other origin stays outside the embedded view.
+3. Close the preview and reopen it for a separate worktree.
+   Expected: the first native view closes. The other thread starts with an empty port field.
+4. Repeat on macOS and Linux and use Open in browser to verify the separate system-browser action.
+5. On macOS keep a Side Chat open, capture the local preview, select a region, and add a note.
+   Expected: the selected pixels, loopback path, viewport and note go only to the draft the operator selects.
+   The other draft stays available and nothing is sent until the operator sends that draft.
+6. With a fresh capture and a region around a visible page control, use Fit region to center element.
+   Expected: the crop outline fits the visible control. The operator can adjust the outline before adding it.
+   A refused element selection leaves the manual crop available.
+
+Result: Open.
+
 ### HT-150: the `/` and `$` lists of the composer of Code (TC4S)
 
 Built on the branch `code/slash-runnable`. The `/` list of the composer shows only a command that can run now. With
@@ -7016,6 +7035,18 @@ To check W2, start a thread in a worktree as in HT-169. Use the command prefix `
    Expected: revert restores the files at turn 0 and shows an undo ref.
 4. Put a note in the worktree and add its name to `.gitignore`. Run `remove` and confirm.
    Expected: the active worktree path goes away. The command prints the saved ref and the recovery directory. The ignored note is in the recovery directory and is absent from the saved Git ref. Run `remove` again with the same thread and repository. It returns the same original and recovery paths.
+
+To check the W4 timeline review, complete two separate edits in a registered worktree. Choose Review this turn on the first completed turn, open its edited file, and mark it Viewed. Check that the panel shows the first turn’s patch, checkpoint and worktree beside the draft. Choose the second turn and check that its patch and Viewed mark belong to that turn. Reload and repeat with an earlier turn while its transcript and checkpoint are retained. A completed turn without a linked checkpoint shows an unavailable state and offers Refresh.
+
+To check the W4 reviewed commit, open the uncommitted Changes panel of a registered worktree and choose Review for commit. Compare the file patches, worktree location, and branch shown in the dialog. If Git settings require acceptance, inspect the runner’s list and accept it before reviewing the patch. Make another edit after opening the preview, then commit the reviewed snapshot. Verify the commit contents and that the newer edit remains uncommitted. A truncated or binary preview offers guidance to inspect the files before committing.
+
+To check the W4 reviewed push, prepare a feature branch in a disposable registered worktree. Open Details and choose Review push. Compare the local commit, branch and redacted destination. Confirm only after checking the remote. Verify that the remote received the reviewed commit and the details card reports the pre-push hook outcome. Repeat with a new destination accepted from the CLI while the preview is open. Expect a refusal and inspect both remotes. Verify that the draft is still present and that opening the pull request page is a separate action.
+
+To check the remote branch, push the worktree branch from a terminal in a disposable repo. In Details, choose Check remote branch. Verify it reports the remote commit and observation time without creating a tracking ref. Reopen Details and check the saved observation. Change the push destination without accepting it and verify that a fresh check is refused. Run `ask-remote` with the W2 command prefix on a disposable unreachable destination and verify that the result reports a failed check without showing credentials.
+
+To check the linked pull request, connect a disposable GitHub repository in Projects and make a pull request for the worktree branch. Choose Link existing pull request in Code Details and look up its number. Verify the branch and current commit, then link it. Check the badge in the thread list, the check counts in Details, and the linked page. Reopen Code and verify the link persists. Move the pull request or local branch to a different commit and verify that Code withholds its check counts until the commits match. Hide the window and verify that Code stops reading checks. Unlink it and confirm that the pull request still exists on GitHub.
+
+To check the W4 file-only restore, open the Changes panel for an older turn of a disposable registered worktree. Choose Preview file restore and inspect how the current files would change. Edit a reviewed file after the preview and confirm. Expect a refusal asking for a fresh review and verify that the edit is still present. Review again and restore. Verify the selected files, preserved conversation and later checkpoints. Choose Undo file restore and confirm that the pre-restore files return. On a repeat, try undo after an unrelated edit and verify that the newer work stays in the worktree.
 
 To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
 

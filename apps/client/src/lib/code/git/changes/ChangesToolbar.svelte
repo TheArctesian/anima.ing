@@ -14,7 +14,7 @@
     finding: boolean;
     query: string;
     find: FindState;
-    onScope: (scope: Scope) => void;
+    onScope?: ((scope: Scope) => void) | undefined;
     onWrap: () => void;
     onRefresh: () => void;
     onFind: () => void;
@@ -43,6 +43,9 @@
 </script>
 
 <header>
+  {#if onScope === undefined}
+    <span>{scopeLabel(scope)}</span>
+  {:else}
   <label>
     <span class="said">Show changes of</span>
     <select
@@ -50,7 +53,7 @@
       value={key(scope)}
       onchange={(event) => {
         const chosen = choices.find((choice) => key(choice) === event.currentTarget.value);
-        if (chosen !== undefined) onScope(chosen);
+        if (chosen !== undefined) onScope?.(chosen);
       }}
     >
       {#each choices as choice (key(choice))}
@@ -58,6 +61,7 @@
       {/each}
     </select>
   </label>
+  {/if}
   {#if changes !== undefined}<Counts additions={changes.additions} deletions={changes.deletions} />{/if}
   <span class="tools">
     <button type="button" aria-expanded={finding} aria-controls={finding ? searchId : undefined} bind:this={trigger}

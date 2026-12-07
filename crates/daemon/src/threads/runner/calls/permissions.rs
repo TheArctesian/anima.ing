@@ -8,9 +8,12 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         | Action::ManagedTranscript { .. }
         | Action::ManagedAttention => managed_owner,
         Action::LocalWorkflow { .. }
+        | Action::StartWorkspace { .. }
         | Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
+        | Action::WorkspaceRepository(_)
+        | Action::WorkspaceRepositoryViewed(_)
         | Action::WorkspacePullRequest(_)
         | Action::WorkspaceViewed(_)
         | Action::WorkspaceReview(_) => !managed_owner,
@@ -31,6 +34,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
         Action::Answer { .. }
             | Action::RaiseLimit
             | Action::Start { .. }
+            | Action::StartWorkspace { .. }
             | Action::StartManaged { .. }
             | Action::SideChat { .. }
             | Action::LocalTerminal { .. }
@@ -39,6 +43,8 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::CreateProject { .. }
             | Action::CloneProject { .. }
             | Action::WorkspaceChanges(_)
+            | Action::WorkspaceRepository(_)
+            | Action::WorkspaceRepositoryViewed(_)
             | Action::WorkspacePullRequest(_)
             | Action::WorkspaceViewed(_)
             | Action::WorkspaceReview(_)
@@ -272,6 +278,7 @@ mod tests {
                 Action::WorkspaceChanges(workspace::Request {
                     thread,
                     scope: Scope::Uncommitted,
+                    turn_end: None,
                 }),
                 Action::WorkspaceViewed(workspace::ViewRequest {
                     thread,
@@ -282,6 +289,7 @@ mod tests {
                 }),
                 Action::WorkspaceReview(workspace::ReviewRequest {
                     thread,
+                    repository: None,
                     review: workspace::ReviewAction::Remove { id: other },
                 }),
             ]);

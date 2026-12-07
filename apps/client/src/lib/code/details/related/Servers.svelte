@@ -20,13 +20,14 @@
   }
 
   const PAGE = 4;
+  const id = $props.id();
   const { servers, modifier = 'Ctrl', onOpen, onForward, onStop, busy }: Props = $props();
   let limit = $state(PAGE);
   const shown = $derived(servers.slice(0, limit));
 
   function open(server: Server, event: MouseEvent): void {
     if (event.button > 1) return;
-    onOpen?.(server, event.button === 1 || event.metaKey || event.ctrlKey);
+    onOpen?.(server, server.observation === undefined && (event.button === 1 || event.metaKey || event.ctrlKey));
   }
 </script>
 
@@ -35,13 +36,16 @@
   <ul class="details-list plain">
     {#each shown as server (server.id)}
       {@const address = `localhost:${String(server.port)}`}
+      {@const description = `${id}-${server.id}`}
+      {@const openPreview = `Open ${address} in preview`}
       <li>
-        <Tooltip text="Open in the browser panel. {modifier}-click for your browser.">
-          <Control multiline blocked={onOpen === undefined} onclick={(event) => open(server, event)} onauxclick={(event) => open(server, event)}>
+        <Tooltip text={server.observation === undefined ? `Open in the browser panel. ${modifier}-click for your browser.` : openPreview}>
+          <Control multiline blocked={onOpen === undefined} aria-label={server.observation === undefined ? undefined : openPreview}
+            aria-describedby={server.observation === undefined ? undefined : description} onclick={(event) => open(server, event)} onauxclick={server.observation === undefined ? (event) => open(server, event) : undefined}>
             <CodeIcon name="globe" />
             <span class="words">
               <span class="details-label address">{address}</span>
-              <span class="details-label meta">{serverLine(server)}</span>
+              <span class="details-label meta" id={description}>{serverLine(server)}</span>
             </span>
           </Control>
         </Tooltip>

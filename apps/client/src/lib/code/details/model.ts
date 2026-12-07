@@ -1,4 +1,5 @@
 import type { CodeIconName } from '../icons/icons';
+import type { LocalPreviewObservation } from '../panel/browser/embedded/observations';
 import type { CountedUsage, ThreadUsage } from './meters/thread-usage';
 
 /**
@@ -109,16 +110,27 @@ export interface Issue {
   readonly comments?: number | undefined;
 }
 
-/** A local server that a terminal or the agent of the thread started (07 section 3). */
-export interface Server {
+/** A running server attributed to the thread or a local endpoint the operator explicitly opened. */
+export type Server = {
   readonly id: string;
   readonly port: number;
-  readonly startedBy: 'agent' | 'terminal';
-  readonly process?: string | undefined;
-  readonly forwardedTo?: number | undefined;
-  readonly canForward?: boolean | undefined;
-  readonly canStop?: boolean | undefined;
-}
+} & (
+  | {
+      readonly startedBy: 'agent' | 'terminal';
+      readonly process?: string | undefined;
+      readonly forwardedTo?: number | undefined;
+      readonly canForward?: boolean | undefined;
+      readonly canStop?: boolean | undefined;
+      readonly observation?: undefined;
+    }
+  | {
+      readonly observation: LocalPreviewObservation['phase'] | 'terminal_reported';
+      readonly reportedBy?: string | undefined;
+      readonly forwardedTo?: undefined;
+      readonly canForward?: undefined;
+      readonly canStop?: undefined;
+    }
+);
 
 /** A scheduled task of the thread (07 section 4). */
 export interface Automation {

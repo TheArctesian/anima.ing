@@ -1,14 +1,6 @@
 import type { Said } from '../run';
 
-type Fields = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function str(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
-}
+import { isRecord, str, type Fields } from './fields';
 
 function pathsFrom(value: unknown): string[] {
   if (!Array.isArray(value)) return [];

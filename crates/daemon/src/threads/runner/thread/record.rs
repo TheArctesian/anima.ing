@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::super::calls::PreviewRoot;
 use super::super::codex::{Changed, Codex};
+use super::super::git::WorkspaceRoot;
 use super::settings::Asked;
 use super::{Driver, Open, Step, Thread, said};
 
@@ -20,6 +21,8 @@ pub(in super::super) use workflows::Workflows;
 pub struct Saved {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     preview_root: Option<PreviewRoot>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    workspace_roots: Vec<WorkspaceRoot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     viewed: Vec<super::super::git::Mark>,
     #[serde(default, skip_serializing_if = "super::Review::is_empty")]
@@ -85,6 +88,7 @@ impl Thread {
         };
         Saved {
             preview_root: self.preview_root,
+            workspace_roots: self.workspace_roots().to_vec(),
             viewed: self.viewed.clone(),
             review: self.review.clone(),
             row: self.row.clone(),
@@ -199,6 +203,7 @@ impl Thread {
         let codex = codex.map(|codex| {
             let mut codex = codex.known(saved.codex_thread, saved.codex_turn, saved.codex_changed);
             codex.model_provider = saved.codex_provider;
+            codex.set_workspace_roots(saved.workspace_roots);
             if saved.row.lineage.is_some() {
                 codex.recover_side_chat();
             }
