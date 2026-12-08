@@ -1,0 +1,17 @@
+# `anima code bot askers`.
+mutation BotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) {
+  setBotAskers(id: $id, revision: $revision, accounts: $accounts) {
+    id
+    name
+    handle
+    program
+    place { deviceId folder }
+    state
+    reason
+    revision
+    activeRun
+    skippedWhilePaused
+    askers { account login }
+    terms { confirmedAt revision }
+  }
+}

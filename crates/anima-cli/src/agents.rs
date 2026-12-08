@@ -37,6 +37,12 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: remote_threads::RemoteCommand,
     },
+    /// Bots of Code: standing agents that the hub keeps (list, get, triggers, make, change,
+    /// pause, resume, stop, delete, askers, confirm).
+    Bot {
+        #[command(subcommand)]
+        command: crate::bots::BotCommand,
+    },
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -152,6 +158,7 @@ impl AgentCommand {
         match self {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
+            Self::Bot { command } => command.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,

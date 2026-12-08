@@ -1,0 +1,60 @@
+//! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
+//! `runBot` and the sign-ins of the hub come with their hub tasks (TH193, TH204); the MCP tools
+//! are TH195.
+
+pub mod definition;
+pub mod documents;
+pub mod read;
+pub mod render;
+pub mod state;
+
+use crate::failure::Failure;
+use crate::invocation::Invocation;
+
+#[derive(Debug, clap::Subcommand)]
+pub enum BotCommand {
+    /// List the bots.
+    List(read::ListArgs),
+    /// Show one bot, with its instructions.
+    Get(read::GetArgs),
+    /// What each trigger of one bot did, newest first.
+    Triggers(read::TriggersArgs),
+    /// Make a bot. It waits until its terms are confirmed.
+    Make(definition::MakeArgs),
+    /// Change a bot; flags you leave out keep their value. It clears the confirmation.
+    Change(definition::ChangeArgs),
+    /// Stop new runs of a bot; an active run continues.
+    Pause(state::BotArgs),
+    /// Permit new runs of a bot again.
+    Resume(state::BotArgs),
+    /// End the active run of a bot and each of its workers.
+    Stop(state::BotArgs),
+    /// Delete a bot; type its name to confirm.
+    Delete(state::DeleteArgs),
+    /// Replace the GitHub accounts that may ask a bot (login token only).
+    Askers(state::AskersArgs),
+    /// Confirm the terms of a bot before its first run, and after each change.
+    Confirm(state::ConfirmArgs),
+}
+
+impl BotCommand {
+    /// Runs the command.
+    ///
+    /// # Errors
+    /// [`Failure`] for an unknown bot, a refusal or a missing token.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::List(args) => args.run(invocation).await,
+            Self::Get(args) => args.run(invocation).await,
+            Self::Triggers(args) => args.run(invocation).await,
+            Self::Make(args) => args.run(invocation).await,
+            Self::Change(args) => args.run(invocation).await,
+            Self::Pause(args) => args.pause(invocation).await,
+            Self::Resume(args) => args.resume(invocation).await,
+            Self::Stop(args) => args.stop(invocation).await,
+            Self::Delete(args) => args.run(invocation).await,
+            Self::Askers(args) => args.run(invocation).await,
+            Self::Confirm(args) => args.run(invocation).await,
+        }
+    }
+}
