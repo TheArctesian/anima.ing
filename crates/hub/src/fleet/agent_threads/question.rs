@@ -125,19 +125,19 @@ mod tests {
     #[test]
     fn th185_a_request_that_one_tap_cannot_answer_gives_the_text_and_no_choices() {
         let many = open(&asked(&json!([question("Which?", &["a", "b"], true)]))).unwrap();
-        assert!(many.choices.is_empty());
+        assert_eq!(many.choices, Vec::<String>::new());
         let two = open(&asked(&json!([
             question("First?", &["a"], false),
             question("Second?", &["b"], false)
         ])))
         .unwrap();
         assert_eq!(two.text, "First?");
-        assert!(two.choices.is_empty());
+        assert_eq!(two.choices, Vec::<String>::new());
         let same = open(&asked(&json!([question("Which?", &["a", "a"], false)]))).unwrap();
-        assert!(same.choices.is_empty());
+        assert_eq!(same.choices, Vec::<String>::new());
         let long = "x".repeat(MOST_CHOICE + 1);
         let wide = open(&asked(&json!([question("Which?", &[&long], false)]))).unwrap();
-        assert!(wide.choices.is_empty());
+        assert_eq!(wide.choices, Vec::<String>::new());
     }
 
     #[test]

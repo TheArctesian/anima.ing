@@ -80,11 +80,9 @@ pub(crate) fn list_table(page: &hub_threads::HubThreadsAgentThreads) -> Table {
         "ID", "DEVICE", "PROGRAM", "STATE", "TITLE", "QUESTION",
     ]);
     for row in &page.nodes {
-        let question = row
-            .question
-            .as_ref()
-            .map(|asked| question_line(&asked.text, &asked.choices))
-            .unwrap_or_default();
+        let question = row.question.as_ref().map_or_else(String::new, |asked| {
+            question_line(&asked.text, &asked.choices)
+        });
         table.row(vec![
             Cell::new(&row.id),
             Cell::new(&row.device_id),
