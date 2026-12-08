@@ -7298,6 +7298,21 @@ It decides:
 
 It does not decide: the route of the files and the keys (A3), the removal of the old path (A4), a build from a push
 (A5), a private repository, or the security read of the final diff of the code. It starts the code of task A2.
+## R-756 — K1 reads the work state of a device (OD-W57)
+
+The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that
+records it (CON-001). The question was OD-W57 of [decisions.md](plan/decisions.md): task W5 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) must show and set "takes work" in the client
+(USE-004, USE-008), but K1 only sets it (`setDeviceWork`, `setDeviceWorkExcluded`, R-469). The only read was
+`DevicePolicy.stopReason`, which gives one cause: `OFF_IN_HUB` is the operator's switch or the hold of one hour after
+failed work, `SWITCH_OFF` hides the hub switch, and the exclusion has no read. The operator answered "Approve the
+field (Recommended)".
+
+It decides: K1 adds the read-only field `Device.work: DeviceWork` with `onAtMachine`, `onInHub`, `heldOffUntil` and
+`excluded`, as [schema.graphql](../contracts/schema.graphql) writes it. It is open to a read key. `anima device get`
+and the MCP tool `anima_device_get` show it (CMD-030).
+
+It does not decide: the "native jobs" switch of a Mac (PRO-024), or a change of what `setDeviceWork` does to the hold.
 ## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
 
 Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the

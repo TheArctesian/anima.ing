@@ -779,5 +779,34 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 6, dark, 1000 px (review round, operator, 2026-12-04; R-687): the tab Checks. "+ Add check" is a quiet button; the Expires column shows only when a check of the list expires; Pause or Resume, Edit and Delete are icon buttons of one size with their words as tooltips and names. Wake and Edit in the bar are quiet, as the other secondary actions; "Details" of the health line is not underlined. The health line with Details belongs to the tab Overview; this frame draws it above the list only to show its link.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 680px; padding: var(--space-6); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; background: var(--surface-base)">
+  <section class="card" aria-label="Work">
+    <div class="pane-head"><span class="label">Work</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">The daemon of this machine takes work from the hub: builds, models and other jobs.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Takes work</b><p>On. The hub gives it work.</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Only work that names it</b><p>Work that names no machine goes to other machines.</p></div><span class="switch off" role="switch" aria-checked="false"></span></div>
+  </section>
+  <section class="card" aria-label="Work">
+    <div class="pane-head"><span class="label">Work</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">The daemon of this machine takes work from the hub: builds, models and other jobs.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Takes work</b><p>Off at the machine. Only the machine can turn it on: <span class="mono">anima-daemon work on</span>.</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Only work that names it</b><p>Work that names no machine goes to other machines.</p></div><span class="switch off" role="switch" aria-checked="false"></span></div>
+  </section>
+  <section class="card" aria-label="Work">
+    <div class="pane-head"><span class="label">Work</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">The daemon of this machine takes work from the hub: builds, models and other jobs.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Takes work</b><p>The hub holds it off after failed work until 14:20.</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Only work that names it</b><p>Work that names no machine goes to other machines.</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+  </section>
+  <section class="card" aria-label="Work">
+    <div class="pane-head"><span class="label">Work</span></div>
+    <p class="note" style="padding: 0 var(--space-4) var(--space-3)">The daemon of this machine takes work from the hub: builds, models and other jobs.</p>
+    <div class="setrow"><div><b style="font-weight: 500">Takes work</b><p>This machine has not asked the hub for work yet.</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+    <div class="setrow"><div><b style="font-weight: 500">Only work that names it</b><p>Work that names no machine goes to other machines.</p></div><span class="switch off" role="switch" aria-checked="false" aria-disabled="true" style="opacity: .5"></span></div>
+  </section>
+</div>
+<figcaption>Frame 7, dark, 680 px (task W5 of projects-and-builds-plan.md; USE-004, USE-008, ROU-006): the card "Work" in the side column of the tab Overview, below About, for a device whose metrics come from its daemon. It says that the daemon takes work from the hub (USE-008). "Takes work" is the switch in the hub; "Only work that names it" is the exclusion. The line under "Takes work" says what the machine does now: on; off at the machine, which the hub cannot set on; held off by the hub after failed work, with the end of the hold; or not asked yet, where the exclusion cannot be set. Drawn by an agent on 2026-12-05, not approved by the operator.</figcaption>
+</figure>
 </body>
 </html>

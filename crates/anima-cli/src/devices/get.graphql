@@ -16,6 +16,12 @@ query DeviceGet($id: ID!) {
     metricsStale
     daemonVersion
     daemonNeed
+    work {
+      onAtMachine
+      onInHub
+      heldOffUntil
+      excluded
+    }
     sessionLimit
     accessWarnings
     site {

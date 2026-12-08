@@ -129,6 +129,9 @@ type Documents = {
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": typeof types.SetUpScreenSharingDocument,
     "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": typeof types.ScreenSharingSetupOfDocument,
+    "\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n": typeof types.MachineWorkDocument,
+    "\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n": typeof types.SetMachineWorkDocument,
+    "\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n": typeof types.SetMachineWorkExcludedDocument,
     "\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n": typeof types.EventsDocument,
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": typeof types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.ExtensionsDocument,
@@ -398,6 +401,9 @@ const documents: Documents = {
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
     "\n  mutation SetUpScreenSharing($deviceId: ID!) {\n    setUpScreenSharing(deviceId: $deviceId) {\n      state\n      message\n    }\n  }\n": types.SetUpScreenSharingDocument,
     "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n": types.ScreenSharingSetupOfDocument,
+    "\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n": types.MachineWorkDocument,
+    "\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n": types.SetMachineWorkDocument,
+    "\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n": types.SetMachineWorkExcludedDocument,
     "\n  query Events($filter: EventFilter, $first: Int, $after: String) {\n    events(filter: $filter, first: $first, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          at\n          severity\n          source\n          deviceId\n          deviceName\n          message\n        }\n      }\n    }\n  }\n": types.EventsDocument,
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.ExtensionsDocument,
@@ -1026,6 +1032,18 @@ export function graphql(source: "\n  mutation SetUpScreenSharing($deviceId: ID!)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"): (typeof documents)["\n  query ScreenSharingSetupOf($id: ID!) {\n    device(id: $id) {\n      screenSharingSetup {\n        state\n        message\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n"): (typeof documents)["\n  query MachineWork($id: ID!) {\n    device(id: $id) {\n      work {\n        onAtMachine\n        onInHub\n        heldOffUntil\n        excluded\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n"): (typeof documents)["\n  mutation SetMachineWork($id: ID!, $on: Boolean!) {\n    setDeviceWork(deviceId: $id, on: $on)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n"): (typeof documents)["\n  mutation SetMachineWorkExcluded($id: ID!, $excluded: Boolean!) {\n    setDeviceWorkExcluded(deviceId: $id, excluded: $excluded)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
