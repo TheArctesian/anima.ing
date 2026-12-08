@@ -110,6 +110,9 @@ Environment variables, read once in `main.rs` into a typed `Config` that is pass
 | `ANIMA_PERMITTED_NETWORKS` | Comma-separated CIDRs (NET-001) | VPN range + site subnets |
 | `ANIMA_PROBE_DENY` | Comma-separated CIDRs that checks must never probe: the hub's own Docker networks and public address (R-030). (Phase 2) Also applies to session and metrics targets (P2-004). (Phase 3) Also applies to notification and RDAP targets (P3-003) | empty; the hub logs a warning at start when empty. A hosted hub (`ANIMA_HOSTED_CLOUD_KEY_FILE`) does not start when it is empty: the pool gives it the bridge of the containers and the host (R-030; `anima-local-hub run --probe-deny`) |
 | `ANIMA_GUACD_DRIVE_ROOT` (Phase 2) | guacd's path for shared drives; an absolute path, because guacd resolves it in its own file system | `/var/lib/guacd/drives` |
+| `ANIMA_RUNNER_SOCKET` (K12) | The Unix socket that the hub serves for the runner of the hub, in the volume `runner_socket`. Empty: no runner, and `hubRunner.state` is `NOT_INSTALLED` ([hub-runner.md](hub-runner.md)). The settings are in `deploy/compose.yaml` from TH214; the hub reads them from TH215 | `/run/anima-runner/runner.sock` in compose |
+| `ANIMA_RUNNER_UID` (K12) | The user ID that the hub accepts at `accept` of that socket, by `SO_PEERCRED` | `10003` |
+| `ANIMA_RUNNER_TOKEN_FILE` (K12) | File with the runner token, 32 random bytes in base64 (SEC-004). Never logged (LOG-007) | `/run/secrets/runner_token` |
 | `ANIMA_TAILSCALE_LOCALAPI` (Phase 2) | `host:port` of the LocalAPI proxy (D-4); empty: Tailscale ping checks are Unknown with a message | empty |
   | `ANIMA_PUBLIC_ORIGIN` | The origin clients use (`https://hub.anima.ing`). The cookie Origin check and the CSP use it | `https://hub.anima.ing` |
   | `ANIMA_WEB_ROOT` | The folder with the web client's static build. Empty: no web client, and unknown paths get 404 | empty (compose sets `/usr/share/anima/web`) |

@@ -93,6 +93,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-181 | The runner relay with real Claude Code and Codex (TH118) | Final security review with no High, operator permission for the first forward, API-key sign-in first | Open |
 | HT-186 | Switch between the three displays of a VNC Mac on iPad and desktop (M4-3, M4-3a) | iPad and desktop apps, native gateway, and a Mac with three displays | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
+| HT-NEW-th214firewall | The host firewall rule of the runner: no VPN address, no host address, no private range, the internet reached (TH214, K12 Section 2.4) | A Linux host with Docker 28 or later and nftables, the branch `runner/th214-deploy` with the crate of the runner (TH216), a VPN peer and a second Docker network | Open |
+| HT-NEW-th214users | The users and the capabilities of the runner container: the three capabilities, no read of the token or the other homes, the socket folder (TH214, K12 Section 2.2) | The same host, the built `anima-runner` image and its volume | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
 | HT-NEW-th33switch | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
@@ -9467,5 +9469,80 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+
+Result: Open.
+
+## HT-NEW-th214firewall — The host firewall rule of the runner, and its report in preflight (TH214)
+
+Status: Open. Related: TH214 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3, K12 Section 2.4
+([hub-runner.md](../contracts/hub-runner.md)), VPS-005.
+
+Built on the branch `runner/th214-deploy`: `deploy/bin/runner-firewall` (the rule for any host), the rules
+`runner_network` and `runner_denied` in `deploy/headscale/vps/nftables.conf`, and `bin/preflight firewall`. The tests
+evaluated the rules against made-up packets with a small evaluator, and read the text of a ruleset. They did not load a
+rule into a kernel, send a packet from a container, or reach the internet through Docker's address translation. The
+live VPS is not changed: that step needs the confirmation of the operator in chat (VPS-005).
+
+Steps, on a disposable Linux host, not the VPS, with Docker 28 or later, nftables, the Tailscale client (or a second
+interface named `tailscale0`), and the runner image built (it needs the crate of TH216):
+
+1. Run `sudo sh bin/preflight firewall`.
+   Expected: "runner firewall pending", with the sentence about the confirmation of the operator, and exit code 0.
+2. Start only the runner: `docker compose up -d runner` (the hub may not be up; the runner then waits).
+   In the runner (`docker compose exec -u 10003 runner sh`, or a throwaway container on the network `runner`), run
+   `curl -m 3 -sS -o /dev/null -w '%{http_code}\n' https://1.1.1.1` and the same to `http://169.254.169.254`, to the
+   address of a VPN peer, to the gateway `172.30.6.1`, to `10.0.0.1` and to an address of the host.
+   Expected, with no rule: the internet answers; the other targets answer or refuse at once (a route that the host gives).
+3. Run `sudo sh bin/runner-firewall apply`, then `sudo sh bin/runner-firewall check` and
+   `sudo sh bin/preflight firewall`.
+   Expected: "applied" in both, and `sudo nft list table inet anima_runner` shows three `drop` rules.
+4. Repeat the requests of step 2.
+   Expected: the request to the internet (a public address) gets an answer. Each other request times out after 3
+   seconds: no VPN peer, no host address, no private range, no address of the metadata (`169.254.169.254`), no
+   loopback.
+5. From the hub container (or the host), `curl` the address `172.30.6.10`.
+   Expected: no answer from a runner service (the runner listens on no port).
+6. Check name resolution in the runner: `getent hosts github.com`.
+   Expected: an address. On a host whose nameserver is a private address, this fails: write the cause in the result.
+   The README says that the nameservers must be public.
+7. Run `sudo sh bin/runner-firewall apply` a second time.
+   Expected: no error, no second table, and the rules are the same.
+
+Result: Open.
+
+## HT-NEW-th214users — The users and capabilities of the runner container (TH214)
+
+Status: Open. Related: TH214 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3, K12 Sections 2.2 and 2.3,
+OD-THR155.
+
+Built on the branch `runner/th214-deploy`: `deploy/runner/Dockerfile` (the users 10003, 10004 and 10100 to 10163, the
+folders of the volume), the service `runner` in `deploy/compose.yaml`, and the two token files of `bin/make-secrets`. The
+tests read the compose file and the text of the Dockerfile. They did not start the container, so they did not show that
+Docker keeps `SETUID`, `SETGID` and `KILL` with `no-new-privileges` on this host, that a run user cannot read the token,
+that the folder of the socket has the owner `10001:10003` and the set-group bit, or that the image holds no vendor
+program. The program `anima-runner` is the work of TH216 and may not exist on the branch: use its build, or replace
+the entry point with `sleep` in a throwaway run.
+
+Steps, on a disposable Linux host with Docker 28 or later, the built image `anima-runner:local`, and `bin/make-secrets` run:
+
+1. Run `sh bin/runner-image-check anima-runner:local`.
+   Expected: "no vendor program", exit code 0.
+2. Run `docker compose up -d runner`, then
+   `docker compose exec -u 0 runner sh -c 'grep Cap /proc/1/status; id 10003; id 10100; ls -ld /run/anima-runner /var/lib/anima-runner/*'`.
+   Expected: the user 10003 exists with no other group; the user 10100 exists; `/run/anima-runner` is
+   `10001 10003 drwxr-s---`; `programs` is `10004:10004 0755`; `work` is `10003:10003 1733`. The effective capabilities
+   of the supervisor after it changes user are only `SETUID`, `SETGID` and `KILL` (`capsh --decode`).
+3. As user 10100 (`docker compose exec -u 10100 runner sh`), run
+   `cat /run/secrets/runner_token; ls /run/anima-runner; ls /runs; cat /proc/1/environ; cat /proc/1/mem`.
+   Expected: each command is refused. The token and the folder of the socket cannot be opened by a run user.
+4. As user 10003, run `cat /run/secrets/runner_token` and `ls /run/secrets`.
+   Expected: the token is readable and is 44 characters; no other file is in `/run/secrets`.
+5. In the runner, run `env`, `mount`, `ls /run /var/run` and `ls /var/lib`.
+   Expected: no key, database URL, R2 key or updater key in the environment; no `certs`, broker, tailscale or docker
+   socket path; the root file system is read-only; `/tmp` and `/runs` are memory file systems (`tmpfs`).
+6. Compare `sudo stat -c '%U:%G %a' secrets/runner_token_hub secrets/runner_token_runner` and `cmp` of the two files.
+   Expected: `root:10001 440` and `root:10003 440`, and `cmp` says nothing (same value).
+7. Run `docker stats --no-stream` and `docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.HostConfig.PidsLimit}} {{.HostConfig.NanoCpus}}' <runner>`.
+   Expected: the memory and the swap are the same number (2 GiB), the limit of processes is 1024 and the processor is 1.0.
 
 Result: Open.
