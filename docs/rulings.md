@@ -7575,6 +7575,27 @@ It decides:
 
 It does not decide: the transport of a sign-in from a node to the hub (K8 and K10), which TH204 drafts; the report of the parent of a worker in the K8 summary (TH82); the size of a hosted hub for the warning of THR-290.
 
+## R-NEW-codev6g — Code v6: the database and domain rows of bots, four K1 additions, two drafts, and TH32 and TH33 before TH190
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the coordinating session; relayed to the session that records it. R-NEW-codev6f; CON-001; Sections 6.15, 6.15.1 and 6.16 of [agent-threads.md](proposals/agent-threads.md). His answers, as he selected them:
+
+- Card 1, four items, each with its own box: "Bot DB + domain rows", "'Not shared' state", "Show refused CI actor" and "'Runner not ready' reason". He selected all four.
+- Card 2, the transport of a sign-in from a node to the hub: "Draft the transport (Recommended)".
+- Card 3, the import of a session from a different computer and a start on a chosen computer: "Yes, draft it (Recommended)".
+- Card 4, TH32 and TH33: "Build TH32/TH33 too (Recommended)".
+
+It decides:
+
+1. The K2 row of the schema `bots` (migrations 1100 to 1119) in [contracts/database.md](../contracts/database.md), and the K3 section `bots` with its import edges in [contracts/hub-domains.md](../contracts/hub-domains.md), are approved under CON-001, as TH189 wrote them and as the merge of TH191 and TH204 completes them (1101 the events of GitHub, 1102 the copies of the sign-ins of the hub).
+2. A read of the content of a session of a different computer (THR-288) says that the session is not shared on that computer, not that the node is down, when the sharing of transcripts is off on that computer. This is a change of K1 and K8 for TH200 and TH202, on the track of the sessions of all computers.
+3. `BotTrigger.author` of a refused trigger of the kind FAILED_WORKFLOW_RUN is the numeric GitHub account that caused the run (its triggering actor, else its actor), and `authorLogin` is the last login that the hub saw for it, as for a mention. The Home of the bot shows that account. The audit entry `bot.trigger` keeps the account ID as digits and no login (THR-280).
+4. The new K1 value `BotReason.RUNNER_NOT_READY` is a Waiting reason for an event that arrives before a run can start: the bot is ready (its terms are confirmed, and a bot on the hub has its copy of the sign-in), but the runner of its place cannot start a run yet. The reader of the events writes a Waiting trigger with it, where it wrote none before.
+5. A draft of the change of K8 and K10 that carries the sign-in of a program from a node to the hub when the person asks for it (`copyAgentSignInToHub`), and the report of a sign-out on the node, is to be written for its own ruling under CON-001. A different session writes it (task TH205).
+6. A draft of the K1 change for the import of a session from a different computer and for the start of a session on a computer that the person chooses, then its `anima` commands and MCP tools (CMD-030), is to be written for its own ruling. A different session writes it (task TH206).
+7. TH32 and TH33 are named for building before TH190 (PLN-007), by a different session.
+
+It does not decide: the words of the two drafts, which wait for their own rulings; the size of a hosted hub for the warning of THR-290; the state of agent-threads.md as a whole, which stays Direction decided.
+
 ## R-764 — The nightly desktop app has its own folder and its own device link
 
 The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
