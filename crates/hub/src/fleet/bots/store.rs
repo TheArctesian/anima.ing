@@ -1,127 +1,22 @@
 //! The only SQL of the tables of the schema `bots` (K2, range 1100-1119).
 
 use chrono::{DateTime, Utc};
-use sqlx::{FromRow, PgConnection, PgExecutor, PgPool};
-use uuid::Uuid;
+use sqlx::{PgConnection, PgExecutor, PgPool};
 
-use super::model::{
-    Asker, Bot, Definition, EventKind, Place, Program, Schedule, Terms, Trigger, TriggerOutcome,
-    Weekday, When,
-};
-use super::{Error, TriggerQuery};
-use crate::ids::{BotId, DeviceId};
+use super::Error;
+use super::model::{Asker, Bot, Definition, Schedule, Terms, When};
+use crate::ids::BotId;
+
+mod row;
+mod triggers;
+
+use row::Row;
+pub(in crate::fleet::bots) use triggers::triggers;
 
 const COLUMNS: &str = "id, name, program, project_id, repository_id, device_id, folder, \
     instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, events, \
     workers, paused, skipped_while_paused, active_run, terms_at, terms_revision, terms_program, \
     terms_device_id, terms_folder, revision, created_at, changed_at";
-
-#[derive(FromRow)]
-struct Row {
-    id: BotId,
-    name: String,
-    program: String,
-    project_id: Uuid,
-    repository_id: Uuid,
-    device_id: Option<DeviceId>,
-    folder: Option<String>,
-    instructions: String,
-    schedule_time: Option<String>,
-    schedule_days: Option<Vec<String>>,
-    schedule_every_hours: Option<i32>,
-    schedule_time_zone: Option<String>,
-    events: Vec<String>,
-    workers: i32,
-    paused: bool,
-    skipped_while_paused: i32,
-    active_run: Option<Uuid>,
-    terms_at: Option<DateTime<Utc>>,
-    terms_revision: Option<i32>,
-    terms_program: Option<String>,
-    terms_device_id: Option<DeviceId>,
-    terms_folder: Option<String>,
-    revision: i32,
-    created_at: DateTime<Utc>,
-    changed_at: DateTime<Utc>,
-}
-
-fn place(device: Option<DeviceId>, folder: Option<String>) -> Result<Place, Error> {
-    match (device, folder) {
-        (None, None) => Ok(Place::Hub),
-        (Some(device), Some(folder)) => Ok(Place::Node { device, folder }),
-        _ => Err(Error::Unreadable),
-    }
-}
-
-fn schedule(row: &Row) -> Result<Option<Schedule>, Error> {
-    let Some(time_zone) = row.schedule_time_zone.clone() else {
-        return Ok(None);
-    };
-    let when = match (
-        &row.schedule_time,
-        &row.schedule_days,
-        row.schedule_every_hours,
-    ) {
-        (Some(time), Some(days), None) => When::At {
-            time: time.clone(),
-            days: days
-                .iter()
-                .map(|day| Weekday::parse(day).ok_or(Error::Unreadable))
-                .collect::<Result<_, _>>()?,
-        },
-        (None, None, Some(hours)) => When::Every { hours },
-        _ => return Err(Error::Unreadable),
-    };
-    Ok(Some(Schedule { when, time_zone }))
-}
-
-fn terms(row: &Row) -> Result<Option<Terms>, Error> {
-    let (Some(at), Some(revision), Some(program)) = (
-        row.terms_at,
-        row.terms_revision,
-        row.terms_program.as_deref(),
-    ) else {
-        return Ok(None);
-    };
-    Ok(Some(Terms {
-        at,
-        revision,
-        program: Program::parse(program).ok_or(Error::Unreadable)?,
-        place: place(row.terms_device_id, row.terms_folder.clone())?,
-    }))
-}
-
-impl Row {
-    fn into_bot(self, askers: Vec<Asker>) -> Result<Bot, Error> {
-        let schedule = schedule(&self)?;
-        let terms = terms(&self)?;
-        let events = (self.events.iter())
-            .map(|event| EventKind::parse(event).ok_or(Error::Unreadable))
-            .collect::<Result<_, _>>()?;
-        Ok(Bot {
-            id: self.id,
-            definition: Definition {
-                name: self.name,
-                program: Program::parse(&self.program).ok_or(Error::Unreadable)?,
-                project: self.project_id.into(),
-                repository: self.repository_id.into(),
-                place: place(self.device_id, self.folder)?,
-                instructions: self.instructions,
-                schedule,
-                events,
-                workers: self.workers,
-            },
-            askers,
-            paused: self.paused,
-            skipped_while_paused: self.skipped_while_paused,
-            active_run: self.active_run,
-            terms,
-            revision: self.revision,
-            created_at: self.created_at,
-            changed_at: self.changed_at,
-        })
-    }
-}
 
 async fn askers_of(
     conn: impl PgExecutor<'_>,
@@ -329,61 +224,4 @@ pub(super) async fn delete(conn: &mut PgConnection, id: BotId) -> Result<(), Err
         .execute(conn)
         .await?;
     Ok(())
-}
-
-#[derive(FromRow)]
-struct TriggerRow {
-    id: Uuid,
-    bot_id: BotId,
-    kind: String,
-    reference: String,
-    repository_id: Option<Uuid>,
-    author: Option<i64>,
-    author_login: Option<String>,
-    at: DateTime<Utc>,
-    outcome: String,
-    reason: Option<String>,
-    thread: Option<Uuid>,
-}
-
-impl TriggerRow {
-    fn into_trigger(self) -> Result<Trigger, Error> {
-        use super::model::{Reason, TriggerKind};
-        Ok(Trigger {
-            id: self.id.into(),
-            bot: self.bot_id,
-            kind: TriggerKind::parse(&self.kind).ok_or(Error::Unreadable)?,
-            reference: self.reference,
-            repository: self.repository_id.map(Into::into),
-            author: self.author,
-            author_login: self.author_login,
-            at: self.at,
-            outcome: TriggerOutcome::parse(&self.outcome).ok_or(Error::Unreadable)?,
-            reason: (self.reason.as_deref())
-                .map(|reason| Reason::parse(reason).ok_or(Error::Unreadable))
-                .transpose()?,
-            thread: self.thread,
-        })
-    }
-}
-
-/// One page of the triggers of a bot, newest first, with one row more than `first` when a page
-/// follows.
-pub(super) async fn triggers(db: &PgPool, query: &TriggerQuery) -> Result<Vec<Trigger>, Error> {
-    let (after_at, after_id) = query.after.unzip();
-    let rows: Vec<TriggerRow> = sqlx::query_as(
-        "SELECT id, bot_id, kind, reference, repository_id, author, author_login, at, outcome, \
-         reason, thread FROM bots.triggers \
-         WHERE bot_id = $1 AND ($2::text IS NULL OR outcome = $2) \
-           AND ($3::timestamptz IS NULL OR (at, id) < ($3, $4)) \
-         ORDER BY at DESC, id DESC LIMIT $5",
-    )
-    .bind(query.bot)
-    .bind(query.outcome.map(TriggerOutcome::as_str))
-    .bind(after_at)
-    .bind(after_id)
-    .bind(i64::from(query.first) + 1)
-    .fetch_all(db)
-    .await?;
-    rows.into_iter().map(TriggerRow::into_trigger).collect()
 }

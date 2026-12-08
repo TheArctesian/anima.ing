@@ -14,32 +14,12 @@ use crate::failure::{Failure, Hint};
 use crate::input;
 use crate::invocation::Invocation;
 
+mod choices;
+
+use choices::{DayArg, EventArg, ProgramArg};
+
 /// The instructions hold at most 20,000 characters; a file may hold 4 bytes for each.
 const INSTRUCTIONS_BYTES: usize = 80_000;
-
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
-enum ProgramArg {
-    ClaudeCode,
-    Codex,
-}
-
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
-enum DayArg {
-    Mon,
-    Tue,
-    Wed,
-    Thu,
-    Fri,
-    Sat,
-    Sun,
-}
-
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
-enum EventArg {
-    Mention,
-    Label,
-    FailedWorkflowRun,
-}
 
 #[derive(Debug, Default, clap::Args)]
 pub struct DefinitionFlags {
@@ -336,37 +316,4 @@ fn base(bot: &super::read::Full) -> Map<String, Value> {
     }
     base.insert("schedule".to_owned(), schedule);
     base
-}
-
-impl ProgramArg {
-    const fn k1(self) -> &'static str {
-        match self {
-            Self::ClaudeCode => "claude_code",
-            Self::Codex => "codex",
-        }
-    }
-}
-
-impl DayArg {
-    const fn k1(self) -> &'static str {
-        match self {
-            Self::Mon => "MONDAY",
-            Self::Tue => "TUESDAY",
-            Self::Wed => "WEDNESDAY",
-            Self::Thu => "THURSDAY",
-            Self::Fri => "FRIDAY",
-            Self::Sat => "SATURDAY",
-            Self::Sun => "SUNDAY",
-        }
-    }
-}
-
-impl EventArg {
-    const fn k1(self) -> &'static str {
-        match self {
-            Self::Mention => "MENTION",
-            Self::Label => "LABEL",
-            Self::FailedWorkflowRun => "FAILED_WORKFLOW_RUN",
-        }
-    }
 }

@@ -1,6 +1,7 @@
 //! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3).
 
 mod device_removal;
+mod loaders;
 
 use std::{sync::Arc, time::Duration};
 
@@ -9,6 +10,8 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
+
+use loaders::with_devices_loaders;
 
 use crate::{
     clock::Clock,
@@ -288,45 +291,6 @@ fn with_shared_records(
         .data(links::TitleSources::new(vec![places::record_titles()]))
         .data(places::Holders::default())
         .data(reminders)
-}
-
-/// The devices loaders (R-014), with the devices fields that join checks and metrics
-/// (API-005).
-fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>) -> Builder {
-    builder
-        .data(devices::graphql::site_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::devices_by_site_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::rdp_credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::vnc_credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(
-            devices::graphql::screen_sharing::vnc_credential_source_loader(pool.clone())
-                .delay(BATCH_WINDOW),
-        )
-        .data(
-            devices::graphql::screen_sharing::screen_sharing_setup_loader(pool.clone())
-                .delay(BATCH_WINDOW),
-        )
-        .data(devices::graphql::device_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::web_interfaces_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::web_interface_suggestions_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::uptime_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::checks_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::resolved_ip_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::readings_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::gpus_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::batteries_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(
-            devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(
-                pool.clone(),
-                clock.clone(),
-            )))
-            .delay(BATCH_WINDOW),
-        )
 }
 
 /// API-007: release builds are production builds; debug builds keep introspection for tooling.
