@@ -1,3 +1,4 @@
+mod operations;
 mod updates;
 
 use super::{
@@ -7,6 +8,8 @@ use super::{
     diagnostics, display, enrollment, network,
     operator_activity::{Action, OperatorActivity},
 };
+use operations::Kind;
+pub(super) use operations::published as published_operations;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use uuid::Uuid;
@@ -29,7 +32,11 @@ impl Session {
     }
 
     pub async fn dispatch(&self, operation: &str, args: Value) -> Result<Value> {
-        let _mutation = self.mutation_guard(operation)?;
+        let kind = operations::kind(operation).ok_or(Error::Refused("Unsupported operation."))?;
+        if let Kind::Destructive(message) = kind {
+            confirmed(&args, message)?;
+        }
+        let _mutation = self.mutation_guard(kind)?;
         let receipt = match Action::for_operation(operation) {
             Some(action) => self.activity.begin(action).await,
             None => None,
@@ -85,28 +92,8 @@ impl Session {
         }
     }
 
-    fn mutation_guard(&self, operation: &str) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
-        if matches!(
-            operation,
-            "status"
-                | "remote-access-status"
-                | "migration-accounts"
-                | "migration-inventory"
-                | "update-status"
-                | "displays"
-                | "data-volumes"
-                | "diagnostics"
-                | "maintenance-impact"
-                | "maintenance-status"
-                | "workloads"
-                | "work-admission"
-                | "workload-details"
-                | "activity"
-                | "code-attention"
-                | "workload-terminal-target"
-                | "workload-logs"
-                | "workload-build-logs"
-        ) {
+    fn mutation_guard(&self, kind: Kind) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
+        if kind.reads() {
             return Ok(None);
         }
         self.mutation.try_lock().map(Some).map_err(|_| {
@@ -182,20 +169,17 @@ async fn maintenance(operation: &str, args: &Value) -> Result<Value> {
     use anima_os_maintenance::{drain, impact, release, status};
 
     match operation {
-        "restart" | "shutdown" => power(operation, args).await,
+        "restart" | "shutdown" => power(operation).await,
         "maintenance-impact" => Ok(serde_json::to_value(impact().await?)?),
         "maintenance-status" => Ok(status()?),
         "maintenance-drain-begin" => {
-            confirmed(args, "Confirm the work drain first.")?;
             Ok(serde_json::to_value(drain::begin()?)?)
         }
         "maintenance-drain-cancel" => {
-            confirmed(args, "Confirm resuming work on this node.")?;
             drain::cancel(maintenance_id(args)?)?;
             Ok(json!({"released":true}))
         }
         "maintenance-release" => {
-            confirmed(args, "Confirm maintenance reconciliation first.")?;
             release(maintenance_id(args)?).await?;
             Ok(json!({"released":true}))
         }
@@ -210,9 +194,8 @@ fn maintenance_id(args: &Value) -> Result<Uuid> {
         .ok_or(Error::Refused("Choose the current maintenance receipt."))
 }
 
-async fn power(operation: &str, args: &Value) -> Result<Value> {
+async fn power(operation: &str) -> Result<Value> {
     use anima_os_maintenance::{Lease, Operation};
-    confirmed(args, "Confirm the power action first.")?;
     let (operation, command) = match operation {
         "restart" => (Operation::Restart, "reboot"),
         "shutdown" => (Operation::Shutdown, "poweroff"),

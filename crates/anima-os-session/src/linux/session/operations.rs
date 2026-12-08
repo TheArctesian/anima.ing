@@ -1,0 +1,130 @@
+//! The one list of console operations. The session publishes it in the unlock reply, so the
+//! Python bridge and the page read the same kinds that the session enforces (OS3-R18).
+
+use serde_json::{Map, Value};
+
+/// How the console may run an operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// A read that the page starts by itself; it never holds the page busy.
+    Background,
+    /// A read that the operator starts; it runs beside other operations.
+    Read,
+    /// A change; one change runs at a time.
+    Change,
+    /// A change that needs `confirmed: true`; the text tells the operator what to confirm.
+    Destructive(&'static str),
+}
+
+impl Kind {
+    pub(super) const fn reads(self) -> bool {
+        matches!(self, Self::Background | Self::Read)
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Background => "background",
+            Self::Read => "read",
+            Self::Change => "change",
+            Self::Destructive(_) => "destructive",
+        }
+    }
+}
+
+const OPERATIONS: &[(&str, Kind)] = &[
+    ("status", Kind::Background),
+    ("scan", Kind::Background),
+    ("code-attention", Kind::Background),
+    ("workloads", Kind::Background),
+    ("work-admission", Kind::Background),
+    ("data-volumes", Kind::Background),
+    ("workload-logs", Kind::Background),
+    ("workload-build-logs", Kind::Background),
+    ("remote-access-status", Kind::Background),
+    ("update-status", Kind::Background),
+    ("activity", Kind::Read),
+    ("diagnostics", Kind::Read),
+    ("displays", Kind::Read),
+    ("maintenance-impact", Kind::Read),
+    ("maintenance-status", Kind::Read),
+    ("migration-accounts", Kind::Read),
+    ("migration-inventory", Kind::Read),
+    ("workload-details", Kind::Read),
+    ("workload-terminal-target", Kind::Read),
+    ("radio-on", Kind::Change),
+    ("connect", Kind::Change),
+    ("rotate", Kind::Change),
+    ("keep-rotation", Kind::Change),
+    ("revert", Kind::Change),
+    ("sign-in", Kind::Change),
+    ("sign-in-poll", Kind::Change),
+    ("cancel-sign-in", Kind::Change),
+    ("enroll", Kind::Change),
+    ("enroll-install", Kind::Change),
+    ("enroll-selfhost", Kind::Change),
+    ("update-check", Kind::Change),
+    ("update-download", Kind::Change),
+    (
+        "remote-access-set",
+        Kind::Destructive("Confirm the private remote access change."),
+    ),
+    (
+        "remote-access-retry-defaults",
+        Kind::Destructive("Confirm retrying private access setup."),
+    ),
+    (
+        "remote-disconnect",
+        Kind::Destructive("Confirm disconnecting current graphical clients."),
+    ),
+    ("restart", Kind::Destructive("Confirm the power action first.")),
+    ("shutdown", Kind::Destructive("Confirm the power action first.")),
+    (
+        "maintenance-drain-begin",
+        Kind::Destructive("Confirm the work drain first."),
+    ),
+    (
+        "maintenance-drain-cancel",
+        Kind::Destructive("Confirm resuming work on this node."),
+    ),
+    (
+        "maintenance-release",
+        Kind::Destructive("Confirm maintenance reconciliation first."),
+    ),
+    (
+        "update-activate",
+        Kind::Destructive("Confirm the update restart first."),
+    ),
+    (
+        "update-rollback",
+        Kind::Destructive("Confirm the update restart first."),
+    ),
+    (
+        "update-schedule-activation",
+        Kind::Destructive("Confirm the activation window first."),
+    ),
+    (
+        "update-cancel-activation",
+        Kind::Destructive("Confirm cancelling the activation window first."),
+    ),
+];
+
+/// The kind of a supported operation; `None` refuses the operation.
+pub(super) fn kind(operation: &str) -> Option<Kind> {
+    OPERATIONS
+        .iter()
+        .find(|(name, _)| *name == operation)
+        .map(|(_, kind)| *kind)
+}
+
+/// Each operation name with the label of its kind, for the bridge and the page.
+pub(in crate::linux) fn published() -> Value {
+    Value::Object(
+        OPERATIONS
+            .iter()
+            .map(|(name, kind)| ((*name).to_owned(), Value::from(kind.label())))
+            .collect::<Map<_, _>>(),
+    )
+}
+
+#[cfg(test)]
+mod tests;

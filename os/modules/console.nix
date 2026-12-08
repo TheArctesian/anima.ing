@@ -6,7 +6,9 @@ let
     mkdir -p $out
     cp ${../console}/app.py ${../console}/signin.py ${../console}/screen.py ${../console}/physical_control.py \
       ${../console}/terminal.py ${../console}/session_lock.py ${../console}/telemetry_snapshot.py \
-      ${../console}/remote_status.py ${../console}/*.js ${../console}/*.html ${../console}/*.css $out/
+      ${../console}/remote_status.py ${../console}/auto_lock.py ${../console}/input_idle.py \
+      ${../console}/operations.py ${../console}/panel_scale.py ${../console}/physical_record.py \
+      ${../display}/scale.py ${../console}/*.js ${../console}/*.html ${../console}/*.css $out/
     cp ${../branding/hero.png} $out/hero.png
     cp ${../branding/wordmark.svg} $out/wordmark.svg
   '';
@@ -21,12 +23,12 @@ let
   };
   console = pkgs.writeShellApplication {
     name = "anima-console";
-    runtimeInputs = [ python pkgs.xrandr pkgs.xset ];
+    # xprintidle reads the input idle time of the shared display for the automatic lock.
+    runtimeInputs = [ python pkgs.xset pkgs.xprintidle ];
     text = ''
       ulimit -c 0
       export QT_FONT_DPI=96
-      QT_SCALE_FACTOR=$(python3 ${../display/scale.py})
-      export QT_SCALE_FACTOR
+      # The console scales itself from the live panel size (panel_scale.py), not at start.
       export QT_PLUGIN_PATH="${pkgs.qt6.qtbase}/${pkgs.qt6.qtbase.qtPluginPrefix}"
       export QTWEBENGINE_RESOURCES_PATH="${pkgs.qt6.qtwebengine}/resources"
       export QTWEBENGINE_LOCALES_PATH="${pkgs.qt6.qtwebengine}/qtwebengine_locales"

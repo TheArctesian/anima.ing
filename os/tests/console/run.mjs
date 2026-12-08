@@ -16,6 +16,8 @@ for(const name of ['dialog.js','remote-access.js','maintenance.js','activity.js'
 copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,'wordmark.svg'));
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
+// The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
+appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
  copyFileSync(join(fontDirectory,`IBMPlexSans-${name}.ttf`),join(folder,`${weight}.ttf`));
