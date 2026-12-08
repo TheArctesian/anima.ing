@@ -29,6 +29,8 @@ struct SourceBuildStatus;
 #[derive(Debug, clap::Subcommand)]
 pub enum BuildCommand {
     /// Queue a project's exact commit.
+    // `--version` names the version of the desktop build here, not of `anima`.
+    #[command(disable_version_flag = true)]
     Queue(QueueArgs),
     /// List the work of one project, newest first, with the parameters of each build.
     List {
