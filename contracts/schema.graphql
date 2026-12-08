@@ -9,8 +9,10 @@
 # R-750 (operator, 2026-12-05; CON-001) rules the fields and mutations of the key of a device in K10
 # Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
 # R-NEW-codev6f (operator, 2026-12-08; CON-001) approves the K1 text of bots of Code (contracts/code-bots.graphql).
-# TH189 moves the parts that the hub serves into this file; runBot (TH193), the sign-ins of the hub (TH204) and the
-# changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks serve them.
+# TH189 moves the parts that the hub serves into this file; TH204 moves hubAgentSignIns, removeHubAgentSignIn and
+# HubAgentSignIn. runBot (TH193), copyAgentSignInToHub (TH204: its transport from the node is a change of K8 and K10
+# that waits for its ruling) and the changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in
+# code-bots.graphql until their tasks serve them.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -4806,6 +4808,14 @@ enum BotReason {
   REPOSITORY_GONE
 }
 
+"The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
+type HubAgentSignIn {
+  program: AgentThreadLaunchProgram!
+  "The node from which the hub copied it."
+  deviceId: ID!
+  copiedAt: DateTime!
+}
+
 "The confirmation of THR-273, as the audit entry bot.terms records it."
 type BotTerms {
   confirmedAt: DateTime!
@@ -5018,6 +5028,8 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
+  hubAgentSignIns: [HubAgentSignIn!]!
 
   me: Operator!
   "The permissions of the API key that signs this request, so a program can tell what it may do before it tries. Empty for any other token (R-335, task L1-5b)."
@@ -5291,6 +5303,8 @@ type Mutation {
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-NEW-codev6f)."
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
+  "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
+  removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
 

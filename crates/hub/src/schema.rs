@@ -46,6 +46,7 @@ pub struct Query(
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
     bots::graphql::Query,
+    bots::graphql::sign_ins::Query,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
@@ -93,6 +94,7 @@ pub struct Mutation(
     access::graphql::Mutation,
     agent_threads::graphql::RemoteMutation,
     bots::graphql::Mutation,
+    bots::graphql::sign_ins::Mutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
@@ -193,6 +195,9 @@ pub struct Dependencies {
     /// The hub's one way to the open applications (K-E6 Section 5): the sender of the reminders
     /// gets a clone of this same value, so it counts the open `reminderFirings`.
     pub reminders: reminders::Live,
+    /// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290). `main.rs`
+    /// measures the hub once at start.
+    pub hub_load: bots::runner::load::HubLoad,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -220,6 +225,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         sources,
         files,
         reminders,
+        hub_load,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -237,13 +243,8 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(pool.clone())
     .data(bus)
     .data(vault)
-    .data(agent_threads::managed::provider_login::Replies::default())
-    .data(link::Claims::default())
-    .data(link::ComputerClaims::default())
-    .data(link::CommandLineClaims::default())
-    .data(access::BrowserTickets::default())
-    .data(agent_threads::MutationPace::default());
-    let builder = with_devices_loaders(builder, &pool, &clock)
+    .data(hub_load);
+    let builder = with_devices_loaders(with_pending_requests(builder), &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -277,6 +278,18 @@ pub fn engine_routes(parts: &Dependencies) -> Router {
 }
 
 type Builder = SchemaBuilder<Query, Mutation, Subscription>;
+
+/// The state that the hub starts empty and keeps in memory only: the open sign-in replies,
+/// claims and browser tickets, and the pace of the remote thread changes.
+fn with_pending_requests(builder: Builder) -> Builder {
+    builder
+        .data(agent_threads::managed::provider_login::Replies::default())
+        .data(link::Claims::default())
+        .data(link::ComputerClaims::default())
+        .data(link::CommandLineClaims::default())
+        .data(access::BrowserTickets::default())
+        .data(agent_threads::MutationPace::default())
+}
 
 /// The state of the shared records of the engine (K-E3, K-E4, K-E6).
 fn with_shared_records(

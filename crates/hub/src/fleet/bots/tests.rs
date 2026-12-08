@@ -52,6 +52,7 @@ fn bot() -> Bot {
         skipped_while_paused: 0,
         active_run: None,
         terms: None,
+        hub_sign_in: true,
         revision: 1,
         created_at: at,
         changed_at: at,

@@ -3,14 +3,17 @@
 //!
 //! This domain keeps the record of a bot and serves its K1 roots: make, change, pause, resume,
 //! stop, delete, "Who may ask", the confirmation of the terms and the reads. It starts no run:
-//! the schedule (TH190), the events of GitHub (TH191), `runBot` and the runner (TH193) and the
-//! sign-in of the hub (TH204) come later. Each change writes its audit entry in its own
+//! the schedule (TH190), the events of GitHub (TH191) and `runBot` and the run (TH193) come
+//! later. The copies of the sign-ins that the hub keeps are [`sign_ins`], and the runner of the
+//! hub that reads them is [`runner`] (TH204). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
 
 pub mod askers;
 pub mod definition;
 pub mod graphql;
 pub mod model;
+pub mod runner;
+pub mod sign_ins;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -25,7 +28,7 @@ use self::model::{Bot, Definition, Place, Terms, Trigger, TriggerOutcome};
 use crate::{
     fleet::{
         agent_threads::remote::{self, Pair},
-        devices,
+        credentials, devices,
     },
     ids::{BotId, DeviceId},
     work::projects,
@@ -57,6 +60,14 @@ pub enum Error {
     Unreadable,
     #[error("device store error")]
     Devices(#[source] devices::Error),
+    #[error("the hub holds no copy of the sign-in of the program")]
+    NoHubSignIn,
+    /// The source names the fault of the key or of the value, never a byte of the sign-in.
+    #[error("the copy of the sign-in cannot be sealed or opened")]
+    Sealing(#[source] credentials::Error),
+    /// Names neither the path nor the sign-in (LOG-007).
+    #[error("the home folder of the run cannot be written ({0:?})")]
+    RunnerFiles(std::io::ErrorKind),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }
@@ -253,26 +264,26 @@ pub async fn set_askers(
     Ok((reread(conn, id).await?, added, removed))
 }
 
-/// Whether a confirmation of the terms needs `hubLoad`: a bot on a small hub (THR-290). TH204
-/// measures the size of the hub; until then no hub counts as small.
+/// Whether a confirmation of the terms needs `hubLoad`: a bot on the hub, when the hub is small
+/// (THR-290, [`runner::load`]).
 #[must_use]
-pub const fn hub_load_warning(_bot: &Bot) -> bool {
-    false
+pub const fn hub_load_warning(bot: &Bot, small_hub: bool) -> bool {
+    small_hub && matches!(bot.definition.place, Place::Hub)
 }
 
-/// Confirms the terms of a bot at `revision` (THR-273), by any write token (OD-THR141 B).
-/// Returns the bot after and the confirmation.
+/// Confirms the terms of a bot at `revision` (THR-273), by any write token (OD-THR141 B). A bot
+/// on a small hub needs `hub_load` (THR-290). Returns the bot after and the confirmation.
 ///
 /// # Errors
 /// `NotFound`, `Stale`, `Invalid` when `hubLoad` is needed and not given, or `Database`.
 pub async fn confirm_terms(
     conn: &mut PgConnection,
     (id, revision): (BotId, i32),
-    hub_load: bool,
+    (hub_load, small_hub): (bool, bool),
     now: DateTime<Utc>,
 ) -> Result<(Bot, Terms), Error> {
     let bot = locked(conn, id, Some(revision)).await?;
-    if hub_load_warning(&bot) && !hub_load {
+    if hub_load_warning(&bot, small_hub) && !hub_load {
         return Err(Error::invalid(
             "hubLoad",
             "Confirm that a run uses the processor and the memory of the hub.",

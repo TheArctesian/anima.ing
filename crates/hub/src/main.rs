@@ -20,6 +20,7 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
+        bots::runner::load::{self, HubLoad, SmallHub},
         builds,
         events::{self, Bus, process_log},
         metrics, sessions,
@@ -199,6 +200,22 @@ fn private_sockets(
     ))
 }
 
+/// One deny list for every outbound connection; `tunnels` says which path takes it how.
+/// A hub with a link reaches the computers of the link through its dial socket (HMD-048).
+fn address_policy(config: &Config) -> AddressPolicy {
+    let link_dial = config.link_control.as_deref();
+    AddressPolicy::new(config.probe_deny.clone())
+        .reaching_link(link_dial.and_then(anima_hub::config::dial_socket))
+}
+
+/// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290). The size of a small
+/// hub is a placeholder until TH204 measures a run.
+fn hub_load() -> HubLoad {
+    HubLoad {
+        small: SmallHub::PLACEHOLDER.holds(load::measure()),
+    }
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
@@ -212,11 +229,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     #[cfg(unix)]
     let artifacts = artifact_store(config.artifact_storage.clone(), clock.clone()).await?;
     let pool = database(&config).await?;
-    // One deny list for every outbound connection; `tunnels` says which path takes it how.
-    // A hub with a link reaches the computers of the link through its dial socket (HMD-048).
-    let link_dial = config.link_control.as_deref();
-    let policy = AddressPolicy::new(config.probe_deny.clone())
-        .reaching_link(link_dial.and_then(anima_hub::config::dial_socket));
+    let policy = address_policy(&config);
     let live = open_sessions(&pool, clock.now())
         .await?
         .denying(policy.clone());
@@ -242,6 +255,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         sources,
         files,
         reminders: reminders::Live::default(),
+        hub_load: hub_load(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).
