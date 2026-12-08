@@ -7462,6 +7462,24 @@ It decides, as a direction only: (1) borrowed work that runs when the person ret
 
 It does not decide: any requirement or task (LND-001 to LND-014 are not approved; IB0 to IB14 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-LND1); a time cap after the return (OD-LND2); container jobs only for other people until a virtual machine for each job passes W2 (OD-LND3); whether a model request finishes past the 60 seconds of CAP-013 (OD-LND4, so CAP-013 is not changed); the threshold (OD-LND5); a machine with no idle reading (OD-LND6); the models of another person's request (OD-LND7). Point (2) puts other people in scope. It does not say when they come or what work they run: the broker and sharing between people stay OD-THR125, and the kind of work stays OD-THR123 and OD-LND3. OD-LND1 to OD-LND7 stay Open.
 
+## R-763 — The native jobs of a Mac land with two Medium findings open
+
+The operator, 2026-12-07, first-hand in the session "Level 1 model service", which started task W4-mac of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); relayed to the session of W4-mac. The question was
+whether the branch `daemon/w4-mac-jobs` may land with SF-436 and SF-437 of
+[security-findings.md](security-findings.md) open, each with its options. The operator wrote: "land open".
+
+It decides: (1) SF-436: the option "keep the bootout". At each end of a job, before each claim and at
+`jobs off`, the jobs program ends each job of launchd of the build user (`launchctl bootout user/<uid>`). The gap
+while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does in a job. When it
+starts a process with no sandbox profile, a new finding or task names the next step. (2) SF-437: the
+option "the program `footprint`". The memory limit of a native job measures the physical footprint with
+`/usr/bin/footprint`, as a follow-up that needs a Mac (task W4-mac-mem of the plan). Until then the sum of the
+resident memory stays. (3) The branch of W4-mac may merge into `dev` with these two findings open.
+
+It does not decide: the resolver of macOS for the build user, and the range of the ID of the build user
+(SF-438, SF-435, both Low and open).
+
 ## R-755 — Task B8u is approved: the hub image build on `dev` and the check of the bun patch files
 
 The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the chat of the planner. The planner explained task B8u of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (the hub image Docker build gate) and asked whether he approves it: "If you say something like 'approve B8u', I'll record that as the ruling and close the gap." The operator wrote: "yeah i approve it".
@@ -7491,3 +7509,12 @@ It decides:
 
 It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
 
+## R-764 — The nightly desktop app has its own folder and its own device link
+
+The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
+
+Later the same day, at about 4:40 PM PT, the session wrote that the daemon would stay with the link of the app that enrolled it. The operator wrote: "That should be automatic. The daemon enrollment for the nightly version, when you install the nightly version, takes precedence over the other one. It shouldn't be a manual install process."
+
+It decides: the nightly app keeps its own folder, with its own state of the device link, its own copy of `anima-link` and its own unit of the user. The nightly joins its hub as a separate device and signs in through its own link. A start of one app does not change or restart the link of the other. The daemon of the computer stays one daemon for both apps, and the enrolment of the nightly comes first, with no step of the person: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, also when its device on the hub reports already. The stable app leaves the daemon alone while the link of the nightly serves its daemon socket, and enrols it again only when no link of the nightly serves it. Task B8w of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) builds this.
+
+It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.

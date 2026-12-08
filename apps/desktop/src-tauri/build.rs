@@ -49,6 +49,7 @@ const APP_COMMANDS: &[&str] = &[
     "this_machine_read",
     "daemon_bundled",
     "daemon_install",
+    "daemon_precedence",
     "daemon_remove",
     "daemon_applications_state",
     "daemon_applications_turn",

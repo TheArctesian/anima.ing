@@ -1,9 +1,10 @@
-//! The jobs of the work route on Linux (task W4 of the projects and builds plan; K10): the daemon
-//! asks the hub for a `runner` item each 10 seconds, only while the switch is on, the owner set a
-//! list of repositories (R-185), the machine is clean, and the jobs program says that it can make
-//! the isolation (PRO-064). The jobs program runs each job in its own rootless container, as a
-//! different user (PRO-065); the daemon holds the lease and the secrets, and gives no token to a
-//! job (PRO-006).
+//! The jobs of the work route on Linux and on a Mac (task W4 of the projects and builds plan; K10):
+//! the daemon asks the hub for a `runner` item each 10 seconds, only while the switch is on, the
+//! owner set a list of repositories (R-185), the machine is clean, and the jobs program says that it
+//! can make the isolation (PRO-064). On Linux the jobs program runs each job in its own rootless
+//! container, as a different user (PRO-065); on a Mac it runs each job natively as the build user
+//! (PRO-022, PRO-024), and the kind `native` exists only while the admin step made the settings of
+//! root. The daemon holds the lease and the secrets, and gives no token to a job (PRO-006).
 //!
 //! A `build` has no steps that run in a job until task A2, so the claim names no `build`. On
 //! `AnimaOS` the source work files the one claim of the device (SF-011), so this loop does not run
@@ -30,7 +31,7 @@ use daemon_core::{
 use tokio::time::Instant;
 use zeroize::Zeroizing;
 
-use super::{HubTarget, source_work::credential};
+use super::HubTarget;
 use crate::{
     config::{home::Home, origin::Reach},
     hub::answer::Answer,
@@ -49,8 +50,19 @@ use holder::{Holder, after_clean};
 /// How often the daemon asks for work while it can take a job (K10 Section 4).
 const CLAIM_EVERY: Duration = Duration::from_secs(10);
 
-/// The one kind of job of this version: a container (PRO-024).
+/// The one kind of job of Linux in this version: a container (PRO-024).
+#[cfg(target_os = "linux")]
 const KINDS: [WorkKind; 1] = [WorkKind::Container];
+
+/// The one kind of job of a Mac: native, as the build user (PRO-024).
+#[cfg(target_os = "macos")]
+const KINDS: [WorkKind; 1] = [WorkKind::Native];
+
+#[cfg(target_os = "linux")]
+const OS: WorkOs = WorkOs::Linux;
+
+#[cfg(target_os = "macos")]
+const OS: WorkOs = WorkOs::Macos;
 
 pub(super) async fn run(home: Home, target: HubTarget) {
     if std::env::var("ANIMA_MANAGED_CODE").as_deref() == Ok("1") {
@@ -117,7 +129,7 @@ fn runner_claim(device: uuid::Uuid) -> Option<Claim> {
         applications: Switch::Off,
         types: vec![WorkType::Runner],
         kinds: KINDS.to_vec(),
-        os: WorkOs::Linux,
+        os: OS,
         architecture,
         free: Free {
             slots: 1,
@@ -135,7 +147,7 @@ async fn claim(
     jobs: &JobsProgram,
 ) -> Option<(DaemonToken, WorkJob)> {
     let repositories = may_claim(dir, target, jobs).await?;
-    let credential = credential(target).await?;
+    let credential = target.credential().await?;
     let claim = runner_claim(target.device)?;
     let Answer::Accepted(Some(item)) = target.hub.claim_work(&credential.token, &claim).await
     else {

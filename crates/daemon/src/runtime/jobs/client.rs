@@ -1,6 +1,7 @@
 //! The connection of the daemon to the jobs program (task W4): a local socket whose peer must be
-//! the system user of the jobs (PRO-065). The daemon gives the jobs program no token of Anima; it
-//! gives the value of each secret of a job after the isolation exists (K10 Section 8).
+//! the system user of the jobs on Linux (PRO-065) and root on a Mac (PRO-022). The daemon gives
+//! the jobs program no token of Anima; it gives the value of each secret of a job after the
+//! isolation exists (K10 Section 8).
 
 use std::{
     net::IpAddr,
@@ -8,9 +9,10 @@ use std::{
     time::Duration,
 };
 
+#[cfg(target_os = "linux")]
 use crate::units::jobs::uid_in;
 use anima_jobs::frame;
-use daemon_core::work::socket::{Ask, Job, Purpose, SOCKET, Told, USER};
+use daemon_core::work::socket::{Ask, Job, Purpose, Told};
 use tokio::{
     io::{AsyncWriteExt as _, BufReader},
     net::{
@@ -46,9 +48,24 @@ pub(super) struct Session {
 
 impl JobsProgram {
     /// The jobs program of this machine; `None` when the admin step did not make its user.
+    #[cfg(target_os = "linux")]
     pub(super) fn of_machine() -> Option<Self> {
+        use daemon_core::work::socket::{SOCKET, USER};
+
         let passwd = std::fs::read_to_string("/etc/passwd").ok()?;
         Some(Self::at(Path::new(SOCKET), uid_in(&passwd, USER)?))
+    }
+
+    /// The jobs program of this Mac; `None` while the setting "native jobs" is off: the admin
+    /// step `anima-daemon jobs on` did not write the settings of root for this user (PRO-024).
+    #[cfg(target_os = "macos")]
+    pub(super) fn of_machine() -> Option<Self> {
+        use anima_jobs::native::settings::Settings;
+        use daemon_core::work::native::{SETTINGS, SOCKET};
+
+        let settings = Settings::read(Path::new(SETTINGS)).ok()?;
+        let daemon = rustix::process::getuid().as_raw();
+        (settings.daemon_uid == daemon).then(|| Self::at(Path::new(SOCKET), 0))
     }
 
     pub(super) fn at(socket: &Path, uid: u32) -> Self {

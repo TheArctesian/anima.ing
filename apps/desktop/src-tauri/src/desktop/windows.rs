@@ -2,13 +2,15 @@
 use crate::{
     agent_threads, builder, cloud, command_line, command_line_sign_in, daemon, hub_listener,
     keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, settings_file, stay_awake,
-    system_browser, this_machine, web_view,
+    system_browser, this_machine, user_folders, web_view,
 };
 use std::sync::Arc;
 use tauri::Manager;
 
 /// Starts the Windows desktop client with the shared account, device and session UI.
 pub fn run() {
+    let context = tauri::generate_context!();
+    user_folders::remember_channel(&context.config().identifier);
     let app = tauri::Builder::default()
         .plugin(process_log::plugin())
         .plugin(tauri_plugin_dialog::init());
@@ -33,7 +35,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(commands())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Windows application failed to start")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
@@ -81,6 +83,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::daemon_precedence,
         daemon::daemon_remove,
         command_line::command_line_read,
         command_line::command_line_install,

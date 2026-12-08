@@ -33,15 +33,15 @@
   import { localPreviewOwner } from './workspace/preview-endpoints';
   import { bindLocalPreview } from './workspace/preview/routing.svelte';
   import ChatFoot from './ChatFoot.svelte';
-  import type { DraftContext } from '../composer/context/context';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
-  import { SideChatBeside } from './side/beside.svelte';
   import { bindVisualDestination } from './side/visual-destination';
+  import { contextDestinations } from './side/context-destination';
+  import { SideChatShown } from './side/shown.svelte';
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusThreadRow, pageKey } from './page-keys';
+  import { focusOpener, focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import { pullRequestList } from '../git/linked/open-list';
   import { threadAttention } from '../inbox/attention/routing';
@@ -92,8 +92,8 @@
   const details = new DetailsShown();
   const dock = $state({ changes: false, files: false });
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
-  const beside = new SideChatBeside();
-  const sideOpen = $derived(beside.shownFor(lineageId));
+  const side = new SideChatShown();
+  const sideOpen = $derived(side.of(lineageId));
   const preview = bindLocalPreview(
     () => localPreviewOwner(lineageId, store.liveThread?.row),
     () => { dock.files = false; dock.changes = false; },
@@ -101,7 +101,7 @@
     (child, capture, note) => sideOpen?.child === child && sideFoot?.addPreviewCapture(child, capture, note) === true,
   );
   const onVisualReply = $derived(bindVisualDestination(() => ({
-    lineage: lineageId, targetChild: beside.useForParent ? sideOpen?.child ?? null : null,
+    lineage: lineageId, targetChild: side.visualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
@@ -128,18 +128,7 @@
   const positions = new Map<string, ReadingPosition>();
   $effect(() => find.changed(lineageId));
 
-  function addWorkspaceContext(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.sourceThread === thread && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideReplyToParent(thread: string, context: DraftContext): boolean {
-    return lineageId === thread && context.kind === 'quoted-turn' && context.sourceThread === sideOpen?.child
-      && foot?.addContext(thread, context) === true;
-  }
-
-  function addSideWorkspaceContext(child: string, thread: string, context: DraftContext): boolean {
-    return lineageId === thread && sideOpen?.child === child && sideFoot?.addWorkspaceContext(context) === true;
-  }
+  const contexts = contextDestinations(() => ({ lineage: lineageId, sideChild: sideOpen?.child ?? null, here: foot, beside: sideFoot }));
 
   let reviewingTurn = $state<{ thread: string; completion: number }>();
 
@@ -160,14 +149,15 @@
 
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
-    beside.open(lineageId, child, document.activeElement);
+    side.open(lineageId, child, document.activeElement);
     Object.assign(dock, { files: false, changes: false });
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
 
   function closeBeside(returnFocus = false): void {
-    if (sideOpen !== null) beside.close(returnFocus, page);
+    if (sideOpen === null) return;
+    side.close(returnFocus ? (opener) => focusOpener(opener, page) : undefined);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -305,7 +295,7 @@
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
     sideThread={sideOpen?.child} {reviewingTurn} onPreview={preview.toggle} onSwitchWorkspace={closeWorkspace} servers={preview.servers} onOpenServer={preview.openServer}
-    onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
+    onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null ? open : undefined}
@@ -328,7 +318,7 @@
     onCapture={mac ? preview.capture : undefined} sideThread={sideOpen?.child} />{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}
-      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={beside.useForParent} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={addSideReplyToParent} onClose={() => closeBeside(true)} />{/key}
+      {#key sideOpen.child}<SideChatPane bind:this={sideFoot} bind:useForParentSelections={side.visualTarget} {live} parentId={sideOpen.parent} childId={sideOpen.child} {positions} {sources} onParentContext={contexts.sideReply} onClose={() => closeBeside(true)} />{/key}
     {/if}
   {/snippet}
 </div>

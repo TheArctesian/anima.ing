@@ -334,6 +334,7 @@ impl Engine {
                 self.accepting(caller, (git, worktree), Some(&shown))
                     .await?
             }
+            // A push has its own way through the locks ([`Engine::push`]).
             GitAction::Push { .. }
             | GitAction::PreviewPush
             | GitAction::ConfirmPush { .. }
