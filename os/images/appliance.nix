@@ -2,7 +2,7 @@
 let
   confine = import ../modules/confinement.nix { inherit lib; };
 in {
-  imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
+  imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
     enable = true;
     publishConsoleSnapshot = true;
