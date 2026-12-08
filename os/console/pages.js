@@ -1,4 +1,4 @@
-const AnimaPages = {
+window.AnimaPages = {
   create({main, animate, reduced, role}) {
     let page;
     let markup;

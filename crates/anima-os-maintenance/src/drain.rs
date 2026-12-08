@@ -27,7 +27,7 @@ pub fn begin() -> Result<Drain, Error> {
         schema: 1,
         id: Uuid::now_v7(),
     };
-    write_receipt(RECEIPT, "work-drain.pending", &drain)?;
+    write_receipt(RECEIPT, &drain)?;
     Ok(drain)
 }
 

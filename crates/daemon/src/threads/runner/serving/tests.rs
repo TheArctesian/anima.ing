@@ -38,7 +38,7 @@ async fn ready_stop_discards_a_ready_project_before_publication() {
         assert!(has_stage(&daemon), "a successful preparation is waiting");
         assert!(!folder.exists());
 
-        runner.listen(std::future::ready(())).await.unwrap();
+        runner.listen(None, std::future::ready(())).await.unwrap();
 
         assert!(
             !folder.exists(),
@@ -77,7 +77,7 @@ async fn stopping_while_the_old_holder_is_unavailable_interrupts_reconnection() 
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };
-    tokio::time::timeout(Duration::from_secs(5), runner.listen(stop))
+    tokio::time::timeout(Duration::from_secs(5), runner.listen(None, stop))
         .await
         .expect("the stop must interrupt the holder retry")
         .unwrap();

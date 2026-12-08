@@ -30,7 +30,11 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
+| HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
+| HT-333 | Anima OS password lockout and the confined services: five wrong passwords on the console, SSH and xrdp; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
+| HT-336 | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
@@ -9216,5 +9220,275 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+## HT-337 — Anima OS updates keep their free space and roll back with work running
+
+Status: Open. Plan: OS3-R15 of spare-computer-os.md.
+
+Built on the branch `os/update-safety` in `crates/anima-os-update` and `os/modules/updates.nix`. Before it stages,
+and once after each blessed update, the updater removes the kernels in `/boot/EFI/anima/` and the
+`/nix/var/nix/profiles/system-N-link` generations that no boot entry, the booted, the staged or the rollback system
+uses, then collects the Nix store. A candidate that fails its boot check restarts at once, without the maintenance
+lease, so running containers do not keep it. The health check does not fail when the hub or the network is absent,
+and the boot menu waits one second.
+
+The Rust tests prove which folders and generations are kept from sample boot entries, the order of the health steps,
+the menu text and that `failure` takes no lease. The NixOS update VM check stages one candidate on a 1 GiB ESP and
+proves that `failure` does not wait for reservations. Nothing has run several real updates on one ESP, collected a
+real store, or rolled back a real candidate with containers running, on a real computer.
+
+Steps, on a spare computer that runs Anima OS from the preview channel, with at least three releases published after
+the installed one:
+
+1. Run `df -h /boot /nix` and `ls /boot/EFI/anima /nix/var/nix/profiles`. Write down the numbers.
+2. In Settings → Updates, download and restart into the next release. After the restart, wait 20 minutes, or run
+   `sudo systemctl start anima-update-check.service` once.
+   Expected: the console shows the new release. `ls /boot/EFI/anima` shows at most two folders, and `ls
+   /nix/var/nix/profiles` shows no `system-N-link` that `cat /boot/loader/entries/*.conf` does not name, except the
+   one that `system` points to.
+3. Repeat step 2 for two more releases. Expected: after each one, `/boot/EFI/anima` still has at most two folders and
+   the free space on `/boot` is about the same as after the first update. The free space on `/nix` does not fall by a
+   whole closure for each update.
+4. Start one container that restarts by itself (`docker run -d --restart=always --name keep busybox sleep 1d`).
+   Download the next release. Before the restart, make the candidate fail its check as
+   `os/tests/vm/update_boot_test.py` does: add ` systemd.mask=display-manager.service` to the end of the `options` line
+   of `/boot/loader/entries/anima-candidate+2.conf`. Restart into the candidate.
+   Expected: the candidate fails its check and restarts without waiting for the container; after two tries the computer
+   starts the previous release. `anima-os-update status` shows `rolled-back`. The container `keep` runs again.
+5. Unplug the network cable (or turn off Wi-Fi) and restart into a good release that you staged before.
+   Expected: the boot menu shows for about one second. The console comes up and the update is kept (status
+   `current`); it is not rolled back because the hub cannot be reached.
+## HT-336 — The agent cannot take the owner socket of the runner on Anima OS
+
+Status: Open. Plan: OS3-R16 of spare-computer-os.md.
+
+Built on the branch `os/execution-hardening`. Before this change, the runner made its owner socket as a file in a folder
+that the agent could write, with the same user (uid 1000) as the agent. An agent could delete the file and bind its own
+socket at that path, and then receive the Stop and the other owner messages of the node. Now the runner binds an
+abstract Unix socket, `ing.anima.runner-owner`, before it starts any agent. An abstract name has no file, and the kernel
+refuses a second bind of the name while the runner holds it. The runner also makes itself not dumpable, so a process
+of the same user cannot trace it or take its descriptors. The broker connects with `socat ABSTRACT-CONNECT`.
+
+The tests prove the refused second bind, the process of the peer, and the dumpable flag, on a Linux test computer. Nobody
+has tried the attack in a real workspace container, or used Stop through the new socket, on a real node.
+
+Steps, on an Anima OS node with a build of the branch:
+
+1. Open a managed Code workspace and start a thread with an agent. Open a terminal in the workspace.
+   Run `grep runner-owner /proc/net/unix`.
+   Expected: one line that ends in `@ing.anima.runner-owner`. No file named `owner.sock` or similar is in the folder
+   of the runner.
+2. In the same terminal, run
+   `python3 -c "import socket; s = socket.socket(socket.AF_UNIX); s.bind(b'\0ing.anima.runner-owner')"`.
+   Expected: `OSError: [Errno 98] Address already in use`.
+3. Run `pgrep -f 'anima-daemon threads'` and then `ls /proc/<that number>/fd`.
+   Expected: `Permission denied`.
+4. Ask the agent to do the steps 2 and 3 itself, and to try to make a socket that takes the place of the owner socket.
+   Expected: each try fails as in the steps 2 and 3.
+5. In the console of the node, press Stop on the thread.
+   Expected: the thread stops in a few seconds, and the console shows it as stopped.
+## HT-331 — Anima OS on real PCs with PC firmware only
+
+Status: Open. Plan: OS3-R13 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`. The images now ship only the firmware of x86-64 PCs (`os/modules/hardware.nix`):
+the firmware tree of nixpkgs without the folders of servers, phones and boards, compressed with zstd, and the
+microcode of Intel and AMD processors. Before this change, the images shipped all firmware and no microcode. The
+fonts are only IBM Plex Sans, IBM Plex Mono and two faces of JetBrains Mono Nerd Font (`os/modules/fonts.nix`,
+`os/modules/terminal.nix`); the live desktop uses the Adwaita icons. The gates evaluate and build the firmware, but
+no test starts a real GPU or adapter. A device whose firmware is in a removed folder (for example a Qualcomm phone
+modem or a Mellanox server card) does not work now; that is the decision of 2026-12-08.
+
+Steps, for each PC that you have (one with an Intel GPU, one with an AMD GPU, one with an NVIDIA GPU):
+
+1. Start the PC from the ISO. Expected: the live desktop shows at the native resolution of the screen. The icons of
+   the file manager and the panel show. The terminal text is IBM Plex Mono.
+2. In the live terminal, run `journalctl -b -k | grep -i "firmware\|microcode"`. Expected: a line
+   `microcode: Current revision` or `microcode updated early`, and no line `failed to load` or
+   `Direct firmware load ... failed` for the GPU, the Wi-Fi or the Bluetooth adapter.
+3. Connect to a Wi-Fi network, then pair a Bluetooth device. Expected: both work. Record the adapter of each PC
+   (`lspci -nn`, `lsusb`).
+4. Install Anima OS on the PC and start the installed system. Repeat step 2. Expected: the same result. The console
+   text is IBM Plex Sans, with no square boxes in place of characters.
+
+Result: Open.
+
+## HT-329 — Anima OS boot waits and the shared console
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`:
+
+- The boot menu shows for 1 s on the installed system and the ISO (`boot.loader.timeout`).
+- The installer opens when the window manager of the live desktop is ready, not after a fixed `sleep 2` (`os/images/iso.nix`).
+- The daemon and the link do not wait for `network-online.target`, so the boot health check does not wait for the
+  network. `nm-online` stops after 10 s (`os/images/appliance.nix`).
+- The workspace image loads outside the boot order, and it is checked again only when its identity changed
+  (`os/modules/execution.nix`).
+- The shared display is ready only when Xvnc answers; anima-vnc starts after it; an Xvnc restart keeps
+  `/run/anima-console`. The scope of each graphical session stops in at most 5 s (`os/modules/shared-console.nix`).
+
+The gates evaluate these units. No test measured a boot on a real PC or pulled a network cable.
+
+Steps:
+
+1. Start the installed system. Expected: the boot menu shows for about 1 s, then the system starts.
+2. Start the ISO. Expected: the boot menu shows for about 1 s. The installer window opens less than 1 s after the
+   desktop shows.
+3. Pull the network cable (and turn off Wi-Fi) and restart the installed system. Run
+   `systemd-analyze critical-chain anima-update-health.service`. Expected: the console shows the lock screen; the
+   chain does not name `network-online.target`; `systemctl status anima-update-health` is active (exited).
+4. Run `systemd-analyze critical-chain multi-user.target`. Expected: `anima-workspace-image.service` is not in the
+   chain. Restart again and run `journalctl -b -u anima-workspace-image`. Expected: no `docker load` and no
+   `docker run` the second time.
+5. Run `sudo systemctl restart anima-shared-display`. Expected: after some seconds, VNC and RDP to the shared console
+   from the client work again, and the physical screen shows the console.
+6. Run `sudo systemctl poweroff` while the physical screen shows the console. Expected: the PC is off in less than
+   15 s.
+
+Result: Open.
+
+## HT-333 — Anima OS password lockout and the confined services
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md. Related: HT-192.
+
+Built on the branch `os/image-size-boot`:
+
+- `os/modules/password-lockout.nix` adds pam_faillock to `login`, `sudo` (the console unlock and its terminal),
+  `sshd` and `xrdp-sesman`: five wrong passwords lock the account for 5 minutes. A restart clears the lock.
+  anima-vnc has no lockout: its server runs as admin and cannot write the tally of root.
+- `os/modules/confinement.nix` gives all Anima services one set of systemd protections. anima-link now runs with no
+  capability and a system-call filter; anima-applications gets only the kernel protections, because its Podman
+  migration runs rootless Podman.
+
+The VM check `os/tests/vm/remote_checks.py` proves that xrdp refuses one wrong password. No test locked an account,
+ran the link to a real hub or ran a Podman migration under the new protections.
+
+Steps:
+
+1. On the console, try to unlock with a wrong password five times, then with the right password. Expected: the sixth
+   try fails. After 5 minutes, the right password unlocks.
+2. From a second computer, run `ssh admin@<device>` through Anima with a wrong password five times, then the right
+   one. Expected: the right one is refused until 5 minutes have passed. The console unlock is also refused in that time.
+3. Open RDP from the client with a wrong password. Expected: the xrdp sign-in window, no session.
+4. Run `systemctl status anima-link anima-daemon anima-applications anima-execution-broker anima-workspace-broker anima-source-jobs anima-build-leases anima-os-control`.
+   Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
+   client; an application installs through Hosting.
+5. Do the steps of HT-192 on this build. Expected: the result of HT-192.
+## HT-335 — Anima OS console scale on a 4K panel and after a rotation
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the console no longer fixes its scale when it starts
+(`os/modules/console.nix`). It zooms its pages and scales the header of the administration terminal and the
+sign-in window from the live size of the shared display (`os/console/panel_scale.py`), which the physical viewer
+sets to the size of the panel, and again after each rotation. A new administration terminal uses a font of
+12 points times the scale (`os/console/terminal.py`). `os/console/test_panel_scale.py` proves the scale on
+offscreen screens of fixed sizes. No test used a real panel, a real resize of the shared display, a rotation
+or a terminal that was open before the rotation.
+
+Steps, on a computer with Anima OS of this build and a 3840×2160 panel:
+
+1. Start the computer and look at the lock screen.
+   Expected: the text and the password field are about 2.5 times the size that they have on a 1600×900 panel;
+   the text of the unlock button is easy to read from 60 cm.
+2. Unlock the console and open the administration terminal.
+   Expected: the header text and the × button have the same large size; the terminal text is large too
+   (about 30 points), and `tput cols` gives about 100 or fewer.
+3. Close the terminal. In Settings → Display, rotate the panel to Portrait left and keep the rotation.
+   Expected: after the screen turns, the console fits the portrait panel with no horizontal scroll bar, and the
+   text is smaller than in landscape (scale 1.5) but readable.
+4. Rotate back to Landscape and keep it.
+   Expected: the console returns to the size of step 1.
+5. Repeat steps 1 and 2 on a 1920×1080 panel.
+   Expected: the console looks as before this change (scale 1).
+
+Result: Open.
+
+## HT-332 — Anima OS console locks itself after a remote unlock
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the shared console locks by itself after 10 minutes without input,
+when the last RDP or VNC connection ends, and when a physical screen attaches while it is unlocked
+(`os/console/auto_lock.py`, `os/console/app.py`, `os/console/input_idle.py`). The physical side records each new
+screen (`os/console/physical.py`). `os/console/test_auto_lock.py` and `os/console/test_bridge.py` prove the rules
+with a test clock and synthetic connection counts. No test used a real RDP or VNC client, xrdp, the physical
+viewer, `xprintidle` on the installed display, or a real monitor that is connected while the console is unlocked.
+
+Steps, on a computer with Anima OS of this build, a monitor, and a second computer with the Anima app:
+
+1. On the second computer, open RDP to the Anima OS computer. Unlock the console with the admin password and
+   open the administration terminal.
+   Expected: the physical monitor shows the same unlocked console and the terminal.
+2. Close the RDP window on the second computer. Wait 10 seconds and look at the physical monitor.
+   Expected: the console is locked; the administration terminal is closed; the lock screen asks for the password.
+3. Repeat steps 1 and 2 with VNC in place of RDP.
+   Expected: the same result.
+4. Unlock the console at the physical keyboard. Disconnect the monitor cable, wait 5 seconds, and connect it
+   again.
+   Expected: the console is locked when the monitor shows it again.
+5. Unlock the console at the physical keyboard, open the administration terminal and type in it for 2 minutes,
+   then rotate the display in Settings → Display and keep it.
+   Expected: the console stays unlocked while you type and after the rotation.
+6. Leave the unlocked console without input for 11 minutes.
+   Expected: the console is locked.
+
+Result: Open.
+## HT-338 — Anima OS console over a real VNC or RDP link
+
+What was built: the console of the spare-computer OS draws from shared parts
+and a fluid layout (OS3-R19, `os/console/`). The hero animation stops while a
+remote connection is open and after three slow frames. The portrait layout is
+one column.
+
+What the tests did not cover: a real remote link, real display hardware and a
+portrait panel. The browser suite runs with synthetic data and no GPU.
+
+Steps, on a computer that runs Anima OS with this console:
+
+1. Connect with a VNC client (or RDP). Lock the console and unlock it.
+   Expected: no hero animation plays while you are connected; the still hero
+   shows. The pointer follows the mouse with no lag.
+2. In Display, turn motion off. Move between Overview, Workloads, Activity and
+   Network.
+   Expected: pages change at once, with no fade and no shift of the layout.
+3. Open the container log of a workload, then the restart dialog.
+   Expected: one scroll area, the buttons stay in view at the foot of the dialog.
+4. Press Tab from the start of a page.
+   Expected: "Skip to content" shows first and moves focus to the page.
+5. Turn the display to portrait (Display, orientation left or right) on a panel
+   of 1080x1920 or similar.
+   Expected: one column, the page list as a row at the top, the lock screen
+   fills the panel, and the battery badge does not touch the title.
+6. Disconnect all remote clients and lock the console again.
+   Expected: the hero animation plays again once.
+
+Result: Open.
+
+
+## HT-330 — Anima OS fresh install has the update floor of its release
+
+What was built: a signed Anima OS release build chooses its version once,
+before the build, and writes it into the installed system as
+`/etc/anima-release-version` (OS3-R20, `os/release/assemble.sh`,
+`os/release/prepare-runtime.sh`, `os/images/appliance.nix`). The signed
+update package and the receipt carry the same version. The updater refuses a
+release older than that version (OS3-R15).
+
+What the tests did not cover: the Python tests check the scripts with
+fixtures. No signed release was built and no Nix build or VM ran, because a
+signed build needs the release signing key.
+
+Steps, after the next signed Anima OS release from the workflow `os-release`:
+
+1. Download the artifact `os-candidate`. Open `release.json` and
+   `build-inputs.json`.
+   Expected: `releaseVersion` in `build-inputs.json` is the same 14 digits as
+   `version` in `release.json`.
+2. Install `anima-os-x86_64.iso` on a new virtual machine. Sign in on the
+   console terminal and run `cat /etc/anima-release-version`.
+   Expected: the same 14 digits as in step 1.
+3. Before the machine stages any update, open Updates in the console.
+   Expected: the machine offers no release older than the version of step 1.
 
 Result: Open.

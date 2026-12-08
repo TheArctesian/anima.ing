@@ -38,7 +38,7 @@ impl Pipeline {
             Some(_) => Err(Error::Refused(
                 "Another source build is still being reconciled.",
             )),
-            None => write_receipt(PATH, "source-pipeline.pending", &pipeline),
+            None => write_receipt(PATH, &pipeline),
         }
     }
 
