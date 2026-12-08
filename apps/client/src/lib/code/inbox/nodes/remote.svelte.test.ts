@@ -35,7 +35,7 @@ describe('TH183: what the inbox knows of the other nodes', () => {
     await vi.waitFor(() => { expect(state.summaries).toHaveLength(1); });
     stop();
     const failing = new NodesState();
-    const stopFailing = failing.watch(reading({ ok: false, error: { code: 'network', message: 'The hub did not answer.' } }, { ok: true, value: [SUMMARY] }));
+    const stopFailing = failing.watch(reading({ ok: false, error: { code: 'UNAVAILABLE', message: 'The hub did not answer.' } }, { ok: true, value: [SUMMARY] }));
     await vi.waitFor(() => { expect(failing.problem).toBe('The hub did not answer.'); });
     expect(failing.summaries).toHaveLength(1);
     stopFailing();
