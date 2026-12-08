@@ -84,7 +84,10 @@ async fn th201_thr_289_no_mcp_tool_returns_session_content_and_none_asks_the_hub
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let tools = session.tool_names().await;
-    assert!(tools.iter().any(|name| name == "anima_code_sessions"), "{tools:?}");
+    assert!(
+        tools.iter().any(|name| name == "anima_code_sessions"),
+        "{tools:?}"
+    );
 
     let mut everything = String::new();
     for name in &tools {
@@ -92,7 +95,10 @@ async fn th201_thr_289_no_mcp_tool_returns_session_content_and_none_asks_the_hub
         let answer = session.call(name, json!({})).await;
         everything.push_str(&answer.to_string());
     }
-    assert!(!everything.contains(PROMPT), "session content reached a tool result");
+    assert!(
+        !everything.contains(PROMPT),
+        "session content reached a tool result"
+    );
     assert!(
         hub.seen()
             .iter()

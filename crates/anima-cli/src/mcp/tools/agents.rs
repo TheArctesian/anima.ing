@@ -21,8 +21,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::agents::{hub_sessions, hub_threads};
 use crate::agents::threads::{self, DEFAULT_LIMIT, MAX_LIMIT, Program, ThreadRow};
+use crate::agents::{hub_sessions, hub_threads};
 use crate::hub::Hub;
 use crate::mcp::arguments::{object, parse};
 use crate::mcp::catalogue::Access;
@@ -183,10 +183,7 @@ impl AgentTool {
     }
 }
 
-async fn session_references(
-    hub: &Hub,
-    input: SessionReferencesInput,
-) -> Result<Value, ToolError> {
+async fn session_references(hub: &Hub, input: SessionReferencesInput) -> Result<Value, ToolError> {
     let first = i64::try_from(input.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, 200)).unwrap_or(200);
     let ask = hub_sessions::ReferenceAsk {
         device: input.node,
@@ -196,7 +193,10 @@ async fn session_references(
         after: input.after,
     };
     let page = hub_sessions::references(hub, ask).await?;
-    let next = page.page_info.end_cursor.filter(|_| page.page_info.has_next_page);
+    let next = page
+        .page_info
+        .end_cursor
+        .filter(|_| page.page_info.has_next_page);
     let rows: Vec<Value> = page.nodes.into_iter().map(reference_row).collect();
     Ok(Value::Object(fitted(object([
         ("sessions", cleaned(Value::Array(rows))),

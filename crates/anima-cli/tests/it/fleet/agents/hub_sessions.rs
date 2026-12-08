@@ -33,7 +33,9 @@ fn content(state: &str, more: bool) -> Value {
 }
 
 fn anima(hub: &FakeHub, token: &str) -> Anima {
-    Anima::new().with("ANIMA_TOKEN", token).with("ANIMA_HUB", &hub.origin)
+    Anima::new()
+        .with("ANIMA_TOKEN", token)
+        .with("ANIMA_HUB", &hub.origin)
 }
 
 #[tokio::test]
@@ -42,12 +44,25 @@ async fn th201_list_shows_references_and_passes_the_filters_and_the_cursor() {
     hub.answer("HubSessionReferences", references(true));
     let run = anima(&hub, API_KEY)
         .run(&[
-            "code", "sessions", "list", "--program", "claude_code", "--project", "anima.ing",
-            "--first", "10", "--after", "c0",
+            "code",
+            "sessions",
+            "list",
+            "--program",
+            "claude_code",
+            "--project",
+            "anima.ing",
+            "--first",
+            "10",
+            "--after",
+            "c0",
         ])
         .await;
     assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains(SESSION) && run.stdout.contains("Fix the login"), "{}", run.stdout);
+    assert!(
+        run.stdout.contains(SESSION) && run.stdout.contains("Fix the login"),
+        "{}",
+        run.stdout
+    );
     assert!(run.stderr.contains("--after c1"), "{}", run.stderr);
     let asked = hub
         .seen()
@@ -77,6 +92,7 @@ async fn th201_show_reads_the_content_with_a_login_and_names_a_node_that_is_down
     assert!(run.stdout.contains("fix it"), "{}", run.stdout);
     assert!(run.stderr.contains("--after 7"), "{}", run.stderr);
 
+    let hub = FakeHub::start().await;
     hub.answer("HubSessionContent", content("NODE_DOWN", false));
     let down = anima(&hub, LOGIN)
         .run(&["code", "sessions", "show", SESSION])
@@ -94,7 +110,11 @@ async fn th201_show_refuses_an_api_key_before_it_asks_the_hub() {
         .await;
     assert_ne!(run.code, 0);
     assert!(run.stderr.contains("person login"), "{}", run.stderr);
-    assert!(hub.seen().iter().all(|request| request.operation != "HubSessionContent"));
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|request| request.operation != "HubSessionContent")
+    );
 }
 
 #[tokio::test]
@@ -106,10 +126,19 @@ async fn th201_import_prints_the_reference_and_asks_for_no_content() {
         .await;
     assert_eq!(run.code, 0, "{run:?}");
     assert!(run.stdout.contains("Fix the login"), "{}", run.stdout);
-    assert!(hub.seen().iter().all(|request| request.operation != "HubSessionContent"));
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|request| request.operation != "HubSessionContent")
+    );
 
     let missing = anima(&hub, API_KEY)
-        .run(&["code", "sessions", "import", "0190a000-0000-7000-800a-0000000000ff"])
+        .run(&[
+            "code",
+            "sessions",
+            "import",
+            "0190a000-0000-7000-800a-0000000000ff",
+        ])
         .await;
     assert_eq!(missing.code, 3, "{missing:?}");
 }
@@ -117,7 +146,13 @@ async fn th201_import_prints_the_reference_and_asks_for_no_content() {
 #[tokio::test]
 async fn th201_code_sessions_with_no_subcommand_still_lists_the_usage_sessions() {
     let hub = FakeHub::start().await;
-    let run = anima(&hub, LOGIN).run(&["code", "sessions", "--help"]).await;
+    let run = anima(&hub, LOGIN)
+        .run(&["code", "sessions", "--help"])
+        .await;
     assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("list") && run.stdout.contains("--device"), "{}", run.stdout);
+    assert!(
+        run.stdout.contains("list") && run.stdout.contains("--device"),
+        "{}",
+        run.stdout
+    );
 }

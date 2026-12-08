@@ -9191,24 +9191,24 @@ K8 Section 13. It waits for TH202 (the daemon side): until TH202 is built, no da
 
 Built on the branch `sessions/th200-index`: the hub stores the references that a node pushes in `sessionReferences`
 (migration 1084), the K1 queries `agentSessionReferences` and `agentSessionContent`, the K8 routes
-`/daemon/v1/sessions/reads` and `/daemon/v1/sessions/content`, and the command `anima agents hub-sessions`. The tests
+`/daemon/v1/sessions/reads` and `/daemon/v1/sessions/content`, and the command `anima code sessions list` (TH201 moved it from `anima agents hub-sessions`). The tests
 used a throwaway PostgreSQL and requests in one process. They did not cover two real computers, a real network, a hub
 that restarts while a read waits, or the time that a real node takes to answer.
 
 Steps, with a hub, two computers that run the daemon with TH202, and Claude Code or Codex sessions on each:
 
-1. Run `anima agents hub-sessions`.
+1. Run `anima code sessions list`.
    Expected: the sessions of both computers, the last active first, with a title and a time; no prompt or reply text.
-2. Run `anima agents hub-sessions --device <first computer>`.
+2. Run `anima code sessions list --node <first computer>`.
    Expected: only the sessions of that computer.
 3. On the first computer, start a new session, wait one minute, and run step 1 again.
    Expected: the new session is in the list; a session that you deleted on that computer is not.
-4. Signed in to the hub as a person, ask `agentSessionContent` for one reference of the first computer.
+4. Signed in to the hub as a person, run `anima code sessions show <id>` for one reference of the first computer.
    Expected: state `READ` and the entries of that session, in order.
 5. Stop the daemon of the first computer, wait one minute, and ask again.
    Expected: state `NODE_DOWN` within 15 seconds, no entries, and no error.
-6. Ask `agentSessionContent` with an API key of scope READ.
-   Expected: the answer is refused with the code FORBIDDEN; `agentSessionReferences` with the same key gives the list.
+6. Run `anima code sessions show <id>` with an API key of scope READ.
+   Expected: the command refuses at once and names a person login; `agentSessionReferences` with the same key gives the list.
 7. Read the log of the hub (`docker compose logs hub`) and search for a word of the session from step 4.
    Expected: the word is not in the log.
 
