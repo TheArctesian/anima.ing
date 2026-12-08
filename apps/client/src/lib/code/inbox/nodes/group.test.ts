@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { InboxParts, InboxRow } from '../inbox';
 import { byNode, sectionRows } from './group';
-import type { NodeInfo } from './tag';
+import type { ListedNode } from './tag';
 
-const node = (id: string, name: string, more: Partial<NodeInfo> = {}): NodeInfo => ({ id, name, os: 'LINUX', distribution: null, status: 'UP', here: false, ...more });
+const node = (id: string, name: string, more: Partial<ListedNode> = {}): ListedNode => ({ id, name, os: 'LINUX', distribution: null, status: 'UP', here: false, ...more });
 const HERE = node('here', 'framework', { here: true });
 
-function item(id: string, on: NodeInfo): InboxRow {
+function item(id: string, on: ListedNode): InboxRow {
   return { row: { id, program: 'codex', title: id, folder: null, branch: null, model: null, started: null, last: null, tail: 'turn_ended', pinned: false, archived: false }, state: 'idle', status: null, project: '', recedes: true, since: null, wakes: null, node: { id: on.id, name: on.name, here: on.here } };
 }
 

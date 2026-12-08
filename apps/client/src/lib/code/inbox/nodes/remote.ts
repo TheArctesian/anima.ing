@@ -9,7 +9,7 @@ import { needsYou } from '$lib/agent-threads/state';
 import { folderName, type Program, type Tail } from '$lib/agent-threads/thread';
 import type { ThreadSummary } from '../../mobile/api';
 import { sortParts, statusOf, type InboxParts, type InboxRow } from '../inbox';
-import type { NodeInfo, NodeTag } from './tag';
+import type { ListedNode, NodeTag } from './tag';
 
 /** Why the marks of the runner are off on a thread of another node. */
 export const READ_ONLY_WHY = 'A thread of another node is read only here until a handoff exists.';
@@ -29,7 +29,7 @@ const STATES: Readonly<Record<string, { readonly state: ThreadState; readonly ta
 };
 
 /** The node a thread of the hub belongs to; a node the hub does not list yet keeps its ID and a plain name. */
-export function tagOf(deviceId: string, nodes: readonly NodeInfo[]): NodeTag {
+export function tagOf(deviceId: string, nodes: readonly ListedNode[]): NodeTag {
   const known = nodes.find((node) => node.id === deviceId);
   return known === undefined ? { id: deviceId, name: 'Another computer', here: false } : { id: known.id, name: known.name, here: known.here };
 }
@@ -61,7 +61,7 @@ export function remoteRow(summary: ThreadSummary, node: NodeTag): { readonly ite
  * The rows of the other nodes, in parts. This computer's own summaries are left out (its runner lists them), and so is
  * any ID the runner lists; with no way to tell which node is this computer, none is shown, as they could repeat.
  */
-export function remoteParts(summaries: readonly ThreadSummary[], nodes: readonly NodeInfo[], here: string | null, localIds: ReadonlySet<string>): InboxParts {
+export function remoteParts(summaries: readonly ThreadSummary[], nodes: readonly ListedNode[], here: string | null, localIds: ReadonlySet<string>): InboxParts {
   const parts: Record<keyof InboxParts, InboxRow[]> = { pinned: [], active: [], working: [], snoozed: [], settled: [] };
   if (here === null) return parts;
   for (const summary of summaries) {
@@ -95,6 +95,17 @@ export function mixedIn(local: InboxParts, remote: InboxParts, here: NodeTag | n
 /** Whether the thread runs on another node: it opens read only and the runner's marks are off for it. */
 export function isRemote(item: InboxRow): boolean {
   return item.node !== undefined && !item.node.here;
+}
+
+/** Whether a choice changes rows of which one runs on another node; copying an ID is all that stays. */
+export function readOnly(items: readonly InboxRow[], kind: string): boolean {
+  return kind !== 'copy' && items.some(isRemote);
+}
+
+/** Whether the menu of `item` is for a thread of another node, or for several rows of which one is. */
+export function touchesRemote(item: InboxRow, chosen: ReadonlySet<string>, order: readonly InboxRow[]): boolean {
+  if (isRemote(item)) return true;
+  return chosen.size > 1 && chosen.has(item.row.id) && order.some((each) => chosen.has(each.row.id) && isRemote(each));
 }
 
 /** The menu of a row of another node: its ID to copy, and why the rest is off. */

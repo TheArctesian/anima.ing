@@ -1,12 +1,12 @@
 import type { Connection, Hub, HubResult } from '$lib/hub/hub';
 import { mobileCodeApi, type MobileCodeApi } from '../../mobile/api';
 import { readInboxNodes } from '../../nodes/api';
-import type { NodeInfo } from './tag';
+import type { ListedNode } from './tag';
 
 /** How the Code inbox reads the other nodes: the hub's threads and devices, and which device is this computer. */
 export interface NodesRead {
   readonly api: MobileCodeApi;
-  readonly nodes: () => Promise<HubResult<readonly NodeInfo[]>>;
+  readonly nodes: () => Promise<HubResult<readonly ListedNode[]>>;
   /** The hub's ID of this computer's device; `null` while it is not found. */
   readonly here: () => string | null;
   readonly connection: () => Connection;

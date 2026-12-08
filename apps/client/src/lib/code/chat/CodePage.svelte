@@ -184,12 +184,10 @@
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
-    const remote = view.reach(id);
-    if (!started && !remote && !view.engine.started.has(id)) return;
-    if (started) startedHere = id;
+    if (view.reach(id)) { if (narrow) sheetOpen = false; draft = null; return; }
+    if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
     draft = null;
-    if (remote) return;
     visits.opened(id);
     await store.open(id, started, sent);
     await tick();

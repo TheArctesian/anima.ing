@@ -5,6 +5,7 @@
   import Tooltip from '../../kit/Tooltip.svelte';
   import HistoryButtons from '../../shell/HistoryButtons.svelte';
   import TopBand from '../../shell/TopBand.svelte';
+  import { nodesRead } from '../nodes/context';
   import type { InboxView } from '../view.svelte';
 
   interface Props {
@@ -19,6 +20,9 @@
   }
 
   const { narrow, mac, visits, step, onnodes, view, children }: Props = $props();
+  const read = nodesRead();
+  // The hub read is optional: a page with no hub shows only the threads of this computer (TH183).
+  $effect(() => (read === undefined || view === undefined ? undefined : view.nodes.watch(read)));
 </script>
 
 <TopBand>

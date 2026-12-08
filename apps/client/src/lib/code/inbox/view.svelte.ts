@@ -52,8 +52,8 @@ export class InboxView {
   readonly nodes = new NodesState();
   /** The list is grouped by node, this computer first; the default mixes the threads of all nodes. */
   groupedByNode = $state(false);
-  /** The thread of another node that is open, read only; `null` when a thread of this computer is. */
-  remoteOpen = $state<string | null>(null);
+  /** The thread of another node that is open, read only. */
+  #remote = $state<string | null>(null);
 
   constructor(
     private readonly store: ThreadsStore,
@@ -128,6 +128,11 @@ export class InboxView {
 
   readonly branches = $derived(grouped(this.parts, this.forest, this.#collapsedThreads));
 
+  /** The thread of another node that is open, read only; `null` as soon as a thread of this computer is open. */
+  get remoteOpen(): string | null {
+    return this.store.chosen === null ? this.#remote : null;
+  }
+
   toggleGrouping(): void {
     this.groupedByNode = !this.groupedByNode;
     try {
@@ -144,7 +149,7 @@ export class InboxView {
   reach(id: string): boolean {
     const item = this.itemOf(id);
     const remote = item !== undefined && isRemote(item);
-    this.remoteOpen = remote ? id : null;
+    this.#remote = remote ? id : null;
     if (remote) this.store.chosen = null;
     return remote;
   }

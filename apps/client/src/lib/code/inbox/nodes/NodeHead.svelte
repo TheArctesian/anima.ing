@@ -1,9 +1,9 @@
 <script lang="ts">
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
-  import { isDown, type NodeInfo } from './tag';
+  import { isDown, type ListedNode } from './tag';
 
   interface Props {
-    node: NodeInfo;
+    node: ListedNode;
     /** The threads of the node in the list. */
     count: number;
   }

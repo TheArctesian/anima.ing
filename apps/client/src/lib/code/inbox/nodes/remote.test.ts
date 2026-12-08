@@ -3,11 +3,11 @@ import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import type { ThreadSummary } from '../../mobile/api';
 import { arranged, type InboxParts, type InboxRow } from '../inbox';
 import { isRemote, mixedIn, remoteInProjects, remoteMenu, remoteParts, remoteRow, READ_ONLY_WHY, tagOf } from './remote';
-import type { NodeInfo } from './tag';
+import type { ListedNode } from './tag';
 
 const NOW = new Date('2026-12-07T15:00:00Z');
-const MAC: NodeInfo = { id: 'mac', name: 'MacBook Pro', os: 'MACOS', distribution: null, status: 'UP', here: false };
-const HERE: NodeInfo = { id: 'here', name: 'framework', os: 'LINUX', distribution: null, status: 'UP', here: true };
+const MAC: ListedNode = { id: 'mac', name: 'MacBook Pro', os: 'MACOS', distribution: null, status: 'UP', here: false };
+const HERE: ListedNode = { id: 'here', name: 'framework', os: 'LINUX', distribution: null, status: 'UP', here: true };
 const NODES = [HERE, MAC];
 
 function summary(id: string, state: string, more: Partial<ThreadSummary> = {}): ThreadSummary {
@@ -67,7 +67,7 @@ describe('TH183: the threads of the other nodes, mixed into the inbox', () => {
 
 describe('TH183: this computer and the other nodes in one list', () => {
   it('mixes both lists in one order, with the threads that need the person first, and tags this computer', () => {
-    const mine = arranged([local('l1')], { now: NOW, seen: new Map(), marks: new Map() });
+    const mine = arranged([local('l1')], { now: NOW, seen: new Map([['l1', NOW]]), marks: new Map() });
     const theirs = remoteParts([summary('r1', 'needs_you')], NODES, 'here', none);
     const mixed = mixedIn(mine, theirs, { id: 'here', name: 'framework', here: true });
     expect(ids(mixed.active)).toEqual(['r1', 'l1']);

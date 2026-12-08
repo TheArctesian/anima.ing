@@ -1,7 +1,7 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { ThreadSummary } from '../../mobile/api';
 import type { NodesRead } from './api';
-import type { NodeInfo, NodeTag } from './tag';
+import type { ListedNode, NodeTag } from './tag';
 
 const POLL_MS = 30_000;
 const MAX_PAGES = 20;
@@ -23,7 +23,7 @@ async function readThreads(read: NodesRead): Promise<HubResult<readonly ThreadSu
 export class NodesState {
   #read = $state.raw<NodesRead>();
   summaries = $state.raw<readonly ThreadSummary[]>([]);
-  devices = $state.raw<readonly NodeInfo[]>([]);
+  devices = $state.raw<readonly ListedNode[]>([]);
   /** The words of the last failed read, kept beside the rows that stay; `null` when the last read worked. */
   problem = $state<string | null>(null);
 
@@ -32,7 +32,7 @@ export class NodesState {
   /** The hub's ID of this computer, once found. */
   readonly hereId = $derived(this.#read?.here() ?? null);
   /** The nodes of the hub, this computer marked. */
-  readonly nodes = $derived(this.devices.map((node): NodeInfo => ({ ...node, here: node.id === this.hereId })));
+  readonly nodes = $derived(this.devices.map((node): ListedNode => ({ ...node, here: node.id === this.hereId })));
   /** This computer as the rows name it; `null` while the page does not know it. */
   readonly hereTag = $derived.by((): NodeTag | null => {
     if (this.hereId === null) return null;
@@ -40,7 +40,7 @@ export class NodesState {
     return { id: this.hereId, name: node?.name ?? 'This computer', here: true };
   });
   /** This computer's node for the grouped list, with the state the hub reads; a plain one while the hub lists none. */
-  readonly nodesWithHere = $derived.by((): readonly NodeInfo[] => {
+  readonly nodesWithHere = $derived.by((): readonly ListedNode[] => {
     const tag = this.hereTag;
     if (tag === null || this.nodes.some((node) => node.here)) return this.nodes;
     return [{ ...tag, os: null, distribution: null, status: null }, ...this.nodes];
