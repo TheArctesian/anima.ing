@@ -8782,6 +8782,18 @@ daemon, a real hold after failed work or a narrow window.
    Expected: neither has the card Work.
 7. Make the window 680 px wide, light and dark.
    Expected: the card matches frame 7 of `docs/mockup/device-overview-v2/index.html`.
+## HT-318 — Linux distribution marks on the device list
+
+Status: Open. Requirements: DEV-016, UI-014.
+
+The daemon sends its Linux distribution ID to the hub. The Devices list uses it to choose the
+mark. The automated checks cover parsing, storing, and rendering with simulated devices.
+
+1. With the updated hub and client, start an updated daemon on Framework, Bazzite and Pop!_OS.
+   After the first reports arrive, reopen Devices. Expected: each row shows its distribution mark,
+   and its tooltip says Omarchy, Bazzite or Pop!_OS, respectively.
+2. Find the Anima Node row in both light and dark appearances. Expected: its Anima OS mark uses
+   the same secondary text colour as the neighbouring OS marks.
 ## HT-314 — RDP to the Anima OS shared console
 
 Status: Open. Defect correction; no plan task.

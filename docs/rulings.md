@@ -7316,6 +7316,15 @@ It decides:
 It does not decide: the build of task B2, which starts only when the operator asks for it; the edit of the
 contract files, which comes with that build; the person functions of task B4 and their change of K1; open OD-W29;
 the facts V-1 to V-7 that the builder checks.
+
+## R-758 — Report Linux distributions from the daemon
+
+Operator, 2026-12-06. The operator reported generic Linux marks for Framework, Bazzite and Pop!_OS
+and asked to match the Anima Node mark to the monochrome marks of the other operating systems.
+DEV-016 uses the Linux daemon's local os-release ID as well as the existing SSH read. K8 Section 4
+gets an optional distribution member under CON-001. The stored value and the existing device reads
+serve the command, MCP and the client. Under UI-014 the Anima OS icon in the device views uses the
+secondary text colour like the other OS marks.
 ## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
 
 Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
