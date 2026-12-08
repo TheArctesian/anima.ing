@@ -16,6 +16,7 @@ Identifiers: THR-001 to THR-224 (THR-190 to THR-214 proposed, not approved, Sect
 Language: Simplified Technical English (design specification, Section 0).
 Mockup: [agent-threads/index.html](../mockup/agent-threads/index.html). Attachable sessions (proposed): [attachable-sessions/index.html](../mockup/attachable-sessions/index.html). Agent device leasing (direction decided, R-439): [agent-device-leasing/index.html](../mockup/agent-device-leasing/index.html). Provider terms warnings (proposed): [provider-terms-warnings/index.html](../mockup/provider-terms-warnings/index.html). Game-style usage meter (parked, R-680): [game-style-usage-meter/index.html](../mockup/game-style-usage-meter/index.html).
 Inventory of T3 Code: [t3-code-inventory.md](../research/agent-threads/t3-code-inventory.md) (a record; it adds no requirement).
+Inventory of Orca (bots, items, workers, layout) and five other tools: [orca-inventory.md](../research/agent-threads/orca-inventory.md) (a record; it adds no requirement). Its mockup is [code-bots/index.html](../mockup/code-bots/index.html) (proposed).
 
 ## The queue of the runner session (2026-11-23)
 
