@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
@@ -8664,6 +8665,36 @@ They do not exercise cancellation with the GitHub Actions token.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
 
+## HT-319 — The Compose file of an application from a repository, and a followed branch
+
+Built on the branch `hosted/h23-repo-source` (task H23, HOST-039, R-760): Deploy Compose in Hosting, and
+`anima containers apply --from <repository> --ref <branch or commit> <path>`, read the Compose file at one commit of a
+repository of a project and queue it as a managed apply. The hub keeps where the file comes from
+(`anima containers apply-source`). A branch can be followed: every 5 minutes the hub reads its head; REVIEW records a
+newer commit for the operator (`anima containers apply-pending`), AUTO applies it. A force-push, a refusal of the
+Compose rules or a new `${NAME}` waits, also under AUTO. The tests use a fake GitHub and a fake hub; nobody has applied
+a file from a real repository, and no test runs the 5-minute check of a branch. The commit of a source is the commit of
+the last apply that the hub queued, not one that the machine confirmed.
+
+1. Make a private test repository on GitHub with `deploy/compose.yaml` that starts one small service (for example
+   `traefik/whoami`, pinned by digest, on `127.0.0.1`). Add it to a project in Anima. In Hosting, press Deploy Compose,
+   choose From a repository, the repository, `main`, `deploy/compose.yaml`, Follow the branch Pinned, and Queue apply.
+   Expected: the apply is queued and then done; `anima containers apply-source <application>` shows the head commit of
+   `main` and Follow PINNED.
+2. Type `.env` as the path and Queue apply.
+   Expected: the hub refuses it and says to give the environment file in the dialog.
+3. Run `anima containers apply-follow <application> review`, push a commit to `main` that changes the image tag, and wait
+   up to 6 minutes. Expected: `apply-source` shows the new commit as Waiting commit, and the machine still runs the old
+   version. Run `anima containers apply-pending <application>`. Expected: the new commit is applied and becomes Commit.
+4. Run `anima containers apply-follow <application> auto`. Expected: the warning that anyone who can push to the branch
+   controls what the machine runs. Push a commit that changes the image tag and wait up to 6 minutes.
+   Expected: the machine runs the new version with no action.
+5. Under AUTO, push a commit that adds a reference `${NEW_NAME}` to the file. Expected: after the next check it waits,
+   Held NEW_VARIABLE, and the machine keeps the version before.
+6. Under AUTO, push a commit that publishes a port on `0.0.0.0`. Expected: Held RULES_REFUSED; nothing is applied.
+7. Force-push `main` to an older commit. Expected: Held HISTORY_REWRITTEN; nothing is applied.
+8. Remove the GitHub account from Anima. Expected: `apply-source` gives a problem that the repository cannot be read;
+   the machine keeps its version.
 ## HT-309 — Search Hugging Face from Hosting > Models
 
 Status: Open. Requirement: LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
@@ -8792,6 +8823,18 @@ daemon, a real hold after failed work or a narrow window.
    Expected: neither has the card Work.
 7. Make the window 680 px wide, light and dark.
    Expected: the card matches frame 7 of `docs/mockup/device-overview-v2/index.html`.
+## HT-318 — Linux distribution marks on the device list
+
+Status: Open. Requirements: DEV-016, UI-014.
+
+The daemon sends its Linux distribution ID to the hub. The Devices list uses it to choose the
+mark. The automated checks cover parsing, storing, and rendering with simulated devices.
+
+1. With the updated hub and client, start an updated daemon on Framework, Bazzite and Pop!_OS.
+   After the first reports arrive, reopen Devices. Expected: each row shows its distribution mark,
+   and its tooltip says Omarchy, Bazzite or Pop!_OS, respectively.
+2. Find the Anima Node row in both light and dark appearances. Expected: its Anima OS mark uses
+   the same secondary text colour as the neighbouring OS marks.
 ## HT-314 — RDP to the Anima OS shared console
 
 Status: Open. Defect correction; no plan task.
@@ -8849,3 +8892,70 @@ Steps, on a laptop with Anima OS of this build:
    terminal and record the lines, without tokens.
 
 Result: Open.
+
+## HT-320 — No "Not on the network" on a Mac while the network is up
+
+Status: Open. Requirement: NET-004.
+
+Built on the branch `fix/hub-keepalive-query-retry`. Before this change, the desktop application on macOS showed "Not
+on the network" and "Hosted by Anima.ing" a few times each hour while the network was up. The hub closes a kept-alive
+connection after 10 seconds without a request, and the section Running now asks the hub each 10 seconds. The network
+stack of macOS sent a query on a connection that the hub closed at that moment, and did not send it again. Now:
+
+- Each answer of the hub has `Keep-Alive: timeout=10` (`crates/hub/src/fleet/access/listen/serve.rs`), so macOS
+  stops using a connection about 1 second before the hub closes it.
+- The client sends a query once more when its connection is lost before an answer
+  (`apps/client/src/lib/hub/request.ts`). It does not send a mutation again, and it does not send again after the
+  10-second timeout.
+
+The tests prove the header and the client rule with a fake network. A test program with the web view of macOS and a
+20 ms delay showed the fault and its correction, but nobody has used the application of this branch on a real
+network for a long time. Linux (WebKitGTK) was not tested.
+
+Steps, on a Mac:
+
+1. Start the desktop application of this build, signed in to the hosted hub. Open Devices, and keep the window in
+   front and not covered for 10 minutes. Do not use the computer for other work.
+   Expected: the bar never shows "Not on the network". The age of the data stays "just now" or a few seconds.
+2. Turn off Wi-Fi (and remove the network cable) for 30 seconds, then turn it on again.
+   Expected: within about 20 seconds, the bar shows "Not on the network", "Hosted by Anima.ing" and "Check this
+   computer's network". Within about 30 seconds after the network comes back, the message is gone.
+
+Result: Open.
+## HT-321 — The Code inbox of the mockup code-bots, version 6, in the desktop app
+
+Status: Open. Related: TH180 and TH181 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-761.
+
+Built on the branch `ui/code-v6`:
+
+- The inbox (`apps/client/src/lib/code/inbox`): a heading "Needs you" with its count over the threads that need you;
+  the dock at the foot with Working, Settled and Snoozed in that order; a tool row with Settings, Archived and the
+  nearest limit.
+- The row (`inbox/rows/Row.svelte`): the program mark first, in grey; the title, then the status icon and the age; the
+  project and the branch on the second line.
+- The limit (`apps/client/src/lib/code/limits`): the most used limit of the accounts that the devices report, from the
+  hub's `agentUsage.accounts`. A click opens the limits of each account and a link to Agent usage.
+
+The tests and a comparison in Chromium covered these with a fake hub and a fake runner. They did not cover the desktop
+app (WebKit on macOS and on Linux), the real hub's answer, or real threads.
+
+Steps, in the desktop app of this build, signed in to the hub, with a device that reports its Claude Code or Codex
+account:
+
+1. Open Code. Start a thread and let it ask for an approval.
+   Expected: the thread is under "Needs you", and the count says 1 or more. Its row starts with the grey program mark;
+   the end of its first line shows the approval icon and the age.
+2. Hover the row, then move away.
+   Expected: the mark takes its colour while hovered; the hover buttons show at the end of the first line and the title
+   gets shorter only while they show.
+3. Look at the foot of the list.
+   Expected: Working, Settled and Snoozed, in that order, sit above a row with the gear, "Archived (n)" when you have
+   archived threads, and a percentage on the right.
+4. Click the percentage.
+   Expected: a panel "Limits" opens above it, lined up with the list, with the limit windows of each account; the
+   percentage is the highest of them. "Agent usage" opens that page. Escape closes the panel.
+5. Click the gear.
+   Expected: Settings opens.
+
+Result: Open.
+

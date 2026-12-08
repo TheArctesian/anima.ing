@@ -1,6 +1,7 @@
 mod answering;
 mod automatic_access;
 mod credential;
+mod distribution;
 mod enrolment;
 mod managed_polls;
 mod refusals;
