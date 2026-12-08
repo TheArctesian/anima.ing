@@ -165,10 +165,12 @@ pub enum LocalRequest {
         revision: u64,
         principal: Uuid,
     },
+    /// `principal` must be the person whose command started `thread` (OS3-R16).
     Snapshot {
         workspace: Uuid,
         generation: u64,
         thread: Uuid,
+        principal: Uuid,
         after: u64,
     },
     Deliver {
