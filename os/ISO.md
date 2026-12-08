@@ -110,9 +110,11 @@ Build the environment separately before rebuilding the image:
 ```sh
 nix --extra-experimental-features 'nix-command flakes' build \
   path:./os#console-python --out-link /tmp/anima-console-python -L
-/tmp/anima-console-python/bin/python3 -m unittest discover \
-  -s os/console -p test_bridge.py
+PYTHONPATH=os/display QT_QPA_PLATFORM=offscreen /tmp/anima-console-python/bin/python3 -m unittest discover \
+  -s os/console -p 'test_[bp]*.py'
 ```
+
+The console imports `scale.py` from `os/display`; the package copies it beside the console, so the tests name the folder in `PYTHONPATH`. The pattern runs the bridge (operation list, automatic lock), the physical side (SIGTERM, a new runtime folder, lossless viewer) and the panel scale tests on an offscreen display. `test_terminal_sizing.py` runs the same way.
 
 The native terminal tests require the installed `/run/current-system` tools, packaged Qt Python and an isolated X display. `os/console/test_terminal.py` checks the configured login shell, shell exit and foreground-process cleanup. `os/console/test_session_lock.py` additionally requires an isolated session bus and Openbox: set `ANIMA_TEST_OPENBOX` to its executable and `ANIMA_TEST_DESKTOP` to the generated `anima/shared-desktop.xml`. Build that configuration with `nix build 'path:./os#nixosConfigurations.appliance.config.environment.etc."anima/shared-desktop.xml".source'`. Run these tests on a disposable fixture, never the active console display. They do not replace installed authentication or remote-viewer acceptance.
 

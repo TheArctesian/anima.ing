@@ -172,9 +172,7 @@ async fn maintenance(operation: &str, args: &Value) -> Result<Value> {
         "restart" | "shutdown" => power(operation).await,
         "maintenance-impact" => Ok(serde_json::to_value(impact().await?)?),
         "maintenance-status" => Ok(status()?),
-        "maintenance-drain-begin" => {
-            Ok(serde_json::to_value(drain::begin()?)?)
-        }
+        "maintenance-drain-begin" => Ok(serde_json::to_value(drain::begin()?)?),
         "maintenance-drain-cancel" => {
             drain::cancel(maintenance_id(args)?)?;
             Ok(json!({"released":true}))

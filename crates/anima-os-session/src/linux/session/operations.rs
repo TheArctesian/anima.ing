@@ -76,8 +76,14 @@ const OPERATIONS: &[(&str, Kind)] = &[
         "remote-disconnect",
         Kind::Destructive("Confirm disconnecting current graphical clients."),
     ),
-    ("restart", Kind::Destructive("Confirm the power action first.")),
-    ("shutdown", Kind::Destructive("Confirm the power action first.")),
+    (
+        "restart",
+        Kind::Destructive("Confirm the power action first."),
+    ),
+    (
+        "shutdown",
+        Kind::Destructive("Confirm the power action first."),
+    ),
     (
         "maintenance-drain-begin",
         Kind::Destructive("Confirm the work drain first."),

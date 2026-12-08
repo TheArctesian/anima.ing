@@ -56,7 +56,11 @@ async fn a_destructive_operation_without_confirmation_is_refused_before_it_runs(
         let Kind::Destructive(message) = kind else {
             continue;
         };
-        for args in [json!({}), json!({"confirmed": false}), json!({"confirmed": "true"})] {
+        for args in [
+            json!({}),
+            json!({"confirmed": false}),
+            json!({"confirmed": "true"}),
+        ] {
             match session.dispatch(name, args).await {
                 Err(Error::Refused(text)) => assert_eq!(text, *message, "{name}"),
                 other => panic!("{name} was not refused: {:?}", other.map(|_| ())),
@@ -94,7 +98,8 @@ fn the_console_test_fixture_holds_the_published_list() {
         return;
     };
     assert_eq!(
-        actual, expected,
+        actual,
+        expected,
         "run ANIMA_WRITE_OPERATIONS=1 cargo test -p anima-os-session to write {}",
         path.display()
     );
