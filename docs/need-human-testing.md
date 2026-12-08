@@ -95,6 +95,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
+| HT-NEW-th33switch | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
 | HT-206 | Remote Code through an enrolled Mac across daemon restart and credential renewal (TH32) | Signed Developer ID build, disposable enrolled Mac, test hub and permitted test project | Open |
 | HT-201 | Start and control a hub-launched Code thread on iOS and Android (TH52) | Signed native builds, a hub with TH31, and a test computer with verified TH32 and TH33 support | Open |
 | HT-170-code-handoff | Open and follow a shared Code thread on iOS and Android (TH50, TH51) | A build of this branch on each phone, a hub with TH21, and an enrolled computer with an account-authorized Anima-started desk thread and transcript sharing enabled | Open |
@@ -8380,6 +8381,32 @@ Enroll through a test hub over HTTPS and permit a disposable project.
 2. Restart the supervised daemon worker. Confirm the original holder and provider stay alive. Send a second prompt and check one effect.
 3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
 4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.
+
+## HT-NEW-th33switch — The switch "Threads may start here" and its folders
+
+State: Open.
+
+TH33 of [agent-threads.md](proposals/agent-threads.md) adds `anima-daemon threads here <on | off>` and
+`anima-daemon threads folders [<folder>...]` (`crates/daemon/src/remote_code/start_here.rs`), and a refusal line of
+the hub in `runner.log`. Tests prove the settings file, the real paths, the policy that reads them and the command
+line. They do not prove a real hub, a real provider or the installed daemon.
+
+Use the setup of HT-207 with two disposable folders, `allowed` and `other`, each a Git repository that the hub offers
+as a project. Run each command as the login user of the daemon.
+
+1. Before any command, try to start a remote thread in `allowed`. Expected: the device offers no project and no
+   thread starts, because the switch is off by default.
+2. Run `anima-daemon threads here on`. Expected: it says that threads may start here and that no folder is permitted
+   yet. A start still does not run.
+3. Run `anima-daemon threads folders <path of allowed>`. Expected: it prints the real path of `allowed`. Within one
+   minute the device offers `allowed` and not `other`. Start a thread in `allowed`: it starts.
+4. Ask the hub to start a thread in `other` (for example with a test hub that sends a claim for it). Expected: no
+   program starts; `~/.config/anima-daemon/threads/runner.log` (or the daemon folder of the Mac) has a line with
+   `"kind":"refusal"`, `"source":"hub"` and a fixed word, and no path and no prompt text.
+5. Run `anima-daemon threads here off` while the thread of step 3 works. Expected: the thread ends its turn; a new
+   prompt from the phone is refused with "threads off", and the device offers no project.
+6. Run `anima-daemon threads folders` with no folder, then `anima-daemon threads here on`. Expected: it says that no
+   folder is permitted, and no start runs.
 
 ## HT-208 — Mobile Code conversation layout
 
