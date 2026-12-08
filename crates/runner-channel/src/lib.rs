@@ -4,6 +4,8 @@
 //! - [`frame`]: the length-prefixed frames, with the size checked before any byte is reserved.
 //! - [`message`]: the messages of K12 Section 5, parsed as hostile input with the limit of each
 //!   type.
+//! - [`handshake`]: both sides of the proof, the hub's [`handshake::admit`] and the runner's
+//!   [`handshake::prove`].
 //! - [`proof`]: the runner token and the two HMAC proofs of K12 Section 4.2, compared in constant
 //!   time.
 //! - [`secret`]: the plain sign-in and the git token of a run: no `Debug`, `Clone` or
@@ -13,6 +15,7 @@
 
 pub mod admission;
 pub mod frame;
+pub mod handshake;
 pub mod message;
 pub mod proof;
 pub mod secret;
