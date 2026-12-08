@@ -5,6 +5,7 @@
 //! program and writes it into the home folder of the run, readable by the hub user only, where
 //! the program reads its own login file. No other module can see the plain bytes.
 
+pub mod channel;
 #[cfg(unix)]
 pub mod home;
 #[cfg(unix)]

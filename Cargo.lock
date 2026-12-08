@@ -410,6 +410,7 @@ dependencies = [
  "anima-gateway",
  "anima-hub",
  "anima-route-proxy",
+ "anima-runner-channel",
  "anima-windows",
  "argon2",
  "async-graphql",
