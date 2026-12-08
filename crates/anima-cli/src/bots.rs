@@ -1,6 +1,6 @@
 //! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
-//! `runBot` and the sign-ins of the hub come with their hub tasks (TH193, TH204); the MCP tools
-//! are TH195.
+//! `run` and the sign-ins of the hub come with their hub tasks (TH193, TH204); the MCP tools are
+//! in `mcp/tools/bots`.
 
 pub mod definition;
 pub mod documents;
@@ -16,9 +16,12 @@ pub enum BotCommand {
     /// List the bots.
     List(read::ListArgs),
     /// Show one bot, with its instructions.
+    #[command(visible_alias = "show")]
     Get(read::GetArgs),
     /// What each trigger of one bot did, newest first.
     Triggers(read::TriggersArgs),
+    /// The runs of one bot: the triggers that started one, each with its thread.
+    Runs(read::RunsArgs),
     /// Make a bot. It waits until its terms are confirmed.
     Make(definition::MakeArgs),
     /// Change a bot; flags you leave out keep their value. It clears the confirmation.
@@ -47,6 +50,7 @@ impl BotCommand {
             Self::List(args) => args.run(invocation).await,
             Self::Get(args) => args.run(invocation).await,
             Self::Triggers(args) => args.run(invocation).await,
+            Self::Runs(args) => args.run(invocation).await,
             Self::Make(args) => args.run(invocation).await,
             Self::Change(args) => args.run(invocation).await,
             Self::Pause(args) => args.pause(invocation).await,

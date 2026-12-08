@@ -287,7 +287,8 @@ impl ChangeArgs {
 }
 
 /// The input fields of a bot as `bot` returned it.
-fn base(bot: &super::read::Full) -> Map<String, Value> {
+#[must_use]
+pub fn base(bot: &super::read::Full) -> Map<String, Value> {
     let read = serde_json::to_value(bot).unwrap_or_default();
     let mut base = Map::new();
     for key in [
