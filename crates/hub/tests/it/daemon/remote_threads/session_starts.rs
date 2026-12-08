@@ -1,5 +1,4 @@
-//! `startAgentSession` and the Write tier of prompt and stop (TH208, Section 6.16.1,
-//! R-NEW-codev6h): a write token starts a new session on a node through the start path of
+//! `startAgentSession` (TH208, Section 6.16.1, R-NEW-codev6h): a write token starts a new session on a node through the start path of
 //! `startAgentThread`; only the person continues one (OD-THR149 A); a start with no person
 //! present needs "takes work" (OD-THR150 B); a start on the hub waits for TH210 (OD-THR151 A);
 //! no prompt reaches the audit log, the events or the process log.
@@ -65,7 +64,7 @@ fn start(launch: &str, extra: &Value) -> Value {
     json!({ "input": input })
 }
 
-fn code(reply: &Value) -> &Value {
+pub(super) fn code(reply: &Value) -> &Value {
     &reply["errors"][0]["extensions"]["code"]
 }
 
@@ -86,7 +85,7 @@ async fn as_agent(daemons: &Daemons, variables: Value) -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-async fn ready(pool: &PgPool, switch: &str) -> (Daemons, String) {
+pub(super) async fn ready(pool: &PgPool, switch: &str) -> (Daemons, String) {
     project(pool).await;
     let daemons = Daemons::at(pool, pushing_now(pool).await).await;
     let token = daemons.token_for(PVE_01).await;
@@ -319,52 +318,4 @@ async fn th208_the_person_continues_an_imported_session_of_that_node(pool: PgPoo
     assert_eq!(status, StatusCode::OK, "{work}");
     assert_eq!(work["parameters"]["session"], "s-019a");
     assert!(work["parameters"].get("unattended").is_none());
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn od_thr152_a_write_key_may_prompt_and_stop_a_thread_but_not_answer(pool: PgPool) {
-    let (daemons, _) = ready(&pool, "on").await;
-    let key = api_key(&daemons, "WRITE", pushing_now(&pool).await).await;
-    let thread = "00000000-0000-4000-8000-0000000000ee";
-    let prompt = daemons
-        .graphql(
-            Some(&key),
-            "mutation($input: AgentThreadPromptInput!) { sendAgentThreadPrompt(input: $input) { state } }",
-            json!({ "input": { "command": "c-1", "thread": thread, "prompt": "Synthetic" } }),
-        )
-        .await;
-    assert_eq!(
-        code(&prompt),
-        "THREAD_NOT_FOUND",
-        "past the token rule: {prompt}"
-    );
-    let stop = daemons
-        .graphql(
-            Some(&key),
-            "mutation($input: AgentThreadStopInput!) { stopAgentThread(input: $input) { state } }",
-            json!({ "input": { "command": "c-2", "thread": thread,
-                "target": { "kind": "end", "process": "p-1" } } }),
-        )
-        .await;
-    assert_eq!(
-        code(&stop),
-        "THREAD_NOT_FOUND",
-        "past the token rule: {stop}"
-    );
-    let answer = daemons
-        .graphql(
-            Some(&key),
-            "mutation($input: AgentThreadAnswerInput!) { answerAgentThreadRequest(input: $input) { state } }",
-            json!({ "input": { "command": "c-3", "thread": thread, "process": "p-1", "revision": 1,
-                "request": "r-1", "answer": { "kind": "approval", "decision": "decline" } } }),
-        )
-        .await;
-    assert_eq!(
-        code(&answer),
-        "FORBIDDEN",
-        "an answer stays the person's: {answer}"
-    );
 }
