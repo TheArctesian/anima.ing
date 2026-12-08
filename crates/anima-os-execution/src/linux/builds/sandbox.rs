@@ -43,7 +43,7 @@ fn packaged<T: serde::de::DeserializeOwned>(path: &str) -> Result<T> {
     store::read(&target)
 }
 
-/// The setuid ID-map helpers RootlessKit runs; the sandbox root holds empty files at both paths.
+/// The setuid ID-map helpers `RootlessKit` runs; the sandbox root holds empty files at both paths.
 const WRAPPERS: &str = "/run/wrappers/bin/newuidmap /run/wrappers/bin/newgidmap";
 
 /// Private, link-local and multicast ranges, and the host itself: slirp4netns connects from the
@@ -52,64 +52,57 @@ const DENIED_DESTINATIONS: &str = "10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.1
     192.168.0.0/16 fc00::/7 fe80::/10 224.0.0.0/4 ff00::/8 \
     127.0.0.0/8 0.0.0.0/8 ::1/128 ::/128 ::ffff:0:0/96";
 
+/// The confinement of every build unit; [`Sandbox::properties`] adds the per-attempt values.
+// Per-file /proc masks prevent RootlessKit from mounting procfs for its
+// PID namespace. Host privilege stays with the unprivileged builder UID;
+// runc applies kernel-control masks inside each build container.
+const CONFINEMENT: &[&str] = &[
+    "User=anima-builder",
+    "Group=anima-builder",
+    "Slice=anima-agents.slice",
+    "MemorySwapMax=0",
+    "CPUWeight=10",
+    "IOWeight=10",
+    "Nice=15",
+    "IOSchedulingClass=idle",
+    "OOMScoreAdjust=500",
+    "TimeoutStopSec=20",
+    "KillMode=control-group",
+    "StandardOutput=null",
+    "StandardError=null",
+    "UMask=0077",
+    "WorkingDirectory=/work",
+    "MountAPIVFS=true",
+    "ProtectSystem=strict",
+    "ProtectHome=true",
+    "ProtectControlGroups=true",
+    "ProtectKernelTunables=false",
+    "ProtectKernelModules=true",
+    "PrivateDevices=true",
+    "PrivateTmp=true",
+    "ReadWritePaths=/work",
+    "DeviceAllow=/dev/net/tun rw",
+];
+
 impl Sandbox {
-    pub(super) fn arguments(
-        &self,
-        attempt: &store::Attempt,
-        context: &Path,
-    ) -> Result<Vec<String>> {
-        let id = attempt.id;
+    fn properties(&self, attempt: &store::Attempt, context: &Path) -> Vec<String> {
         let resources = attempt.resources;
-        let base = store::base(id);
-        let work = base.join("work");
-        let request = base.join("request.json");
-        let binary = std::env::current_exe()?;
-        let mut arguments = vec![
-            format!("--unit={}", store::unit(id)),
-            "--service-type=exec".into(),
-            "--quiet".into(),
-        ];
-        // Per-file /proc masks prevent RootlessKit from mounting procfs for its
-        // PID namespace. Host privilege stays with the unprivileged builder UID;
-        // runc applies kernel-control masks inside each build container.
-        let properties = vec![
-            "User=anima-builder".into(),
-            "Group=anima-builder".into(),
-            "Slice=anima-agents.slice".into(),
+        let base = store::base(attempt.id);
+        let (work, request) = (base.join("work"), base.join("request.json"));
+        let mut properties: Vec<String> = CONFINEMENT.iter().map(|&line| line.into()).collect();
+        properties.extend([
             format!("MemoryMax={}", resources.memory_bytes),
-            "MemorySwapMax=0".into(),
             format!(
                 "CPUQuota={}.{}%",
                 resources.cpu_millis / 10,
                 resources.cpu_millis % 10
             ),
             format!("TasksMax={}", resources.tasks),
-            "CPUWeight=10".into(),
-            "IOWeight=10".into(),
-            "Nice=15".into(),
-            "IOSchedulingClass=idle".into(),
-            "OOMScoreAdjust=500".into(),
             format!(
                 "RuntimeMaxSec={}",
                 attempt.seconds.get().min(store::MAX_SECONDS)
             ),
-            "TimeoutStopSec=20".into(),
-            "KillMode=control-group".into(),
-            "StandardOutput=null".into(),
-            "StandardError=null".into(),
-            "UMask=0077".into(),
-            "WorkingDirectory=/work".into(),
             format!("RootDirectory={}", self.root_directory),
-            "MountAPIVFS=true".into(),
-            "ProtectSystem=strict".into(),
-            "ProtectHome=true".into(),
-            "ProtectControlGroups=true".into(),
-            "ProtectKernelTunables=false".into(),
-            "ProtectKernelModules=true".into(),
-            "PrivateDevices=true".into(),
-            "PrivateTmp=true".into(),
-            "ReadWritePaths=/work".into(),
-            "DeviceAllow=/dev/net/tun rw".into(),
             format!("BindPaths={}:/work /dev/net/tun", work.display()),
             // RootlessKit needs only the two setuid ID-map wrappers, never sudo, su or passwd.
             format!(
@@ -118,8 +111,23 @@ impl Sandbox {
                 request.display()
             ),
             format!("IPAddressDeny={DENIED_DESTINATIONS}"),
+        ]);
+        properties
+    }
+
+    pub(super) fn arguments(
+        &self,
+        attempt: &store::Attempt,
+        context: &Path,
+    ) -> Result<Vec<String>> {
+        let id = attempt.id;
+        let binary = std::env::current_exe()?;
+        let mut arguments = vec![
+            format!("--unit={}", store::unit(id)),
+            "--service-type=exec".into(),
+            "--quiet".into(),
         ];
-        for property in properties {
+        for property in self.properties(attempt, context) {
             arguments.push(format!("--property={property}"));
         }
         for (key, value) in [
