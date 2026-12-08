@@ -20,6 +20,10 @@ impl Pusher {
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }
+        #[cfg(unix)]
+        {
+            batch.session_references = self.session_references.outgoing();
+        }
         batch
     }
 }
