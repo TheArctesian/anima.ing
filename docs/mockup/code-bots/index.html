@@ -6,563 +6,530 @@
 <title>Code with bots</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <style>
-/* Layout: a review board for Code as a synthesis of T3 Code and Orca, in the manner of a macOS app
-   (version 3, 2026-12-07). Kept from T3 Code: the inbox order (what needs you on top; Working,
-   Settled and Snoozed docked at the bottom), the thread, the right panel. From Orca: bots, the machine
-   under the composer, the Home of a bot. From Claude Code: the start is a choice of machine and folder.
-   Version 3 asks for the look of a Mac app: floating glass sidebar and inspector, the system font with
-   size-specific tracking, sentence-case section titles, a capsule composer, symbols in place of
-   characters, and soft depth in place of outlines (operator, 2026-12-07: "not Apple enough").
-   Corners of 8 to 16 px and the capsule break UR-7 D8 (4 px); they need a ruling. */
+/* Layout: Code with bots, version 4 (2026-12-07). The synthesis of version 2 (T3 Code's inbox, thread and
+   right panel; Orca's bots and machines; Claude Code's start), drawn as a Mac app on one 8 px grid.
+   One header band of 52 px runs across the sidebar, the toolbar and the inspector. Every row in a list has
+   the same shape: a 20 px lead, a title line with its state on the right, and a detail line with the
+   program on the right. Corners of 8 to 14 px and capsules break UR-7 D8 (4 px); they need a ruling. */
 body { margin: 0; padding: 24px 16px 48px; background: #0B0B0C; color: #F5F5F7;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-h1.board { margin: 0 0 6px; font-weight: 700; font-size: 34px; letter-spacing: -0.022em; line-height: 1.1; }
-p.about { margin: 0 0 28px; color: rgba(235,235,245,.6); font-size: 15px; line-height: 1.45; max-width: 88ch; letter-spacing: -0.01em; }
-figure { margin: 0 0 40px; }
-figcaption { margin-top: 12px; font-size: 13px; color: rgba(235,235,245,.6); max-width: 100ch; line-height: 1.5; }
+h1.board { margin: 0 0 8px; font-weight: 700; font-size: 34px; letter-spacing: -0.022em; line-height: 1.1; }
+p.about { margin: 0 0 32px; color: rgba(235,235,245,.6); font-size: 15px; line-height: 1.45; max-width: 88ch; letter-spacing: -0.01em; }
+figure { margin: 0 0 48px; }
+figcaption { margin-top: 16px; font-size: 13px; color: rgba(235,235,245,.6); max-width: 100ch; line-height: 1.5; }
 figcaption b { color: #F5F5F7; font-weight: 600; }
 svg.sym { display: none; }
+code { font-family: "SF Mono", ui-monospace, "IBM Plex Mono", monospace; font-size: .92em; }
 
-.v3[data-theme="dark"] {
-  --window: #1C1C1E; --window-tint: radial-gradient(1200px 600px at 20% -10%, #2A2D34 0%, #1C1C1E 60%);
-  --glass: rgba(44,44,48,.62); --glass-hi: rgba(255,255,255,.07); --glass-edge: rgba(255,255,255,.08);
-  --fill: rgba(118,118,128,.20); --fill-2: rgba(118,118,128,.28); --fill-3: rgba(118,118,128,.12);
+.v4[data-theme="dark"] {
+  --window: #1C1C1E; --tint: radial-gradient(1100px 520px at 30% -20%, #2A2E36 0%, #1C1C1E 65%);
+  --glass: rgba(46,46,50,.66); --rail: rgba(0,0,0,.16);
+  --fill: rgba(118,118,128,.20); --fill-2: rgba(118,118,128,.30); --fill-3: rgba(118,118,128,.12);
   --card: #2C2C2E; --card-2: #3A3A3C;
-  --label: #F5F5F7; --label-2: rgba(235,235,245,.62); --label-3: rgba(235,235,245,.34); --label-4: rgba(235,235,245,.18);
-  --sep: rgba(84,84,88,.45);
-  --accent: #88C0D0; --on-accent: #10181B; --accent-fill: rgba(136,192,208,.22);
-  --orange: #FF9F0A; --blue: #0A84FF; --green: #30D158; --red: #FF453A; --yellow: #FFD60A;
-  --shadow: 0 0 0 .5px rgba(0,0,0,.6), 0 8px 28px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.04) inset;
-  --shadow-lo: 0 0 0 .5px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.25);
+  --label: #F5F5F7; --label-2: rgba(235,235,245,.62); --label-3: rgba(235,235,245,.36);
+  --sep: rgba(84,84,88,.5);
+  --accent: #88C0D0; --on-accent: #10181B; --accent-fill: rgba(136,192,208,.20);
+  --orange: #FF9F0A; --blue: #0A84FF; --green: #30D158; --red: #FF453A; --purple: #BF5AF2;
+  --shadow: 0 0 0 .5px rgba(0,0,0,.6), 0 8px 28px rgba(0,0,0,.36);
+  --shadow-lo: 0 0 0 .5px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.22);
+  --edge: 0 0 0 .5px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.5);
 }
-.v3[data-theme="light"] {
-  --window: #FFFFFF; --window-tint: radial-gradient(1200px 600px at 20% -10%, #EEF2F6 0%, #FFFFFF 60%);
-  --glass: rgba(242,242,246,.72); --glass-hi: rgba(255,255,255,.7); --glass-edge: rgba(0,0,0,.06);
+.v4[data-theme="light"] {
+  --window: #FFFFFF; --tint: radial-gradient(1100px 520px at 30% -20%, #ECF0F5 0%, #FFFFFF 65%);
+  --glass: rgba(242,242,246,.78); --rail: rgba(0,0,0,.03);
   --fill: rgba(120,120,128,.12); --fill-2: rgba(120,120,128,.20); --fill-3: rgba(120,120,128,.07);
-  --card: #FFFFFF; --card-2: #F2F2F7;
-  --label: #1D1D1F; --label-2: rgba(60,60,67,.66); --label-3: rgba(60,60,67,.38); --label-4: rgba(60,60,67,.2);
+  --card: #FFFFFF; --card-2: #FFFFFF;
+  --label: #1D1D1F; --label-2: rgba(60,60,67,.68); --label-3: rgba(60,60,67,.4);
   --sep: rgba(60,60,67,.16);
-  --accent: #2E6E80; --on-accent: #FFFFFF; --accent-fill: rgba(46,110,128,.14);
-  --orange: #FF9500; --blue: #007AFF; --green: #34C759; --red: #FF3B30; --yellow: #FFCC00;
+  --accent: #2E6E80; --on-accent: #FFFFFF; --accent-fill: rgba(46,110,128,.13);
+  --orange: #FF9500; --blue: #007AFF; --green: #34C759; --red: #FF3B30; --purple: #AF52DE;
   --shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 8px 28px rgba(0,0,0,.08);
-  --shadow-lo: 0 0 0 .5px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.06);
+  --shadow-lo: 0 0 0 .5px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.05);
+  --edge: 0 0 0 .5px rgba(0,0,0,.14), 0 30px 80px rgba(0,0,0,.18);
 }
-.v3 { --mono: "SF Mono", ui-monospace, "IBM Plex Mono", monospace; color: var(--label); font-size: 13px; line-height: 1.38; letter-spacing: -0.003em; }
-.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.v4 { --mono: "SF Mono", ui-monospace, "IBM Plex Mono", monospace; --hd: 52px;
+  color: var(--label); font-size: 13px; line-height: 1.38; letter-spacing: -0.003em; }
+.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .i.s { width: 13px; height: 13px; }
+.os, .prog { width: 12px; height: 12px; flex: none; fill: currentColor; stroke: none; }
+.os { color: var(--label-2); }
+.prog { width: 13px; height: 13px; }
+.prog.claude { color: #D97757; } .prog.codex { color: var(--label-2); }
 
-/* Window */
+/* Window: 8 px inset; panels float; the main column has no panel */
 .frame-wrap { overflow-x: auto; padding: 2px; }
-.win { width: 1280px; height: 780px; border-radius: 16px; overflow: hidden; position: relative; background: var(--window-tint), var(--window);
-  box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 30px 80px rgba(0,0,0,.5);
-  display: grid; grid-template-columns: 52px 296px 1fr; padding: 8px 0 8px 0; box-sizing: border-box; }
-.v3[data-theme="light"].win { box-shadow: 0 0 0 .5px rgba(0,0,0,.15), 0 30px 80px rgba(0,0,0,.18); }
-.win.dock { grid-template-columns: 52px 296px 1fr 344px; }
+.win { width: 1280px; height: 800px; border-radius: 16px; overflow: hidden; position: relative; box-sizing: border-box;
+  background: var(--tint), var(--window); box-shadow: var(--edge); padding: 8px; display: grid; gap: 8px;
+  grid-template-columns: 344px 1fr; }
+.win.dock { grid-template-columns: 344px 1fr 352px; }
 
-/* Anima's app rail: quiet symbols, no fill */
-.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 40px; color: var(--label-3); }
-.rail span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; }
-.rail span.on { color: var(--accent); background: var(--accent-fill); }
-.rail .sp { flex: 1; }
-.lights { position: absolute; top: 18px; left: 18px; display: flex; gap: 8px; }
+/* Sidebar: one glass panel holding the header band, Anima's rail and the inbox */
+.side { background: var(--glass); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-radius: 14px; box-shadow: var(--shadow); display: grid; grid-template-rows: var(--hd) 1fr; grid-template-columns: 52px 1fr; overflow: hidden; min-height: 0; }
+.shead { grid-column: 1 / 3; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 18px; }
+.lights { display: flex; gap: 8px; margin-right: auto; }
 .lights i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; }
 .lights i:nth-child(2) { background: #FEBC2E; } .lights i:nth-child(3) { background: #28C840; }
-
-/* Sidebar: a floating glass panel */
-.side { background: var(--glass); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
-  border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.shead { display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px 12px; color: var(--label-2); }
-.shead .title { font-weight: 600; color: var(--label); font-size: 13px; flex: 1; }
-.ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--label-2); }
-.ib.f { background: var(--fill-3); }
-.search { margin: 0 10px 6px; height: 28px; border-radius: 8px; background: var(--fill); display: flex; align-items: center; gap: 6px; padding: 0 8px; color: var(--label-3); }
+.ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--label-2); }
+.ib.on { background: var(--accent-fill); color: var(--accent); }
+.ib.round { border-radius: 50%; background: var(--fill); }
+.rail { background: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; color: var(--label-3); }
+.rail span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+.rail span.on { color: var(--accent); background: var(--accent-fill); }
+.rail .sp { flex: 1; }
+.list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.search { margin: 8px 8px 8px; height: 28px; border-radius: 8px; background: var(--fill); display: flex; align-items: center; gap: 6px; padding: 0 8px; color: var(--label-3); }
 .search .sp { flex: 1; }
 .kbd { font-family: var(--mono); font-size: 11px; color: var(--label-3); }
 .seg { display: flex; background: var(--fill); border-radius: 8px; padding: 2px; font-size: 12px; font-weight: 500; }
-.seg span { flex: 1; text-align: center; padding: 3px 10px; border-radius: 6px; color: var(--label-2); }
-.seg span.on { background: var(--card-2); color: var(--label); box-shadow: 0 1px 3px rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.1); }
-.v3[data-theme="light"] .seg span.on { background: #fff; }
-.side .seg { margin: 0 10px 4px; }
-.sec { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 4px; font-size: 11px; font-weight: 600; color: var(--label-3); letter-spacing: .01em; }
-.sec .add { color: var(--label-3); }
+.seg span { flex: 1; text-align: center; padding: 4px 10px; border-radius: 6px; color: var(--label-2); white-space: nowrap; }
+.seg span.on { background: var(--card-2); color: var(--label); box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 .5px rgba(0,0,0,.08); }
+.list > .seg { margin: 0 8px 4px; }
 .up { flex: 1; overflow: hidden; }
-.row { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; row-gap: 1px; align-items: center; padding: 7px 10px; margin: 0 6px; border-radius: 9px; }
+
+/* Section titles line up with the text of the rows (8 margin + 10 padding + 20 lead + 10 gap = 48) */
+.sec { display: flex; align-items: center; gap: 6px; padding: 16px 18px 4px; font-size: 11px; font-weight: 600; color: var(--label-3); }
+.sec > .i { margin-left: auto; }
+.sec .n { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sec.m { color: var(--label-2); font-size: 11.5px; }
+
+/* One row shape for bots, threads, workers and items */
+.row { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 10px; row-gap: 2px; align-items: center;
+  padding: 7px 10px; margin: 0 8px; border-radius: 10px; }
 .row.sel { background: var(--accent-fill); }
+.row .lead { grid-row: 1 / 3; align-self: start; margin-top: 1px; display: grid; place-items: center; }
 .row .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.008em; }
-.row .s { grid-column: 2 / 4; color: var(--label-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .m { color: var(--label-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.row.quiet .t { color: var(--label-2); font-weight: 400; }
-.row.child { margin-left: 26px; }
-.badge { font-size: 11px; font-weight: 600; color: var(--orange); }
-.badge.g { color: var(--green); } .badge.b { color: var(--blue); }
-/* Bot avatar: a rounded-square app icon with a symbol */
-.bot { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #6FB3C7, #3E7E92); box-shadow: 0 0 0 .5px rgba(0,0,0,.2); }
-.bot.r { background: linear-gradient(160deg, #8FD16F, #4E9A3B); }
-.bot .i { width: 12px; height: 12px; stroke-width: 2; }
-/* Status symbols, SF-like: filled for "needs you", ring for working, check for done */
-.st { width: 16px; height: 16px; justify-self: center; }
-.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); justify-self: center; box-shadow: 0 0 0 3px rgba(255,159,10,.18); }
-.ring { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--blue); border-right-color: transparent; box-sizing: border-box; justify-self: center; }
-.ok { color: var(--green); justify-self: center; }
-.wt { color: var(--label-3); justify-self: center; }
-.mach { display: inline-flex; align-items: center; gap: 4px; }
-.mach::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
-.mach.off::before { background: var(--label-3); }
+.row .st { font-size: 11.5px; font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; color: var(--label-3); }
+.row .d { color: var(--label-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+.row .tail { justify-self: end; display: inline-flex; }
+.row.dim .t { color: var(--label-2); font-weight: 400; }
+.row.child { margin-left: 38px; }
+.st.need { color: var(--orange); } .st.done { color: var(--green); } .st.work { color: var(--blue); }
+
+/* Leads: bot icons, project badges, status marks */
+.bot { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-fill); color: var(--accent); }
+.bot.r { background: var(--fill); color: var(--label-2); }
+.bot .i { width: 13px; height: 13px; }
+.proj { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 9px; font-weight: 700; letter-spacing: .02em; color: var(--label-2); background: var(--fill); }
 
 
-/* T3 Code's row: project line, title, machine line with the program on the right */
-.tr { padding: 8px 10px; margin: 1px 6px; border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
-.tr.sel { background: var(--accent-fill); }
-.tr .l1, .tr .l3 { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--label-2); }
-.tr .l1 .stt { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.tr .t { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.008em; }
-.tr .l3 .prog { margin-left: auto; }
-.tr.dim .t { color: var(--label-2); font-weight: 400; }
-.tr.child { margin-left: 28px; }
-.proj { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 8.5px; font-weight: 700; letter-spacing: .02em;
-  background: var(--fill-2); color: var(--label); }
-.proj.site { background: linear-gradient(160deg, #B48EAD, #7E5E86); color: #fff; }
-.proj.ai { background: linear-gradient(160deg, #3B4252, #2E3440); color: #E5E9F0; }
-.stt.need { color: var(--orange); } .stt.done { color: var(--green); } .stt.work { color: var(--blue); } .stt.wait { color: var(--label-2); }
-.stt .dot { width: 7px; height: 7px; box-shadow: 0 0 0 2.5px rgba(255,159,10,.2); }
-.stt .ring { width: 11px; height: 11px; }
-.os { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.os.off { opacity: .4; }
-.prog { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
-.prog.claude { color: #D97757; } .prog.codex { color: var(--label-2); }
-.on-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-left: -2px; }
-.on-dot.off { background: var(--label-3); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); flex: none; }
+.spin { color: var(--blue); }
+.ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--blue); border-right-color: transparent; box-sizing: border-box; flex: none; }
+.ok { color: var(--green); } .wt { color: var(--label-3); } .x { color: var(--red); }
+.online { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+.online.off { background: var(--label-3); }
+.pr { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--label-2); }
+.pr.open, .pr.merged { color: var(--label); }
 
-/* Usage: a popover from the chart symbol in the tool row (T3 Code); the Agent usage page goes away */
-.tools .ib.on { background: var(--accent-fill); color: var(--accent); }
-.pop { position: absolute; left: 70px; bottom: 58px; width: 340px; z-index: 2; background: rgba(44,44,48,.82);
-  backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
-  border-radius: 14px; box-shadow: 0 0 0 .5px rgba(255,255,255,.1), 0 18px 50px rgba(0,0,0,.55); padding: 12px 14px 10px; transform-origin: 30% 100%; }
-.pop h4 { margin: 0 0 2px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.pop h4 .k { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--label-3); }
-.acct { padding: 10px 0 8px; border-bottom: .5px solid var(--sep); }
-.acct:last-of-type { border-bottom: 0; }
-.acct .hd { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; margin-bottom: 7px; }
-.acct .hd .plan { font-weight: 400; color: var(--label-3); font-size: 11.5px; }
-.acct .hd .ms { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; color: var(--label-3); font-size: 11px; }
-.meter { display: grid; grid-template-columns: 62px 1fr 34px; gap: 8px; align-items: center; font-size: 11.5px; color: var(--label-2); margin: 4px 0; }
-.meter .bar { height: 5px; border-radius: 3px; background: var(--fill-2); overflow: hidden; }
-.meter .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.meter .bar i.hi { background: var(--orange); }
-.meter .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--label); }
-.meter .r { grid-column: 2 / 4; margin-top: -3px; font-size: 10.5px; color: var(--label-3); }
-.pop .foot2 { display: flex; justify-content: space-between; padding-top: 8px; font-size: 11.5px; color: var(--label-3); }
-.pop .foot2 b { color: var(--accent); font-weight: 500; }
-
-/* Bottom of the sidebar: Working, Settled, Snoozed (T3 Code), then the tool row */
-.low { padding: 4px 0 2px; }
-.lowh { display: flex; align-items: center; gap: 6px; padding: 7px 16px; font-size: 12px; color: var(--label-2); }
+/* Bottom of the inbox (T3 Code): Working, Settled, Snoozed, then the tool row */
+.low { padding-bottom: 4px; }
+.lowh { display: flex; align-items: center; gap: 6px; padding: 8px 18px; font-size: 12px; color: var(--label-2); }
 .lowh .n { margin-left: auto; color: var(--label-3); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 4px; }
-.low .row .t { color: var(--label-2); font-weight: 400; }
-.tools { display: flex; align-items: center; gap: 2px; padding: 6px 8px 8px; border-top: .5px solid var(--sep); margin-top: 2px; }
+.tools { display: flex; align-items: center; gap: 4px; padding: 8px; border-top: .5px solid var(--sep); }
 .tools .sp { flex: 1; }
-.tools .ib { color: var(--label-3); }
 
-/* Main column with a unified toolbar */
-.main { display: flex; flex-direction: column; min-width: 0; }
-.bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 22px; }
-.bar .title { font-size: 15px; font-weight: 600; letter-spacing: -0.012em; }
-.bar .sub { font-size: 12px; color: var(--label-2); }
+/* Main column */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { height: var(--hd); flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px; }
+.bar .tt { display: flex; flex-direction: column; min-width: 0; }
+.bar .title { font-size: 14px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; }
+.bar .sub { font-size: 11.5px; color: var(--label-2); }
 .bar .sp { flex: 1; }
-.bar .seg span { padding: 3px 14px; }
-.tx { flex: 1; overflow: hidden; padding: 12px 32px; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 720px; margin: 0 auto; box-sizing: border-box; }
-.fact { font-size: 11.5px; color: var(--label-3); display: flex; align-items: center; gap: 6px; }
-.fact .tag { background: var(--fill); color: var(--label-2); padding: 1px 7px; border-radius: 999px; font-weight: 500; }
-.you { align-self: flex-end; background: var(--fill); border-radius: 18px; padding: 9px 14px; max-width: 78%; font-size: 13.5px; }
-.msg p { margin: 0; font-size: 13.5px; line-height: 1.5; }
-.step { display: flex; gap: 8px; align-items: center; color: var(--label-2); font-size: 12.5px; }
-.step b { font-weight: 500; color: var(--label); }
-.step .ok, .step .ring, .step .wt { justify-self: auto; }
-.step .x { color: var(--red); }
-/* The question: a raised card with soft depth, capsule buttons, primary on the right (macOS) */
-.ask { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow-lo); }
-.ask .h { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-weight: 600; font-size: 13.5px; letter-spacing: -0.01em; }
+.bar .seg span { padding: 4px 14px; }
+.col { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.tx { flex: 1; overflow: hidden; padding-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.fact { font-size: 11.5px; color: var(--label-3); display: flex; align-items: center; gap: 8px; }
+.fact .tag { background: var(--fill); color: var(--label-2); padding: 2px 8px; border-radius: 999px; font-weight: 500; }
+.you { align-self: flex-end; background: var(--fill); border-radius: 18px; padding: 8px 14px; max-width: 80%; font-size: 13.5px; }
+.msg { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.step { display: grid; grid-template-columns: 16px auto 1fr; column-gap: 8px; align-items: center; color: var(--label-2); font-size: 12.5px; }
+.step > :first-child { justify-self: center; }
+.step b { font-weight: 500; color: var(--label); white-space: nowrap; }
+.step .d { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.ask { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: var(--shadow-lo); }
+.ask .h { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 13.5px; letter-spacing: -0.01em; }
 .ask .h .m { margin-left: auto; font-weight: 400; color: var(--label-3); font-size: 12px; }
-.ask .b { color: var(--label-2); }
-.btns { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+.ask .b { color: var(--label-2); margin: 4px 0 0 16px; }
+.btns { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+.btns .sp { flex: 1; }
 .btn { white-space: nowrap; height: 28px; padding: 0 14px; border-radius: 999px; background: var(--fill); display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 500; color: var(--label); }
 .btn.p { background: var(--accent); color: var(--on-accent); }
-.btn.q { background: transparent; color: var(--label-2); margin-right: auto; padding-left: 0; }
-pre.diff { margin: 8px 0 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; background: var(--fill-3); padding: 8px 10px; border-radius: 8px; }
+.btn.q { background: transparent; color: var(--label-2); padding: 0; }
+pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.6; background: var(--fill-3); padding: 8px 12px; border-radius: 8px; }
 .add { color: var(--green); } .del { color: var(--red); }
 
-/* Composer: a capsule that floats; one line until it grows; the bar under it is one line too */
-.foot { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 32px 14px; box-sizing: border-box; }
-.chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--fill); font-size: 12px; margin: 0 0 8px 6px; color: var(--label-2); }
-.chip .ring { width: 11px; height: 11px; }
-.comp { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 22px; height: 44px; padding: 0 6px 0 14px; box-shadow: var(--shadow); }
-.comp .ph { flex: 1; color: var(--label-3); font-size: 13.5px; }
-.comp .ib { color: var(--label-2); }
+/* Composer: a floating capsule, one line; the bar under it is one line */
+.foot { flex: none; padding-bottom: 12px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--fill); font-size: 12px; margin: 0 0 8px; color: var(--label-2); }
+
+.comp { display: flex; align-items: center; gap: 4px; background: var(--card); border-radius: 22px; height: 44px; padding: 0 6px; box-shadow: var(--shadow); }
+.comp .ph { flex: 1; color: var(--label-3); font-size: 13.5px; padding-left: 4px; }
 .send { width: 32px; height: 32px; border-radius: 50%; background: var(--fill-2); display: grid; place-items: center; color: var(--label-2); }
 .send.on { background: var(--accent); color: var(--on-accent); }
-.under { overflow: hidden; display: flex; gap: 12px; align-items: center; padding: 8px 12px 0; font-size: 12px; color: var(--label-2); }
-.under span { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.under { display: flex; gap: 12px; align-items: center; padding: 8px 14px 0; font-size: 12px; color: var(--label-2); white-space: nowrap; }
+.under span { display: inline-flex; align-items: center; gap: 5px; }
 .under .sp { flex: 1; }
 .under .q { color: var(--label-3); }
-.ctx { width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(var(--accent) 0 28%, var(--fill-2) 28% 100%); -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px); mask: radial-gradient(circle, transparent 3.5px, #000 4px); }
+.ctx { width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(var(--accent) 0 28%, var(--fill-2) 28% 100%);
+  -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px); mask: radial-gradient(circle, transparent 3.5px, #000 4px); }
 
-/* Start: a large title, then an inset grouped list (Claude Code's choice of environment, Apple's list) */
-.start { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding-bottom: 40px; }
-.start h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.021em; }
-.start .lede { margin: -10px 0 4px; color: var(--label-2); font-size: 13.5px; }
-.group { width: 420px; background: var(--card); border-radius: 12px; box-shadow: var(--shadow-lo); overflow: hidden; }
-.group .li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; position: relative; }
-.group .li + .li::before { content: ""; position: absolute; top: 0; left: 44px; right: 0; border-top: .5px solid var(--sep); }
-.group .li .ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--fill); color: var(--label-2); }
-.group .li .ic.a { background: var(--accent); color: var(--on-accent); }
-.group .li .k { margin-left: auto; color: var(--label-3); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
-.group .li .sub { color: var(--label-3); font-size: 12px; }
-.group-h { width: 420px; font-size: 12px; color: var(--label-3); padding: 0 14px; margin-bottom: -12px; display: flex; justify-content: space-between; }
+/* Start: a title, then inset grouped lists, centred in the space above the composer */
+.start { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.start h2 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.021em; text-align: center; }
+.start .lede { margin: 0 0 24px; color: var(--label-2); font-size: 13.5px; text-align: center; }
+.gh { font-size: 12px; color: var(--label-3); padding: 0 16px 6px; }
+.group { background: var(--card); border-radius: 12px; box-shadow: var(--shadow-lo); overflow: hidden; margin-bottom: 20px; }
+.li { display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 44px; position: relative; }
+.li + .li::before { content: ""; position: absolute; top: 0; left: 50px; right: 0; border-top: .5px solid var(--sep); }
+.li .ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--fill); color: var(--label-2); flex: none; }
+.li .ic.a { background: var(--accent); color: var(--on-accent); }
+.li .sub { color: var(--label-3); font-size: 12px; }
+.li .k { margin-left: auto; color: var(--label-3); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
 
-/* Inspector (T3 Code's right panel), floating glass like the sidebar */
+/* Inspector (T3 Code's right panel), a glass panel with the same header band */
 .insp { background: var(--glass); backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
-  border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; margin-right: 8px; }
-.insp .seg { margin: 10px 10px 4px; font-size: 11.5px; }
-.insp .seg span { padding: 3px 4px; }
-.insp .seg sup { color: var(--orange); font-size: 10px; font-weight: 700; margin-left: 2px; }
-.pane { flex: 1; padding: 4px 6px 10px; display: flex; flex-direction: column; overflow: hidden; }
-.pane .sec { padding-left: 10px; }
-.item { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; padding: 6px 8px; border-radius: 9px; }
-.item .s { grid-column: 2 / 4; color: var(--label-2); font-size: 11.5px; }
-.item .n { color: var(--label-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.pr { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--fill); color: var(--label-2); }
-.pr.open { background: rgba(10,132,255,.18); color: var(--blue); }
-.pr.merged { background: rgba(191,90,242,.18); color: #BF5AF2; }
-.trig { font-size: 12.5px; color: var(--label); padding: 6px 10px; display: flex; align-items: center; gap: 8px; }
+  border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.insp .ihead { height: var(--hd); display: flex; align-items: center; padding: 0 8px; flex: none; }
+.insp .ihead .seg { flex: 1; font-size: 11.5px; }
+.insp .ihead .seg span { padding: 4px 0; }
+.insp .seg sup { color: var(--orange); font-size: 10px; font-weight: 700; margin-left: 3px; vertical-align: 1px; }
+.pane { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 8px; }
+.pane > .sec:first-child { padding-top: 4px; }
+.trig { font-size: 12.5px; color: var(--label); padding: 6px 18px; display: flex; align-items: center; gap: 10px; }
 .trig.q { color: var(--label-3); }
-.gitbar { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--label-2); padding: 6px 4px 10px; }
+.gitbar { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--label-2); padding: 4px 16px 12px; }
 .gitbar .sp { flex: 1; }
-.f { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; padding: 6px 8px; border-radius: 8px; }
+.files { margin: 0 8px; }
+.f { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; padding: 8px 10px; border-radius: 8px; }
 .f.sel { background: var(--accent-fill); }
-.note { background: var(--card); border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-top: 6px; box-shadow: var(--shadow-lo); }
-.note b { font-family: var(--mono); font-weight: 500; font-size: 11.5px; }
+.pane pre.diff { margin: 8px 16px 0; }
+.note { background: var(--card); border-radius: 10px; padding: 8px 12px; font-size: 12px; margin: 0 16px 8px; box-shadow: var(--shadow-lo); }
+.note b { font-family: var(--mono); font-weight: 500; font-size: 11.5px; margin-right: 4px; }
+.pane .btns { padding: 0 16px; margin-top: 8px; }
 
-/* Phone: large title, grouped rows, translucent tab bar */
-.phone { width: 390px; height: 800px; border-radius: 48px; overflow: hidden; display: flex; flex-direction: column; background: #000; position: relative; box-shadow: 0 0 0 10px #1a1a1c, 0 0 0 11px #3a3a3c; margin: 12px; }
-.phone .status { height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 0 30px; font-weight: 600; font-size: 15px; }
-.phone .nav { display: flex; justify-content: space-between; align-items: center; padding: 2px 16px 0; color: var(--accent); }
-.phone h3 { margin: 2px 16px 8px; font-size: 34px; font-weight: 700; letter-spacing: -0.022em; }
-.phone .search { margin: 0 16px 6px; height: 36px; border-radius: 10px; font-size: 16px; }
+/* Usage: a popover from the chart symbol of the tool row (T3 Code); the Agent usage page goes away */
+.pop { position: absolute; left: 68px; bottom: 60px; width: 344px; z-index: 2; background: rgba(46,46,50,.86);
+  backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-radius: 14px; box-shadow: 0 0 0 .5px rgba(255,255,255,.1), 0 18px 50px rgba(0,0,0,.55); padding: 14px 16px 12px; }
+.pop h4 { margin: 0; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pop h4 .k { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--label-3); }
+.acct { padding: 12px 0; border-bottom: .5px solid var(--sep); }
+.acct:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+.acct .hd { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; margin-bottom: 8px; }
+.acct .hd .plan { font-weight: 400; color: var(--label-3); font-size: 11.5px; }
+.acct .hd .ms { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; color: var(--label-3); font-size: 11px; }
+.meter { display: grid; grid-template-columns: 64px 1fr 36px; column-gap: 10px; align-items: center; font-size: 11.5px; color: var(--label-2); margin-top: 6px; }
+.meter .bar2 { height: 5px; border-radius: 3px; background: var(--fill-2); overflow: hidden; }
+.meter .bar2 i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.meter .bar2 i.hi { background: var(--orange); }
+.meter .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--label); }
+.meter .r { grid-column: 2 / 4; font-size: 10.5px; color: var(--label-3); margin-top: 2px; }
+.pop .pf { display: flex; justify-content: space-between; padding-top: 10px; border-top: .5px solid var(--sep); font-size: 11.5px; color: var(--label-3); }
+.pop .pf b { color: var(--accent); font-weight: 500; }
+
+/* Phone */
+.phone { width: 390px; height: 820px; border-radius: 50px; overflow: hidden; display: flex; flex-direction: column; background: #000; position: relative;
+  box-shadow: 0 0 0 10px #1a1a1c, 0 0 0 11px #3a3a3c; margin: 12px; }
+.phone .status { height: 54px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 32px; font-weight: 600; font-size: 15px; }
+.phone .nav { display: flex; justify-content: flex-end; gap: 16px; padding: 0 16px; color: var(--accent); }
+.phone .nav .i { width: 22px; height: 22px; }
+.phone h3 { margin: 4px 16px 8px; font-size: 34px; font-weight: 700; letter-spacing: -0.022em; }
+.phone .search { margin: 0 16px 8px; height: 36px; border-radius: 10px; font-size: 16px; }
 .phone .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
-.phone .sec { padding: 14px 32px 6px; font-size: 13px; font-weight: 400; color: var(--label-2); }
+.phone .gh { padding: 16px 32px 6px; font-size: 13px; color: var(--label-2); }
 .phone .grp { background: #1C1C1E; border-radius: 12px; margin: 0 16px; overflow: hidden; }
-.phone .row { margin: 0; border-radius: 0; padding: 11px 16px; position: relative; font-size: 15px; }
+.phone .row { margin: 0; border-radius: 0; padding: 10px 16px; position: relative; font-size: 15px; column-gap: 12px; }
 .phone .row .t { font-size: 15px; }
-.phone .row .s { font-size: 13px; }
-.phone .row + .row::before { content: ""; position: absolute; top: 0; left: 44px; right: 0; border-top: .5px solid var(--sep); }
-.phone .ask { margin: 0; border-radius: 0; box-shadow: none; background: #2C2C2E; padding: 12px 16px; font-size: 15px; }
-.phone .btns { justify-content: stretch; }
-.phone .btns .btn { flex: 1; justify-content: center; height: 34px; font-size: 14px; }
-.phone .lowh { padding: 9px 32px; font-size: 14px; }
-.phone .tabbar { position: absolute; left: 16px; right: 16px; bottom: 22px; height: 62px; border-radius: 31px; display: grid; grid-template-columns: repeat(4, 1fr);
-  background: rgba(40,40,44,.72); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 0 0 .5px rgba(255,255,255,.1), 0 10px 30px rgba(0,0,0,.4);
-  font-size: 10px; font-weight: 500; color: var(--label-2); }
-.phone .tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.phone .row .d, .phone .row .st { font-size: 13px; }
+.phone .row + .row::before, .phone .ask + .row::before { content: ""; position: absolute; top: 0; left: 48px; right: 0; border-top: .5px solid var(--sep); }
+.phone .ask { border-radius: 0; box-shadow: none; background: #2C2C2E; padding: 12px 16px; font-size: 15px; }
+.phone .ask .btns { margin-top: 12px; }
+.phone .ask .btn { flex: 1; justify-content: center; height: 36px; font-size: 14px; }
+.phone .lowh { padding: 10px 32px; font-size: 15px; }
+.phone .tabbar { position: absolute; left: 16px; right: 16px; bottom: 24px; height: 62px; border-radius: 31px; display: grid; grid-template-columns: repeat(4, 1fr);
+  background: rgba(40,40,44,.74); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.1), 0 10px 30px rgba(0,0,0,.4); font-size: 10px; font-weight: 500; color: var(--label-2); }
+.phone .tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .phone .tabbar .i { width: 22px; height: 22px; }
 .phone .tabbar .on { color: var(--accent); }
-.row2 { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
-table.tbl { border-collapse: collapse; font-size: 13px; color: rgba(235,235,245,.78); margin-top: 12px; }
-table.tbl td, table.tbl th { border-bottom: .5px solid rgba(84,84,88,.6); padding: 7px 12px 7px 0; text-align: left; vertical-align: top; }
+.row2 { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+table.tbl { border-collapse: collapse; font-size: 13px; color: rgba(235,235,245,.78); margin-top: 16px; }
+table.tbl td, table.tbl th { border-bottom: .5px solid rgba(84,84,88,.6); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
 table.tbl th { color: rgba(235,235,245,.5); font-weight: 600; font-size: 12px; }
-code { font-family: "SF Mono", ui-monospace, "IBM Plex Mono", monospace; font-size: .92em; }
 </style>
 </head>
 <body>
-<!-- Symbols, drawn in the manner of SF Symbols (1.6 px strokes, round caps) -->
 <svg class="sym" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></symbol>
-  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
-  <symbol id="compose" viewBox="0 0 16 16"><path d="M13 9v3.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 2 12.5v-8A1.5 1.5 0 0 1 3.5 3H7"/><path d="m11.5 2 2.5 2.5L8.5 10H6V7.5z"/></symbol>
-  <symbol id="sidebar" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></symbol>
-  <symbol id="gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></symbol>
-  <symbol id="branch" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 3-7 2-7 4"/></symbol>
-  <symbol id="issue" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="1" fill="currentColor"/></symbol>
-  <symbol id="chart" viewBox="0 0 16 16"><path d="M3 13V9M6.5 13V5M10 13V7.5M13.5 13V3"/></symbol>
-  <symbol id="up" viewBox="0 0 16 16"><path d="M8 13V3.5M4 7.5 8 3.5l4 4"/></symbol>
-  <symbol id="stop" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="mic" viewBox="0 0 16 16"><rect x="5.8" y="1.8" width="4.4" height="8" rx="2.2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></symbol>
-  <symbol id="down" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></symbol>
-  <symbol id="right" viewBox="0 0 16 16"><path d="m6.5 4.5 3.5 3.5-3.5 3.5"/></symbol>
-  <symbol id="laptop" viewBox="0 0 16 16"><rect x="3" y="3.5" width="10" height="7" rx="1.2"/><path d="M1.5 12.5h13"/></symbol>
-  <symbol id="folder" viewBox="0 0 16 16"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></symbol>
-  <symbol id="term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.5-2 1.5M8.5 10H11"/></symbol>
-  <symbol id="clone" viewBox="0 0 16 16"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10"/></symbol>
-  <symbol id="spark" viewBox="0 0 16 16"><path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2"/></symbol>
-  <symbol id="tray" viewBox="0 0 16 16"><path d="M2 9.5 3.8 3.8A1 1 0 0 1 4.8 3h6.4a1 1 0 0 1 1 .8L14 9.5V12a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12z"/><path d="M2 9.5h3.5l1 1.5h3l1-1.5H14"/></symbol>
-  <symbol id="server" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1.2"/><rect x="2.5" y="9" width="11" height="4.5" rx="1.2"/><path d="M5 4.8h.01M5 11.2h.01"/></symbol>
-  <symbol id="grid" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol>
-  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.4"/></symbol>
-  <symbol id="check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.4 8.2 1.8 1.8 3.4-3.6"/></symbol>
-  <symbol id="hour" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3h2.5"/></symbol>
-  <symbol id="xmark" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m6 6 4 4M10 6l-4 4"/></symbol>
-  <symbol id="bolt" viewBox="0 0 16 16"><path d="M9 1.8 3.8 9h4l-1 5.2L12.2 7h-4z"/></symbol>
-  <symbol id="tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5l6 6-5 5-6-6z"/><circle cx="5.3" cy="5.3" r=".8" fill="currentColor"/></symbol>
-  <symbol id="os-mac" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M11.2 8.4c0-1.5 1.2-2.2 1.3-2.3-.7-1-1.8-1.2-2.2-1.2-.9-.1-1.8.6-2.3.6-.5 0-1.2-.5-2-.5-1 0-2 .6-2.5 1.6-1.1 1.9-.3 4.6.8 6.1.5.7 1.1 1.6 1.9 1.5.8 0 1-.5 2-.5.9 0 1.2.5 2 .5.8 0 1.3-.8 1.8-1.5.6-.8.8-1.6.8-1.7 0 0-1.5-.6-1.6-2.6zM9.8 3.9c.4-.5.7-1.2.6-1.9-.6 0-1.3.4-1.8.9-.4.4-.7 1.1-.6 1.8.7.1 1.4-.3 1.8-.8z"/></symbol>
-  <symbol id="os-arch" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 1.5c-.6 1.4-.9 2.3-1.6 3.7.4.4 1 .9 1.8 1.4-.9-.4-1.5-.7-2-1.1C5.3 7.4 4 9.9 1.5 14.5c2-1.2 3.6-1.9 5-2.1-.1-.3-.1-.6-.1-.9 0-1.5.8-2.6 1.7-2.5.9.1 1.5 1.3 1.5 2.7 0 .3 0 .5-.1.7 1.4.3 3 1 4.9 2.1-.4-.7-.7-1.3-1-1.9-.5-.4-1-.9-2.1-1.4.8.2 1.3.4 1.8.6C11.6 9.1 10.4 6.8 8 1.5z"/></symbol>
-  <symbol id="os-linux" viewBox="0 0 16 16"><path d="M8 2c-1.6 0-2.4 1.3-2.4 3 0 1-.2 1.6-.9 2.6-.8 1.1-1.5 2.6-1.3 3.9"/><path d="M8 2c1.6 0 2.4 1.3 2.4 3 0 1 .2 1.6.9 2.6.8 1.1 1.5 2.6 1.3 3.9"/><path d="M3.4 11.5c.6.4 1.3 1.3 1.6 2.2.9-.3 1.4-.4 3-.4s2.1.1 3 .4c.3-.9 1-1.8 1.6-2.2"/><circle cx="7" cy="5" r=".5" fill="currentColor"/><circle cx="9" cy="5" r=".5" fill="currentColor"/></symbol>
-  <symbol id="p-claude" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><path d="M7.4 1h1.2l.3 5.4L8 6.9 7.1 6.4z"/><path d="M7.4 15h1.2l.3-5.4L8 9.1l-.9.5z"/><path d="M1 7.4v1.2l5.4.3.5-.9-.5-.9z"/><path d="M15 7.4v1.2l-5.4.3-.5-.9.5-.9z"/><path d="m2.7 3.5.8-.8 4 3.6v1l-1 .1z"/><path d="m13.3 12.5-.8.8-4-3.6v-1l1-.1z"/><path d="m12.5 2.7.8.8-3.6 4h-1l-.1-1z"/><path d="m3.5 13.3-.8-.8 3.6-4h1l.1 1z"/></g></symbol>
-  <symbol id="p-codex" viewBox="0 0 16 16"><path d="M8 1.8 13.4 5v6L8 14.2 2.6 11V5z"/><path d="M8 5.2 10.6 6.7v2.6L8 10.8 5.4 9.3V6.7z"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="compose" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol>
+  <symbol id="sidebar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="branch" viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></symbol>
+  <symbol id="pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="term" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></symbol>
+  <symbol id="clone" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></symbol>
+  <symbol id="laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol>
+  <symbol id="devices" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="tray" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="os-mac" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="os-arch" viewBox="0 0 24 24"><path d="M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554c-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.6 6.6 0 0 1-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973c1.426.12 2.534 2.096 2.478 4.409a6.5 6.5 0 0 1-.146 1.243c2.58.505 5.352 1.787 8.914 3.844c-.702-1.293-1.33-2.459-1.929-3.57c-.943-.73-1.926-1.682-3.933-2.713c1.38.359 2.367.772 3.137 1.234c-6.09-11.334-6.582-12.84-8.67-17.74zM22.898 21.36v-.623h-.234v-.084h.562v.084h-.234v.623h.331v-.707h.142l.167.5l.034.107l.038-.114l.17-.493H24v.707h-.091v-.593l-.206.593h-.084l-.205-.602v.602h-.091"/></symbol>
+  <symbol id="os-debian" viewBox="0 0 24 24"><path d="M13.88 12.685c-.4 0 .08.2.601.28c.14-.1.27-.22.39-.33a3 3 0 0 1-.99.05m2.14-.53c.23-.33.4-.69.47-1.06c-.06.27-.2.5-.33.73c-.75.47-.07-.27 0-.56c-.8 1.01-.11.6-.14.89m.781-2.05c.05-.721-.14-.501-.2-.221c.07.04.13.5.2.22M12.38.31c.2.04.45.07.42.12c.23-.05.28-.1-.43-.12m.43.12l-.15.03l.14-.01V.43m6.633 9.944c.02.64-.2.95-.38 1.5l-.35.181c-.28.54.03.35-.17.78c-.44.39-1.34 1.22-1.62 1.301c-.201 0 .14-.25.19-.34c-.591.4-.481.6-1.371.85l-.03-.06c-2.221 1.04-5.303-1.02-5.253-3.842c-.03.17-.07.13-.12.2a3.55 3.55 0 0 1 2.001-3.501a3.36 3.36 0 0 1 3.732.48a3.34 3.34 0 0 0-2.721-1.3c-1.18.01-2.281.76-2.651 1.57c-.6.38-.67 1.47-.93 1.661c-.361 2.601.66 3.722 2.38 5.042c.27.19.08.21.12.35a4.7 4.7 0 0 1-1.53-1.16c.23.33.47.66.8.91c-.55-.18-1.27-1.3-1.48-1.35c.93 1.66 3.78 2.921 5.261 2.3a6.2 6.2 0 0 1-2.33-.28c-.33-.16-.77-.51-.7-.57a5.802 5.803 0 0 0 5.902-.84c.44-.35.93-.94 1.07-.95c-.2.32.04.16-.12.44c.44-.72-.2-.3.46-1.24l.24.33c-.09-.6.74-1.321.66-2.262c.19-.3.2.3 0 .97c.29-.74.08-.85.15-1.46c.08.2.18.42.23.63c-.18-.7.2-1.2.28-1.6c-.09-.05-.28.3-.32-.53c0-.37.1-.2.14-.28c-.08-.05-.26-.32-.38-.861c.08-.13.22.33.34.34c-.08-.42-.2-.75-.2-1.08c-.34-.68-.12.1-.4-.3c-.34-1.091.3-.25.34-.74c.54.77.84 1.96.981 2.46c-.1-.6-.28-1.2-.49-1.76c.16.07-.26-1.241.21-.37A7.82 7.82 0 0 0 17.702 1.6c.18.17.42.39.33.42c-.75-.45-.62-.48-.73-.67c-.61-.25-.65.02-1.06 0C15.082.73 14.862.8 13.8.4l.05.23c-.77-.25-.9.1-1.73 0c-.05-.04.27-.14.53-.18c-.741.1-.701-.14-1.431.03c.17-.13.36-.21.55-.32c-.6.04-1.44.35-1.18.07C9.6.68 7.847 1.3 6.867 2.22L6.838 2c-.45.54-1.96 1.611-2.08 2.311l-.131.03c-.23.4-.38.85-.57 1.261c-.3.52-.45.2-.4.28c-.6 1.22-.9 2.251-1.16 3.102c.18.27 0 1.65.07 2.76c-.3 5.463 3.84 10.776 8.363 12.006c.67.23 1.65.23 2.49.25c-.99-.28-1.12-.15-2.08-.49c-.7-.32-.85-.7-1.34-1.13l.2.35c-.971-.34-.57-.42-1.361-.67l.21-.27c-.31-.03-.83-.53-.97-.81l-.34.01c-.41-.501-.63-.871-.61-1.161l-.111.2c-.13-.21-1.52-1.901-.8-1.511c-.13-.12-.31-.2-.5-.55l.14-.17c-.35-.44-.64-1.02-.62-1.2c.2.24.32.3.45.33c-.88-2.172-.93-.12-1.601-2.202l.15-.02c-.1-.16-.18-.34-.26-.51l.06-.6c-.63-.74-.18-3.102-.09-4.402c.07-.54.53-1.1.88-1.981l-.21-.04c.4-.71 2.341-2.872 3.241-2.761c.43-.55-.09 0-.18-.14c.96-.991 1.26-.7 1.901-.88c.7-.401-.6.16-.27-.151c1.2-.3.85-.7 2.421-.85c.16.1-.39.14-.52.26c1-.49 3.151-.37 4.562.27c1.63.77 3.461 3.011 3.531 5.132l.08.02c-.04.85.13 1.821-.17 2.711l.2-.42M9.54 13.236l-.05.28c.26.35.47.73.8 1.01c-.24-.47-.42-.66-.75-1.3m.62-.02c-.14-.15-.22-.34-.31-.52c.08.32.26.6.43.88zm10.945-2.382l-.07.15c-.1.76-.34 1.511-.69 2.212c.4-.73.65-1.541.75-2.362M12.45.12c.27-.1.66-.05.95-.12c-.37.03-.74.05-1.1.1zM3.006 5.142c.07.57-.43.8.11.42c.3-.66-.11-.18-.1-.42m-.64 2.661c.12-.39.15-.62.2-.84c-.35.44-.17.53-.2.83"/></symbol>
+  <symbol id="p-claude" viewBox="0 0 24 24"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"/></symbol>
+  <symbol id="p-codex" viewBox="0 0 260 260"><g transform="translate(2 0)"><path d="M239.184 106.203a64.72 64.72 0 0 0-5.576-53.103C219.452 28.459 191 15.784 163.213 21.74A65.586 65.586 0 0 0 52.096 45.22a64.72 64.72 0 0 0-43.23 31.36c-14.31 24.602-11.061 55.634 8.033 76.74a64.67 64.67 0 0 0 5.525 53.102c14.174 24.65 42.644 37.324 70.446 31.36a64.72 64.72 0 0 0 48.754 21.744c28.481.025 53.714-18.361 62.414-45.481a64.77 64.77 0 0 0 43.229-31.36c14.137-24.558 10.875-55.423-8.083-76.483m-97.56 136.338a48.4 48.4 0 0 1-31.105-11.255l1.535-.87l51.67-29.825a8.6 8.6 0 0 0 4.247-7.367v-72.85l21.845 12.636c.218.111.37.32.409.563v60.367c-.056 26.818-21.783 48.545-48.601 48.601M37.158 197.93a48.35 48.35 0 0 1-5.781-32.589l1.534.921l51.722 29.826a8.34 8.34 0 0 0 8.441 0l63.181-36.425v25.221a.87.87 0 0 1-.358.665l-52.335 30.184c-23.257 13.398-52.97 5.431-66.404-17.803M23.549 85.38a48.5 48.5 0 0 1 25.58-21.333v61.39a8.29 8.29 0 0 0 4.195 7.316l62.874 36.272l-21.845 12.636a.82.82 0 0 1-.767 0L41.353 151.53c-23.211-13.454-31.171-43.144-17.804-66.405zm179.466 41.695l-63.08-36.63L161.73 77.86a.82.82 0 0 1 .768 0l52.233 30.184a48.6 48.6 0 0 1-7.316 87.635v-61.391a8.54 8.54 0 0 0-4.4-7.213m21.742-32.69l-1.535-.922l-51.619-30.081a8.39 8.39 0 0 0-8.492 0L99.98 99.808V74.587a.72.72 0 0 1 .307-.665l52.233-30.133a48.652 48.652 0 0 1 72.236 50.391zM88.061 139.097l-21.845-12.585a.87.87 0 0 1-.41-.614V65.685a48.652 48.652 0 0 1 79.757-37.346l-1.535.87l-51.67 29.825a8.6 8.6 0 0 0-4.246 7.367zm11.868-25.58L128.067 97.3l28.188 16.218v32.434l-28.086 16.218l-28.188-16.218z"/></g></symbol>
 </svg>
 
 <h1 class="board">Code with bots</h1>
-<p class="about">Proposed, version 3: the same synthesis as version 2, drawn as a Mac app. The sidebar and the inspector
-float as glass over the window; the text is the system font with tighter tracking on titles; section titles are in
-sentence case; symbols replace characters; the composer is a capsule; depth replaces outlines. The order of the inbox is
-T3 Code's: what needs you on top, Working, Settled and Snoozed at the bottom. The data is invented. Source:
-<code>docs/research/agent-threads/orca-inventory.md</code>.</p>
+<p class="about">Proposed, version 4: the synthesis of version 2, drawn as a Mac app on one 8 px grid. One header band of 52 px runs across the sidebar, the toolbar and the inspector; the traffic lights sit in the sidebar; Anima's rail is inside the glass of the sidebar. Every list row has one shape: a lead (bot, project or state), the title with its state on the right, and a line with the system mark, the machine and the project, with the program on the right. The inbox keeps T3 Code's order. The data is invented. Source: <code>docs/research/agent-threads/orca-inventory.md</code>.</p>
 
-<!-- ============ Frame 1: start of a thread ============ -->
+<!-- ============ Frame 1: start of a thread, usage open ============ -->
 <figure>
 <div class="frame-wrap">
-<div class="v3 win" data-theme="dark">
-  <div class="lights"><i></i><i></i><i></i></div>
-  <nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#tray"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
-  <aside class="side">
-    <div class="shead"><span class="title">Code</span><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
-    <div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
-    <div class="seg"><span class="on">Projects</span><span>Machines</span></div>
-    <div class="up">
-      <div class="sec"><span>Bots</span><svg class="i s add"><use href="#plus"/></svg></div>
-      <div class="row"><span class="bot"><svg class="i"><use href="#spark"/></svg></span><span class="t">Triage</span><span class="badge">Needs you</span>
-        <span class="s">Fixing #812 · 2 workers on 2 machines</span></div>
-      <div class="row quiet"><span class="bot r"><svg class="i"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="m">9:00</span>
-        <span class="s">Next: nightly notes</span></div>
-      <div class="sec"><span>Threads</span><svg class="i s add"><use href="#plus"/></svg></div>
-      <div class="tr "><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt need"><span class="dot"></span>Needs you</span></div><div class="t">Group the devices by site</div><div class="l3"><svg class="os"><use href="#os-arch"/></svg>framework<svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="tr "><div class="l1"><span class="proj site">AS</span>anima-site<span class="stt need"><span class="dot"></span>Your turn · 1h</span></div><div class="t">Release notes 0.9</div><div class="l3"><svg class="os"><use href="#os-mac"/></svg>mac-mini<svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-      <div class="tr "><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt done"><svg class="i s"><use href="#check"/></svg>Done</span></div><div class="t">Dev train status</div><div class="l3"><svg class="os"><use href="#os-arch"/></svg>framework<svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-    </div>
-    <div class="low">
-      <div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
-      <div class="tr dim"><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt work"><span class="ring"></span>Working 3m</span></div><div class="t">Export the device table</div><div class="l3"><svg class="os"><use href="#os-mac"/></svg>mac-mini<svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-      <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
-      <div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div>
-    </div>
-    <div class="tools"><span class="ib"><svg class="i"><use href="#gear"/></svg></span><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#issue"/></svg></span><span class="ib on"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib f"><svg class="i"><use href="#up"/></svg></span></div>
-  </aside>
-  <div class="pop">
-    <h4><svg class="i s"><use href="#chart"/></svg>Usage<span class="k">Updated 1 min ago</span></h4>
-    <div class="acct"><div class="hd"><svg class="prog claude"><use href="#p-claude"/></svg>Claude<span class="plan">Max · personal</span><span class="ms"><svg class="os"><use href="#os-arch"/></svg><svg class="os"><use href="#os-mac"/></svg>2 machines</span></div>
-      <div class="meter"><span>5 hours</span><span class="bar"><i class="hi" style="width:82%"></i></span><span class="v">82%</span><span class="r">Resets in 1 h 12 min</span></div>
-      <div class="meter"><span>Week</span><span class="bar"><i style="width:41%"></i></span><span class="v">41%</span><span class="r">Resets Thursday 09:00</span></div>
-      <div class="meter"><span>Opus week</span><span class="bar"><i style="width:28%"></i></span><span class="v">28%</span></div></div>
-    <div class="acct"><div class="hd"><svg class="prog codex"><use href="#p-codex"/></svg>Codex<span class="plan">Plus · personal</span><span class="ms"><svg class="os"><use href="#os-mac"/></svg>1 machine</span></div>
-      <div class="meter"><span>5 hours</span><span class="bar"><i style="width:12%"></i></span><span class="v">12%</span></div>
-      <div class="meter"><span>Week</span><span class="bar"><i style="width:36%"></i></span><span class="v">36%</span><span class="r">Resets Monday 02:00</span></div></div>
-    <div class="foot2"><span>From each machine's own sign-in</span><b>Details per machine</b></div>
-  </div>
-  <main class="main">
-    <div class="bar"><span class="title">New thread</span><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
-    <div class="start">
-      <h2>Where should this run?</h2>
-      <p class="lede">Pick a machine and a folder. You can change both from the bar under the composer.</p>
-      <div class="group-h"><span>Machine</span></div>
-      <div class="group">
-        <div class="li"><span class="ic a"><svg class="os" style="width:13px;height:13px"><use href="#os-arch"/></svg></span><span>framework <span class="sub">· Arch Linux · this computer</span></span><span class="k">Change <svg class="i s"><use href="#down"/></svg></span></div>
-      </div>
-      <div class="group-h"><span>Start from</span></div>
-      <div class="group">
-        <div class="li"><span class="ic a"><svg class="i s"><use href="#folder"/></svg></span>anima.ing<span class="k">Last used</span></div>
-        <div class="li"><span class="ic"><svg class="i s"><use href="#folder"/></svg></span>Choose a folder…<span class="k"><svg class="i s"><use href="#right"/></svg></span></div>
-        <div class="li"><span class="ic"><svg class="i s"><use href="#clone"/></svg></span>Clone a repository…<span class="k"><svg class="i s"><use href="#right"/></svg></span></div>
-        <div class="li"><span class="ic"><svg class="i s"><use href="#term"/></svg></span>Take over a session<span class="k">3 on framework <svg class="i s"><use href="#right"/></svg></span></div>
-      </div>
-    </div>
-    <div class="foot">
-      <div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Describe a task, @ for files, / for commands</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send"><svg class="i"><use href="#up"/></svg></span></div>
-      <div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span><svg class="i s"><use href="#branch"/></svg>New worktree from dev</span><span class="sp"></span>
-        <span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
-    </div>
-  </main>
+<div class="v4 win" data-theme="dark">
+<aside class="side">
+<div class="shead"><div class="lights"><i></i><i></i><i></i></div><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#bell"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
+<div class="list">
+<div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
+<div class="seg"><span class="on">Projects</span><span>Machines</span></div>
+<div class="up">
+<div class="sec"><span>Bots</span><svg class="i s"><use href="#plus"/></svg></div>
+<div class="row "><span class="lead"><span class="bot "><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
+<div class="row dim"><span class="lead"><span class="bot r"><svg class="i"><use href="#tag"/></svg></span></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: nightly notes</span><span class="tail"></span></div>
+<div class="sec"><span>Threads</span><svg class="i s"><use href="#plus"/></svg></div>
+<div class="row "><span class="lead"><span class="proj">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><span class="proj">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row "><span class="lead"><span class="proj">AI</span></span><span class="t">Dev train status</span><span class="st done"><svg class="i s"><use href="#check"/></svg>Done</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+</div>
+<div class="low">
+<div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
+<div class="row dim"><span class="lead"><span class="proj">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
+<div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div>
+</div>
+<div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib on"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib round"><svg class="i s"><use href="#up"/></svg></span></div>
+</div>
+</aside>
+<div class="pop">
+<h4>Usage<span class="k">Details per machine <svg class="i s"><use href="#right"/></svg></span></h4>
+<div class="acct"><div class="hd"><svg class="prog claude"><use href="#p-claude"/></svg>Claude<span class="plan">Max · personal</span><span class="ms"><svg class="os"><use href="#os-arch"/></svg><svg class="os"><use href="#os-mac"/></svg>2 machines</span></div>
+<div class="meter"><span>5 hours</span><span class="bar2"><i class="hi" style="width:82%"></i></span><span class="v">82%</span><span class="r">Resets in 1 h 12 min</span></div>
+<div class="meter"><span>Week</span><span class="bar2"><i style="width:41%"></i></span><span class="v">41%</span><span class="r">Resets Thursday 09:00</span></div>
+<div class="meter"><span>Opus week</span><span class="bar2"><i style="width:28%"></i></span><span class="v">28%</span></div></div>
+<div class="acct"><div class="hd"><svg class="prog codex"><use href="#p-codex"/></svg>Codex<span class="plan">Plus · personal</span><span class="ms"><svg class="os"><use href="#os-mac"/></svg>1 machine</span></div>
+<div class="meter"><span>5 hours</span><span class="bar2"><i style="width:12%"></i></span><span class="v">12%</span></div>
+<div class="meter"><span>Week</span><span class="bar2"><i style="width:36%"></i></span><span class="v">36%</span><span class="r">Resets Monday 02:00</span></div></div>
+</div>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">New thread</span></div><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
+<div class="start"><div class="col">
+<h2>Where should this run?</h2>
+<p class="lede">Pick a machine and a folder. Both stay in the bar under the composer.</p>
+<div class="gh">Machine</div>
+<div class="group"><div class="li"><span class="ic a"><svg class="os"><use href="#os-arch"/></svg></span><span>framework <span class="sub">· Arch Linux · this computer</span></span><span class="k">Change <svg class="i s"><use href="#down"/></svg></span></div></div>
+<div class="gh">Start from</div>
+<div class="group">
+<div class="li"><span class="ic a"><svg class="i s"><use href="#folder"/></svg></span>anima.ing<span class="k">Last used</span></div>
+<div class="li"><span class="ic"><svg class="i s"><use href="#folder"/></svg></span>Choose a folder…<span class="k"><svg class="i s"><use href="#right"/></svg></span></div>
+<div class="li"><span class="ic"><svg class="i s"><use href="#clone"/></svg></span>Clone a repository…<span class="k"><svg class="i s"><use href="#right"/></svg></span></div>
+<div class="li"><span class="ic"><svg class="i s"><use href="#term"/></svg></span>Take over a session<span class="k">3 on framework <svg class="i s"><use href="#right"/></svg></span></div>
+</div>
+</div></div>
+<div class="foot col">
+<div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Describe a task, @ for files, / for commands</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send"><svg class="i s"><use href="#up"/></svg></span></div>
+<div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span><svg class="i s"><use href="#branch"/></svg>New worktree from dev</span><span class="sp"></span><span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
+</div>
+</main>
 </div>
 </div>
-<figcaption><b>Frame 1, dark: a new thread.</b> Code does not start as Chat does. A large title asks where the work runs;
-under it are two inset lists, the machine (online machines only) and where to start: a folder, a clone, or a session on
-that machine to take over. The composer is a capsule of one line; the bar under it holds the machine, folder and worktree,
-then the model, mode and context. The sidebar floats as glass: bots, then threads that need you (orange dot), ask, wait
-for your turn, or finished unread (green check); Working, Settled and Snoozed sit at the bottom above the tool row. Each row is T3 Code's: project, title, then the machine with the mark of its system (Arch, macOS, Linux) and the program on the right (Claude Code, Codex). Usage is a popover from the chart symbol in the tool row, as in T3 Code: one block per account with its five-hour and weekly limits and the machines signed in to it. The Agent usage page goes away.</figcaption>
+<figcaption><b>Frame 1, dark: a new thread, with usage open.</b> A title asks where the work runs; under it, two inset lists: the machine (online machines only) and where to start. The composer is a capsule of one line; the bar under it holds the machine, folder and worktree, then the program, model, mode and context. Usage is a popover from the chart symbol of the tool row, as in T3 Code: one block per account with its limits and the machines signed in to it. The Agent usage page goes away.</figcaption>
 </figure>
 
 <!-- ============ Frame 2: bot thread with the inspector ============ -->
 <figure>
 <div class="frame-wrap">
-<div class="v3 win dock" data-theme="dark">
-  <div class="lights"><i></i><i></i><i></i></div>
-  <nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#tray"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
-  <aside class="side">
-    <div class="shead"><span class="title">Code</span><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
-    <div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
-    <div class="seg"><span class="on">Projects</span><span>Machines</span></div>
-    <div class="up">
-      <div class="sec"><span>Bots</span><svg class="i s add"><use href="#plus"/></svg></div>
-      <div class="row"><span class="bot"><svg class="i"><use href="#spark"/></svg></span><span class="t">Triage</span><span class="badge">Needs you</span>
-        <span class="s">Fixing #812 · 2 workers on 2 machines</span></div>
-      <div class="tr child sel"><div class="l1"><span class="stt need"><span class="dot"></span>Needs you</span></div><div class="t">Login loops after restart</div><div class="l3"><svg class="os"><use href="#os-arch"/></svg>framework<svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="row quiet"><span class="bot r"><svg class="i"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="m">9:00</span>
-        <span class="s">Next: nightly notes</span></div>
-      <div class="sec"><span>Threads</span><svg class="i s add"><use href="#plus"/></svg></div>
-      <div class="tr "><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt need"><span class="dot"></span>Needs you</span></div><div class="t">Group the devices by site</div><div class="l3"><svg class="os"><use href="#os-arch"/></svg>framework<svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="tr "><div class="l1"><span class="proj site">AS</span>anima-site<span class="stt need"><span class="dot"></span>Your turn · 1h</span></div><div class="t">Release notes 0.9</div><div class="l3"><svg class="os"><use href="#os-mac"/></svg>mac-mini<svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-    </div>
-    <div class="low">
-      <div class="lowh">Working<span class="n">2 <svg class="i s"><use href="#down"/></svg></span></div>
-      <div class="tr dim"><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt work"><span class="ring"></span>Working 3m</span></div><div class="t">Export the device table</div><div class="l3"><svg class="os"><use href="#os-mac"/></svg>mac-mini<svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-      <div class="tr dim"><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt work"><span class="ring"></span>Working 6m</span></div><div class="t">fix/812-login · Triage</div><div class="l3"><svg class="os"><use href="#os-arch"/></svg>framework<svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
-      <div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div>
-    </div>
-    <div class="tools"><span class="ib"><svg class="i"><use href="#gear"/></svg></span><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#issue"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib f"><svg class="i"><use href="#up"/></svg></span></div>
-  </aside>
-  <main class="main">
-    <div class="bar"><span><span class="title">Login loops after the hub restarts</span><br><span class="sub">Triage · GitHub #812</span></span><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
-    <div class="tx">
-      <div class="fact"><span class="tag">GitHub #812</span>from @maya, who may ask · not the operator</div>
-      <div class="you">@anima-triage the client loops on the sign-in page after the hub restarts. Can you fix it?</div>
-      <div class="msg"><p>I can reproduce it: the token refresh runs before the hub answers, and the client clears the session. I started two workers.</p></div>
-      <div class="step"><svg class="i ok"><use href="#check"/></svg><b>Read 6 files, ran 2 commands</b> 41 s</div>
-      <div class="step"><span class="ring"></span><b>fix/812-login</b> framework · tests running · <span class="pr open">#815 draft</span></div>
-      <div class="step"><svg class="i ok"><use href="#check"/></svg><b>Repro script</b> mac-mini · loops in 3 of 3 runs</div>
-      <div class="ask">
-        <div class="h"><span class="dot" style="justify-self:auto"></span>Push fix/812-login and mark #815 ready?<span class="m">Item 41</span></div>
-        <div class="b">The fix is ready and the tests pass on framework.</div>
-        <div class="btns"><span class="btn q">Open the changes</span><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div>
-      </div>
-    </div>
-    <div class="foot">
-      <span class="chip"><span class="ring"></span>2 workers · 1 running</span>
-      <div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Reply to Triage</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send"><svg class="i"><use href="#up"/></svg></span></div>
-      <div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span class="q">Replies go to GitHub #812</span><span class="sp"></span>
-        <span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
-    </div>
-  </main>
-  <aside class="insp">
-    <div class="seg"><span class="on">Triage<sup>3</sup></span><span>Changes</span><span>Files</span><span>Terminal</span><span>Browser</span></div>
-    <div class="pane">
-      <div class="sec"><span>Needs you</span><span>3</span></div>
-      <div class="item"><span class="dot"></span><span>Push fix/812-login?</span><span class="n">1m</span><span class="s">GitHub #812</span></div>
-      <div class="item"><span class="dot"></span><span>Which branch for the hotfix?</span><span class="n">1h</span><span class="s">Asked in Anima</span></div>
-      <div class="item"><span class="dot"></span><span>Allow cargo in the repro?</span><span class="n">2h</span><span class="s">Permission · worker on mac-mini</span></div>
-      <div class="sec"><span>In progress</span><span>1</span></div>
-      <div class="item"><span class="ring"></span><span>Fix the flaky device test</span><span class="pr open">#813</span><span class="s">Worker on framework</span></div>
-      <div class="sec"><span>Waiting</span><span>1</span></div>
-      <div class="item"><svg class="i wt"><use href="#hour"/></svg><span>CI on #810</span><span class="n">4 of 9</span><span class="s">Checks running</span></div>
-      <div class="sec"><span>Planned 4 · Closed 18</span><svg class="i s"><use href="#right"/></svg></div>
-      <div class="sec"><span>Starts on</span></div>
-      <div class="trig"><svg class="i s"><use href="#bolt"/></svg>A message to Triage in Anima</div>
-      <div class="trig"><svg class="i s"><use href="#bolt"/></svg>A check fails on dev</div>
-      <div class="trig q"><svg class="i s"><use href="#bolt"/></svg>GitHub and Slack: later</div>
-    </div>
-  </aside>
+<div class="v4 win dock" data-theme="dark">
+<aside class="side">
+<div class="shead"><div class="lights"><i></i><i></i><i></i></div><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#bell"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
+<div class="list">
+<div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
+<div class="seg"><span class="on">Projects</span><span>Machines</span></div>
+<div class="up">
+<div class="sec"><span>Bots</span><svg class="i s"><use href="#plus"/></svg></div>
+<div class="row "><span class="lead"><span class="bot "><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
+<div class="row child sel"><span class="lead"></span><span class="t">Login loops after restart</span><span class="st need"><span class="dot"></span>1m</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · GitHub #812</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row dim"><span class="lead"><span class="bot r"><svg class="i"><use href="#tag"/></svg></span></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: nightly notes</span><span class="tail"></span></div>
+<div class="sec"><span>Threads</span><svg class="i s"><use href="#plus"/></svg></div>
+<div class="row "><span class="lead"><span class="proj">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><span class="proj">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+</div>
+<div class="low">
+<div class="lowh">Working<span class="n">2 <svg class="i s"><use href="#down"/></svg></span></div>
+<div class="row dim"><span class="lead"><span class="proj">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row dim"><span class="lead"><span class="proj">AI</span></span><span class="t">fix/812-login</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>6m</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · anima.ing · Triage</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
+<div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div>
+</div>
+<div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib round"><svg class="i s"><use href="#up"/></svg></span></div>
+</div>
+</aside>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">Login loops after the hub restarts</span><span class="sub">Triage · GitHub #812</span></div><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
+<div class="tx col">
+<div class="fact">From GitHub #812 by @maya, who may ask. Not the operator.</div>
+<div class="you">@anima-triage the client loops on the sign-in page after the hub restarts. Can you fix it?</div>
+<p class="msg">I can reproduce it: the token refresh runs before the hub answers, and the client clears the session. I started two workers.</p>
+<div class="steps">
+<div class="step"><svg class="i s ok"><use href="#check"/></svg><b>Read 6 files, ran 2 commands</b><span class="d">41 s</span></div>
+<div class="step"><svg class="i s spin"><use href="#loader"/></svg><b>fix/812-login</b><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · tests running <span class="pr open">#815</span></span></div>
+<div class="step"><svg class="i s ok"><use href="#check"/></svg><b>Repro script</b><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · loops in 3 of 3 runs</span></div>
+</div>
+<div class="ask"><div class="h"><span class="dot"></span>Push fix/812-login and mark #815 ready?</div>
+<div class="b">The fix is ready and the tests pass on framework.</div>
+<div class="btns"><span class="btn q">Open the changes</span><span class="sp"></span><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+</div>
+<div class="foot col">
+<span class="chip"><svg class="i s spin"><use href="#loader"/></svg>2 workers · 1 running</span>
+<div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Reply to Triage</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send"><svg class="i s"><use href="#up"/></svg></span></div>
+<div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span class="q">Replies go to #812</span><span class="sp"></span><span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
+</div>
+</main>
+<aside class="insp">
+<div class="ihead"><div class="seg"><span class="on">Triage<sup>3</sup></span><span>Changes</span><span>Files</span><span>Terminal</span><span>Browser</span></div></div>
+<div class="pane">
+<div class="sec"><span>Needs you</span><span class="n">3</span></div>
+<div class="row"><span class="lead"><span class="dot"></span></span><span class="t">Push fix/812-login?</span><span class="st ">1m</span><span class="d">GitHub #812</span><span class="tail"></span></div>
+<div class="row"><span class="lead"><span class="dot"></span></span><span class="t">Which branch for the hotfix?</span><span class="st ">1h</span><span class="d">Asked in Anima</span><span class="tail"></span></div>
+<div class="row"><span class="lead"><span class="dot"></span></span><span class="t">Allow cargo in the repro?</span><span class="st ">2h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · permission</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="sec"><span>In progress</span><span class="n">1</span></div>
+<div class="row"><span class="lead"><svg class="i s spin"><use href="#loader"/></svg></span><span class="t">Fix the flaky device test</span><span class="pr open">#813</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · worker</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="sec"><span>Waiting</span><span class="n">1</span></div>
+<div class="row"><span class="lead"><svg class="i s wt"><use href="#clock"/></svg></span><span class="t">CI on #810</span><span class="st ">4 of 9</span><span class="d">Checks running</span><span class="tail"></span></div>
+<div class="lowh">Planned 4 · Closed 18<span class="n"><svg class="i s"><use href="#right"/></svg></span></div>
+<div class="sec"><span>Starts on</span></div>
+<div class="trig"><svg class="i s"><use href="#bolt"/></svg>A message to Triage in Anima</div>
+<div class="trig"><svg class="i s"><use href="#bolt"/></svg>A check fails on dev</div>
+<div class="trig q"><svg class="i s"><use href="#bolt"/></svg>GitHub and Slack: later</div>
+</div>
+</aside>
 </div>
 </div>
-<figcaption><b>Frame 2, dark: a bot at work.</b> The title of the thread and its source sit in the toolbar. Steps are one
-line each with a symbol. The question is a raised card with capsule buttons, the main action on the right as on macOS.
-The inspector is T3 Code's right panel, mounted, floating like the sidebar; a segmented control picks Triage (the Home of
-the bot), Changes, Files, Terminal or Browser. The first bots work only inside Anima.</figcaption>
+<figcaption><b>Frame 2, dark: a bot at work.</b> The conversation of the bot sits under the bot in the list. Steps are one line each, aligned on one symbol column. The question is a raised card; the quiet action is on the left, the main action on the right. The inspector is T3 Code's right panel, mounted: Triage (the Home of the bot) uses the same rows as the inbox.</figcaption>
 </figure>
 
-<!-- ============ Frame 3: plain thread, Changes and git, light ============ -->
+<!-- ============ Frame 3: grouped by machine, Changes, light ============ -->
 <figure>
 <div class="frame-wrap">
-<div class="v3 win dock" data-theme="light">
-  <div class="lights"><i></i><i></i><i></i></div>
-  <nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#tray"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
-  <aside class="side">
-    <div class="shead"><span class="title">Code</span><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
-    <div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
-    <div class="seg"><span>Projects</span><span class="on">Machines</span></div>
-    <div class="up">
-      <div class="sec"><span>Bots</span><svg class="i s add"><use href="#plus"/></svg></div>
-      <div class="row"><span class="bot"><svg class="i"><use href="#spark"/></svg></span><span class="t">Triage</span><span class="badge">3</span><span class="s">3 need you</span></div>
-      <div class="sec"><span style="display:inline-flex;gap:6px;align-items:center;color:var(--label-2)"><svg class="os"><use href="#os-arch"/></svg>framework · Arch Linux<span class="on-dot"></span></span><span>2</span></div>
-      <div class="tr sel"><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt need"><span class="dot"></span>Needs you</span></div><div class="t">Group the devices by site</div><div class="l3" style="justify-content:flex-end"><svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="tr dim"><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt"><span class="pr merged">Merged</span></span></div><div class="t">Plan K10 routes</div><div class="l3" style="justify-content:flex-end"><svg class="prog claude"><use href="#p-claude"/></svg></div></div>
-      <div class="sec"><span style="display:inline-flex;gap:6px;align-items:center;color:var(--label-2)"><svg class="os"><use href="#os-mac"/></svg>mac-mini · macOS 26<span class="on-dot"></span></span><span>2</span></div>
-      <div class="tr "><div class="l1"><span class="proj site">AS</span>anima-site<span class="stt need"><span class="dot"></span>Your turn · 1h</span></div><div class="t">Release notes 0.9</div><div class="l3" style="justify-content:flex-end"><svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-      <div class="tr "><div class="l1"><span class="proj ai">AI</span>anima.ing<span class="stt work"><span class="ring"></span>Working 3m</span></div><div class="t">Export the device table</div><div class="l3" style="justify-content:flex-end"><svg class="prog codex"><use href="#p-codex"/></svg></div></div>
-      <div class="sec"><span style="display:inline-flex;gap:6px;align-items:center;color:var(--label-2)"><svg class="os off"><use href="#os-linux"/></svg>nas · Debian<span class="on-dot off"></span></span><span>Offline</span></div>
-    </div>
-    <div class="tools"><span class="ib"><svg class="i"><use href="#gear"/></svg></span><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#issue"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib f"><svg class="i"><use href="#up"/></svg></span></div>
-  </aside>
-  <main class="main">
-    <div class="bar"><span><span class="title">Group the devices by site</span><br><span class="sub">anima.ing · ui/device-sites</span></span><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
-    <div class="tx">
-      <div class="you">Group the devices by site, and keep the counts per site.</div>
-      <div class="msg"><p>I read the page and the store first. The counts come from one query, so I will group in the store.</p></div>
-      <div class="step"><svg class="i ok"><use href="#check"/></svg><b>Read 4 files, edited 2</b><span class="add">+42</span><span class="del">−3</span></div>
-      <div class="step"><svg class="i x"><use href="#xmark"/></svg><b>bun run quality:limits</b> DeviceList.svelte is 312 lines</div>
-      <div class="ask">
-        <div class="h"><span class="dot" style="justify-self:auto"></span>Claude Code asks to edit a file<span class="m">DeviceList.svelte</span></div>
-        <pre class="diff"><span class="del">-  {#each devices as d}</span>
+<div class="v4 win dock" data-theme="light">
+<aside class="side">
+<div class="shead"><div class="lights"><i></i><i></i><i></i></div><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<nav class="rail"><span><svg class="i"><use href="#grid"/></svg></span><span><svg class="i"><use href="#server"/></svg></span><span class="on"><svg class="i"><use href="#term"/></svg></span><span><svg class="i"><use href="#bell"/></svg></span><span><svg class="i"><use href="#clock"/></svg></span><span class="sp"></span><span><svg class="i"><use href="#gear"/></svg></span></nav>
+<div class="list">
+<div class="search"><svg class="i s"><use href="#search"/></svg><span>Search</span><span class="sp"></span><span class="kbd">⌘K</span></div>
+<div class="seg"><span>Projects</span><span class="on">Machines</span></div>
+<div class="up">
+<div class="sec"><span>Bots</span><svg class="i s"><use href="#plus"/></svg></div>
+<div class="row "><span class="lead"><span class="bot "><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>3</span><span class="d">3 need you</span><span class="tail"></span></div>
+<div class="sec m"><svg class="os"><use href="#os-arch"/></svg><span>framework</span><span class="online"></span><span style="color:var(--label-3);font-weight:500">Arch Linux</span><span class="n">2</span></div>
+<div class="row sel"><span class="lead"><span class="proj">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row dim"><span class="lead"><span class="proj">AI</span></span><span class="t">Plan K10 routes</span><span class="pr merged">Merged</span><span class="d">anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="sec m"><svg class="os"><use href="#os-mac"/></svg><span>mac-mini</span><span class="online"></span><span style="color:var(--label-3);font-weight:500">macOS 26</span><span class="n">2</span></div>
+<div class="row "><span class="lead"><span class="proj">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row "><span class="lead"><span class="proj">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d">anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="sec m"><svg class="os"><use href="#os-debian"/></svg><span>nas</span><span class="online off"></span><span style="color:var(--label-3);font-weight:500">Debian</span><span class="n">Offline</span></div>
+</div>
+<div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib round"><svg class="i s"><use href="#up"/></svg></span></div>
+</div>
+</aside>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">Group the devices by site</span><span class="sub">anima.ing · ui/device-sites</span></div><span class="sp"></span><span class="seg"><span>Chat</span><span class="on">Code</span></span></div>
+<div class="tx col">
+<div class="you">Group the devices by site, and keep the counts per site.</div>
+<p class="msg">I read the page and the store first. The counts come from one query, so I will group in the store.</p>
+<div class="steps">
+<div class="step"><svg class="i s ok"><use href="#check"/></svg><b>Read 4 files, edited 2</b><span class="d"><span class="add">+42</span><span class="del">−3</span></span></div>
+<div class="step"><svg class="i s x"><use href="#x"/></svg><b>bun run quality:limits</b><span class="d">DeviceList.svelte is 312 lines</span></div>
+</div>
+<div class="ask"><div class="h"><span class="dot"></span>Claude Code asks to edit a file<span class="m">DeviceList.svelte</span></div>
+<pre class="diff"><span class="del">-  {#each devices as d}</span>
 <span class="add">+  {#each groupBySite(devices) as group}</span>
 <span class="add">+    &lt;SiteGroup {group} /&gt;</span></pre>
-        <div class="btns"><span class="btn q">Decline</span><span class="btn">Allow for this thread</span><span class="btn p">Allow once</span></div>
-      </div>
-    </div>
-    <div class="foot">
-      <div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Ask for a change</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send on"><svg class="i"><use href="#stop"/></svg></span></div>
-      <div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span><svg class="i s"><use href="#branch"/></svg>ui/device-sites</span><span class="sp"></span>
-        <span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
-    </div>
-  </main>
-  <aside class="insp">
-    <div class="seg"><span class="on">Changes<sup style="color:var(--label-2)">2</sup></span><span>Files</span><span>Terminal</span><span>Browser</span></div>
-    <div class="pane">
-      <div class="gitbar"><svg class="i s"><use href="#branch"/></svg><span>ui/device-sites → dev</span><span class="sp"></span><span class="btn">Commit…</span><span class="btn p">Open PR</span></div>
-      <div class="f sel"><span>devices/DeviceList.svelte</span><span><span class="add">+30</span> <span class="del">−3</span></span></div>
-      <div class="f"><span>devices/group.ts</span><span class="add">+12</span></div>
-      <pre class="diff" style="margin:6px 4px 0"><span style="color:var(--label-3)">@@ -26,7 +26,9 @@</span>
+<div class="btns"><span class="btn q">Decline</span><span class="sp"></span><span class="btn">Allow for this thread</span><span class="btn p">Allow once</span></div></div>
+</div>
+<div class="foot col">
+<div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Ask for a change</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send on"><svg class="i s"><use href="#stop"/></svg></span></div>
+<div class="under"><span><svg class="os"><use href="#os-arch"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span><svg class="i s"><use href="#branch"/></svg>ui/device-sites</span><span class="sp"></span><span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5 <span class="q">Medium</span></span><span class="q">Ask before edits</span><span class="ctx"></span></div>
+</div>
+</main>
+<aside class="insp">
+<div class="ihead"><div class="seg"><span class="on">Changes<sup style="color:var(--label-2)">2</sup></span><span>Files</span><span>Terminal</span><span>Browser</span></div></div>
+<div class="pane">
+<div class="gitbar"><svg class="i s"><use href="#branch"/></svg><span>ui/device-sites → dev</span><span class="sp"></span><span class="btn">Commit…</span><span class="btn p">Open PR</span></div>
+<div class="files"><div class="f sel"><span>devices/DeviceList.svelte</span><span><span class="add">+30</span> <span class="del">−3</span></span></div>
+<div class="f"><span>devices/group.ts</span><span class="add">+12</span></div></div>
+<pre class="diff"><span style="color:var(--label-3)">@@ -26,7 +26,9 @@</span>
 <span class="del">-  {#each devices as d}</span>
 <span class="add">+  {#each groupBySite(devices) as group}</span>
 <span class="add">+    &lt;SiteGroup {group} /&gt;</span></pre>
-      <div class="sec"><span>Notes for the agent</span><span>2</span></div>
-      <div class="note" style="margin:0 4px 6px"><b>group.ts:14</b> Sort the groups by name, not by total.</div>
-      <div class="note" style="margin:0 4px"><b>DeviceList.svelte:40</b> Keep the empty state.</div>
-      <div class="btns" style="padding:0 4px"><span class="btn q" style="padding-left:0">New thread</span><span class="btn p">Send to this thread</span></div>
-    </div>
-  </aside>
+<div class="sec"><span>Notes for the agent</span><span class="n">2</span></div>
+<div class="note"><b>group.ts:14</b>Sort the groups by name, not by count.</div>
+<div class="note"><b>DeviceList.svelte:40</b>Keep the empty state.</div>
+<div class="btns"><span class="btn q">New thread</span><span class="sp"></span><span class="btn p">Send to this thread</span></div>
+</div>
+</aside>
 </div>
 </div>
-<figcaption><b>Frame 3, light: a thread that a person started, grouped by machine.</b> Each machine is a section with its
-online dot; an offline machine stays in the list. The inspector shows Changes with the git bar above the diff, and notes
-on lines that go to the agent with one button.</figcaption>
+<figcaption><b>Frame 3, light: grouped by machine.</b> Each machine is a section with its system mark, its online dot and its system; an offline machine stays in the list. The inspector shows Changes with the git bar above the diff and notes that go to the agent.</figcaption>
 </figure>
 
 <!-- ============ Frame 4: phone ============ -->
 <figure>
 <div class="row2">
-<div class="v3 phone" data-theme="dark">
-  <div class="status"><span>9:41</span><span style="font-size:12px">􀙇 ▮▮▮</span></div>
-  <div class="nav"><svg class="i" style="width:22px;height:22px"><use href="#search"/></svg><svg class="i" style="width:22px;height:22px"><use href="#compose"/></svg></div>
-  <h3>Inbox</h3>
-  <div class="body">
-    <div class="sec">Bots</div>
-    <div class="grp">
-      <div class="row"><span class="bot"><svg class="i"><use href="#spark"/></svg></span><span class="t">Triage</span><span class="badge">Needs you</span><span class="s">Fixing #812 · 2 workers</span></div>
-    </div>
-    <div class="sec">Needs you</div>
-    <div class="grp">
-      <div class="row"><span class="dot"></span><span class="t">Push fix/812-login?</span><span class="m">1m</span><span class="s">Triage · GitHub #812</span></div>
-      <div class="ask">The fix is ready and the tests pass.
-        <div class="btns"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
-      <div class="row"><span class="dot"></span><span class="t">Group the devices by site</span><span class="m">4m</span><span class="s" style="display:flex;gap:5px;align-items:center"><svg class="os"><use href="#os-arch"/></svg>framework · asks to edit<span style="margin-left:auto"><svg class="prog claude"><use href="#p-claude"/></svg></span></span></div>
-      <div class="row"><span class="dot"></span><span class="t">Release notes 0.9</span><span class="m">1h</span><span class="s" style="display:flex;gap:5px;align-items:center"><svg class="os"><use href="#os-mac"/></svg>mac-mini · your turn<span style="margin-left:auto"><svg class="prog codex"><use href="#p-codex"/></svg></span></span></div>
-    </div>
-    <div style="flex:1"></div>
-    <div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
-    <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
-    <div style="height:96px"></div>
-  </div>
-  <div class="tabbar"><span class="on"><svg class="i"><use href="#tray"/></svg>Inbox</span><span><svg class="i"><use href="#spark"/></svg>Bots</span><span><svg class="i"><use href="#server"/></svg>Machines</span><span><svg class="i"><use href="#compose"/></svg>New</span></div>
+<div class="v4 phone" data-theme="dark">
+<div class="status"><span>9:41</span><span></span></div>
+<div class="nav"><svg class="i"><use href="#search"/></svg><svg class="i"><use href="#compose"/></svg></div>
+<h3>Inbox</h3>
+<div class="body">
+<div class="gh">Bots</div>
+<div class="grp"><div class="row"><span class="lead"><span class="bot"><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
+</div>
+<div class="gh">Needs you</div>
+<div class="grp">
+<div class="row"><span class="lead"><span class="dot"></span></span><span class="t">Push fix/812-login?</span><span class="st ">1m</span><span class="d">Triage · GitHub #812</span><span class="tail"></span></div>
+<div class="ask">The fix is ready and the tests pass.<div class="btns"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+<div class="row"><span class="lead"><span class="proj">AI</span></span><span class="t">Group the devices by site</span><span class="st ">4m</span><span class="d"><svg class="os"><use href="#os-arch"/></svg>framework · asks to edit</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row"><span class="lead"><span class="proj">AS</span></span><span class="t">Release notes 0.9</span><span class="st ">1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>mac-mini · your turn</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+</div>
+<div style="flex:1"></div>
+<div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
+<div style="height:104px;flex:none"></div>
+</div>
+<div class="tabbar"><span class="on"><svg class="i"><use href="#bell"/></svg>Inbox</span><span><svg class="i"><use href="#bot"/></svg>Bots</span><span><svg class="i"><use href="#server"/></svg>Machines</span><span><svg class="i"><use href="#compose"/></svg>New</span></div>
 </div>
 <div style="max-width:600px">
-<figcaption style="margin-top:12px"><b>Frame 4, phone.</b> A large title, inset grouped lists and a floating glass tab
-bar. A question of a bot opens in place with its buttons. A push carries only opaque ids (MOB-070).</figcaption>
+<figcaption style="margin-top:12px"><b>Frame 4, phone.</b> A large title, inset grouped lists with the same rows, and a floating glass tab bar. A question of a bot opens in place with its buttons. A push carries only opaque ids (MOB-070).</figcaption>
 <table class="tbl">
   <tr><th>Part</th><th>From</th><th>Code today</th></tr>
   <tr><td>Inbox order: needs you on top; Working, Settled, Snoozed at the bottom</td><td>T3 Code</td><td>Kept: <code>lib/code/inbox</code>, order changed</td></tr>
