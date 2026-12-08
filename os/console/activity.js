@@ -1,37 +1,31 @@
 /* Only the authenticated session supplies activity. Keep it out of the lock screen. */
 window.AnimaActivity=(()=>{
  const {escape}=AnimaPresentation;
- let snapshot, loading=false, version=0;
- let attention, sawWaiting=false, checking=false, attentionVersion=0;
+ let sawWaiting=false,attention,activity;
+ const sameJson=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ /* call reads; attentionChanged runs when the waiting-session read settles with a new value. */
+ function connect(call,attentionChanged){
+  const waiting=AnimaReading.create({call,op:'code-attention',equal:sameJson,changed(){
+   const next=waiting.value;
+   if(next?.complete||next?.entries.length)sawWaiting=next.entries.length>0;
+   attentionChanged();
+  }});
+  attention=waiting;
+  activity=AnimaReading.create({call,op:'activity'});
+ }
  function clear(){
-  version++;
-  snapshot=undefined;
-  loading=false;
-  attentionVersion++;
-  attention=undefined;
+  attention.clear();activity.clear();
   sawWaiting=false;
-  checking=false;
  }
- async function refreshAttention(call,changed){
-  if(checking)return;
-  const request=++attentionVersion;
-  checking=true;
-  const next=await call('code-attention').catch(()=>null);
-  if(request!==attentionVersion)return;
-  checking=false;
-  if(JSON.stringify(attention)===JSON.stringify(next))return;
-  attention=next;
-  if(next?.complete||next?.entries.length)sawWaiting=next.entries.length>0;
-  changed();
- }
+ const refreshAttention=()=>attention.refresh();
  function waitingLabel(count){
   return count===1?'1 coding session is waiting for a response':count+' coding sessions are waiting for a response';
  }
  function overview(pageLink){
-  const total=attention?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0);
+  const total=attention.value?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0);
   if(!total&&!sawWaiting)return '';
   const detail=total
-   ? waitingLabel(total)+(attention.complete?'':' · Some workspaces could not be checked')
+   ? waitingLabel(total)+(attention.value.complete?'':' · Some workspaces could not be checked')
    : 'A previous check found a waiting session · Current status unavailable';
   return '<div class="notice">'+pageLink('Activity','Needs you',detail)+'</div>';
  }
@@ -42,29 +36,17 @@ window.AnimaActivity=(()=>{
   if(details)details.innerHTML=attentionDetails();
  }
  function attentionDetails(){
-  const heading='<h2>Needs you</h2>';
-  if(attention===undefined)return heading+'<p role="status">Checking for coding sessions that need a response…</p>';
-  if(attention===null)return heading+'<p class="notice warning" role="status">Coding session status is unavailable.</p>';
-  const rows=attention.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong title="${escape(entry.workspace)}">Workspace ${escape(entry.workspace.slice(0,8))}</strong><small>Generation ${escape(entry.generation)}</small></div></div><span class="value">${waitingLabel(entry.waitingThreads)}</span></div>`).join('');
+  const heading='<h2>Needs you</h2>',observed=attention.value;
+  if(observed===undefined)return heading+'<p role="status">Checking for coding sessions that need a response…</p>';
+  if(observed===null)return heading+'<p class="notice warning" role="status">Coding session status is unavailable.</p>';
+  const rows=observed.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong title="${escape(entry.workspace)}">Workspace ${escape(entry.workspace.slice(0,8))}</strong><small>Generation ${escape(entry.generation)}</small></div></div><span class="value">${waitingLabel(entry.waitingThreads)}</span></div>`).join('');
   const instructions=rows?'<p>Open Code in an Anima app to review the requests.</p>':'';
-  const availability=attention.complete
+  const availability=observed.complete
    ? (rows?'':'<p class="empty-state">No coding sessions are waiting for a response.</p>')
    : '<p class="notice warning" role="status">Some coding sessions could not be checked.</p>';
   return heading+instructions+rows+availability;
  }
- async function refresh(call){
-  if(loading)return;
-  const request=++version;
-  loading=true;
-  try{
-   const result=await call('activity');
-   if(request===version)snapshot=result;
-  }catch{
-   if(request===version)snapshot=null;
-  }finally{
-   if(request===version)loading=false;
-  }
- }
+ const refresh=()=>activity.refresh();
  function timeLabel(atMs){
   const date=new Date(atMs);
   return atMs>0&&Number.isFinite(date.getTime())?`<time class="value" datetime="${date.toISOString()}">${escape(date.toLocaleString())}</time>`:'';
@@ -90,6 +72,7 @@ window.AnimaActivity=(()=>{
   const refreshButton=button('Refresh','activity-refresh');
   const diagnostics=pageLink('Recovery','Diagnostics & recovery','Run local checks or review maintenance');
   const top=heading+refreshButton+'<section class="section" data-attention-details>'+attentionDetails()+'</section>';
+  const snapshot=activity.value;
   if(snapshot===undefined)return top+'<p role="status">Reading activity…</p>'+diagnostics;
   if(snapshot===null)return top+'<p class="notice warning" role="status">Activity is unavailable.</p>'+diagnostics;
   return top+'<section class="section" data-action-history><h2>Local console actions</h2>'
@@ -97,5 +80,5 @@ window.AnimaActivity=(()=>{
    +systemEvents(snapshot.system)+'</section><section class="section">'
    +AnimaWorkloads.builds(snapshot.builds)+'</section>'+diagnostics;
  }
- return {clear,refresh,refreshAttention,overview,updateAttention,render};
+ return {connect,clear,refresh,refreshAttention,overview,updateAttention,render};
 })();

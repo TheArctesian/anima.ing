@@ -21,24 +21,8 @@ window.AnimaWorkAdmission = (() => {
   }
 
   function create(call, changed) {
-    let state, generation = 0, reading = false;
-    function clear() {
-      generation++;
-      state = undefined;
-      reading = false;
-    }
-    async function refresh() {
-      if (reading) return;
-      const request = ++generation;
-      reading = true;
-      const next = await call('work-admission').catch(() => null);
-      if (request !== generation) return;
-      reading = false;
-      if (state === next) return;
-      state = next;
-      changed();
-    }
-    return {clear, refresh, render: () => render(state)};
+    const admission = AnimaReading.create({call, op: 'work-admission', equal: (a, b) => a === b, changed});
+    return {clear: admission.clear, refresh: admission.refresh, render: () => render(admission.value)};
   }
 
   return {create, render};

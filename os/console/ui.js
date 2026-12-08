@@ -144,9 +144,11 @@ function lock(heroMotion=true){
 }
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
-const refreshAttention=()=>AnimaActivity.refreshAttention(call,()=>{
+AnimaActivity.connect(call,()=>{
  if(!locked&&attentionPage())AnimaActivity.updateAttention(main,pageLink);
 });
+AnimaWorkloads.connect(call,()=>{if(!locked&&page==='Workloads')draw();});
+const refreshAttention=AnimaActivity.refreshAttention;
 async function refresh(redraw=true){
  if(!locked&&attentionPage())void refreshAttention();
  if(!locked&&page==='Overview')void workAdmission.refresh();
@@ -167,13 +169,13 @@ async function go(n,focus='h1'){
 }
 async function refreshPage(n){
  if(n==='Overview')await workAdmission.refresh();
- if(n==='Workloads')await AnimaWorkloads.refresh(call,()=>{if(!locked&&page===n)draw();});
+ if(n==='Workloads')await AnimaWorkloads.refresh();
  if(n==='Activity')await refreshActivity();
  if(n==='Display')await display.refresh();
  if(n==='Storage')await storage.refresh();
 }
 async function refreshActivity(){
- void refreshAttention();await AnimaActivity.refresh(call);if(!locked&&page==='Activity')draw();
+ void refreshAttention();await AnimaActivity.refresh();if(!locked&&page==='Activity')draw();
 }
 async function busy(op,args,label){
  modal(label,'<p>Please wait. This is a real operation on this computer.</p>','');

@@ -8,19 +8,12 @@ window.AnimaWorkloads=(()=>{
  const healthChoices=[['all','All health states'],...Object.entries(healthLabels)];
  const choices={view:views,state:[['all','All states'],...Object.entries(states)],health:healthChoices,management};
  const initialFilters=()=>({view:'all',state:'all',health:'all',management:'all'});
- let inventory=null,observedAt=null,failed=false,loading=false,generation=0,filters=initialFilters();
- const clear=()=>{generation++;inventory=null;observedAt=null;failed=false;loading=false;filters=initialFilters();};
+ let filters=initialFilters(),inventoryReading;
+ const connect=(call,changed)=>{inventoryReading=AnimaReading.create({call,op:'workloads',keepOnFailure:true,notifyStart:true,changed});};
+ const clear=()=>{inventoryReading.clear();filters=initialFilters();};
  function selectFilter(filter,value){
   if(!Object.hasOwn(choices,filter)||!choices[filter].some(([key])=>key===value))return false;
   filters[filter]=value;return true;
- }
- async function refresh(call,redraw){
-  if(loading)return;
-  const version=++generation;loading=true;
-  redraw();
-  try{const result=await call('workloads');if(version===generation){inventory=result;observedAt=new Date();failed=false;}}
-  catch{if(version===generation)failed=true;}
-  finally{if(version===generation){loading=false;redraw();}}
  }
  const stateKey=state=>Object.hasOwn(states,state)?state:'unknown';
  const includes=kind=>filters.view==='all'||filters.view===kind;
@@ -122,7 +115,7 @@ window.AnimaWorkloads=(()=>{
   const action=command?`<p><code>${command}</code></p>${AnimaPresentation.button('Open administration terminal','terminal')}`:'';
   return `<section class="section" data-hosting-status><h2>Hosting</h2><p><strong>${title}</strong></p><p>${detail}</p>${action}</section>`;
  }
- function dockerContainers(){
+ function dockerContainers(inventory){
   const heading='<h2>System Docker</h2>';
   if(inventory.dockerAvailable===false)return heading+'<p class="notice warning">Docker is unavailable. Container state is unknown.</p>';
   if(!inventory.containers.length)return heading+'<p class="empty-state">No system Docker containers yet.</p>';
@@ -159,7 +152,7 @@ window.AnimaWorkloads=(()=>{
   }
   return '';
  }
- function stateChoices(){
+ function stateChoices(inventory){
   const seen=new Set(['all',filters.state]);
   if(includes('containers')&&inventory.dockerAvailable!==false)for(const row of inventory.containers)seen.add(stateKey(row.state));
   for(const kind of ['workspaces','builds']){
@@ -172,22 +165,23 @@ window.AnimaWorkloads=(()=>{
   const entries=options.map(([key,title])=>`<option value="${key}" ${filters[filter]===key?'selected':''}>${title}</option>`).join('');
   return `<div class="workload-filter"><label for="${id}">${label}</label><select id="${id}" data-workload-filter="${filter}">${entries}</select></div>`;
  }
- function freshness(){
+ function freshness(observedAt,failed){
   const warning=failed?'<p class="notice warning" role="status">Refresh failed. Showing the last successful read.</p>':'';
   const time=observedAt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
   return warning+`<p class="workloads-read">Last read <time data-workloads-read datetime="${observedAt.toISOString()}">${escape(time)}</time></p>`;
  }
  function render(){
+  const {value:inventory,loading,failed,observedAt}=inventoryReading;
   const heading='<h1 tabindex="-1">Workloads</h1><p>Docker containers, managed workspaces and builds on this node.</p>';
   const refresh=`<button data-action="workloads-refresh" aria-disabled="${loading}">${loading?'Refreshing…':'Refresh'}</button>`;
   if(!inventory)return heading+(failed?'<p class="notice warning" role="status">Workload information is unavailable.</p>'+refresh:'<p role="status">Reading workloads…</p>');
   const dockerFilters=includes('containers')?select('health','Health',healthChoices)+select('management','Docker ownership',management):'';
-  const toolbar=`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices())}${dockerFilters}${refresh}<button data-action="migration-accounts">Legacy Podman inventory</button></div>`;
+  const toolbar=`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}${refresh}<button data-action="migration-accounts">Legacy Podman inventory</button></div>`;
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':AnimaWorkAdmission.render(failed?null:observed);
-  return heading+toolbar+freshness()+admission+
-   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers()}</section>`:'')+
+  return heading+toolbar+freshness(observedAt,failed)+admission+
+   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers(inventory)}</section>`:'')+
    (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace')}</section>`:'')+
    (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds))}</section>`:'')+
    '<p class="notice">Open Code for coding sessions and Hosting for deployments. Workspace and build states come from their most recent local records. CPU time is cumulative for the running group.</p>';
@@ -277,5 +271,5 @@ window.AnimaWorkloads=(()=>{
    return null;
   };
  }
- return {clear,refresh,render,selectFilter,builds,legacy,dialogs};
+ return {connect,clear,refresh:()=>inventoryReading.refresh(),render,selectFilter,builds,legacy,dialogs};
 })();

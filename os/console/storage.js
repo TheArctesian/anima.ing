@@ -1,30 +1,18 @@
 window.AnimaStorage = {
   create({call, redraw, row, head, size}) {
     const {escape} = AnimaPresentation;
-    let volumes, reading = false, generation = 0;
+    const volumes = AnimaReading.create({
+      call, op: 'data-volumes', notifyStart: true, changed: redraw,
+      accept(value) {
+        if (!Array.isArray(value)) throw Error('Data volumes are not a list.');
+        return value;
+      },
+    });
     const states = {
       'not-mounted': 'Recorded filesystem is unmounted',
       'unexpected-mount': 'Unexpected filesystem mounted here',
       unavailable: 'Mount or capacity is unavailable',
     };
-
-    function clear() {
-      generation++;
-      reading = false;
-      volumes = undefined;
-    }
-
-    async function refresh() {
-      if (reading) return;
-      const request = ++generation;
-      reading = true;
-      redraw();
-      const result = await call('data-volumes').catch(() => null);
-      if (request !== generation) return;
-      volumes = Array.isArray(result) ? result : null;
-      reading = false;
-      redraw();
-    }
 
     function volumeRow(volume) {
       const name = volume.model || `Data volume ${volume.uuid.slice(0,8)}`;
@@ -37,10 +25,11 @@ window.AnimaStorage = {
     }
 
     function dataVolumes() {
-      const refresh = `<button type="button" data-action="storage-refresh" aria-disabled="${reading}">${AnimaPresentation.icon('renew')}<span>Refresh data volumes</span></button>`;
-      const body = volumes === undefined ? '<p role="status">Reading data volumes…</p>'
-        : volumes === null ? '<p class="notice warning" role="status">Data volume status is unavailable.</p>'
-        : volumes.length ? volumes.map(volumeRow).join('') : '<p class="empty-state">No data volumes configured.</p>';
+      const refresh = `<button type="button" data-action="storage-refresh" aria-disabled="${volumes.loading}">${AnimaPresentation.icon('renew')}<span>Refresh data volumes</span></button>`;
+      const list = volumes.value;
+      const body = list === undefined ? '<p role="status">Reading data volumes…</p>'
+        : list === null ? '<p class="notice warning" role="status">Data volume status is unavailable.</p>'
+        : list.length ? list.map(volumeRow).join('') : '<p class="empty-state">No data volumes configured.</p>';
       return `<section class="section" data-data-volumes><h2>Data volumes</h2>${body}${refresh}</section>`;
     }
 
@@ -64,6 +53,6 @@ window.AnimaStorage = {
         '<div class="notice">OS rollback keeps the current workload data.</div>';
     }
 
-    return {clear, refresh, render};
+    return {clear: volumes.clear, refresh: volumes.refresh, render};
   },
 };
