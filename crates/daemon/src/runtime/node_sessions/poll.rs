@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use daemon_core::wire::{MOST_SESSION_READS, RefusalCode, SessionRead};
 
-use super::{content_settings, reads};
+use super::{reads, sharing};
 use crate::config::home::Home;
 use crate::hub::HubClient;
 use crate::hub::answer::Answer;
@@ -18,8 +18,7 @@ use crate::runtime::HubTarget;
 /// The wait after a request that failed (K8 Section 13.2).
 pub(super) const RETRY: Duration = Duration::from_secs(5);
 
-/// The wait before the switch, the settings and the token are read again while they keep the
-/// content on this computer.
+/// The wait before the token is read again while none can be used.
 pub(super) const IDLE: Duration = Duration::from_secs(30);
 
 /// The wait after the hub refused the token, as a refused push waits (K8 Section 6).
@@ -36,7 +35,7 @@ pub(super) enum Polled {
     Answered,
     /// No read came while the hub held the request.
     Empty,
-    /// The content may not leave this computer now, or no token can be used: no request.
+    /// No token can be used: no request.
     Idle,
     Failed,
     /// The hub refused the token or the device.
@@ -78,14 +77,11 @@ pub(super) struct Reader {
 }
 
 impl Reader {
-    /// One request for reads and the answer to each read it gave.
+    /// One request for reads and the answer to each read it gave. The request is held also while
+    /// the switch of OD-THR19 is off, so that each read gets `not_shared`, not `NODE_DOWN`
+    /// (R-NEW-codev6g).
     pub(super) async fn round(&self) -> Polled {
-        let home = self.home.clone();
-        let allowed = tokio::task::spawn_blocking(move || content_settings(&home))
-            .await
-            .ok()
-            .flatten();
-        let (Some(_), Some(credential)) = (allowed, self.target.credential().await) else {
+        let Some(credential) = self.target.credential().await else {
             return Polled::Idle;
         };
         let reads = match self
@@ -101,9 +97,10 @@ impl Reader {
             Answer::Refused(_) | Answer::Failed(_) => return Polled::Failed,
         };
         for read in reads.into_iter().take(MOST_SESSION_READS) {
-            // The switch may have turned off while the hub held the request.
+            // The switch is read again for each read: it may have turned off while the hub held
+            // the request.
             let Some(content) = self.answer(read).await else {
-                return Polled::Idle;
+                return Polled::Failed;
             };
             // A lost answer ends the read at the hub as `NODE_DOWN`; nothing to retry here.
             let _ = self
@@ -116,13 +113,9 @@ impl Reader {
 
     async fn answer(&self, read: SessionRead) -> Option<daemon_core::wire::SessionContent> {
         let (home, user, device) = (self.home.clone(), self.user.clone(), self.target.device);
-        tokio::task::spawn_blocking(move || {
-            let settings = content_settings(&home)?;
-            Some(reads::answer(&user, &settings, device, &read))
-        })
-        .await
-        .ok()
-        .flatten()
+        tokio::task::spawn_blocking(move || reads::answer_by(&sharing(&home), &user, device, &read))
+            .await
+            .ok()
     }
 }
 

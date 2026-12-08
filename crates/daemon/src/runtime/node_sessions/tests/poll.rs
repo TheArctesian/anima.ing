@@ -127,14 +127,26 @@ fn share_content(reader: &Reader) {
 async fn thr_288_od_thr19_reads_are_answered_only_while_the_switch_lets_content_leave() {
     let user = user(3);
     let home = tempfile::tempdir().unwrap();
-    let asked = json!({ "reads": [
-        { "read": Uuid::now_v7(), "program": "claude_code", "id": CLAUDE_ID },
-        { "read": Uuid::now_v7(), "program": "codex", "id": "019a0000-unknown" },
-    ]});
-    let (reader, hub) = reader(user.path(), home.path(), vec![asked]).await;
-    // The switch of OD-THR19 is off by default: no request, so the hub counts the node as down.
-    assert_eq!(reader.round().await, Polled::Idle);
-    assert_eq!(*hub.polls.lock().unwrap(), 0);
+    let asked = || {
+        json!({ "reads": [
+            { "read": Uuid::now_v7(), "program": "claude_code", "id": CLAUDE_ID },
+            { "read": Uuid::now_v7(), "program": "codex", "id": "019a0000-unknown" },
+        ]})
+    };
+    let (reader, hub) = reader(user.path(), home.path(), vec![asked(), asked()]).await;
+    // R-NEW-codev6g: the switch of OD-THR19 is off by default. The daemon still holds the
+    // request, so the hub does not count the node as down, and refuses each read with a state.
+    assert_eq!(reader.round().await, Polled::Answered);
+    assert_eq!(*hub.polls.lock().unwrap(), 1);
+    let refused = hub.answers.lock().unwrap().drain(..).collect::<Vec<_>>();
+    assert_eq!(refused.len(), 2);
+    for answer in &refused {
+        assert_eq!(answer["state"], "not_shared", "{answer}");
+        assert_eq!(answer["entries"], json!([]));
+        assert_eq!(answer["more"], false);
+        assert!(!answer.to_string().contains(MARKER));
+    }
+
     share_content(&reader);
     assert_eq!(reader.round().await, Polled::Answered);
     assert_eq!(reader.round().await, Polled::Empty);
@@ -145,6 +157,17 @@ async fn thr_288_od_thr19_reads_are_answered_only_while_the_switch_lets_content_
     assert!(answers[0].to_string().contains(MARKER));
     assert_eq!(answers[1]["state"], "gone");
     assert_eq!(answers[1]["entries"], json!([]));
+}
+
+#[tokio::test]
+async fn th202_a_daemon_with_no_token_for_its_hub_asks_for_no_reads() {
+    let user = user(1);
+    let home = tempfile::tempdir().unwrap();
+    let (mut reader, hub) = reader(user.path(), home.path(), Vec::new()).await;
+    // The stored token is for a different hub, so no token can be used.
+    reader.target.origin = Origin::parse("https://other.invalid").unwrap();
+    assert_eq!(reader.round().await, Polled::Idle);
+    assert_eq!(*hub.polls.lock().unwrap(), 0);
 }
 
 #[tokio::test]

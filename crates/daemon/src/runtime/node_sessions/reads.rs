@@ -1,6 +1,7 @@
 //! The answer to one read of a session (K8 Section 13.2, THR-288): the entries of the session
 //! file, made safe as a transcript upload is (secrets redacted, no NUL, at most 32 KiB each),
-//! or `gone` when this computer has no such session that the person lets the hub read.
+//! `gone` when this computer has no such session that the person lets the hub read, or
+//! `not_shared` while the switch of OD-THR19 is off (R-NEW-codev6g).
 //!
 //! The read comes from the hub, which the daemon does not trust with a path: its identifier is
 //! only compared with the names of the session files that [`files::find`] gives, and never
@@ -18,12 +19,38 @@ use daemon_core::wire::{
 };
 use uuid::Uuid;
 
-use super::{Project, project};
+use super::{Project, Sharing, project};
 use crate::config::agent_usage::UsageSettings;
 use crate::runtime::thread_content::content;
 
 /// The most files whose name could be the session that one read opens.
 const MOST_CANDIDATES: usize = 16;
+
+/// The answer to `read` for the device `device` under `rule`: no session file is opened unless
+/// the rule shares content. Blocking.
+pub(super) fn answer_by(
+    rule: &Sharing,
+    user: &Path,
+    device: Uuid,
+    read: &SessionRead,
+) -> SessionContent {
+    match rule {
+        Sharing::NotShared => empty(device, read, SessionContentState::NotShared),
+        Sharing::Unnamed => empty(device, read, SessionContentState::Gone),
+        Sharing::Shared(settings) => answer(user, settings, device, read),
+    }
+}
+
+/// An answer that carries no content, with the state that says why.
+fn empty(device: Uuid, read: &SessionRead, state: SessionContentState) -> SessionContent {
+    SessionContent {
+        device,
+        read: read.read,
+        state,
+        entries: Vec::new(),
+        more: false,
+    }
+}
 
 /// The answer to `read` for the device `device` from the sessions under `user`. Blocking.
 pub(super) fn answer(
@@ -32,13 +59,7 @@ pub(super) fn answer(
     device: Uuid,
     read: &SessionRead,
 ) -> SessionContent {
-    let gone = SessionContent {
-        device,
-        read: read.read,
-        state: SessionContentState::Gone,
-        entries: Vec::new(),
-        more: false,
-    };
+    let gone = empty(device, read, SessionContentState::Gone);
     let after = match read.after.as_deref().map(after_sequence) {
         None => None,
         Some(Some(after)) => Some(after),

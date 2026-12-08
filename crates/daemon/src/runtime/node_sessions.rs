@@ -8,8 +8,9 @@
 //!   hub gets an empty list; a session of an excluded folder or repository is in no list and no
 //!   read (THR-009, AIS-008, AIS-023);
 //! - the switch of OD-THR19 (`thread-sync.json`, `shareTranscripts`): the content of a session
-//!   leaves this computer only while it is on. While it is off, the daemon holds no request for
-//!   reads, so the hub counts the node as down for reads (`NODE_DOWN`).
+//!   leaves this computer only while it is on. While it is off, the daemon still holds the request
+//!   for reads and answers each read `not_shared` before it opens any session file, so the hub
+//!   says that this computer does not share the session, not that it is down (R-NEW-codev6g).
 //!
 //! Nothing here logs a title, a path or content (LOG-007).
 
@@ -60,9 +61,23 @@ fn sharing_settings(home: &Home) -> Option<UsageSettings> {
         .filter(|settings| !settings.off)
 }
 
-/// The settings, while the content of a session may also leave this computer (OD-THR19).
-fn content_settings(home: &Home) -> Option<UsageSettings> {
-    sharing_settings(home).filter(|_| transcripts_enabled(home))
+/// Whether the content of a session may leave this computer now, and under which settings.
+#[derive(Clone, Debug)]
+enum Sharing {
+    /// The switch of OD-THR19 is off: no session file is opened for a read.
+    NotShared,
+    /// The settings of agent usage are off or unreadable: the hub may know of no session.
+    Unnamed,
+    Shared(UsageSettings),
+}
+
+/// What the switch of OD-THR19 and the settings of agent usage let a read give. The switch is
+/// read first, so that a read while it is off never depends on the session files.
+fn sharing(home: &Home) -> Sharing {
+    if !transcripts_enabled(home) {
+        return Sharing::NotShared;
+    }
+    sharing_settings(home).map_or(Sharing::Unnamed, Sharing::Shared)
 }
 
 /// Whether the hub may know of a session, by the exclusions of the person.

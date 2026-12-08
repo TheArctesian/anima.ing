@@ -211,3 +211,46 @@ fn thr_288_a_read_of_a_session_this_computer_does_not_give_is_gone() {
     );
     assert_eq!(excluded.state, SessionContentState::Gone);
 }
+
+/// R-NEW-codev6g: while the switch of OD-THR19 is off, each read is `not_shared` with no content,
+/// also for a session that this computer has, and for an identifier that a hostile hub made.
+#[test]
+fn th202_a_read_while_the_switch_is_off_is_not_shared_and_carries_nothing() {
+    let user = user(2);
+    let home = tempfile::tempdir().unwrap();
+    let home = crate::config::home::Home::at(home.path().join("daemon"));
+    let rule = super::sharing(&home);
+    assert!(matches!(rule, super::Sharing::NotShared), "{rule:?}");
+    let device = Uuid::now_v7();
+    for asked in [
+        read("claude_code", CLAUDE_ID, None),
+        read("codex", CODEX_ID, Some("0")),
+        read("claude_code", "../../.ssh/id_ed25519", None),
+    ] {
+        let answer = reads::answer_by(&rule, user.path(), device, &asked);
+        assert_eq!(
+            answer.state,
+            SessionContentState::NotShared,
+            "{:?}",
+            asked.id
+        );
+        assert_eq!((answer.read, answer.device), (asked.read, device));
+        assert!(answer.entries.is_empty() && !answer.more);
+        assert!(answer.fits(None));
+        assert!(!serde_json::to_string(&answer).unwrap().contains(MARKER));
+    }
+    let unnamed = reads::answer_by(
+        &super::Sharing::Unnamed,
+        user.path(),
+        device,
+        &read("claude_code", CLAUDE_ID, None),
+    );
+    assert_eq!(unnamed.state, SessionContentState::Gone);
+    let shared = reads::answer_by(
+        &super::Sharing::Shared(UsageSettings::default()),
+        user.path(),
+        device,
+        &read("claude_code", CLAUDE_ID, None),
+    );
+    assert_eq!(shared.state, SessionContentState::Read);
+}
