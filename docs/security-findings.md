@@ -352,7 +352,7 @@ that owns the area.
 | SF-NEW-botrunnerisolation | An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical | Bots on the hub (tasks TH204, TH193; TH198) | Open: the runner container lane (R-NEW-codev6i); no code calls the install or writes a sign-in for a run |
 | SF-NEW-boteditedcomment | An edited comment passes the gate under its first author. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
 | SF-NEW-botrefusedflood | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
-| SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and the R-NEW-codev6i follow-up on `bots/th198-fixes`); an agent on the computer of the person can still read the token of the person (accepted, R-NEW-codev6i) |
+| SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-NEW-codev6i) |
 | SF-NEW-botsigninlifecycle | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
