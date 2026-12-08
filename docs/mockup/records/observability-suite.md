@@ -7,4 +7,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Screens: None in this repository yet. The client has no Status pages, Errors, Analytics or Links page.
 - State: Proposed
 - Compared: Not compared
-- Differences: None known. The mockup is drawn before the screens. Compare it when task OB13 is done, at 1040 px in the light and dark appearance.
+- Differences: None known. This mockup precedes the screens. When OB13 is done, compare the mockup at 1040 px in both light and dark appearance.
