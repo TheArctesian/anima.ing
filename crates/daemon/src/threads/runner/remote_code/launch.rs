@@ -19,9 +19,12 @@ use crate::{
 };
 
 use super::{
-    super::{Runner, codex::Codex, login, start::NewThread, thread::Thread},
+    super::{Runner, codex::Codex, log::Kind, login, start::NewThread, thread::Thread},
     Event,
 };
+
+/// The source of a line of the runner log for a start of the hub (THR-044).
+const HUB: &str = "hub";
 
 impl Runner {
     pub(in crate::threads::runner) async fn remote_holder(&mut self, frame: &str) {
@@ -101,6 +104,7 @@ impl Runner {
         };
         let candidates = self.remote_targets(&policy);
         let access = policy.check_launch(saved.project(), saved.parameters(), &candidates);
+        self.remote.refused = access.err().map(|refusal| (request, refusal.word()));
         let start = access
             .ok()
             .and_then(|access| self.remote_order(&saved, access, candidates));
@@ -229,7 +233,15 @@ impl Runner {
 
     fn remote_refused(&mut self) {
         self.remote.reserving = false;
+        let said = self.remote.refused.take();
         if let Some(request) = self.remote.active.take() {
+            // THR-129: a refused claim leaves a line in the log, with a fixed word only. The
+            // holder checks the switch and the folder again at the start, with its own refusal.
+            let word = said.filter(|(refused, _)| *refused == request).map_or(
+                "hub start refused before the program started",
+                |(_, word)| word,
+            );
+            self.note_from(HUB, (Kind::Refusal, Some(request.runner)), word);
             self.threads.remove(&request.runner);
             self.rights_now();
             self.save();

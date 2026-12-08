@@ -61,6 +61,8 @@ async fn th32_removing_a_target_during_authorization_prevents_spawn() {
     .unwrap();
     gate.release.notify_one();
     no_child(&hub, &folder, "refused").await;
+    // THR-129: the refusal at the start of the program leaves a line of the hub in the log.
+    refusal_line(&home, "hub start refused before the program started").await;
     serving.abort();
 }
 
@@ -94,4 +96,23 @@ async fn no_child(hub: &Hub, folder: &std::path::Path, cause: &str) {
     wait_for(hub, |launch| launch.summary || launch.refusal.is_some()).await;
     assert!(!folder.join("started").exists(), "the provider was spawned");
     assert_eq!(hub.0.lock().unwrap().refusal.as_deref(), Some(cause));
+}
+
+async fn refusal_line(home: &anima_daemon::config::home::Home, word: &str) {
+    let log = home.dir().join("threads").join("runner.log");
+    tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            if text.lines().any(|line| {
+                line.contains(r#""kind":"refusal""#)
+                    && line.contains(r#""source":"hub""#)
+                    && line.contains(word)
+            }) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(40)).await;
+        }
+    })
+    .await
+    .expect("the runner log should hold the refusal of the hub start");
 }

@@ -242,6 +242,17 @@ impl Runner {
     }
 
     pub(super) fn note(&mut self, kind: Kind, thread: Option<Uuid>, what: &str) {
+        self.note_from(SOURCE, (kind, thread), what);
+    }
+
+    /// As [`Self::note`], for a line whose source is `source` (THR-044: the local socket, or
+    /// the hub).
+    pub(super) fn note_from(
+        &mut self,
+        source: &str,
+        (kind, thread): (Kind, Option<Uuid>),
+        what: &str,
+    ) {
         let at = chrono::Utc::now();
         if kind == Kind::Refusal {
             let say = self.refusal_lines.admit(thread, at.timestamp() / 60);
@@ -251,7 +262,7 @@ impl Runner {
             at,
             kind,
             thread,
-            source: SOURCE,
+            source,
             what,
         };
         if let Err(error) = self.log.write(&line) {
