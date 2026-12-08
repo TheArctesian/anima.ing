@@ -2,10 +2,6 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
-        "Query.agentSessionContent",
-        "content of a session is for a person login, never an API key or MCP tool (THR-029, MCP-004, THR-289); the import command is TH201",
-    ),
-    (
         "Mutation.login",
         "password sign-in belongs to the app; the command uses browser approval (CMD-010)",
     ),

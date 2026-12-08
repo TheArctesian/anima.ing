@@ -7,6 +7,7 @@ pub mod documents;
 pub mod drive;
 #[cfg(unix)]
 pub mod files;
+pub(crate) mod hub_sessions;
 pub(crate) mod hub_threads;
 #[cfg(unix)]
 pub mod listing;
@@ -53,9 +54,6 @@ pub enum AgentCommand {
     HubThread(hub_threads::ReadArgs),
     /// Stream a connected thread starting after an acknowledged sequence.
     WatchHubThread(hub_threads::WatchArgs),
-    /// List the references to the sessions of Claude Code and Codex that the nodes reported to
-    /// the hub, the last active first. The hub holds no content of a session.
-    HubSessions(hub_threads::SessionReferencesArgs),
     /// Start Claude Code or Codex in a folder of this computer as a new thread, through the
     /// thread runner of the daemon. Full access is the default: the program asks nothing.
     #[cfg(unix)]
@@ -161,7 +159,6 @@ impl AgentCommand {
             Self::Thread(args) => args.run(invocation),
             Self::HubThread(args) => args.run(invocation).await,
             Self::WatchHubThread(args) => args.run(invocation).await,
-            Self::HubSessions(args) => args.run(invocation).await,
             #[cfg(unix)]
             local => local.run_local(invocation).await,
         }

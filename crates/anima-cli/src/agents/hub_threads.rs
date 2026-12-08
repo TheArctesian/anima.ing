@@ -39,34 +39,6 @@ struct HubThread;
 )]
 struct WatchHubThread;
 
-#[derive(GraphQLQuery)]
-#[graphql(
-    schema_path = "schema.graphql",
-    query_path = "src/agents/hub_threads.graphql",
-    response_derives = "Serialize"
-)]
-struct HubSessionReferences;
-
-/// `anima agents hub-sessions`: the references to the sessions the nodes reported (THR-287).
-#[derive(Debug, clap::Args)]
-pub struct SessionReferencesArgs {
-    /// Only the sessions of this device (name or ID).
-    #[arg(long)]
-    device: Option<String>,
-    /// Only the sessions of this program: `claude_code` or `codex`.
-    #[arg(long)]
-    program: Option<String>,
-    /// Only the sessions of this repository.
-    #[arg(long)]
-    project: Option<String>,
-    /// The most references to show, the last active first (1 to 200).
-    #[arg(long, default_value_t = 50)]
-    first: i64,
-    /// The cursor of the page before.
-    #[arg(long)]
-    after: Option<String>,
-}
-
 /// One summary of a thread on the hub, as `anima agents threads --device` lists it.
 pub(crate) type HubThreadRow = hub_threads::HubThreadsAgentThreadsNodes;
 
@@ -175,39 +147,5 @@ impl WatchArgs {
             }
         }
         Ok(())
-    }
-}
-
-impl SessionReferencesArgs {
-    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = invocation.hub()?;
-        let device = match self.device.as_deref() {
-            Some(name) => Some(resolve(&hub, name).await?),
-            None => None,
-        };
-        let variables = hub_session_references::Variables {
-            device,
-            program: self.program,
-            project: self.project,
-            first: self.first,
-            after: self.after,
-        };
-        let page = hub
-            .run::<HubSessionReferences>(variables)
-            .await?
-            .agent_session_references;
-        invocation.output.data(&page, |page| {
-            let mut table = Table::new(vec!["ID", "DEVICE", "PROGRAM", "TITLE", "ACTIVITY"]);
-            for row in &page.nodes {
-                table.row(vec![
-                    Cell::new(&row.id),
-                    Cell::new(&row.device_id),
-                    Cell::new(&row.program),
-                    Cell::new(&row.title),
-                    Cell::new(&row.activity_at),
-                ]);
-            }
-            table
-        })
     }
 }
