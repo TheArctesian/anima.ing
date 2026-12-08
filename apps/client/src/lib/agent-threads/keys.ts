@@ -52,12 +52,3 @@ export function moved(current: number, by: 1 | -1, length: number): number {
   return Math.min(length - 1, Math.max(0, current + by));
 }
 
-export const KEY_WORDS: readonly (readonly [string, string])[] = [
-  ['⌘⇧[ ⌘⇧]', 'Previous and next thread'],
-  ['⌘1 – ⌘9', 'Thread 1 to 9'],
-  ['↑ ↓', 'Move in the list'],
-  ['/', 'Search threads'],
-  ['⌘F', 'Find in this thread'],
-  ['E', 'Open or close the tool calls'],
-  ['?', 'All keys'],
-];

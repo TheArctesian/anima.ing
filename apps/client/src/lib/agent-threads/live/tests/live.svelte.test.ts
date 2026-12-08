@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askFrame, madeShell, rowFrame, saidFrame, stateFrame, THREAD } from './frames.fixture';
 import { LiveThreads, REPLAY_GAP_MS, REPLAY_MS } from '../live.svelte';
 import { MERGE_MS } from '../notify';
-import { TEXT_CHARS, waitingWords, withSent } from '../timeline';
+import { TEXT_CHARS, withSent } from '../timeline';
 import { OVER_LIMIT } from '../refusals';
 import { outcomeFrom, runRowFrom, type Outcome } from '../run';
 
@@ -147,12 +147,6 @@ describe('the calls of the page to the runner', () => {
   ] as const)('TH14: a refusal %s of the runner without words of its own comes back in the client words', async (why, words) => {
     const live = new LiveThreads(madeShell(() => ({ outcome: 'refused', why })), () => AWAY);
     expect(await live.call({ call: 'interrupt', thread: THREAD })).toEqual({ ok: false, words });
-  });
-
-  it('TH97: a starting thread says what it waits for and for how long', () => {
-    const started = new Date('2026-11-21T10:00:00Z');
-    expect(waitingWords('claude_code', started, new Date('2026-11-21T10:00:42Z'))).toMatch(/^Waiting for the first answer of the program: 42 s\. Claude Code reads its sign-in first/);
-    expect(waitingWords('codex', started, new Date('2026-11-21T10:03:05Z'))).toContain('3 min 5 s. Codex loads its plugins first');
   });
 
   it('TH98: the words of an older holder show from the list and go when a stop leaves the list without them', async () => {

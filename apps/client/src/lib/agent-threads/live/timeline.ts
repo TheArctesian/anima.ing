@@ -1,7 +1,7 @@
 /** A runner-driven thread folded into a timeline (TH14, THR-014, THR-030); the time of each update is a parameter. */
 
 import { cellOf, readExec, waited } from '../codex/exec';
-import type { Entry, Program, Thread, ToolCall, ToolKind } from '../thread';
+import type { Entry, Thread, ToolCall, ToolKind } from '../thread';
 import type { Ask, RunRow, Said, Update } from './run';
 
 export const OUTPUT_CHARS = 20_000;
@@ -143,34 +143,6 @@ export function applied(thread: LiveThread, update: Update, at: Date): LiveThrea
     case 'state':
       return { ...next, row: change.row, asks: next.asks.filter((each) => change.row.open.includes(each.request)) };
   }
-}
-
-export type LivePart = { readonly kind: 'entry'; readonly entry: Exclude<LiveEntry, { kind: 'tool' }> } | { readonly kind: 'tools'; readonly tools: readonly ToolCall[] };
-
-export function liveParts(entries: readonly LiveEntry[]): readonly LivePart[] {
-  const out: LivePart[] = [];
-  let run: ToolCall[] = [];
-  for (const entry of entries) {
-    if (entry.kind === 'tool') {
-      run.push(entry.tool);
-      continue;
-    }
-    if (run.length > 0) out.push({ kind: 'tools', tools: run });
-    run = [];
-    out.push({ kind: 'entry', entry });
-  }
-  if (run.length > 0) out.push({ kind: 'tools', tools: run });
-  return out;
-}
-
-/** The time the runner gives a program for its first answer before it ends it (TH97); the same as the runner. */
-export const FIRST_ANSWER_MINUTES = 10;
-
-export function waitingWords(program: Program, started: Date, now: Date): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - started.getTime()) / 1000));
-  const waited = seconds < 60 ? `${String(seconds)} s` : `${String(Math.floor(seconds / 60))} min ${String(seconds % 60)} s`;
-  const first = program === 'grok' ? 'Grok initializes its session first' : program === 'claude_code' ? 'Claude Code reads its sign-in first' : 'Codex loads its plugins first';
-  return `Waiting for the first answer of the program: ${waited}. ${first}; on a busy computer this can take minutes. The runner ends it after ${String(FIRST_ANSWER_MINUTES)} minutes with no answer.`;
 }
 
 export interface SentPrompt {
