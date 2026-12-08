@@ -126,6 +126,48 @@ fn context(
     })
 }
 
+/// The steps before the runtime: the settings, the change of user (on this one thread, before any
+/// other starts) and the token from its file (SEC-004). The error names the step; it holds no
+/// secret (LOG-007).
+fn begin() -> Result<(Config, Token), String> {
+    let env: BTreeMap<String, String> = std::env::vars()
+        .filter(|(name, _)| name.starts_with("ANIMA_RUNNER_"))
+        .collect();
+    let config = config::from_env(&env).map_err(|error| format!("config: {error}"))?;
+    privilege::become_supervisor(Identity(config.users.supervisor))
+        .map_err(|error| format!("privilege: {error}"))?;
+    let token = std::fs::read(&config.token_file)
+        .ok()
+        .map(Zeroizing::new)
+        .and_then(|text| Token::from_file_text(&text).ok())
+        .ok_or_else(|| "token: the file is missing or not valid".to_owned())?;
+    Ok((config, token))
+}
+
+/// Serves the hub until SIGTERM.
+async fn serve(config: Config, token: Token) -> ExitCode {
+    let (outbound, inbound) = tokio::sync::mpsc::channel(supervisor::session::QUEUE);
+    let Some(context) = context(&config, outbound) else {
+        return ExitCode::FAILURE;
+    };
+    let (stop, stopped) = tokio::sync::watch::channel(false);
+    tokio::spawn(async move {
+        if let Ok(mut terminate) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            terminate.recv().await;
+        }
+        stop.send_replace(true);
+    });
+    let hub = Hub {
+        socket: config.hub_socket.clone(),
+        user: config.users.hub,
+        token,
+    };
+    supervisor::supervise(hub, context, inbound, stopped).await;
+    ExitCode::SUCCESS
+}
+
 fn supervise() -> ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -133,27 +175,12 @@ fn supervise() -> ExitCode {
                 .unwrap_or_else(|_| "info".into()),
         )
         .init();
-    let env: BTreeMap<String, String> = std::env::vars()
-        .filter(|(name, _)| name.starts_with("ANIMA_RUNNER_"))
-        .collect();
-    let config = match config::from_env(&env) {
-        Ok(config) => config,
-        Err(error) => {
-            tracing::error!(%error, "runner.config");
+    let (config, token) = match begin() {
+        Ok(begun) => begun,
+        Err(fault) => {
+            tracing::error!(%fault, "runner.start");
             return ExitCode::FAILURE;
         }
-    };
-    if let Err(error) = privilege::become_supervisor(Identity(config.users.supervisor)) {
-        tracing::error!(%error, "runner.privilege");
-        return ExitCode::FAILURE;
-    }
-    let token = std::fs::read(&config.token_file)
-        .ok()
-        .map(Zeroizing::new)
-        .and_then(|text| Token::from_file_text(&text).ok());
-    let Some(token) = token else {
-        tracing::error!(fault = "token", "runner.token");
-        return ExitCode::FAILURE;
     };
     let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -161,28 +188,7 @@ fn supervise() -> ExitCode {
     else {
         return ExitCode::FAILURE;
     };
-    runtime.block_on(async move {
-        let (outbound, inbound) = tokio::sync::mpsc::channel(supervisor::session::QUEUE);
-        let Some(context) = context(&config, outbound) else {
-            return ExitCode::FAILURE;
-        };
-        let (stop, stopped) = tokio::sync::watch::channel(false);
-        tokio::spawn(async move {
-            if let Ok(mut terminate) =
-                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-            {
-                terminate.recv().await;
-            }
-            stop.send_replace(true);
-        });
-        let hub = Hub {
-            socket: config.hub_socket.clone(),
-            user: config.users.hub,
-            token,
-        };
-        supervisor::supervise(hub, context, inbound, stopped).await;
-        ExitCode::SUCCESS
-    })
+    runtime.block_on(serve(config, token))
 }
 
 fn main() -> ExitCode {

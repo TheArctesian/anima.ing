@@ -200,19 +200,41 @@ impl Dialer {
                 self.orphan.joined();
                 let close = session::serve(stream, context, queues).await;
                 self.orphan.lost(Instant::now());
-                tracing::info!(close = ?close, "runner.channel.closed");
+                log_closed(close);
                 (close != Close::Shutdown).then(|| self.backoff.wait())
             }
-            Err(DialError::Distrust(Distrust::Proof)) => {
-                tracing::warn!(cause = "proof", "runner.hub.refused");
-                Some(backoff::DISTRUST)
-            }
             Err(error) => {
-                tracing::warn!(%error, "runner.dial.failed");
-                Some(self.backoff.wait())
+                log_dial(&error);
+                Some(if matches!(error, DialError::Distrust(Distrust::Proof)) {
+                    backoff::DISTRUST
+                } else {
+                    self.backoff.wait()
+                })
             }
         }
     }
+}
+
+/// The log line of a closed channel: its cause only.
+fn log_closed(close: Close) {
+    tracing::info!(close = ?close, "runner.channel.closed");
+}
+
+/// The log line of a dial that failed: a refused proof, or the error, which holds no secret.
+fn log_dial(error: &DialError) {
+    if matches!(error, DialError::Distrust(Distrust::Proof)) {
+        log_refused();
+    } else {
+        log_failed(error);
+    }
+}
+
+fn log_refused() {
+    tracing::warn!(cause = "proof", "runner.hub.refused");
+}
+
+fn log_failed(error: &DialError) {
+    tracing::warn!(%error, "runner.dial.failed");
 }
 
 /// Dials the hub and serves each channel until `shutdown`.
