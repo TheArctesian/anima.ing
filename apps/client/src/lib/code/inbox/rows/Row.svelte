@@ -32,9 +32,11 @@
     /** The person saw the wake: Woke goes (T3's "Dismiss Woke notification"). */
     onDismiss: () => void;
     onToggleBranch?: () => void;
+    /** Line two names the node first; the list grouped by node says it in the head of the section (TH183). */
+    showNode?: boolean;
   }
 
-  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss, onToggleBranch }: Props = $props();
+  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss, onToggleBranch, showNode = true }: Props = $props();
   let actionsWidth = $state(0);
   const { row, lineage } = $derived(item);
   const indent = $derived(lineage === undefined ? 0 : Math.min(lineage.depth, 3) + 1);
@@ -103,13 +105,13 @@
         {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       </span>
       <span class="line two">
-        <span class="where">{item.project}{#if branch !== null}<span class="sep" aria-hidden="true">·</span><span class="hidden">, branch </span><span class="branch">{branch}</span>{/if}</span>
+        <span class="where">{#if showNode && item.node !== undefined}<span class="node">{item.node.name}</span>{#if item.project !== ''}<span class="sep" aria-hidden="true">·</span><span class="hidden">, </span>{/if}{/if}{item.project}{#if branch !== null}<span class="sep" aria-hidden="true">·</span><span class="hidden">, branch </span><span class="branch">{branch}</span>{/if}</span>
       </span>
     {:else}
       <span class="program">{@render mark()}</span>
       <RowTitle {title} {renaming} {onRename} />
       {@render waitCount()}
-      <span class="hidden">{item.project}.</span>
+      <span class="hidden">{#if showNode && item.node !== undefined}{item.node.name}, {/if}{item.project}.</span>
       {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       <span class="slot" aria-hidden="true">
         {#if shelf === 'snoozed'}<span class="wakes"><CodeIcon name="alarm-clock" />{wakes}</span>

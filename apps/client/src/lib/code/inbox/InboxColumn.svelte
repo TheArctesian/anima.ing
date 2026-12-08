@@ -6,7 +6,7 @@
   import type { MenuEntry, MenuSide } from '../kit/menu';
   import MenuPanel from '../kit/MenuPanel.svelte';
   import ScrollArea from '../kit/ScrollArea.svelte';
-  import { intentOf, manyMenu, rowMenu, toggled } from './actions';
+  import { intentOf, manyMenu, rowMenu, toggled, type Intent } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
   import InboxFoot from './foot/InboxFoot.svelte';
@@ -14,6 +14,8 @@
   import type { InboxChange } from './engine';
   import { emptyWords, type InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
+  import { nodesRead } from './nodes/context';
+  import { isRemote, READ_ONLY_WHY, remoteMenu } from './nodes/remote';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -57,6 +59,9 @@
     void view.search;
     hit = 0;
   });
+  const nodes = nodesRead();
+  // The hub read is optional: a page with no hub shows only the threads of this computer (TH183).
+  $effect(() => (nodes === undefined ? undefined : view.nodes.watch(nodes)));
   const filteredNames = $derived(view.allProjects.filter((project) => view.projects.has(project.folder)).map((project) => project.name));
 
   async function listing(items: readonly InboxRow[], change: ListingChange): Promise<void> {
@@ -79,8 +84,12 @@
 
   function act(items: readonly InboxRow[], action: string, anchor: Anchor | null): void {
     const intent = intentOf(action, items, new Date());
-    const [first] = items;
-    if (intent === null || first === undefined) return;
+    if (intent === null || items[0] === undefined) return;
+    if (intent.kind !== 'copy' && items.some(isRemote)) problem = READ_ONLY_WHY;
+    else perform(intent, items, items[0], anchor);
+  }
+
+  function perform(intent: Intent, items: readonly InboxRow[], first: InboxRow, anchor: Anchor | null): void {
     const place = view.order.findIndex((item) => item.row.id === first.row.id);
     const back = (): Promise<void> => refocus(first.row.id, place);
     if (intent.kind === 'listing') void listing(intent.pinnedOnly === true ? items.filter((item) => item.row.pinned) : items, intent.change).then(back);
@@ -106,6 +115,10 @@
     headRename = null;
     returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const chosen = view.selection.ids;
+    if (isRemote(item) || (chosen.size > 1 && chosen.has(item.row.id) && view.order.some((each) => chosen.has(each.row.id) && isRemote(each)))) {
+      menu = { entries: remoteMenu(), anchor, on: [item] };
+      return;
+    }
     const able = { listing: live !== null, marks: view.engine.ready, why: view.engine.why };
     if (chosen.size > 1 && chosen.has(item.row.id)) {
       const many = view.order.filter((each) => chosen.has(each.row.id));
@@ -198,7 +211,8 @@
           parts={view.branches}
           onToggleBranch={(id) => view.toggleBranch(id)}
           now={view.moment}
-          chosen={store.chosen}
+          chosen={view.remoteOpen ?? store.chosen}
+          sections={view.sections}
           selected={view.selection.ids}
           {renaming}
           {marksOff}
@@ -225,6 +239,7 @@
     </ScrollArea>
   {/if}
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if view.nodes.problem !== null}<p class="problem" role="status">The other nodes are not read: {view.nodes.problem}</p>{/if}
   <InboxFoot
     archived={live !== null && (store.archived || store.archivedCount > 0) ? (store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`) : null}
     onArchived={() => (store.archived = !store.archived)}

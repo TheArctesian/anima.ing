@@ -1,6 +1,7 @@
 import { graphql } from '$lib/hub/generated';
 import type { Workspace } from './receipts';
-import type { Hub, Sink } from '$lib/hub/hub';
+import type { CodeInboxNodesQuery } from '$lib/hub/generated/graphql';
+import type { Hub, HubError, HubResult, Sink } from '$lib/hub/hub';
 import type { Action as WorkspaceAction } from './workspace/records';
 
 const Workspaces = graphql(`
@@ -99,3 +100,33 @@ export function nodeCodeApi(hub: Hub) {
   };
 }
 export type NodeCodeApi = ReturnType<typeof nodeCodeApi>;
+
+const InboxNodes = graphql(`
+  query CodeInboxNodes($after: String) {
+    devices(first: 200, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      edges { node { id name os distribution status } }
+    }
+  }
+`);
+
+export type InboxNode = CodeInboxNodesQuery['devices']['edges'][number]['node'];
+
+const MOST_PAGES = 20;
+const NODES_INCOMPLETE: HubError = { code: 'malformed', message: 'The hub did not list every node.' };
+
+/** Every device of the hub with its system and state, for the nodes of the Code inbox (TH183). */
+export async function readInboxNodes(hub: Hub): Promise<HubResult<readonly InboxNode[]>> {
+  const found: InboxNode[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < MOST_PAGES; page += 1) {
+    const result: HubResult<CodeInboxNodesQuery> = await hub.request(InboxNodes, { after });
+    if (!result.ok) return result;
+    const { edges, pageInfo }: CodeInboxNodesQuery['devices'] = result.value.devices;
+    found.push(...edges.map((edge) => edge.node));
+    if (!pageInfo.hasNextPage) return { ok: true, value: found };
+    after = pageInfo.endCursor ?? null;
+    if (after === null) return { ok: false, error: NODES_INCOMPLETE };
+  }
+  return { ok: false, error: NODES_INCOMPLETE };
+}

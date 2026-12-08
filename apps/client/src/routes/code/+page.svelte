@@ -12,6 +12,9 @@
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
   import { readLimits } from '$lib/code/limits/api';
   import { provideLimits } from '$lib/code/limits/context';
+  import { nodesRead } from '$lib/code/inbox/nodes/api';
+  import { provideNodes } from '$lib/code/inbox/nodes/context';
+  import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import { useHub } from '$lib/hub/context';
 
   const client = capabilities();
@@ -21,6 +24,7 @@
   const store = threadsStore();
   const hub = useHub();
   provideLimits(() => readLimits(hub));
+  provideNodes(nodesRead(hub, () => thisComputerDevice.id));
   let remote = $state(!here && !mobile);
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
