@@ -7509,3 +7509,12 @@ It decides:
 
 It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
 
+## R-764 — The nightly desktop app has its own folder and its own device link
+
+The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
+
+Later the same day, at about 4:40 PM PT, the session wrote that the daemon would stay with the link of the app that enrolled it. The operator wrote: "That should be automatic. The daemon enrollment for the nightly version, when you install the nightly version, takes precedence over the other one. It shouldn't be a manual install process."
+
+It decides: the nightly app keeps its own folder, with its own state of the device link, its own copy of `anima-link` and its own unit of the user. The nightly joins its hub as a separate device and signs in through its own link. A start of one app does not change or restart the link of the other. The daemon of the computer stays one daemon for both apps, and the enrolment of the nightly comes first, with no step of the person: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, also when its device on the hub reports already. The stable app leaves the daemon alone while the link of the nightly serves its daemon socket, and enrols it again only when no link of the nightly serves it. Task B8w of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) builds this.
+
+It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.
