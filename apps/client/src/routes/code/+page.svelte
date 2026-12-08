@@ -14,6 +14,9 @@
   import { provideLimits } from '$lib/code/limits/context';
   import { readNodes } from '$lib/code/node-choice/api';
   import { provideNodeChoice } from '$lib/code/node-choice/context';
+  import { nodesRead } from '$lib/code/inbox/nodes/api';
+  import { provideNodes } from '$lib/code/inbox/nodes/context';
+  import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import { useHub } from '$lib/hub/context';
 
   const client = capabilities();
@@ -23,6 +26,7 @@
   const store = threadsStore();
   const hub = useHub();
   provideLimits(() => readLimits(hub));
+  provideNodes(nodesRead(hub, () => thisComputerDevice.id));
   let remote = $state(!here && !mobile);
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
