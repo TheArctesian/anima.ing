@@ -30,31 +30,7 @@ impl Codex {
         }
         match call {
             Call::Initialize => Ok(self.initialized(result)),
-            Call::ThreadStart => {
-                let Some(thread) = result["thread"]["id"].as_str() else {
-                    return Err("Codex gave no ID for its thread.".to_owned());
-                };
-                if self
-                    .resume
-                    .as_deref()
-                    .is_some_and(|resumed| resumed != thread)
-                {
-                    return Err("Codex did not continue the session it was asked for.".to_owned());
-                }
-                self.model_provider = result["modelProvider"].as_str().map(str::to_owned);
-                if let Some(model) = result["model"]
-                    .as_str()
-                    .and_then(|model| Model::new(model).ok())
-                {
-                    self.model = Some(model);
-                }
-                self.thread = Some(thread.to_owned());
-                let queued = std::mem::take(&mut self.queued);
-                Ok(queued
-                    .iter()
-                    .flat_map(|prompt| self.prompt(prompt))
-                    .collect())
-            }
+            Call::ThreadStart => self.thread_started(result),
             Call::SideChatConfig if result["sideChatToolsInactive"] == true => {
                 Ok(vec![self.ask_to_fork()?])
             }
@@ -75,6 +51,34 @@ impl Codex {
             }
             Call::Other => Ok(Vec::new()),
         }
+    }
+
+    /// The answer to `thread/start` or `thread/resume`: the thread is there, so the prompts that
+    /// wait for it go. A resume that Codex answers with a different thread ends the start.
+    fn thread_started(&mut self, result: &Value) -> Result<Vec<String>, String> {
+        let Some(thread) = result["thread"]["id"].as_str() else {
+            return Err("Codex gave no ID for its thread.".to_owned());
+        };
+        if self
+            .resume
+            .as_deref()
+            .is_some_and(|resumed| resumed != thread)
+        {
+            return Err("Codex did not continue the session it was asked for.".to_owned());
+        }
+        self.model_provider = result["modelProvider"].as_str().map(str::to_owned);
+        if let Some(model) = result["model"]
+            .as_str()
+            .and_then(|model| Model::new(model).ok())
+        {
+            self.model = Some(model);
+        }
+        self.thread = Some(thread.to_owned());
+        let queued = std::mem::take(&mut self.queued);
+        Ok(queued
+            .iter()
+            .flat_map(|prompt| self.prompt(prompt))
+            .collect())
     }
 
     fn initialized(&mut self, result: &Value) -> Vec<String> {
