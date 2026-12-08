@@ -82,6 +82,20 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 100ch;
 .dev::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--status-up); display: inline-block; }
 .dev.off::before { background: var(--text-quiet); }
 
+/* T3 Code's order: what needs you on top, Working and Settled docked to the bottom. */
+.inbox .up { flex: 1; overflow: hidden; }
+.inbox .low { padding-bottom: var(--space-1); }
+.lowhead { display: flex; justify-content: space-between; padding: var(--space-2) var(--space-3) var(--space-1); color: var(--text-secondary); font-size: var(--t-xs); }
+.lowhead .n { color: var(--text-tertiary); }
+.low .card .t { color: var(--text-tertiary); }
+.st { font-size: var(--t-xs); white-space: nowrap; }
+.st.need { color: var(--status-warning-text, var(--status-warning)); }
+.st.done { color: var(--status-up-text); }
+.st.work { color: var(--status-degraded-text, var(--status-degraded)); }
+.itools { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-2) var(--space-3); color: var(--text-tertiary); font-size: 14px; }
+.itools .sp { flex: 1; }
+.itools .up-btn { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-raised); display: grid; place-items: center; font-size: 12px; }
+
 /* One glyph set, 12 px. Only "working" moves (drawn here as an open ring). */
 .g { width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; box-sizing: border-box; display: inline-block; flex: none; }
 .g.need { background: var(--status-warning); }
@@ -160,7 +174,7 @@ pre.diff { margin: 0; font-family: var(--font-mono); font-size: 11px; line-heigh
 /* Phone */
 .phone { width: 390px; height: 760px; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; background: var(--surface-sunken); }
 .phone .top { padding: var(--space-4) var(--space-4) var(--space-2); font-size: var(--t-lg); display: flex; justify-content: space-between; }
-.phone .body { flex: 1; overflow: hidden; }
+.phone .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
 .phone .card { padding: 10px var(--space-3); }
 .phone .ask { margin: 0 var(--space-3) var(--space-2); }
 .phone .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); padding: var(--space-2) 0 var(--space-4); text-align: center; font-size: 11px; color: var(--text-tertiary); background: var(--surface-base); }
@@ -187,20 +201,28 @@ The data is invented. Source: <code>docs/research/agent-threads/orca-inventory.m
   <aside class="inbox">
     <div class="ibar"><div class="search"><span>Search</span><span class="kbd">/</span></div>
       <div class="seg"><span class="on">Project</span><span>Machine</span></div></div>
+    <div class="up">
     <div class="shelf"><span>Bots</span><span>＋</span></div>
-    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="g need"></span>
+    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="st need">Needs you</span>
       <span class="s">Fixing #812 · 2 workers</span></div>
     <div class="card recede"><span class="av b">R</span><span class="t">Releases</span><span class="m">9:00</span>
       <span class="s">Next: nightly notes</span></div>
-    <div class="shelf"><b>Needs you 2</b></div>
-    <div class="card"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="m">4m</span>
+    <div class="shelf"><span>Threads</span><span>＋</span></div>
+    <div class="card"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="st need">Needs you</span>
       <span class="s">Asks to change a file</span><span class="d"><span class="dev">framework</span> · anima.ing · ui/usage-groups</span></div>
     <div class="card"><span class="g need"></span><span class="t">Release notes 0.9</span><span class="m">1h</span>
       <span class="s">Your turn</span><span class="d"><span class="dev">mac-mini</span> · anima-site · main</span></div>
-    <div class="shelf"><b>Working 1</b></div>
-    <div class="card"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span>
-      <span class="s">Running bun test</span><span class="d"><span class="dev">mac-mini</span> · anima.ing · code/export</span></div>
-    <div class="shelf"><span>▸ Settled 26</span><span>▸ Snoozed 2</span></div>
+    <div class="card"><span class="g done"></span><span class="t">Dev train status</span><span class="st done">Done</span>
+      <span class="s">Not read yet</span><span class="d"><span class="dev">framework</span> · anima.ing · dev</span></div>
+    </div>
+    <div class="low">
+      <div class="lowhead"><span>Working</span><span class="n">1 ⌄</span></div>
+      <div class="card"><span class="g work"></span><span class="t">Export the usage table</span><span class="st work">Working 3m</span>
+        <span class="s"><span class="dev">mac-mini</span> · anima.ing · code/export</span></div>
+      <div class="lowhead"><span>Settled</span><span class="n">26 ›</span></div>
+      <div class="lowhead"><span>Snoozed</span><span class="n">2 ›</span></div>
+    </div>
+    <div class="itools"><span>⚙</span><span>⑂</span><span>◉</span><span>▥</span><span class="sp"></span><span class="up-btn">↑</span></div>
   </aside>
   <main class="main">
     <div class="band"><span class="crumb"><b>New thread</b></span><span class="sp"></span><span class="tg">Chat</span><span class="tg on">Code</span></div>
@@ -224,8 +246,9 @@ The data is invented. Source: <code>docs/research/agent-threads/orca-inventory.m
 <figcaption><b>Frame 1, dark: a new thread.</b> Code does not start as the Chat page does. The centre asks where the work
 runs: the machine first (online machines only), then a folder on it, a clone, or sessions on that machine to take over.
 The composer is one line at the bottom; the line under it holds the machine, the folder and the worktree on the left, and
-the program, model, mode and context on the right. The inbox is T3 Code's: Needs you, Working, then Settled and Snoozed
-folded. Bots sit above it. A segmented control groups the inbox by project or by machine; each card names its machine
+the program, model, mode and context on the right. The inbox keeps T3 Code's order: what needs you sits on top (bots first, then
+threads that ask, wait for your turn, or finished and are not read yet), and Working, Settled and Snoozed are docked to
+the bottom of the column above its tool row, so the eye starts at what needs you. A segmented control groups the inbox by project or by machine; each card names its machine
 with a dot that shows whether the machine is online.</figcaption>
 </figure>
 
@@ -237,26 +260,30 @@ with a dot that shows whether the machine is online.</figcaption>
   <aside class="inbox">
     <div class="ibar"><div class="search"><span>Search</span><span class="kbd">/</span></div>
       <div class="seg"><span class="on">Project</span><span>Machine</span></div></div>
+    <div class="up">
     <div class="shelf"><span>Bots</span><span>＋</span></div>
-    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="g need"></span>
+    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="st need">Needs you</span>
       <span class="s">Fixing #812 · 2 workers</span></div>
     <div class="card child sel"><span class="g need"></span><span class="t">GitHub #812 login loop</span><span class="m">1m</span>
       <span class="s">Asks: push fix/812-login?</span></div>
-    <div class="card child"><span class="g work"></span><span class="t">worker · fix/812-login</span><span class="pr open">#815</span>
-      <span class="s"><span class="dev">framework</span> · tests running</span></div>
-    <div class="card child recede"><span class="g done"></span><span class="t">worker · repro script</span><span class="m"></span>
-      <span class="s"><span class="dev">mac-mini</span> · reported</span></div>
     <div class="card recede"><span class="av b">R</span><span class="t">Releases</span><span class="m">9:00</span>
       <span class="s">Next: nightly notes</span></div>
-    <div class="shelf"><b>Needs you 2</b></div>
-    <div class="card"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="m">4m</span>
+    <div class="shelf"><span>Threads</span><span>＋</span></div>
+    <div class="card"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="st need">Needs you</span>
       <span class="s">Asks to change a file</span><span class="d"><span class="dev">framework</span> · anima.ing</span></div>
     <div class="card"><span class="g need"></span><span class="t">Release notes 0.9</span><span class="m">1h</span>
       <span class="s">Your turn</span><span class="d"><span class="dev">mac-mini</span> · anima-site</span></div>
-    <div class="shelf"><b>Working 1</b></div>
-    <div class="card"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span>
-      <span class="s">Running bun test</span><span class="d"><span class="dev">mac-mini</span> · anima.ing</span></div>
-    <div class="shelf"><span>▸ Settled 26</span><span>▸ Snoozed 2</span></div>
+    </div>
+    <div class="low">
+      <div class="lowhead"><span>Working</span><span class="n">2 ⌄</span></div>
+      <div class="card"><span class="g work"></span><span class="t">Export the usage table</span><span class="st work">Working 3m</span>
+        <span class="s"><span class="dev">mac-mini</span> · anima.ing</span></div>
+      <div class="card"><span class="g work"></span><span class="t">worker · fix/812-login</span><span class="pr open">#815</span>
+        <span class="s">Triage · <span class="dev">framework</span> · tests running</span></div>
+      <div class="lowhead"><span>Settled</span><span class="n">26 ›</span></div>
+      <div class="lowhead"><span>Snoozed</span><span class="n">2 ›</span></div>
+    </div>
+    <div class="itools"><span>⚙</span><span>⑂</span><span>◉</span><span>▥</span><span class="sp"></span><span class="up-btn">↑</span></div>
   </aside>
   <main class="main">
     <div class="band"><span class="crumb">Triage › <b>Login loops after the hub restarts</b></span><span class="sp"></span><span class="tg">Chat</span><span class="tg on">Code</span></div>
@@ -380,17 +407,18 @@ Open PR) and notes on lines that go to the agent with one button. Approvals are 
 <div class="v2 phone" data-theme="dark">
   <div class="top"><span>Code</span><span style="color:var(--text-tertiary)">＋</span></div>
   <div class="body">
+    <div class="shelf"><span>Bots</span></div>
+    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="st need">Needs you</span><span class="s">Fixing #812 · 2 workers</span></div>
     <div class="shelf"><b>Needs you 3</b></div>
     <div class="card"><span class="g need"></span><span class="t">Push fix/812-login?</span><span class="m">1m</span><span class="s">Triage · GitHub #812</span></div>
     <div class="ask">Push <code>fix/812-login</code> and mark PR #815 ready?
       <div class="btns"><span class="btn p">Push and mark ready</span><span class="btn">Push only</span></div></div>
     <div class="card"><span class="g need"></span><span class="t">Group the usage accounts</span><span class="m">4m</span><span class="s"><span class="dev">framework</span> · asks to change a file</span></div>
     <div class="card"><span class="g need"></span><span class="t">Release notes 0.9</span><span class="m">1h</span><span class="s"><span class="dev">mac-mini</span> · your turn</span></div>
-    <div class="shelf"><b>Working 1</b></div>
-    <div class="card"><span class="g work"></span><span class="t">Export the usage table</span><span class="m"></span><span class="s"><span class="dev">mac-mini</span> · running bun test</span></div>
-    <div class="shelf"><span>Bots</span></div>
-    <div class="card"><span class="av">T</span><span class="t">Triage</span><span class="m">2m</span><span class="s">Fixing #812 · 2 workers</span></div>
-    <div class="shelf"><span>▸ Settled 26</span></div>
+    <div style="flex:1"></div>
+    <div class="lowhead"><span>Working</span><span class="n">1 ⌄</span></div>
+    <div class="card"><span class="g work"></span><span class="t" style="color:var(--text-tertiary)">Export the usage table</span><span class="st work">Working 3m</span><span class="s"><span class="dev">mac-mini</span> · running bun test</span></div>
+    <div class="lowhead"><span>Settled</span><span class="n">26 ›</span></div>
   </div>
   <div class="tabbar"><span class="on">Inbox</span><span>Bots</span><span>Machines</span><span>New</span></div>
 </div>
