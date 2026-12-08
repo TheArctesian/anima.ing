@@ -9437,6 +9437,47 @@ also one that you started in a terminal and not in Anima:
 6. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) for a word of the
    session of step 3.
    Expected: the word is not in the log.
+## HT-NEW-th209resume — The daemon continues a real session of Claude Code and of Codex (TH209)
+
+Status: Open. Related: TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, K10 Section 6.5
+(`session`, `unattended`, `session_unknown`), R-NEW-codev6h, OD-THR150. The hub side is TH208 and the commands
+are TH211.
+
+Built on the branch `sessions/th209-daemon-resume`. The daemon accepts the members `session` and `unattended` of an
+`agent_thread` item (`crates/daemon/src/remote_code/wire.rs`). It checks them at the claim and again before the start
+(`crates/daemon/src/remote_code/policy.rs`, `crates/daemon/src/runtime/node_sessions/reads.rs`). The session must be in
+the list of this computer for its program and in the folder of the start. An unattended start needs the switch
+"takes work". The runner starts Claude Code with `--resume <session>` and sends `thread/resume` to Codex. The tests used
+made programs, session files in temporary folders and a fake hub. They did not cover the real programs that resume a
+session that a person started in a terminal, a resumed Codex thread that the profile of THR-041 no longer guards,
+or a real hub.
+
+Steps, with a hub with TH208, a computer whose daemon has TH209, "Threads may start here" on with the folder `F` in
+its list and a project for `F`, and `shareTranscripts` on:
+
+1. In a terminal in `F`, start `claude` (not through Anima). Write "Remember the word KIWI." and end the session.
+   Wait one minute, then run `anima code sessions list --node <this computer>`.
+   Expected: the session is in the list.
+2. Run `anima code sessions import <reference>`, then, with your login, `anima code sessions start --on <this computer>
+   --program claude_code --project <repository of F> --continue <reference> --prompt "Which word did I ask you to
+   remember?"`.
+   Expected: the start is `started`. The thread answers KIWI. In `~/.claude/projects/`, the file of that session grows
+   and no new session file is made for this start.
+3. Repeat steps 1 and 2 with `codex` in a terminal in `F`, `--program codex` and the word PLUM.
+   Expected: the thread answers PLUM. The rollout of that Codex thread grows, and no new rollout is made.
+4. In the thread of step 2, write "Run `env` and show me each name that starts with ANIMA_".
+   Expected: no such name.
+5. Delete the session file of step 1. Wait one minute, then run step 2 again with a new prompt.
+   Expected: the start is `refused`. `threads/runner.log` in the folder of the daemon has a line of the source `hub`
+   with "hub start refused: session unknown here". No program started.
+6. Run `anima-daemon work off`. Start a new session on this computer with an API key, through the MCP tool
+   `anima_code_session_start`.
+   Expected: the hub refuses at admission, or the start is `refused` and `threads/runner.log` has "hub start refused:
+   this machine takes no work". Run `anima-daemon work on` after the check.
+7. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) and
+   `threads/runner.log` for KIWI, PLUM and the identifiers of the two sessions.
+   Expected: none of them is there.
+
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
 Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
