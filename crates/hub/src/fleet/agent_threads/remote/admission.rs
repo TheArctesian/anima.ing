@@ -199,6 +199,25 @@ pub(in crate::fleet) async fn targets(db: &PgPool, account: Uuid) -> Result<Vec<
     Ok(targets)
 }
 
+/// Whether `device` offered `pair` for a start through the hub, also in an offer that expired:
+/// the folder of a bot of Code must be one that its node offered for that program and that
+/// project (THR-264, task TH189). It reads the last offer of the device only.
+pub(in crate::fleet) async fn offered(
+    db: &PgPool,
+    device: Uuid,
+    pair: &Pair,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT FROM agent_threads.start_offers WHERE device_id = $1 AND pairs @> $2
+        )",
+    )
+    .bind(device)
+    .bind(json!([pair]))
+    .fetch_one(db)
+    .await
+}
+
 pub(super) async fn eligible(
     conn: &mut PgConnection,
     owner: Owner,

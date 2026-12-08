@@ -206,3 +206,25 @@ pub(super) async fn forget(
     .await?;
     Ok(u64::try_from(projects.len()).unwrap_or(u64::MAX))
 }
+
+/// The project of a repository; `None` when no repository has this ID.
+pub(super) async fn project_of_repository(
+    db: &sqlx::PgPool,
+    repository: RepositoryId,
+) -> Result<Option<ProjectId>, sqlx::Error> {
+    sqlx::query_scalar("SELECT project_id FROM projects.repositories WHERE id = $1")
+        .bind(repository)
+        .fetch_optional(db)
+        .await
+}
+
+/// Whether a project has this ID.
+pub(super) async fn project_exists(
+    db: &sqlx::PgPool,
+    project: ProjectId,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT FROM projects.projects WHERE id = $1)")
+        .bind(project)
+        .fetch_one(db)
+        .await
+}

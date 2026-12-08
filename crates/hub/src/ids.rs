@@ -106,6 +106,10 @@ entity_id! {
     ApplicationId,
     /// A public name of an application on the hub (HOST-046, task H21).
     RouteId,
+    /// A bot of Code, a standing agent (THR-261, task TH189).
+    BotId,
+    /// One trigger of a bot and what it did (THR-265, THR-280).
+    BotTriggerId,
 }
 
 #[cfg(test)]

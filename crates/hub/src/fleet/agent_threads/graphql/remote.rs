@@ -1,5 +1,7 @@
 mod shape;
 
+pub(crate) use self::shape::AgentThreadLaunchProgram as LaunchProgram;
+
 use async_graphql::{Context, ErrorExtensions as _, ID, InputObject, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;

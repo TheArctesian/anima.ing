@@ -142,6 +142,13 @@
       "checkout",
       "jobs"
     ],
+    "bots": [
+      "access",
+      "agent_threads",
+      "devices",
+      "events",
+      "projects"
+    ],
     "code_previews": [
       "access",
       "agent_threads",

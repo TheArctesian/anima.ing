@@ -1,4 +1,6 @@
 mod remote;
+/// The K1 enum `AgentThreadLaunchProgram`, which the bots of Code also name (TH189).
+pub(crate) use remote::LaunchProgram;
 pub use remote::{RemoteMutation, RemoteQuery};
 
 use std::{collections::VecDeque, time::Duration};

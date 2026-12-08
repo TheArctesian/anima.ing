@@ -1,7 +1,7 @@
 //! The operator's projects (XP-02; PRO-001 to PRO-004, PRO-006, PRJ-001, PRJ-016).
 //!
-//! Text from GitHub is stored as given and never interpreted or logged. No domain imports this
-//! one; wiring registers the intake and merges [`graphql`].
+//! Text from GitHub is stored as given and never interpreted or logged. Only `bots` imports this
+//! one, for the project of a repository; wiring registers the intake and merges [`graphql`].
 
 mod browse;
 mod code;
@@ -39,13 +39,33 @@ use crate::{
         extensions::{self, PROJECTS},
         sources::{self, Intake},
     },
-    ids::ProjectId,
+    ids::{ProjectId, RepositoryId},
 };
 
 /// The intake the sources engine feeds with what GitHub lists (K-E1 Section 3).
 #[must_use]
 pub fn intake() -> Arc<dyn Intake> {
     Arc::new(intake::RepositoryIntake)
+}
+
+/// The project of a repository; `None` when no repository has this ID. A bot of Code names a
+/// repository of its project (OD-THR143, task TH189).
+///
+/// # Errors
+/// The database error.
+pub(crate) async fn project_of_repository(
+    db: &PgPool,
+    repository: RepositoryId,
+) -> Result<Option<ProjectId>, sqlx::Error> {
+    store::project_of_repository(db, repository).await
+}
+
+/// Whether a project has this ID (PRO-001; a bot of Code names one, task TH189).
+///
+/// # Errors
+/// The database error.
+pub(crate) async fn project_exists(db: &PgPool, project: ProjectId) -> Result<bool, sqlx::Error> {
+    store::project_exists(db, project).await
 }
 
 /// Why a projects operation failed. Fixed words: never a repository name or a record.
