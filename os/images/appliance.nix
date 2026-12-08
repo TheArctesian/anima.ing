@@ -1,6 +1,6 @@
 { config, lib, pkgs, daemonPackage, workspaceRoot ? ../.., ... }:
 {
-  imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
+  imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
     enable = true;
     publishConsoleSnapshot = true;
@@ -9,6 +9,8 @@
   system.stateVersion = "26.05";
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 3;
+  # The menu shows for 1 s; boot counting selects the fallback after a failed boot.
+  boot.loader.timeout = 1;
   boot.loader.efi.canTouchEfiVariables = false;
   boot.initrd.systemd.enable = true;
   boot.initrd.availableKernelModules = [ "virtio_pci" "virtio_blk" "ahci" "nvme" "xhci_pci" "usb_storage" "sd_mod" ];
@@ -104,7 +106,6 @@
       PrivateTmp = true; LimitCORE = 0;
     };
   };
-  services.tailscale.enable = true;
   services.journald.extraConfig = "SystemMaxUse=128M";
   systemd.targets.reboot.unitConfig = { JobTimeoutSec = "60s"; JobTimeoutAction = "reboot-force"; };
   systemd.settings.Manager = { RuntimeWatchdogSec = "20s"; RebootWatchdogSec = "60s"; };
