@@ -4,7 +4,7 @@ use sha2::{Digest as _, Sha256};
 use std::{
     fmt::Write as _,
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
     path::Path,
 };
@@ -77,24 +77,9 @@ pub fn read() -> Result<Value> {
     }
 }
 
+/// Replace an updater file durably; each updater file is private to root.
 pub fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    let temporary = path.with_extension("tmp");
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&temporary)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(&temporary, path)?;
-    File::open(
-        path.parent()
-            .ok_or(Error::Refused("The update path has no parent."))?,
-    )?
-    .sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(path, bytes, 0o600)?)
 }
 
 pub fn save(value: &Value) -> Result<()> {

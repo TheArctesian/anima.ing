@@ -137,12 +137,33 @@ fn check_deadline(deadline: Option<tokio::time::Instant>) -> Result<()> {
     }
 }
 
-pub(super) async fn snapshot(
-    workspace: Uuid,
-    generation: u64,
-    thread: Uuid,
-    after: u64,
-) -> Result<Value> {
+/// What a transcript read names: the thread, its live generation and the person who started it.
+pub(super) struct Transcript {
+    pub workspace: Uuid,
+    pub generation: u64,
+    pub thread: Uuid,
+    pub principal: Uuid,
+}
+
+/// A managed thread's identity is the request that started it, so its receipt names its owner.
+fn started_by(receipt: &Receipt, transcript: &Transcript) -> bool {
+    receipt.thread == Some(transcript.thread)
+        && receipt.generation == transcript.generation
+        && receipt.principal == transcript.principal
+}
+
+pub(super) async fn snapshot(transcript: Transcript, after: u64) -> Result<Value> {
+    let Transcript {
+        workspace,
+        generation,
+        thread,
+        ..
+    } = transcript;
+    let owned = store::committed(workspace, thread)?
+        .is_some_and(|receipt| started_by(&receipt, &transcript));
+    if !owned {
+        return Err(Error::Refused("This thread belongs to another principal."));
+    }
     let container = workspace::connection(workspace, generation).await?;
     let Outcome::ManagedTranscript { snapshot } = exchange::call(
         &container,
@@ -159,4 +180,45 @@ pub(super) async fn snapshot(
         return Err(Error::Refused("The runner snapshot names another thread."));
     }
     Ok(serde_json::to_value(snapshot)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Receipt, Transcript, started_by};
+    use uuid::Uuid;
+
+    fn receipt(thread: Option<Uuid>, generation: u64, principal: Uuid) -> Receipt {
+        Receipt {
+            schema: 1,
+            request: Uuid::from_u128(5),
+            workspace: Uuid::from_u128(1),
+            generation,
+            principal,
+            fingerprint: String::new(),
+            result: None,
+            thread,
+        }
+    }
+
+    #[test]
+    fn os3_r16_a_transcript_is_read_only_for_the_principal_that_started_the_thread() {
+        let (thread, owner, other) = (Uuid::from_u128(5), Uuid::from_u128(7), Uuid::from_u128(8));
+        let read = |principal| Transcript {
+            workspace: Uuid::from_u128(1),
+            generation: 3,
+            thread,
+            principal,
+        };
+        let started = receipt(Some(thread), 3, owner);
+        assert!(started_by(&started, &read(owner)));
+        assert!(!started_by(&started, &read(other)), "another principal");
+        assert!(
+            !started_by(&receipt(None, 3, owner), &read(owner)),
+            "a command that started no thread"
+        );
+        assert!(
+            !started_by(&receipt(Some(thread), 2, owner), &read(owner)),
+            "an older generation"
+        );
+    }
 }

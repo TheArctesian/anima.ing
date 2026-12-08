@@ -1,10 +1,18 @@
-//! Read one work input in a zeroized buffer outside the journal.
+//! Read one work input in a zeroized buffer outside the journal. On a Mac only the secret of a job
+//! of the work route is read (task W4-mac).
+#[cfg(target_os = "linux")]
 use agent_threads::managed::workspace::CheckoutRequest;
+#[cfg(target_os = "linux")]
 use anima_applications_wire::{MAX_COMPOSE_BYTES, MAX_ENVIRONMENT_BYTES};
 use chrono::{DateTime, Utc};
+#[cfg(target_os = "linux")]
 use daemon_core::{
     source_jobs::{MAX_CHECKOUT_TOKEN_BYTES, valid_checkout_token},
-    wire::{COMPOSE_FILE, DaemonToken, ENVIRONMENT_FILE, Held, REPOSITORY_TOKEN, SecretRequest},
+    wire::REPOSITORY_TOKEN,
+};
+use daemon_core::{
+    wire::{COMPOSE_FILE, DaemonToken, ENVIRONMENT_FILE, Held, SecretRequest},
+    work::socket::{MAX_SECRET_BYTES, Purpose},
 };
 use serde::Deserialize;
 use zeroize::Zeroizing;
@@ -32,6 +40,7 @@ impl ReleasedSecret {
         self.value.as_bytes()
     }
 
+    #[cfg(target_os = "linux")]
     pub(crate) const fn expires_at(&self) -> DateTime<Utc> {
         self.expires_at
     }
@@ -41,6 +50,7 @@ fn secret<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Zeroizing<String
     String::deserialize(input).map(Zeroizing::new)
 }
 
+#[cfg(target_os = "linux")]
 impl HubClient {
     pub(crate) async fn workspace_checkout_token(
         &self,
@@ -86,6 +96,20 @@ impl HubClient {
             Answer::Accepted(value) if valid_checkout_token(value.bytes()) => Some(value),
             _ => None,
         }
+    }
+}
+
+impl HubClient {
+    /// The value of one secret of a job of the work route (K10 Section 8), after its isolation
+    /// exists.
+    pub(crate) async fn job_secret(
+        &self,
+        token: &DaemonToken,
+        item: Held,
+        purpose: Purpose,
+    ) -> Answer<ReleasedSecret> {
+        self.work_secret(token, item, (purpose.as_str(), MAX_SECRET_BYTES))
+            .await
     }
 
     async fn work_secret(
@@ -137,7 +161,7 @@ fn read_secret(bytes: &[u8], limit: usize) -> Option<ReleasedSecret> {
     (released.live() && released.bytes().len() <= limit).then_some(released)
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use std::{
         fs,

@@ -44,8 +44,25 @@ def wait_blank(output, timeout=30):
     raise AssertionError('Screen-off must visibly blank the display')
 
 
+def console_diagnostics(machine):
+    """Write the state of the console units to serial.log; the screen alone does not say why."""
+    machine.send("stty -echo; systemctl --no-pager --failed; "
+                 "systemctl --no-pager status anima-shared-display anima-shared-session anima-vnc display-manager | cat; "
+                 "journalctl -b --no-pager -n 300 -u anima-shared-display -u anima-shared-session -u anima-vnc -u display-manager; "
+                 "journalctl -b --no-pager -n 200 _UID=$(id -u admin); tail -n 100 ~/.xsession-errors; "
+                 "printf '\\nANIMA_%s\\n' DIAGNOSTICS_END")
+    try:
+        machine.expect('ANIMA_DIAGNOSTICS_END', timeout=60)
+    except (TimeoutError, RuntimeError):
+        pass  # Keep the failure of the console, not of its diagnostics.
+
+
 def installed_console(machine, output, password, with_data_volume=False):
-    wait_label(output, 'Local session locked')
+    try:
+        wait_label(output, 'Local session locked')
+    except RuntimeError:
+        console_diagnostics(machine)
+        raise
     screenshot(output, 'console-locked')
     text(output, 'wrong'); key(output, 'ret')
     wait_label(output, 'Authentication failed')

@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 import sys
+import time
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QMainWindow
@@ -13,10 +14,15 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from signin import SigninWindow
 from screen import ScreenOff
-from physical_control import PhysicalScreenOff, environment as physical_environment
+from physical_control import PhysicalScreenOff
+from physical_record import attachment as physical_attachment, environment as physical_environment
 from terminal import AdminTerminal
 from session_lock import SessionLock
 from telemetry_snapshot import read_frame as local_observation
+from auto_lock import AutoLock, remote_count
+from input_idle import InputIdle
+from operations import reads as published_reads
+from panel_scale import PanelScale
 
 ROOT = Path(__file__).resolve().parent
 
@@ -45,19 +51,44 @@ class Bridge(QObject):
     openTerminal = Signal()
     openApplicationTerminal = Signal(str, str, str)
 
-    def __init__(self):
+    def __init__(self, clock=time.monotonic, attachment=physical_attachment):
         super().__init__()
         self.process = None
         self.buffer = b''
         self.pending = {}
         self.unlocked = False
+        # Without the session's list, every operation waits for the one before it.
+        self.reads = frozenset()
+        self.clock = clock
+        self.attachment = attachment
+        self.auto_lock = AutoLock()
+        self.remote = None
+        self.idle = InputIdle(self)
+        self.idle.observed.connect(self.input_observed)
         self.telemetry_timer = QTimer(self)
         self.telemetry_timer.timeout.connect(self.telemetry)
         self.telemetry_timer.start(5000)
 
     @Slot()
     def telemetry(self):
-        self.telemetryChanged.emit(local_observation())
+        frame = local_observation()
+        self.telemetryChanged.emit(frame)
+        self.observe(frame)
+
+    def observe(self, frame):
+        """Lock when the last remote viewer leaves, a screen attaches or input stops."""
+        try:
+            self.remote = remote_count(json.loads(frame))
+        except ValueError:
+            self.remote = None
+        policy = self.auto_lock
+        if policy.remote(self.remote) or policy.physical(self.attachment()) or policy.idle(self.clock()):
+            self.lock()
+
+    @Slot(float)
+    def input_observed(self, seconds):
+        if self.auto_lock.input(self.clock(), seconds):
+            self.lock()
 
     @Slot()
     def screenOff(self):
@@ -96,10 +127,7 @@ class Bridge(QObject):
             if not self.unlocked:
                 self.emit_error(identity, 'Unlock the local session first.')
                 return
-            reads = ('status', 'diagnostics', 'update-status', 'displays', 'activity', 'code-attention', 'data-volumes',
-                     'workloads', 'work-admission', 'workload-details', 'workload-logs', 'workload-build-logs', 'workload-terminal-target',
-                     'remote-access-status',
-                     'maintenance-status', 'maintenance-impact', 'migration-accounts', 'migration-inventory')
+            reads = self.reads
             if identity in self.pending:
                 self.emit_error(identity, 'This operation is already running.')
                 return
@@ -149,7 +177,7 @@ class Bridge(QObject):
                 continue
             operation = self.pending.pop(answer.get('id'), None)
             if answer['id'] == 'unlock' and answer['ok']:
-                self.unlocked = True
+                self.opened(answer.get('value'))
             value = answer.get('value', {})
             if isinstance(value, dict):
                 if value.get('url'):
@@ -157,6 +185,12 @@ class Bridge(QObject):
                 if (answer.get('ok') and (value.get('signedIn') or operation == 'cancel-sign-in')) or (operation == 'sign-in-poll' and not answer.get('ok')):
                     self.closeBrowser.emit()
             self.answer.emit(json.dumps(answer))
+
+    def opened(self, value):
+        self.unlocked = True
+        self.reads = published_reads(value)
+        self.auto_lock.unlocked(self.clock(), self.remote, self.attachment())
+        self.idle.start()
 
     def ended(self, process):
         if process is not self.process:
@@ -166,15 +200,21 @@ class Bridge(QObject):
         self.pending = {}
         if not self.unlocked:
             self.emit_error('unlock', 'Authentication failed. Enter the local admin password.')
-        self.unlocked = False
+        self.closed()
         self.locked.emit()
         process.deleteLater()
+
+    def closed(self):
+        self.unlocked = False
+        self.reads = frozenset()
+        self.auto_lock.locked()
+        self.idle.stop()
 
     @Slot()
     def lock(self):
         process = self.process
         self.process = None
-        self.unlocked = False
+        self.closed()
         self.pending = {}
         self.buffer = b''
         if process:
@@ -196,6 +236,10 @@ def main():
     page.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
     view.setPage(page)
     view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+    scale = PanelScale(app)
+    view.setZoomFactor(scale.value)
+    scale.changed.connect(view.setZoomFactor)
+    view.loadFinished.connect(lambda _: view.setZoomFactor(scale.value))
     bridge = Bridge()
     session_lock = SessionLock(bridge)
     channel = QWebChannel(page)
@@ -204,6 +248,9 @@ def main():
     window.setCentralWidget(view)
     browser = SigninWindow()
     terminal = AdminTerminal()
+    for scaled in (browser, terminal):
+        scaled.set_scale(scale.value)
+        scale.changed.connect(scaled.set_scale)
     bridge.telemetryChanged.connect(browser.remote_connections.update_frame)
     bridge.telemetryChanged.connect(terminal.remote_connections.update_frame)
     bridge.openTerminal.connect(terminal.open_session)

@@ -1,7 +1,7 @@
 use super::{Error, Record, Result};
 use std::{
     fs,
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
@@ -95,22 +95,11 @@ pub(super) fn save(record: &Record) -> Result<()> {
     if bytes.len() > LIMIT {
         return Err(Error::Refused("Source-job state exceeded its bound."));
     }
-    let target = path(record.execution)?;
-    let pending = target.with_extension("pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW | nix::libc::O_NONBLOCK)
-        .open(&pending)?;
-    regular(&file)?;
-    file.set_len(0)?;
-    file.write_all(&bytes)?;
-    file.sync_all()?;
-    fs::rename(pending, target)?;
-    fs::File::open(ROOT)?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        &path(record.execution)?,
+        &bytes,
+        0o600,
+    )?)
 }
 
 pub(super) fn forget(id: Uuid) -> Result<()> {

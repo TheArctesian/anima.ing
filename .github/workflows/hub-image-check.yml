@@ -1,0 +1,47 @@
+# Builds the hub image on each push that changes an input of the build, and publishes nothing.
+# The release 0.8.34 failed in the hub image build, because the web stage of
+# deploy/hub/Dockerfile installed before it copied the bun patch file. The gates do not build
+# the image, so only the release found the failure. This workflow finds it on the branch.
+#
+# The build step is the build step of hub-image.yml. There is no route proxy, no smoke test,
+# no artifact and no publish. The workflow uses no secret. The static check
+# `deploy/bin/docker-patches-check` runs in the gates of each push, so this workflow does
+# not install bun.
+name: hub-image-check
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - staging
+      - "train/**"
+      - "image/**"
+    paths:
+      - "deploy/hub/**"
+      - "package.json"
+      - "bun.lock"
+      - "**/patches/**"
+      - ".github/workflows/hub-image-check.yml"
+
+concurrency:
+  group: hub-image-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the hub image for linux/amd64
+        run: |
+          set -eu
+          docker buildx build --platform linux/amd64 -f deploy/hub/Dockerfile \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "anima-hub:check" --load .

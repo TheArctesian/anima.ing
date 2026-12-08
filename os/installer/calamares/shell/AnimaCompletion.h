@@ -16,6 +16,7 @@ class AnimaCompletion : public QWidget {
     QTimer deadline;
     bool timedOut = false;
     void request(const QString& action) {
+        if (process.state()!=QProcess::NotRunning) { status->setText("The previous power request is still ending. Try again in a moment."); return; }
         timedOut = false;
         restart->setEnabled(false); shutdown->setEnabled(false);
         status->setText(action=="reboot" ? "Restarting…" : "Shutting down…");
@@ -40,6 +41,7 @@ public:
             timedOut = true;
             process.kill();
             status->setText("The power request did not finish. Check recovery before retrying.");
+            restart->setEnabled(true); shutdown->setEnabled(true);
         });
         connect(shutdown,&QPushButton::clicked,this,[this]{request("poweroff");});
         connect(restart,&QPushButton::clicked,this,[this]{request("reboot");});

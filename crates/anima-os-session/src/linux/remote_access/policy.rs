@@ -1,5 +1,5 @@
 //! Provenance and private-link port publication for the installed node.
-use super::{Error, Result, command};
+use super::{Error, Result};
 use nix::unistd::{Gid, Uid};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{fs, io::Read, os::unix::fs::OpenOptionsExt, path::Path};
@@ -101,7 +101,7 @@ impl Storage<'_> {
     }
 
     fn publish_defaults(&self, staged: &Path, (uid, gid): (Uid, Gid)) -> Result<()> {
-        command::atomic(staged, &serde_json::to_vec(&DEFAULTS)?, 0o600)?;
+        anima_os_maintenance::durable::replace(staged, &serde_json::to_vec(&DEFAULTS)?, 0o600)?;
         let file = fs::File::open(staged)?;
         nix::unistd::fchown(&file, Some(uid), Some(gid)).map_err(std::io::Error::from)?;
         file.sync_all()?;
@@ -118,7 +118,11 @@ impl Storage<'_> {
             origin,
             baseline,
         })?;
-        command::atomic(self.policy, &bytes, 0o600)
+        Ok(anima_os_maintenance::durable::replace(
+            self.policy,
+            &bytes,
+            0o600,
+        )?)
     }
 }
 

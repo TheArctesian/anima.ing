@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code with bots</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@200;400;500&amp;display=swap">
+<style>
+/* Code with bots, version 6 (2026-12-07). Drawn from the Code view of the desktop app (dev build): its sidebar head
+   (panel, Code, layout, back, forward), Search with filter and new thread, the dock at the bottom, the centred start and its
+   composer, and the default width of the list (256 px, INBOX_WIDTH). The phone uses the tab bar of the hub. Graphite tokens,
+   IBM Plex, 4 px corners (UR-7 D8), a 4 px grid, text at 12, 13, 14 and 16 px. One inbox order everywhere: Needs you, Bots,
+   then Working, Settled and Snoozed. Lucide icons at 16 px, stroke 1.5; the program mark leads a thread, in grey; the
+   system mark appears only where the node is the subject. Usage: the account cards of ui/agent-usage-lines. */
+:root { color-scheme: dark; }
+body { margin: 0; padding: 24px 16px 48px; background: #101214; color: #e6e7e9; font: 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+h1.board { margin: 0 0 8px; font-weight: 200; font-size: 36px; }
+p.about { margin: 0 0 32px; color: #a4a8b0; max-width: 92ch; }
+figure { margin: 0 0 48px; }
+figcaption { margin-top: 12px; font-size: 13px; color: #a4a8b0; max-width: 104ch; }
+figcaption b { color: #e6e7e9; font-weight: 500; }
+svg.sym { display: none; }
+code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .92em; }
+.label { font-size: 12px; color: #7e838c; margin: 0 0 8px; font-family: "IBM Plex Mono", monospace; }
+.frame-wrap { overflow-x: auto; padding: 1px; }
+
+.app {
+  --surface-sunken: #16181b; --surface-base: #1b1d21; --surface-raised: #23262b; --surface-overlay: #2c3036;
+  --surface-selected: color-mix(in srgb, #88c0d0 16%, #23262b); --border-subtle: #2c3036;
+  --text: #e6e7e9; --text-secondary: #a4a8b0; --text-tertiary: #7e838c; --text-quiet: #5c6169;
+  --accent: #88c0d0; --on-accent: #16181b;
+  --up: #a3be8c; --down: #bf616a; --warning: #d08770; --warning-text: #d2917c;
+  --radius: 4px; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  font: 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; color: var(--text); background: var(--surface-sunken);
+  position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px #2c3036;
+}
+.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.os, .prog { width: 16px; height: 16px; flex: none; fill: currentColor; color: var(--text-secondary); }
+.box .prog.claude, .acct .prog.claude { color: #d97757; }
+.glyph { color: var(--text-secondary); }
+
+/* Desktop window */
+.desk { display: grid; grid-template-columns: 256px 1fr; }
+.desk.dock { grid-template-columns: 256px 1fr 360px; }
+.wc { display: flex; gap: 16px; color: var(--text-tertiary); margin-left: 8px; }
+.ib { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius); color: var(--text-secondary); }
+.ib.on { background: var(--surface-selected); color: var(--text); }
+.ib.dim { color: var(--text-quiet); }
+
+/* Sidebar: every left edge at 16 px */
+.inbox { background: var(--surface-base); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.shead { height: 52px; flex: none; display: flex; align-items: center; gap: 0; padding: 0 8px 0 10px; }
+.shead b { font-weight: 500; margin: 0 4px 0 4px; }
+.sbox { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 16px; color: var(--text-secondary); }
+.sbox .ph { flex: 1; color: var(--text-tertiary); }
+.up { flex: 1; overflow: hidden; }
+.sec { display: flex; align-items: center; gap: 8px; padding: 16px 16px 4px; font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+.sec .n { font-weight: 400; }
+.sec > .end { margin-left: auto; display: inline-flex; }
+.sec .os { width: 16px; height: 16px; }
+.row { display: grid; grid-template-columns: 16px 1fr auto; column-gap: 8px; row-gap: 0; align-items: center; padding: 8px; margin: 0 8px; border-radius: var(--radius); }
+.row.sel { background: var(--surface-selected); }
+.row .lead { grid-row: 1 / 3; align-self: start; margin-top: 2px; display: grid; place-items: center; }
+.row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .st { font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.row .d { grid-column: 2 / 4; color: var(--text-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.dim .t { color: var(--text-secondary); }
+.st.need { color: var(--warning-text); } .st.work { color: var(--accent); }
+.st .i { width: 16px; height: 16px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); flex: none; }
+.updot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; }
+.updot.down { background: var(--down); }
+.ok { color: var(--up); } .wt { color: var(--text-tertiary); } .x { color: var(--down); } .spin { color: var(--accent); }
+.pr { font-family: var(--mono); font-size: 12px; padding: 0 4px; border-radius: 2px; background: var(--surface-overlay); color: var(--text-secondary); }
+.low { padding-bottom: 4px; }
+.lowh { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 13px; color: var(--text-secondary); }
+.lowh .n { margin-left: auto; color: var(--text-tertiary); display: flex; align-items: center; gap: 4px; }
+.tools { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 10px; border-top: 1px solid var(--border-subtle); }
+.tools .sp { flex: 1; }
+.use { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border-radius: var(--radius); font-size: 12px; color: var(--warning-text); font-variant-numeric: tabular-nums; }
+.use.on { background: var(--surface-selected); }
+
+/* Main column */
+.main { background: var(--surface-base); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { height: 52px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 24px; border-bottom: 1px solid var(--border-subtle); }
+.bar .tt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.bar .title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .sub { font-size: 12px; color: var(--text-tertiary); }
+.bar .sp { flex: 1; }
+.col { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+.tx { flex: 1; overflow: hidden; padding-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+.fact { font-size: 12px; color: var(--text-tertiary); }
+.you { align-self: flex-end; background: var(--surface-raised); border-radius: var(--radius); padding: 8px 12px; max-width: 80%; }
+.msg { margin: 0; line-height: 1.55; }
+.steps { display: flex; flex-direction: column; gap: 4px; }
+.step { display: grid; grid-template-columns: 16px auto 1fr; column-gap: 8px; align-items: center; color: var(--text-secondary); font-size: 13px; }
+.step b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.step .d { display: flex; gap: 8px; align-items: center; white-space: nowrap; color: var(--text-tertiary); }
+.ask { background: var(--surface-raised); border-radius: var(--radius); padding: 16px; }
+.ask .h { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.ask .h .m { margin-left: auto; font-weight: 400; color: var(--text-tertiary); font-size: 12px; font-family: var(--mono); }
+.ask .b, .ask .btns, .ask pre.diff { margin-left: 16px; }
+.ask .b { color: var(--text-secondary); margin-top: 4px; }
+.btns { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+.btns .sp { flex: 1; }
+.btn { white-space: nowrap; height: 28px; padding: 0 12px; border-radius: var(--radius); background: var(--surface-overlay); display: inline-flex; align-items: center; font-size: 13px; color: var(--text); }
+.btn.p { background: var(--accent); color: var(--on-accent); }
+.btn.q { background: transparent; color: var(--text-secondary); padding: 0; }
+pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-height: 1.6; background: var(--surface-sunken); padding: 8px 12px; border-radius: var(--radius); }
+.add { color: var(--up); } .del { color: var(--down); }
+
+/* One composer: the app's own box, at the start and in a thread */
+.foot { flex: none; padding: 12px 24px 16px; }
+.chip { display: inline-flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: var(--radius); background: var(--surface-raised); font-size: 12px; margin-bottom: 8px; color: var(--text-secondary); }
+.box { width: 100%; background: var(--surface-raised); border-radius: var(--radius); padding: 12px 8px 8px 16px; box-sizing: border-box; }
+.box .ph { color: var(--text-tertiary); height: 40px; }
+.box .r { display: flex; align-items: center; gap: 8px; }
+.box .r .sp { flex: 1; }
+.box .m { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; }
+.box .m .q { color: var(--text-tertiary); font-weight: 400; }
+.round { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-sunken); display: grid; place-items: center; color: var(--text); }
+.round.on { background: var(--accent); color: var(--on-accent); }
+.under { display: flex; gap: 16px; align-items: center; padding: 8px 4px 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.under span { display: inline-flex; align-items: center; gap: 4px; }
+.under .sp { flex: 1; }
+.under .q { color: var(--text-tertiary); }
+
+/* Start */
+.hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 64px; }
+.hero h3 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em; }
+.hero h3 u { text-decoration: none; font-weight: 500; border-bottom: 1px dashed var(--text-tertiary); display: inline-flex; align-items: center; gap: 8px; position: relative; }
+.hero h3 u > .os { width: 20px; height: 20px; color: var(--text); }
+.hero .or { color: var(--text-tertiary); font-size: 13px; margin: 8px 0 20px; }
+.hero .box, .hero .under { width: 620px; }
+.menu { position: absolute; left: 0; top: calc(100% + 8px); z-index: 2; width: 280px; background: var(--surface-overlay); border-radius: var(--radius);
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 55%, transparent); padding: 4px; font: 400 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; }
+.menu .mh { font-size: 12px; color: var(--text-tertiary); padding: 8px 8px 4px; }
+.li { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: var(--radius); }
+.li.sel { background: var(--surface-selected); }
+.li.off { color: var(--text-tertiary); }
+.li .k { margin-left: auto; color: var(--text-tertiary); font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+.li .meta { color: var(--text-tertiary); font-size: 12px; }
+.menu hr { border: 0; border-top: 1px solid #3a3f46; margin: 4px 0; }
+
+/* Right panel */
+.insp { background: var(--surface-base); border-left: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tabs { height: 52px; flex: none; display: flex; align-items: stretch; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+.tabs span { display: flex; align-items: center; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs span.on { color: var(--text); border-bottom-color: var(--accent); }
+.pane { flex: 1; overflow: hidden; padding-bottom: 8px; }
+.trig { font-size: 13px; padding: 4px 16px; display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+
+/* Usage: the account cards of the Agent usage page (ui/agent-usage-lines), limits only */
+.pop { position: absolute; left: 8px; bottom: 52px; width: 320px; z-index: 2; background: var(--surface-overlay); border-radius: var(--radius);
+  box-shadow: 0 12px 40px color-mix(in srgb, #000 55%, transparent); padding: 12px 16px 8px; }
+.pop .ph { display: flex; flex-direction: column; gap: 0; padding-bottom: 4px; }
+.pop h4 { margin: 0; font-size: 13px; font-weight: 500; }
+.pop .q, .acct .q { color: var(--text-secondary); font-size: 12px; }
+.acct { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid #3a3f46; }
+.acct .hd { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.acct .hd b { font-weight: 500; }
+.acct .sm { font-size: 12px; color: var(--text-secondary); margin-top: -4px; }
+.acct .mono { font-family: var(--mono); }
+.lim { display: flex; flex-direction: column; gap: 4px; }
+.lim .ln { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.track { display: block; height: 6px; border-radius: 3px; background: var(--surface-selected); }
+.track i { display: block; height: 100%; border-radius: 3px; background: #88c0d0; }
+.track i.high { background: var(--warning); }
+.pop .lnk { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; font-size: 13px; color: var(--accent); }
+
+/* Phone: 430 × 932, the status bar and home indicator of the system, the hub's tab bar */
+.phone { width: 430px; height: 932px; display: flex; flex-direction: column; }
+.sbar { height: 54px; flex: none; display: flex; align-items: center; padding: 0 32px; font-weight: 500; font-size: 16px; }
+.home { height: 34px; flex: none; display: grid; place-items: center; background: var(--surface-sunken); }
+.home i { width: 136px; height: 5px; border-radius: 3px; background: var(--text); }
+.phone .scroll { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.phone .top { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 8px 0 20px; }
+.phone h3 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em; }
+.phone .acts { display: flex; color: var(--text-secondary); }
+.phone .acts .ib { width: 44px; height: 44px; }
+.phone .acts .i { width: 20px; height: 20px; }
+.phone .sec { padding: 20px 20px 8px; font-size: 13px; }
+.phone .row { margin: 0; padding: 12px 20px; border-radius: 0; column-gap: 12px; grid-template-columns: 20px 1fr auto; position: relative; }
+.phone .grp > .row:not(:last-child)::after { content: ""; position: absolute; left: 52px; right: 0; bottom: 0; border-bottom: 1px solid var(--border-subtle); }
+.phone .row .lead .prog, .phone .row .lead .i { width: 20px; height: 20px; }
+.phone .row .t { font-size: 16px; }
+.phone .row .d, .phone .row .st { font-size: 14px; }
+.row .act { grid-column: 2 / 4; display: flex; gap: 8px; margin-top: 12px; }
+.row .act .btn { height: 32px; font-size: 14px; position: relative; }
+.row .act .btn::after { content: ""; position: absolute; inset: -6px 0; }
+.phone .dockp { border-top: 1px solid var(--border-subtle); }
+.phone .lowh { padding: 12px 20px; font-size: 14px; }
+.tabbar { flex: none; height: 49px; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border-subtle); background: var(--surface-sunken); }
+.tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--text-tertiary); position: relative; }
+.tabbar .i { width: 24px; height: 24px; }
+.tabbar .on { color: var(--accent); }
+.pthread .nav { height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-bottom: 1px solid var(--border-subtle); }
+.pthread .nav .ib { width: 44px; height: 44px; }
+.pthread .nav .tt { flex: 1; min-width: 0; line-height: 1.25; text-align: center; }
+.pthread .nav .title { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pthread .nav .sub { font-size: 12px; color: var(--text-tertiary); }
+.pthread .body { flex: 1; overflow: hidden; padding: 16px 20px 0; display: flex; flex-direction: column; gap: 16px; font-size: 16px; }
+.pthread .step { font-size: 14px; }
+.pthread .ask .btns { justify-content: flex-end; margin-left: 0; }
+.pthread .ask .btn { height: 32px; font-size: 14px; position: relative; }
+.pthread .ask .btn::after { content: ""; position: absolute; inset: -6px 0; }
+.pthread .foot { padding: 8px 12px 8px; }
+.row3 { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+table.tbl { border-collapse: collapse; font-size: 13px; color: #c9ccd1; margin-top: 8px; }
+table.tbl td, table.tbl th { border-bottom: 1px solid #2c3036; padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
+table.tbl th { color: #a4a8b0; font-weight: 500; }
+</style>
+</head>
+<body>
+<svg class="sym" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="wmin" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="wmax" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="wx" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+  <symbol id="arrowl" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="arrowr" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="rows" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="compose" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol>
+  <symbol id="sidebar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="branch" viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></symbol>
+  <symbol id="pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="term" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></symbol>
+  <symbol id="clone" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></symbol>
+  <symbol id="laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol>
+  <symbol id="devices" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="tray" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="drive" viewBox="0 0 24 24"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></symbol>
+  <symbol id="usage" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="logs" viewBox="0 0 24 24"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/></symbol>
+  <symbol id="diff" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M9 10h6"/><path d="M12 13V7"/><path d="M9 17h6"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="files" viewBox="0 0 24 24"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M3 5a2 2 0 0 0 2 2h3"/><path d="M3 3v13a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="os-mac" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="os-arch" viewBox="0 0 24 24"><path d="M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554c-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.6 6.6 0 0 1-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973c1.426.12 2.534 2.096 2.478 4.409a6.5 6.5 0 0 1-.146 1.243c2.58.505 5.352 1.787 8.914 3.844c-.702-1.293-1.33-2.459-1.929-3.57c-.943-.73-1.926-1.682-3.933-2.713c1.38.359 2.367.772 3.137 1.234c-6.09-11.334-6.582-12.84-8.67-17.74zM22.898 21.36v-.623h-.234v-.084h.562v.084h-.234v.623h.331v-.707h.142l.167.5l.034.107l.038-.114l.17-.493H24v.707h-.091v-.593l-.206.593h-.084l-.205-.602v.602h-.091"/></symbol>
+  <symbol id="os-debian" viewBox="0 0 24 24"><path d="M13.88 12.685c-.4 0 .08.2.601.28c.14-.1.27-.22.39-.33a3 3 0 0 1-.99.05m2.14-.53c.23-.33.4-.69.47-1.06c-.06.27-.2.5-.33.73c-.75.47-.07-.27 0-.56c-.8 1.01-.11.6-.14.89m.781-2.05c.05-.721-.14-.501-.2-.221c.07.04.13.5.2.22M12.38.31c.2.04.45.07.42.12c.23-.05.28-.1-.43-.12m.43.12l-.15.03l.14-.01V.43m6.633 9.944c.02.64-.2.95-.38 1.5l-.35.181c-.28.54.03.35-.17.78c-.44.39-1.34 1.22-1.62 1.301c-.201 0 .14-.25.19-.34c-.591.4-.481.6-1.371.85l-.03-.06c-2.221 1.04-5.303-1.02-5.253-3.842c-.03.17-.07.13-.12.2a3.55 3.55 0 0 1 2.001-3.501a3.36 3.36 0 0 1 3.732.48a3.34 3.34 0 0 0-2.721-1.3c-1.18.01-2.281.76-2.651 1.57c-.6.38-.67 1.47-.93 1.661c-.361 2.601.66 3.722 2.38 5.042c.27.19.08.21.12.35a4.7 4.7 0 0 1-1.53-1.16c.23.33.47.66.8.91c-.55-.18-1.27-1.3-1.48-1.35c.93 1.66 3.78 2.921 5.261 2.3a6.2 6.2 0 0 1-2.33-.28c-.33-.16-.77-.51-.7-.57a5.802 5.803 0 0 0 5.902-.84c.44-.35.93-.94 1.07-.95c-.2.32.04.16-.12.44c.44-.72-.2-.3.46-1.24l.24.33c-.09-.6.74-1.321.66-2.262c.19-.3.2.3 0 .97c.29-.74.08-.85.15-1.46c.08.2.18.42.23.63c-.18-.7.2-1.2.28-1.6c-.09-.05-.28.3-.32-.53c0-.37.1-.2.14-.28c-.08-.05-.26-.32-.38-.861c.08-.13.22.33.34.34c-.08-.42-.2-.75-.2-1.08c-.34-.68-.12.1-.4-.3c-.34-1.091.3-.25.34-.74c.54.77.84 1.96.981 2.46c-.1-.6-.28-1.2-.49-1.76c.16.07-.26-1.241.21-.37A7.82 7.82 0 0 0 17.702 1.6c.18.17.42.39.33.42c-.75-.45-.62-.48-.73-.67c-.61-.25-.65.02-1.06 0C15.082.73 14.862.8 13.8.4l.05.23c-.77-.25-.9.1-1.73 0c-.05-.04.27-.14.53-.18c-.741.1-.701-.14-1.431.03c.17-.13.36-.21.55-.32c-.6.04-1.44.35-1.18.07C9.6.68 7.847 1.3 6.867 2.22L6.838 2c-.45.54-1.96 1.611-2.08 2.311l-.131.03c-.23.4-.38.85-.57 1.261c-.3.52-.45.2-.4.28c-.6 1.22-.9 2.251-1.16 3.102c.18.27 0 1.65.07 2.76c-.3 5.463 3.84 10.776 8.363 12.006c.67.23 1.65.23 2.49.25c-.99-.28-1.12-.15-2.08-.49c-.7-.32-.85-.7-1.34-1.13l.2.35c-.971-.34-.57-.42-1.361-.67l.21-.27c-.31-.03-.83-.53-.97-.81l-.34.01c-.41-.501-.63-.871-.61-1.161l-.111.2c-.13-.21-1.52-1.901-.8-1.511c-.13-.12-.31-.2-.5-.55l.14-.17c-.35-.44-.64-1.02-.62-1.2c.2.24.32.3.45.33c-.88-2.172-.93-.12-1.601-2.202l.15-.02c-.1-.16-.18-.34-.26-.51l.06-.6c-.63-.74-.18-3.102-.09-4.402c.07-.54.53-1.1.88-1.981l-.21-.04c.4-.71 2.341-2.872 3.241-2.761c.43-.55-.09 0-.18-.14c.96-.991 1.26-.7 1.901-.88c.7-.401-.6.16-.27-.151c1.2-.3.85-.7 2.421-.85c.16.1-.39.14-.52.26c1-.49 3.151-.37 4.562.27c1.63.77 3.461 3.011 3.531 5.132l.08.02c-.04.85.13 1.821-.17 2.711l.2-.42M9.54 13.236l-.05.28c.26.35.47.73.8 1.01c-.24-.47-.42-.66-.75-1.3m.62-.02c-.14-.15-.22-.34-.31-.52c.08.32.26.6.43.88zm10.945-2.382l-.07.15c-.1.76-.34 1.511-.69 2.212c.4-.73.65-1.541.75-2.362M12.45.12c.27-.1.66-.05.95-.12c-.37.03-.74.05-1.1.1zM3.006 5.142c.07.57-.43.8.11.42c.3-.66-.11-.18-.1-.42m-.64 2.661c.12-.39.15-.62.2-.84c-.35.44-.17.53-.2.83"/></symbol>
+  <symbol id="os-linux" viewBox="0 0 24 24"><path d="M12.504 0q-.232 0-.48.021c-4.226.333-3.105 4.807-3.17 6.298c-.076 1.092-.3 1.953-1.05 3.02c-.885 1.051-2.127 2.75-2.716 4.521c-.278.832-.41 1.684-.287 2.489a.4.4 0 0 0-.11.135c-.26.268-.45.6-.663.839c-.199.199-.485.267-.797.4c-.313.136-.658.269-.864.68c-.09.189-.136.394-.132.602c0 .199.027.4.055.536c.058.399.116.728.04.97c-.249.68-.28 1.145-.106 1.484c.174.334.535.47.94.601c.81.2 1.91.135 2.774.6c.926.466 1.866.67 2.616.47c.526-.116.97-.464 1.208-.946c.587-.003 1.23-.269 2.26-.334c.699-.058 1.574.267 2.577.2c.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071s1.592-.536 2.257-1.306c.631-.765 1.683-1.084 2.378-1.503c.348-.199.629-.469.649-.853c.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926c-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.36.36 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694c-.533-1.41-1.465-2.638-2.175-3.483c-.796-1.005-1.576-1.957-1.56-3.368c.026-2.152.236-6.133-3.544-6.139m.529 3.405h.013c.213 0 .396.062.584.198c.19.135.33.332.438.533c.105.259.158.459.166.724c0-.02.006-.04.006-.06v.105l-.004-.021l-.004-.024a1.8 1.8 0 0 1-.15.706a.95.95 0 0 1-.213.335a1 1 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.3 1.3 0 0 0-.22-.066c.05-.06.146-.133.183-.198q.08-.193.088-.402v-.02a1.2 1.2 0 0 0-.061-.4c-.045-.134-.101-.2-.183-.333c-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 0 0-.205.334a1.2 1.2 0 0 0-.09.4v.019q.002.134.02.267c-.193-.067-.438-.135-.607-.202a2 2 0 0 1-.018-.2v-.02a1.8 1.8 0 0 1 .15-.768a1.08 1.08 0 0 1 .43-.533a1 1 0 0 1 .594-.2zm-2.962.059h.036c.142 0 .27.048.399.135c.146.129.264.288.344.465c.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024c-.152.055-.274.135-.393.2q.018-.136.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.6.6 0 0 0-.166-.267a.25.25 0 0 0-.183-.064h-.021c-.071.006-.13.04-.186.132a.55.55 0 0 0-.12.27a1 1 0 0 0-.023.33v.015c.012.135.037.2.08.334c.046.134.098.2.166.268q.014.014.034.024c-.07.057-.117.07-.176.136a.3.3 0 0 1-.131.068a2.6 2.6 0 0 1-.275-.402a1.8 1.8 0 0 1-.155-.667a1.8 1.8 0 0 1 .08-.668a1.4 1.4 0 0 1 .283-.535c.128-.133.26-.2.418-.2m1.37 1.706c.332 0 .733.065 1.216.399c.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.57.57 0 0 1 .016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465c-.276.135-.588.292-1.012.267a1.1 1.1 0 0 1-.448-.067a4 4 0 0 1-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71q-.104-.403.193-.6c.224-.135.38-.271.483-.336c.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601c.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473c.286.534.855 1.659 1.102 3.024c.156-.005.33.018.513.064c.646-1.671-.546-3.467-1.089-3.966c-.22-.2-.232-.335-.123-.335c.59.534 1.365 1.572 1.646 2.757c.13.535.16 1.104.021 1.67c.067.028.135.06.205.067c1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224c-.915-.4-1.646-.336-1.77.465c-.008.043-.013.066-.018.135c-.068.023-.139.053-.209.064c-.43.268-.662.669-.793 1.187c-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35c-1.5 1.072-3.58 1.538-5.348.334a2.7 2.7 0 0 0-.402-.533a1.5 1.5 0 0 0-.275-.333c.182 0 .338-.03.465-.067a.62.62 0 0 0 .314-.334c.108-.267 0-.697-.345-1.163s-.931-.995-1.788-1.521c-.63-.4-.986-.87-1.15-1.396c-.165-.534-.143-1.085-.015-1.645c.245-1.07.873-2.11 1.274-2.763c.107-.065.037.135-.408.974c-.396.751-1.14 2.497-.122 3.854a8.1 8.1 0 0 1 .647-2.876c.564-1.278 1.743-3.504 1.836-5.268c.048.036.217.135.289.202c.218.133.38.333.59.465c.21.201.477.335.876.335q.058.005.11.006c.412 0 .73-.134.997-.268c.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377c.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876c.085.4.154.78.409 1.066c.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595c-.63.401-1.746.712-2.457 1.57c-.618.737-1.37 1.14-2.036 1.191c-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69c.176-.668.428-1.344.463-1.897c.037-.714.076-1.335.195-1.814c.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01q.08 0 .157.014c.376.055.706.333 1.023.752l.91 1.664l.003.003c.243.533.754 1.064 1.189 1.637c.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294c-.645.135-1.52.002-2.395-.464c-.968-.536-2.118-.469-2.857-.602q-.553-.1-.723-.4c-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118c-.055-.401-.083-.71.043-.94c.16-.334.396-.4.69-.533c.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838c.19-.201.38-.336.663-.336m7.159-9.074c-.435.201-.945.535-1.488.535c-.542 0-.97-.267-1.28-.466c-.154-.134-.28-.268-.373-.335c-.164-.134-.144-.333-.074-.333c.109.016.129.134.199.2c.096.066.215.2.36.333c.292.2.68.467 1.167.467c.485 0 1.053-.267 1.398-.466c.195-.135.445-.334.648-.467c.156-.136.149-.267.279-.267c.128.016.034.134-.147.332a8 8 0 0 1-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05c.074-.043.18-.027.26.004c.063 0 .16.067.15.135c-.006.049-.085.066-.135.066c-.055 0-.092-.043-.141-.068c-.052-.018-.146-.008-.163-.065m-.551 0c-.02.058-.113.049-.166.066c-.047.025-.086.068-.14.068c-.05 0-.13-.02-.136-.068c-.01-.066.088-.133.15-.133c.08-.031.184-.047.259-.005c.019.009.036.03.03.05v.02h.003z"/></symbol>
+  <symbol id="p-claude" viewBox="0 0 24 24"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill-rule="nonzero"/></symbol>
+  <symbol id="p-codex" viewBox="0 0 260 260"><g transform="translate(2 0)"><path d="M239.184 106.203a64.72 64.72 0 0 0-5.576-53.103C219.452 28.459 191 15.784 163.213 21.74A65.586 65.586 0 0 0 52.096 45.22a64.72 64.72 0 0 0-43.23 31.36c-14.31 24.602-11.061 55.634 8.033 76.74a64.67 64.67 0 0 0 5.525 53.102c14.174 24.65 42.644 37.324 70.446 31.36a64.72 64.72 0 0 0 48.754 21.744c28.481.025 53.714-18.361 62.414-45.481a64.77 64.77 0 0 0 43.229-31.36c14.137-24.558 10.875-55.423-8.083-76.483m-97.56 136.338a48.4 48.4 0 0 1-31.105-11.255l1.535-.87l51.67-29.825a8.6 8.6 0 0 0 4.247-7.367v-72.85l21.845 12.636c.218.111.37.32.409.563v60.367c-.056 26.818-21.783 48.545-48.601 48.601M37.158 197.93a48.35 48.35 0 0 1-5.781-32.589l1.534.921l51.722 29.826a8.34 8.34 0 0 0 8.441 0l63.181-36.425v25.221a.87.87 0 0 1-.358.665l-52.335 30.184c-23.257 13.398-52.97 5.431-66.404-17.803M23.549 85.38a48.5 48.5 0 0 1 25.58-21.333v61.39a8.29 8.29 0 0 0 4.195 7.316l62.874 36.272l-21.845 12.636a.82.82 0 0 1-.767 0L41.353 151.53c-23.211-13.454-31.171-43.144-17.804-66.405zm179.466 41.695l-63.08-36.63L161.73 77.86a.82.82 0 0 1 .768 0l52.233 30.184a48.6 48.6 0 0 1-7.316 87.635v-61.391a8.54 8.54 0 0 0-4.4-7.213m21.742-32.69l-1.535-.922l-51.619-30.081a8.39 8.39 0 0 0-8.492 0L99.98 99.808V74.587a.72.72 0 0 1 .307-.665l52.233-30.133a48.652 48.652 0 0 1 72.236 50.391zM88.061 139.097l-21.845-12.585a.87.87 0 0 1-.41-.614V65.685a48.652 48.652 0 0 1 79.757-37.346l-1.535.87l-51.67 29.825a8.6 8.6 0 0 0-4.246 7.367zm11.868-25.58L128.067 97.3l28.188 16.218v32.434l-28.086 16.218l-28.188-16.218z"/></g></symbol>
+</svg>
+<h1 class="board">Code with bots</h1>
+<p class="about">Proposed, version 6. Drawn from the Code view of the desktop app as it is today: the sidebar with Search, the
+filter and the new thread button, the dock at the bottom, the centred start and its composer. Added to it: one inbox order on
+each size (Needs you, Bots, then Working, Settled and Snoozed), bots and the node from Orca, the right panel of T3 Code, and the
+limits of the Agent usage page (branch <code>ui/agent-usage-lines</code>) in the tool row. The program mark leads each thread;
+the system mark appears only where the node is the subject. The threads are invented; the nodes are the hub's.
+Source: <code>docs/research/agent-threads/orca-inventory.md</code>.</p>
+
+<figure><p class="label">Desktop app · 1440 × 900 · new thread, node chooser open</p><div class="frame-wrap"><div class="app desk" style="width:1440px;height:900px">
+<aside class="inbox"><div class="shead"><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><b>Code</b><span class="ib" title="Group by"><svg class="i"><use href="#rows"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowl"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowr"/></svg></span></div>
+<div class="sbox"><svg class="i"><use href="#search"/></svg><span class="ph">Search</span><span class="ib"><svg class="i"><use href="#filter"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<div class="up">
+<div class="sec">Needs you<span class="n">3</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Login loops after the hub restarts</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · GitHub issue</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">framework · anima.ing</span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">MacBook Pro · anima-site</span></div>
+<div class="sec">Bots<span class="end"><svg class="i"><use href="#plus"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">Two workers on the login fix</span></div>
+<div class="row dim"><span class="lead"><svg class="i glyph"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: the nightly notes</span></div>
+</div>
+<div class="low"><div class="lowh">Working<span class="n">2 <svg class="i"><use href="#down"/></svg></span></div>
+<div class="row dim"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>3m</span><span class="d">pop-os · anima.ing</span></div>
+<div class="row dim"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">fix/812-login</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>6m</span><span class="d">framework · worker of Triage</span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Snoozed<span class="n">2 <svg class="i"><use href="#right"/></svg></span></div></div>
+<div class="tools"><span class="ib" title="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="sp"></span><span class="use" title="Limits"><svg class="i"><use href="#chart"/></svg>82 %</span></div>
+</aside>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">New thread</span></div><span class="sp"></span><span class="wc"><svg class="i"><use href="#wmin"/></svg><svg class="i"><use href="#wmax"/></svg><svg class="i"><use href="#wx"/></svg></span></div>
+<div class="hero"><h3>What should we build in <u>Anima.ing</u> on <u><svg class="os"><use href="#os-linux"/></svg>framework<span class="menu"><div class="mh">Node</div>
+<div class="li sel"><svg class="os"><use href="#os-linux"/></svg>framework<span class="meta">this computer</span><span class="k"><span class="updot"></span>Up</span></div>
+<div class="li"><svg class="os"><use href="#os-mac"/></svg>Stephen’s MacBook Pro<span class="k"><span class="updot"></span>Up</span></div>
+<div class="li"><svg class="os"><use href="#os-linux"/></svg>pop-os<span class="k"><span class="updot"></span>Up</span></div>
+<div class="li"><svg class="os"><use href="#os-debian"/></svg>Hub<span class="k"><span class="updot"></span>Up</span></div>
+<div class="li off"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="k"><span class="updot down"></span>Down</span></div>
+<hr><div class="li off">4 nodes have no workspace<span class="k"><svg class="i"><use href="#right"/></svg></span></div></span></u>?</h3>
+<div class="or">or start without a project</div>
+<div class="box"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="round"><svg class="i"><use href="#up"/></svg></span></div></div>
+<div class="under"><span><svg class="i"><use href="#branch"/></svg>New worktree from dev</span><span class="sp"></span><span class="q">Ask first</span></div>
+</div>
+</main>
+</div>
+</div>
+<figcaption><b>The start.</b> The app's own start and composer, with one addition: the question names the node, and the node
+opens a chooser under it. The chooser shows the system mark and the state of each node; a node that is down cannot be chosen.
+The sidebar shows the one order: what needs you, the bots, then the dock.</figcaption></figure>
+
+<figure><p class="label">Desktop app · 1440 × 900 · a conversation of a bot, right panel open</p><div class="frame-wrap"><div class="app desk dock" style="width:1440px;height:900px">
+<aside class="inbox"><div class="shead"><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><b>Code</b><span class="ib" title="Group by"><svg class="i"><use href="#rows"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowl"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowr"/></svg></span></div>
+<div class="sbox"><svg class="i"><use href="#search"/></svg><span class="ph">Search</span><span class="ib"><svg class="i"><use href="#filter"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<div class="up">
+<div class="sec">Needs you<span class="n">3</span></div>
+<div class="row sel"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Login loops after the hub restarts</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · GitHub issue</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">framework · anima.ing</span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">MacBook Pro · anima-site</span></div>
+<div class="sec">Bots<span class="end"><svg class="i"><use href="#plus"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">Two workers on the login fix</span></div>
+<div class="row dim"><span class="lead"><svg class="i glyph"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: the nightly notes</span></div>
+</div>
+<div class="low"><div class="lowh">Working<span class="n">2 <svg class="i"><use href="#down"/></svg></span></div>
+<div class="row dim"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>3m</span><span class="d">pop-os · anima.ing</span></div>
+<div class="row dim"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">fix/812-login</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>6m</span><span class="d">framework · worker of Triage</span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Snoozed<span class="n">2 <svg class="i"><use href="#right"/></svg></span></div></div>
+<div class="tools"><span class="ib" title="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="sp"></span><span class="use" title="Limits"><svg class="i"><use href="#chart"/></svg>82 %</span></div>
+</aside>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">Login loops after the hub restarts</span><span class="sub">Triage · GitHub</span></div><span class="sp"></span><span class="ib on"><svg class="i"><use href="#panel"/></svg></span><span class="wc"><svg class="i"><use href="#wmin"/></svg><svg class="i"><use href="#wmax"/></svg><svg class="i"><use href="#wx"/></svg></span></div>
+<div class="tx col">
+<div class="fact">From @maya on GitHub, who may ask. Not the operator.</div>
+<div class="you">@anima-triage the client loops on the sign-in page after the hub restarts. Can you fix it?</div>
+<p class="msg">I can reproduce it: the token refresh runs before the hub answers, and the client clears the session. I started two workers.</p>
+<div class="steps">
+<div class="step"><svg class="i ok"><use href="#check"/></svg><b>Read 6 files, ran 2 commands</b><span class="d">41 s</span></div>
+<div class="step"><svg class="i spin"><use href="#loader"/></svg><b>fix/812-login</b><span class="d">framework · tests running <span class="pr">#815</span></span></div>
+<div class="step"><svg class="i ok"><use href="#check"/></svg><b>Repro script</b><span class="d">pop-os · loops in 3 of 3 runs</span></div>
+</div>
+<div class="ask"><div class="h"><span class="dot"></span>Push fix/812-login and mark #815 ready?</div>
+<div class="b">The fix is ready and the tests pass on framework.</div>
+<div class="btns"><span class="btn q">Open the changes</span><span class="sp"></span><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+</div>
+<div class="foot col"><span class="chip"><svg class="i spin"><use href="#loader"/></svg>2 workers · 1 running</span><div class="box"><div class="ph">Reply to Triage</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code <span class="q">Opus 5.5</span></span><span class="round"><svg class="i"><use href="#up"/></svg></span></div></div>
+<div class="under"><span><svg class="os"><use href="#os-linux"/></svg>framework</span><span><svg class="i"><use href="#folder"/></svg>anima.ing</span><span class="sp"></span><span class="q">Replies go to the issue</span></div>
+</div>
+</main>
+<aside class="insp"><div class="tabs"><span class="on">Triage</span><span>Changes</span><span>Files</span><span>Terminal</span><span>Browser</span></div>
+<div class="pane">
+<div class="sec">Needs you<span class="n">2</span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Which branch for the hotfix?</span><span class="st need"><span class="dot"></span>1h</span><span class="d">Asked in Anima</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Allow cargo in the repro?</span><span class="st need"><span class="dot"></span>2h</span><span class="d">pop-os · permission</span></div>
+<div class="sec">In progress<span class="n">2</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">fix/812-login</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>6m</span><span class="d">framework · this thread</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Fix the flaky device test</span><span class="pr">#813</span><span class="d">framework · worker</span></div>
+<div class="sec">Waiting<span class="n">1</span></div>
+<div class="row "><span class="lead"><svg class="i wt"><use href="#clock"/></svg></span><span class="t">CI on #810</span><span class="st ">4 of 9</span><span class="d">Checks running</span></div>
+<div class="lowh">Planned 4 · Closed 18<span class="n"><svg class="i"><use href="#right"/></svg></span></div>
+<div class="sec">Starts on</div>
+<div class="trig"><svg class="i"><use href="#bolt"/></svg>A message to Triage in Anima</div><div class="trig"><svg class="i"><use href="#bolt"/></svg>An issue that names @anima-triage</div>
+</div></aside>
+</div>
+</div>
+<figcaption><b>A bot at work.</b> A conversation of a bot is a thread like any other: it is in Needs you when it asks. Steps name
+the node they run on. The composer is the start's. The right panel is T3 Code's, mounted: Triage (the Home of the bot, with what
+else it asks), then Changes, Files, Terminal and Browser.</figcaption></figure>
+
+<figure><p class="label">iPad landscape · 1180 × 820 · grouped by node, limits open</p><div class="frame-wrap"><div class="app desk" style="width:1180px;height:820px">
+<aside class="inbox"><div class="shead"><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><b>Code</b><span class="ib on" title="Group by"><svg class="i"><use href="#rows"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowl"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowr"/></svg></span></div>
+<div class="sbox"><svg class="i"><use href="#search"/></svg><span class="ph">Search</span><span class="ib"><svg class="i"><use href="#filter"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<div class="up">
+<div class="sec"><svg class="os"><use href="#os-linux"/></svg>framework<span class="updot"></span><span class="n">2</span></div>
+<div class="row sel"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">anima.ing</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Login loops after the hub restarts</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · GitHub issue</span></div>
+<div class="sec"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro<span class="updot"></span><span class="n">1</span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">anima-site</span></div>
+<div class="sec"><svg class="os"><use href="#os-linux"/></svg>pop-os<span class="updot"></span><span class="n">1</span></div>
+<div class="row dim"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>3m</span><span class="d">anima.ing</span></div>
+<div class="sec"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="updot down"></span><span class="n">Down</span></div>
+<div class="sec">Bots<span class="end"><svg class="i"><use href="#plus"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">Two workers on the login fix</span></div>
+<div class="row dim"><span class="lead"><svg class="i glyph"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: the nightly notes</span></div>
+</div>
+<div class="low"><div class="lowh">Settled<span class="n">26 <svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Snoozed<span class="n">2 <svg class="i"><use href="#right"/></svg></span></div></div>
+<div class="tools"><span class="ib" title="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="sp"></span><span class="use on" title="Limits"><svg class="i"><use href="#chart"/></svg>82 %</span></div>
+</aside>
+<div class="pop"><div class="ph"><h4>Limits</h4><span class="q">one for each account, shared by its devices</span></div>
+<div class="acct"><div class="hd"><svg class="prog claude"><use href="#p-claude"/></svg><b>Claude Code</b><span class="q">Max</span></div><div class="sm">account <span class="mono">a71c0e5b</span> · reported 12 min ago</div>
+<div class="lim"><div class="ln"><span>5 hours</span><span class="q">82 % used · starts again 15:10</span></div><span class="track"><i class="high" style="width:82%"></i></span></div>
+<div class="lim"><div class="ln"><span>7 days</span><span class="q">41 % used · starts again Thu 09:00</span></div><span class="track"><i class="" style="width:41%"></i></span></div>
+</div>
+<div class="acct"><div class="hd"><svg class="prog codex"><use href="#p-codex"/></svg><b>Codex</b><span class="q">Pro</span></div><div class="sm">account <span class="mono">3f9a12c4</span> · reported 2 min ago</div>
+<div class="lim"><div class="ln"><span>5 hours</span><span class="q">35 % used · starts again 14:00</span></div><span class="track"><i class="" style="width:35%"></i></span></div>
+<div class="lim"><div class="ln"><span>7 days</span><span class="q">36 % used · starts again Mon 09:00</span></div><span class="track"><i class="" style="width:36%"></i></span></div>
+</div>
+<div class="lnk">Agent usage<svg class="i"><use href="#right"/></svg></div></div>
+<main class="main">
+<div class="bar"><div class="tt"><span class="title">Group the devices by site</span><span class="sub">anima.ing · ui/device-sites</span></div><span class="sp"></span><span class="ib"><svg class="i"><use href="#panel"/></svg></span><span class="wc"><svg class="i"><use href="#wmin"/></svg><svg class="i"><use href="#wmax"/></svg><svg class="i"><use href="#wx"/></svg></span></div>
+<div class="tx col">
+<div class="you">Group the devices by site, and keep the counts per site.</div>
+<p class="msg">I read the page and the store first. The counts come from one query, so I will group in the store.</p>
+<div class="steps"><div class="step"><svg class="i ok"><use href="#check"/></svg><b>Read 4 files, edited 2</b><span class="d"><span class="add">+42</span><span class="del">−3</span></span></div>
+<div class="step"><svg class="i x"><use href="#x"/></svg><b>bun run quality:limits</b><span class="d">DeviceList.svelte is 312 lines</span></div></div>
+<div class="ask"><div class="h"><span class="dot"></span>Claude Code asks to edit a file<span class="m">DeviceList.svelte</span></div>
+<pre class="diff"><span class="del">-  {#each devices as d}</span>
+<span class="add">+  {#each groupBySite(devices) as group}</span>
+<span class="add">+    &lt;SiteGroup {group} /&gt;</span></pre>
+<div class="btns"><span class="btn q">Decline</span><span class="sp"></span><span class="btn">Allow for this thread</span><span class="btn p">Allow once</span></div></div>
+</div>
+<div class="foot col"><div class="box"><div class="ph">Ask for a change</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code <span class="q">Opus 5.5</span></span><span class="round on"><svg class="i"><use href="#stop"/></svg></span></div></div>
+<div class="under"><span><svg class="os"><use href="#os-linux"/></svg>framework</span><span><svg class="i"><use href="#folder"/></svg>anima.ing</span><span><svg class="i"><use href="#branch"/></svg>ui/device-sites</span><span class="sp"></span><span class="q">Ask first</span></div>
+</div>
+</main>
+</div>
+</div>
+<figcaption><b>Grouped by node, and the limits.</b> The layout button of the sidebar head groups the list by node; each node is a
+section with its mark and its state, and a node that is down stays visible. The tool row holds Settings and the nearest limit;
+the limit opens the account cards of the Agent usage page, and its link opens that page.</figcaption></figure>
+
+<figure><p class="label">Phone · 430 × 932 · the Code tab, and a thread</p><div class="row3"><div class="app phone">
+<div class="sbar">9:41</div>
+<div class="scroll">
+<div class="top"><h3>Code</h3><div class="acts"><span class="ib"><svg class="i"><use href="#search"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div></div>
+<div class="sec">Needs you<span class="n">3</span></div>
+<div class="grp"><div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Push fix/812-login?</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · the tests pass on framework</span><div class="act"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">framework · anima.ing</span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">MacBook Pro · anima-site</span></div>
+</div><div class="sec">Bots</div>
+<div class="grp"><div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">Two workers on the login fix</span></div>
+<div class="row dim"><span class="lead"><svg class="i glyph"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: the nightly notes</span></div>
+</div><div style="flex:1"></div>
+<div class="dockp"><div class="lowh">Working<span class="n">2 <svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i"><use href="#right"/></svg></span></div></div>
+</div>
+<div class="tabbar"><span><svg class="i"><use href="#server"/></svg>Devices</span><span><svg class="i"><use href="#folder"/></svg>Projects</span><span class="on"><svg class="i"><use href="#term"/></svg>Code</span><span><svg class="i"><use href="#logs"/></svg>Logs</span><span><svg class="i"><use href="#gear"/></svg>Settings</span></div>
+<div class="home"><i></i></div>
+</div>
+<div class="app phone pthread">
+<div class="sbar">9:41</div>
+<div class="nav"><span class="ib"><svg class="i"><use href="#back"/></svg></span><div class="tt"><div class="title">Login loops after the hub restarts</div><div class="sub">Triage · GitHub</div></div><span class="ib"><svg class="i"><use href="#panel"/></svg></span></div>
+<div class="body">
+<div class="you">@anima-triage the client loops on the sign-in page after the hub restarts. Can you fix it?</div>
+<p class="msg">I can reproduce it. The token refresh runs before the hub answers. I started two workers.</p>
+<div class="steps"><div class="step"><svg class="i ok"><use href="#check"/></svg><b>Read 6 files</b><span class="d">41 s</span></div>
+<div class="step"><svg class="i spin"><use href="#loader"/></svg><b>fix/812-login</b><span class="d">framework · tests</span></div></div>
+<div class="ask"><div class="h"><span class="dot"></span>Push fix/812-login and mark #815 ready?</div>
+<div class="b">The tests pass on framework.</div>
+<div class="btns"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+</div>
+<div class="foot"><div class="box"><div class="ph">Reply to Triage</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code <span class="q">Opus 5.5</span></span><span class="round"><svg class="i"><use href="#up"/></svg></span></div></div>
+<div class="under"><span><svg class="os"><use href="#os-linux"/></svg>framework</span><span><svg class="i"><use href="#folder"/></svg>anima.ing</span><span class="sp"></span><span class="q"></span></div>
+</div>
+<div class="home"><i></i></div>
+</div>
+
+<div style="max-width:440px"><figcaption style="margin-top:0"><b>Phone.</b> The Code tab of the hub's tab bar, with the same order as
+the desktop. A question opens in its row: two buttons 32 px high with a 44 px touch target. Dividers start at the text. A thread
+opens over the tab bar, with a back button; the right panel opens as a sheet. A push carries only opaque ids (MOB-070).</figcaption>
+<table class="tbl">
+<tr><th>Part</th><th>From</th><th>Code today</th><th>Change</th></tr>
+<tr><td>Sidebar head, Search, the dock, the start and its composer</td><td>Anima (desktop app)</td><td>As drawn; list 256 px</td><td>Kept; the start question gains the node; the composer is the same in a thread</td></tr>
+<tr><td>Choice of node</td><td>Orca</td><td>The hub's /code: a select of nodes</td><td>A chooser under the node in the start question</td></tr>
+<tr><td>Inbox: Needs you, Bots, then Working, Settled, Snoozed</td><td>T3 Code</td><td>Settled only</td><td>One order on each size</td></tr>
+<tr><td>Grouping by node</td><td>Orca</td><td>None</td><td>Behind the layout button of the sidebar head</td></tr>
+<tr><td>Bots, their conversations and Home</td><td>Orca</td><td>None</td><td>In the inbox and the right panel</td></tr>
+<tr><td>Right panel: Changes, Files, Terminal, Browser</td><td>T3 Code</td><td><code>lib/code/panel</code> built, not mounted</td><td>Mount</td></tr>
+<tr><td>Limits in the tool row</td><td>T3 Code</td><td>Only on the Agent usage page</td><td>The account cards of <code>ui/agent-usage-lines</code>, limits only, in a popover that opens that page</td></tr>
+</table></div></div></figure>
+</body>
+</html>

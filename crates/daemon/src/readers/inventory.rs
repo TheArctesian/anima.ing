@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use daemon_core::inventory::{
     Architecture, Inventory, Os, Outcome, PROBES, Program, TARGETS, TOOL_FOLDERS, candidates,
-    kernel_release, macos_version, may_run, os_release_version,
+    kernel_release, macos_version, may_run, os_release_distribution, os_release_version,
 };
 use tempfile::TempDir;
 use tokio::process::Command;
@@ -130,12 +130,27 @@ async fn probe_all(system: (Architecture, Os, String), search: &Search) -> Inven
     Inventory::new(system, &outcomes, targets.as_deref())
 }
 
+pub(crate) async fn distribution(platform: Platform) -> Option<String> {
+    if !matches!(platform, Platform::Linux) {
+        return None;
+    }
+    let release = read_os_release().await?;
+    os_release_distribution(&release).map(str::to_owned)
+}
+
+async fn read_os_release() -> Option<Vec<u8>> {
+    match read_capped(Path::new("/etc/os-release")).await {
+        Some(release) => Some(release),
+        None => read_capped(Path::new("/usr/lib/os-release")).await,
+    }
+}
+
 async fn os_version(os: Os) -> Option<String> {
     match os {
         Os::Windows => windows_version(),
         Os::Macos => macos_version(&SW_VERS.run().await.ok()?),
         Os::Linux => {
-            let release = read_capped(Path::new("/etc/os-release")).await;
+            let release = read_os_release().await;
             if let Some(version) = release.as_deref().and_then(os_release_version) {
                 return Some(version);
             }

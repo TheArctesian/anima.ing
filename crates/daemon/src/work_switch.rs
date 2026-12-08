@@ -56,6 +56,25 @@ pub fn turn_and_say(home: &Home, on: bool) -> Result<(), SwitchError> {
     Ok(())
 }
 
+/// `anima-daemon work repositories` (R-185): Linux and macOS, where the daemon takes jobs. The
+/// result or the error is on standard error.
+pub fn set_repositories(home: &Home, entries: &[String]) -> std::process::ExitCode {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    let result = crate::work_machine::set_repositories_and_say(home, entries);
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let result: Result<(), &str> = {
+        let _ = (home, entries);
+        Err("`anima-daemon work repositories` is built for Linux and macOS only")
+    };
+    match result {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

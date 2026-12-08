@@ -23,6 +23,7 @@ members = [
     "crates/anima-device-avc",
     "crates/catalogue",
     "crates/anima-applications",
+    "crates/anima-jobs",
     "crates/anima-applications-wire",
     "crates/anima-osd",
     "crates/anima-os-maintenance",
@@ -41,6 +42,7 @@ members = [
     "apps/desktop/keyboard",
     "apps/desktop/account-session",
     "apps/desktop/haptics",
+    "apps/desktop/phone-name",
     "apps/desktop/runner",
     "apps/desktop/workspace-preview",
 ]

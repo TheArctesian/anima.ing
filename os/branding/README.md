@@ -28,6 +28,11 @@ committed particle projection separately (no site runtime dependency):
 bun os/branding/render-hero.ts /path/to/anima-site --particles > os/console/hero-points.js
 ```
 
+The output is the format that `hero-motion.js` reads: one colour in `AnimaHeroInk` with alpha in
+16 steps, and `[x, y, size, shade]` with whole-pixel `x` and `y`, `size` to 0.1 px and `shade` as
+the index into the ink. Rounding is half to even, so a run against anima-site `5a71162` writes the
+committed file byte for byte (129 084 bytes, OS3-R20).
+
 `hero-motion.js` animates this projection for 620 ms on entry and 300 ms on exit,
 then stops drawing. The static `hero.png` remains the idle and reduced-motion
 fallback. No continuous particle loop runs behind hosted or agent workloads.

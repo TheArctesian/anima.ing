@@ -20,6 +20,19 @@
   const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
   const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
+  const hunkCount = $derived(view?.lines.filter((line) => line.kind === 'hunk').length ?? 0);
+  let region = $state<HTMLDivElement>();
+  let selected = $state<{ path: string; patch: string | undefined; index: number }>();
+  const current = $derived(selected?.path === path && selected.patch === patch ? selected.index : 0);
+
+  function stepHunk(direction: -1 | 1): void {
+    const next = current + direction;
+    if (next < 0 || next >= hunkCount) return;
+    const hunk = region?.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
+    if (hunk === undefined) return;
+    selected = { path, patch, index: next };
+    hunk.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
 </script>
 
 {#snippet textOf(text: string, row: number)}
@@ -41,9 +54,16 @@
 {#if view === undefined}
   <p class="note">No patch available for this selection.</p>
 {:else}
+  {#if hunkCount > 1}
+    <div class="hunk-navigation" role="group" aria-label={`Hunk navigation for ${path}`}>
+      <button type="button" aria-disabled={current === 0} onclick={() => stepHunk(-1)}>Previous hunk</button>
+      <button type="button" aria-disabled={current === hunkCount - 1} onclick={() => stepHunk(1)}>Next hunk</button>
+      <span role="status">Hunk {current + 1} of {hunkCount}</span>
+    </div>
+  {/if}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0">
+  <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
     <table>
       <tbody>
         {#each view.lines as line, index (index)}
@@ -71,6 +91,33 @@
 {/if}
 
 <style>
+  .hunk-navigation {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--layer-sticky);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface-base);
+    font-size: var(--git-meta);
+  }
+
+  .hunk-navigation button {
+    min-block-size: var(--control-sm);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: inherit;
+    font: inherit;
+  }
+
+  .hunk-navigation button[aria-disabled='true'] { opacity: var(--opacity-disabled); }
+  .hunk-navigation button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .hunk-navigation span { color: var(--git-quiet); }
+
   .patch {
     overflow-x: auto;
     font-family: var(--font-mono);
