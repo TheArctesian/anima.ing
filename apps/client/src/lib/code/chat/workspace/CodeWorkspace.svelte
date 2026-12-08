@@ -35,6 +35,7 @@
     onDetails: () => void;
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
+    reviewingTurn?: { thread: string; completion: number } | undefined;
     previewPane?: Snippet | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
@@ -47,7 +48,7 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
@@ -163,6 +164,14 @@
     drawerFor = owner;
   }
 
+  $effect(() => {
+    const selected = reviewingTurn;
+    if (selected === undefined || selected.thread !== thread || !showChanges) return;
+    void tick().then(() => {
+      if (selected === reviewingTurn && selected.thread === thread && showChanges) column?.focusContext('workspace');
+    });
+  });
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
   setContext<TerminalScriptContext>(TERMINAL_SCRIPT_CONTEXT, { calls: terminalCalls, attach: openScriptTerminal });
 
@@ -205,11 +214,11 @@
     keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={toggle} /></span>
 {/snippet}
 
-{#snippet fileOrChange(file: boolean, add: AddDraftContext)}
+{#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
   {#if live !== null && thread !== null}
     {#key thread}
       {#if file && fileRow !== undefined}<ThreadFiles bind:this={workspaceFiles} {live} row={fileRow} onContext={add} />
-      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} onContext={add} />{/if}
+      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} reviewEnd={completion} onContext={add} />{/if}
     {/key}
   {/if}
 {/snippet}
@@ -236,7 +245,7 @@
   {:else if showPreview && previewPane !== undefined}
     {#key terminalThread}{@render previewPane()}{/key}
   {:else}
-    {@render fileOrChange(showFiles, onContext)}
+    {#key reviewingTurn}{@render fileOrChange(showFiles, onContext, reviewingTurn?.thread === thread ? reviewingTurn?.completion : undefined)}{/key}
   {/if}
 {/snippet}
 

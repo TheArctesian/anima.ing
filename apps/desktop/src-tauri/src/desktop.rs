@@ -10,7 +10,8 @@ use tauri::Manager;
 use crate::{
     agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
     hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log,
-    settings_file, stay_awake, system_browser, system_settings, this_machine, web_view,
+    settings_file, stay_awake, system_browser, system_settings, this_machine, user_folders,
+    web_view,
 };
 
 /// Starts the desktop application and returns when it ends.
@@ -36,9 +37,11 @@ pub fn run() {
             let _ = window.hide();
         }
     });
+    let context = tauri::generate_context!();
+    user_folders::remember_channel(&context.config().identifier);
     with_state(app)
         .invoke_handler(commands())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Tauri application failed to start")
         .run(|app, event| on_run_event(app, &event));
 }
@@ -103,6 +106,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         this_machine::this_machine_read,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::daemon_precedence,
         daemon::daemon_remove,
         daemon::manage_applications::daemon_applications_state,
         daemon::manage_applications::daemon_applications_turn,

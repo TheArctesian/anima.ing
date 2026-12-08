@@ -3,7 +3,6 @@
 
 use std::{
     ffi::OsString,
-    fs,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -20,6 +19,7 @@ use tauri_plugin_log::log;
 use super::copy::{self as copies, current_copy, destination, earlier_copy, place, same, unplace};
 use super::{LinkError, device::DeviceLink, folder, folders, launch, printed, repair::Repair};
 use crate::carried::run::{Invocation, run};
+use crate::user_folders::Channel;
 #[cfg(unix)]
 use unix::socket_present;
 #[cfg(windows)]
@@ -29,6 +29,8 @@ mod windows;
 pub use windows::owns_background;
 #[cfg(windows)]
 use windows::{environment, socket_present};
+#[path = "kept/unit.rs"]
+mod unit;
 #[cfg(unix)]
 #[path = "kept/unix.rs"]
 mod unix;
@@ -39,8 +41,6 @@ pub use unix::private_socket;
 #[cfg(unix)]
 pub use unix::{environment, socket_of_user};
 
-/// `unit install` runs up to three steps of 30 s each, one of them twice.
-const UNIT_LIMIT: Duration = Duration::from_secs(150);
 const ASK_LIMIT: Duration = Duration::from_secs(3);
 const READY_LIMIT: Duration = Duration::from_secs(20);
 const READY_POLL: Duration = Duration::from_millis(250);
@@ -53,9 +53,15 @@ pub struct Kept {
     /// HMD-054; none when its folder cannot be a private one.
     pub daemon_socket: Option<PathBuf>,
     pub env: Vec<(&'static str, OsString)>,
+    /// Each channel has its own unit (R-764).
+    pub channel: Channel,
 }
 
-const DAEMON_SOCKET: &str = "link.sock";
+/// The socket of each channel's link, so that two links never take the same one; the daemon uses the
+/// socket of the link that it was enrolled with, the nightly's first (HMD-054, R-764).
+fn daemon_socket_name(channel: Channel) -> String {
+    format!("{}.sock", channel.named("link", '-'))
+}
 /// The longest path that the link takes for a socket.
 const LONGEST_SOCKET: usize = 100;
 
@@ -72,62 +78,11 @@ fn ask(kept: &Kept, args: &[&str], limit: Duration) -> Option<Vec<u8>> {
 }
 
 impl Kept {
-    pub fn install(&self) -> Result<(), LinkError> {
-        let folder = self.folder.to_str().ok_or(LinkError::Folder)?;
-        let listen = format!("127.0.0.1:{}", self.port);
-        let mut args = vec!["unit", "install", "-state", folder, "-listen", &listen];
-        if let Some(socket) = self.daemon_socket.as_deref().and_then(Path::to_str) {
-            args.extend(["-daemon-socket", socket]);
-        }
-        let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-        let args: Vec<&OsString> = args.iter().collect();
-        let invocation = Invocation {
-            program: &self.program,
-            args: &args,
-            env: &self.env,
-            limit: UNIT_LIMIT,
-        };
-        run(&invocation).map(drop).map_err(|cause| {
-            // The first line of the link's refusal names a folder or a value, never a secret.
-            log::warn!("`anima-link unit install` did not install the unit: {cause}");
-            LinkError::Failed
-        })
-    }
-
     fn with_program(&self, program: PathBuf) -> Self {
         Self {
             program,
             ..self.clone()
         }
-    }
-
-    pub fn remove(&self) -> Result<(), LinkError> {
-        ask(self, &["unit", "remove"], UNIT_LIMIT)
-            .map(drop)
-            .ok_or(LinkError::Failed)
-    }
-
-    /// The unit's file and label are the same for each copy of the app, so a unit of a different
-    /// folder
-    /// is never changed or removed from here.
-    pub fn keeps_this_folder(&self) -> bool {
-        let Some(folder) = self.folder.to_str() else {
-            return false;
-        };
-        ask(self, &["unit", "show"], ASK_LIMIT)
-            .and_then(|shown| printed::unit_file(&shown))
-            .and_then(|file| fs::read_to_string(file).ok())
-            .is_some_and(|unit| printed::unit_runs_folder(&unit, folder))
-    }
-
-    /// Each removal by the app has its line in the log.
-    pub fn remove_because(&self, reason: &'static str) -> Result<(), LinkError> {
-        let result = self.remove();
-        match &result {
-            Ok(()) => log::warn!("the unit of the device link was removed: {reason}"),
-            Err(_) => log::warn!("the unit of the device link was not removed ({reason})"),
-        }
-        result
     }
 
     pub fn serving(&self) -> Option<u16> {
@@ -217,16 +172,18 @@ impl Kept {
 fn at(folder: &Path, port: u16) -> Result<Kept, LinkError> {
     let home = crate::user_folders::home().ok_or(LinkError::NoHome)?;
     let application = crate::user_folders::of_this_user().ok_or(LinkError::NoHome)?;
+    let channel = crate::user_folders::channel();
     #[cfg(unix)]
-    let daemon_socket = socket_of_user(&home);
+    let daemon_socket = socket_of_user(&home, channel);
     #[cfg(windows)]
-    let daemon_socket = windows::private_socket();
+    let daemon_socket = windows::private_socket(channel);
     Ok(Kept {
         program: current_copy(&application, &home),
         folder: folder.to_path_buf(),
         port,
         daemon_socket,
         env: environment(|name| std::env::var_os(name)),
+        channel,
     })
 }
 
@@ -245,6 +202,28 @@ pub fn daemon_socket(port: u16) -> Option<PathBuf> {
     link.has_daemon_socket()
         .then_some(link.daemon_socket)
         .flatten()
+}
+
+/// The daemon's own folder (`Home::locate` of the daemon): its configuration names the hub that it was enrolled with.
+pub fn daemon_home() -> Option<PathBuf> {
+    #[cfg(unix)]
+    return Some(unix::daemon_folder_of_user(&crate::user_folders::home()?));
+    #[cfg(windows)]
+    return Some(crate::user_folders::of_channel(Channel::Stable)?.join("daemon"));
+}
+
+/// Where the link of `channel` makes its daemon socket, also when it runs no link now; the folder is not checked.
+pub fn daemon_socket_of(channel: Channel) -> Option<PathBuf> {
+    #[cfg(unix)]
+    let folder = daemon_home()?;
+    #[cfg(windows)]
+    let folder = crate::user_folders::of_channel(channel)?.join("daemon");
+    Some(folder.join(daemon_socket_name(channel)))
+}
+
+/// Whether a link serves the daemon at `socket` now: a link closes its socket when it stops.
+pub fn serves_daemon(socket: &Path) -> bool {
+    socket_present(socket)
 }
 
 fn answers(link: &Kept, limit: Duration) -> bool {
