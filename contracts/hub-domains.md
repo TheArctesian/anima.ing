@@ -10,7 +10,7 @@ The hub groups its domains under parent nouns so `crates/hub/src/` stays within 
 
 | Group | Modules |
 | --- | --- |
-| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
+| `crates/hub/src/fleet/` | The device manager: `access`, `agent_threads` (TH21), `agent_usage` (R-135), `bots` (TH189, R-NEW-codev6f), `builds`, `checks`, `credentials`, `devices`, `events`, `maintenance`, `metrics`, `notifications`, `retention`, `sessions`, `ssh`, `targets` (a leaf), `trust`, `vpn`, `web_interfaces`; `compute` (folder `compute/`, parts `library` and, task L1-5, `policy`; R-343) |
 
 The leaf modules other than `targets` and the wiring stay at `crates/hub/src/`. A domain path in Rust goes through its group: `crate::fleet::devices`, `anima_hub::fleet::checks`. `quality/hub-modules.json` lists the groups under `groups`; the REPO-004 check reads a module inside a group as a top-level module. Later groups (`engine/`, `vault/`, `life/`, `work/`, Section 6 of `docs/plans/extensions-plan.md`) are added by the task that adds their first code.
 
@@ -247,6 +247,7 @@ are private to `events`.
 | `compute` (fleet, adds; compute plan task L1-5; waits for a ruling: R-335) | `devices` (`Device`, `list`, `get`, `Error` only), `events` (the trail types), `metrics` (`hardware`, `Error` only), `jobs` (`machines`, `Machine`, `Error` only: the one switch "takes work", OD-C8, R-165) |
 | `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
 | `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
+| `bots` (TH189; K1 bots of Code, R-NEW-codev6f) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`). No cycle: none of these imports `bots` |
 | `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
 | `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
@@ -283,6 +284,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry` and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
+| `bots` (TH189; R-NEW-codev6f) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
 
 `sessions` already depends on `access`. GraphQL adapters use `access` for admission. `Operator` and `ClientAddr` belong to `events` (R-019).
 
@@ -608,6 +610,42 @@ Section 4. The metrics push passes the authenticated device and an accepted summ
 The push sends the receipt after commit. The same daemon admission protects transcript uploads.
 K1 exposes the authenticated list, an operator-only snapshot and an operator-only stream.
 The stream replays durable entries by sequence before waiting for newer ones.
+
+## bots (TH189; K1 bots of Code approved by R-NEW-codev6f; THR-261 to THR-285)
+
+Folder `crates/hub/src/fleet/bots/`. The domain owns the tables of K2 range 1100–1119. Its
+`graphql.rs` serves `bots`, `bot`, `botTriggers` and the mutations `makeBot`, `changeBot`,
+`confirmBotTerms`, `pauseBot`, `resumeBot`, `stopBot`, `deleteBot` and `setBotAskers`. Each
+mutation writes its audit entry of Section 6.15.1 of agent-threads.md in its transaction. No entry,
+event, log line or error holds the instructions (THR-280). `runBot` is not served until the runner
+(TH193). A write that names a revision locks the row and refuses a stale revision.
+
+```rust
+pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error>;
+pub async fn get(db: &PgPool, id: BotId) -> Result<Option<Bot>, Error>;
+/// The project exists, the repository is of that project, and a node place names an enrolled
+/// device and a folder that it offered for the program and the project (THR-264).
+pub async fn verify(db: &PgPool, definition: &Definition) -> Result<(), Error>;
+pub async fn make(conn: &mut PgConnection, definition: &Definition, now: DateTime<Utc>) -> Result<Bot, Error>;
+/// Returns the bot before and after; clears the confirmed terms (OD-THR142 C).
+pub async fn change(conn: &mut PgConnection, (id, revision): (BotId, i32), definition: &Definition, now: DateTime<Utc>) -> Result<(Bot, Bot), Error>;
+/// Returns the bot and the triggers skipped while it was paused.
+pub async fn set_paused(conn: &mut PgConnection, id: BotId, paused: bool, now: DateTime<Utc>) -> Result<(Bot, i32), Error>;
+pub async fn stop(conn: &mut PgConnection, id: BotId) -> Result<Bot, Error>;
+/// `confirm` must be the exact name; refused while a run is active.
+pub async fn delete(conn: &mut PgConnection, id: BotId, confirm: &str) -> Result<Bot, Error>;
+/// Returns the bot, the added and the removed accounts.
+pub async fn set_askers(conn: &mut PgConnection, (id, revision): (BotId, i32), accounts: &[i64], now: DateTime<Utc>) -> Result<(Bot, Vec<i64>, Vec<i64>), Error>;
+pub const fn hub_load_warning(bot: &Bot) -> bool;
+pub async fn confirm_terms(conn: &mut PgConnection, (id, revision): (BotId, i32), hub_load: bool, now: DateTime<Utc>) -> Result<(Bot, Terms), Error>;
+/// Newest first; `first` is 1 to 100; the flag says that more follow.
+pub async fn triggers(db: &PgPool, query: &TriggerQuery) -> Result<(Vec<Trigger>, bool), Error>;
+```
+
+For bots, `projects` adds `pub(crate) async fn project_exists(db: &PgPool, project: ProjectId) -> Result<bool, sqlx::Error>`
+and `pub(crate) async fn project_of_repository(db: &PgPool, repository: RepositoryId) -> Result<Option<ProjectId>, sqlx::Error>`.
+`agent_threads` adds `pub(in crate::fleet) async fn remote::offered(db: &PgPool, device: Uuid, pair: &Pair) -> Result<bool, sqlx::Error>`,
+which reads the last start offer of the device, also an expired one.
 
 ## agent_usage (R-135, operator, 2026-11-17; AIS-018 to AIS-024; AU-2)
 
