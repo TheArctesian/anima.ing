@@ -155,7 +155,7 @@ fn claim_of(device: &str, holds: &Value) -> Value {
         "device": device, "switch": "on", "types": ["build", "runner"], "kinds": ["container"],
         "os": "linux", "architecture": "x86_64",
         "free": { "slots": 1, "memoryBytes": 8_589_934_592_u64, "diskBytes": 68_719_476_736_u64 },
-        "holds": holds, "unclean": false
+        "holds": holds, "unclean": false, "buildRecipes": ["desktop_release"]
     })
 }
 

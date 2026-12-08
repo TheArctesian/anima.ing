@@ -1,7 +1,7 @@
 //! Job admission and insertion, shared by ordinary and replayable submissions.
 mod source_submission;
 
-pub(crate) use source_submission::enqueue_source;
+pub(crate) use source_submission::{enqueue_source, submitted};
 
 use super::{
     Asker, Error, Job, NewJob, Queue, State, Target, ended, hosting, pinning, store, trail,

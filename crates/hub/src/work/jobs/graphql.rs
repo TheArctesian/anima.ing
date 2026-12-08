@@ -5,18 +5,21 @@ mod view;
 use async_graphql::{Context, ID, Object, Result};
 use daemon_core::wire::StopReason;
 
+use sqlx::PgPool;
+
 use super::store::{admin, history};
-use super::{Asker, Queue};
+use super::{Asker, Job, Queue};
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
         access::{Authenticated, operator_only, person_only},
         events::{Bus, ClientAddr},
     },
-    ids::JobId,
+    ids::{JobId, ProjectId},
 };
 
 pub use change::Mutation;
+pub(crate) use view::WorkJob;
 
 use view::{WorkJobDetail, WorkJobPage, WorkJobState};
 
@@ -28,7 +31,7 @@ impl Query {
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
-        reason = "K1 declares three independent paging arguments plus context"
+        reason = "K1 declares four independent list arguments plus context"
     )]
     async fn jobs(
         &self,
@@ -36,6 +39,7 @@ impl Query {
         #[graphql(default_with = "Some(50)")] first: Option<i32>,
         after: Option<String>,
         state: Option<WorkJobState>,
+        project_id: Option<ID>,
     ) -> Result<WorkJobPage> {
         let first = first.unwrap_or(50);
         let limit = usize::try_from(first)
@@ -43,12 +47,15 @@ impl Query {
             .filter(|value| (1..=100).contains(value))
             .ok_or_else(|| bad("first"))?;
         let after = after.as_deref().map(view::cursor).transpose()?;
+        let project = project_id
+            .map(|id| id.parse::<ProjectId>().map_err(|_| bad("projectId")))
+            .transpose()?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let rows = admin::page(
             &mut tx,
             i64::from(first) + 1,
             after,
-            state.map(WorkJobState::word),
+            (state.map(WorkJobState::word), project),
         )
         .await
         .map_err(internal)?;
@@ -95,6 +102,15 @@ impl Query {
         tx.commit().await.map_err(internal)?;
         Ok(detail)
     }
+}
+
+/// The K1 `WorkJob` of `job`, as `jobs` reads it.
+///
+/// # Errors
+/// An internal error when the database cannot be read.
+pub(crate) async fn work_job(db: &PgPool, job: Job) -> Result<WorkJob> {
+    let mut conn = db.acquire().await.map_err(internal)?;
+    view::work(&mut conn, job).await
 }
 
 fn queue<'a>(ctx: &Context<'a>) -> Result<Queue<'a>> {

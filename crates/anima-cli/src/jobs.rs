@@ -50,6 +50,9 @@ pub enum JobCommand {
         after: Option<String>,
         #[arg(long)]
         state: Option<State>,
+        /// Only the work of this project.
+        #[arg(long)]
+        project: Option<String>,
     },
     /// Show a job and the bounded tail of its log.
     Get { id: String },
@@ -91,7 +94,8 @@ impl JobCommand {
                 first,
                 after,
                 state,
-            } => list(invocation, &hub, (first, after, state)).await,
+                project,
+            } => list(invocation, &hub, (first, after, state), project).await,
             Self::Get { id } => {
                 let result = hub.run::<JobDetail>(job_detail::Variables { id }).await?;
                 print(invocation, &result.job)
@@ -139,15 +143,21 @@ impl JobCommand {
     }
 }
 
-async fn list(
+/// One page of work, of one project when `project` is set (R-NEW-a2build).
+///
+/// # Errors
+/// If the hub request or output fails.
+pub(crate) async fn list(
     invocation: &Invocation,
     hub: &crate::hub::Hub,
     (first, after, state): (i64, Option<String>, Option<State>),
+    project: Option<String>,
 ) -> Result<(), Failure> {
     let vars = job_list::Variables {
         first,
         after,
         state: state.map(Into::into),
+        project_id: project,
     };
     print(invocation, &hub.run::<JobList>(vars).await?.jobs)
 }

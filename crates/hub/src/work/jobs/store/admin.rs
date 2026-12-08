@@ -11,21 +11,42 @@ pub(in crate::work::jobs) async fn page(
     conn: &mut PgConnection,
     limit: i64,
     after: Option<(DateTime<Utc>, JobId)>,
-    state: Option<&str>,
+    (state, project): (Option<&str>, Option<ProjectId>),
 ) -> Result<Vec<Job>, Error> {
     let (time, id) = after.unzip();
     let rows: Vec<JobRow> = sqlx::query_as(&format!(
         "{SELECT_JOB} WHERE ($1::timestamptz IS NULL OR (created_at, id) < ($1, $2))
          AND ($3::text IS NULL OR state = $3)
+         AND ($5::uuid IS NULL OR project_id = $5)
          ORDER BY created_at DESC, id DESC LIMIT $4",
     ))
     .bind(time)
     .bind(id)
     .bind(state)
     .bind(limit)
+    .bind(project)
     .fetch_all(conn)
     .await?;
     rows.into_iter().map(Job::try_from).collect()
+}
+
+/// How many `desktop_release` builds of `project` are queued or running, and whether one of
+/// them is of `commit` and `target` (R-NEW-a2build).
+pub(in crate::work::jobs) async fn open_desktop_builds(
+    conn: &mut PgConnection,
+    project: ProjectId,
+    (commit, target): (&str, &str),
+) -> Result<(i64, bool), Error> {
+    Ok(sqlx::query_as(
+        "SELECT count(*), COALESCE(bool_or(parameters->>'commit' = $2 AND parameters->>'target' = $3), false)
+         FROM jobs.jobs WHERE project_id = $1 AND work_type = 'build'
+         AND parameters->>'recipe' = 'desktop_release' AND state NOT IN ('done', 'failed', 'stopped')",
+    )
+    .bind(project)
+    .bind(commit)
+    .bind(target)
+    .fetch_one(conn)
+    .await?)
 }
 
 pub(in crate::work::jobs) async fn lock_project(

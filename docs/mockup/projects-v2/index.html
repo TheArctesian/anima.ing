@@ -574,31 +574,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 3, dark, 1280 px: groups of cards (PRO-059 to PRO-063), shared automatically with the users of this hub. This frame shows an older hub that supports shared groups but not import: a quiet notice replaces the import error and Retry. Earlier device groups stay on the device until the hub is updated and Projects is reopened; existing shared assignments stay. "Show by" Group, in select mode with two cards selected. Each head opens and closes its group and has Rename and Delete; "Sites" is closed; "Ungrouped" comes last. The application keeps its cards as tiles: a tile has the check mark at its start.</figcaption>
 </figure>
 <figure>
-  <main class="page">
-    <h2>Source builds</h2>
-    <p class="sec">Build from an exact commit in a connected repository.</p>
-    <div class="toolbar">
-      <label>Build node <select><option>Automatic placement</option><option>Studio · Linux x86-64 · Private checkout</option></select></label>
-      <button class="btn sm" type="button" disabled>Save pin</button>
-    </div>
-    <div class="toolbar">
-      <label>Repository <select><option>acme/hub-dashboard</option></select></label>
-      <label>Git commit <input class="mono" placeholder="Full 40-character commit SHA"></label>
-      <label>Build method <select><option>Automatic</option><option>Railpack</option><option>Dockerfile</option></select></label>
-      <label>Target <select><option>Linux x86-64</option></select></label>
-      <label>Build memory (MiB) <input type="number" min="512" max="2048" value="2048"></label>
-      <button class="btn sm" type="button" disabled>Queue build</button>
-    </div>
-  </main>
-  <figcaption>The Source builds panel on a project with an eligible repository. Pinning a node fixes the target when the node reports one. Recent requests appear below the form.</figcaption>
-</figure>
-<figure>
 <div class="v2" data-theme="dark" style="width: 1280px;">
 <main class="page">
   <div class="body">
     <div class="toolbar">
       <h2>Builds</h2>
       <span style="margin-left: auto; display: inline-flex; gap: var(--space-2)"><button class="btn sm quiet" type="button">Refresh builds</button><button class="btn sm" type="button" aria-expanded="true">Close build form</button></span>
+    </div>
+    <div class="toolbar">
+      <label class="cell2">Build node <select><option>Automatic placement</option><option>Studio · Linux x86-64 · Private checkout</option></select></label>
+      <button class="btn sm" type="button" disabled>Save pin</button>
     </div>
     <form class="toolbar" style="flex-wrap: wrap; align-items: end; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised)">
       <label class="cell2">Recipe <select><option>Desktop build</option><option>Source image</option></select></label>
@@ -615,11 +600,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st warn">Failed</span><span class="cell2"><b>Desktop build</b><span class="sec">Linux x86-64</span></span><span class="mono">9a0e77c31d24</span><span class="mono">0.8.9</span><span class="sec why"><span>Step failed, see the log</span></span></li>
       <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Done</span><span class="cell2"><b>Source image</b><span class="sec">Linux x86-64</span></span><span class="mono">2b6d0f4ac918</span><span class="sec">—</span><span class="sec why"><span>studio</span></span></li>
     </ul>
-    <p class="sec">A project with no build: "Anima found no recipe for this repository. Its workflows can run on your machines." (PRO-038)</p>
+    <p class="sec">A project with no build: "This project has no build yet." A desktop request whose reply was lost: "Desktop build of 4f1c2a9e0b7d, not confirmed" with Recover build request and Discard request.</p>
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px: proposed for task A2 of projects-and-builds-plan.md, not built. One section "Builds" in place of "Source builds": the form adds the recipe (Desktop build or Source image) and, for a desktop build, the version; the target follows the recipe. The list comes from the hub (the work of the project, with the recipe, target, commit, version and placement line), not from this device, so it shows each build of the project. Selecting a row opens its log. A desktop build gives back no file in A2 and is not a release (question c of the A2 open decision). The fields wait for the ruling of the A2 open decision in decisions.md.</figcaption>
+<figcaption>Frame 5, dark, 1280 px: task A2 of projects-and-builds-plan.md, as its ruling decided. One section "Builds" in place of "Source builds". The build node pin stays above the form. The form has the recipe (Desktop build first, or Source image); for a desktop build, the target (Linux x86-64 or macOS universal) and the version; for a source image, the build method, the target and the build memory of before. The list comes from the hub (the work of the project, with the state, the recipe and target, the commit, the version and the reason or placement line), not from this device, so it shows each build of the project. Selecting a row opens its log as plain text. A desktop build gives back no file in A2 and is not a release.</figcaption>
 </figure>
 </body>
 </html>

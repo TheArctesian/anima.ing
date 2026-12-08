@@ -67,3 +67,33 @@ export function stateWords(build: BuildReceipt | undefined): string {
 export function finished(build: BuildReceipt | undefined): boolean {
   return build !== undefined && ['done', 'stopped', 'failed'].includes(build.state);
 }
+
+export const recipeWords = { DESKTOP_RELEASE: 'Desktop build', SOURCE_IMAGE: 'Source image' } as const;
+export const desktopTargetWords = { LINUX_X86_64: 'Linux x86-64', DARWIN_UNIVERSAL: 'macOS universal' } as const;
+const builtRecipes: Record<string, string> = { desktop_release: 'Desktop build', source_image_v1: 'Source image' };
+const builtTargets: Record<string, string> = {
+  'linux-x86_64': 'Linux x86-64', 'linux-aarch64': 'Linux ARM64', 'darwin-universal': 'macOS universal',
+};
+
+export function recipeOf(recipe: string | undefined): string {
+  return recipe === undefined ? 'Build' : builtRecipes[recipe] ?? recipe;
+}
+export function targetOf(target: string | undefined): string {
+  return target === undefined ? '' : builtTargets[target] ?? target;
+}
+export function versionForm(value: string): boolean {
+  return /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/u.test(value);
+}
+
+const jobLabels: Record<string, string> = {
+  QUEUED: 'Queued', CLAIMED: 'Assigned', PREPARING: 'Preparing', RUNNING: 'Running',
+  FINISHING: 'Finishing', DONE: 'Done', FAILED: 'Failed', STOPPED: 'Stopped',
+};
+export function jobStateWords(state: string): string {
+  return jobLabels[state] ?? 'Status unavailable';
+}
+export function jobTone(state: string): 'up' | 'down' | 'warning' | 'unknown' {
+  if (state === 'DONE' || state === 'RUNNING') return 'up';
+  if (state === 'FAILED') return 'down';
+  return state === 'STOPPED' ? 'warning' : 'unknown';
+}

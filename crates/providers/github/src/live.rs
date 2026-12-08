@@ -5,6 +5,7 @@
 pub mod checks;
 pub mod comments;
 pub mod commits;
+pub mod compare;
 pub mod contents;
 pub mod issues;
 pub mod paging;

@@ -144,6 +144,7 @@ impl Mutation {
                     request,
                     repository: target.repository,
                     checkout,
+                    replay: false,
                 };
                 jobs::enqueue_source(queue, (wanted, source), asker, now).await
             } else {

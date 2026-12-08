@@ -762,6 +762,48 @@ ancestry before the checkout, no submodule, the values as variables (A2.3); the 
 hash of A2 becomes a release (A2.7); the refused list of an API key (A2.5); the replay (A2.2 step 2); the end of the
 default of `buildRecipes` in the same release (A2.3). No third read was done.
 
+### A2.9 What is built (R-NEW-a2build)
+
+Branch `projects/a2-builds`, in the order of CMD-030:
+
+- Hub. `queueProjectBuild` (person login only; in the list of fields that an API key cannot call) checks the input,
+  reads the repository of the project (public only), asks GitHub whether the commit is on the default branch (the
+  compare API, read with no cache; a replay of a known request does not ask again), and puts the job in the queue
+  through the submission path of `queueSourceBuild`, so a request ID gives back the job of its first try. In the same
+  transaction it locks the project and refuses a second open build of one commit and target, and a fifth open
+  desktop build of the project (CONFLICT). `jobs(projectId:)` filters the list; `WorkJob.build` and `WorkJob.reason`
+  are new. Placement now gives a recipe only to a claim that names it in `buildRecipes` (the legacy default ended).
+  The pin of a project (`setProjectBuildPin`) and the device of `queueProjectBuild` use one table.
+- `anima`. `anima project build queue <repository-id> <commit> --recipe desktop-release --target
+  linux-x86_64|darwin-universal --version <x.y.z> [--device <id>]` (the default recipe stays `source-image`). It
+  makes the request ID once and sends it again once when the hub did not answer. `anima project build list <project>
+  [--state] [--first] [--after]` and `anima job list --project <id>` call `jobs(projectId:)`. The status and the log
+  of one build are `anima job get <id>`, the stop is `anima job stop`; A2.5 named a command `status` that is not
+  built, because `anima job get` already does it.
+- MCP, tool set `projects`: `anima_project_build_list` (read) and `anima_project_build_queue` (login only). The log
+  stays `anima_job_get`.
+- The project page: the section "Builds" of Frame 5. The form has the recipe (Desktop build first), and for a desktop
+  build the target and the version; a private repository gets "A desktop build needs a public repository.". The list
+  comes from `jobs(projectId:)` and a row opens its log. A desktop request whose reply was lost stays on the page with
+  "Recover build request", which sends the same request ID. A hub with no `jobs(projectId:)` gets the list of the
+  requests of this device, as before. With no build, the list says "This project has no build yet." in place of the
+  text of PRO-038, because a project with no build can have a recipe.
+
+Not built in this pass (the follow-up of A2, after task W4 and the native jobs of a Mac land): the steps of the recipe
+on the machine (K10 Section 6.1, `desktop_release`), the second image and its workflow (question f), and the
+advertisement of `desktop_release` by `anima-daemon`. Until then no machine claims a desktop build, and the job stays
+queued until a person stops it. HT-NEW-a2buildqueue checks the hub part on a real
+hub.
+
+A reviewer agent separate from the session read the diff of the branch for security on 2026-12-06. It found no High,
+no Medium, 2 Low and some Notes. Changed: a request that the resolver took as a replay (and so did not ask GitHub)
+is refused when no submission holds it inside the transaction (Low 1); the MCP tool `anima_project_build_queue` says
+that the placement reason of its reply is untrusted (Note). Accepted, not changed: the hub reads "public" from its last
+sync of the repository, not from GitHub at the time of the request (Low 2). A desktop build has no secret, no token and
+no private checkout, so a repository that became private after the sync fails at its clone and gives nothing away. Also
+accepted: an API key that lists `jobs` now sees `WorkJob.build` of a source image of a private repository (the commit
+and the method; `repository` was already given); a commit can leave the default branch by a force push after the check.
+
 ## The GitHub provider for runners (task B2; draft for a ruling, OD-W56)
 
 This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
@@ -2182,7 +2224,7 @@ Group A: builds of Anima's own.
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | A1 | The interim state of the release: start it from the Anima project page; remove the Builds entry (PRO-025, PRO-038). | R4; the Projects extension is on | A release starts from the project page and from `anima release create`. | Not started | — |
-| A2 | A build as an item of work of a project, with the desktop release as its first recipe (PRO-031, PRO-032, PRO-034, PRO-035). Hub API, `anima build`, MCP, then the project page. | W3, W4 | The Anima release runs as work of `anima-daemon`, from a new checkout, on Linux and on a Mac. | In progress (branch `projects/a2-builds`, 2026-12-05). The change of K1 and K10 that A2 needs is the draft "The build of a project (task A2; draft for a ruling, OD-W-NEW-a2build)" in this plan; it waits for the ruling of OD-W-NEW-a2build. Built before the ruling: only what A2.6 of that section names. | — |
+| A2 | A build as an item of work of a project, with the desktop release as its first recipe (PRO-031, PRO-032, PRO-034, PRO-035). Hub API, `anima build`, MCP, then the project page. | W3, W4 | The Anima release runs as work of `anima-daemon`, from a new checkout, on Linux and on a Mac. | In progress (branch `projects/a2-builds`, 2026-12-06). R-NEW-a2build decided OD-W-NEW-a2build. Built on the branch: the hub, `anima`, MCP and the page (A2.9 of the section "The build of a project"). Not built: the steps of the recipe on the machine, the second image and its workflow, after W4 and the native jobs of a Mac land | — |
 | A3 | The keys of the release as project secrets (PRO-036). With R-NEW-a2build (question b), A3 also holds the route of the files of a `desktop_release` build: the private artifact store of the hub or the upload addresses of the release bucket, chosen with the keys. | The Secrets extension (XP-04); A2 | The hub opens the key of the project for one release. No key is in the configuration of the hub. | Not started | — |
 | A4 | Remove the desktop builder and the Builds view. Change BLD-020 to BLD-029 and BLD-080 in the design specification (PRO-033). | A2, R7 | One release is published through A2 and installs. Then the old path is deleted. | Not started | — |
 | A5 | A build from a push, with a commit status (PRO-010 model (a), PRO-021). | A2; the webhook receiver for the fast path | A push to a project with a recipe makes one build and one status. A second delivery makes no second build. | Not started | — |
