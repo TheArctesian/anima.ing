@@ -126,6 +126,19 @@ describe('LineChart: text and legend (D-1)', () => {
     expect(document.querySelectorAll('.lines polyline')).toHaveLength(0);
   });
 
+  it('a chart of UTC days labels its days in UTC, each at its point, in any zone of the viewer', () => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(480);
+    const day = 86_400_000;
+    const start = Date.parse('2026-11-11T00:00:00Z');
+    const span = { start, end: start + 6 * day };
+    const series = [{ label: 'Cost', colour: 1 as const, points: [{ at: start, value: 1 }] }];
+    apps.push(mount(LineChart, { target: document.body, props: { title: 'Cost', series, span, axis: 'open', format: String, zone: 'utc' } }));
+    const first = document.querySelector<HTMLElement>('.times span');
+    expect(first?.textContent).toBe('Thu 12');
+    expect(Number.parseFloat(first?.style.insetInlineStart ?? '')).toBeCloseTo(100 / 6);
+    vi.restoreAllMocks();
+  });
+
   it('MET-004: a threshold draws one line across the plot at its value', () => {
     const props = chart();
     expect(document.querySelector('.threshold')).toBeNull();
