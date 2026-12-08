@@ -1,0 +1,157 @@
+//! The record of the runs of the supervisor (K12 Sections 5.4, 7.1 and 7.5): who holds which slot,
+//! in which state, and how to stop it. Pure, behind a synchronous lock that no `await` holds.
+
+use std::collections::HashMap;
+
+use anima_runner_channel::{
+    admission::{self, Admission, Need},
+    message::{Code, Egress, Limits, Program, RunState, from_hub::Start, from_runner::ReadyRun},
+};
+use tokio::sync::oneshot;
+use uuid::Uuid;
+
+use crate::slots::{Slot, Slots};
+
+/// What the runner found of its surroundings at the last survey.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Surroundings {
+    pub egress: Egress,
+    pub limits: Option<Limits>,
+}
+
+struct Entry {
+    program: Program,
+    copy: u64,
+    state: RunState,
+    stop: Option<oneshot::Sender<Code>>,
+}
+
+/// The answer to a `start`.
+#[derive(Debug)]
+pub enum Taken {
+    /// A second `start` of a run that the runner holds: its current state.
+    Known(RunState),
+    /// The runner takes no run now, with the cause.
+    Refused(Code),
+    /// The run holds `slot`; `stopped` gives the cause of an early end.
+    Started {
+        slot: Slot,
+        stopped: oneshot::Receiver<Code>,
+    },
+}
+
+fn code(word: &str) -> Code {
+    Code::new(word).unwrap_or_else(|| unreachable!("{word} is a fixed code"))
+}
+
+pub struct Runs {
+    slots: Slots,
+    entries: HashMap<Uuid, Entry>,
+    need: Need,
+}
+
+impl Runs {
+    #[must_use]
+    pub fn new(slots: u32, need: Need) -> Self {
+        Self {
+            slots: Slots::new(slots),
+            entries: HashMap::new(),
+            need,
+        }
+    }
+
+    /// Takes a slot for `start`, unless the run is known, the egress is open, the slice is too
+    /// small or each slot is busy.
+    pub fn take(&mut self, start: &Start, surroundings: Surroundings) -> Taken {
+        if let Some(entry) = self.entries.get(&start.run) {
+            return Taken::Known(entry.state);
+        }
+        let open = self.slots.open();
+        match admission::judge(
+            surroundings.egress,
+            surroundings.limits.as_ref(),
+            open,
+            self.need,
+        ) {
+            Admission::EgressOpen => return Taken::Refused(code("egress_open")),
+            Admission::TooSmall => return Taken::Refused(code("too_small")),
+            Admission::Takes => {}
+        }
+        let Ok(slot) = self.slots.take(start.run) else {
+            return Taken::Refused(code("slots_full"));
+        };
+        let (stop, stopped) = oneshot::channel();
+        let entry = Entry {
+            program: start.program,
+            copy: start.sign_in.copy,
+            state: RunState::Preparing,
+            stop: Some(stop),
+        };
+        self.entries.insert(start.run, entry);
+        Taken::Started { slot, stopped }
+    }
+
+    pub fn set_state(&mut self, run: Uuid, state: RunState) {
+        if let Some(entry) = self.entries.get_mut(&run) {
+            entry.state = state;
+        }
+    }
+
+    /// Asks `run` to end with `cause`; false for a run that is not held or already asked.
+    pub fn stop(&mut self, run: Uuid, cause: Code) -> bool {
+        let stop = self
+            .entries
+            .get_mut(&run)
+            .and_then(|entry| entry.stop.take());
+        stop.is_some_and(|stop| stop.send(cause).is_ok())
+    }
+
+    /// Stops each run of `program` that started with revision `copy` or an earlier one
+    /// (`forgetSignIn`, OD-THR157), and gives them.
+    pub fn forget(&mut self, program: Program, copy: u64) -> Vec<Uuid> {
+        let runs: Vec<Uuid> = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| entry.program == program && entry.copy <= copy)
+            .map(|(run, _)| *run)
+            .collect();
+        runs.into_iter()
+            .filter(|run| self.stop(*run, code("sign_in_removed")))
+            .collect()
+    }
+
+    /// Ends `run`: its slot is free when the clean-up passed its checks, else closed.
+    pub fn finish(&mut self, run: Uuid, slot: Slot, clean: bool) {
+        self.entries.remove(&run);
+        if clean {
+            self.slots.free(slot);
+        } else {
+            self.slots.close(slot);
+        }
+    }
+
+    /// The runs that `ready` lists.
+    #[must_use]
+    pub fn listed(&self) -> Vec<ReadyRun> {
+        self.entries
+            .iter()
+            .map(|(run, entry)| ReadyRun {
+                run: *run,
+                state: entry.state,
+                last_sequence: 0,
+            })
+            .collect()
+    }
+
+    /// The slots that `ready` names: each one that is not closed.
+    #[must_use]
+    pub fn open_slots(&self) -> u32 {
+        self.slots.open()
+    }
+
+    /// Each run that the runner holds.
+    #[must_use]
+    pub fn all(&self) -> Vec<Uuid> {
+        self.entries.keys().copied().collect()
+    }
+}
