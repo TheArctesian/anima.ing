@@ -89,12 +89,15 @@ The live installer formats only the approved additional disks and records
 their filesystem UUIDs in `/persist/data-volumes.json`. On installed boots,
 `anima-data-volumes.service` runs the storage command with the same record
 format. It mounts each present, unambiguous filesystem under
-`/persist/volumes/<UUID>`. An absent disk is reported by UUID in the service
-journal. A duplicate UUID or a conflicting mount fails the service.
+`/persist/volumes/<UUID>`. The service waits at most 90 seconds for a disk
+that the kernel finds late. It tries each recorded volume, reports each absent or
+failed one by UUID in the service journal, and then fails. A duplicate UUID or a
+conflicting mount also fails the service. Docker requires the service, so no
+container starts and writes into an empty mount directory on the system disk.
 
 After connecting a recorded disk, run
 `sudo systemctl restart anima-data-volumes.service` and review the mount in
-Storage. A restart checks an already-mounted volume against its recorded
+Storage. The restart also starts Docker again. A restart checks an already-mounted volume against its recorded
 UUID before continuing. Storage shows used, available and total bytes for
 each verified data mount alongside system storage and physical disks.
 Unmounted or conflicting mountpoints show their state. The local owner

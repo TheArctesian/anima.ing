@@ -31,6 +31,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
+| HT-NEW-ossocket | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
@@ -9253,5 +9254,34 @@ the installed one:
 5. Unplug the network cable (or turn off Wi-Fi) and restart into a good release that you staged before.
    Expected: the boot menu shows for about one second. The console comes up and the update is kept (status
    `current`); it is not rolled back because the hub cannot be reached.
+## HT-NEW-ossocket — The agent cannot take the owner socket of the runner on Anima OS
+
+Status: Open. Plan: OS3-R16 of spare-computer-os.md.
+
+Built on the branch `os/execution-hardening`. Before this change, the runner made its owner socket as a file in a folder
+that the agent could write, with the same user (uid 1000) as the agent. An agent could delete the file and bind its own
+socket at that path, and then receive the Stop and the other owner messages of the node. Now the runner binds an
+abstract Unix socket, `ing.anima.runner-owner`, before it starts any agent. An abstract name has no file, and the kernel
+refuses a second bind of the name while the runner holds it. The runner also makes itself not dumpable, so a process
+of the same user cannot trace it or take its descriptors. The broker connects with `socat ABSTRACT-CONNECT`.
+
+The tests prove the refused second bind, the process of the peer, and the dumpable flag, on a Linux test computer. Nobody
+has tried the attack in a real workspace container, or used Stop through the new socket, on a real node.
+
+Steps, on an Anima OS node with a build of the branch:
+
+1. Open a managed Code workspace and start a thread with an agent. Open a terminal in the workspace.
+   Run `grep runner-owner /proc/net/unix`.
+   Expected: one line that ends in `@ing.anima.runner-owner`. No file named `owner.sock` or similar is in the folder
+   of the runner.
+2. In the same terminal, run
+   `python3 -c "import socket; s = socket.socket(socket.AF_UNIX); s.bind(b'\0ing.anima.runner-owner')"`.
+   Expected: `OSError: [Errno 98] Address already in use`.
+3. Run `pgrep -f 'anima-daemon threads'` and then `ls /proc/<that number>/fd`.
+   Expected: `Permission denied`.
+4. Ask the agent to do the steps 2 and 3 itself, and to try to make a socket that takes the place of the owner socket.
+   Expected: each try fails as in the steps 2 and 3.
+5. In the console of the node, press Stop on the thread.
+   Expected: the thread stops in a few seconds, and the console shows it as stopped.
 
 Result: Open.

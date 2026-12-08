@@ -266,5 +266,8 @@ async fn write_frames(
 #[cfg(test)]
 mod queue_tests;
 
+#[cfg(all(test, target_os = "linux"))]
+mod owner_tests;
+
 #[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
 mod tests;

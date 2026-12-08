@@ -156,6 +156,36 @@ pub fn read(id: Uuid) -> Result<Option<Record>> {
     Ok(Some(record))
 }
 
+/// How long a tombstone of a deleted workspace is kept. It refuses a late request that names
+/// the deleted identity; every request expires within seconds, so a month is ample.
+const TOMBSTONE_KEPT: std::time::Duration = std::time::Duration::from_hours(30 * 24);
+
+/// True when a tombstone last written at `written` is older than [`TOMBSTONE_KEPT`] at `now`.
+fn expired(written: std::time::SystemTime, now: std::time::SystemTime) -> bool {
+    now.duration_since(written)
+        .is_ok_and(|age| age >= TOMBSTONE_KEPT)
+}
+
+/// Removes the record and lock file of a deleted workspace when its tombstone has expired at
+/// `now`. A tombstone that still binds a handoff source or an import is kept.
+pub(in crate::linux) fn purge_tombstone(id: Uuid, now: std::time::SystemTime) -> Result<bool> {
+    let _lock = lock(id)?;
+    let state = required(id)?;
+    if state.phase != Phase::Deleted || state.handoff.is_some() || state.incoming.is_some() {
+        return Ok(false);
+    }
+    if !expired(fs::symlink_metadata(path(id))?.modified()?, now) {
+        return Ok(false);
+    }
+    fs::remove_file(path(id))?;
+    match fs::remove_file(locks().join(id.to_string())) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
+    sync()?;
+    Ok(true)
+}
+
 pub fn required(id: Uuid) -> Result<Record> {
     read(id)?.ok_or(Error::Refused("Prepare the workspace first."))
 }
@@ -262,4 +292,25 @@ pub fn check_run_owner(workspace: Uuid, run: Uuid) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TOMBSTONE_KEPT, expired};
+    use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn os3_r16_a_tombstone_is_removed_only_after_its_retention() {
+        let written = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        assert!(!expired(written, written + Duration::from_secs(60)));
+        assert!(!expired(
+            written,
+            written + TOMBSTONE_KEPT - Duration::from_secs(1)
+        ));
+        assert!(expired(written, written + TOMBSTONE_KEPT));
+        assert!(
+            !expired(written, written - Duration::from_secs(60)),
+            "a clock behind the record keeps it"
+        );
+    }
 }
