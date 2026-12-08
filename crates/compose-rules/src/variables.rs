@@ -1,7 +1,7 @@
 //! The variables of a file: `${NAME}` and `${NAME:-text}`, filled from the environment file of
 //! the item and from nothing else (K10 Section 6.4.4, step 3).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{LARGEST_ENVIRONMENT, Node, Refusal, Rule};
 
@@ -52,6 +52,54 @@ impl<'a> Variables<'a> {
         let mut remaining = EXPANDED_VALUE_BYTES;
         fill(template, &self.0, &mut remaining)
     }
+}
+
+/// The names of the variables that `file` refers to, as `${NAME}` or `${NAME:-text}`: read from
+/// the raw text and from each scalar and key as YAML decodes it, so an escape such as `\x24` that
+/// becomes `$` only after decoding counts too. A reference in a comment counts, so the set is never
+/// smaller than the one the rules fill. `$$` is one `$` and starts no reference.
+#[must_use]
+pub fn referenced(file: &str) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = scan(file).into_iter().map(str::to_owned).collect();
+    if let Ok(document) = crate::read_document(file) {
+        decoded(&document, &mut names);
+    }
+    names
+}
+
+fn decoded(node: &Node, names: &mut BTreeSet<String>) {
+    match node {
+        Node::Null => {}
+        Node::Text(text) => names.extend(scan(text).into_iter().map(str::to_owned)),
+        Node::List(items) => items.iter().for_each(|item| decoded(item, names)),
+        Node::Map(entries) => {
+            for (key, value) in entries {
+                names.extend(scan(key).into_iter().map(str::to_owned));
+                decoded(value, names);
+            }
+        }
+    }
+}
+
+fn scan(file: &str) -> BTreeSet<&str> {
+    let mut names = BTreeSet::new();
+    let mut rest = file;
+    while let Some(at) = rest.find('$') {
+        let after = &rest[at + 1..];
+        if let Some(after) = after.strip_prefix('$') {
+            rest = after;
+            continue;
+        }
+        rest = after;
+        let Some(inner) = after.strip_prefix('{') else {
+            continue;
+        };
+        let end = inner.find(['}', ':']).unwrap_or(inner.len());
+        if is_name(&inner[..end]) {
+            names.insert(&inner[..end]);
+        }
+    }
+    names
 }
 
 /// `$$` is one `$` and each other bare `$` is refused; the result is not filled a second time.

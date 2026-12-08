@@ -13,14 +13,18 @@
   import { useExtensions } from '$lib/extensions/store.svelte';
   import { useHub } from '$lib/hub/context';
   import { providePullRequestChecks } from '$lib/code/git/linked/context';
+  import { readLimits } from '$lib/code/limits/api';
+  import { provideLimits } from '$lib/code/limits/context';
 
   const client = capabilities();
   const here = client.agentThreads;
   const mobile = isMobile(navigator);
   const phone = client.deviceLink && mobile;
   const store = threadsStore();
+  const hub = useHub();
+  provideLimits(() => readLimits(hub));
   const extensions = here ? useExtensions() : undefined;
-  providePullRequestChecks(useHub(), () => store.live, () => extensions?.isOn('projects') === true);
+  providePullRequestChecks(hub, () => store.live, () => extensions?.isOn('projects') === true);
   let remote = $state(!here && !mobile);
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
