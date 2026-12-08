@@ -17,13 +17,15 @@ interface GateFailure {
 export function failedGate(jobs: GateJob[]): GateFailure | undefined {
   const ended = jobs.filter((job) => REQUIRED.has(job.name) && job.status === "completed");
   const failed = ended.filter((job) => job.conclusion === "failure");
-  const job = failed.find((one) => one.name !== "passed") ?? failed[0];
+  // A job that GitHub never gave a runner ends as cancelled, and only the aggregate fails.
+  const unsuccessful = ended.filter((job) => job.name !== "passed" && job.conclusion !== "success" && job.conclusion !== "skipped");
+  const job = failed.find((one) => one.name !== "passed") ?? unsuccessful[0] ?? failed[0];
   if (job === undefined) return undefined;
 
-  // GitHub reruns dependent jobs too. A failed base would repeat the whole train.
-  const otherFailure = ended.some((one) => one !== job && one.name !== "passed" && one.conclusion !== "success" && one.conclusion !== "skipped");
-  const failedStep = job.steps.some((step) => step.conclusion === "failure");
-  return job.name === "base" || otherFailure || failedStep
+  // GitHub reruns dependent jobs too. A failed base would repeat the whole train. A runner lost
+  // inside a step also fails that step, so the annotations of the job, not its steps, decide the retry.
+  const otherFailure = unsuccessful.some((one) => one !== job);
+  return job.name === "base" || job.name === "passed" || otherFailure
     ? { failedJob: job.name }
     : { failedJob: job.name, interruptedJob: job.databaseId };
 }
@@ -36,9 +38,17 @@ export interface JobAnnotation {
 }
 
 const LOST_RUNNER = "The hosted runner lost communication with the server. Anything in your workflow that terminates the runner process, starves it for CPU/Memory, or blocks its network access can cause this error.";
+const NO_RUNNER = "The job was not acquired by Runner of type hosted even after multiple attempts";
+// The job limit in gates.yml stops a runner that hangs long before GitHub notices that it is lost.
+const TIMED_OUT = /^The job running on runner .+ has exceeded the maximum execution time of \d+ minutes\.$/;
 
+function runnerFault(message: string): boolean {
+  return message === LOST_RUNNER || message === NO_RUNNER || TIMED_OUT.test(message);
+}
+
+/** True when the one failure of a job is GitHub's: its runner was lost, never acquired, or hung to the job limit. */
 export function runnerDisconnected(pages: JobAnnotation[][]): boolean {
   const failures = pages.flat().filter((annotation) => annotation.annotation_level === "failure");
   const [failure] = failures;
-  return failures.length === 1 && failure?.path === ".github" && failure.title === "" && failure.message === LOST_RUNNER;
+  return failures.length === 1 && failure?.path === ".github" && failure.title === "" && runnerFault(failure.message);
 }
