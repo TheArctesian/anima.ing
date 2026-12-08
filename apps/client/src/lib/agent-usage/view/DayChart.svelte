@@ -25,7 +25,7 @@
 <!-- One line for each program, filled down to zero (AIS-020). Under the pointer a day shows its value and the part of each
      line; each day is also text for a screen reader, so the chart never relies on colour or on a pointer. -->
 <div class="day-chart">
-  <LineChart {title} series={lines.series} span={lines.span} axis="open" format={axisValue} zone="utc" />
+  <LineChart {title} series={lines.series} span={lines.span} axis="open" format={axisValue} zone="utc" curve="smooth" />
   <ol class="days" aria-label={title}>
     {#each lines.days as day, index (day.day)}
       <li style:--at={centre(index)} style:--width={count <= 1 ? 1 : 1 / (count - 1)} class={side(index)}>
