@@ -11,7 +11,8 @@ const { hub } = fakeHub({
     agentThreads: {
       nodes: [{
         id: 'thread-a', title: 'Inspect the fixtures', deviceId: 'device-a',
-        program: 'codex', state: 'idle', activityAt: '2026-11-21T00:00:00Z', repository: null,
+        // A thread quiet for longer than the settle time rests in the Settled dock (TH185).
+        program: 'codex', state: 'idle', activityAt: new Date().toISOString(), repository: null,
       }],
       pageInfo: { hasNextPage: false },
     },
