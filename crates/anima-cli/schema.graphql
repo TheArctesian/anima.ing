@@ -4721,7 +4721,7 @@ type AgentSessionReference {
   activityAt: DateTime!
 }
 
-type AgentSessionPage {
+type AgentSessionReferencePage {
   nodes: [AgentSessionReference!]!
   pageInfo: PageInfo!
 }
@@ -4843,7 +4843,7 @@ type Query {
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
   "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200."
-  agentSessions(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionPage!
+  agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
   "Read the content of one session from the node that has it (THR-288). Requires a person login, never an API key. The hub keeps none of it. Null when no reference has this ID."
   agentSessionContent(id: ID!, after: String): AgentSessionContent
 

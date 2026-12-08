@@ -26,7 +26,7 @@ pub const MAX_SESSION_CONTENT: usize = 2 * 1024 * 1024 + 64 * 1024;
 const MAX_REVISION: i64 = (1 << 53) - 1;
 const MAX_TITLE_CHARS: usize = 80;
 
-/// The `agentSessions` member of a `Batch`: the whole list of the node's sessions.
+/// The `sessionReferences` member of a `Batch`: the whole list of the node's sessions.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionReferences {
     pub revision: i64,
@@ -47,7 +47,7 @@ pub struct SessionReference {
     pub activity_at: DateTime<Utc>,
 }
 
-/// The `agentSessions` member of the hub's `Accepted`: the revision the hub holds now.
+/// The `sessionReferences` member of the hub's `Accepted`: the revision the hub holds now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionReferencesReceipt {
     pub revision: i64,

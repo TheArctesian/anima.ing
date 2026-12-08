@@ -33,7 +33,7 @@ renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Acce
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
 has a key, so it needs no new version of this contract. Nothing of it is built yet.
-Section 13 (the references to the agent sessions of a node: the member `agentSessions` of `Batch` and of `Accepted`,
+Section 13 (the references to the agent sessions of a node: the member `sessionReferences` of `Batch` and of `Accepted`,
 and the routes `POST /daemon/v1/sessions/reads` and `POST /daemon/v1/sessions/content`) was added by R-NEW-codev6e
 (operator, 2026-12-08; CON-001; THR-286 to THR-288; task TH200). Its members are optional and its routes are new, so it
 needs no new version of this contract. The hub side is built by TH200; the daemon side is task TH202.
@@ -1176,12 +1176,12 @@ while the node is up; the hub passes it through and keeps none of it. This secti
 4.2: the hub still keeps the summaries and the entries of the threads of a device whose switch of OD-THR19 is on
 (THR-012, OD-THR139).
 
-### 13.1 The references (`agentSessions`)
+### 13.1 The references (`sessionReferences`)
 
-`Batch` gains the optional member `agentSessions`:
+`Batch` gains the optional member `sessionReferences`:
 
 ```json
-"agentSessions": {
+"sessionReferences": {
   "revision": 7,
   "sessions": [
     { "program": "claude_code", "id": "6f0c2d9e-3b1a-4c55-9e7d-2a8b4c6d8e10",
@@ -1206,7 +1206,7 @@ device, and then the list replaces it whole: a session that is not in the list i
 `id` while its `program` and `id` stay in the list. An absent member leaves the stored list as it is. Device deletion
 removes its references.
 
-After commit, a push with this member gets `200 Accepted` with `agentSessions`: `{ "revision": <stored revision> }`.
+After commit, a push with this member gets `200 Accepted` with `sessionReferences`: `{ "revision": <stored revision> }`.
 The daemon sends its list again with each push until an answer names its revision or a greater one.
 
 ### 13.2 The read of a session
@@ -1226,7 +1226,7 @@ daemon gives the entries after it; when it is absent, the newest entries. When n
 answers `204`. The daemon asks again at once after an answer, and after 5 seconds after a failure. At most one such
 request of a device is open at once; a second gets `503 UNAVAILABLE`.
 
-The hub counts a device as up for reads while it holds a request of this route, and for 35 seconds after one ends. A
+The hub counts a device as up for reads while it holds a request of this route, and for 35 seconds after the start of the last one. A
 read of a device that is not up ends at once with the state `NODE_DOWN` (K1 `AgentSessionReadState`), and so does a
 read that gets no content within 15 seconds.
 

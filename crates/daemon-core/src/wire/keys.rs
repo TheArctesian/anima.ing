@@ -76,11 +76,11 @@ pub struct PushAccepted {
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
     /// The revision of the session references the hub holds (K8 Section 13.1, TH200).
     #[serde(
-        rename = "agentSessions",
+        rename = "sessionReferences",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub agent_sessions: Option<super::SessionReferencesReceipt>,
+    pub session_references: Option<super::SessionReferencesReceipt>,
     /// The open screen-sharing setup of the device (K8 Section 11, R-476).
     #[serde(
         rename = "screenSharing",

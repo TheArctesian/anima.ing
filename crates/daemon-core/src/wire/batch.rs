@@ -71,11 +71,11 @@ pub struct Batch {
     /// The references to the agent sessions of the node, the whole list; absent means unchanged
     /// (K8 Section 13.1, TH200). A daemon older than TH202 never sends it.
     #[serde(
-        rename = "agentSessions",
+        rename = "sessionReferences",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub agent_sessions: Option<SessionReferences>,
+    pub session_references: Option<SessionReferences>,
     /// The versions of the operational keys in the daemon's cache (K-E5 Section 2.1, R-147). A
     /// daemon without a key cache sends none and is told no keys; a hub older than R-147 ignores
     /// it (K8 Section 1).
@@ -230,7 +230,7 @@ impl Batch {
             daemon_version: None,
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,
-            agent_sessions: None,
+            session_references: None,
             keys: None,
             update: None,
         }

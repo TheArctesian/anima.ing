@@ -21,18 +21,18 @@ fn reference(id: &str, title: &str) -> Value {
 }
 
 fn references(rows: Vec<Value>) -> SessionReferences {
-    serde_json::from_value(json!({ "revision": 3, "sessions": rows })).unwrap()
+    serde_json::from_value(json!({ "revision": 3, "sessions": Value::Array(rows) })).unwrap()
 }
 
 fn content(entries: Value, state: &str, more: bool) -> SessionContent {
-    serde_json::from_value(json!({
+    let mut body = json!({
         "device": device(),
         "read": "0192f5c4-6f1e-7a3b-9c2d-5e8f1a2b3c4e",
         "state": state,
-        "entries": entries,
         "more": more,
-    }))
-    .unwrap()
+    });
+    body["entries"] = entries;
+    serde_json::from_value(body).unwrap()
 }
 
 fn entry(sequence: i64, text: &str) -> Value {
@@ -88,7 +88,8 @@ fn th200_a_revision_out_of_range_is_refused() {
 #[test]
 fn th200_a_batch_with_a_malformed_list_is_refused_whole() {
     let mut batch: Value = serde_json::from_str(super::BATCH).unwrap();
-    batch["agentSessions"] = json!({ "revision": 1, "sessions": [reference("a1", "bad\u{7}")] });
+    batch["sessionReferences"] =
+        json!({ "revision": 1, "sessions": [reference("a1", "bad\u{7}")] });
     let batch: Batch = serde_json::from_value(batch).unwrap();
     assert_eq!(batch.check(device(), now()), Err(RefusalCode::Malformed));
 }
@@ -96,10 +97,10 @@ fn th200_a_batch_with_a_malformed_list_is_refused_whole() {
 #[test]
 fn th200_a_batch_carries_its_list_through_the_check() {
     let mut batch: Value = serde_json::from_str(super::BATCH).unwrap();
-    batch["agentSessions"] = json!({ "revision": 1, "sessions": [reference("a1", "t")] });
+    batch["sessionReferences"] = json!({ "revision": 1, "sessions": [reference("a1", "t")] });
     let batch: Batch = serde_json::from_value(batch).unwrap();
     let accepted = batch.check(device(), now()).unwrap();
-    assert_eq!(accepted.agent_sessions.unwrap().sessions.len(), 1);
+    assert_eq!(accepted.session_references.unwrap().sessions.len(), 1);
 }
 
 #[test]
