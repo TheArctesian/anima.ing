@@ -49,6 +49,7 @@ describe.skipIf(process.platform === "win32")("make-secrets runner token (K12)",
     const differ = await makeSecrets(folder, TOKEN_ARGS);
     expect(differ.exitCode).not.toBe(0);
     expect(differ.stderr).toContain("differ");
+    chmodSync(join(folder, "runner_token_hub"), 0o640);
     writeFileSync(join(folder, "runner_token_hub"), "short");
     writeFileSync(join(folder, "runner_token_runner"), "short");
     const bad = await makeSecrets(folder, TOKEN_ARGS);
@@ -65,7 +66,6 @@ describe.skipIf(process.platform === "win32")("make-secrets runner token (K12)",
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain("runner_token_runner");
   });
-});
 });
 
 describe.skipIf(process.platform === "win32")("preflight runner token (K12)", () => {
