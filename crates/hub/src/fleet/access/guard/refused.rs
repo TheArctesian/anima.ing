@@ -35,10 +35,12 @@
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
 /// "Who may ask" of a bot of Code opens the bot to the events of GitHub accounts, a trust
-/// decision of the person: login, browser or command-line token only (THR-268, MCP-005).
+/// decision of the person: login, browser or command-line token only (THR-268, MCP-005). The
+/// copies of sign-ins that the hub keeps for its bots name the place of a secret, and their
+/// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 97] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 99] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -140,4 +142,6 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 97] = [
     "setProjectWorkMachine",
     "setDeviceWorkExcluded",
     "setBotAskers",
+    "hubAgentSignIns",
+    "removeHubAgentSignIn",
 ];
