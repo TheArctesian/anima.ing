@@ -1,15 +1,23 @@
 """The primary physical monitor owns shared-display geometry; remote clients observe it."""
 import os
-from PySide6.QtCore import QObject, QProcess, QTimer
+from PySide6.QtCore import QObject, QProcess, QTimer, Signal
+
+# The viewer reads a local socket: raw full-colour updates keep text exact and cost no codec work.
+LOSSLESS = ['-AutoSelect=0', '-PreferredEncoding=Raw', '-FullColor=1', '-NoJPEG=1']
 
 
 class PhysicalViewer(QObject):
+    # A new number each time a screen attaches; a rotation or a restart of the viewer keeps it.
+    attached = Signal(int)
+
     def __init__(self, app):
         super().__init__(app)
         self.app = app
         self.closing = False
         self.current = None
         self.generation = 0
+        self.attachment = 0
+        self.attached_screen = None
         self.process = QProcess(self)
         self.process.setStandardOutputFile(os.devnull)
         self.process.setStandardErrorFile(os.devnull)
@@ -64,14 +72,19 @@ class PhysicalViewer(QObject):
             return
         if desired is None:
             self.current = None
+            self.attached_screen = None
             return
         self.current = desired
         self.generation += 1
-        _, width, height = desired
+        name, width, height = desired
+        if name != self.attached_screen:
+            self.attached_screen = name
+            self.attachment += 1
+            self.attached.emit(self.attachment)
         self.process.start('vncviewer', [
             '-FullScreen', '-Shared', '-RemoteResize=1', f'-DesktopSize={width}x{height}',
             '-ShortcutModifiers=', '-SecurityTypes=None', '-AcceptClipboard=0', '-SendClipboard=0',
-            '-AlertOnFatalError=0', '-ReconnectOnError=0', '/run/anima-console/framebuffer.sock',
+            '-AlertOnFatalError=0', '-ReconnectOnError=0', *LOSSLESS, '/run/anima-console/framebuffer.sock',
         ])
 
     def force_stop(self, generation):
@@ -83,7 +96,10 @@ class PhysicalViewer(QObject):
             self.retry.start(1000)
 
     def close(self):
+        """Stop the viewer now; a shutdown must not wait for it."""
         self.closing = True
         self.retry.stop()
         self.changed.stop()
-        self.process.kill()
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            self.process.kill()
+            self.process.waitForFinished(1000)

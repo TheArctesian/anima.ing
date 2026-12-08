@@ -1,16 +1,18 @@
 """An authenticated console owns one local administration PTY, never a coding run."""
 import os
 import pwd
-import subprocess
 from pathlib import Path
 from PySide6.QtCore import QEvent, QProcess, QProcessEnvironment, Qt, QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from remote_status import RemoteConnections
+from panel_scale import apply_style_scale
 
 POWERLINE_FONT = 'JetBrainsMono Nerd Font'
 POWERLINE_CONFIG = '/etc/anima/starship-powerline.toml'
 XDOTOOL = '/run/current-system/sw/bin/xdotool'
+XDOTOOL_DEADLINE_MS = 2000
+FONT_POINTS = 12
 
 
 def host_environment(environment, font):
@@ -60,11 +62,20 @@ class AdminTerminal(QWidget):
         self.xterm_window = None
         self.closing = False
         self.next_session = None
+        self.scale = 1.0
+        self.search = None
+        self.sizing = None
+        self.size_wanted = False
         # xterm -into keeps its own 80x24 window inside the surface; the terminal
         # finds that window and gives it the size of the surface (and each new size).
         self.finder = QTimer(self)
         self.finder.setInterval(100)
         self.finder.timeout.connect(self.find_xterm_window)
+
+    def set_scale(self, scale):
+        """Scale the header now; a terminal opened later uses the scaled font size."""
+        self.scale = scale
+        apply_style_scale(self, scale)
 
     def open_session(self):
         self.open('Node administration · admin')
@@ -108,7 +119,7 @@ class AdminTerminal(QWidget):
         process.finished.connect(lambda *_: self.ended(process))
         process.errorOccurred.connect(lambda *_: self.failed(process))
         process.start('/run/current-system/sw/bin/xterm', [
-            '-into', str(int(self.surface.winId())), '-fa', font, '-fs', '12', '-tn', 'xterm-256color',
+            '-into', str(int(self.surface.winId())), '-fa', font, '-fs', f'{FONT_POINTS * self.scale:g}', '-tn', 'xterm-256color',
             '-bg', '#1B1D21', '-fg', '#E6E7E9', '-cr', '#88C0D0', '-sl', '10000',
             '-xrm', 'XTerm*allowWindowOps: false', '-xrm', 'XTerm*allowTitleOps: false',
             '-xrm', 'XTerm*allowFontOps: false', '-xrm', 'XTerm*allowTcapOps: false',
@@ -118,26 +129,72 @@ class AdminTerminal(QWidget):
         self.xterm_window = None
         self.finder.start()
 
+    def xdotool(self, arguments, done):
+        """Run xdotool without waiting for it.
+
+        `done` gets the output, an empty text when xdotool found nothing or was stopped at its
+        deadline, or None when xdotool could not start.
+        """
+        probe = QProcess(self)
+        probe.setStandardErrorFile(os.devnull)
+        deadline = QTimer(probe)
+        deadline.setSingleShot(True)
+        deadline.timeout.connect(probe.kill)
+        answered = []
+
+        def answer(output):
+            if not answered:
+                answered.append(True)
+                probe.deleteLater()
+                done(output)
+
+        probe.finished.connect(lambda code, status: answer(
+            bytes(probe.readAllStandardOutput()).decode('ascii', 'replace')
+            if status == QProcess.ExitStatus.NormalExit and code == 0 else ''))
+        probe.errorOccurred.connect(
+            lambda error: answer(None) if error == QProcess.ProcessError.FailedToStart else None)
+        deadline.start(XDOTOOL_DEADLINE_MS)
+        probe.start(XDOTOOL, arguments)
+        return probe
+
     def find_xterm_window(self):
         process = self.process
         if process is None or process.processId() <= 0:
             self.finder.stop()
             return
-        found = subprocess.run([XDOTOOL, 'search', '--pid', str(process.processId()), '--class', 'XTerm'],
-                               capture_output=True, text=True, timeout=2, check=False).stdout.split()
-        if found:
+        if self.search is not None:
+            return
+        self.search = self.xdotool(['search', '--pid', str(process.processId()), '--class', 'XTerm'],
+                                   lambda output: self.found(process, output))
+
+    def found(self, process, output):
+        self.search = None
+        if output is None:
+            # Without xdotool the terminal keeps its first size; the shell still works.
             self.finder.stop()
-            self.xterm_window = found[0]
+            return
+        windows = [word for word in output.split() if word.isdigit()]
+        if windows and process is self.process:
+            self.finder.stop()
+            self.xterm_window = windows[0]
             self.fit_xterm()
 
     def fit_xterm(self):
         if self.xterm_window is None or self.process is None:
             return
+        if self.sizing is not None:
+            self.size_wanted = True
+            return
         scale = self.surface.devicePixelRatioF()
         width = max(1, round(self.surface.width() * scale))
         height = max(1, round(self.surface.height() * scale))
-        subprocess.run([XDOTOOL, 'windowsize', self.xterm_window, str(width), str(height)],
-                       capture_output=True, timeout=2, check=False)
+        self.sizing = self.xdotool(['windowsize', self.xterm_window, str(width), str(height)], self.sized)
+
+    def sized(self, _output):
+        self.sizing = None
+        if self.size_wanted:
+            self.size_wanted = False
+            self.fit_xterm()
 
     def eventFilter(self, watched, event):
         if watched is self.surface and event.type() == QEvent.Type.Resize:

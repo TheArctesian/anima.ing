@@ -562,6 +562,7 @@ dependencies = [
  "nix 0.31.3",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "uuid",
@@ -616,6 +617,7 @@ dependencies = [
 name = "anima-osd"
 version = "0.1.0"
 dependencies = [
+ "anima-os-maintenance",
  "clap",
  "nix 0.31.3",
  "serde",

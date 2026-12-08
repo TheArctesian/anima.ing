@@ -3,7 +3,8 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import '../git.css';
   import Counts from '../Counts.svelte';
-  import type { GitStatus } from '../git';
+  import type { Changes, GitStatus } from '../git';
+  import PatchView from '../changes/PatchView.svelte';
 
   /** What the person asked to commit; `files` is absent for all files. */
   export interface CommitAsk {
@@ -16,16 +17,17 @@
     open: boolean;
     /** The name of the folder of the worktree. */
     folder: string;
-    status: GitStatus;
+    status: Pick<GitStatus, 'branch' | 'is_default_branch' | 'files'>;
+    patch?: Changes | undefined;
     /** The commit runs: the buttons are off. */
     busy?: boolean;
     /** The words of a commit that was refused or failed. */
-    failure?: string;
+    failure?: string | undefined;
     onCommit: (ask: CommitAsk) => void;
     onCancel: () => void;
   }
 
-  const { open, folder, status, busy = false, failure, onCommit, onCancel }: Props = $props();
+  const { open, folder, status, patch, busy = false, failure, onCommit, onCancel }: Props = $props();
   let message = $state('');
   let editing = $state(false);
   let excluded = $state<readonly string[]>([]);
@@ -36,7 +38,7 @@
   const all = $derived(chosen.length === status.files.length);
   const ready = $derived(message.trim() !== '' && chosen.length > 0 && !busy);
   // A commit on the default branch moves a branch the chat did not make: the runner refuses it.
-  const onDefault = $derived(status.is_default_branch);
+  const onDefault = $derived(status.is_default_branch || status.branch === undefined);
 
   const toggle = (path: string): void => {
     excluded = excluded.includes(path) ? excluded.filter((other) => other !== path) : [...excluded, path];
@@ -105,13 +107,21 @@
     {/each}
   </ul>
 
+  {#if patch !== undefined}
+    <div class="patch">
+      {#each patch.files as file (file.path)}
+        <details><summary>{file.path}</summary><PatchView path={file.path} patch={file.patch} /></details>
+      {/each}
+    </div>
+  {/if}
+
   <label class="label" for="commit-message">Commit message</label>
   <textarea id="commit-message" rows="3" placeholder="Describe the change" bind:value={message}></textarea>
   {#if branching}
     <label class="label" for="commit-branch">New branch</label>
     <input id="commit-branch" type="text" placeholder="feature/name" autocomplete="off" spellcheck="false" bind:value={newBranch} />
   {/if}
-  {#if onDefault}<p class="quiet">This is the default branch. Commit on a new branch.</p>{/if}
+  {#if onDefault}<p class="quiet">{status.branch === undefined ? 'This worktree has a detached HEAD. Commit on a new branch.' : 'This is the default branch. Commit on a new branch.'}</p>{/if}
   {#if failure !== undefined}<p class="failure" role="alert">{failure}</p>{/if}
 
   {#snippet footer()}
@@ -124,6 +134,9 @@
 </Modal>
 
 <style>
+  .patch { max-block-size: 34vh; overflow: auto; }
+  .patch summary { cursor: pointer; overflow-wrap: anywhere; padding-block: var(--space-1); }
+
   .about,
   .quiet {
     margin: 0;

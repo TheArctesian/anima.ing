@@ -35,8 +35,8 @@ use super::{
     turns::Turn,
 };
 use crate::{
-    fleet::agent_usage,
     fleet::metrics::{self, Battery, Gpu, MetricSample, MetricsAdded, Readings},
+    fleet::{agent_usage, devices::Distribution},
     ids::DeviceId,
 };
 use batch::{Push, Written};
@@ -104,6 +104,7 @@ async fn push(
         .agent_usage
         .as_ref()
         .is_some_and(|usage| usage.accounts.is_some());
+    let distribution = accepted.distribution.as_deref().and_then(Distribution::new);
     let pushed = Push {
         device,
         name: &name,
@@ -112,6 +113,7 @@ async fn push(
         drives: drives.as_deref(),
         batteries: batteries.as_deref(),
         inventory: accepted.inventory.as_ref(),
+        distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
         daemon_version: daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),

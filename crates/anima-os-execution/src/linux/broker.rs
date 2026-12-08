@@ -1,8 +1,16 @@
 //! The node daemon receives a closed local API, never the root owner's CLI surface.
-use super::{Error, Result, control, workspace};
-use agent_threads::managed::{BROKER_SOCKET, LocalRequest, Offer, servers::Inventory};
+mod offers;
+mod recent;
+
+use super::{Error, Result, control};
+use agent_threads::managed::{BROKER_SOCKET, LocalRequest};
+use recent::Recent;
 use serde_json::{Value, json};
-use std::{os::unix::fs::PermissionsExt, sync::Arc, time::Duration};
+use std::{
+    os::unix::fs::PermissionsExt,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{UnixListener, UnixStream},
@@ -32,6 +40,7 @@ pub(super) async fn run() -> Result<()> {
 
 async fn commands(listener: UnixListener, uid: u32) -> Result<()> {
     let slots = Arc::new(Semaphore::new(8));
+    let recent = Arc::new(Mutex::new(Recent::default()));
     loop {
         let (stream, _) = listener.accept().await?;
         if !stream.peer_cred().is_ok_and(|peer| peer.uid() == uid) {
@@ -40,14 +49,15 @@ async fn commands(listener: UnixListener, uid: u32) -> Result<()> {
         let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
             continue;
         };
+        let recent = Arc::clone(&recent);
         tokio::spawn(async move {
             let _slot = slot;
-            let _ = tokio::time::timeout(Duration::from_secs(75), serve(stream)).await;
+            let _ = tokio::time::timeout(Duration::from_secs(75), serve(stream, &recent)).await;
         });
     }
 }
 
-async fn serve(stream: UnixStream) -> Result<()> {
+async fn serve(stream: UnixStream, recent: &Mutex<Recent>) -> Result<()> {
     let (reading, mut writing) = stream.into_split();
     let mut frame = Vec::new();
     tokio::time::timeout(
@@ -62,35 +72,7 @@ async fn serve(stream: UnixStream) -> Result<()> {
         return Err(Error::Refused("Invalid broker request size."));
     }
     let request: LocalRequest = serde_json::from_slice(&frame)?;
-    let result = match request {
-        LocalRequest::Offers => offers(false)
-            .await
-            .and_then(|inventory| Ok(serde_json::to_value(inventory.workspaces)?)),
-        LocalRequest::OffersWithServers => offers(true)
-            .await
-            .and_then(|inventory| Ok(serde_json::to_value(inventory)?)),
-        LocalRequest::ClosePreview {
-            endpoint,
-            revision,
-            principal,
-        } => super::previews::close_for(endpoint, revision, principal),
-        LocalRequest::Snapshot {
-            workspace,
-            generation,
-            thread,
-            after,
-        } => control::snapshot(workspace, generation, thread, after).await,
-        LocalRequest::Status {
-            workspace,
-            request,
-            principal,
-        } => control::status(workspace, request, principal).await,
-        LocalRequest::Deliver {
-            command,
-            valid_until,
-        } => deliver(*command, valid_until).await,
-    };
-    let reply = match result {
+    let reply = match answer(request, recent).await {
         Ok(value) => json!({"ok":true,"value":value}),
         Err(_) => json!({"ok":false,"error":"Managed Code broker operation did not complete."}),
     };
@@ -103,65 +85,44 @@ async fn serve(stream: UnixStream) -> Result<()> {
     Ok(())
 }
 
-async fn offers(detect_servers: bool) -> Result<Inventory> {
-    let inventory = workspace::inventory()?;
-    let entries = inventory["entries"]
-        .as_array()
-        .ok_or(Error::Refused("Workspace inventory unavailable."))?;
-    if inventory["truncated"] != false || entries.len() > 128 {
-        return Err(Error::Refused(
-            "Workspace offer inventory exceeded its limit.",
-        ));
-    }
-    let mut offers = Vec::new();
-    let mut probes = tokio::task::JoinSet::new();
-    let slots = Arc::new(Semaphore::new(8));
-    let admission_ready = anima_os_maintenance::recovery::ready().unwrap_or(false);
-    for entry in entries {
-        let workspace = serde_json::from_value(entry["workspace"].clone())?;
-        let generation = entry["generation"]
-            .as_u64()
-            .ok_or(Error::Refused("Invalid workspace generation."))?;
-        if generation == 0 {
-            continue;
-        }
-        let index = offers.len();
-        offers.push(Offer {
+async fn answer(request: LocalRequest, recent: &Mutex<Recent>) -> Result<Value> {
+    match request {
+        LocalRequest::Offers => offers::offers(false, recent)
+            .await
+            .and_then(|inventory| Ok(serde_json::to_value(inventory.workspaces)?)),
+        LocalRequest::OffersWithServers => offers::offers(true, recent)
+            .await
+            .and_then(|inventory| Ok(serde_json::to_value(inventory)?)),
+        LocalRequest::ClosePreview {
+            endpoint,
+            revision,
+            principal,
+        } => super::previews::close_for(endpoint, revision, principal),
+        LocalRequest::Snapshot {
             workspace,
             generation,
-            ready: false,
-        });
-        if admission_ready && entry["phase"] == "running" {
-            let slots = Arc::clone(&slots);
-            probes.spawn(async move {
-                let _slot = slots.acquire_owned().await;
-                let ready = tokio::time::timeout(
-                    Duration::from_secs(2),
-                    workspace::connection(workspace, generation),
-                )
-                .await
-                .ok()
-                .and_then(Result::ok);
-                (index, ready)
-            });
+            thread,
+            principal,
+            after,
+        } => {
+            let transcript = control::Transcript {
+                workspace,
+                generation,
+                thread,
+                principal,
+            };
+            control::snapshot(transcript, after).await
         }
+        LocalRequest::Status {
+            workspace,
+            request,
+            principal,
+        } => control::status(workspace, request, principal).await,
+        LocalRequest::Deliver {
+            command,
+            valid_until,
+        } => deliver(*command, valid_until).await,
     }
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    let mut listeners = Vec::new();
-    while let Ok(Some(result)) = tokio::time::timeout_at(deadline, probes.join_next()).await {
-        if let Ok((index, Some(container))) = result {
-            let offer = &mut offers[index];
-            offer.ready = true;
-            if detect_servers {
-                listeners.push((offer.workspace, offer.generation, container));
-            }
-        }
-    }
-    probes.abort_all();
-    Ok(Inventory {
-        workspaces: offers,
-        servers: workspace::servers::observe(listeners).await,
-    })
 }
 
 async fn deliver(

@@ -48,10 +48,10 @@ use joining::Joined;
 pub use joining::offer_address;
 #[cfg(target_os = "macos")]
 pub use kept::daemon_folder;
-pub use kept::daemon_socket;
 pub use kept::hosted_hub_opened;
 #[cfg(windows)]
 pub use kept::owns_background;
+pub use kept::{daemon_home, daemon_socket, daemon_socket_of, serves_daemon};
 #[cfg(unix)]
 pub use state::DeviceState;
 pub use state::Event;
@@ -129,7 +129,8 @@ fn launch(program: PathBuf, folder: &Path, port: u16) -> Launch {
         port,
         env: environment(|name| std::env::var_os(name)),
         #[cfg(unix)]
-        daemon_socket: crate::user_folders::home().and_then(|home| kept::socket_of_user(&home)),
+        daemon_socket: crate::user_folders::home()
+            .and_then(|home| kept::socket_of_user(&home, crate::user_folders::channel())),
         #[cfg(windows)]
         daemon_socket: None,
         restart_after: RESTART_AFTER,

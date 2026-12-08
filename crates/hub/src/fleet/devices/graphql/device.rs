@@ -14,7 +14,7 @@ use super::{
     ssh::DeviceSsh,
     standing::{
         BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf,
+        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
@@ -23,8 +23,8 @@ use crate::{
     fleet::{
         checks::{Check, UptimeWindow},
         devices::{
-            Distribution, Error, MetricsSource, Missing, OperatingSystem, ScreenSharingSetup,
-            SitesById, TransferPolicy,
+            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
+            ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
@@ -267,6 +267,15 @@ impl Device {
             return Ok(Vec::new());
         }
         metrics::graphql::device_keys::device_keys(schema_dependency::<PgPool>(ctx)?, self.id)
+            .await
+            .map_err(internal)
+    }
+
+    /// The work state of the device's daemon for this hub; null when the hub holds none
+    /// (USE-004, ROU-006).
+    async fn work(&self, ctx: &Context<'_>) -> Result<Option<DeviceWork>> {
+        schema_dependency::<DataLoader<WorkOf>>(ctx)?
+            .load_one(self.id)
             .await
             .map_err(internal)
     }

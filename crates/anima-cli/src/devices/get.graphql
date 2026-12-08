@@ -22,6 +22,12 @@ query DeviceGet($id: ID!) {
       state
       lastSignedAt
     }
+    work {
+      onAtMachine
+      onInHub
+      heldOffUntil
+      excluded
+    }
     sessionLimit
     accessWarnings
     site {

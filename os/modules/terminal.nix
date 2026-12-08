@@ -40,12 +40,21 @@ let
     status = { format = "[ $symbol$status]($style)"; style = "#D99BA1"; success_style = "#88C0D0"; };
     character = { success_symbol = "[❯](#88C0D0)"; error_symbol = "[❯](#D99BA1)"; };
   };
+  # The two faces that xterm draws the powerline prompt with (os/console/terminal.py), not the family.
+  powerlineFont = pkgs.runCommand "jetbrains-mono-nerd-font-terminal" {} ''
+    mkdir -p $out/share/fonts/truetype
+    for face in Regular Bold; do
+      font=$(find ${pkgs.nerd-fonts.jetbrains-mono}/share/fonts -name "JetBrainsMonoNerdFont-$face.ttf")
+      test -n "$font"
+      cp "$font" $out/share/fonts/truetype/
+    done
+  '';
 in
 {
   environment.systemPackages = [ pkgs.xterm ];
   environment.etc."anima/starship-powerline.toml".source =
     (pkgs.formats.toml {}).generate "anima-starship-powerline.toml" powerline;
-  fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+  fonts.packages = [ powerlineFont ];
   systemd.tmpfiles.rules = [ "d /run/anima-root-prompt 0700 root root -" ];
   programs.bash.interactiveShellInit = lib.mkBefore ''
     if [ "$EUID" -eq 0 ]; then

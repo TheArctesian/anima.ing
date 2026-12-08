@@ -72,7 +72,7 @@ async fn run() -> Result<serde_json::Value> {
     {
         let bytes = state::read_bounded(Path::new(manifest), 65536)?;
         return Ok(serde_json::to_value(
-            feed::verify(&bytes, Path::new(key)).await?,
+            feed::verify(&bytes, Path::new(key), feed::now()?).await?,
         )?);
     }
     if !nix::unistd::Uid::effective().is_root() {
@@ -124,13 +124,35 @@ fn main() -> std::process::ExitCode {
     std::process::ExitCode::FAILURE
 }
 
+/// The owner's restarts wait for an idle node. The automatic restart of a failed candidate
+/// (`failure`) takes no lease, so running work cannot keep a bad system (OS3-R15).
+#[cfg(target_os = "linux")]
+fn owned_operation(action: &str) -> Option<anima_os_maintenance::Operation> {
+    match action {
+        "activate" => Some(anima_os_maintenance::Operation::Activate),
+        "rollback" => Some(anima_os_maintenance::Operation::Rollback),
+        _ => None,
+    }
+}
+
 #[cfg(target_os = "linux")]
 async fn maintenance(action: &str) -> Result<Option<anima_os_maintenance::Lease>> {
-    let operation = match action {
-        "activate" => anima_os_maintenance::Operation::Activate,
-        "failure" if update::retry_needed()? => anima_os_maintenance::Operation::Activate,
-        "rollback" => anima_os_maintenance::Operation::Rollback,
-        _ => return Ok(None),
-    };
-    Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?))
+    match owned_operation(action) {
+        Some(operation) => Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?)),
+        None => Ok(None),
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::owned_operation;
+
+    #[test]
+    fn only_the_owners_restarts_wait_for_an_idle_node() {
+        assert!(owned_operation("activate").is_some());
+        assert!(owned_operation("rollback").is_some());
+        for action in ["failure", "health", "check", "automatic", "download"] {
+            assert!(owned_operation(action).is_none(), "{action}");
+        }
+    }
 }

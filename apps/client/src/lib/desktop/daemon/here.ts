@@ -11,7 +11,15 @@ import { linkApi } from '$lib/link/api';
 import { metricsApi } from '$lib/metrics/api';
 import { warnToProcessLog } from '../process-log';
 import { readThisMachine, type ThisMachine } from '../this-machine';
-import { daemonBundled, daemonKeychainWaits, installDaemon, type DaemonShellProblem, type DaemonShellResult } from './shell';
+import {
+  daemonBundled,
+  daemonKeychainWaits,
+  daemonPrecedence,
+  installDaemon,
+  type DaemonPrecedence,
+  type DaemonShellProblem,
+  type DaemonShellResult,
+} from './shell';
 
 export interface HubDevice {
   readonly id: string;
@@ -32,6 +40,8 @@ export interface DaemonHereParts {
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
   readonly origin: string;
+  /** No part lets the device of the hub decide, as before R-764. */
+  readonly precedence?: () => Promise<DaemonPrecedence>;
   /** No part means the daemon never waits for the person in the macOS Keychain. */
   readonly keychainWaits?: () => Promise<boolean>;
   readonly wait?: (milliseconds: number) => Promise<void>;
@@ -85,7 +95,10 @@ async function deviceOrAdded(parts: DaemonHereParts): Promise<HubDevice | NotFou
 async function turn(parts: DaemonHereParts): Promise<Turn> {
   const device = await deviceOrAdded(parts);
   if (typeof device === 'string') return { did: { kind: 'not-ready' }, again: true, note: `not ready (${device})` };
-  if (device.metricsSource === 'DAEMON') return { did: { kind: 'present' }, again: false, note: 'the daemon reports already' };
+  // The daemon that each channel shares goes with the nightly while its link serves it (R-764).
+  const precedence = (await parts.precedence?.()) ?? 'as-before';
+  if (precedence === 'leave') return { did: { kind: 'present' }, again: false, note: 'the daemon goes with the app of a channel that comes first' };
+  if (device.metricsSource === 'DAEMON' && precedence !== 'take') return { did: { kind: 'present' }, again: false, note: 'the daemon reports already' };
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
   const made = await parts.enrol(device.id);
   if (!made.ok) return { did: { kind: 'failed', step: 'enrol' }, again: false, note: 'the hub made no enrolment code' };
@@ -158,6 +171,7 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
     enrol: (deviceId) => metricsApi(hub).enrolDaemon(deviceId),
     install: installDaemon,
     origin: hub.address.origin,
+    precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,
     log: warnToProcessLog,
   });
