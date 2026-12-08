@@ -249,7 +249,8 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(bus)
     .data(vault)
     .data(hub_load);
-    let builder = with_devices_loaders(with_pending_requests(builder).data(session_reads), &pool, &clock)
+    let builder = with_pending_requests(builder).data(session_reads);
+    let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
