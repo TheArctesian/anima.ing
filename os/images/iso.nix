@@ -12,7 +12,7 @@ let
   };
   gui = import ../installer/calamares.nix { inherit pkgs lib installedSystem installerProgram; };
 in {
-  imports = [ "${modulesPath}/installer/cd-dvd/installation-cd-graphical-base.nix" ../modules/branding.nix ./live-desktop.nix ../modules/display.nix ];
+  imports = [ "${modulesPath}/installer/cd-dvd/installation-cd-graphical-base.nix" ../modules/branding.nix ../modules/hardware.nix ../modules/fonts.nix ../modules/minimal.nix ./live-desktop.nix ../modules/display.nix ];
   networking.hostName = lib.mkForce "anima-live";
   # NetworkManager enables wpa_supplicant for its D-Bus Wi-Fi backend.
   # Forcing wireless off also removes that service and leaves adapters unavailable.
@@ -25,7 +25,10 @@ in {
   environment.etc."anima-install-system".text = "${installedSystem}\n";
   image.baseName = lib.mkForce "anima-os-x86_64";
   image.fileName = lib.mkForce "anima-os-x86_64.iso";
-  boot.zfs.forceImportRoot = false;
+  boot.supportedFilesystems.zfs = lib.mkForce false;
+  system.installer.channel.enable = false;
+  # The installation media default is 10 s.
+  boot.loader.timeout = lib.mkForce 1;
   isoImage.grubTheme = pkgs.runCommand "anima-grub-theme" {} ''
     mkdir -p $out
     cp ${../branding/grub-theme.txt} $out/theme.txt
@@ -34,17 +37,23 @@ in {
   isoImage.efiSplashImage = ../branding/boot.png;
   isoImage.splashImage = ../branding/boot.png;
   isoImage.volumeID = "ANIMA_INSTALL";
-  isoImage.squashfsCompression = "zstd -Xcompression-level 6";
+  isoImage.squashfsCompression = "zstd -Xcompression-level 19";
   isoImage.storeContents = [ installedSystem ];
   services.xserver.windowManager.openbox.enable = true;
   services.xserver.displayManager.lightdm.enable = true;
   services.displayManager.defaultSession = "none+openbox";
   programs.nm-applet.enable = false;
-  programs.partition-manager.enable = true;
   users.users.nixos.name = "anima";
   services.displayManager.autoLogin = { enable = true; user = "anima"; };
+  # Start the installer as soon as openbox manages the screen, at most 5 s after the session.
   services.xserver.displayManager.sessionCommands = ''
-    ( sleep 2; ${gui.launcher}/bin/anima-setup ) &
+    (
+      for attempt in $(seq 50); do
+        ${pkgs.xprop}/bin/xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id' && break
+        sleep 0.1
+      done
+      ${gui.launcher}/bin/anima-setup
+    ) &
   '';
   system.activationScripts.animaDesktop = {
     deps = [ "users" "groups" ];

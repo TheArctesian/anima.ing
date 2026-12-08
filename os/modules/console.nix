@@ -42,7 +42,6 @@ in {
   services.displayManager.defaultSession = "none+openbox";
   services.displayManager.autoLogin = { enable = true; user = "admin"; };
   environment.systemPackages = [ console privileged pkgs.xdotool ];
-  fonts.packages = [ pkgs.ibm-plex ];
   systemd.tmpfiles.rules = [ "d /persist/anima-console-activity 0700 root root -" ];
   security.sudo.extraConfig = ''
     Defaults:admin timestamp_timeout=0,passwd_tries=1
