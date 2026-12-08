@@ -45,8 +45,15 @@ in {
   programs.nm-applet.enable = false;
   users.users.nixos.name = "anima";
   services.displayManager.autoLogin = { enable = true; user = "anima"; };
+  # Start the installer as soon as openbox manages the screen, at most 5 s after the session.
   services.xserver.displayManager.sessionCommands = ''
-    ( sleep 2; ${gui.launcher}/bin/anima-setup ) &
+    (
+      for attempt in $(seq 50); do
+        ${pkgs.xprop}/bin/xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id' && break
+        sleep 0.1
+      done
+      ${gui.launcher}/bin/anima-setup
+    ) &
   '';
   system.activationScripts.animaDesktop = {
     deps = [ "users" "groups" ];

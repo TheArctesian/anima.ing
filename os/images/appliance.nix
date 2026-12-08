@@ -29,6 +29,8 @@
   networking.networkmanager.dns = "systemd-resolved";
   # NetworkManager owns profiles; the supplicant must not touch /etc after root locks.
   networking.wireless.extraConfig = "update_config=0";
+  # A cable with no DHCP made network-online.target, Docker and the boot health check wait 60 s.
+  systemd.services.NetworkManager-wait-online.serviceConfig.ExecStart = [ "" "${pkgs.networkmanager}/bin/nm-online -s -q --timeout=10" ];
   services.resolved.enable = true;
   networking.firewall.enable = true;
   users.mutableUsers = false;
@@ -65,7 +67,9 @@
   systemd.services.anima-daemon = {
     description = "Anima enrolled device monitoring";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" "anima-root-lock.service" ];
+    # The daemon and the link retry their connections. They do not wait for network-online.target,
+    # so the boot health check, ordered after the daemon, does not wait for it either.
+    after = [ "anima-root-lock.service" ];
     wants = [ "network-online.target" ];
     requires = [ "anima-root-lock.service" ];
     unitConfig.ConditionPathExists = "/var/lib/anima-daemon/daemon.json";
@@ -93,7 +97,6 @@
   systemd.services.anima-link = {
     description = "Anima persistent private hub link";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     before = [ "anima-daemon.service" ];
     unitConfig.ConditionPathExists = "/var/lib/anima-link/device.json";
