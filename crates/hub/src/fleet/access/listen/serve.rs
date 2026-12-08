@@ -15,7 +15,7 @@ use std::{convert::Infallible, io, net::SocketAddr, sync::Arc, time::Duration};
 use axum::{
     Router,
     extract::ConnectInfo,
-    http::StatusCode,
+    http::{HeaderName, HeaderValue, StatusCode},
     response::{IntoResponse as _, Response},
 };
 use hyper::{body::Incoming, server::conn::http1, service::service_fn};
@@ -49,7 +49,8 @@ pub(super) struct Limits {
     /// A TLS handshake that takes longer is dropped.
     pub handshake_time: Duration,
     /// A request head that takes longer, counted from the end of the last answer or the
-    /// handshake, closes the connection; so does an idle kept-alive connection.
+    /// handshake, closes the connection; so does an idle kept-alive connection. Each answer
+    /// names it in `Keep-Alive`.
     pub header_time: Duration,
     /// A request body must arrive whole within this, from its head.
     pub body_time: Duration,
@@ -205,11 +206,17 @@ impl Serving {
         T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
         let limits = self.limits;
+        let idle = idle_limit(limits.header_time);
         let service = service_fn(move |mut request: hyper::Request<Incoming>| {
             request.extensions_mut().insert(ConnectInfo(peer));
             let request = request.map(|body| timed_body(body, limits.body_time));
             let answer = tokio::time::timeout(limits.answer_time, router.clone().oneshot(request));
-            async move { answer.await.unwrap_or_else(|_| Ok::<_, Infallible>(late())) }
+            let idle = idle.clone();
+            async move {
+                let Ok(mut answer) = answer.await.unwrap_or_else(|_| Ok(late()));
+                answer.headers_mut().insert(KEEP_ALIVE, idle);
+                Ok::<_, Infallible>(answer)
+            }
         });
         let connection = http1::Builder::new()
             .timer(TokioTimer::new())
@@ -230,6 +237,17 @@ impl Serving {
 /// The answer in place of one that missed [`Limits::answer_time`].
 fn late() -> Response {
     StatusCode::SERVICE_UNAVAILABLE.into_response()
+}
+
+const KEEP_ALIVE: HeaderName = HeaderName::from_static("keep-alive");
+
+/// Tells the client that a kept-alive connection closes after `header_time` without a request
+/// (NET-004). Apple's network stack then opens a new connection about 1 s before that time:
+/// without the hint it sends a `POST` on a connection that the hub closes at that moment, and
+/// it does not send the request again itself.
+fn idle_limit(header_time: Duration) -> HeaderValue {
+    HeaderValue::from_str(&format!("timeout={}", header_time.as_secs()))
+        .expect("a number of seconds is header text")
 }
 
 /// The ways in: the listener and, in the link mode, the link's socket; in the hosted mode

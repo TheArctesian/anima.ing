@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
@@ -8879,5 +8880,35 @@ Steps, on a laptop with Anima OS of this build:
    Expected: the computer is added, or the dialog names the program that stopped and its reason. If it stops, run
    `journalctl -b -t anima-os-session -u anima-link -u anima-remote-access -u anima-daemon` in the administration
    terminal and record the lines, without tokens.
+
+Result: Open.
+
+## HT-320 — No "Not on the network" on a Mac while the network is up
+
+Status: Open. Requirement: NET-004.
+
+Built on the branch `fix/hub-keepalive-query-retry`. Before this change, the desktop application on macOS showed "Not
+on the network" and "Hosted by Anima.ing" a few times each hour while the network was up. The hub closes a kept-alive
+connection after 10 seconds without a request, and the section Running now asks the hub each 10 seconds. The network
+stack of macOS sent a query on a connection that the hub closed at that moment, and did not send it again. Now:
+
+- Each answer of the hub has `Keep-Alive: timeout=10` (`crates/hub/src/fleet/access/listen/serve.rs`), so macOS
+  stops using a connection about 1 second before the hub closes it.
+- The client sends a query once more when its connection is lost before an answer
+  (`apps/client/src/lib/hub/request.ts`). It does not send a mutation again, and it does not send again after the
+  10-second timeout.
+
+The tests prove the header and the client rule with a fake network. A test program with the web view of macOS and a
+20 ms delay showed the fault and its correction, but nobody has used the application of this branch on a real
+network for a long time. Linux (WebKitGTK) was not tested.
+
+Steps, on a Mac:
+
+1. Start the desktop application of this build, signed in to the hosted hub. Open Devices, and keep the window in
+   front and not covered for 10 minutes. Do not use the computer for other work.
+   Expected: the bar never shows "Not on the network". The age of the data stays "just now" or a few seconds.
+2. Turn off Wi-Fi (and remove the network cable) for 30 seconds, then turn it on again.
+   Expected: within about 20 seconds, the bar shows "Not on the network", "Hosted by Anima.ing" and "Check this
+   computer's network". Within about 30 seconds after the network comes back, the message is gone.
 
 Result: Open.
