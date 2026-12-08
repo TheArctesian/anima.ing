@@ -14,14 +14,14 @@ use super::super::{
 };
 use crate::{fleet::agent_threads::graphql::LaunchProgram, paging::PageEnd};
 
-const fn launch_program(program: Program) -> LaunchProgram {
+pub(super) const fn launch_program(program: Program) -> LaunchProgram {
     match program {
         Program::ClaudeCode => LaunchProgram::ClaudeCode,
         Program::Codex => LaunchProgram::Codex,
     }
 }
 
-const fn program(program: LaunchProgram) -> Program {
+pub(super) const fn program(program: LaunchProgram) -> Program {
     match program {
         LaunchProgram::ClaudeCode => Program::ClaudeCode,
         LaunchProgram::Codex => Program::Codex,
@@ -65,11 +65,12 @@ pub(super) struct Bot {
 
 /// The schedule (`nextAt`, `upcoming`), the facts of a node and of an account (`reasonUntil`)
 /// and the workers of a run are TH190 and TH193: until they land, a bot shows none.
-impl From<Record> for Bot {
-    fn from(bot: Record) -> Self {
+impl Bot {
+    /// The bot as K1 shows it, on a hub that is small or not (THR-290).
+    pub(super) fn shown(bot: Record, small_hub: bool) -> Self {
         let (state, reason) = bot.state();
         let handle = bot.handle();
-        let hub_load_warning = hub_load_warning(&bot);
+        let hub_load_warning = hub_load_warning(&bot, small_hub);
         let definition = bot.definition;
         Self {
             id: id(&bot.id),

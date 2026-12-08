@@ -1,0 +1,100 @@
+//! The K1 roots of the copies of sign-ins that the hub keeps (THR-264; Section 6.15.1 of
+//! agent-threads.md, R-NEW-codev6f): `hubAgentSignIns` and `removeHubAgentSignIn`. Both are for a
+//! person only: a login, browser or command-line token, never an API key, and never a request
+//! that declares an AI agent, so no MCP tool reaches them (MCP-004). `HubAgentSignIn` holds the
+//! program, the node and the time: no value, no path, no account. `copyAgentSignInToHub` is not
+//! served: its transport from the node is a change of K8 and K10 that waits for its ruling.
+
+use async_graphql::{Context, ID, Object, Result, SimpleObject};
+use chrono::{DateTime, Utc};
+
+use super::{
+    error::to_graphql,
+    types::{launch_program, program as bot_program},
+};
+use crate::{
+    api_errors::{ErrorCode, begin, coded, commit, internal, pool, schema_dependency},
+    fleet::{
+        access::{Authenticated, person_only},
+        agent_threads::graphql::LaunchProgram,
+        bots::sign_ins::{self, CopiedSignIn, Removal},
+        events::{ActorKind, Operator, Trail},
+    },
+};
+
+/// The copy of the sign-in of one program on the hub (K1 `HubAgentSignIn`).
+#[derive(SimpleObject)]
+#[graphql(name = "HubAgentSignIn")]
+pub(super) struct HubAgentSignIn {
+    program: LaunchProgram,
+    /// The node from which the hub copied it.
+    device_id: ID,
+    copied_at: DateTime<Utc>,
+}
+
+impl From<CopiedSignIn> for HubAgentSignIn {
+    fn from(copy: CopiedSignIn) -> Self {
+        Self {
+            program: launch_program(copy.program),
+            device_id: ID(copy.device.to_string()),
+            copied_at: copy.copied_at,
+        }
+    }
+}
+
+/// Refuses an API key and a request that declares an AI agent (Section 6.15.1, "Person only").
+fn person_asks(ctx: &Context<'_>) -> Result<()> {
+    person_only(ctx)?;
+    if schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent {
+        return Err(coded(
+            "An AI agent cannot read or change the sign-ins of the hub. Ask the person.",
+            ErrorCode::Forbidden,
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+pub struct Query;
+
+#[Object(name = "HubSignInQuery")]
+impl Query {
+    /// The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264).
+    /// Person only.
+    #[graphql(guard = "Authenticated")]
+    async fn hub_agent_sign_ins(&self, ctx: &Context<'_>) -> Result<Vec<HubAgentSignIn>> {
+        person_asks(ctx)?;
+        let copies = sign_ins::list(pool(ctx)?).await.map_err(to_graphql)?;
+        Ok(copies.into_iter().map(Into::into).collect())
+    }
+}
+
+#[derive(Default)]
+pub struct Mutation;
+
+#[Object(name = "HubSignInMutation")]
+impl Mutation {
+    /// Deletes the copy of the sign-in of a program on the hub. Each bot on the hub with that
+    /// program becomes Broken with `HUB_SIGN_IN_MISSING`. False when the hub held no copy.
+    /// Person only.
+    #[graphql(guard = "Authenticated")]
+    async fn remove_hub_agent_sign_in(
+        &self,
+        ctx: &Context<'_>,
+        program: LaunchProgram,
+    ) -> Result<bool> {
+        person_asks(ctx)?;
+        let trail = Trail::from_context(ctx)?;
+        let mut tx = begin(ctx).await?;
+        let removed = sign_ins::remove(&mut tx, bot_program(program), (Removal::Person, None))
+            .await
+            .map_err(to_graphql)?;
+        let Some(copy) = removed else {
+            return Ok(false);
+        };
+        let entry = sign_ins::removed_entry(&copy, Removal::Person);
+        trail.write(&mut tx, entry).await.map_err(internal)?;
+        commit(tx).await?;
+        Ok(true)
+    }
+}

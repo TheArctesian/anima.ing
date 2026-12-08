@@ -105,3 +105,21 @@ pub struct BotAskers;
     variables_derives = "Debug"
 )]
 pub struct BotConfirm;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/sign_ins.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct BotSignIns;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/sign_in_remove.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct BotSignInRemove;

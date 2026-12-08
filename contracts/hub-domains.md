@@ -247,7 +247,7 @@ are private to `events`.
 | `compute` (fleet, adds; compute plan task L1-5; waits for a ruling: R-335) | `devices` (`Device`, `list`, `get`, `Error` only), `events` (the trail types), `metrics` (`hardware`, `Error` only), `jobs` (`machines`, `Machine`, `Error` only: the one switch "takes work", OD-C8, R-165) |
 | `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
 | `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
-| `bots` (TH189; K1 bots of Code, R-NEW-codev6f) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`). No cycle: none of these imports `bots` |
+| `bots` (TH189; K1 bots of Code, R-NEW-codev6f) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`), `work::projects` (`readable` and `Readable` only: the repository that the events of a bot come from, TH191), `engine::sources` (`Scheduling` and `Keep` only: the GitHub App read of the events, TH191), `credentials` (`Vault`, `Sealed`, `Secret` only: the sealed copy of a sign-in, TH204). No cycle: none of these imports `bots` |
 | `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
 | `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
@@ -619,6 +619,11 @@ Folder `crates/hub/src/fleet/bots/`. The domain owns the tables of K2 range 1100
 mutation writes its audit entry of Section 6.15.1 of agent-threads.md in its transaction. No entry,
 event, log line or error holds the instructions (THR-280). `runBot` is not served until the runner
 (TH193). A write that names a revision locks the row and refuses a stale revision.
+The reader of the events of GitHub is `bots::events` (TH191, migration 1101): a loop each 60
+seconds writes `bots.events` and the `triggers` of the events. The copies of the sign-ins that
+the hub keeps are `bots::sign_ins` (TH204, migration 1102); only `bots::runner` opens one.
+`hubAgentSignIns` and `removeHubAgentSignIn` are served to a person only and join
+`API_KEY_REFUSED_ROOTS` (D-23).
 
 ```rust
 pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error>;

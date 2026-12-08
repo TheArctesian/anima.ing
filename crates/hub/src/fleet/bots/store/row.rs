@@ -38,6 +38,7 @@ pub(super) struct Row {
     pub(super) revision: i32,
     pub(super) created_at: DateTime<Utc>,
     pub(super) changed_at: DateTime<Utc>,
+    pub(super) hub_sign_in: bool,
 }
 
 fn place(device: Option<DeviceId>, folder: Option<String>) -> Result<Place, Error> {
@@ -111,6 +112,7 @@ impl Row {
             skipped_while_paused: self.skipped_while_paused,
             active_run: self.active_run,
             terms,
+            hub_sign_in: self.hub_sign_in,
             revision: self.revision,
             created_at: self.created_at,
             changed_at: self.changed_at,

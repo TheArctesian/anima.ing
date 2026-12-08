@@ -6,6 +6,7 @@ mod access;
 mod events;
 mod record;
 mod secrecy;
+mod sign_ins;
 
 use axum::{
     body::Body,
@@ -15,7 +16,9 @@ use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::hub::{Hub, set_operator, start};
+use anima_hub::fleet::bots::{model::Program, runner::SignIn, sign_ins::keep};
+
+use crate::hub::{Hub, set_operator, start, test_vault};
 
 pub const PROJECT: &str = "0190b000-0000-7000-8000-000000000001";
 pub const OTHER_PROJECT: &str = "0190b000-0000-7000-8000-000000000002";
@@ -71,7 +74,24 @@ pub fn input(name: &str, instructions: &str) -> Value {
     })
 }
 
-/// A signed-in hub with two projects, each with one repository.
+/// Seals `bytes` as the copy of the sign-in of `program` from `device` with the test key, as the
+/// hub keeps it after `copyAgentSignInToHub` (TH204).
+pub async fn plant(pool: &PgPool, program: Program, device: &str, bytes: &[u8]) {
+    let sign_in = SignIn::new(bytes.to_vec()).unwrap();
+    let mut conn = pool.acquire().await.unwrap();
+    let device = device.parse().unwrap();
+    keep(
+        &mut conn,
+        (&test_vault(), &sign_in),
+        (program, device),
+        start(),
+    )
+    .await
+    .unwrap();
+}
+
+/// A signed-in hub with two projects, each with one repository, and a copy of the sign-in of
+/// Codex from `pve-01`, so that a bot of Codex on the hub can run (THR-264).
 pub struct Bots {
     pub hub: Hub,
     pub token: String,
@@ -79,6 +99,11 @@ pub struct Bots {
 
 impl Bots {
     pub async fn new(pool: &PgPool) -> Self {
+        Self::serving(pool, Hub::new(pool, start())).await
+    }
+
+    /// As [`Bots::new`], on `hub`.
+    pub async fn serving(pool: &PgPool, hub: Hub) -> Self {
         set_operator(pool).await;
         for (project, slug) in [(PROJECT, "bots"), (OTHER_PROJECT, "other")] {
             sqlx::query(
@@ -108,7 +133,7 @@ impl Bots {
             .await
             .unwrap();
         }
-        let hub = Hub::new(pool, start());
+        plant(pool, Program::Codex, DEVICE, b"{\"tokens\":\"harness\"}").await;
         let token = hub.token().await;
         Self { hub, token }
     }

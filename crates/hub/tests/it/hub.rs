@@ -216,6 +216,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
         sources: anima_hub::source_reach(Vec::new(), AddressPolicy::default()).unwrap(),
         files: anima_hub::engine::files::Store::off(),
         reminders: anima_hub::engine::reminders::Live::default(),
+        hub_load: anima_hub::fleet::bots::runner::load::HubLoad::default(),
     }
 }
 

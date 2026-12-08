@@ -9177,6 +9177,39 @@ a login token:
    Expected: a trigger with outcome SKIPPED and reason PAUSED; `anima code bot show <bot>` counts one skipped event.
 7. Read the log of the hub for the time of the steps.
    Expected: no line holds the text of a comment, a login or an email address.
+## HT-NEW-th204runner — The copy of a sign-in on the hub, its removal and the install of a program (TH204)
+
+Status: Open. Related: TH204 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-264, THR-290,
+R-NEW-codev6d.
+
+Built on the branch `bots/th204-hub-runner`: the table `bots.hub_sign_ins` (migration 1102), the sealed store of the
+copies in `crates/hub/src/fleet/bots/sign_ins.rs`, the runner files in `crates/hub/src/fleet/bots/runner/`, the K1 roots
+`hubAgentSignIns` and `removeHubAgentSignIn`, the commands `anima code bot sign-ins` and `anima code bot remove-sign-in`,
+and the backup exclusion in `deploy/backup/backup.sh` and `crates/anima-database/src/backup.rs`. The tests used a
+throwaway key, a marker in place of a sign-in, and a local server in place of a vendor recipe. They did not cover a real
+sign-in of Claude Code or Codex, a real program that reads the file that the runner writes, a real install recipe, or the
+size of a real small hosted hub.
+
+The copy from a node is not built: it waits for the change of K8 and K10 and its ruling. Until then, only steps 4 to 7
+can be done.
+
+Steps, on the hosted hub, with a computer that runs the daemon and is signed in to Codex:
+
+1. In Code, copy the sign-in of Codex from that computer to the hub.
+   Expected: `anima code bot sign-ins` shows `codex`, the ID of the computer and the time; no column shows a token.
+2. Make a bot of Codex on the hub and confirm its terms.
+   Expected: the bot is Active. If the hub is small, the confirmation asks you to accept the load first.
+3. Run the bot once.
+   Expected: Codex starts on the hub as the hub user, signed in, with no sign-in prompt.
+4. Run `anima code bot remove-sign-in codex` and answer yes.
+   Expected: "Copy: deleted". `anima code bot list` shows the bot of Codex on the hub as BROKEN (HUB_SIGN_IN_MISSING).
+5. Run the command of step 4 again.
+   Expected: "Copy: the hub held none".
+6. Run the same command with an API key, and through an MCP client that declares an AI agent.
+   Expected: FORBIDDEN each time; no MCP tool for either root is listed.
+7. Run the daily backup and then the restore drill (`deploy/backup/README.md`).
+   Expected: the drill passes; `pg_restore --list` of the dump names `TABLE bots hub_sign_ins` and no
+   `TABLE DATA bots hub_sign_ins`.
 
 Result: Open.
 

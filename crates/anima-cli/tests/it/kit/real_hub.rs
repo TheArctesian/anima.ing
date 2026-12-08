@@ -96,6 +96,7 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
         }),
         files: anima_hub::engine::files::Store::off(),
         reminders: anima_hub::engine::reminders::Live::default(),
+        hub_load: anima_hub::fleet::bots::runner::load::HubLoad::default(),
     }
 }
 

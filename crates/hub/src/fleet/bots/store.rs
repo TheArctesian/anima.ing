@@ -9,6 +9,7 @@ use crate::ids::BotId;
 
 pub(in crate::fleet::bots) mod events;
 mod row;
+pub(super) mod sign_ins;
 mod triggers;
 
 use row::Row;
@@ -17,7 +18,8 @@ pub(in crate::fleet::bots) use triggers::triggers;
 const COLUMNS: &str = "id, name, program, project_id, repository_id, device_id, folder, \
     instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, events, \
     workers, paused, skipped_while_paused, active_run, terms_at, terms_revision, terms_program, \
-    terms_device_id, terms_folder, revision, created_at, changed_at";
+    terms_device_id, terms_folder, revision, created_at, changed_at, EXISTS (SELECT 1 FROM \
+    bots.hub_sign_ins AS copy WHERE copy.program = bots.bots.program) AS hub_sign_in";
 
 async fn askers_of(
     conn: impl PgExecutor<'_>,

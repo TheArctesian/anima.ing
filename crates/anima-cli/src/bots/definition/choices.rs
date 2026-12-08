@@ -1,7 +1,7 @@
 //! The closed choices of the bot flags and their K1 enum values.
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
-pub(super) enum ProgramArg {
+pub(in crate::bots) enum ProgramArg {
     ClaudeCode,
     Codex,
 }
@@ -25,7 +25,7 @@ pub(super) enum EventArg {
 }
 
 impl ProgramArg {
-    pub(super) const fn k1(self) -> &'static str {
+    pub(in crate::bots) const fn k1(self) -> &'static str {
         match self {
             Self::ClaudeCode => "claude_code",
             Self::Codex => "codex",

@@ -200,6 +200,9 @@ pub struct Bot {
     /// The thread of the active run, which the runner sets (TH193).
     pub active_run: Option<Uuid>,
     pub terms: Option<Terms>,
+    /// Whether the hub holds a copy of the sign-in of the program of the bot (THR-264). Only a
+    /// bot on the hub needs it.
+    pub hub_sign_in: bool,
     pub revision: i32,
     pub created_at: DateTime<Utc>,
     pub changed_at: DateTime<Utc>,
@@ -213,12 +216,16 @@ impl Bot {
     }
 
     /// The state and its reason (THR-284), from the record alone. A pause comes first; then a
-    /// bot waits for the confirmation of its terms. The facts of a node (BOT-022, THR-264) and
-    /// of the account (THR-276) are read with the schedule (TH190).
+    /// bot on the hub with no copy of the sign-in of its program is Broken (THR-264: "the bot is
+    /// Broken until the person names a node again"); then a bot waits for the confirmation of its
+    /// terms. The facts of a node (BOT-022, THR-264) and of the account (THR-276) are read with
+    /// the schedule (TH190).
     #[must_use]
     pub const fn state(&self) -> (State, Option<Reason>) {
         if self.paused {
             (State::Paused, None)
+        } else if matches!(self.definition.place, Place::Hub) && !self.hub_sign_in {
+            (State::Broken, Some(Reason::HubSignInMissing))
         } else if self.terms.is_none() {
             (State::Waiting, Some(Reason::TermsNotConfirmed))
         } else {
