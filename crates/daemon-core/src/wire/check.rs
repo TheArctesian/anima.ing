@@ -43,6 +43,7 @@ pub struct Accepted {
     /// The batteries, when the batch has them (MET-032).
     pub batteries: Option<Vec<BatchBattery>>,
     pub inventory: Option<Inventory>,
+    pub distribution: Option<String>,
     /// The hardware values, when the batch has them, with the backends this hub knows (CAP-032).
     pub hardware: Option<Hardware>,
     pub daemon_version: Option<String>,
@@ -120,6 +121,7 @@ impl Batch {
             inventory,
             hardware,
             daemon_version: self.daemon_version,
+            distribution: self.distribution,
             agent_usage,
             agent_threads: self.agent_threads,
             keys: self.keys.map(|keys| keys.held),

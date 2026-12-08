@@ -1,8 +1,10 @@
 import { terminalSize, TERMINAL_WRITE_LIMIT, type DefaultTerminalRequest, type TerminalReply, type TerminalSize } from '$lib/agent-threads/workspace/terminal';
 import type { TerminalScreen } from '$lib/sessions/screen/screen';
+import type { TerminalReply as TerminalCallReply } from './calls';
 
 type Phase = 'closed' | 'opening' | 'ready' | 'closing' | 'ended' | 'failed';
 const POLL_MS = 180;
+const READ_RETRY_MS = [250, 500, 1_000, 2_000] as const;
 const MAX_INPUT = TERMINAL_WRITE_LIMIT * 8;
 const BAD_REPLY = 'The local terminal sent an invalid reply.';
 const OUTPUT_SKIPPED = 'Some terminal output was skipped.';
@@ -31,7 +33,7 @@ export class LocalTerminalConnection {
 
   constructor(
     private readonly thread: string,
-    private readonly call: (request: DefaultTerminalRequest) => Promise<TerminalReply>,
+    private readonly call: (request: DefaultTerminalRequest) => Promise<TerminalCallReply>,
   ) {}
 
   get canOpen(): boolean {
@@ -129,13 +131,13 @@ export class LocalTerminalConnection {
     return false;
   }
 
-  async #read(generation: number): Promise<void> {
+  async #read(generation: number, retry = 0): Promise<void> {
     if (!this.#running(generation)) return;
     const after = this.#after;
     const reply = await this.call({ kind: 'read', thread: this.thread, after });
     if (!this.#running(generation)) return;
     if (reply.kind !== 'chunk') {
-      this.#failed(reply.kind === 'refused' ? reply.words : BAD_REPLY);
+      this.#interruptedRead(reply, generation, retry);
       return;
     }
     const first = reply.next - reply.bytes.length;
@@ -154,6 +156,15 @@ export class LocalTerminalConnection {
       this.phase = 'ended';
       this.mayClose = false;
     } else this.#timer = setTimeout(() => void this.#read(generation), POLL_MS);
+  }
+
+  #interruptedRead(reply: TerminalCallReply, generation: number, retry: number): void {
+    const delay = READ_RETRY_MS[retry];
+    if (delay !== undefined && reply.retryRead === true) {
+      this.#timer = setTimeout(() => void this.#read(generation, retry + 1), delay);
+      return;
+    }
+    this.#failed(reply.kind === 'refused' ? reply.words : BAD_REPLY);
   }
 
   async #send(generation: number): Promise<void> {

@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.services.anima-os-control;
+  confine = import ./confinement.nix { inherit lib; };
 in {
   options.services.anima-os-control = {
     enable = lib.mkEnableOption "experimental read-only Rust host control";
@@ -22,31 +23,19 @@ in {
       wantedBy = [ "multi-user.target" ];
       after = [ "local-fs.target" "systemd-tmpfiles-setup.service" ];
       unitConfig.RequiresMountsFor = "/persist";
-      serviceConfig = {
+      serviceConfig = confine {
+        writable = [ "/persist/anima-osd-jobs" ] ++ lib.optional cfg.publishConsoleSnapshot "/run/anima-observation";
+      } // {
         ExecStart = "${cfg.package}/bin/anima-osd serve --state-directory /persist/anima-osd-jobs --systemctl ${pkgs.systemd}/bin/systemctl"
           + lib.optionalString cfg.publishConsoleSnapshot " --console-snapshot /run/anima-observation/console.json";
         User = "anima-os-control";
         Group = "anima-os-control";
         RuntimeDirectory = "anima-osd";
         RuntimeDirectoryMode = "0700";
-        UMask = "0077";
         Restart = "on-failure";
         RestartSec = 2;
-        NoNewPrivileges = true;
-        CapabilityBoundingSet = "";
-        ProtectSystem = "strict";
-        ReadWritePaths = [ "/persist/anima-osd-jobs" ] ++ lib.optional cfg.publishConsoleSnapshot "/run/anima-observation";
-        ProtectHome = true;
-        PrivateTmp = true;
-        ProtectKernelTunables = true;
-        ProtectKernelModules = true;
-        ProtectControlGroups = true;
-        RestrictAddressFamilies = [ "AF_UNIX" ];
-        RestrictSUIDSGID = true;
-        LockPersonality = true;
         TasksMax = 32;
         MemoryMax = "64M";
-        LimitCORE = 0;
       };
     };
   };

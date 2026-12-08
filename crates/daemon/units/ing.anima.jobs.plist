@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The jobs program of a Mac as a LaunchDaemon of root (task W4-mac; PRO-022, PRO-024).
+     `anima-daemon jobs on` puts it in /Library/LaunchDaemons. The program reads its fixed settings
+     file, takes connections of the user of the daemon only, and runs each job as the build user. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ing.anima.jobs</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Library/PrivilegedHelperTools/ing.anima.jobs</string>
+        <string>serve</string>
+    </array>
+    <key>UserName</key>
+    <string>root</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+    <key>StandardErrorPath</key>
+    <string>/private/var/log/anima-jobs.log</string>
+    <key>ProcessType</key>
+    <string>Standard</string>
+</dict>
+</plist>

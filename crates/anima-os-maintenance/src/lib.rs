@@ -4,6 +4,7 @@ mod admission;
 pub mod capacity;
 pub mod cutover;
 pub mod drain;
+pub mod durable;
 pub mod hosting;
 mod observation;
 pub mod pressure;
@@ -20,7 +21,7 @@ pub use reconcile::{release, status};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{self, Read as _, Write},
+    io::{self, Read as _},
     os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::Path,
     time::SystemTime,
@@ -175,7 +176,7 @@ fn open_lock(name: &str) -> Result<File, Error> {
 }
 
 fn save(receipt: &Receipt) -> Result<(), Error> {
-    write_receipt(RECEIPT, "maintenance.pending", receipt)
+    write_receipt(RECEIPT, receipt)
 }
 
 fn read_small_receipt<T: serde::de::DeserializeOwned>(path: &str) -> Result<Option<T>, Error> {
@@ -211,20 +212,12 @@ fn read_receipt<T: serde::de::DeserializeOwned>(
     Ok(Some(serde_json::from_slice(&bytes)?))
 }
 
-fn write_receipt(path: &str, temporary: &str, receipt: &impl Serialize) -> Result<(), Error> {
-    let temporary = Path::new(ROOT).join(temporary);
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&temporary)?;
-    file.write_all(&serde_json::to_vec(receipt)?)?;
-    file.sync_all()?;
-    fs::rename(temporary, path)?;
-    File::open(ROOT)?.sync_all()?;
-    Ok(())
+fn write_receipt(path: &str, receipt: &impl Serialize) -> Result<(), Error> {
+    Ok(durable::replace(
+        Path::new(path),
+        &serde_json::to_vec(receipt)?,
+        0o600,
+    )?)
 }
 
 impl Lease {

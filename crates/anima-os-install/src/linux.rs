@@ -1,8 +1,11 @@
 mod command;
 mod disks;
+mod hold;
 mod install;
 mod persist;
+mod release;
 mod volumes;
+mod wipe;
 
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
@@ -115,7 +118,14 @@ pub fn main() -> ExitCode {
             let values: Vec<_> = disks
                 .into_iter()
                 .map(|mut disk| {
-                    disk.eligible = Some(disk.allowed());
+                    let (eligible, release, reason) = match disk.verdict() {
+                        release::Verdict::Ready => (true, false, None),
+                        release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
+                        release::Verdict::Excluded(why) => (false, false, Some(why)),
+                    };
+                    disk.eligible = Some(eligible);
+                    disk.release = Some(release);
+                    disk.reason = reason.map(str::to_owned);
                     disk
                 })
                 .collect();

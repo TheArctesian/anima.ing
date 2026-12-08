@@ -1,0 +1,268 @@
+{
+  "about": "Signed feed payload rules that the Rust updater (src/feed.rs) and the Python publisher (os/updates/feed.py) must both decide the same way (OS3-R15). Each case changes the base payload, then decides at the Unix time 'now'.",
+  "base": {
+    "format": 1,
+    "version": "20261121000000",
+    "arch": "x86_64-linux",
+    "channel": "preview",
+    "system": "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nixos-system-anima-Preview",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 1024,
+    "unpackedBytes": 4096,
+    "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz"
+  },
+  "cases": [
+    {
+      "name": "a format 1 feed without a lifetime stays valid",
+      "set": {},
+      "now": 1900000000,
+      "accept": true
+    },
+    {
+      "name": "a lifetime that holds now is valid",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a feed is refused at its expiry",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 1797000000,
+      "accept": false
+    },
+    {
+      "name": "a feed is refused after its expiry",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 1900000000,
+      "accept": false
+    },
+    {
+      "name": "a clock behind the issue time still accepts a lifetime that holds",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 0,
+      "accept": true
+    },
+    {
+      "name": "an issue time alone is refused",
+      "set": {
+        "issuedAt": 1795000000
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an expiry alone is refused",
+      "set": {
+        "expiresAt": 1797000000
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an expiry before the issue time is refused",
+      "set": {
+        "issuedAt": 1797000000,
+        "expiresAt": 1795000000
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an expiry equal to the issue time is refused",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1795000000
+      },
+      "now": 0,
+      "accept": false
+    },
+    {
+      "name": "a lifetime of exactly 400 days is valid",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1829560000
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a lifetime longer than 400 days is refused",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1829560001
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a text expiry is refused",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": "1797000000"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a negative issue time is refused",
+      "set": {
+        "issuedAt": -1,
+        "expiresAt": 1797000000
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a boolean expiry is refused",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": true
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a fractional expiry is refused",
+      "set": {
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000.5
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a null lifetime counts as no lifetime",
+      "set": {
+        "issuedAt": null,
+        "expiresAt": null
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a lifetime beyond 64 bits is refused",
+      "set": {
+        "issuedAt": 18446744073709551615,
+        "expiresAt": 18446744073709551616
+      },
+      "now": 0,
+      "accept": false
+    },
+    {
+      "name": "an unknown field is refused",
+      "set": {
+        "notes": "x"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a missing field is refused",
+      "remove": [
+        "unpackedBytes"
+      ],
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a later format is refused",
+      "set": {
+        "format": 2
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "another architecture is refused",
+      "set": {
+        "arch": "aarch64-linux"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "another channel is refused",
+      "set": {
+        "channel": "stable"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an address outside the channel is refused",
+      "set": {
+        "url": "https://evil.example/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a path outside the store is refused",
+      "set": {
+        "system": "/tmp/system"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a negative size is refused",
+      "set": {
+        "bytes": -1
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a boolean size is refused",
+      "set": {
+        "bytes": true
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an empty archive is refused",
+      "set": {
+        "bytes": 0
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an unpacked size above 80 GiB is refused",
+      "set": {
+        "unpackedBytes": 85899345921
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a version that is not 14 digits is refused",
+      "set": {
+        "version": "../invalid"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "an upper-case digest is refused",
+      "set": {
+        "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "now": 1796000000,
+      "accept": false
+    }
+  ]
+}

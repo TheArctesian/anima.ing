@@ -149,3 +149,8 @@ export function intentOf(id: string, items: readonly InboxRow[], now: Date): Int
   if (id === 'filter-project') return { kind: 'filter', folder: first.row.folder };
   return PLAIN[id.replace(/-many$/, '')] ?? null;
 }
+
+/** The rows that a listing change acts on: Unpin acts only on the rows that are pinned. */
+export function pinnedTargets(intent: Extract<Intent, { kind: 'listing' }>, items: readonly InboxRow[]): readonly InboxRow[] {
+  return intent.pinnedOnly === true ? items.filter((item) => item.row.pinned) : items;
+}

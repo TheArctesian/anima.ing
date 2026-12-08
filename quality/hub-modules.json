@@ -128,7 +128,10 @@
       "sources",
       "extensions",
       "events",
-      "access"
+      "access",
+      "jobs",
+      "credentials",
+      "containers"
     ],
     "timeline": [
       "events"

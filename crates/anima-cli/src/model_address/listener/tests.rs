@@ -137,18 +137,38 @@ async fn fixture_server() -> TcpListener {
     panic!("no test model server port available");
 }
 
+fn assert_runtime_ready(port: u16) {
+    use std::io::{Read as _, Write as _};
+
+    // The model server must answer independently of the gateway's native probes.
+    let mut stream = std::net::TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    stream
+        .write_all(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+        .unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    assert!(reply.starts_with("HTTP/1.1 404"), "{reply}");
+}
+
 struct LocalChat {
     fixture: RouteFixture,
     release: Arc<tokio::sync::Notify>,
-    _temp: tempfile::TempDir,
+    temp: tempfile::TempDir,
     port: u16,
-    tasks: [tokio::task::JoinHandle<()>; 3],
+    tasks: Vec<tokio::task::JoinHandle<()>>,
+    executor: Option<tokio::runtime::Runtime>,
 }
 
 impl Drop for LocalChat {
     fn drop(&mut self) {
         for task in &self.tasks {
             task.abort();
+        }
+        if let Some(executor) = self.executor.take() {
+            executor.shutdown_background();
         }
     }
 }
@@ -170,19 +190,36 @@ async fn local_chat() -> LocalChat {
         axum::serve(registry, hub_app).await.unwrap();
     });
 
-    let runtime = fixture_server().await;
-    let runtime_port = runtime.local_addr().unwrap().port();
-    let release = Arc::new(tokio::sync::Notify::new());
+    let mut local = LocalChat {
+        fixture,
+        release: Arc::new(tokio::sync::Notify::new()),
+        temp: tempfile::tempdir().unwrap(),
+        port: 0,
+        tasks: vec![hub_task],
+        executor: None,
+    };
+    local.executor = Some(
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap(),
+    );
     let runtime_app = Router::new()
         .route("/v1/chat/completions", post(fake_model))
-        .with_state((fixture.copy, Arc::clone(&release)));
-    let runtime_task = tokio::spawn(async move {
+        .with_state((local.fixture.copy, Arc::clone(&local.release)));
+    let (ready, received) = tokio::sync::oneshot::channel();
+    let runtime_task = local.executor.as_ref().unwrap().spawn(async move {
+        let runtime = fixture_server().await;
+        ready.send(runtime.local_addr().unwrap().port()).unwrap();
         axum::serve(runtime, runtime_app).await.unwrap();
     });
+    local.tasks.push(runtime_task);
+    let runtime_port = received.await.unwrap();
+    assert_runtime_ready(runtime_port);
 
-    let temp = tempfile::tempdir().unwrap();
-    let inventory = temp.path().join("model-address");
-    write_inventory(&inventory, &fixture, runtime_port);
+    let inventory = local.temp.path().join("model-address");
+    write_inventory(&inventory, &local.fixture, runtime_port);
     let address = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let port = address.local_addr().unwrap().port();
     let service = ModelAddress::new(hub, port, inventory)
@@ -191,13 +228,9 @@ async fn local_chat() -> LocalChat {
     let address_task = tokio::spawn(async move {
         serve(address, None, service).await.unwrap();
     });
-    LocalChat {
-        fixture,
-        release,
-        _temp: temp,
-        port,
-        tasks: [address_task, runtime_task, hub_task],
-    }
+    local.tasks.push(address_task);
+    local.port = port;
+    local
 }
 
 fn chat_request(client: &reqwest::Client, base: &str) -> reqwest::RequestBuilder {
@@ -245,7 +278,12 @@ async fn authenticated_local_request_streams_before_the_runtime_finishes() {
         "validated"
     );
     let mut reply = chat_request(&client, &base).send().await.unwrap();
-    assert_eq!(reply.status(), StatusCode::OK);
+    assert_eq!(
+        reply.status(),
+        StatusCode::OK,
+        "{}",
+        reply.text().await.unwrap()
+    );
     assert_eq!(
         reply.headers()["anima-copy"].to_str().unwrap(),
         fixture.copy.to_string()

@@ -16,3 +16,6 @@ thiserror.workspace = true
 uuid.workspace = true
 tokio = { workspace = true, features = ["process"] }
 nix = { version = "0.31", default-features = false, features = ["user", "fs", "feature", "time"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true

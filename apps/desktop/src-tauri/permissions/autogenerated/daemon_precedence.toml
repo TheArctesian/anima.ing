@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-daemon-precedence"
+description = "Enables the daemon_precedence command without any pre-configured scope."
+commands.allow = ["daemon_precedence"]
+
+[[permission]]
+identifier = "deny-daemon-precedence"
+description = "Denies the daemon_precedence command without any pre-configured scope."
+commands.deny = ["daemon_precedence"]

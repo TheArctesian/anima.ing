@@ -38,6 +38,11 @@ pub enum Action {
         session: Uuid,
         command: SessionAction,
     },
+    Repository {
+        thread: Uuid,
+        repository: String,
+        terminal: RepositoryAction,
+    },
 }
 
 /// A separate frame keeps older runners from applying a request to the default terminal.
@@ -51,6 +56,17 @@ pub enum SessionAction {
     Close,
 }
 
+/// Named sessions for one explicit registered repository (TH41, TH49).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RepositoryAction {
+    ListSessions,
+    Session {
+        session: Uuid,
+        command: SessionAction,
+    },
+}
+
 impl Action {
     #[must_use]
     pub const fn thread(&self) -> Uuid {
@@ -61,7 +77,8 @@ impl Action {
             | Self::Resize { thread, .. }
             | Self::Close { thread }
             | Self::ListSessions { thread }
-            | Self::Session { thread, .. } => thread,
+            | Self::Session { thread, .. }
+            | Self::Repository { thread, .. } => thread,
         }
     }
 }

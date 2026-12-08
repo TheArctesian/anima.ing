@@ -89,12 +89,15 @@ The live installer formats only the approved additional disks and records
 their filesystem UUIDs in `/persist/data-volumes.json`. On installed boots,
 `anima-data-volumes.service` runs the storage command with the same record
 format. It mounts each present, unambiguous filesystem under
-`/persist/volumes/<UUID>`. An absent disk is reported by UUID in the service
-journal. A duplicate UUID or a conflicting mount fails the service.
+`/persist/volumes/<UUID>`. The service waits at most 90 seconds for a disk
+that the kernel finds late. It tries each recorded volume, reports each absent or
+failed one by UUID in the service journal, and then fails. A duplicate UUID or a
+conflicting mount also fails the service. Docker requires the service, so no
+container starts and writes into an empty mount directory on the system disk.
 
 After connecting a recorded disk, run
 `sudo systemctl restart anima-data-volumes.service` and review the mount in
-Storage. A restart checks an already-mounted volume against its recorded
+Storage. The restart also starts Docker again. A restart checks an already-mounted volume against its recorded
 UUID before continuing. Storage shows used, available and total bytes for
 each verified data mount alongside system storage and physical disks.
 Unmounted or conflicting mountpoints show their state. The local owner
@@ -416,7 +419,7 @@ The Anima app also shows the release or rollback target when reviewing a restart
 
 **Pause new work** starts a drain for the current boot. New workspace preparations, standalone source captures, runtime reservations and source supervisor starts are held. Existing reservations and hosted containers are left in place. An accepted source build can move through checkout, capture and build while the drain is active, under the usual hosting pressure and resource limits. A saved capture receipt remains readable during a hold. The accepted pipeline stays visible in the review and holds power changes even between reservations. Stop long-lived workspaces and hosted applications through their owners. **Resume new work** cancels that exact drain. Closing or locking the console leaves the drain in effect. A drain never schedules a power change.
 
-Installed Hosting uses the system engine at `/run/docker.sock`, which is the engine the maintenance controller observes. Managed Compose, start and restart commands hold a local dispatch lock when they reach Docker. Restart, shutdown, update activation, rollback and automatic boot retries acquire that lock before checking for active workloads. New starts wait for a fresh request after maintenance. Container stops remain available for draining.
+Installed Hosting uses the system engine at `/run/docker.sock`, which is the engine the maintenance controller observes. Managed Compose, start and restart commands hold a local dispatch lock when they reach Docker. Restart, shutdown, update activation and rollback acquire that lock before checking for active workloads. The automatic restart of a candidate that failed its boot check does not wait for them (OS3-R15). New starts wait for a fresh request after maintenance. Container stops remain available for draining.
 
 If a Docker command fails after launch or the applications process exits before recording its result, Anima retains its dispatch receipt for the current boot. Read it with `sudo anima-applications dispatch-status`. Inspect the affected containers and confirm that the previous Docker command has ended before running `sudo anima-applications release-dispatch <receipt-id> --verified-no-pending-command`. Release reopens admission for new managed Docker requests. An interrupted request requires its own outcome review. Existing containers can keep running throughout this recovery.
 
