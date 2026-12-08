@@ -93,6 +93,7 @@ code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .92em; 
 .row { display: grid; grid-template-columns: 18px 1fr auto; column-gap: 10px; row-gap: 1px; align-items: center; padding: 7px 10px; margin: 0 6px; border-radius: var(--radius); }
 .row.sel { background: var(--surface-selected); }
 .row .lead { grid-row: 1 / 3; align-self: start; margin-top: 2px; display: grid; place-items: center; }
+.row .lead .prog { width: 16px; height: 16px; }
 .row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .st { font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .row .d { color: var(--text-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
@@ -205,6 +206,10 @@ pre.diff { margin: 10px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .track i.high { background: var(--warning); }
 .pop .lnk { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; font-size: 13px; color: var(--accent); }
 
+/* Phone buttons: 36 px to see, 44 px to touch (the ::after widens the target) */
+.phone .ask .btns { justify-content: flex-end; }
+.phone .ask .btn { height: 36px; padding: 0 14px; font-size: 14px; position: relative; }
+.phone .ask .btn::after { content: ""; position: absolute; inset: -4px 0; }
 /* Phone: the shell of the hub at 430 px; the tab bar it already has */
 .phone { width: 430px; height: 932px; display: flex; flex-direction: column; }
 .phone .scroll { flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 0 20px; }
@@ -222,7 +227,7 @@ pre.diff { margin: 10px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .phone .row .os { width: 16px; height: 16px; }
 .phone .lowh { padding: 12px 0; font-size: 15px; border-top: 1px solid var(--border-subtle); }
 .phone .ask { margin: 8px 0 4px; }
-.phone .ask .btn { flex: 1; justify-content: center; height: 44px; font-size: 15px; }
+
 .tabbar { flex: none; height: 57px; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border-subtle); background: var(--surface-sunken); }
 .tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; color: var(--text-tertiary); position: relative; }
 .tabbar .i { width: 22px; height: 22px; stroke-width: 1.6; }
@@ -234,7 +239,7 @@ pre.diff { margin: 10px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .pthread .top .sub { font-size: 13px; color: var(--text-tertiary); }
 .pthread .body { flex: 1; overflow: hidden; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 14px; font-size: 15px; }
 .pthread .step { font-size: 14px; }
-.pthread .ask .btn { flex: 1; justify-content: center; height: 44px; font-size: 15px; }
+
 .pthread .foot { padding: 8px 12px 12px; }
 .pthread .comp { height: 48px; }
 .pthread .under { font-size: 13px; }
@@ -319,12 +324,12 @@ the nodes are the hub's. Source: <code>docs/research/agent-threads/orca-inventor
 <div class="row "><span class="lead"><span class="tile bot"><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
 <div class="row dim"><span class="lead"><span class="tile bot"><svg class="i"><use href="#tag"/></svg></span></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: nightly notes</span><span class="tail"></span></div>
 <div class="sec">Threads<span class="end"><svg class="i s"><use href="#plus"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AI</span></span><span class="t">Dev train status</span><span class="st done"><svg class="i s ok"><use href="#check"/></svg>Done</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"></span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · anima-site</span><span class="tail"></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Dev train status</span><span class="st done"><svg class="i s ok"><use href="#check"/></svg>Done</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"></span></div>
 </div>
 <div class="low"><div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
-<div class="row dim"><span class="lead"><span class="tile">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row dim"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · anima.ing</span><span class="tail"></span></div>
 <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
 <div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div></div>
 <div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib"><svg class="i s"><use href="#up"/></svg></span></div>
@@ -359,15 +364,15 @@ limit.</figcaption></figure>
 <div class="up">
 <div class="sec">Bots<span class="end"><svg class="i s"><use href="#plus"/></svg></span></div>
 <div class="row "><span class="lead"><span class="tile bot"><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
-<div class="row child sel"><span class="lead"></span><span class="t">Login loops after restart</span><span class="st need"><span class="dot"></span>1m</span><span class="d">GitHub #812</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row child sel"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Login loops after restart</span><span class="st need"><span class="dot"></span>1m</span><span class="d">GitHub #812</span><span class="tail"></span></div>
 <div class="row dim"><span class="lead"><span class="tile bot"><svg class="i"><use href="#tag"/></svg></span></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: nightly notes</span><span class="tail"></span></div>
 <div class="sec">Threads<span class="end"><svg class="i s"><use href="#plus"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · anima.ing</span><span class="tail"></span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · anima-site</span><span class="tail"></span></div>
 </div>
 <div class="low"><div class="lowh">Working<span class="n">2 <svg class="i s"><use href="#down"/></svg></span></div>
-<div class="row dim"><span class="lead"><span class="tile">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
-<div class="row dim"><span class="lead"><span class="tile">AI</span></span><span class="t">fix/812-login</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>6m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · Triage</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row dim"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · anima.ing</span><span class="tail"></span></div>
+<div class="row dim"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">fix/812-login</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>6m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · Triage</span><span class="tail"></span></div>
 <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
 <div class="lowh">Snoozed<span class="n">2 <svg class="i s"><use href="#right"/></svg></span></div></div>
 <div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib"><svg class="i s"><use href="#up"/></svg></span></div>
@@ -396,9 +401,9 @@ limit.</figcaption></figure>
 <div class="sec">Needs you<span class="n">3</span></div>
 <div class="row "><span class="lead"><span class="dot"></span></span><span class="t">Push fix/812-login?</span><span class="st ">1m</span><span class="d">GitHub #812</span><span class="tail"></span></div>
 <div class="row "><span class="lead"><span class="dot"></span></span><span class="t">Which branch for the hotfix?</span><span class="st ">1h</span><span class="d">Asked in Anima</span><span class="tail"></span></div>
-<div class="row "><span class="lead"><span class="dot"></span></span><span class="t">Allow cargo in the repro?</span><span class="st ">2h</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · permission</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Allow cargo in the repro?</span><span class="st need"><span class="dot"></span>2h</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>pop-os · permission</span><span class="tail"></span></div>
 <div class="sec">In progress<span class="n">1</span></div>
-<div class="row "><span class="lead"><svg class="i s spin"><use href="#loader"/></svg></span><span class="t">Fix the flaky device test</span><span class="pr">#813</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · worker</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Fix the flaky device test</span><span class="pr">#813</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · worker</span><span class="tail"></span></div>
 <div class="sec">Waiting<span class="n">1</span></div>
 <div class="row "><span class="lead"><svg class="i s wt"><use href="#clock"/></svg></span><span class="t">CI on #810</span><span class="st ">4 of 9</span><span class="d">Checks running</span><span class="tail"></span></div>
 <div class="lowh">Planned 4 · Closed 18<span class="n"><svg class="i s"><use href="#right"/></svg></span></div>
@@ -429,12 +434,12 @@ of the bot), then Changes, Files, Terminal and Browser.</figcaption></figure>
 <div class="sec">Bots<span class="end"><svg class="i s"><use href="#plus"/></svg></span></div>
 <div class="row "><span class="lead"><span class="tile bot"><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>3</span><span class="d">3 need you</span><span class="tail"></span></div>
 <div class="sec"><svg class="os"><use href="#os-linux"/></svg>framework<span class="updot"></span><span class="n">2</span></div>
-<div class="row sel"><span class="lead"><span class="tile">AI</span></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
-<div class="row dim"><span class="lead"><span class="tile">AI</span></span><span class="t">Plan K10 routes</span><span class="pr">merged</span><span class="d">anima.ing</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row sel"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">anima.ing</span><span class="tail"></span></div>
+<div class="row dim"><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Plan K10 routes</span><span class="pr">merged</span><span class="d">anima.ing</span><span class="tail"></span></div>
 <div class="sec"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro<span class="updot"></span><span class="n">1</span></div>
-<div class="row "><span class="lead"><span class="tile">AS</span></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">anima-site</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">anima-site</span><span class="tail"></span></div>
 <div class="sec"><svg class="os"><use href="#os-linux"/></svg>pop-os<span class="updot"></span><span class="n">1</span></div>
-<div class="row"><span class="lead"><span class="tile">AI</span></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d">anima.ing</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row"><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Export the device table</span><span class="st work"><svg class="i s spin"><use href="#loader"/></svg>3m</span><span class="d">anima.ing</span><span class="tail"></span></div>
 <div class="sec"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="updot down"></span><span class="n">Down</span></div>
 </div>
 <div class="tools"><span class="ib"><svg class="i"><use href="#branch"/></svg></span><span class="ib"><svg class="i"><use href="#dot"/></svg></span><span class="ib on"><svg class="i"><use href="#chart"/></svg></span><span class="sp"></span><span class="ib"><svg class="i s"><use href="#up"/></svg></span></div>
@@ -469,10 +474,10 @@ same words and tracks); its link opens that page. At this width the right panel 
 <div class="sec">Bots</div>
 <div class="row "><span class="lead"><span class="tile bot"><svg class="i"><use href="#bot"/></svg></span></span><span class="t">Triage</span><span class="st need"><span class="dot"></span>Needs you</span><span class="d">Fixing #812 · 2 workers</span><span class="tail"></span></div>
 <div class="sec">Needs you<span class="n">3</span></div>
-<div class="row "><span class="lead"><span class="dot"></span></span><span class="t">Push fix/812-login?</span><span class="st ">1m</span><span class="d">Triage · GitHub #812</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Push fix/812-login?</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · GitHub #812</span><span class="tail"></span></div>
 <div class="ask"><div class="b" style="margin:0">The fix is ready and the tests pass.</div><div class="btns" style="margin-top:12px"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
-<div class="row "><span class="lead"><span class="tile">AI</span></span><span class="t">Group the devices by site</span><span class="st ">4m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · asks to edit</span><span class="tail"><svg class="prog claude"><use href="#p-claude"/></svg></span></div>
-<div class="row "><span class="lead"><span class="tile">AS</span></span><span class="t">Release notes 0.9</span><span class="st ">1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · your turn</span><span class="tail"><svg class="prog codex"><use href="#p-codex"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st ">4m</span><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · asks to edit</span><span class="tail"></span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st ">1h</span><span class="d"><svg class="os"><use href="#os-mac"/></svg>MacBook Pro · your turn</span><span class="tail"></span></div>
 <div style="flex:1"></div>
 <div class="lowh">Working<span class="n">1 <svg class="i s"><use href="#down"/></svg></span></div>
 <div class="lowh">Settled<span class="n">26 <svg class="i s"><use href="#right"/></svg></span></div>
@@ -488,7 +493,7 @@ same words and tracks); its link opens that page. At this width the right panel 
 <div class="step"><svg class="i s spin"><use href="#loader"/></svg><b>fix/812-login</b><span class="d"><svg class="os"><use href="#os-linux"/></svg>framework · tests</span></div></div>
 <div class="ask"><div class="h"><span class="dot"></span>Push fix/812-login and mark #815 ready?</div>
 <div class="b">The tests pass on framework.</div>
-<div class="btns"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
+<div class="btns"><span class="btn q">Push only</span><span class="btn p">Push and mark ready</span></div></div>
 </div>
 <div class="foot"><div class="comp"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="ph">Reply to Triage</span><span class="ib"><svg class="i"><use href="#mic"/></svg></span><span class="send"><svg class="i s"><use href="#up"/></svg></span></div>
 <div class="under"><span><svg class="os"><use href="#os-linux"/></svg>framework</span><span><svg class="i s"><use href="#folder"/></svg>anima.ing</span><span class="sp"></span><span><svg class="prog claude"><use href="#p-claude"/></svg>Opus 5.5</span><span class="q"></span></div>
