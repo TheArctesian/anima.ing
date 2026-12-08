@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::{
     Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate, GpuVendor,
-    KeyVersion, RefusalCode, ThreadSummaries, versions_fit,
+    KeyVersion, RefusalCode, SessionReferences, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -51,6 +51,8 @@ pub struct Accepted {
     /// (R-135).
     pub agent_usage: Option<AgentUsage>,
     pub agent_threads: Option<ThreadSummaries>,
+    /// The references to the node's agent sessions, when the batch had them (K8 Section 13.1).
+    pub agent_sessions: Option<SessionReferences>,
     /// The versions the daemon's key cache holds, when the batch had a `keys` member (R-147).
     pub keys: Option<Vec<KeyVersion>>,
     /// What the daemon says about its update, when the batch had an `update` member (R-139).
@@ -82,6 +84,10 @@ impl Batch {
                 .agent_threads
                 .as_ref()
                 .is_none_or(ThreadSummaries::fits)
+            && self
+                .agent_sessions
+                .as_ref()
+                .is_none_or(SessionReferences::fits)
             && self
                 .keys
                 .as_ref()
@@ -124,6 +130,7 @@ impl Batch {
             distribution: self.distribution,
             agent_usage,
             agent_threads: self.agent_threads,
+            agent_sessions: self.agent_sessions,
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
         })
