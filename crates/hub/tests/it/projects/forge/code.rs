@@ -1,5 +1,7 @@
 //! PRJ-033, K-E1 Section 13.8: the code browser over each kind of answer GitHub gives.
 
+mod compose_source;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 

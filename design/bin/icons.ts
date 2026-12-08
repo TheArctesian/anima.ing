@@ -121,6 +121,10 @@ function shape(id: string): IconShape & { tile?: Tile; monochrome?: IconShape } 
       return own;
     }
     const mark = tiled(id, { shape: own, source: prefix, mono: false, main: mainColour(id, parts) });
+    if (id === 'anima:os') {
+      const mono = markup.replace(/fill="#[a-f0-9]{6}"/gi, 'fill="currentColor"');
+      return { ...mark, monochrome: squared(ownBox(id, mono), parseSvg(id, mono)) };
+    }
     return id === 'upstream:bazzite' ? { ...mark, monochrome: monochrome(id, name) } : mark;
   }
   const mark = brandMark(name, sources);

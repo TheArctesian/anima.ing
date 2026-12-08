@@ -1,0 +1,19 @@
+query ApplicationSourceRead($applicationId: ID!) {
+  applicationSource(applicationId: $applicationId) {
+    applicationId repository path branch commit follow pending held checkedAt problem
+  }
+}
+
+mutation QueueApplicationApplyFromRepository($input: ApplicationSourceInput!) {
+  queueApplicationApplyFromRepository(input: $input) { id applicationId deviceId state reason health }
+}
+
+mutation SetApplicationFollow($applicationId: ID!, $follow: ApplicationFollow!) {
+  setApplicationFollow(applicationId: $applicationId, follow: $follow) {
+    applicationId repository path branch commit follow pending held checkedAt problem
+  }
+}
+
+mutation ApplyPendingSource($applicationId: ID!) {
+  applyPendingSource(applicationId: $applicationId) { id applicationId deviceId state reason health }
+}
