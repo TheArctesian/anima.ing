@@ -1,12 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
+evidence: Version 0.10 (2026-12-08) records R-NEW-codev6d: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.10 (2026-12-08): R-NEW-codev6d (operator, first-hand: "MCPs should be able to manage sessions") adds an exception to MCP-006 for agent sessions and bots of Code (Section 7). Not built.
 
 Version 0.9 (2026-12-04): Section 11 (`anima tui`) is approved (R-739). R-740 decided OD-TUI6 and R-741 decided OD-TUI7. TU2 to TU10 are named and start when R8d is Done (R-168).
 
@@ -358,6 +360,15 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   thread's own worktree. The tool has no device selector and no command line. It must not
   confirm the wipe of a phone (THR-187). Each start, end and install is audited (THR-174).
   No effect before the security review TH145 passes with no High finding open.
+  Exception (R-NEW-codev6d, OD-THR137, THR-281 and THR-289 of
+  [agent-threads.md](../proposals/agent-threads.md)): the MCP tools may manage agent sessions.
+  Change tools under MCP-002 list, start, run, pause, resume, stop and import a session of an
+  agent program, and make, change and delete a bot of Code (delete with `confirm`, MCP-007). A
+  start goes through the hub as a start of a thread does (R-458); a tool takes no command line.
+  No tool answers an approval or a question of a session (MCP-005), changes "Who may ask" of a
+  bot (MCP-005), or reads, copies or returns a sign-in (MCP-004). No tool returns the content of
+  a session; a tool gives a reference only (THR-018). An API key cannot make, change or delete a
+  bot (INT-003). Not built: tasks TH195 and TH201 of that document, after its security read TH198.
 - **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing. The tool
   passes it to the argument `confirm` of the mutation, and the hub makes the check (UI-033 of the
   [design specification](../spec/design-spec.md), R-565), so that the client, `anima`,

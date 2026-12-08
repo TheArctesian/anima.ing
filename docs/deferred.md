@@ -145,6 +145,14 @@ Added 2026-11-18. From [agent-tools-as-extensions.md](proposals/agent-tools-as-e
 - [ ] The desktop application of Hermes Agent (AXT-025). The applications of Herdr and T3 Code left this item by R-389 (2026-11-23): Code replaces both.
 - [ ] Aider: removed from the six agents of the first version (OD-AXT16). It comes back only with a new decision.
 
+### R-NEW-codev6d: bots of Code and the sessions of all computers
+
+Added 2026-12-08. From R-NEW-codev6d and Sections 4.22 and 4.23 of [agent-threads.md](proposals/agent-threads.md).
+
+- [ ] Hermes Agent as an extension of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md): its catalogue entry, its recipe, its row in K-E7 and its hand-over to Code (AXT-020 to AXT-023, AXT-089). Bots of Code take the place of its named assistants; [agents.md](proposals/agents.md) is withdrawn.
+- [ ] The GitHub webhook receiver for the events of a bot of Code (WHK-001 to WHK-010 of [extensions-plan.md](plans/extensions-plan.md)). The first version reads GitHub each 60 seconds (OD-THR130, THR-267).
+- [ ] A shared store of session context and a shared memory between the nodes of a hub, for bots of Code and for the sessions of all computers, as a function of paid or larger hubs. The first version keeps references on the hub and the content on the nodes (THR-264, THR-287).
+
 ### Hosted applications: an always-on machine for a database
 
 Added 2026-11-20. From R-298 and [hosted-applications-plan.md](plans/hosted-applications-plan.md).
