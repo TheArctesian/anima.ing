@@ -47,6 +47,7 @@ fn bot(events: Vec<EventKind>) -> Bot {
         skipped_while_paused: 0,
         active_run: None,
         terms: None,
+        hub_sign_in: false,
         revision: 1,
         created_at: at(0),
         changed_at: at(0),

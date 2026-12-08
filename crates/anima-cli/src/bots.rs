@@ -50,6 +50,10 @@ impl BotCommand {
     ///
     /// # Errors
     /// [`Failure`] for an unknown bot, a refusal or a missing token.
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "a flat dispatch with one arm for each subcommand"
+    )]
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::List(args) => args.run(invocation).await,
