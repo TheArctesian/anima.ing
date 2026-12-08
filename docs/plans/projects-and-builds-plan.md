@@ -8,7 +8,7 @@ evidence: It was a proposal until 2026-11-17 (PLN-018). PRO-031 to PRO-053 have 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.23. Date: 2026-12-07. Version 2.23 adds B8v, the reuse of proof on branch pushes. Version 2.22 records R-755: the operator approved task B8u first-hand ("yeah i approve it"), and the row of B8u no longer has [NEEDS CLARIFICATION]. The row says what GitHub showed for the two commits of B8u. It changes no requirement and no contract. Version 2.21 adds task B8u: the hub image build on `dev` and the check of the bun patch files (no R-nnn; requested by Stephen on a voice call on 2026-12-07, relayed). It notes the open item that step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast` while you work and before you push. Version 2.20 records R-750 (OD-W55): the draft of version 2.17 moves into K10 Section 15 and K8 Section 12, and the section "The key of a device" now points there; the row of task W7 says how K1 takes its fields. Version 2.19 corrects the rows W0, W1, W3, W4, W5, W6 and W7 and the chain to what is on `dev` (K10 is version 0.6; W3 parts 1 to 3 and the K1, CLI and MCP surface of part 2 are built; TH32 and task H5 are in W4; W6 has a claim and the draft of W7 is on `dev`) and adds "The waves that finish the work route". Version 2.18 adds the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)": the draft of the change of K-E1 and K10 for task B2, with the open decision OD-W56, after a separate read. It changes no contract and no requirement. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
+Version: 2.24. Date: 2026-12-07. Version 2.24 records R-757 (OD-W56: a: B, b: A, c: C, d: A, e: A) and changes the section of task B2 to match: the installation token of today, and no runner check of the fork setting of a private repository; the two accepted risks are SF-424 and SF-423. It changes no contract file yet. Version 2.23 adds B8v, the reuse of proof on branch pushes. Version 2.22 records R-755: the operator approved task B8u first-hand ("yeah i approve it"), and the row of B8u no longer has [NEEDS CLARIFICATION]. The row says what GitHub showed for the two commits of B8u. It changes no requirement and no contract. Version 2.21 adds task B8u: the hub image build on `dev` and the check of the bun patch files (no R-nnn; requested by Stephen on a voice call on 2026-12-07, relayed). It notes the open item that step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast` while you work and before you push. Version 2.20 records R-750 (OD-W55): the draft of version 2.17 moves into K10 Section 15 and K8 Section 12, and the section "The key of a device" now points there; the row of task W7 says how K1 takes its fields. Version 2.19 corrects the rows W0, W1, W3, W4, W5, W6 and W7 and the chain to what is on `dev` (K10 is version 0.6; W3 parts 1 to 3 and the K1, CLI and MCP surface of part 2 are built; TH32 and task H5 are in W4; W6 has a claim and the draft of W7 is on `dev`) and adds "The waves that finish the work route". Version 2.18 adds the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)": the draft of the change of K-E1 and K10 for task B2, with the open decision OD-W56, after a separate read. It changes no contract and no requirement. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
 From: a side chat with the operator on 2026-11-13, sent to the planning session. Version 2 adds
 the rulings of 2026-11-16 (OD-W13) and the plan for the two build models.
 Status: the header of this document holds the state (PLN-020). History: In progress. The operator decided the six points in "Decision" (OD-W11), the points in
@@ -203,11 +203,15 @@ The text is now in the contracts, and this plan does not copy it (PLN-016):
 
 ## The GitHub provider for runners (task B2; draft for a ruling, OD-W56)
 
-This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
-contract K-E1 ([sources.md](../../contracts/extensions/sources.md), Sections 1, 7, 11 and 13) and contract K10
-([work-route.md](../../contracts/work-route.md), Sections 6.2, 7 and 8). It needs no change of K1. The open
-decision is OD-W56 in [decisions.md](../plan/decisions.md). No code is built from it before that
-ruling (PLN-007). Section B2.12 records the separate read of this text.
+This section was a draft for a ruling. Ruling R-757 of [rulings.md](../rulings.md) (operator,
+2026-12-06) approves it with these answers to the questions of B2.11: a: B, b: A, c: C, d: A, e: A. The text
+below is the approved form, changed for a: B (B2.4) and c: C (B2.7). It is the text that goes into contract K-E1
+([sources.md](../../contracts/extensions/sources.md), Sections 1, 11 and 13) and contract K10
+([work-route.md](../../contracts/work-route.md), Sections 6.2, 7 and 8) (CON-001). This commit does not change
+the contract files: that change and the code start only when the operator asks for the build of task B2
+(PLN-007). It needs no change of K1. The decision is OD-W56 in [decisions.md](../plan/decisions.md).
+The operator accepted two risks for a and c: SF-424 and SF-423 of
+[security-findings.md](../security-findings.md). Section B2.12 records the separate read of the draft.
 
 ### B2.1 What task B2 gives, and to whom
 
@@ -224,7 +228,7 @@ each request for a secret (task W3, part 1). Thus each `runner` item of task W4 
 | Remove a runner | `DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}` | Change | Administration, write | The end of an attempt (K10 Section 6.2), runners off (PRO-046), the clean-up of B2.6 |
 | List the runners | `GET /repos/{owner}/{repo}/actions/runners` | Read | Administration, read | The clean-up of B2.6; the set-up of PRO-055 |
 | Read the queued jobs | `GET …/actions/runs?status=queued`, then `GET …/actions/runs/{run_id}/jobs` (F11) | Read | Actions, read (F11) | The set-up of PRO-055; later the on-demand mode of PRO-042 |
-| Read the fork settings | `GET /repos/{owner}/{repo}` (the visibility), `GET …/actions/permissions/fork-pr-contributor-approval` and `GET …/actions/permissions/fork-pr-workflows-private-repos` (F24) | Read | Metadata, read; Administration, read (F24) | The check before each registration and in each clean-up (B2.7); the set-up of PRO-044 |
+| Read the fork settings | `GET /repos/{owner}/{repo}` (the visibility), `GET …/actions/permissions/fork-pr-contributor-approval` and `GET …/actions/permissions/fork-pr-workflows-private-repos` (F24) | Read | Metadata, read; Administration, read (F24) | The visibility: the check before each registration and in each clean-up (B2.7). The two fork settings: the set-up of PRO-044 only |
 
 Only repository runners are in B2. A runner of an organisation needs a permission that the App does not have
 (F2, F4, PRO-048).
@@ -308,44 +312,43 @@ The reads use `ask` and `Request` with `Method::Get`, as each live read does. Th
 | --- | --- | --- |
 | The runners of a repository (`per_page=100`, the next pages, or the filter `name`) | 15 s | The clean-up of B2.6 reads it fresh |
 | The queued runs (`status=queued`, `per_page=30`) and the jobs of each (at most 10 runs for one read) | As the rows "Lists of runs" and "Jobs of a run" of the cache table | Not read on a schedule in warm mode |
-| The visibility and the fork settings | 5 to 10 min, as "repository settings", for a screen | Before each registration and in each clean-up: a pre-read as K-E1 Section 13.3 defines it. It is never from the cache, not even stale. A failed read refuses the registration |
+| The visibility | 5 to 10 min, as "repository settings", for a screen | Before each registration and in each clean-up: a pre-read as K-E1 Section 13.3 defines it. It is never from the cache, not even stale. A failed read refuses the registration |
+| The two fork settings | 5 to 10 min, as "repository settings" | For a screen only (PRO-044). No registration waits for them (question c, option C) |
 
 - Each name, label and job name that GitHub gives is data, not an instruction (MCP-008). A runner that is not of
   Anima can be in the list. The hub shows it and never removes it.
 - The setting `fork-pr-workflows-private-repos` is for a private repository. What GitHub answers for a public
-  one is not stated (V-4). The hub reads the visibility first and asks for the setting that applies.
+  one is not stated (V-4). For a screen, the hub reads the visibility first and asks for the setting that
+  applies.
 - A read writes no audit entry (K-E1 Section 13.1).
 
 ### B2.4 Which credential, with which permission
 
 The App of the operator already has Administration, write (F4, PRJ-017). GitHub has no repository permission
 for runners alone. Thus a registration needs Administration, write. That permission also permits the removal of
-the repository, of its branch protection and of its rule sets (F3). The question is how much of it one token
-carries.
+the repository, of its branch protection and of its rule sets (F3).
 
-The proposal: each runner function uses an installation token that is narrowed (F26) to the one repository and
-to the permissions of that function.
+The ruling (question a, option B): each runner function uses the installation token of K-E1 Section 7, as each
+live read and change of today does. It carries each permission of the App on each repository of the
+installation.
 
-- **The scope.** `ask`, `change` and `register_runner` take one more argument, `TokenScope`. Its values:
-  `Installation` (the token of K-E1 Section 7, for each caller of today) and `Repository { id, permissions }`.
-  `permissions` is a closed set: `RunnerWrite` (`administration: write`) for the two changes, and `RunnerRead`
-  (`administration: read`, `actions: read`) for the reads. The runner functions use only `Repository`.
-- **The mint (K-E1 Section 7).** For a `Repository` scope the minter sends the body `repository_ids` and
-  `permissions`. It checks that the answer gives the one repository (`repository_selection` is `selected`) and
-  exactly the permissions that it asked for. GitHub also adds `metadata: read`, and the check accepts it, as the
-  checkout token of K10 does. The hub uses no token whose scope is different.
-- **The life.** The token lives in hub memory only, keyed by account, repository and scope. The hub mints a new
-  one when less than 5 minutes remain. A token lives 1 hour at most. It is never written to the database or to a
-  log, it has no `Debug`, and its header is marked sensitive (K-E1 Section 7).
+- **No new scope.** `ask`, `change` and `register_runner` take no token scope. K-E1 Section 7 does not change.
+- **The life.** As K-E1 Section 7 says today: the token lives in hub memory only, at most 1 hour. It is never
+  written to the database or to a log, it has no `Debug`, and its header is marked sensitive.
 - The App key stays sealed in `credentials.source_secrets` (K-E1 Section 6), unchanged.
+- The checkout token of K10 ("Private source checkout capability") stays narrowed, as K10 says. This ruling does
+  not change it.
 
-A narrowed token with Administration, write can still remove its one repository (F3). It cannot touch a
-different repository, and it cannot change the code of the repository.
+**The risk that the operator accepted** (SF-424, reason "Single operator"). A token that leaks from hub
+memory can remove each repository of the installation, its branch protection and its rule sets, and can change
+its code and its workflows, for the rest of its hour (F3, F4). With option A (a token narrowed to one repository and one permission,
+F26), the same leak could remove its one repository and no other. The hub sends the token only to GitHub, and the
+JIT configuration that leaves the hub is not the token (B2.5). The narrowed token of option A stays possible in a
+later ruling: it adds a scope argument and a change of K-E1 Section 7.
 
-The other choices are in question a of B2.11. The installation token of today carries each permission of the App
-on each repository. A fine-grained personal access token is a long-lived secret that a person types, which the
-zero-touch rule of the operator does not want, and K-E1 Section 7b gives an account with a key no named change.
-A classic personal token needs the scope `repo`, which is each repository.
+The other choice (option C of question a) was a personal access token of the operator. A fine-grained one is a
+long-lived secret that a person types, which the zero-touch rule of the operator does not want, and K-E1 Section
+7b gives an account with a key no named change.
 
 ### B2.5 Where the JIT configuration is (LOG-007)
 
@@ -402,7 +405,7 @@ sealed copy, unlike the checkout token of K10.
   again, and the runner goes when the job ends.
 - **The clean-up.** It runs at the start of the hub and every 5 minutes. It covers each repository that has
   runners on, and each repository that has a row with no confirmed removal, also after runners off. For each such
-  repository it reads the visibility and the fork setting (B2.7) and the runners, fresh. It removes the runner of
+  repository it reads the visibility (B2.7) and the runners, fresh. It removes the runner of
   each row whose attempt is not current (reason `orphan`). It also removes the runner of a row that GitHub shows
   offline 15 minutes after the time in the row, because no machine started it (reason `not_started`).
 - **Only its own runners.** The hub removes only a runner whose name is in one of its own rows. It never removes
@@ -424,42 +427,52 @@ What Anima cannot do:
 PRO-070 (R-467) says that no job of a pull request from a fork on a public repository runs on a machine before a
 virtual machine for each job is measured and accepted with a ruling.
 
-What the hub does: before each registration, the pre-read of B2.3 reads the visibility and the fork setting of
-the repository. The hub makes no registration, and answers `SECRET_REFUSED`, in these cases:
+What the hub does: before each registration, the pre-read of B2.3 reads the visibility of the repository. The
+hub makes a registration only when the visibility is `private`. It makes none, and answers `SECRET_REFUSED`, in
+these cases:
 
-- **The repository is public.** On a public repository the approval of GitHub (F18) is the only gate. After an
-  approval, the job of a fork runs on the warm runner, and the hub cannot keep it off. Thus with a warm runner the
-  one way to obey PRO-070 is no runner for a public repository. This makes OD-W18 narrower: OD-W18 permitted a
-  public repository with one more confirmation (question b).
-- **The repository is private and `run_workflows_from_fork_pull_requests` is true** (F21; question c).
-- **The pre-read failed or gave a value that the hub does not know.** The hub never takes a missing value as safe.
+- **The repository is public** (question b, option A). On a public repository the approval of GitHub (F18) is
+  the only gate. After an approval, the job of a fork runs on the warm runner, and the hub cannot keep it off.
+  Thus with a warm runner the one way to obey PRO-070 is no runner for a public repository. This makes OD-W18
+  narrower: OD-W18 permitted a public repository with one more confirmation.
+- **The pre-read failed or gave a different value** (for example `internal`). The hub never takes a missing
+  value as safe.
+
+**A private repository whose owner lets fork pull requests run workflows** (question c, option C). The settings
+of the owner decide: the hub makes the runner, and it does not read `run_workflows_from_fork_pull_requests`
+(F21) before a registration. When the owner turns that setting on, a person who can fork the private repository
+can make a pull request whose job runs on the machine of Anima. GitHub gives that job a write token or the
+secrets only if the owner also turned those settings on (F21). GitHub warns against a self-hosted runner on a
+private repository that persons can fork (F22). The operator accepted this risk
+(SF-423, reason "Single operator"). The screen of PRO-044 can still show the setting.
 
 **The effect on `TheArctesian/anima.ing` and on OD-W29.** The repository is public. With option A of question b,
 it gets no runner of Anima until a ruling accepts a virtual machine for each job, also after tasks W2 and S. This
 follows from PRO-070 already; option A makes it explicit. Thus option B of OD-W29 (one runner for the release
 workflow of task B8 before S) is not possible, and option A of OD-W29 also means no runner after S. Option C of
 OD-W29 (the release from a private copy of the repository) is still possible. The runner path of task B8 waits
-for that choice. Options B and C of question b each need a ruling that changes PRO-070.
+for that choice. Options B and C of question b each needed a ruling that changes PRO-070; the ruling did not take
+them.
 
-**A change of the repository after a registration.** The visibility or the fork setting can change while a
-runner waits or runs. The clean-up of B2.6 reads them every 5 minutes. When it, or a pre-read, finds a repository
-in one of the cases above, the hub stops each `runner` item of that repository, idle or busy, with the stop of K10
+**A change of the repository after a registration.** The visibility can change while a runner waits or runs.
+The clean-up of B2.6 reads it every 5 minutes. When it, or a pre-read, finds a repository in one of the cases
+above, the hub stops each `runner` item of that repository, idle or busy, with the stop of K10
 Section 7 (`stop.reason` is `fork_rule`). Then it removes each runner (reason `fork_rule`) and writes a Warning
 event. A runner can thus take a job of a fork in the 5 minutes before the hub sees the change. That job can run
-until the stop reaches the machine. Question e asks the operator to accept this time, or to choose a different
-rule. A webhook would make the time shorter; the receiver is not built (WHK-001 to WHK-010).
+until the stop reaches the machine. The operator accepted this time (question e, option A). A webhook would make
+the time shorter; the receiver is not built (WHK-001 to WHK-010).
 
 **The event.** For each refusal by the fork rule the hub writes a Warning event, at most once an hour for each
-repository, with the slug of the project: "Anima made no runner for the project <slug>: forks can run workflows
-there." (or "…: the repository is public."). The refusal event of K10 Section 10 names only the code. Task B4
+repository, with the slug of the project: "Anima made no runner for the project <slug>: the repository is
+public." (or "…: Anima could not read the visibility of the repository."). The refusal event of K10 Section 10 names only the code. Task B4
 does the same check before it puts a `runner` item in the queue, so that items do not fail again and again. That
 is text of B4, not of this ruling.
 
 ### B2.8 Rate limits
 
-- **The cost.** One job in warm mode costs four requests: the visibility, one fork setting, the registration and
-  the removal. One clean-up costs three requests for each repository (the visibility, one fork setting, the
-  runners), so 36 an hour for each repository. GitHub gives an installation at least 5,000 requests an hour
+- **The cost.** One job in warm mode costs three requests: the visibility, the registration and the removal. One
+  clean-up costs two requests for each repository (the visibility and the runners), so 24 an hour for each
+  repository. GitHub gives an installation at least 5,000 requests an hour
   (K-E1 Section 13.1).
 - **The reserve.** The registration and its pre-reads are `Reserve::Kept`: they stop while 500 or fewer remain,
   as a change of an API key does. The removal and the reads of the clean-up are `Reserve::Spendable` and are never
@@ -498,7 +511,7 @@ is text of B4, not of this ruling.
 - **The release** of the configuration to the holder keeps its own entry of K10 Section 8. One job thus has
   three entries: the registration, the release and the removal.
 - **The event.** K-E1 Section 13.6 gives each change an event. In warm mode that is two events for each job.
-  The proposal (question d): no Info event for the two changes. One Warning event for each `refused` or `unknown`
+  The ruling (question d, option A): no Info event for the two changes. One Warning event for each `refused` or `unknown`
   registration, one for each series of removal tries that does not end in its first hour, and one when a series
   reaches `removal_failed`. The words name the project slug and numbers only (K-E1 Section 13.6).
 - A refusal before sending (the fork rule, a cap) records no audit entry, as K-E1 Section 13.6 says. The event of
@@ -509,15 +522,15 @@ is text of B4, not of this ruling.
 | Contract | Section | Change |
 | --- | --- | --- |
 | K-E1 | 1 | `Changes` gets `registration` and `RegistrationReply` (B2.2). The new parts `RunnerName`, `RunnerLabels` and `RunnerId`. No new dependency of the crate |
-| K-E1 | 7 | The minter can narrow a token to one repository and to a named set of permissions, and checks the answer (B2.4) |
+| K-E1 | 7 | No change. The runner functions use the installation token of today (B2.4, question a, option B) |
 | K-E1 | 11 | "In now" gets the runner functions of PRO-049 |
-| K-E1 | 13.1 | The reads of B2.3; `register_runner`, `Registered` and `JitConfig`; the argument `TokenScope` of `ask`, `change` and `register_runner`; the reserve of B2.8 |
+| K-E1 | 13.1 | The reads of B2.3; `register_runner`, `Registered` and `JitConfig`; the reserve of B2.8 |
 | K-E1 | 13.2 | `RegisterRunner`, `RemoveRunner`, `Verb::Delete`, the repeat of the removal and the reading of a 404 (B2.2); `change` refuses `RegisterRunner`; a paused account permits `RemoveRunner` |
 | K-E1 | 13.3 | Two rows for the two functions, with the pre-read of B2.7 for a registration |
 | K-E1 | 13.5 | The two functions have no root field, and only the hub calls them |
 | K-E1 | 13.6 | The record and the event of B2.9 |
 | K-E1 | New 13.9 | B2.5 to B2.8: where the configuration is, the reservation row, its life, the fork rule, the caps and the clean-up |
-| K10 | 6.2 | The hub reads the visibility and the fork setting before each registration and in each clean-up, makes none in the cases of B2.7, and stops each `runner` item of a repository that is in such a case (`stop.reason` `fork_rule`); the clean-up removes each runner of a row of this hub whose attempt is not current |
+| K10 | 6.2 | The hub reads the visibility before each registration and in each clean-up, makes none in the cases of B2.7, and stops each `runner` item of a repository that is in such a case (`stop.reason` `fork_rule`); the clean-up removes each runner of a row of this hub whose attempt is not current |
 | K10 | 7 | The stop reasons get `fork_rule` (B2.7) |
 | K10 | 8 | For `jit_config`: `expiresAt` is at most 10 minutes after the answer and not after the end of the lease, and the daemon does not start the runner after it; the reservation row of B2.6 before the call to GitHub |
 | K1 | — | No change. The person functions of runners (on and off, the set-up, the list of runners, the fork setting) come with tasks B4 and B9 and need their own change of K1 (PRO-053, PRO-055) |
@@ -532,9 +545,14 @@ is text of B4, not of this ruling.
 | d. The events of the two changes | A Warning event only for a refusal, an unknown outcome and a removal that does not end (B2.9); an audit entry for each change | An event for each change, as K-E1 Section 13.6 says today | — | A. Two Info events for each job make the event list useless. The audit log keeps each change |
 | e. The time before the hub sees that a repository became public, or now lets forks run | Accept at most 5 minutes; then the hub stops each `runner` item of the repository, idle or busy, and removes its runners (B2.7) | Accept at most 5 minutes, and remove only the idle runners; a busy runner finishes its job | No runner at all until the webhook receiver tells the hub of each change at once | A. B lets a job of a fork run to its end. C stops runners for a long time, because the receiver is not planned soon |
 
-The build order with option A of each question:
+The table keeps the questions as the operator saw them. **The ruling** (R-757, operator, 2026-12-06):
+a: B, b: A, c: C, d: A, e: A. For a and c, against the recommendation, the reason is "Single operator" (risk
+accepted: SF-424 and SF-423). Because of c: C, the question e covers only a repository that
+became public.
 
-1. The provider code: the two values, the reads, the narrowed token, with tests on recorded answers.
+The build order with the ruling:
+
+1. The provider code: the two values and the reads, with tests on recorded answers.
 2. The secret route of K10, with the reservation row, the pre-read, the caps and the removal at the end of an
    attempt. This ends the `secret_failed` of the W4 runner items.
 3. The clean-up and the stop by the fork rule.
@@ -551,7 +569,7 @@ Task B4 then adds the person functions.
 | V-2 | The runner group 1 for a repository of a personal account (step 1 of task B1) |
 | V-3 | The answer of `DELETE` for a busy runner, and for a runner that is not there |
 | V-4 | The answer of `fork-pr-workflows-private-repos` for a public repository, and the field names of the two fork settings for a repository (the documentation states them for an organisation) |
-| V-5 | The permission that the reads of runs and jobs need for a narrowed token (F11 says Actions, read) |
+| V-5 | The permission that the reads of runs and jobs need (F11 says Actions, read; the installation token has it) |
 | V-6 | The life of a configuration that no runner used (F6, step 2 of task B1) |
 | V-7 | The fields of a run that show that it comes from a fork, for the screen of PRO-044 |
 
@@ -593,6 +611,10 @@ This form has the changes for each:
 The reviewer named two points that needed a question of the operator that the first form did not ask: the time
 before the hub sees a change of the repository (now question e) and the effect of question b on OD-W29 (now named
 in question b, in B2.7 and in the decisions row). No second read of this corrected form was done.
+
+After the ruling R-757 (2026-12-06), the text was changed for a: B (B2.4, B2.10) and c: C (B2.1, B2.3,
+B2.6, B2.7, B2.8, B2.10). These changes remove text: the token scope and the pre-read of the fork setting. No
+separate read of the changed text was done.
 
 ## Builds in the client (operator, 2026-11-13)
 
@@ -980,7 +1002,7 @@ The order as it stands after R-170 and R-171, from today to the first release of
 | 5 | W3 | The hub: one queue, the placement function, the log store | W1 accepted | The gates. The release through the Builds view still works | The merge of the orchestrating session | No. Parts 1 to 3 and the surface of part 2 are in `dev`. What is left is a secret for each other purpose (tasks B2, A2) and the stop of a waiting `runner` job before a rollout (no rollout exists, task U6) |
 | 6 | W4 | The daemon: a container job and a native job on a Mac, with deletion at the end | W1 and W2 accepted (both are); W0 for a machine on the link (in `dev`) | Tests: a job cannot read the daemon token or the home folder; nothing stays after a stop | The merge. Task S reviews it later | Partly. The claim, report and recovery paths for model work, `agent_thread` (TH32), container actions (H5), applications and public source images on Linux are in `dev`. General container jobs on Linux are wave 1 (`daemon/w4-linux-jobs`). A native job on a Mac is wave 2 and needs an administrator on a Mac |
 | 7 | W5 | "Takes work" for each machine, "native jobs" for each Mac | W3 | A machine that is set off at the machine refuses work | The merge; a human check for the setting on a real Mac | No. Wave 2. The hub switch and the exclusion are built in W3 part 2; the setting in the client and the native jobs are not |
-| 8 | B2 | The GitHub provider: JIT configuration, remove and list runners, queued jobs, fork settings | A ruling for the new `Change` values of K-E1 Section 13 (CON-001) | A test with a recorded answer for each function; the JIT configuration is in no log | The operator, for the contract change. Then the merge | No, until the contract change has its ruling |
+| 8 | B2 | The GitHub provider: JIT configuration, remove and list runners, queued jobs, fork settings | A ruling for the new `Change` values of K-E1 Section 13 (CON-001): R-757 | A test with a recorded answer for each function; the JIT configuration is in no log | The operator, for the contract change. Then the merge | No, until the operator asks for the build |
 | 9 | B3 | The daemon, work type `runner` | W4, B1 | A workflow of the test repository runs on a Linux machine and on a Mac; nothing stays | The operator, with a human check on his machines | No |
 | 10 | B4 | The hub: runners on and off, warm mode, the audit entries; `anima runner`; MCP tools | W3, B2 | Two jobs in sequence each get a new runner; with runners off GitHub lists none | The operator, with a human check against GitHub | No |
 | 11 | B5 | The set-up in the client, and the pull request that changes `runs-on` | B4 | One press and one merge make a workflow run on an owned machine, on a private test repository | The operator, with a human check | No |
@@ -1455,7 +1477,7 @@ Group B: runners.
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | B1 | Prove the facts that the documentation does not state, on a test repository of the operator: the labels of a JIT runner (F12), the life of an unused JIT configuration (F6), `vars` in `runs-on` for a branch and for a fork (F13), the memory of one idle runner. | The operator's account. The steps are in "Task B1: the steps for the operator" below this table, with one more fact for OD-W31 (the identity token of a job) and one for the contract K10 (how the runner takes the JIT configuration) | Each result is in the table "Facts of GitHub". | Not started. The steps are written (2026-11-18); the operator does them. | — |
-| B2 | The GitHub provider: make a JIT configuration, remove a runner, list runners, read queued jobs, read the fork settings (PRO-049). | A contract change for the new `Change` values (K-E1 Section 13): the draft is the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)", and the ruling is OD-W56 | Each function has a test with a recorded answer. The JIT configuration is not in a log or in `Debug` output. | Not started | — |
+| B2 | The GitHub provider: make a JIT configuration, remove a runner, list runners, read queued jobs, read the fork settings (PRO-049). | A contract change for the new `Change` values (K-E1 Section 13): the text is the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)", approved by R-757 (OD-W56). The build waits for a build request of the operator | Each function has a test with a recorded answer. The JIT configuration is not in a log or in `Debug` output. | Not started | — |
 | B3 | The daemon, work type `runner`: get the program, check it, run it in isolation for one job, delete it (PRO-039, PRO-043). | W4, B1 | A workflow of the test repository runs on a Linux machine and on a Mac. Nothing stays on the machine. | Not started | — |
 | B4 | The hub: runners on and off for a project, warm mode, the next runner after each job, the audit entries (PRO-042, PRO-046). Hub API, `anima runner`, MCP tools (PRO-053). | W3, B2 | With runners on, two jobs in sequence each get a new runner. With runners off, GitHub lists no runner of Anima. | Not started | — |
 | B5 | The set-up in the client, and the pull request that changes `runs-on` (PRO-044, PRO-045). | B4 | From a project page, one press and one merge make a workflow run on an owned machine. Use a private test repository: `TheArctesian/anima.ing` gets no runner before W2 and S are accepted (OD-W18). | Not started | — |

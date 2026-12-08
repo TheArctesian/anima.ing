@@ -7282,6 +7282,40 @@ It decides: K1 adds the read-only field `Device.work: DeviceWork` with `onAtMach
 and the MCP tool `anima_device_get` show it (CMD-030).
 
 It does not decide: the "native jobs" switch of a Mac (PRO-024), or a change of what `setDeviceWork` does to the hold.
+## R-757 — The GitHub provider for runners changes K-E1 and K10 (OD-W56)
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session of wave 2 and relayed by that session to
+the session that wrote the text and records it (PLN-021). The question was OD-W56 of
+[decisions.md](plan/decisions.md): approve the change of contracts K-E1 and K10 for task B2, as the section "The
+GitHub provider for runners (task B2; draft for a ruling, OD-W56)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes it, with five questions. The answers:
+a: B, b: A, c: C, d: A, e: A. For a and c, which go against the recommendation, the reason that the operator gave
+is "Single operator" (risk accepted).
+
+It decides:
+
+- K-E1 ([sources.md](../contracts/extensions/sources.md)) gets the named changes `RegisterRunner` and
+  `RemoveRunner`, `Verb::Delete` for `RemoveRunner` only, the repeat of a removal, `Changes.registration`,
+  `register_runner` with `JitConfig`, the reads of runners, queued jobs and fork settings, the caps and the
+  clean-up, as Sections B2.2 to B2.10 of that plan write them. K10 ([work-route.md](../contracts/work-route.md))
+  gets the visibility check of Section 6.2, the stop reason `fork_rule` of Section 7 and the `expiresAt` of the
+  `jit_config` secret of Section 8. K1 does not change.
+- a: B. The runner functions use the installation token of today, with each permission of the App on each
+  repository of the installation. No narrowed token and no change of K-E1 Section 7. The risk is SF-424 of
+  [security-findings.md](security-findings.md), Accepted.
+- b: A. No runner for a public repository until a ruling accepts a virtual machine for each job (PRO-070). Thus
+  `TheArctesian/anima.ing` gets no runner of Anima, also after tasks W2 and S, and option B of OD-W29 is not
+  possible.
+- c: C. For a private repository, the settings of the owner decide. The hub does not refuse a runner because the
+  owner lets fork pull requests run workflows. The risk is SF-423, Accepted.
+- d: A. A Warning event only for a refused or unknown registration and for a removal that does not end; an audit
+  entry for each change that was sent.
+- e: A. The hub may need at most 5 minutes to see that a repository became public. Then it stops each `runner`
+  item of that repository, idle or busy, and removes its runners.
+
+It does not decide: the build of task B2, which starts only when the operator asks for it; the edit of the
+contract files, which comes with that build; the person functions of task B4 and their change of K1; open OD-W29;
+the facts V-1 to V-7 that the builder checks.
 ## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
 
 Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
