@@ -4,6 +4,7 @@
 mod application_apply;
 mod artifacts;
 mod claiming;
+mod device_work;
 mod enqueue;
 pub mod graphql;
 mod hosting;
@@ -36,6 +37,7 @@ pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
+pub use device_work::MachineWork;
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
 pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};

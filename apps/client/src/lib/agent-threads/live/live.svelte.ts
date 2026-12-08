@@ -20,7 +20,7 @@ function runnerWords(reason: unknown): string {
 export type CallResult =
   | { readonly ok: true; readonly outcome: Outcome }
   /** `answered`: the copies of a program that answered when the chosen one did not (TH97). */
-  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown' };
+  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown'; readonly runnerUnavailable?: true };
 
 /** The threads that this computer's runner drives (TH14); a start over the soft limit waits for the person to raise it (THR-114). */
 export class LiveThreads {
@@ -223,6 +223,9 @@ export class LiveThreads {
     } catch (reason) {
       if (reason instanceof RunnerShellError && reason.problem === 'outcome_unknown') {
         return { ok: false, words: reason.message, delivery: 'unknown' };
+      }
+      if (reason instanceof RunnerShellError && reason.problem === 'not_running') {
+        return { ok: false, words: reason.message, runnerUnavailable: true };
       }
       return { ok: false, words: runnerWords(reason) };
     }

@@ -41,8 +41,9 @@
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusThreadRow, pageKey } from './page-keys';
+  import { focusOpener, focusThreadRow, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
+  import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
   import ThreadBody from './ThreadBody.svelte';
   import { Visits } from './visits.svelte';
@@ -80,6 +81,8 @@
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
   let said = $state('');
+  const attention = threadAttention(() => ({ view, id: store.chosen, ready: active && draft === null, revision: visits.revision }),
+    follow, (words) => { said = words; });
   const linkWords = $derived(live === null ? null : (live.daemon ?? (live.linked === false ? (live.problem ?? 'The thread runner of this computer is not running. Start the Anima daemon to start threads.') : live.holder)));
   const newOff = $derived(live === null ? 'Threads start in the desktop application.' : live.linked === false ? 'The thread runner is not running.' : null);
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
@@ -106,6 +109,7 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
+      ...attention.palette(draft !== null),
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
@@ -124,8 +128,7 @@
     if (thread !== lineageId) return;
     const next = port !== undefined ? { thread, port } : previewOpen ? null : { thread };
     closeWorkspace();
-    dock.files = false;
-    dock.changes = false;
+    Object.assign(dock, { files: false, changes: false });
     preview = next;
   }
 
@@ -150,15 +153,14 @@
     if (lineageId === null || live === null || child === lineageId) return;
     preview = null;
     side.open(lineageId, child, document.activeElement);
-    dock.files = false;
-    dock.changes = false;
+    Object.assign(dock, { files: false, changes: false });
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
 
   function closeBeside(returnFocus = false): void {
     if (sideOpen === null) return;
-    side.close(returnFocus ? () => page?.querySelector<HTMLElement>('[data-details-toggle] button') : undefined);
+    side.close(returnFocus ? (opener) => focusOpener(opener, page) : undefined);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -243,7 +245,7 @@
     }
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (attention.key(action.kind, event.target, draft !== null) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */

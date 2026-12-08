@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import type { DraftContext } from '../../composer/context/context';
 import { contextDestinations } from './context-destination';
+import { focusOpener } from '../page-keys';
 import { SideChatShown } from './shown.svelte';
 
 const fileLines = (sourceThread: string) => ({ kind: 'file-lines', sourceThread }) as unknown as DraftContext;
@@ -54,19 +55,22 @@ describe('the Side Chat beside a thread', () => {
     expect(side.visualTarget).toBe(false);
   });
 
-  it('returns focus to where it opened from, or to the fallback when that element is gone', async () => {
+  it('returns focus to where it opened from, or to the details toggle when that element is gone', async () => {
     const side = new SideChatShown();
     const from = document.body.appendChild(document.createElement('button'));
-    const fallback = document.body.appendChild(document.createElement('button'));
+    const page = document.body.appendChild(document.createElement('div'));
+    page.innerHTML = '<span data-details-toggle><button>Details</button></span>';
+    const fallback = page.querySelector('button');
+    const back = (opener: HTMLElement | null): void => { focusOpener(opener, page); };
     side.open('parent', 'child', from);
-    side.close(() => fallback);
+    side.close(back);
     await tick();
     expect(document.activeElement).toBe(from);
     expect(side.of('parent')).toBeNull();
 
     side.open('parent', 'child', from);
     from.remove();
-    side.close(() => fallback);
+    side.close(back);
     await tick();
     expect(document.activeElement).toBe(fallback);
   });

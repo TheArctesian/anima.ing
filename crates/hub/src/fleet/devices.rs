@@ -15,6 +15,7 @@ mod store;
 mod tests;
 mod text;
 mod warnings;
+mod work;
 
 use std::num::NonZeroU8;
 
@@ -38,6 +39,7 @@ pub use remote::{
 };
 pub use rules::FieldError;
 pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};
+pub use work::{DeviceWork, WorkStates, WorkUnreadable};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {

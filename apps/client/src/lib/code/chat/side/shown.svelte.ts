@@ -24,15 +24,12 @@ export class SideChatShown {
     this.#returnTo = from instanceof HTMLElement ? from : null;
   }
 
-  /** Closes it; with `fallback`, focus goes back where it was, or to `fallback()` when that element is gone. */
-  close(fallback?: () => HTMLElement | null | undefined): void {
+  /** Closes it; with `returnFocus`, that receives the element it opened from once the page has updated. */
+  close(returnFocus?: (opener: HTMLElement | null) => void): void {
     this.#beside = null;
     this.visualTarget = false;
-    const target = this.#returnTo;
+    const opener = this.#returnTo;
     this.#returnTo = null;
-    if (fallback !== undefined) void tick().then(() => {
-      if (target?.isConnected) target.focus();
-      else fallback()?.focus();
-    });
+    if (returnFocus !== undefined) void tick().then(() => returnFocus(opener));
   }
 }

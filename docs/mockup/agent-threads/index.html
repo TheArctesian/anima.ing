@@ -992,8 +992,13 @@ $ </pre>
         <button class="btn sm" type="button">Preview file restore</button>
         <p class="sec">Checkpoint <code>9aac46cec0f5</code> · <code>/work/acme/sign-in</code></p>
         <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
-        <pre class="out"><span class="del">- await page.click('#continue');</span>
-<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span></pre>
+        <div class="change-bar" role="group" aria-label="Hunk navigation for sign-in.test.ts"><button class="btn sm" type="button" aria-disabled="true">Previous hunk</button><button class="btn sm" type="button">Next hunk</button><span class="sec" role="status">Hunk 1 of 2</span></div>
+        <pre class="out">@@ -8,1 +8,1 @@
+<span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span>
+@@ -29,1 +29,1 @@
+<span class="del">- expect(attempts).toBe(1);</span>
+<span class="add">+ expect(attempts).toBeGreaterThan(0);</span></pre>
       </section>
     </div>
   </section>
