@@ -197,7 +197,7 @@ async fn session_references(hub: &Hub, input: SessionReferencesInput) -> Result<
         .page_info
         .end_cursor
         .filter(|_| page.page_info.has_next_page);
-    let rows: Vec<Value> = page.nodes.into_iter().map(reference_row).collect();
+    let rows: Vec<Value> = page.nodes.iter().map(reference_row).collect();
     Ok(Value::Object(fitted(object([
         ("sessions", cleaned(Value::Array(rows))),
         ("next", Value::from(next)),
@@ -205,7 +205,7 @@ async fn session_references(hub: &Hub, input: SessionReferencesInput) -> Result<
 }
 
 /// What an agent gets of a reference: the title and the times, never the content (THR-289).
-fn reference_row(row: hub_sessions::Reference) -> Value {
+fn reference_row(row: &hub_sessions::Reference) -> Value {
     serde_json::json!({
         "id": row.id,
         "node": row.device_id,

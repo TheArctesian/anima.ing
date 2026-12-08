@@ -185,10 +185,8 @@ impl ShowArgs {
             .agent_session_content
             .ok_or_else(|| not_found(&self.id))?;
         invocation.output.data(&content, content_table)?;
-        if !invocation.output.json() {
-            if let Some(line) = state_line(&content) {
-                invocation.output.note(&line);
-            }
+        if let Some(line) = state_line(&content) {
+            invocation.output.note(&line);
         }
         Ok(())
     }
@@ -257,7 +255,7 @@ impl ImportArgs {
             table.pair("Session in the program", reference.session_id.as_str());
             table.pair("Project", reference.repository.as_deref().unwrap_or("none"));
             table.pair("Title", reference.title.as_str());
-            table.pair("Last activity", reference.activity_at.to_string());
+            table.pair("Last activity", reference.activity_at.clone());
             table
         })?;
         invocation.output.note(&format!(
