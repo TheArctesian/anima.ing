@@ -11,7 +11,7 @@ mod pace;
 mod store;
 mod sweep;
 
-pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets};
+pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets, threads_here};
 pub(in crate::fleet) use attempt::{candidate, claim, dispatch, evidence, replace_targets, report};
 pub(in crate::fleet) use audit::Actor;
 pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result};

@@ -1,5 +1,6 @@
 //! Starts the hub's background work; each job only calls its domains (R-072, D-4, DB-004).
 
+mod bot_schedule;
 mod hub_device;
 mod link_presence;
 mod routes;
@@ -150,6 +151,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
     ];
     loops.extend(source_accounts::spawn(dependencies));
+    loops.push(bot_schedule::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
