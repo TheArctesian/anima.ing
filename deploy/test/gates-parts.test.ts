@@ -40,8 +40,8 @@ function shards(crates: string): string {
 }
 
 describe("the gates workflow: the Rust tests in parts (B8x)", () => {
-  test.skipIf(process.platform === "win32")("each run has four parts; a branch that changed only tests of some crates has one", () => {
-    expect(shards("")).toBe("rust_shards=[1,2,3,4]\n");
+  test.skipIf(process.platform === "win32")("each run has six parts; a branch that changed only tests of some crates has one", () => {
+    expect(shards("")).toBe("rust_shards=[1,2,3,4,5,6]\n");
     expect(shards("anima-hub,anima-cli")).toBe("rust_shards=[1]\n");
   });
 

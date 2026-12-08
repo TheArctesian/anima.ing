@@ -164,7 +164,7 @@ jobs:
           RUST_CRATES: ${{ steps.jobs.outputs.rust_crates }}
         run: |
           set -eu
-          if [ -n "$RUST_CRATES" ]; then shards='[1]'; else shards='[1,2,3,4]'; fi
+          if [ -n "$RUST_CRATES" ]; then shards='[1]'; else shards='[1,2,3,4,5,6]'; fi
           echo "rust_shards=$shards" | tee -a "$GITHUB_OUTPUT"
 
       - id: native
@@ -276,11 +276,18 @@ jobs:
         env:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
         run: bun quality/bin/gates.ts --alone
+      # Here, not in rust-build: the parts of rust-test wait for the end of rust-build (B8x).
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   # The job rust-test in two halves (B8x). One runner compiles the test binaries one time
   # (CARGO_BUILD_JOBS 1: the test binaries of the hub compiled together exceeded the memory of a
-  # hosted runner) into a nextest archive; the parts of rust-test run it on runners of their own,
-  # 2 threads each (more threads overloaded a runner). This job runs doctest and pinning meanwhile.
+  # hosted runner) into a nextest archive; the 6 parts of rust-test run it on runners of their own,
+  # 2 threads each (more threads overloaded a runner). This job runs doctest and pinning meanwhile;
+  # each step after the upload delays the parts.
   rust-build:
     needs: base
     if: needs.base.outputs.rust == 'true'
@@ -338,11 +345,6 @@ jobs:
           set -eu
           unset DATABASE_URL
           xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate doctest,pinning
-      - name: Test mobile inventory with synthetic tools only
-        run: |
-          set -eu
-          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
-          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   # One part of the archive of rust-build on each runner (`--partition hash:K/N`). The tests read
   # the files of the workspace, so each part checks out the same merged tree.
@@ -371,8 +373,8 @@ jobs:
         env:
           DEV_SHA: ${{ needs.base.outputs.dev_sha }}
         run: /bin/sh .github/workflows/gates-merge.sh
-      - name: Install the packages that the Tauri shell needs, PostgreSQL 17 and a display
-        run: /bin/sh .github/workflows/gates-packages.sh shell postgres display
+      - name: Install the libraries of the Tauri shell, PostgreSQL 17 and a display
+        run: /bin/sh .github/workflows/gates-packages.sh shell-runtime postgres display
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-nextest@0.9.151

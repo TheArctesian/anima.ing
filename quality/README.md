@@ -146,8 +146,8 @@ with the exclusions in its push trigger (R-254, WIN3). For `dev`, a train and a 
 the tests that only a Mac runs (below). No pull request starts it. The job `base` reads the commit of `dev`; then four
 jobs run at the same time, each on the branch as merged with that commit (`gates-merge.sh`): `rust-lint`
 (`fmt`, `clippy`), `rust-build` (it compiles the tests of `rust-test` into a nextest archive, then runs `doctest`
-and `pinning`), `go`, and `bun` (the bun gates and the quality gates). When the archive is uploaded, the matrix job
-`rust-test` runs it in 4 parts, `rust-test (1)` to `rust-test (4)`, each on a runner of its own
+and `pinning`; the mobile-inventory tests run in `rust-lint`), `go`, and `bun` (the bun gates and the quality gates). When the archive is uploaded, the matrix job
+`rust-test` runs it in 6 parts, `rust-test (1)` to `rust-test (6)`, each on a runner of its own
 (`bun quality/bin/gates.ts --gate rust-test --archive <file> --shard K/N`, nextest `--partition hash:K/N`; B8x).
 A branch that changed only tests of some crates runs one part. The job `passed` passes when each passed. A run for `dev`, and a run that a workflow calls
 with `ref`, tests the commit as it is. `deploy/test/gates-workflow.test.ts` checks that the jobs
