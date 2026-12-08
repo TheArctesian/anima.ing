@@ -10,7 +10,7 @@
   import type { ReplyChartSelection, ReplyImageSelection, ReplySelectionHost } from '../timeline/visual/selection';
   import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
-  import DelegatedResult from './side/DelegatedResult.svelte';
+  import DelegatedResult from './side/delegated/DelegatedResult.svelte';
   import { completedReply, residentReplies } from './side/reply-context';
   import FormButton from '$lib/forms/FormButton.svelte';
 

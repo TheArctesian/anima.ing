@@ -7,7 +7,7 @@
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
-  import ChildLaunch from './side/ChildLaunch.svelte';
+  import ChildLaunch from './side/delegated/ChildLaunch.svelte';
   import Composer from '../composer/Composer.svelte';
   import type { DraftContext } from '../composer/context/context';
   import { replyChartContext } from '../composer/context/reply-context';

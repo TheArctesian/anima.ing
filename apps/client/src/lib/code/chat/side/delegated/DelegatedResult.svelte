@@ -4,9 +4,9 @@
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { shownTitle } from '$lib/agent-threads/thread';
-  import { addStoredQuote } from '../../composer/context/draft-memory';
-  import ReplyToParent from './ReplyToParent.svelte';
-  import { MAX_QUOTE_TITLE_CHARS, sameReply, type CompletedReply } from './reply-context';
+  import { addStoredQuote } from '../../../composer/context/draft-memory';
+  import ReplyToParent from '../ReplyToParent.svelte';
+  import { MAX_QUOTE_TITLE_CHARS, sameReply, type CompletedReply } from '../reply-context';
 
   interface Props {
     child: LiveThread;
