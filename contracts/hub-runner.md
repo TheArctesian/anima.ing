@@ -1,8 +1,9 @@
 # K12 — The runner of the hub: the service, and the channel between the hub and the runner (approved, CON-001)
 
-Status: **approved** (R-NEW-codev6j, the operator, 2026-12-08, with OD-THR159 B). Nothing of it is built. Task TH214
-adds the service to [deploy/compose.yaml](../deploy/compose.yaml), TH215 moves the K1 text below into
-[schema.graphql](schema.graphql), and TH215 and TH216 build the channel.
+Status: **approved** (R-NEW-codev6j, the operator, 2026-12-08, with OD-THR159 B). Task TH214 adds the service to
+[deploy/compose.yaml](../deploy/compose.yaml), TH215 moves the K1 text below into [schema.graphql](schema.graphql), and
+TH215 and TH216 build the channel. TH214, TH215 and TH216 are built; the start of a run waits for TH193 and TH210.
+Section 14 lists the corrections of this text that the build found (R-NEW-codev6j).
 
 Number: K12 is the next free number after K11 ([compute/model-work.md](compute/model-work.md)). K9 is reserved for the
 link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
@@ -160,7 +161,9 @@ Rules that the tests of TH214 check:
 - The runner publishes no port and listens on no port.
 - `ANIMA_PROBE_DENY` of the hub holds `${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}`, so a check of a device cannot reach
   the runner.
-- `bin/make-secrets` makes one token: 32 bytes from the OS random source, in base64. It writes the same value to two
+- `bin/make-secrets` makes one token: 32 bytes from the OS random source, in standard base64 (44 characters with the
+  padding). Each side reads its file, ignores white space at the two ends, and refuses a text that is not the base64 of
+  exactly 32 bytes, with a fixed sentence that holds no byte of the file. It writes the same value to two
   files, because a file secret of Compose keeps the owner and the mode of the host and one group cannot hold both
   users: `secrets/runner_token_hub` (`root:10001 0440`, mounted in the hub as `runner_token`) and
   `secrets/runner_token_runner` (`root:10003 0440`, mounted in the runner as `runner_token`). A run user is in
@@ -179,8 +182,12 @@ file `deploy/headscale/vps/nftables.conf` gets, as it has for Apprise (`define a
 - `define runner_network = 172.30.6.0/24`.
 - Forward: drop `ip saddr $runner_network` to `oifname "tailscale0"`, and to `10.0.0.0/8`, `172.16.0.0/12`,
   `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16` and `127.0.0.0/8`. IPv6 is off on the network.
-- Input: drop `ip saddr $runner_network` to each local address of the host. Docker's DNS answers inside the
-  container, so it needs no rule.
+- Input: drop `ip saddr $runner_network` to each local address of the host.
+- DNS: Docker's resolver in the container sends each lookup to the nameservers of the host, from the address of the
+  container, so the lookups pass the forward chain. A nameserver of the host in a private range (for example
+  `10.x.x.x`) is in the drops above, and the runner then cannot resolve a name. The nameservers of the host must be
+  public addresses: the step "Firewall (required)" of the section "Runner" of [deploy/README.md](../deploy/README.md)
+  says how to check them.
 - Each other packet of the runner goes to the internet.
 
 The runner starts with each deployment (OD-THR159 B), so the rule ships with the install and upgrade path of the
@@ -190,10 +197,13 @@ deployment and not as a step that the operator may skip:
   `deploy/headscale/vps/nftables.conf`, and for a different host the README gives the same rules and `bin/preflight`
   prints the exact commands. `bin/preflight` says "pending" for a host where the rule is not in place.
 - The runner checks the egress itself, when it can (the field `egress` of `ready`, Section 5.3): it tries to connect,
-  with a timeout of 3 seconds, to the gateway of its network, to `169.254.169.254` and to an address of `100.64.0.0/10`
-  and of `10.0.0.0/8` that no host holds. A probe that gets any answer (a connection or a refusal) means the rule is
-  not in place: `egress` is `open`. When every probe times out, `egress` is `restricted`. When a probe cannot run
-  (no route, no permission), `egress` is `unknown`.
+  with a timeout of 3 seconds, to port 443 of the gateway of its network (the host, from the default route of the
+  container). The gateway probe decides: the host answers it (a connection or a refusal) when the input rule is not in
+  place, so `egress` is `open`; it times out when the rule drops it, so `egress` is `restricted`; when it cannot run
+  (no default route, no permission), `egress` is `unknown`. The runner also sends the same probe to
+  `169.254.169.254:80`, `100.127.255.254:443` and `10.255.255.254:443` (`ANIMA_RUNNER_PROBES` changes the list). An
+  answer of one of them also gives `open`, and one that cannot run gives `unknown`. A silence of those three proves
+  nothing, because an address that no host holds is silent with or without the rule.
 - The runner refuses to take a run while `egress` is `open`: the hub shows the state `EGRESS_OPEN` (Section 12) and a
   bot on the hub waits with RUNNER_NOT_READY. With `unknown` the runner takes runs, and the read `hubRunner` shows the
   firewall step as pending (`egress: UNKNOWN`) with the sentence "The firewall step of the runner is not confirmed."
@@ -262,8 +272,8 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 - The runs continue while the channel is down. A run that has no channel for `orphanSeconds` (600) stops with the
   cause `orphan` (Section 7.5), as a `runner` job of K10 Section 7 does.
 - At each new channel, `ready` lists each run of the runner. The hub compares the list with its own record
-  (Section 5.3): it stops a run that it does not know, and it ends a run that it knows and the runner does not list,
-  with the cause `lost`.
+  (Section 5.3): it stops a run that it does not know, with the reason `expired`, and it ends a run that it knows and
+  the runner does not list, with the cause `lost`.
 
 ## 5. Messages
 
@@ -276,7 +286,7 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | `install` | `request` (UUID), `program` (`claude_code` or `codex`) | 1 KiB | Installs the version of its own catalogue (Section 6). |
 | `start` | Section 5.4 | 512 KiB | Starts a run (Section 7). |
 | `command` | `run`, and the members of K10 Section 6.5 D `Delivered` without `account` and `device`: `id`, `payload` | 128 KiB | Gives the prompt, the answer or the stop to the run, as the daemon does. |
-| `stop` | `run`, `reason` (`operator`, `bot_stopped`, `sign_in_removed`, `update`, `expired`) | 1 KiB | Ends the run (Section 7.5). |
+| `stop` | `run`, `reason` (`operator`, `bot_stopped`, `sign_in_removed`, `update`, `expired`; `expired` also for a run of `ready` that the hub does not know, Section 4.4) | 1 KiB | Ends the run (Section 7.5), with the reason as its cause. |
 | `forgetSignIn` | `program`, `copy` (the revision that ends) | 1 KiB | Stops each run of that program that started with that revision or an earlier one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
 | `ack` | `run`, `sequence` | 1 KiB | Drops the events of that run up to `sequence` from its buffer. |
 | `refreshAck` | `run`, `outcome` (`kept`, `stale`, `refused`) | 1 KiB | Section 8.2. |
@@ -288,7 +298,7 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | --- | --- | --- | --- |
 | `hello` | `proof`, `nonce`, `protocol`, `runnerVersion` | 1 KiB | Section 4.2. |
 | `ready` | Section 5.3 | 64 KiB | Records the state of the runner for `hubRunner` (K1) and reconciles the runs. |
-| `installed` | `request`, `program`, `version`, `outcome` (`installed`, `present`, `failed`), `cause` (a fixed code of Section 6) | 1 KiB | Records it. A bot that waits for the program starts its run. |
+| `installed` | `request`, `program`, `version` (`"0"` when the catalogue has no recipe of the program), `outcome` (`installed`, `present`, `failed`), `cause` (a fixed code of Section 6) | 1 KiB | Records it. A bot that waits for the program starts its run. |
 | `state` | `run`, `state` (the states of K10 Section 7: `preparing`, `running`, `finishing`, `done`, `failed`, `stopped`, `refused`), `cause` (a fixed code) | 1 KiB | Updates the run and its thread. |
 | `events` | `run`, `sequence` (the last of the batch), `summary` (K8 Section 4.1), `entries` (K8 Section 4.2: 1 to 12 entries, each at most 32 KiB) | 512 KiB | Writes them through the code of K8 Section 4.2, with the same checks and the same normalizer, as if a device sent them. Then `ack`. |
 | `offer` | `run`, `offer` (K10 Section 6.5 D `Offer`) | 64 KiB | Records the offer of the run, as `POST /work/v1/thread-control` does. |
@@ -343,18 +353,23 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
 - `access`: the mode of THR-033. A run of a bot is `full` (THR-275).
 - `prompt`: at most 256 KiB. The hub composes it (THR-263, THR-269). The runner gives it to the program as the first
   prompt and does not read it.
-- `workspace`: the `https` address of the repository of the project, its default branch, and the branch of the run
-  (THR-271). A worker has its own branch.
+- `workspace` (optional): the `https` address of the repository of the project (at most 2,048 characters, no `@`), its
+  default branch, and the branch of the run (THR-271), each a plain git name. A worker has its own branch. When it is
+  absent, the run gets an empty workspace and no clone.
 - `git` (OD-THR158): a GitHub App installation token that the hub made for this run, for this one repository, with
   `contents: write` and `metadata: read` only, and the time at which GitHub ends it (at most 1 hour). The hub sends a
   new one in a `command` of the kind `git` 10 minutes before the end, while the run lives. Absent when the project has
   no GitHub repository.
 - `signIn`: the plain login file of the program, which the hub opened from its sealed copy for this run only, and
   `copy`, the revision of that copy (Section 8). OD-THR153: the hub unseals; the runner never holds the hub key.
-- `limits.seconds`: the longest time of the run. The default is 4 hours.
+- `limits.seconds`: the longest time of the run, from 1 to 86,400 (one day); a `start` out of that range closes the
+  channel with the cause `malformed`. The default of the hub is 4 hours (14,400). At the end of that time the run ends
+  with the outcome `stopped` and the cause `timed_out`.
 - A second `start` with the same `run` changes nothing: the runner answers with the current `state` of that run.
-- When each slot is busy, the runner answers `state: refused, cause: slots_full`. The hub keeps the trigger as
-  Waiting (RUNNER_NOT_READY, THR-265). It does not queue a start in the runner.
+- The runner refuses a `start` with `state: refused` and one cause, checked in this order: `egress_open` while its
+  `egress` is `open` (Section 2.4), `too_small` while the slice cannot hold a run (Section 9), and `slots_full` when
+  each slot is busy. The hub keeps the trigger as Waiting (RUNNER_NOT_READY, THR-265). It does not queue a start in the
+  runner.
 
 ## 6. The install on demand (THR-290, BOT-031, BOT-060 to BOT-063)
 
@@ -366,7 +381,8 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
   downloads the script to a file and checks its SHA-256 before anything runs (BOT-062). It keeps no output of the
   script.
 - `cause` of a failure is one of `checksum`, `download`, `too_large`, `timed_out`, `exit`, `no_binary`, `folder`,
-  `disk`. The hub shows the bot as Broken with the program "not installed on the hub", and the cause.
+  `disk`, or `no_recipe` when the catalogue of the runner names no recipe of the program (then `version` is `"0"`).
+  The hub shows the bot as Broken with the program "not installed on the hub", and the cause.
 - The folder of a version is `10004:10004 0755`: a run user can run the program and cannot change it.
 - At each start the runner deletes each folder of a version that its catalogue does not name, except the version
   before the current one, so that a run that started before an update can end.
@@ -434,16 +450,21 @@ At each end, in this order:
 
 1. When the login file changed, the refresh of Section 8.2.
 2. A child as the run user deletes the home and the workspace. Then the supervisor checks that no process of that user
-   is left and that no file of that user is in `/runs` or `work/` (a search by owner). Only then is the slot free.
-   When a check fails, the slot stays closed and `ready` lists it as `slots` − 1, until a restart of the runner.
+   is left and that the home and the workspace are gone, by their names. The check is by name, not by owner: the
+   folders `/runs` and `work/` are mode `1733`, and the supervisor holds no `CAP_DAC_READ_SEARCH`, so it cannot search
+   them for the files of a user. A folder that a run made there under a different name is not found by this check; it
+   stays until the runner restarts (`/runs` is a memory file system; `work/` is swept at the start, below). Only when
+   both checks pass is the slot free. When a check fails, the slot stays closed and `ready` lists it as `slots` − 1,
+   until a restart of the runner.
 3. `ended` with `result`:
 
 ```json
 { "outcome": "succeeded", "cause": null, "seconds": 812, "cleanup": { "home": "deleted", "workspace": "deleted", "signIn": "deleted" } }
 ```
 
-`outcome` and `cause` are those of K10 Section 7, and the causes of this text: `slots_full`, `sign_in_removed`,
-`buffer_full`, `lost`. Each member of `cleanup` is `deleted` or `failed`. The branch of the run was pushed by the run;
+`outcome` and `cause` are those of K10 Section 7, and the causes of this text: `slots_full`, `egress_open`,
+`too_small`, `sign_in_removed`, `buffer_full`, `lost`, `timed_out`, `orphan`, `update`, `expired`, and the other
+reasons of `stop`. Each member of `cleanup` is `deleted` or `failed`. The branch of the run was pushed by the run;
 the clean-up does not push.
 
 At each start of the runner, the supervisor deletes each folder of `work/` and of `/runs` (empty after a restart,
@@ -497,7 +518,7 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
   "Waits for a slot of the runner".
 - The values `2g`, `1.0`, `1024` processes, `4g` of disk for each run and 2 slots are placeholders. TH219 measures one
   run of each program, with and without workers, and sets them.
-- The warning of THR-290 (`hubLoadWarning`) is true when the runner is not up, when it sends no `limits`, when
+- The warning of THR-290 (`hubLoadWarning`, task TH217) is true when the runner is not up, when it sends no `limits`, when
   `memoryMib` divided by `slots` is below the need of one run (placeholder 1,024 MiB, measured by TH219), or when
   `hostMemoryMib` − `memoryMib` is below the need of the hub and its database (placeholder 1,024 MiB). The rule is pure
   and takes the figures as parameters. `SmallHub` of TH204 (`runner/load.rs`) changes to this rule.
@@ -591,7 +612,26 @@ meaning; the Home names the cause from `hubRunner.state`.
 | [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README, the deploy procedure | Section 2 (TH214), with no profile; the install and upgrade path applies the firewall (Section 2.4). |
 | K1 [schema.graphql](schema.graphql) | Section 12 (TH215). |
 | K2 [database.md](database.md) | `bots.hub_sign_ins.copy` (Section 8.1), in the range of `bots`. Approved by R-NEW-codev6j. |
-| K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub; the runner token in the list of values that are never logged. |
+| K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub, and the settings that `anima-runner` reads (`ANIMA_RUNNER_HUB_SOCKET`, `ANIMA_RUNNER_TOKEN_FILE`, `ANIMA_RUNNER_SLOTS`, `ANIMA_RUNNER_RUN_DISK`, `ANIMA_RUNNER_PROBES`, `ANIMA_RUNNER_DATA`, `ANIMA_RUNNER_RUNS`, `ANIMA_LOG`); the runner token in the list of values that are never logged. |
 | K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). Approved by R-NEW-codev6j. |
 | THR-264, THR-290 and BOT-031 | "The runner of the hub" is the service of this text. The program goes into the volume of the runner, as the install user of the runner, not into the data volume of the hub as the hub user. |
 | `crates/hub/src/fleet/bots/runner/` (TH204) | `install.rs` and `home.rs` move into the runner (TH217). The hub keeps `sign_in.rs` (seal and open), the store and the rule of `load.rs`. |
+
+## 14. Changes after the ruling (R-NEW-codev6j)
+
+These are corrections of the approved text that the build of TH214, TH215 and TH216 found. Each one says what the
+code does; none changes a decision of R-NEW-codev6j. Recorded at the consolidation of the branches on
+`code/bots-sessions` (version 4.67 of [agent-threads.md](../docs/proposals/agent-threads.md)).
+
+| Section | Correction |
+| --- | --- |
+| 2.3 | The token is the standard base64 of exactly 32 bytes; white space at the ends is ignored; any other text is refused with a fixed sentence. |
+| 2.3, 13 | K7 also lists the settings that `anima-runner` reads in its own container. |
+| 2.4 | DNS: Docker's resolver asks the nameservers of the host from the address of the container, so a private nameserver hits the drops. The text said that Docker's DNS needs no rule. |
+| 2.4 | The gateway probe decides `open` or `restricted`. The three other targets can only add `open` or `unknown`. |
+| 4.4, 5.1 | A run of `ready` that the hub does not know gets `stop` with the reason `expired`. |
+| 5.2, 6 | The install cause `no_recipe`, with the version `"0"`, for a program that the catalogue does not name (the catalogue is empty until BI2a and BI2b). |
+| 5.4 | The refusals `egress_open` and `too_small`, before `slots_full`. `limits.seconds` is 1 to 86,400; the end of that time gives the cause `timed_out`. `workspace` is optional. |
+| 7.6 | The clean-up checks the home and the workspace by name, not by owner (mode `1733`, no `CAP_DAC_READ_SEARCH`). A folder under a different name stays until a restart. The sweep of `work/` at the start of the runner is not built yet (TH216 left it; TH193 or TH217 builds it). |
+| 9 | `hubLoadWarning` has one owner, TH217. |
+| 12 | The command is `anima code runner`, and the MCP read tool `anima_code_runner`, as built. |

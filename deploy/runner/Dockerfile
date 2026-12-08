@@ -1,9 +1,8 @@
 # Runner image (task TH214, K12 Section 2.1, R-NEW-codev6j). Build context: the repository root.
 #   docker build -f deploy/runner/Dockerfile .
 # The container that runs the programs of the bots on the hub, apart from the hub: no secret of
-# the hub, no vendor program (BOT-031), its own users. The program `anima-runner` is the crate
-# `crates/anima-runner` of task TH216, which a different branch builds (runner/th215-th216): until
-# that crate is in the workspace this file cannot build.
+# the hub, no vendor program (BOT-031), its own users. The program `anima-runner` is the binary of
+# the crate `crates/anima-runner` (task TH216).
 FROM rust:1.100.0-bookworm AS build
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./

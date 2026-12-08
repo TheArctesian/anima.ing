@@ -309,9 +309,8 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
 - **Image.** `ca-certificates`, `git`, `bash`, `curl`, `tar`, `gzip`, `xz-utils`, `coreutils` and the
   program `anima-runner`. It holds no `claude`, no `codex` and no `node`: the program goes into the
   volume `runner_data` when a run needs it (BOT-031). `sh bin/runner-image-check` lists the files of
-  the built image and fails when one of those programs is in it. The build needs the crate
-  `crates/anima-runner` (task TH216); until it is in the workspace, `docker compose build runner`
-  fails, and so does `docker compose up -d` on a fresh host.
+  the built image and fails when one of those programs is in it. The image builds the binary
+  `anima-runner` of the crate `crates/anima-runner` (task TH216).
 - **Users.** Supervisor 10003, install user 10004, run users 10100 to 10163. The container starts as
   root with `cap_drop: [ALL]` and `SETUID`, `SETGID`, `KILL`; `anima-runner` changes to 10003 at once.
 - **Secret.** One token, made by `bin/make-secrets`: 32 bytes from the random source of the system, in

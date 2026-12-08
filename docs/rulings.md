@@ -7650,21 +7650,6 @@ It decides: the nightly app keeps its own folder, with its own state of the devi
 
 It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.
 
-## R-NEW-codev6k — Code v6: a key stops a thread by its ID alone, and the K2 row records the import and the start of a session
-
-The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session; relayed to the session that records it. R-NEW-codev6h; OD-THR152 A; CON-001; tasks TH208 and TH211 of [agent-threads.md](proposals/agent-threads.md). The session that built TH211 found that `anima_code_thread_stop` needed the ID of a process, which only the Person-only read `agentThreadControl` gives, so a key could not stop a thread. His answers, as he selected them:
-
-- Card 1, the form of a stop for a key: "Stop by thread ID (Recommended)".
-- Card 2, the note of migration 1085 in the K2 row of the session draft: "Yes, add it".
-
-It decides:
-
-1. The K1 change of `stopAgentThread` is approved under CON-001: `AgentThreadStopInput` takes exactly one of `target` (the process form, kept for each caller that has it) and `kind` (`interrupt` or `end`, by the thread alone). With `kind`, the hub takes the one stop target of that kind that the live control offer of the thread lists. With no live offer, or with no such target, it refuses with `target_stale`; with both or neither member, with `VALIDATION`. The tier stays the Write tier of OD-THR152 A. A key never sees the ID of a process. The command that the hub keeps and gives to the daemon is always the process form, so K10 does not change.
-2. `anima code remote stop --thread <id>` (with `--end` for the end of the thread) and the MCP tool `anima_code_thread_stop` take the ID of the thread alone. TH208 and TH211 build it.
-3. The K2 row 1080 to 1099 of [database.md](../contracts/database.md) records migration 1085 of TH208: the mark of an import and the flag `listed` on `session_references`, and the members `session` and `unattended` on `launches`.
-4. The header of [agent-sessions.graphql](../contracts/agent-sessions.graphql) says that the hub serves the draft (built by TH208 and TH211), with this ruling and R-NEW-codev6h.
-
-It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).
 ## R-NEW-codev6j — The runner of the hub is approved (K12), and it starts on each deployment
 
 The operator, 2026-12-08, first-hand on question cards in a chat with a coding session. The session had drafted K12 ([hub-runner.md](../contracts/hub-runner.md)) and Section 6.15.3 of [agent-threads.md](proposals/agent-threads.md) after R-NEW-codev6i ("Separate runner container") and put OD-THR153 to OD-THR159 to him with a recommendation for each. He chose "Approve all recommended" on the first card, and on the card for OD-THR159 he chose "On by default everywhere", which is option B and not the recommendation (A, a profile that is off by default).
@@ -7681,3 +7666,19 @@ It decides:
 8. OD-THR159 B: each deployment starts a runner. The service of Compose has no profile. Hosted hubs and the one-click local hub also start one. Because the runner now starts with no step of the operator, the host firewall rule ships with the install and upgrade path of the deployment; the runner refuses to take a run (`hubRunner.state` is `EGRESS_OPEN`) while its own probe finds its route out open, and when the probe cannot run, the read `hubRunner` shows the firewall step as pending. A runner on a slice too small for a run (the free hosted slice of 0.125 processor and 0.75 GB, and the 1 processor and 1.5 GiB of HAG-002; THR-290) starts, takes no run and says "size" (`TOO_SMALL`); TH219 measures the limit. THR-290 and BOT-031 say "the volume of the runner" and not "the data volume of the hub" (R-NEW-codev6e).
 
 It does not decide: the application of the firewall rule to the live Hostinger VPS, which still needs the confirmation of the operator in chat (VPS-005) and is a step of TH214, not done; how the one-click local hub, which has no Docker, separates its runner from the hub (K12 Section 10 leaves it open); the measured size limit and the defaults of K12 Section 9 (TH219); the build of TH214 to TH219; the state of agent-threads.md as a whole, which stays Direction decided.
+
+## R-NEW-codev6k — Code v6: a key stops a thread by its ID alone, and the K2 row records the import and the start of a session
+
+The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session; relayed to the session that records it. R-NEW-codev6h; OD-THR152 A; CON-001; tasks TH208 and TH211 of [agent-threads.md](proposals/agent-threads.md). The session that built TH211 found that `anima_code_thread_stop` needed the ID of a process, which only the Person-only read `agentThreadControl` gives, so a key could not stop a thread. His answers, as he selected them:
+
+- Card 1, the form of a stop for a key: "Stop by thread ID (Recommended)".
+- Card 2, the note of migration 1085 in the K2 row of the session draft: "Yes, add it".
+
+It decides:
+
+1. The K1 change of `stopAgentThread` is approved under CON-001: `AgentThreadStopInput` takes exactly one of `target` (the process form, kept for each caller that has it) and `kind` (`interrupt` or `end`, by the thread alone). With `kind`, the hub takes the one stop target of that kind that the live control offer of the thread lists. With no live offer, or with no such target, it refuses with `target_stale`; with both or neither member, with `VALIDATION`. The tier stays the Write tier of OD-THR152 A. A key never sees the ID of a process. The command that the hub keeps and gives to the daemon is always the process form, so K10 does not change.
+2. `anima code remote stop --thread <id>` (with `--end` for the end of the thread) and the MCP tool `anima_code_thread_stop` take the ID of the thread alone. TH208 and TH211 build it.
+3. The K2 row 1080 to 1099 of [database.md](../contracts/database.md) records migration 1085 of TH208: the mark of an import and the flag `listed` on `session_references`, and the members `session` and `unattended` on `launches`.
+4. The header of [agent-sessions.graphql](../contracts/agent-sessions.graphql) says that the hub serves the draft (built by TH208 and TH211), with this ruling and R-NEW-codev6h.
+
+It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).
