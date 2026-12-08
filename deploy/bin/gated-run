@@ -16,11 +16,17 @@ case "${1:-}" in
     ;;
   --passed)
     [ "$#" -eq 3 ] || exit 2
+    # The Rust tests run as one job "gates / rust-test" before B8x, and after it in parts
+    # "gates / rust-test (K)" after the job "gates / rust-build": each part that ran must pass.
     jq -e --arg record "Qualified $2 $3" '
-      ["gates / base", "gates / rust-lint", "gates / rust-test", "gates / go",
+      ["gates / base", "gates / rust-lint", "gates / go",
        "gates / bun", "gates / macos", "gates / passed", $record] as $required
       | .jobs as $jobs
-      | all($required[]; . as $name
+      | [$jobs[] | select(.name | test("^gates / rust-(test|test \\([0-9]+\\)|build)$"))] as $rust
+      | ($rust | map(select(.name | startswith("gates / rust-test"))) | length > 0)
+      and ($rust | all(.status == "completed" and .conclusion == "success"))
+      and ($rust | map(.name) | (unique | length) == length)
+      and all($required[]; . as $name
         | [$jobs[] | select(.name == $name)]
         | length == 1 and .[0].status == "completed" and .[0].conclusion == "success")' >/dev/null
     ;;

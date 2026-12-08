@@ -33,7 +33,7 @@ env:
   CI: "true"
 
 jobs:
-  # The cache of the job rust-test: the test binaries of the workspace and the pinning test.
+  # The cache of the job rust-build (it compiles the tests of rust-test): the test binaries of the workspace and the pinning test.
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

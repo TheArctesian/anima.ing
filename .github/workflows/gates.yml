@@ -87,6 +87,7 @@ jobs:
       go: ${{ steps.jobs.outputs.go }}
       documents_only: ${{ steps.jobs.outputs.documents_only }}
       rust_crates: ${{ steps.jobs.outputs.rust_crates }}
+      rust_shards: ${{ steps.shards.outputs.rust_shards }}
       proved: ${{ steps.jobs.outputs.proved }}
       macos_required: ${{ steps.native.outputs.required }}
     steps:
@@ -154,6 +155,17 @@ jobs:
           else
             printf 'rust=true\ngo=true\ndocuments_only=false\n' | tee -a "$GITHUB_OUTPUT"
           fi
+
+      # The Rust tests run in parts on runners of their own (B8x). A branch that changed only tests of
+      # some crates runs few tests: one part.
+      - id: shards
+        name: Read the parts of the Rust tests
+        env:
+          RUST_CRATES: ${{ steps.jobs.outputs.rust_crates }}
+        run: |
+          set -eu
+          if [ -n "$RUST_CRATES" ]; then shards='[1]'; else shards='[1,2,3,4]'; fi
+          echo "rust_shards=$shards" | tee -a "$GITHUB_OUTPUT"
 
       - id: native
         name: Record native coverage and shadow the targeted train
@@ -265,17 +277,84 @@ jobs:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
         run: bun quality/bin/gates.ts --alone
 
-  rust-test:
+  # The job rust-test in two halves (B8x). One runner compiles the test binaries one time
+  # (CARGO_BUILD_JOBS 1: the test binaries of the hub compiled together exceeded the memory of a
+  # hosted runner) into a nextest archive; the parts of rust-test run it on runners of their own,
+  # 2 threads each (more threads overloaded a runner). This job runs doctest and pinning meanwhile.
+  rust-build:
     needs: base
     if: needs.base.outputs.rust == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
-      # The hub unit and integration test binaries can exceed the hosted runner memory limit when compiled together.
       CARGO_BUILD_JOBS: "1"
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+          no-cache: true
+      - name: Merge the dev of this run into the checkout
+        env:
+          DEV_SHA: ${{ needs.base.outputs.dev_sha }}
+        run: /bin/sh .github/workflows/gates-merge.sh
+      - name: Install the packages that the Tauri shell needs and a display
+        run: /bin/sh .github/workflows/gates-packages.sh shell display
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-nextest@0.9.151
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: gates-test
+          # Only the workflow rust-cache writes these caches, under `main`, which each branch can read.
+          save-if: false
+      # A branch that changed only tests of some crates compiles only those crates (see rust-lint).
+      - name: Compile the tests of the gate rust-test into an archive
+        env:
+          GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
+        run: bun quality/bin/gates.ts --group rust --gate rust-test --archive "$RUNNER_TEMP/rust-tests.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-tests
+          path: ${{ runner.temp }}/rust-tests.tar.zst
+          if-no-files-found: error
+          retention-days: 3
+          # The archive is zstd already.
+          compression-level: 0
+      # The pinning test of the desktop shell starts the event loop of Tauri, which needs a display.
+      - name: Run the gates doctest and pinning
+        env:
+          GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
+        run: |
+          set -eu
+          unset DATABASE_URL
+          xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate doctest,pinning
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
+
+  # One part of the archive of rust-build on each runner (`--partition hash:K/N`). The tests read
+  # the files of the workspace, so each part checks out the same merged tree.
+  rust-test:
+    needs: [base, rust-build]
+    if: needs.base.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.base.outputs.rust_shards) }}
     permissions:
       contents: read
     steps:
@@ -297,28 +376,23 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-nextest@0.9.151
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          shared-key: gates-test
-          # Only the workflow rust-cache writes these caches, under `main`, which each branch can read.
-          save-if: false
-      # The pinning test of the desktop shell starts the event loop of Tauri, which needs a display.
-      # A branch that changed only tests of some crates tests only those crates (see rust-lint).
-      - name: Run the gates rust-test, doctest and pinning
+          name: rust-tests
+          path: ${{ runner.temp }}
+      - name: Run the gate rust-test, one part
         env:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
           NEXTEST_TEST_THREADS: "2"
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
           set -eu
           unset DATABASE_URL
           # The protected TH32 fixtures serve HTTPS on distinct loopback addresses in this disposable runner.
           sudo -n sysctl -qw fs.suid_dumpable=0 net.ipv4.ip_unprivileged_port_start=0
-          xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate rust-test,doctest,pinning
-      - name: Test mobile inventory with synthetic tools only
-        run: |
-          set -eu
-          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
-          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
+          xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate rust-test \
+            --archive "$RUNNER_TEMP/rust-tests.tar.zst" --shard "$SHARD/$SHARDS"
 
   go:
     needs: base
@@ -391,7 +465,7 @@ jobs:
   # One name for a rule of the repository: it passes when each job above passed.
   passed:
     if: always()
-    needs: [base, rust-lint, rust-test, go, bun, macos]
+    needs: [base, rust-lint, rust-build, rust-test, go, bun, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -411,4 +485,4 @@ jobs:
             false) ;;
             *) echo 'The base job did not declare macOS coverage.' >&2; exit 1 ;;
           esac
-          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null
+          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-build" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null

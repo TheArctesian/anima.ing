@@ -1,5 +1,10 @@
 // These are the jobs consumed by the gates workflow's final check, plus that check itself.
-const REQUIRED = new Set(["base", "rust-lint", "rust-test", "go", "bun", "macos", "passed"]);
+const REQUIRED = new Set(["base", "rust-lint", "rust-build", "rust-test", "go", "bun", "macos", "passed"]);
+
+/** GitHub names each part of a matrix job `job (value)`, for example `rust-test (2)` (B8x). */
+function jobOf(name: string): string {
+  return name.replace(/ \([^()]*\)$/, "");
+}
 
 export interface GateJob {
   name: string;
@@ -15,7 +20,7 @@ interface GateFailure {
 }
 
 export function failedGate(jobs: GateJob[]): GateFailure | undefined {
-  const ended = jobs.filter((job) => REQUIRED.has(job.name) && job.status === "completed");
+  const ended = jobs.filter((job) => REQUIRED.has(jobOf(job.name)) && job.status === "completed");
   const failed = ended.filter((job) => job.conclusion === "failure");
   const job = failed.find((one) => one.name !== "passed") ?? failed[0];
   if (job === undefined) return undefined;
