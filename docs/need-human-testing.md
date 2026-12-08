@@ -9223,7 +9223,8 @@ Built on the branch `sessions/th202-daemon`: `anima-daemon run` reads the sessio
 user each 30 seconds (`crates/daemon/src/runtime/node_sessions/`, the reader of stage 1a moved to
 `crates/agent-threads/src/sessions/files.rs`) and sends the references in `sessionReferences`. While the switch
 `shareTranscripts` of `thread-sync.json` is on, it holds `POST /daemon/v1/sessions/reads` and answers each read from
-disk. The tests used session files in temporary folders and a fake hub in the same process. They did not cover the
+disk. While the switch is off, it still holds that request and answers each read `not_shared` with no entries, before it
+opens a session file (R-NEW-codev6g). The tests used session files in temporary folders and a fake hub in the same process. They did not cover the
 session files that real programs write today, a home with thousands of sessions, a real network, the link socket, a
 daemon that runs for hours, or the time of a read of a large session.
 
@@ -9233,8 +9234,9 @@ also one that you started in a terminal and not in Anima:
 1. Leave `shareTranscripts` off. Wait one minute and run `anima agents hub-sessions --device <this computer>`.
    Expected: the sessions of both programs, also the one from the terminal; each with a title and its times, and the
    repository name when the folder has one; no prompt text past the first line, no reply, no path.
-2. Ask `agentSessionContent` for one of these sessions.
-   Expected: state `NODE_DOWN`, no entries: the content stays on the computer while the switch is off.
+2. Ask `agentSessionContent` for one of these sessions, and run `anima code sessions show <reference ID>`.
+   Expected: state `NOT_SHARED`, no entries, and the command says "Not shared on <this computer>", not "which is
+   down": the content stays on the computer while the switch is off. Stop the daemon and ask again: `NODE_DOWN`.
 3. Turn `shareTranscripts` on (`{"shareTranscripts": true}` in `thread-sync.json` of the daemon), wait one minute,
    and ask again.
    Expected: state `READ` and the newest entries of the session, at most 64, in order.
