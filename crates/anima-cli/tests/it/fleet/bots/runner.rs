@@ -51,7 +51,8 @@ async fn th215_code_runner_says_why_a_runner_with_an_open_route_takes_no_run() {
         .await;
     assert_eq!(run.code, 0, "{run:?}");
     assert!(
-        run.stdout.contains("Apply the host firewall"),
+        run.stdout
+            .contains("The runner waits for the firewall step."),
         "{}",
         run.stdout
     );
