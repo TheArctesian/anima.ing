@@ -33,15 +33,20 @@ impl Session {
 
     pub async fn dispatch(&self, operation: &str, args: Value) -> Result<Value> {
         let kind = operations::kind(operation).ok_or(Error::Refused("Unsupported operation."))?;
-        if let Kind::Destructive(message) = kind {
-            confirmed(&args, message)?;
-        }
         let _mutation = self.mutation_guard(kind)?;
         let receipt = match Action::for_operation(operation) {
             Some(action) => self.activity.begin(action).await,
             None => None,
         };
-        let result = self.execute(operation, args).await;
+        // The receipt starts before the confirmation check, so the history keeps a refused
+        // destructive request as a reported failure of the account that sent it.
+        let result = async {
+            if let Kind::Destructive(message) = kind {
+                confirmed(&args, message)?;
+            }
+            self.execute(operation, args).await
+        }
+        .await;
         if let Some(id) = receipt {
             self.activity.finish(id, result.is_ok()).await;
         }
