@@ -4736,6 +4736,9 @@ enum AgentSessionReadState {
   GONE
   # The hub waits for too many reads, or the answer of the node broke the rules of K8 Section 13.
   UNAVAILABLE
+  # The node is up, but its switch of transcript sharing (OD-THR19) is off: the content stays on
+  # that computer. "Not shared on <node>" (R-NEW-codev6g).
+  NOT_SHARED
 }
 
 # The content of a session, read from its node through the hub, which keeps none of it (THR-288).

@@ -1168,7 +1168,7 @@ checks the bearer, then the signature, then the body. A refusal is `401 SIGNATUR
 no `agentThreads` summary, no entry of `POST /daemon/v1/threads/entries` and no result of
 `POST /daemon/v1/screen-sharing/vnc`; the renewal and `POST /daemon/v1/keys/fetch` get `401 SIGNATURE_REFUSED`.
 
-## 13. The agent sessions of a node (TH200; THR-286 to THR-288; R-NEW-codev6e)
+## 13. The agent sessions of a node (TH200; THR-286 to THR-288; R-NEW-codev6e; R-NEW-codev6g)
 
 The hub keeps a reference to each agent session of a node, also a session that Anima did not start. The content of a
 session (prompts, replies, tool input and output) stays on the node. A person reads it through the hub, from the node,
@@ -1230,6 +1230,13 @@ The hub counts a device as up for reads while it holds a request of this route, 
 read of a device that is not up ends at once with the state `NODE_DOWN` (K1 `AgentSessionReadState`), and so does a
 read that gets no content within 15 seconds.
 
+The daemon holds this request also while the switch of OD-THR19 is off on its computer (R-NEW-codev6g). It then
+answers each read with the state `not_shared` and no entries, and it reads the switch before it opens any session file.
+So a person learns that the content stays on that computer (K1 `NOT_SHARED`), not that the node is down. The daemon
+reads the switch again for each read. This design adds no member to a push and no column to the hub: the hub does not
+store the switch, so it cannot give a state that the switch no longer has, and a node that is down is still `NODE_DOWN`.
+No content moves: a `not_shared` answer has only the device, the read and the state.
+
 **`POST /daemon/v1/sessions/content`.** The body is `SessionContent`:
 
 ```json
@@ -1237,8 +1244,8 @@ read that gets no content within 15 seconds.
   "entries": [ { "sequence": 121, "content": { "change": "said" } } ] }
 ```
 
-- `state`: `read`, or `gone` when the node no longer has the session; with `gone`, `entries` is empty and `more` is
-  false.
+- `state`: `read`; `gone` when the node no longer has the session; or `not_shared` when the switch of OD-THR19 is off
+  on the node. With `gone` or `not_shared`, `entries` is empty and `more` is false.
 - `entries`: 0 to 64, `sequence` strictly increasing from 1 to 2⁵³ − 1, and greater than `after` when the read had one;
   each `content` a JSON object of at most 32 KiB as JSON, with no NUL in a string or a key: the normalized entry form
   of Section 4.2.

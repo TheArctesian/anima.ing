@@ -135,6 +135,25 @@ fn th200_a_gone_session_carries_nothing() {
     assert!(!content(json!([]), "gone", true).fits(None));
 }
 
+/// R-NEW-codev6g: a node that does not share its content says so, and sends none of it.
+#[test]
+fn th202_a_session_that_is_not_shared_carries_nothing() {
+    assert!(content(json!([]), "not_shared", false).fits(None));
+    assert!(!content(json!([entry(1, "a")]), "not_shared", false).fits(None));
+    assert!(!content(json!([]), "not_shared", true).fits(None));
+    for spelling in ["notshared", "NOT_SHARED", "NotShared", "not-shared"] {
+        let body = json!({
+            "device": device(),
+            "read": "0192f5c4-6f1e-7a3b-9c2d-5e8f1a2b3c4e",
+            "state": spelling,
+        });
+        assert!(
+            serde_json::from_value::<SessionContent>(body).is_err(),
+            "{spelling}"
+        );
+    }
+}
+
 #[test]
 fn th200_after_is_a_bounded_decimal() {
     assert_eq!(after_sequence("0"), Some(0));

@@ -2,6 +2,7 @@
 //! newer list replaces the older one, a malformed one refuses the batch, and the list filters and
 //! pages by the last activity.
 
+mod not_shared;
 mod reads;
 
 use axum::http::StatusCode;

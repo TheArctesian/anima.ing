@@ -231,6 +231,9 @@ fn state_line(content: &Content) -> Option<String> {
         ReadState::READ => None,
         ReadState::NODE_DOWN => Some(format!("On {node}, which is down: no content is shown.")),
         ReadState::GONE => Some(format!("The node {node} no longer has this session.")),
+        ReadState::NOT_SHARED => Some(format!(
+            "Not shared on {node}: transcript sharing is off there, so its content stays on that computer."
+        )),
         ReadState::UNAVAILABLE | ReadState::Other(_) => {
             Some("The hub cannot read this session now. Try again later.".to_owned())
         }

@@ -75,12 +75,14 @@ pub struct SessionRead {
     pub after: Option<String>,
 }
 
-/// Whether the node had the session it was asked for.
+/// Whether the node had the session it was asked for, and lets its content leave.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum SessionContentState {
     Read,
     Gone,
+    /// The switch of OD-THR19 is off on the node: its content stays there (R-NEW-codev6g).
+    NotShared,
 }
 
 /// The body of `POST /daemon/v1/sessions/content`: the answer to one read.
@@ -123,15 +125,17 @@ impl SessionReference {
 impl SessionContent {
     /// K8 Section 13.2, for a read that asked for the entries after `after`: at most
     /// [`MOST_SESSION_ENTRIES`], each a valid entry, sequences strictly increasing and past
-    /// `after`, and nothing at all for a session the node no longer has.
+    /// `after`, and nothing at all for a session the node no longer has or does not share.
     #[must_use]
     pub fn fits(&self, after: Option<i64>) -> bool {
         let floor = after.unwrap_or(0);
-        let gone_is_empty = match self.state {
+        let empty_unless_read = match self.state {
             SessionContentState::Read => true,
-            SessionContentState::Gone => self.entries.is_empty() && !self.more,
+            SessionContentState::Gone | SessionContentState::NotShared => {
+                self.entries.is_empty() && !self.more
+            }
         };
-        gone_is_empty
+        empty_unless_read
             && self.entries.len() <= MOST_SESSION_ENTRIES
             && self.entries.iter().all(ThreadEntry::fits)
             && self

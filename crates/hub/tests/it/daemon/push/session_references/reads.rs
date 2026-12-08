@@ -24,14 +24,14 @@ use crate::daemon::{
 };
 
 /// Text that only the content of a session holds; no table and no log line may hold it.
-const MARKER: &str = "PRIVATE-session-text-7f3c";
+pub(super) const MARKER: &str = "PRIVATE-session-text-7f3c";
 
-const READ: &str = "query($id: ID!, $after: String) { agentSessionContent(id: $id, after: $after) { \
+pub(super) const READ: &str = "query($id: ID!, $after: String) { agentSessionContent(id: $id, after: $after) { \
     reference { id sessionId } state entries { sequence content } more } }";
 const CREATE_KEY: &str =
     "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
 
-async fn daemon_post(
+pub(super) async fn daemon_post(
     daemons: &Daemons,
     path: &str,
     token: &str,
@@ -56,7 +56,7 @@ async fn read_key(daemons: &Daemons, now: DateTime<Utc>) -> String {
 }
 
 /// Every row of every table, as text, that holds `needle`.
-async fn rows_holding(pool: &PgPool, needle: &str) -> Vec<String> {
+pub(super) async fn rows_holding(pool: &PgPool, needle: &str) -> Vec<String> {
     let tables: Vec<(String, String)> = sqlx::query_as(
         "SELECT table_schema::text, table_name::text FROM information_schema.tables \
          WHERE table_type = 'BASE TABLE' \

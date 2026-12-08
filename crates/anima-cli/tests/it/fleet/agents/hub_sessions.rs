@@ -101,6 +101,31 @@ async fn th201_show_reads_the_content_with_a_login_and_names_a_node_that_is_down
     assert!(down.stderr.contains("which is down"), "{}", down.stderr);
 }
 
+/// R-NEW-codev6g: a node whose transcript sharing is off is up; it says that it does not share.
+#[tokio::test]
+async fn th202_show_says_not_shared_and_not_down_when_the_node_keeps_its_content() {
+    let hub = FakeHub::start().await;
+    hub.answer("HubSessionContent", content("NOT_SHARED", false));
+    let run = anima(&hub, LOGIN)
+        .run(&["code", "sessions", "show", SESSION])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert!(
+        run.stderr.contains(&format!("Not shared on {DEVICE}")),
+        "{}",
+        run.stderr
+    );
+    assert!(!run.stderr.contains("which is down"), "{}", run.stderr);
+    assert!(!run.stdout.contains("fix it"), "{}", run.stdout);
+
+    let json = anima(&hub, LOGIN)
+        .run(&["code", "sessions", "show", SESSION, "--json"])
+        .await
+        .json();
+    assert_eq!(json["state"], "NOT_SHARED");
+    assert_eq!(json["entries"], json!([]));
+}
+
 #[tokio::test]
 async fn th201_show_refuses_an_api_key_before_it_asks_the_hub() {
     let hub = FakeHub::start().await;

@@ -55,6 +55,8 @@ pub(super) enum AgentSessionReadState {
     NodeDown,
     Gone,
     Unavailable,
+    /// The switch of OD-THR19 is off on the node (R-NEW-codev6g).
+    NotShared,
 }
 
 /// The content of a session, read from its node through the hub, which keeps none of it.
@@ -171,6 +173,7 @@ async fn read(
         Answer::Broken => (AgentSessionReadState::Unavailable, Vec::new(), false),
         Answer::Content(content) => match content.state {
             SessionContentState::Gone => (AgentSessionReadState::Gone, Vec::new(), false),
+            SessionContentState::NotShared => (AgentSessionReadState::NotShared, Vec::new(), false),
             SessionContentState::Read => (
                 AgentSessionReadState::Read,
                 content
