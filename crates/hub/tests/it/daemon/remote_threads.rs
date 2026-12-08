@@ -276,5 +276,6 @@ async fn reopen(hub: &Daemons, id: &Value) -> Value {
 
 mod arbitration;
 mod retained;
+mod runner_claims;
 mod session_starts;
 mod thread_tiers;
