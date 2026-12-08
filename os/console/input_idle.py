@@ -1,4 +1,4 @@
-"""Observe input on the shared display, including keys typed into the embedded terminal.
+"""Observe input on the shared display, from the console's own windows and from each viewer.
 
 The X server counts input from the physical viewer and from each remote viewer; `xprintidle`
 reads that count. The probe never blocks the interface: one probe runs at a time, and a probe
@@ -6,13 +6,11 @@ that does not answer in time is stopped. A probe that fails reports nothing, so 
 the last observed input keeps growing and the console locks.
 """
 import os
-import time
-from PySide6.QtCore import QEvent, QObject, QProcess, QTimer, Signal
+from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 
 XPRINTIDLE = 'xprintidle'
 PROBE_INTERVAL_MS = 15000
 PROBE_DEADLINE_MS = 3000
-INPUT = (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.TouchBegin)
 
 
 def idle_seconds(output):
@@ -28,12 +26,10 @@ class InputIdle(QObject):
 
     observed = Signal(float)
 
-    def __init__(self, parent=None, program=XPRINTIDLE, clock=time.monotonic):
+    def __init__(self, parent=None, program=XPRINTIDLE):
         super().__init__(parent)
         self.program = program
-        self.clock = clock
         self.probe = None
-        self.last_event = None
         self.timer = QTimer(self)
         self.timer.setInterval(PROBE_INTERVAL_MS)
         self.timer.timeout.connect(self.measure)
@@ -77,11 +73,3 @@ class InputIdle(QObject):
             self.probe = None
         probe.deleteLater()
 
-    def eventFilter(self, watched, event):
-        # Input to the console's own windows counts at once, at most once a second.
-        if event.type() in INPUT:
-            now = self.clock()
-            if self.last_event is None or now - self.last_event >= 1:
-                self.last_event = now
-                self.observed.emit(0.0)
-        return False

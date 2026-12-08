@@ -241,7 +241,6 @@ def main():
     scale.changed.connect(view.setZoomFactor)
     view.loadFinished.connect(lambda _: view.setZoomFactor(scale.value))
     bridge = Bridge()
-    app.installEventFilter(bridge.idle)
     session_lock = SessionLock(bridge)
     channel = QWebChannel(page)
     channel.registerObject('console', bridge)
