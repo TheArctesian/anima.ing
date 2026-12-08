@@ -8803,3 +8803,41 @@ Steps, on a laptop with Anima OS of this build:
    terminal and record the lines, without tokens.
 
 Result: Open.
+
+## HT-NEW-codev6 — The Code inbox of the mockup code-bots, version 6, in the desktop app
+
+Status: Open. Related: TH180 and TH181 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6.
+
+Built on the branch `ui/code-v6`:
+
+- The inbox (`apps/client/src/lib/code/inbox`): a heading "Needs you" with its count over the threads that need you;
+  the dock at the foot with Working, Settled and Snoozed in that order; a tool row with Settings, Archived and the
+  nearest limit.
+- The row (`inbox/rows/Row.svelte`): the program mark first, in grey; the title, then the status icon and the age; the
+  project and the branch on the second line.
+- The limit (`apps/client/src/lib/code/limits`): the most used limit of the accounts that the devices report, from the
+  hub's `agentUsage.accounts`. A click opens the limits of each account and a link to Agent usage.
+
+The tests and a comparison in Chromium covered these with a fake hub and a fake runner. They did not cover the desktop
+app (WebKit on macOS and on Linux), the real hub's answer, or real threads.
+
+Steps, in the desktop app of this build, signed in to the hub, with a device that reports its Claude Code or Codex
+account:
+
+1. Open Code. Start a thread and let it ask for an approval.
+   Expected: the thread is under "Needs you", and the count says 1 or more. Its row starts with the grey program mark;
+   the end of its first line shows the approval icon and the age.
+2. Hover the row, then move away.
+   Expected: the mark takes its colour while hovered; the hover buttons show at the end of the first line and the title
+   gets shorter only while they show.
+3. Look at the foot of the list.
+   Expected: Working, Settled and Snoozed, in that order, sit above a row with the gear, "Archived (n)" when you have
+   archived threads, and a percentage on the right.
+4. Click the percentage.
+   Expected: a panel "Limits" opens above it, lined up with the list, with the limit windows of each account; the
+   percentage is the highest of them. "Agent usage" opens that page. Escape closes the panel.
+5. Click the gear.
+   Expected: Settings opens.
+
+Result: Open.
+
