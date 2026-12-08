@@ -343,6 +343,12 @@ that owns the area.
 | SF-417 | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-418 | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
 | SF-421 | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
+| SF-433 | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
+| SF-436 | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763): the bootout stays until step 5 of HT-322 |
+| SF-434 | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open (corrected in the code of W4-mac; HT-322 checks it) |
+| SF-437 | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem |
+| SF-435 | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
+| SF-438 | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5501,6 +5507,90 @@ Where: `crates/anima-jobs/src/frame.rs`, `crates/anima-jobs/src/attempt.rs`, `cr
 Effect, and who can cause it: (1) a person who can read the memory of the program; (2) the author of a job, who changes only the result of its own job; (3) a program of the user of the daemon; (4) and (5) defence in depth; (6) the author of the job, for that job.
 
 Mitigation now: (3) one attempt runs at a time and a failed accept does not end the program; (5) the user has no login and the admin step does not turn on lingering, and the program ends a job whose container is not in a cgroup below the unit (SF-417).
+
+State: Open.
+
+### SF-433: A failed lookup of the name of the hub leaves the hub out of the network rule
+
+Requirements: PRO-064; tasks W4 and W4-mac. Severity: Low.
+
+What it is: `hub_addresses` gives an empty list when the lookup of the name of an HTTPS hub fails. The readiness of the jobs program then holds with no address of the hub in the rule.
+
+Where: `crates/daemon/src/runtime/jobs.rs` (`hub_addresses`, `may_claim`). The code is shared by the branches of W4 and W4-mac.
+
+Effect, and who can cause it: The author of a job, when the lookup of the daemon fails and the lookup of the job succeeds. A job holds no token of Anima (PRO-006), so it reaches only what an anonymous person reaches.
+
+Mitigation now: none in the code. Correction: for an HTTPS hub, an empty list means not ready. It is left to the branch of W4, which owns the function, so that the two branches merge with no conflict.
+
+State: Open.
+
+### SF-436: A native job may start a job of launchd that runs outside the sandbox profile while the job runs
+
+Requirements: PRO-022, PRO-066, PRO-068; task W4-mac. Severity: Medium (not proved; the reviewer could not run it).
+
+What it is: The profile starts from `(allow default)`, so a job can talk to launchd. It can probably submit a job to the domain of the build user (`launchctl submit` or `bootstrap user/<uid>`). launchd starts that job with no sandbox profile and with the groups of `initgroups`.
+
+Where: `crates/daemon-core/src/work/native.rs` (`profile`), `crates/anima-jobs/src/native/clean.rs` (`end_processes`), `crates/daemon/src/units/native_jobs.rs` (`off_steps`).
+
+Effect, and who can cause it: The author of a job. While the job runs, that process is still the build user, under the rule of the firewall and the walls of the user, but not under the profile: it reads what the build user may read, and writes where the build user may write (for example `/private/tmp` or `/Users/Shared`), which no clean-up empties.
+
+Mitigation now: at each end of a job, before each claim and at `jobs off`, the program runs `launchctl bootout user/<uid>` before it ends the processes, also when no process runs, so that no job of launchd outlives the job. Step 5 of HT-322 records what `launchctl submit` does in a job. A correction needs a decision of design: deny the lookup of launchd in the profile (`mach-lookup`), and measure what Xcode and the runner then need.
+
+State: Accepted by the operator (2026-12-07, R-763). The bootout stays the guard; the gap while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does.
+
+### SF-434: The build user may be in the group `staff` through a nested group
+
+Requirements: PRO-068; task W4-mac. Severity: Medium (depends on the Mac).
+
+What it is: On macOS, `staff` can hold `localaccounts` as a nested group, which can make each local user a member. A process of the build user that `initgroups` starts (launchd, `sudo`) then passes the home folders of the people that are `drwxr-x---` with the group `staff`.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`account_steps`), `crates/anima-jobs/src/native/user.rs`.
+
+Effect, and who can cause it: The author of a job, together with SF-436. The processes that the jobs program starts have no extra group (`setgroups` with no group), so the probe does not see it.
+
+Mitigation now: each job process has only the group of the build user. At each `ready`, the program asks Open Directory (`dseditgroup -o checkmember`, which also reads nested groups) whether the build user is a member of `wheel`, `staff` or `admin`. When it is, or when the check cannot run, the machine is not ready and takes no job. Step 1 of HT-322 runs `dsmemberutil checkmembership` on a Mac.
+
+State: Open.
+
+### SF-437: The memory limit of a native job does not count compressed and swapped memory
+
+Requirements: K10 Section 3; PRO-065; task W4-mac. Severity: Medium.
+
+What it is: The program adds the resident memory (`ps -o rss`) of the processes of the build user every 10 seconds. Compressed and swapped memory is not in that number. The disk limit is also a watch of 10 seconds.
+
+Where: `crates/anima-jobs/src/native/limits.rs` (`memory_bytes`), `crates/anima-jobs/src/native/attempt.rs` (`over_limit`).
+
+Effect, and who can cause it: The author of a job can fill the swap or the disk of the Mac before the job ends, so that the Mac becomes slow for the person.
+
+Mitigation now: the limit of processes and of the size of one file of the start shell; the end of the job at the next measure. A correction needs a decision of design: measure the physical footprint (`proc_pid_rusage`, which needs a crate with no `unsafe` in this workspace, or the program `footprint`), or set a memory limit of the kernel for the processes of the build user.
+
+State: Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md), which measures the physical footprint with `/usr/bin/footprint`.
+
+### SF-435: The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory
+
+Requirements: PRO-068; task W4-mac. Severity: Low.
+
+What it is: `jobs on` takes the lowest free ID from 400 to 499 in the local directory (`dscl .`). Apple adds role accounts in that range with some updates, and a network directory can have a user with the same ID.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`IDS`, `free_id`), `crates/daemon/src/units/native_jobs/offer.rs` (`on`).
+
+Effect, and who can cause it: An update of macOS or the administrator of a network directory. Two names with one ID share the files, the processes and the rule of the firewall of the build user.
+
+Mitigation now: none in the code. A correction needs a decision of design: check the ID through each directory (`dscacheutil -q user -a uid`) at `on` and at each start of the program, or take a range that Apple does not use.
+
+State: Open.
+
+### SF-438: Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job
+
+Requirements: PRO-064; task W4-mac. Severity: Low.
+
+What it is: (1) The lookup of a name goes through mDNSResponder, a process of root, to the resolvers of the LAN or of the VPN (the open decision of the resolver in the plan). (2) The rule denies TCP and UDP only, so ICMP reaches the LAN. (3) The rule denies new TCP connections in, but not datagrams in. (4) Through mDNSResponder, a job can announce and browse Bonjour services.
+
+Where: `crates/daemon-core/src/work/native.rs` (`anchor`, `profile`).
+
+Effect, and who can cause it: The author of a job can map the LAN by names, ping and Bonjour, can send data out through the resolvers of the LAN, and can get datagrams from the LAN.
+
+Mitigation now: the rule of the firewall denies each TCP and UDP connection of the build user to the LAN, the VPN and the Mac. A correction needs the decision of the resolver (deny the socket of mDNSResponder in the profile, which stops each lookup of a name, or accept the resolver of the system), and a test of `pf` on a Mac for ICMP and for datagrams in.
 
 State: Open.
 
