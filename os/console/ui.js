@@ -60,31 +60,7 @@ function connectionPanel(){
  if(signedIn)return html`<section class="connection"><div><h2>Add this computer</h2><p>Signed in as ${email}. Add ${state?.hostname||'this computer'} to your account’s hub.</p></div><div class="actions">${button('Add this computer','add-computer','primary')}${button('Use another account','switch-account')}</div></section><p class="hint">This connects monitoring, SSH and remote desktop through your private hub. Remote sessions require your admin credentials and the hub’s access permissions.</p>`;
  return html`<section class="connection"><div><h2>Connect to Anima</h2><p>Sign in, then confirm that you want to add this computer.</p></div><div class="actions">${button('Sign in to Anima','sign-in','primary')}${button('Connect to your hub','selfhost')}</div></section>`;
 }
-const wifiReady=()=>state?.devices?.some(d=>d.type==='wifi')&&state.radio==='enabled'&&state.supplicant!=='failed';
-const networkSecurity=n=>!n.security||n.security==='--'?'Open network':/802\.1X|EAP/.test(n.security)?'Enterprise network':'Secured network';
-function wifiNotice(){
- if(!state)return ['Network information unavailable','Try opening Network again in a moment.'];
- if(!state.devices.some(d=>d.type==='wifi'))return ['No Wi-Fi adapter detected','Use Ethernet, or connect a Wi-Fi adapter to join a wireless network.'];
- if(state.radio==='disabled')return ['Wi-Fi is off','Turn on Wi-Fi to see available networks.'];
- if(state.supplicant==='failed')return ['Wi-Fi needs attention','Open Settings → Diagnostics & recovery to check the Wi-Fi service.'];
- if(state.radio!=='enabled')return ['Wi-Fi status unavailable','Try opening Network again in a moment.'];
- if(scanState==='scanning')return ['Looking for networks…','Available networks will appear here.'];
- if(scanState==='failed')return ['Couldn’t refresh networks','Try again, or check Diagnostics & recovery in Settings.'];
- if(scanState==='empty')return ['No networks found','Move closer to your router, then refresh.'];
- return ['Looking for networks…','Available networks will appear here.'];
-}
-function wifiRow(n,i){
- const signal=Math.max(0,Math.min(100,Number(n.signal)||0)),level=Math.max(1,Math.ceil(signal/25)),security=networkSecurity(n);
- return html`<button class="wifi-network" data-action="wifi-${i}"><span class="wifi-signal" aria-hidden="true">${[1,2,3,4].map(bar=>html`<i class="${bar<=level?'lit':''}"></i>`)}</span><span class="network-name"><strong>${n.ssid||'Hidden network'}</strong><small>${security} · ${signal}% signal</small></span><span class="network-connect">${security==='Enterprise network'?'Details':'Connect'}${icon('arrow-right')}</span></button>`;
-}
-function networkScreen(){
- const ethernet=(state?.devices||[]).filter(d=>d.type==='ethernet'),wifi=(state?.devices||[]).filter(d=>d.type==='wifi');
- const connected=wifi.some(d=>d.state==='connected'),scanning=scanState==='scanning',[heading,line]=wifiNotice();
- const wired=ethernet.map(d=>html`<section class="network-card wired"><div class="network-heading">${icon('network-3')}<div><h2>Ethernet</h2><small>${d.connection&&d.connection!=='--'?d.connection:d.device}</small></div><span class="connection-state ${d.state==='connected'?'connected':''}">${d.state==='connected'?'Connected':d.state.startsWith('connecting')?'Connecting…':'Not connected'}</span></div></section>`);
- const control=wifiReady()?html`<button class="quiet" data-action="scan"${scanning?' disabled':''}>${icon('renew')}${scanning?'Refreshing…':'Refresh'}</button>`:wifi.length&&state?.radio==='disabled'?button('Turn on','radio-on'):'';
- const list=wifiReady()&&available.length&&!scanning?html`<div class="wifi-list" aria-label="Available Wi-Fi networks">${available.map(wifiRow)}</div>`:html`<div class="network-empty" role="status"><strong>${heading}</strong><p>${line}</p></div>`;
- return html`${pageHeader({title:'Network',detail:'Manage your Ethernet and Wi-Fi connections.'})}<div class="network-settings">${wired}<section class="network-card"><div class="network-heading">${icon('connection-signal')}<div><h2>Wi-Fi</h2><small>${connected?'Connected':wifi.length?state?.radio==='disabled'?'Off':'Wireless networks':'Not available'}</small></div>${control}</div>${list}</section></div>`;
-}
+const wifiReady=()=>AnimaNetwork.ready(state);
 async function scanNetworks(){
  if(!wifiReady()||scanState==='scanning'||locked)return;
  const version=++scanVersion;networkScans++;scanState='scanning';available=[];if(page==='Network')draw();
@@ -98,7 +74,7 @@ async function scanNetworks(){
 }
 function wifiDialog(network){
  selected=network;if(!selected)return;
- const security=networkSecurity(selected),name=selected.ssid||'Hidden network';
+ const security=AnimaNetwork.security(selected),name=selected.ssid||'Hidden network';
  if(security==='Enterprise network'){modal('Enterprise Wi-Fi',html`<p>${name}</p><p>This network requires advanced configuration. Open Settings → Diagnostics & recovery for recovery options.</p>`,button('Close','close'));return;}
  const field=security==='Open network'?html`<p>This is an open network. No password is required.</p>`:html`<label>Network password<input name="password" type="password" autocomplete="off"></label>`;
  modal('Connect to Wi-Fi',html`<p class="wifi-dialog-name">${name}</p><form id="wifi-form">${field}${action({label:'Connect',tone:'primary',glyph:'checkmark',submit:true})}</form>`,button('Cancel','close'));
@@ -111,7 +87,7 @@ function draw(){
  Overview:overviewScreen,
  Workloads:()=>AnimaWorkloads.render(),
  Activity:()=>AnimaActivity.render(),
- Network:networkScreen,
+ Network:()=>AnimaNetwork.screen({state,available,scanState}),
  Storage:()=>storage.render(state),
  Settings:()=>html`${pageHeader({title:'Settings',detail:'Display preferences, system updates and local recovery.'})}${row({title:'Private remote access',details:'SSH, RDP and VNC through your enrolled device',value:button('Manage','remote-access-status'),glyph:'activity'})}<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
  Display:()=>display.render(motionChoice),

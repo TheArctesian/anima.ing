@@ -101,3 +101,11 @@ Health filter, whole-project counts and recovery on refresh.
 filesystem, a synthetic mounted data volume and the physical disks.
 The browser regression also covers unmounted, conflicting, empty and
 unavailable observations.
+
+2026-12-08 components and fluid layout (OS3-R19). The console is built from
+shared page parts and layout primitives. Navigation is one column, with the
+page list as a row, in portrait and on narrow screens. Targets are 44 px,
+the dialog has a sticky action footer, and a skip link opens the page. The
+numbers before and after are in
+`docs/research/spare-computer-os/console-components-2026-12-08.md`. The
+generated reference was rebuilt from the same files.
