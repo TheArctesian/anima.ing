@@ -271,14 +271,16 @@ jobs:
         run: /bin/sh .github/workflows/gates-merge.sh
       - name: Install the packages that the Tauri shell needs
         run: /bin/sh .github/workflows/gates-packages.sh shell
+      - name: Bound Rust compilation on branch pushes
+        if: needs.base.outputs.dev_sha != ''
+        run: |
+          echo "CARGO_BUILD_JOBS=1" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_DEV_DEBUG=0" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: gates-lint
           # Only the workflow rust-cache writes these caches, under `main`, which each branch can read.
           save-if: false
-      - name: Bound Rust compilation on branch pushes
-        if: needs.base.outputs.dev_sha != ''
-        run: echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
       # A branch that changed only tests of some crates (`rust_crates`, quality/src/gates/test-only.ts)
       # lints only those crates and checks no crate alone; the train runs each gate.
       - name: Run the gates fmt and clippy

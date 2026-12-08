@@ -1888,7 +1888,7 @@ their current qualification rules.
   as the base for a new timing pair.
 
 - [Timing baseline 47969081550](https://github.com/TheArctesian/anima.ing/actions/runs/47969081550)
-  also lost its Rust lint runner. The branch lint job now limits Rust to two compile
+  also lost its Rust lint runner. The branch lint job then limited Rust to two compile
   jobs. Its lint commands and coverage are the same. The limit applies to branch
   pushes. Rust lint passed with this limit in
   [run 47976102158](https://github.com/TheArctesian/anima.ing/actions/runs/47976102158).
@@ -1913,6 +1913,12 @@ The sum of GitHub's reported Linux job durations was 64 min 12 s for the baselin
 and 1 min 45 s for the follow-up. The follow-up saved **62 min 27 s of runner
 time (97.3%)**. The sum includes the base, Bun and aggregate jobs and excludes
 skipped jobs. It measures job time rather than elapsed workflow time.
+
+After the plan merge, both attempts of
+[run 48016654700](https://github.com/TheArctesian/anima.ing/actions/runs/48016654700)
+lost the Rust lint runner during fmt and Clippy. The branch lint job now uses one
+compile job and turns off dev-profile debug information, as the Linux Rust test
+job does. The lint commands and coverage stay the same.
 
 A local replay of the proof planner for `61142263a` pinned the same `dev` commit as
 run 47956080555. The planner downloaded the real Actions artifact and selected the
