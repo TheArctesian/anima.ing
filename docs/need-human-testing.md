@@ -30,6 +30,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
+| HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
@@ -5204,6 +5206,74 @@ of GitHub.
    `/var/lib/anima-jobs` and `/var/lib/anima-jobs-disk` are gone, `findmnt` shows no mount of the
    jobs, and the user `anima-jobs` stays.
 
+## HT-322 — The native jobs of a Mac as the build user
+
+Status: Open. Requirements: PRO-006, PRO-022 to PRO-024, PRO-064, PRO-066 to PRO-068, R-185, R-467
+(task W4-mac of projects-and-builds-plan.md).
+
+Built on the branch `daemon/w4-mac-jobs`: the Mac part of the program `anima-jobs`
+(`crates/anima-jobs/src/native/`) as the launch daemon of root `ing.anima.jobs`, the admin step
+`anima-daemon jobs on|off` of a Mac (`crates/daemon/src/units/native_jobs.rs`), and the claim loop of
+the daemon on a Mac (`crates/daemon/src/runtime/jobs.rs`, kind `native`, OS `macos`). The gates of
+Linux compile none of it. The macOS tests of `crates/anima-jobs/tests/it/native.rs` run the sandbox
+profile of a job as the user of the tests: the job cannot read a stand-in of the daemon token or
+the home folder, writes only in its job folder, and reaches no hidden socket and no service on the
+loopback. The tests do not make the build user, do not load the rule of the firewall (`pf`), do not
+run the launch daemon, the clean-up or the limits, and do not run a real runner of GitHub or a build
+of Xcode: each needs root or a real account.
+
+1. On a Mac with an enrolled daemon of the branch, run `anima-daemon jobs on` in a terminal and
+   answer `y`. Expected: the commands run; `dscl . -read /Users/_animabuild UniqueID
+   PrimaryGroupID UserShell IsHidden` shows one ID from 400 to 499 for both IDs, `/usr/bin/false`
+   and `1`; `id _animabuild` shows no group `staff` (20) and no group `admin` (80);
+   `dsmemberutil checkmembership -U _animabuild -G staff` says "user is not a member of the group"
+   (SF-434). If it says "user is a member of the group", the machine must take no
+   job: the log of the daemon says that the jobs program is not ready. `ls -ld /Library/PrivilegedHelperTools/ing.anima.jobs` shows owner root
+   and mode `-rwxr-xr-x`; the user is not in the login window; `sudo launchctl print system/ing.anima.jobs` says `state = running`;
+   `/private/var/log/anima-jobs.log` has no line that starts with `anima-jobs:`.
+2. Run `sudo -u _animabuild ls ~ "$HOME/Library/Application Support/anima-daemon"`. Expected: each
+   is refused (the wall of the user, without the sandbox profile). Run `ls -ld /Users/*`. Expected:
+   no home folder of a person gives read or search to others (`drwxr-x---` or stricter); record
+   each that does.
+3. Run `sudo pfctl -a com.apple/250.AnimaJobs -s rules`. Expected: the rule `block return out quick
+   proto { tcp udp } from any to <anima_jobs_denied> user` and the rule `block return in quick proto
+   tcp from any to any user ... flags S/SA`, each with the ID of step 1. Run
+   `sudo pfctl -a com.apple/250.AnimaJobs -t anima_jobs_denied -T show`. Expected: the table holds
+   each address of the Mac (`ifconfig | grep inet`) and the network of each interface. Run
+   `sudo -u _animabuild /usr/bin/nc -z -G 2 127.0.0.1 22; echo $?`, the same for an address of the
+   LAN, and the same for the global IPv6 address of the Mac, if it has one. Expected: each fails at
+   once with "No route to host" (record the message); a name such as `github.com` still resolves
+   for the build user (the resolver of macOS, see the open decision of the plan).
+4. Run `anima-daemon work on` and `anima-daemon work repositories <the owner of the test
+   repository>`. Expected: within 30 seconds the hub shows that this Mac asks for work with the kind
+   `native`. Then run `sudo mv /private/etc/anima/jobs.json /private/etc/anima/jobs.off`.
+   Expected: within 30 seconds the Mac no longer asks (no `native` kind with no setting, PRO-024);
+   move the file back.
+5. Start a workflow of the test repository with `runs-on: [self-hosted, macOS]` and the steps
+   `id; ls ~; cat "/Users/<you>/Library/Application Support/anima-daemon/daemon.json";
+   curl -m 5 http://192.168.1.1/; curl -m 5 https://github.com/; security list-keychains;
+   xcodebuild -version`. Expected: the workflow runs on this Mac as `_animabuild`; the reads of the
+   home folder and of the daemon file fail; the address of the LAN fails; GitHub succeeds; record
+   what the keychain step and Xcode say. Add the steps `rmdir "$TMPDIR" || echo refused;
+   ln -s /private/etc "$TMPDIR/link"; ls /Volumes /System/Volumes/Data/Users;
+   launchctl submit -l anima.test -- /bin/sleep 3600; launchctl print user/$(id -u) | grep anima.test`.
+   Expected: the `rmdir` is refused, the link is made in the folder, both lists fail, and record
+   what `launchctl` says (SF-436). After the end of the job, `ls -l /private/etc`
+   shows its files as before, and `sudo launchctl print user/<the ID of step 1>` shows no job
+   `anima.test`. Until task B2 the hub refuses the secret of the runner and
+   the attempt ends `failed`/`secret_failed`: then record that result and do steps 6 and 7 with a
+   job that runs `sleep 600` from the steps of a later version.
+6. While a job runs, run `sudo kill -9 $(pgrep -f "anima-jobs serve")`. Expected: launchd starts the
+   program again; within 2 minutes `pgrep -U _animabuild` finds nothing, `/private/var/anima-jobs/jobs`
+   is empty, `/private/var/anima-jobs/home` is empty, and the temporary folders of the build user
+   (`sudo -u _animabuild getconf DARWIN_USER_TEMP_DIR`) are empty. Start a new job, and while it
+   runs, run `sudo pfctl -a com.apple/250.AnimaJobs -F rules`. Expected: within 20 seconds the job
+   ends `isolation_failed`, and the next `ready` loads the rule again.
+7. Run `anima-daemon jobs off` and answer `y`. Expected: `/Library/LaunchDaemons/ing.anima.jobs.plist`,
+   `/Library/PrivilegedHelperTools/ing.anima.jobs`, `/private/etc/anima/jobs.json` and
+   `/private/var/anima-jobs` are gone; `sudo pfctl -a com.apple/250.AnimaJobs -s rules` shows no
+   rule; the user `_animabuild` stays.
+
 ## Passed
 
 ### HT-022: the first real sign-in with the Anima.ing account (HM-T1 to HM-T7)
@@ -7020,6 +7090,16 @@ To check W2, start a thread in a worktree as in HT-169. Use the command prefix `
 4. Put a note in the worktree and add its name to `.gitignore`. Run `remove` and confirm.
    Expected: the active worktree path goes away. The command prints the saved ref and the recovery directory. The ignored note is in the recovery directory and is absent from the saved Git ref. Run `remove` again with the same thread and repository. It returns the same original and recovery paths.
 
+To check the W4 timeline review, complete two separate edits in a registered worktree. Choose Review this turn on the first completed turn, open its edited file, and mark it Viewed. Check that the panel shows the first turn’s patch, checkpoint and worktree beside the draft. Choose the second turn and check that its patch and Viewed mark belong to that turn. Reload and repeat with an earlier turn while its transcript and checkpoint are retained. A completed turn without a linked checkpoint shows an unavailable state and offers Refresh.
+
+To check the W4 reviewed commit, open the uncommitted Changes panel of a registered worktree and choose Review for commit. Compare the file patches, worktree location, and branch shown in the dialog. If Git settings require acceptance, inspect the runner’s list and accept it before reviewing the patch. Make another edit after opening the preview, then commit the reviewed snapshot. Verify the commit contents and that the newer edit remains uncommitted. A truncated or binary preview offers guidance to inspect the files before committing.
+
+To check the W4 reviewed push, prepare a feature branch in a disposable registered worktree. Open Details and choose Review push. Compare the local commit, branch and redacted destination. Confirm only after checking the remote. Verify that the remote received the reviewed commit and the details card reports the pre-push hook outcome. Repeat with a new destination accepted from the CLI while the preview is open. Expect a refusal and inspect both remotes. Verify that the draft is still present and that opening the pull request page is a separate action.
+
+To check the remote branch, push the worktree branch from a terminal in a disposable repo. In Details, choose Check remote branch. Verify it reports the remote commit and observation time without creating a tracking ref. Reopen Details and check the saved observation. Change the push destination without accepting it and verify that a fresh check is refused. Run `ask-remote` with the W2 command prefix on a disposable unreachable destination and verify that the result reports a failed check without showing credentials.
+
+To check the W4 file-only restore, open the Changes panel for an older turn of a disposable registered worktree. Choose Preview file restore and inspect how the current files would change. Edit a reviewed file after the preview and confirm. Expect a refusal asking for a fresh review and verify that the edit is still present. Review again and restore. Verify the selected files, preserved conversation and later checkpoints. Choose Undo file restore and confirm that the pre-restore files return. On a repeat, try undo after an unrelated edit and verify that the newer work stays in the worktree.
+
 To check the W4 pull request opener, use a disposable GitHub or GitLab repository with a default branch already on the forge. Start a registered worktree thread, review and commit changes on its feature branch via W2. In desktop Code, open Details → Version Control → Open pull request page before pushing. Expect guidance to push through Anima and no browser launch. In the same thread and worktree, run `push` with the W2 command prefix. Choose Open pull request page again. Expect the system browser to show the forge form with the repository, default branch and pushed feature branch. No submission is needed to check this action.
 
 For the remaining checks, use the page when W4 is available. The remote query and the hook and LFS notices also require the separate remote step in Section 6.0.2 of [agent-threads.md](proposals/agent-threads.md).
@@ -8654,6 +8734,36 @@ They do not exercise cancellation with the GitHub Actions token.
 3. Check the history of `dev`. Expected: the failed train did not advance `dev`.
    The next train can advance it after all of its required jobs pass.
 
+## HT-319 — The Compose file of an application from a repository, and a followed branch
+
+Built on the branch `hosted/h23-repo-source` (task H23, HOST-039, R-760): Deploy Compose in Hosting, and
+`anima containers apply --from <repository> --ref <branch or commit> <path>`, read the Compose file at one commit of a
+repository of a project and queue it as a managed apply. The hub keeps where the file comes from
+(`anima containers apply-source`). A branch can be followed: every 5 minutes the hub reads its head; REVIEW records a
+newer commit for the operator (`anima containers apply-pending`), AUTO applies it. A force-push, a refusal of the
+Compose rules or a new `${NAME}` waits, also under AUTO. The tests use a fake GitHub and a fake hub; nobody has applied
+a file from a real repository, and no test runs the 5-minute check of a branch. The commit of a source is the commit of
+the last apply that the hub queued, not one that the machine confirmed.
+
+1. Make a private test repository on GitHub with `deploy/compose.yaml` that starts one small service (for example
+   `traefik/whoami`, pinned by digest, on `127.0.0.1`). Add it to a project in Anima. In Hosting, press Deploy Compose,
+   choose From a repository, the repository, `main`, `deploy/compose.yaml`, Follow the branch Pinned, and Queue apply.
+   Expected: the apply is queued and then done; `anima containers apply-source <application>` shows the head commit of
+   `main` and Follow PINNED.
+2. Type `.env` as the path and Queue apply.
+   Expected: the hub refuses it and says to give the environment file in the dialog.
+3. Run `anima containers apply-follow <application> review`, push a commit to `main` that changes the image tag, and wait
+   up to 6 minutes. Expected: `apply-source` shows the new commit as Waiting commit, and the machine still runs the old
+   version. Run `anima containers apply-pending <application>`. Expected: the new commit is applied and becomes Commit.
+4. Run `anima containers apply-follow <application> auto`. Expected: the warning that anyone who can push to the branch
+   controls what the machine runs. Push a commit that changes the image tag and wait up to 6 minutes.
+   Expected: the machine runs the new version with no action.
+5. Under AUTO, push a commit that adds a reference `${NEW_NAME}` to the file. Expected: after the next check it waits,
+   Held NEW_VARIABLE, and the machine keeps the version before.
+6. Under AUTO, push a commit that publishes a port on `0.0.0.0`. Expected: Held RULES_REFUSED; nothing is applied.
+7. Force-push `main` to an older commit. Expected: Held HISTORY_REWRITTEN; nothing is applied.
+8. Remove the GitHub account from Anima. Expected: `apply-source` gives a problem that the repository cannot be read;
+   the machine keeps its version.
 ## HT-309 — Search Hugging Face from Hosting > Models
 
 Status: Open. Requirement: LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
@@ -8782,6 +8892,18 @@ daemon, a real hold after failed work or a narrow window.
    Expected: neither has the card Work.
 7. Make the window 680 px wide, light and dark.
    Expected: the card matches frame 7 of `docs/mockup/device-overview-v2/index.html`.
+## HT-318 — Linux distribution marks on the device list
+
+Status: Open. Requirements: DEV-016, UI-014.
+
+The daemon sends its Linux distribution ID to the hub. The Devices list uses it to choose the
+mark. The automated checks cover parsing, storing, and rendering with simulated devices.
+
+1. With the updated hub and client, start an updated daemon on Framework, Bazzite and Pop!_OS.
+   After the first reports arrive, reopen Devices. Expected: each row shows its distribution mark,
+   and its tooltip says Omarchy, Bazzite or Pop!_OS, respectively.
+2. Find the Anima Node row in both light and dark appearances. Expected: its Anima OS mark uses
+   the same secondary text colour as the neighbouring OS marks.
 ## HT-314 — RDP to the Anima OS shared console
 
 Status: Open. Defect correction; no plan task.
@@ -8840,9 +8962,38 @@ Steps, on a laptop with Anima OS of this build:
 
 Result: Open.
 
-## HT-NEW-codev6 — The Code inbox of the mockup code-bots, version 6, in the desktop app
+## HT-320 — No "Not on the network" on a Mac while the network is up
 
-Status: Open. Related: TH180 and TH181 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6.
+Status: Open. Requirement: NET-004.
+
+Built on the branch `fix/hub-keepalive-query-retry`. Before this change, the desktop application on macOS showed "Not
+on the network" and "Hosted by Anima.ing" a few times each hour while the network was up. The hub closes a kept-alive
+connection after 10 seconds without a request, and the section Running now asks the hub each 10 seconds. The network
+stack of macOS sent a query on a connection that the hub closed at that moment, and did not send it again. Now:
+
+- Each answer of the hub has `Keep-Alive: timeout=10` (`crates/hub/src/fleet/access/listen/serve.rs`), so macOS
+  stops using a connection about 1 second before the hub closes it.
+- The client sends a query once more when its connection is lost before an answer
+  (`apps/client/src/lib/hub/request.ts`). It does not send a mutation again, and it does not send again after the
+  10-second timeout.
+
+The tests prove the header and the client rule with a fake network. A test program with the web view of macOS and a
+20 ms delay showed the fault and its correction, but nobody has used the application of this branch on a real
+network for a long time. Linux (WebKitGTK) was not tested.
+
+Steps, on a Mac:
+
+1. Start the desktop application of this build, signed in to the hosted hub. Open Devices, and keep the window in
+   front and not covered for 10 minutes. Do not use the computer for other work.
+   Expected: the bar never shows "Not on the network". The age of the data stays "just now" or a few seconds.
+2. Turn off Wi-Fi (and remove the network cable) for 30 seconds, then turn it on again.
+   Expected: within about 20 seconds, the bar shows "Not on the network", "Hosted by Anima.ing" and "Check this
+   computer's network". Within about 30 seconds after the network comes back, the message is gone.
+
+Result: Open.
+## HT-321 — The Code inbox of the mockup code-bots, version 6, in the desktop app
+
+Status: Open. Related: TH180 and TH181 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-761.
 
 Built on the branch `ui/code-v6`:
 
@@ -8879,7 +9030,7 @@ Result: Open.
 
 ## HT-NEW-th182node — The node chooser in the start question of Code (TH182)
 
-Status: Open. Related: TH182 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6.
+Status: Open. Related: TH182 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-761.
 
 Built on the branch `ui/th182-node-chooser`: `apps/client/src/lib/code/node-choice/`, in the heading of a new thread.
 The hub has no start of a thread on a named device, so a node of another computer opens the view Code on a node.
@@ -8907,7 +9058,7 @@ Result: Open.
 
 ## HT-NEW-th183nodes — The threads of the other nodes in the Code inbox, and the grouping by node (TH183)
 
-Status: Open. Related: TH183 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b.
+Status: Open. Related: TH183 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762.
 
 Built on the branch `ui/th183-other-nodes`: `apps/client/src/lib/code/inbox/nodes/` and its wiring in the inbox and
 the page Code. The tests did not cover a real hub with two nodes, the match of this computer to its device, or the
@@ -8937,7 +9088,7 @@ Result: Open.
 
 ## HT-NEW-th184panel — The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184)
 
-Status: Open. Related: TH184 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b.
+Status: Open. Related: TH184 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762.
 
 Built on the branch `ui/th184-panel`: `apps/client/src/lib/code/chat/workspace/WorkspacePanel.svelte` and
 `CodeWorkspace.svelte`. The tests ran in jsdom; they did not cover the real layout, a drag of the edge with the pointer,
@@ -8966,7 +9117,7 @@ Result: Open.
 
 ## HT-NEW-th185question — The open question of a thread on the phone, in `anima` and in MCP (TH185)
 
-Status: Open. Related: TH185 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b,
+Status: Open. Related: TH185 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762,
 OD-THR138.
 
 Built on the branch `ui/th185-question`: `AgentThreadSummary.question` in the hub, the column QUESTION of
@@ -8993,3 +9144,42 @@ Steps, with a computer that runs the daemon with the transcripts of agent thread
 
 Result: Open.
 
+## HT-323 — The nightly and the stable app each keep their own device link
+
+Status: Open. Plan: B8w of projects-and-builds-plan.md. Ruling: R-764.
+
+Built on the branch `fix/link-per-channel`. Before this change, the nightly and the stable app used one folder, one
+copy of `anima-link` and one unit (`ing.anima.link`): each start of the other app put in its own program and
+restarted the link, so the open app showed "Not on the network" for a moment. Now the nightly keeps the folder
+`~/Library/Application Support/ing.anima.nightly` (Linux: `~/.local/share/anima-nightly`) and the unit
+`ing.anima.link.nightly` (Linux: `anima-link-nightly.service`). Its link makes the daemon socket `link-nightly.sock`.
+The stable app keeps the names of before, so a stable app without B8w can be used for this check. The daemon stays one
+daemon for both apps. At each start the nightly enrols it through its own link when it goes through the link of the
+stable app; a stable app that holds B8w leaves it alone while the link of the nightly serves its socket.
+
+The tests prove the names with a stand-in for `anima-link` and the plans of the unit, and which app enrols the daemon
+for each state of the two links with a stand-in for the sockets and the hub. Nobody has run two real links, joined the
+hosted hub from the nightly, or seen the daemon move from one link to the other, on a real computer. A stable app
+without B8w makes a code for the daemon only when its own device does not report yet, so it does not take the daemon
+back from the nightly; the steps use such an app. A computer that had only the nightly keeps the unit
+`ing.anima.link` of before, which runs the link of the stable folder; these steps do not cover it.
+
+Steps, on a Mac:
+
+1. Open the stable app, signed in to the hosted hub. Then install and open the nightly that holds B8w.
+   Expected: the nightly asks you to sign in. After the sign-in, it opens the hosted hub, and Devices has one more
+   device for this computer. `launchctl list | grep ing.anima.link` shows `ing.anima.link` and
+   `ing.anima.link.nightly`.
+2. Run `launchctl print gui/$(id -u)/ing.anima.link | grep pid` and the same for `ing.anima.link.nightly`, and
+   write down the two numbers. Quit the nightly and open the stable app. Quit the stable app and open the nightly.
+   Expected: each app opens on the network, with no "Not on the network". The two numbers are the same as before.
+3. In the nightly, open the new device of this computer on Devices. Run
+   `grep hub "$HOME/Library/Application Support/anima-daemon/daemon.json"`.
+   Expected: no window of the app asked you to install or enrol the daemon (macOS can ask whether the daemon may read
+   its key in the Keychain: allow it). The metrics of the new device change each minute. The line names
+   `link-nightly.sock`.
+4. Quit the nightly. Quit and open the stable app. Run the `grep` of step 3 again.
+   Expected: the line still names `link-nightly.sock`. In the stable app, the device of this computer of before shows no
+   new metrics.
+
+Result: Open.

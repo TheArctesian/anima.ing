@@ -9,14 +9,38 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use agent_threads::git::GitRefusal;
+use agent_threads::git::{GitOutcome, GitRefusal};
 use sha2::{Digest, Sha256};
 
 use super::place::{Home, Worktree};
 use super::run::hooks::Hooks;
 use super::run::settings::{self, Setting};
 use super::run::{Git, said};
-use super::status;
+use super::{Engine, status};
+
+impl Engine {
+    /// Writes down that the person accepts who a commit is from and where a push goes, as
+    /// they are now, when they are what the page showed (`shown`) and each could be shown.
+    pub(super) fn trust(
+        &self,
+        worktree: &Worktree,
+        seen: BTreeMap<String, String>,
+        shown: &str,
+    ) -> Result<GitOutcome, GitRefusal> {
+        let what = changed(worktree.record().trusted.as_ref(), &seen);
+        if what.len() > MOST_NAMES {
+            return Err(GitRefusal::Failed {
+                said: "too many settings changed to show them; nothing is accepted".to_owned(),
+            });
+        }
+        if digest(&seen) != shown {
+            return Err(GitRefusal::Changed { what: first(what) });
+        }
+        keep_baseline(&self.home, &worktree.record().project, &seen)?;
+        self.rewrite(worktree, |record| record.trusted = Some(seen))?;
+        Ok(GitOutcome::Trusted)
+    }
+}
 
 /// The most names the page gets. More changes than these cannot be shown, so they cannot be
 /// accepted.
@@ -95,13 +119,7 @@ pub fn changed(
     names.dedup();
     names
         .into_iter()
-        .map(|name| {
-            if name.starts_with("push to ") {
-                (*name).clone()
-            } else {
-                said::without_credentials(name)
-            }
-        })
+        .map(|name| said::without_credentials(name))
         .collect()
 }
 

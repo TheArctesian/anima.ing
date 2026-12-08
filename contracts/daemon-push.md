@@ -300,6 +300,13 @@ Request:
   change. The session establishes certificate trust, verifies credentials, and confirms that
   the private route works. The private-link owner controls port exposure.
 
+- `distribution`: optional Linux distribution ID (DEV-016, R-758). The daemon reads
+  `ID` from `/etc/os-release` (or `/usr/lib/os-release` when the first file is unavailable) at start
+  and during its regular inventory probe. Known Fedora editions use `VARIANT_ID` as in DEV-016.
+  It announces a changed ID and repeats it after 24 hours. The hub stores a valid ID only on the
+  authenticated Linux device that uses daemon metrics. An absent or invalid ID keeps the stored
+  value. Older hubs ignore the member.
+
 - `inventory`: optional; the tool inventory (operator, 2026-11-15, CAP-020 to CAP-031; ruling number to be
   assigned). The daemon probes its tools at start and every 15 minutes and sends the whole inventory in its
   first batch after start, again whenever a probe result changes, and again when 24 hours have passed since it

@@ -74,6 +74,7 @@ pub(super) async fn sample(mut source: Source, events: mpsc::Sender<Event>) {
 pub(super) async fn probe(platform: Platform, events: mpsc::Sender<Event>) {
     let mut watch = InventoryWatch::new();
     let mut hardware = Announced::new();
+    let mut distribution = Announced::new();
     let mut ticks = interval(PROBE_EVERY);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut access = interval_at(Instant::now() + ACCESS_PROBE_EVERY, ACCESS_PROBE_EVERY);
@@ -84,18 +85,19 @@ pub(super) async fn probe(platform: Platform, events: mpsc::Sender<Event>) {
             _ = ticks.tick() => true,
             _ = access.tick(), if last.as_ref().is_some_and(|read| read.remote_access.is_some()) => false,
         };
-        let read = if full {
-            let read = readers::inventory(platform).await;
-            if let Some(found) = &read {
-                last = Some(found.clone());
-            }
-            read
-        } else {
-            if let Some(found) = &mut last {
-                readers::refresh_remote_access(found).await;
-            }
-            last.clone()
-        };
+        if full
+            && let Some(changed) = distribution.changed(
+                readers::distribution(platform).await,
+                std::time::Instant::now(),
+            )
+            && events
+                .send(Event::Distribution(changed.clone()))
+                .await
+                .is_err()
+        {
+            return;
+        }
+        let read = refresh_inventory(platform, full, &mut last).await;
         if let Some(changed) = watch.changed(read, std::time::Instant::now())
             && events.send(Event::Inventory(changed)).await.is_err()
         {
@@ -108,6 +110,25 @@ pub(super) async fn probe(platform: Platform, events: mpsc::Sender<Event>) {
         {
             return;
         }
+    }
+}
+
+async fn refresh_inventory(
+    platform: Platform,
+    full: bool,
+    last: &mut Option<Inventory>,
+) -> Option<Inventory> {
+    if full {
+        let read = readers::inventory(platform).await;
+        if let Some(found) = &read {
+            *last = Some(found.clone());
+        }
+        read
+    } else {
+        if let Some(found) = last {
+            readers::refresh_remote_access(found).await;
+        }
+        last.clone()
     }
 }
 

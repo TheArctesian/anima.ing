@@ -2,7 +2,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
 import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
-import { outcomeFrom, type Outcome } from '$lib/agent-threads/live/run';
+import { outcomeFrom, updateFrom, type Outcome } from '$lib/agent-threads/live/run';
 import type { Viewable } from '$lib/agent-threads/workspace/changes';
 import { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import type { Thread } from '$lib/agent-threads/thread';
@@ -54,7 +54,7 @@ async function open(call: RunnerShell['call']): Promise<ThreadsStore> {
   vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); disconnect = vi.fn(); unobserve = vi.fn(); });
   const rows = [thread(FIRST, 'First local thread'), thread(SECOND, 'Second local thread')];
-  const live = new LiveThreads({ call, watch: async () => () => undefined, notify: async () => undefined }, () => ({ front: true, chosen: null }));
+  const live = new LiveThreads({ call, watch: async (_update, linked) => { linked(true); return () => undefined; }, notify: async () => undefined }, () => ({ front: true, chosen: null }));
   await live.readListings();
   const store = new ThreadsStore({ list: async () => rows, read: async (id) => rows.find((row) => row.id === id) ?? expect.fail('Unknown thread') }, localStorage, () => NOW, live);
   await store.loadList();
@@ -147,7 +147,7 @@ it('keeps Changes scoped to the selected thread and turns, with an explicit olde
   await settle();
   expect(call).toHaveBeenCalledWith({ call: 'workspace_changes', thread: SECOND, scope: { scope: 'turn', turn: 1 } });
   expect(call).toHaveBeenCalledWith({ call: 'version' });
-  expect(panel.textContent).toContain('Update the local Anima daemon to see changes');
+  await vi.waitFor(() => expect(panel.textContent).toContain('Update the local Anima daemon to see changes'));
   expect(panel.textContent).not.toContain('another file patch');
 });
 
@@ -191,4 +191,52 @@ it('marks the accepted thread patch, without applying its proof to uncommitted o
   scope.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
   expect(viewed()).toBeNull();
+});
+
+it('opens the exact completed turn beside the conversation and refuses a mismatched checkpoint', async () => {
+  const worktree = '/projects/work';
+  const row = { id: FIRST, program: 'codex', title: 'First local thread', folder: worktree, state: 'idle', mode: 'ask', started: NOW.toISOString(), open: [], workspace: { kind: 'worktree', top: worktree } };
+  const proof = 'd'.repeat(86);
+  const call = vi.fn<RunnerShell['call']>(async (action) => {
+    if (action.call === 'listings') return shown({ outcome: 'listings', listings: [{ thread: FIRST, started_by_anima: true }] });
+    if (action.call === 'list') return shown({ outcome: 'threads', threads: [row] });
+    if (action.call !== 'workspace_changes') return { outcome: 'ok' };
+    const matched = action.turn_end === 42;
+    return shown({
+      outcome: 'workspace_changes',
+      result: {
+        result: 'ready', turns: [2, 7],
+        checkpoint: { turn: matched ? 2 : 7, commit: 'a'.repeat(40), turn_end: matched ? 42 : 91 },
+        viewed: [{ path: 'selected.txt', state: 'unviewed', proof }],
+        changes: { files: [{ path: 'selected.txt', kind: 'added', additions: 1, deletions: 0, binary: false, patch: '@@ -0,0 +1 @@\n+exact patch' }], additions: 1, deletions: 0, truncated: false },
+      },
+    });
+  });
+  const store = await open(call);
+  const stop = await store.live?.begin();
+  for (const [first, prompt, outcome] of [[40, 'Review the first', 'completed'], [50, 'An interrupted turn', 'interrupted'], [70, 'Another completed turn', 'completed']] as const) {
+    for (const frame of [
+      { thread: FIRST, seq: first, change: 'prompt', text: prompt, source: 'person' },
+      { thread: FIRST, seq: first + 1, change: 'said', event: { kind: 'message', text: prompt, parent: null } },
+      { thread: FIRST, seq: first + 2, change: 'said', event: { kind: 'turn_ended', outcome } },
+    ]) store.live?.take(updateFrom(frame) ?? expect.fail('Invalid timeline update'));
+  }
+  await settle();
+  const reviews = [...document.querySelectorAll<HTMLButtonElement>('button')].filter((button) => button.textContent?.trim() === 'Review this turn');
+  expect(reviews).toHaveLength(2);
+  reviews[0]?.click();
+  await settle();
+  const panel = document.querySelector('[aria-label="Changes"]') ?? expect.fail('Review opens Changes');
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Workspace context');
+  expect(panel.textContent).toContain('aaaaaaaaaaaa');
+  expect(panel.textContent).toContain(worktree);
+  expect(panel.querySelector('select')?.value).toBe('turn-2');
+  panel.querySelector<HTMLInputElement>('input[aria-label="Viewed selected.txt"]')?.click();
+  await settle();
+  expect(call).toHaveBeenCalledWith({ call: 'workspace_viewed', thread: FIRST, scope: { scope: 'turn', turn: 2 }, path: 'selected.txt', proof, viewed: true });
+  reviews[1]?.click();
+  await settle();
+  expect(document.querySelector('[aria-label="Changes"]')?.textContent).toContain('An exact checkpoint for this turn is unavailable');
+  expect(document.querySelector('[aria-label="Changes"]')?.textContent).not.toContain('selected.txt');
+  stop?.();
 });

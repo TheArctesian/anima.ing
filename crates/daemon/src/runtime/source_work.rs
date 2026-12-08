@@ -266,10 +266,5 @@ async fn deliver(
 }
 
 pub(super) async fn credential(target: &HubTarget) -> Option<Credential> {
-    let tokens = target.tokens.clone();
-    let credential = tokio::task::spawn_blocking(move || tokens.load())
-        .await
-        .ok()?
-        .ok()??;
-    (credential.hub == target.origin && credential.expires_at > Utc::now()).then_some(credential)
+    target.credential().await
 }

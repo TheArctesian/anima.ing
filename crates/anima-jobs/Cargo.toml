@@ -1,6 +1,6 @@
 [package]
 name = "anima-jobs"
-description = "The jobs program of a machine: the one program of Anima that starts a job of the work route, each in its own rootless container (contract K10, PRO-064 to PRO-067)"
+description = "The jobs program of a machine: the one program of Anima that starts a job of the work route, each in its own rootless container on Linux and as the build user on a Mac (contract K10, PRO-022, PRO-064 to PRO-068)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -29,10 +29,10 @@ thiserror.workspace = true
 uuid.workspace = true
 zeroize.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["fs", "net", "user"] }
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+nix = { version = "0.31", default-features = false, features = ["fs", "net", "signal", "user"] }
 rustix = { version = "1.1", features = ["fs", "net", "process"] }
 tokio = { workspace = true, features = ["process", "fs", "signal"] }
 
-[target.'cfg(target_os = "linux")'.dev-dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies]
 tempfile.workspace = true

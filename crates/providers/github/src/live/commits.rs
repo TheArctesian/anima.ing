@@ -96,9 +96,77 @@ pub fn list_request(
     get(repository, "/commits", &filters, Some(page))
 }
 
+/// The newest commit of `branch` alone, one commit to a page; read it with [`list_parse`].
+///
+/// # Errors
+/// A [`Problem`] when the repository name or the branch cannot go into a request.
+pub fn head_request(repository: &str, branch: &str) -> Result<Request, Problem> {
+    get(
+        repository,
+        "/commits",
+        &[("sha", ref_value(branch, SUBJECT)?), ("per_page", "1")],
+        None,
+    )
+}
+
 /// # Errors
 /// A [`Problem`] when the status is not 200 or the body is not a list of commits.
 pub fn list_parse(response: &Response<'_>) -> Result<Vec<Commit>, Problem> {
     let raw: Vec<Raw> = read(response, SUBJECT)?;
     Ok(raw.into_iter().map(Raw::into_commit).collect())
+}
+
+/// How a later commit stands to an earlier one of the same repository (HOST-039).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ancestry {
+    /// The later commit descends from the earlier one: the branch moved forward.
+    Ahead,
+    /// The two are the same commit.
+    Identical,
+    /// The later commit does not descend from the earlier one: the history was rewritten.
+    Rewritten,
+}
+
+#[derive(Deserialize)]
+struct Comparison {
+    status: String,
+}
+
+fn is_commit(sha: &str) -> bool {
+    sha.len() == 40
+        && sha
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// `GET /repos/{o}/{r}/compare/{base}...{head}`, one commit to a page: only its status is read.
+///
+/// # Errors
+/// A [`Problem`] when the repository name cannot go into a path, or a sha is not 40 lower-case
+/// hexadecimal digits.
+pub fn compare_request(repository: &str, base: &str, head: &str) -> Result<Request, Problem> {
+    if !is_commit(base) || !is_commit(head) {
+        return Err(crate::problem::problem(
+            "request_unusable",
+            SUBJECT,
+            "a commit is 40 lower-case hexadecimal digits",
+        ));
+    }
+    get(
+        repository,
+        &format!("/compare/{base}...{head}"),
+        &[("per_page", "1")],
+        None,
+    )
+}
+
+/// # Errors
+/// A [`Problem`] when the status is not 200 or the body has no comparison status.
+pub fn compare_parse(response: &Response<'_>) -> Result<Ancestry, Problem> {
+    let raw: Comparison = read(response, SUBJECT)?;
+    Ok(match raw.status.as_str() {
+        "ahead" => Ancestry::Ahead,
+        "identical" => Ancestry::Identical,
+        _ => Ancestry::Rewritten,
+    })
 }
