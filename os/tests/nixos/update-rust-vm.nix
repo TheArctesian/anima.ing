@@ -22,9 +22,10 @@ let
     done
     exit 1
   '';
-  # Records the restart that a failed candidate asks for, so the VM does not restart; each other
-  # call goes to the real systemctl.
+  # Records the restart that a failed candidate asks for, so the VM does not restart; it refuses
+  # each other restart and passes the other calls to the real systemctl.
   rebootRecorder = pkgs.writeShellScriptBin "systemctl" ''
+    case "$*" in *reboot*) [ "$*" = "--no-block reboot" ] || exit 9 ;; esac
     if [ "$*" = "--no-block reboot" ]; then
       echo "$*" > /run/reboot-requested
       exit 0
@@ -49,7 +50,7 @@ in pkgs.testers.runNixOSTest {
     services.anima-os-updates.package = package;
     networking.hostName = lib.mkForce "anima";
     networking.hosts."127.0.0.1" = [ "releases.anima.ing" ];
-    virtualisation = { memorySize = 2048; diskSize = 8192; useBootLoader = true; useEFIBoot = true; additionalPaths = [ candidate keys server holdReview ]; docker.enable = true; };
+    virtualisation = { memorySize = 2048; diskSize = 8192; useBootLoader = true; useEFIBoot = true; additionalPaths = [ candidate keys server holdReview rebootRecorder ]; docker.enable = true; };
     systemd.tmpfiles.rules = [
       "d /run/anima-os 0700 root root -"
       "d /persist/anima-admission/reservations 0700 root root -"
@@ -175,7 +176,12 @@ in pkgs.testers.runNixOSTest {
     trial = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s.update(phase='booting',system=str(pathlib.Path('/run/current-system').resolve())); p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(trial))
     # A failed candidate restarts without waiting for idle work (OS3-R15).
-    restart = json.loads(machine.succeed("PATH=${rebootRecorder}/bin:$PATH " + prefix + "failure"))
+    # The installed command puts systemd first on PATH, so the check runs the program itself. A
+    # recorder that is missing from the VM would let the real systemctl restart it.
+    recorded = "env PATH=${rebootRecorder}/bin:$PATH "
+    resolved = machine.succeed(recorded + "sh -c 'command -v systemctl'").strip()
+    assert resolved == "${rebootRecorder}/bin/systemctl", resolved
+    restart = json.loads(machine.succeed(recorded + "${package}/bin/anima-os-update failure"))
     assert restart["ok"], restart
     assert machine.succeed("cat /run/reboot-requested").strip() == "--no-block reboot"
     machine.succeed("rm /run/reboot-requested")
