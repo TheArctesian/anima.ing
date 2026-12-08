@@ -42,7 +42,7 @@ fn sent(hub: &FakeHub, operation: &str) -> Value {
         .map_or(Value::Null, |seen| seen.variables)
 }
 
-fn trigger(outcome: &str, thread: Value) -> Value {
+fn trigger(outcome: &str, thread: &Value) -> Value {
     json!({ "id": "t-1", "kind": "MENTION", "reference": "issue#3", "repositoryId": REPOSITORY,
             "author": "42", "authorLogin": "octocat", "at": "2026-12-08T11:00:00Z",
             "outcome": outcome, "reason": null, "thread": thread })
@@ -92,7 +92,7 @@ async fn thr_281_bot_runs_lists_only_the_triggers_that_started_a_run_with_their_
     listed(&hub);
     hub.answer(
         "BotTriggers",
-        page(&[trigger("STARTED", json!("thread-9"))], true),
+        page(&[trigger("STARTED", &json!("thread-9"))], true),
     );
     let run = signed_in()
         .run(&["code", "bot", "runs", "nightly", "--hub", &hub.origin])
@@ -113,7 +113,7 @@ async fn thr_281_bot_triggers_filters_by_outcome() {
     listed(&hub);
     hub.answer(
         "BotTriggers",
-        page(&[trigger("REFUSED", Value::Null)], false),
+        page(&[trigger("REFUSED", &Value::Null)], false),
     );
     let run = signed_in()
         .run(&[

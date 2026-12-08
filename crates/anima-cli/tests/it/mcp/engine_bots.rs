@@ -204,7 +204,7 @@ async fn thr_262_bot_make_refuses_an_unknown_field_before_the_hub() {
         )
         .await;
     assert_eq!(answer["isError"], true, "{answer}");
-    assert!(sent(&hub, "BotMake").is_empty());
+    assert_eq!(sent(&hub, "BotMake").len(), 0);
     session.finish().await;
 }
 
@@ -240,7 +240,7 @@ async fn thr_262_bot_change_with_nothing_to_change_is_refused_before_the_hub() {
         .call("anima_bot_change", json!({ "bot": "nightly" }))
         .await;
     assert_eq!(answer["isError"], true, "{answer}");
-    assert!(sent(&hub, "BotChange").is_empty());
+    assert_eq!(sent(&hub, "BotChange").len(), 0);
     session.finish().await;
 }
 
@@ -321,7 +321,7 @@ async fn mcp_007_bot_delete_needs_the_exact_name_and_the_hub_makes_the_check() {
         )
         .await;
     assert_eq!(refused["isError"], true, "{refused}");
-    assert!(sent(&hub, "BotDelete").is_empty());
+    assert_eq!(sent(&hub, "BotDelete").len(), 0);
     let done = session
         .call(
             "anima_bot_delete",
