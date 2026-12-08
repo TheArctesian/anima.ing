@@ -205,7 +205,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-066 | A browser gets the session of a hosted hub through the gateway (HMD-061, HMD-062; tasks HM-T25, HM-T26) | A hub of the pool with an image of this build, and the gateway of the pool at `hub.anima.ing` | Open |
 | HT-080 | The web client of a hosted hub behind the gateway: the sign-in with no password page, the sign-out, a session that ended (HMD-059, HMD-062, HMD-063, HMD-066; task HM-T27) | A hub of the pool whose image has this build of the web client, and the gateway of the pool at `hub.anima.ing` | Open |
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
-| HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os`, each with a build of the branch `code/shell-window`; a Mac for the last step | Open |
+| HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os` with matching desktop builds, and a Mac for the last step | Open |
 | HT-235 | A check and a web interface entry for an installed application (HOST-008, H17) | A Linux machine with the daemon, the applications program, Docker and SSH set up in Anima | Open |
 | HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
 | HT-281 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
@@ -6684,9 +6684,9 @@ Result: Open.
 
 ### HT-125: the window with no frame on Windows and Linux (task TC2, R-355)
 
-The branch `code/shell-window` takes the frame of the system from the window on Windows and Linux. A strip at the top
-of each page moves the window and holds the three window controls. It was written on a Mac. No part of it was run on
-Windows or on Linux, so each step below is the first run.
+The desktop shell uses a frameless window on Windows and Linux. A strip at the top of each page moves
+the window and holds the three window controls. macOS keeps the system controls in an overlay.
+Native acceptance on Windows and Linux remains open.
 
 1. On Windows and on `pop-os`, start the application.
    Expected: the window has no title bar of the system. At the top right are three buttons: Minimise, Maximise, Close.
@@ -6696,8 +6696,10 @@ Windows or on Linux, so each step below is the first run.
    Expected: the window goes to the task bar; fills the screen and the middle button says "Restore"; closes. The
    double click fills the screen and then goes back, and the middle button follows each time.
 4. Move the pointer to each edge and each corner of the window and pull.
-   Expected: the window changes its size, and it does not get smaller than 960 by 600. If an edge does not resize,
-   write which edge and which system here: the window then needs resize handles of its own.
+   Expected: the window resizes. Windows enforces a minimum of 960 by 600. Linux follows the compositor's
+   available size, including tiles smaller than 960 by 600. Check that clicks still match the drawn controls
+   below that size as described in [the Linux tiled-window check](#ht-189-pointer--linux-tiled-window-pointer-alignment).
+   Record any edge that fails to resize and its system.
 5. Move the window to a second monitor. Use the keys of the system for a window (on Windows: the Windows key with an
    arrow; on Linux: the keys of the desktop).
    Expected: the window snaps and fills as each other window does.
@@ -7923,15 +7925,18 @@ The hub, CLI and desktop invoke the signed OS updater over pinned private SSH. A
 
 ## HT-187 — Local Anima-started sessions only (TC2L)
 
-State: Open. Built on `code/local-anima-sessions-only`. Synthetic tests mount the actual Code page over local runner listing responses and retained imported records. They do not prove the installed desktop or a real daemon restart.
+State: Open. On 2026-12-07, the production `/code` route built from `81d52af6f` passed synthetic WebKit checks
+for the local list, project filter, search, palette, reload and reopening, and refusal of an imported-session
+link. The ordinary desktop browser opened the separate managed Code view. Signed desktop, real runner restart,
+and installed ingestion checks remain open.
 
 1. On this computer, have one session started by Anima and one started outside Anima. Open Code, its project filter, search and command palette.
    Expected: only the Anima-started session and its project appear. There is no imported-history control. Imported sessions do not contribute to the Code attention badge.
 2. Open the local Anima session, leave Code, reopen it, then restart the app and reopen the persisted session.
    Expected: the Anima session remains available. An old selected/imported session or history entry never reveals its title, messages, details or composer.
-3. Open Code in an ordinary browser without a local runner. For a native phone use HT-149 and HT-170-code-handoff.
-3. Open Code in an ordinary browser without a local runner. For the native phone use HT-149 and HT-170-code-handoff.
-   Expected: an explanation that Code currently shows Anima-started threads on this computer; no remote computer/session chooser is exposed.
+3. Open Code in an ordinary desktop browser without a local runner. For a native phone use HT-149 and HT-170-code-handoff.
+   Expected: the separate managed Code view offers a node and workspace chooser. The local thread list,
+   local transcripts, and imported records stay outside that view. Managed command authority follows R-458.
 4. Confirm existing ingestion and session records are retained by the normal ingestion workflow.
    Expected: records remain available for future use; this UI change deletes no sessions and does not stop the watcher.
 
@@ -8746,6 +8751,37 @@ This check observes a real GitHub rerun by the conductor.
 
 Result: Open.
 
+## HT-317 — Takes work on the device page
+
+Status: Open. Requirements: USE-004, USE-008 and ROU-006 (task W5 of projects-and-builds-plan.md; R-756).
+
+Built on the branch `client/w5-takes-work`: the K1 field `Device.work`, the card Work on the Overview tab of a device
+page (`apps/client/src/routes/devices/[id]/overview/side/WorkCard.svelte`) and the line "Takes work" of
+`anima device get`. The tests use a fake hub and a database with no real daemon. Nobody has seen the card with a real
+daemon, a real hold after failed work or a narrow window.
+
+1. On a Linux machine with the daemon of this build, enrolled to the hub, run `anima-daemon work on` and wait until
+   the daemon has asked the hub for work once (`anima job device-work` names it, or wait one minute).
+   Expected: on the device page of the machine, Overview tab, the card Work says that the daemon takes work from the
+   hub, "On. The hub gives it work.", and both switches can be used. `anima device get <machine>` prints
+   "Takes work  on".
+2. At the machine, run `anima-daemon work off` and wait one minute.
+   Expected: the card says "Off at the machine. Only the machine can turn it on:" with the command
+   `anima-daemon work on`. The switch "Takes work" still shows the switch of the hub, and the hub gives the machine no
+   job (`anima job list` shows no job on it).
+3. Run `anima-daemon work on` again. On the card, turn "Takes work" off.
+   Expected: the card says "Off in the hub. The hub gives it no work.", the switch stays off after a reload of the
+   page, and `anima device get` prints "off in the hub". Turn it on again: the card says "On".
+4. Turn "Only work that names it" on. Queue a build that names no machine, then one that names this machine.
+   Expected: the first build goes to a different machine or waits; the second goes to this machine (ROU-006).
+   `anima device get` ends the line with "; only work that names it".
+5. Make a job fail on the machine (for example a build of a commit that does not exist).
+   Expected: the card says "The hub holds it off after failed work until" a time about one hour later, in the time of
+   the computer. The switch "Takes work" stays on. After that time the card says "On" again.
+6. Open the device page of a device with no daemon, and of the hub itself.
+   Expected: neither has the card Work.
+7. Make the window 680 px wide, light and dark.
+   Expected: the card matches frame 7 of `docs/mockup/device-overview-v2/index.html`.
 ## HT-314 — RDP to the Anima OS shared console
 
 Status: Open. Defect correction; no plan task.
