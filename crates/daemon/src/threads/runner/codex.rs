@@ -57,6 +57,9 @@ pub struct Codex {
     calls: BTreeMap<i64, Call>,
     /// The ID of the thread of Codex, from its answer to `thread/start`.
     pub thread: Option<String>,
+    /// The thread of Codex that this server continues with `thread/resume`, not a new one
+    /// (TH209).
+    resume: Option<String>,
     /// The ID of the running turn, while one runs.
     pub turn: Option<String>,
     /// The turn that ended last, so that a late answer to `turn/start` does not open it again.
@@ -102,6 +105,7 @@ impl Codex {
             next: 1,
             calls: BTreeMap::new(),
             thread: None,
+            resume: None,
             turn: None,
             ended: None,
             queued: Vec::new(),
@@ -116,6 +120,20 @@ impl Codex {
     pub fn keeping(mut self, kept: Option<KeptFolder>) -> Self {
         self.keeps = kept.is_some() && self.mode.folder_sandbox();
         self.kept = kept;
+        self
+    }
+
+    /// A server that continues the thread `thread` of Codex (TH209), when one is named. The
+    /// profile of THR-041 was measured on `thread/start` only, so a resumed thread never counts
+    /// on it: each turn sends its own policy.
+    #[must_use]
+    pub fn resuming(mut self, thread: Option<String>) -> Self {
+        if thread.is_some() {
+            self.kept = None;
+            self.keeps = false;
+            self.thread_mcp = None;
+            self.resume = thread;
+        }
         self
     }
 

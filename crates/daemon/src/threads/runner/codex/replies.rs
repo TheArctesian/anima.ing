@@ -34,6 +34,13 @@ impl Codex {
                 let Some(thread) = result["thread"]["id"].as_str() else {
                     return Err("Codex gave no ID for its thread.".to_owned());
                 };
+                if self
+                    .resume
+                    .as_deref()
+                    .is_some_and(|resumed| resumed != thread)
+                {
+                    return Err("Codex did not continue the session it was asked for.".to_owned());
+                }
                 self.model_provider = result["modelProvider"].as_str().map(str::to_owned);
                 if let Some(model) = result["model"]
                     .as_str()
@@ -84,9 +91,10 @@ impl Codex {
         let limits = self.call(Call::Other);
         let models = self.call(Call::Other);
         let skills = self.call(Call::Other);
-        vec![
-            CodexInput::initialized(),
-            CodexInput::thread_start(
+        let thread = match &self.resume {
+            // TH10 Section 3: `thread/resume` in a second process continues the thread.
+            Some(resumed) => CodexInput::thread_resume(id, resumed, &self.folder, self.mode),
+            None => CodexInput::thread_start(
                 id,
                 CodexPlace {
                     folder: &self.folder,
@@ -96,6 +104,10 @@ impl Codex {
                 self.mode,
                 self.model.as_ref(),
             ),
+        };
+        vec![
+            CodexInput::initialized(),
+            thread,
             // The account and its limits stay at the machine (THR-051, THR-132).
             CodexInput::account_read(account),
             CodexInput::account_limits_read(limits),

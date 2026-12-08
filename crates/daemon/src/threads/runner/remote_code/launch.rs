@@ -160,11 +160,16 @@ impl Runner {
             attachments: Vec::new(),
             worktree: None,
         };
-        let (row, action) = self.prepared(&new, request.runner, &path).ok()?;
+        let (mut row, action) = self.prepared(&new, request.runner, &path).ok()?;
         let Action::Start { program, env, .. } = action else {
             return None;
         };
-        let codex = Codex::for_row(&row, None, self.remote_home().dir());
+        // The thread continues the session that the hub named and the policy found in the list
+        // of this computer (TH209): its row names that session from the start.
+        let session = parameters.session.as_ref().map(|id| id.as_str().to_owned());
+        row.session.clone_from(&session);
+        let codex = Codex::for_row(&row, None, self.remote_home().dir())
+            .map(|codex| codex.resuming(session));
         self.rights_copy(request.runner, path);
         self.threads
             .insert(request.runner, Thread::new(row, None, codex));

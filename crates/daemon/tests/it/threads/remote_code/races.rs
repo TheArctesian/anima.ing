@@ -92,13 +92,13 @@ async fn th32_renewal_uses_the_new_credential_for_launch_and_publication() {
     serving.abort();
 }
 
-async fn no_child(hub: &Hub, folder: &std::path::Path, cause: &str) {
+pub(super) async fn no_child(hub: &Hub, folder: &std::path::Path, cause: &str) {
     wait_for(hub, |launch| launch.summary || launch.refusal.is_some()).await;
     assert!(!folder.join("started").exists(), "the provider was spawned");
     assert_eq!(hub.0.lock().unwrap().refusal.as_deref(), Some(cause));
 }
 
-async fn refusal_line(home: &anima_daemon::config::home::Home, word: &str) {
+pub(super) async fn refusal_line(home: &anima_daemon::config::home::Home, word: &str) {
     let log = home.dir().join("threads").join("runner.log");
     tokio::time::timeout(Duration::from_secs(20), async {
         loop {

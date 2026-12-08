@@ -7,18 +7,19 @@
 //! only compared with the names of the session files that [`files::find`] gives, and never
 //! joined to a folder.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use agent_threads::Thread;
 use agent_threads::sessions::files::{self, SessionFile};
 use agent_threads::sessions::reads::{changes, page};
-use agent_threads::sessions::references::program;
+use agent_threads::sessions::references::{program, reference};
 use daemon_core::agent_usage::is_session_id;
 use daemon_core::wire::{
     SessionContent, SessionContentState, SessionRead, ThreadEntry, after_sequence,
 };
 use uuid::Uuid;
 
+use super::references::MOST_GLANCED;
 use super::{Project, Sharing, project};
 use crate::config::agent_usage::UsageSettings;
 use crate::runtime::thread_content::content;
@@ -115,6 +116,36 @@ fn located(user: &Path, settings: &UsageSettings, program_name: &str, id: &str) 
     let thread = files::read(&file).ok()?;
     // The file may have changed since the glance: the whole read must still be that session.
     (thread.id.as_deref() == Some(id) && shared(user, &thread, settings)).then_some(thread)
+}
+
+/// The working folder of the session `id` of `program_name`, as its file names it, when the
+/// list of this computer (K8 Section 13.1) can hold that session: among the session files that
+/// the list reads, with a time, and in no excluded folder or repository. A continue of a session
+/// takes it from here (K10 Section 6.5, TH209). Reads the start and the end of at most
+/// [`MOST_CANDIDATES`] files, never the content; blocking.
+pub(crate) fn listed_folder(
+    user: &Path,
+    settings: &UsageSettings,
+    program_name: &str,
+    id: &str,
+) -> Option<PathBuf> {
+    let source = program(program_name)?;
+    if !is_session_id(id) {
+        return None;
+    }
+    files::find(user)
+        .into_iter()
+        .take(MOST_GLANCED)
+        .filter(|file| file.source == source && named(file, id))
+        .take(MOST_CANDIDATES)
+        .find_map(|file| {
+            let thread = files::glance(&file).ok()?;
+            let changed = file.modified.map(chrono::DateTime::<chrono::Utc>::from);
+            let listed = reference(source, &thread, changed).is_some_and(|row| row.id == id);
+            (listed && shared(user, &thread, settings))
+                .then(|| thread.folder.map(PathBuf::from))
+                .flatten()
+        })
 }
 
 fn shared(user: &Path, thread: &Thread, settings: &UsageSettings) -> bool {
