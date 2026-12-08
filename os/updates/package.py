@@ -5,11 +5,21 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
-from feed import FEED, digest
+from feed import CHANNEL, LONGEST_VALIDITY, digest, validate
 
 
-def build(system, destination, key):
-    version = datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')
+def lifetime(issued, days):
+    """The signed feed lifetime. Old updaters refuse these fields: see os/ISO.md, "Signed feed lifetime"."""
+    if days is None:
+        return {}
+    if not 0 < days <= LONGEST_VALIDITY // 86400:
+        raise ValueError('The feed lifetime must be between 1 and 400 days')
+    return {'issuedAt': issued, 'expiresAt': issued + days * 86400}
+
+
+def build(system, destination, key, expires_in_days=None):
+    issued = datetime.now(timezone.utc)
+    version = issued.strftime('%Y%m%d%H%M%S')
     folder = destination / version
     folder.mkdir(parents=True, exist_ok=False)
     paths = subprocess.check_output(['nix-store', '--query', '--requisites', str(system)], text=True).splitlines()
@@ -30,7 +40,8 @@ def build(system, destination, key):
                     child.kill(); child.wait()
     release = {'format': 1, 'version': version, 'arch': 'x86_64-linux', 'channel': 'preview', 'system': str(system),
                'sha256': digest(archive), 'bytes': archive.stat().st_size, 'unpackedBytes': unpacked,
-               'url': FEED.rsplit('/', 1)[0]+'/'+version+'/system.nar.xz'}
+               'url': CHANNEL+version+'/system.nar.xz', **lifetime(int(issued.timestamp()), expires_in_days)}
+    validate(release, int(issued.timestamp()))
     payload = folder / 'manifest.json'
     payload.write_text(json.dumps(release, sort_keys=True))
     signature = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', str(key), str(payload)])
@@ -44,5 +55,7 @@ if __name__ == '__main__':
     parser.add_argument('system', type=Path)
     parser.add_argument('destination', type=Path)
     parser.add_argument('--key', type=Path, required=True)
+    parser.add_argument('--expires-in-days', type=int,
+                        help='sign a feed lifetime; only after every device runs an updater that accepts it')
     args = parser.parse_args()
-    build(args.system.resolve(), args.destination, args.key)
+    build(args.system.resolve(), args.destination, args.key, args.expires_in_days)

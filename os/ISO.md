@@ -230,8 +230,8 @@ release. Pick start and end times in UTC. The window can start within the
 next 30 days and last from two minutes to 24 hours. The
 node pauses new agent and build admissions for the approved period.
 Accepted work can finish and hosted applications keep running until their
-owners stop them. The updater checks once a minute and restarts when the
-normal maintenance checks clear. **Activation window** shows why an
+owners stop them. The updater checks once a minute while the window can still act, and
+restarts when the normal maintenance checks clear. **Activation window** shows why an
 active workload is holding the restart. The scheduled pause and approval
 end on cancellation, expiry, a changed release, or reboot. Cancellation
 leaves the update staged for a manual restart. Cancelling or letting a
@@ -241,7 +241,23 @@ Transfer progress follows navigation within the unlocked console. Locking
 hides the details. Unlocking reads the existing update operation and shows
 its progress or the staged release ready for restart.
 
-This initial transport downloads a full system closure, rather than a delta. Automatic retirement of old EFI assets and Nix store garbage collection are not implemented yet; low-space staging is refused rather than deleting recovery material. It needs enough free storage for the archive, imported closure and recovery. Local boot checks determine whether a candidate is accepted; loss of hub connectivity alone is not a rollback trigger. Hardware-specific failures and real-account enrollment still require the human checks above.
+This initial transport downloads a full system closure, rather than a delta. A download continues from the bytes it kept, with an HTTP range request, and each read stops after 30 seconds without data; there is no limit on the whole transfer. The kept bytes are named by the signed digest, so a different release never continues them, and the whole archive is checked before import.
+
+Before it stages, and once after each blessed update, the updater removes the kernels in `/boot/EFI/anima/` and the `system-N-link` generations that no boot entry, the booted system, the staged system or the rollback target uses. After a blessed update, the next automatic run then collects the Nix store (`nix-store --gc`, at most 30 minutes). Staging also collects the store when free space is short. The pins `anima-current`, `anima-previous` and `anima-candidate` keep the systems that can still boot. Staging is still refused when free space stays too low, rather than deleting recovery material. It needs enough free storage for the archive, imported closure and recovery.
+
+Local boot checks determine whether a candidate is accepted: the read-only root, `NetworkManager` and `display-manager` running, and an enrolled `anima-daemon` that has not failed. The daemon may still wait for the network or the hub; loss of hub connectivity alone is not a rollback trigger, and the check does not wait for `network-online.target` through the daemon. The updater blesses the boot entry after it records the new system, so a power loss before that leaves the boot counter running; the next boot of the same system blesses it. A candidate that fails its check restarts at once, without waiting for idle workloads, so that the boot counter returns to the previous system. Hardware-specific failures and real-account enrollment still require the human checks above.
+
+The updater refuses a release older than the higher of two versions: the version that the image records in `/etc/anima-release-version` (`services.anima-os-updates.releaseVersion`), and the highest version that the node staged. It also refuses a different system under either version. The release build does not set `releaseVersion` yet, so a node that has not staged an update yet has only the staged floor.
+
+### Signed feed lifetime
+
+The signed payload can carry `issuedAt` and `expiresAt` (Unix seconds, both or neither, at most 400 days apart). When they are present, the updater refuses the feed at and after `expiresAt`, so a replayed old feed cannot hold a node on an old release for ever. A device clock that is behind still accepts a feed that has not expired. `os/updates/feed.py` and the updater decide each case in `crates/anima-os-update/tests/feed-cases.json` the same way, and both send the User-Agent `AnimaOS-Updater/2`.
+
+Updaters before OS3-R15 refuse unknown fields, so the transition has three steps:
+
+1. This release accepts the fields and enforces them when they are present. The publisher does not write them: `package.py` adds them only with `--expires-in-days N`.
+2. When every node runs an updater from step 1 or later, the release workflow passes `--expires-in-days`. From then on the channel must be signed again before `expiresAt`, or nodes refuse it and show that the feed has expired. A node that still runs an updater from before step 1 then refuses each feed and needs a reinstall or a manual update.
+3. A later release refuses a feed without the fields. Only then does a replayed feed without a lifetime stop being accepted.
 
 To package a closure for local signed-update testing, supply a signing key
 outside the repository whose public key is trusted by the test installation.
@@ -307,7 +323,7 @@ Use a fresh disk-backed output directory with at least 32 GiB free. The boot run
 
 The staging VM verifies signature/hash/downgrade refusal, locking, progress interruption and import/staging; its candidate is deliberately not bootable. The separate EFI fixture boots real A/B kernels on a persistent 1 GiB ESP, checks activation and health blessing, explicitly rolls back, then masks a candidate health dependency to prove two failed boots recover the previous system. Identity/work sentinels and an unselected disk must remain unchanged. Its headless services stand in for graphical health dependencies; it does not qualify the full graphical appliance, physical hardware or real enrollment.
 
-`updates/package.py`, `publish.py`, `feed.py` and their Python tests remain publishing/test tools. The native updater package and its installed shell wrapper contain no Python runtime dependency; retained `updates/update.py` and `boot.py` are reference implementations, not installed control paths.
+`updates/package.py`, `publish.py`, `feed.py` and their Python tests remain publishing/test tools. The native updater package and its installed shell wrapper contain no Python runtime dependency. The Rust crate is the only updater; the earlier Python reference updater is removed (OS3-R15).
 
 ## Private remote access
 

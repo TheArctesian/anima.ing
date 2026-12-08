@@ -9216,5 +9216,42 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
+## HT-NEW-osupdate — Anima OS updates keep their free space and roll back with work running
+
+Status: Open. Plan: OS3-R15 of spare-computer-os.md.
+
+Built on the branch `os/update-safety` in `crates/anima-os-update` and `os/modules/updates.nix`. Before it stages,
+and once after each blessed update, the updater removes the kernels in `/boot/EFI/anima/` and the
+`/nix/var/nix/profiles/system-N-link` generations that no boot entry, the booted, the staged or the rollback system
+uses, then collects the Nix store. A candidate that fails its boot check restarts at once, without the maintenance
+lease, so running containers do not keep it. The health check does not fail when the hub or the network is absent,
+and the boot menu waits one second.
+
+The Rust tests prove which folders and generations are kept from sample boot entries, the order of the health steps,
+the menu text and that `failure` takes no lease. The NixOS update VM check stages one candidate on a 1 GiB ESP and
+proves that `failure` does not wait for reservations. Nothing has run several real updates on one ESP, collected a
+real store, or rolled back a real candidate with containers running, on a real computer.
+
+Steps, on a spare computer that runs Anima OS from the preview channel, with at least three releases published after
+the installed one:
+
+1. Run `df -h /boot /nix` and `ls /boot/EFI/anima /nix/var/nix/profiles`. Write down the numbers.
+2. In Settings → Updates, download and restart into the next release. After the restart, wait 20 minutes, or run
+   `sudo systemctl start anima-update-check.service` once.
+   Expected: the console shows the new release. `ls /boot/EFI/anima` shows at most two folders, and `ls
+   /nix/var/nix/profiles` shows no `system-N-link` that `cat /boot/loader/entries/*.conf` does not name, except the
+   one that `system` points to.
+3. Repeat step 2 for two more releases. Expected: after each one, `/boot/EFI/anima` still has at most two folders and
+   the free space on `/boot` is about the same as after the first update. The free space on `/nix` does not fall by a
+   whole closure for each update.
+4. Start one container that restarts by itself (`docker run -d --restart=always --name keep busybox sleep 1d`).
+   Download the next release. Before the restart, make the candidate fail its check as
+   `os/tests/vm/update_boot_test.py` does: add ` systemd.mask=display-manager.service` to the end of the `options` line
+   of `/boot/loader/entries/anima-candidate+2.conf`. Restart into the candidate.
+   Expected: the candidate fails its check and restarts without waiting for the container; after two tries the computer
+   starts the previous release. `anima-os-update status` shows `rolled-back`. The container `keep` runs again.
+5. Unplug the network cable (or turn off Wi-Fi) and restart into a good release that you staged before.
+   Expected: the boot menu shows for about one second. The console comes up and the update is kept (status
+   `current`); it is not rolled back because the hub cannot be reached.
 
 Result: Open.

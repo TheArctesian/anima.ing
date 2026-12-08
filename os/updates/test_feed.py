@@ -5,7 +5,40 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from feed import FEED, verify
+import re
+from feed import FEED, USER_AGENT, validate, verify
+from package import lifetime
+
+ROOT = Path(__file__).resolve().parents[2]
+CASES = json.loads((ROOT/'crates/anima-os-update/tests/feed-cases.json').read_text())
+
+
+class SharedRules(unittest.TestCase):
+    def test_the_publisher_decides_each_shared_feed_case_as_the_updater_does(self):
+        for case in CASES['cases']:
+            payload = dict(CASES['base'], **case.get('set', {}))
+            for field in case.get('remove', []):
+                del payload[field]
+            with self.subTest(case['name']):
+                try:
+                    validate(payload, case['now'])
+                    accepted = True
+                except (ValueError, KeyError, TypeError):
+                    accepted = False
+                self.assertEqual(accepted, case['accept'])
+
+    def test_the_publisher_names_itself_as_the_device_updater_does(self):
+        source = (ROOT/'crates/anima-os-update/src/feed.rs').read_text()
+        self.assertEqual(re.search(r'USER_AGENT: &str = "([^"]+)"', source).group(1), USER_AGENT)
+
+    def test_a_signed_lifetime_is_written_only_when_asked_and_always_holds_at_issue(self):
+        self.assertEqual(lifetime(1795000000, None), {})
+        signed = dict(CASES['base'], **lifetime(1795000000, 60))
+        self.assertEqual(signed['expiresAt'] - signed['issuedAt'], 60 * 86400)
+        validate(signed, 1795000000)
+        for days in (0, 401):
+            with self.assertRaises(ValueError):
+                lifetime(1795000000, days)
 
 
 class SignedRelease(unittest.TestCase):
@@ -30,6 +63,15 @@ class SignedRelease(unittest.TestCase):
             for field,value in [('arch','aarch64-linux'),('url','https://example.org/system.nar.xz'),('system','/tmp/system'),('bytes',-1)]:
                 with self.subTest(field=field),self.assertRaises(ValueError):
                     verify(json.dumps(sign(dict(release,**{field:value}))),public)
+            expiring=sign(dict(release,issuedAt=1795000000,expiresAt=1797000000))
+            self.assertEqual(verify(json.dumps(expiring),public,now=1796000000)['expiresAt'],1797000000)
+            with self.assertRaisesRegex(ValueError,'expired'):
+                verify(json.dumps(expiring),public,now=1797000000)
+            repeated=json.dumps(good)[:-1]+',"signature":"'+good['signature']+'"}'
+            with self.assertRaises(ValueError):
+                verify(repeated,public)
+            with self.assertRaises(ValueError):
+                verify(json.dumps(dict(good,extra='x')),public)
             subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],check=True,capture_output=True)
             with self.assertRaisesRegex(ValueError,'signature'):
                 verify(json.dumps(sign(release)),public)
