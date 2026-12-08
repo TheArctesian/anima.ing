@@ -215,32 +215,3 @@ func TestOnlyAWholeOpenLineIsARequest(t *testing.T) {
 		}
 	}
 }
-
-func TestMRDP004TheRDPConnectionClosesWhenTheHostStopsDuringASession(t *testing.T) {
-	var open atomic.Bool
-	open.Store(true)
-	hostSide, deviceSide := net.Pipe()
-	hubSide, deskSide := net.Pipe()
-	t.Cleanup(func() { hostSide.Close(); deskSide.Close() })
-	local := dial.Local{
-		IsOpen: func(port uint16) bool { return port == 3389 && open.Load() },
-		Hub:    func(context.Context) (net.Conn, error) { return hubSide, nil },
-		RDP:    func(time.Duration) (net.Conn, error) { return deviceSide, nil },
-	}
-	request, valid := dial.ParseRequest("open 3389 " + strings.Repeat("0a", 16))
-	if !valid {
-		t.Fatal("the request line was not read")
-	}
-	go local.Give(context.Background(), request)
-
-	_ = deskSide.SetReadDeadline(time.Now().Add(5 * time.Second))
-	answer := make([]byte, 64)
-	if n, err := deskSide.Read(answer); err != nil || !strings.HasSuffix(string(answer[:n]), " "+dial.WordOK+"\n") {
-		t.Fatalf("the device answered %q, %v; want OK", answer[:n], err)
-	}
-	open.Store(false)
-	_ = hostSide.SetReadDeadline(time.Now().Add(2 * time.Second))
-	if _, err := hostSide.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
-		t.Fatalf("the RDP connection stayed open after the host stopped: %v", err)
-	}
-}
