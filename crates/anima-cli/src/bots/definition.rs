@@ -37,7 +37,7 @@ pub struct DefinitionFlags {
     repository: Option<String>,
     /// Run on the hub (the default for a new bot).
     #[arg(long, conflicts_with_all = ["device", "folder"])]
-    hub: bool,
+    on_hub: bool,
     /// Run on this node (its ID), with --folder.
     #[arg(long, requires = "folder")]
     device: Option<String>,
@@ -88,7 +88,7 @@ impl DefinitionFlags {
         let texts = [&self.name, &self.project, &self.repository, &self.device];
         texts.iter().all(|text| text.is_none())
             && self.program.is_none()
-            && !self.hub
+            && !self.on_hub
             && self.instructions.is_none()
             && self.instructions_file.is_none()
             && self.at.is_none()
@@ -140,7 +140,7 @@ impl DefinitionFlags {
         if let Some(text) = instructions {
             base.insert("instructions".to_owned(), json!(text));
         }
-        if self.hub {
+        if self.on_hub {
             base.insert("place".to_owned(), Value::Null);
         }
         if let (Some(device), Some(folder)) = (&self.device, &self.folder) {
