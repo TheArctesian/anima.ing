@@ -1,18 +1,23 @@
-//! The copied sign-in in the runner of the hub (THR-264, SEC-003, LOG-007): its sealed form opens
-//! only with the key, the program and the node that sealed it; the plain type prints nothing; and
-//! the size of a small hub (THR-290).
+//! The hub's side of its runner (THR-264, THR-290, SEC-003, LOG-007): the sealed form of a copied
+//! sign-in opens only with the key, the program and the node that sealed it; the plain type prints
+//! nothing; the warning of a small hub follows K12 Section 9; and the hub holds no code of the
+//! install or of the home of a run (TH217).
 
-#[cfg(unix)]
-mod isolation;
+use std::{
+    fmt,
+    io::Write as _,
+    marker::PhantomData,
+    path::{Path, PathBuf},
+};
 
-use std::{fmt, io::Write as _, marker::PhantomData};
+use anima_runner_channel::{admission::Need, message::Limits};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use uuid::Uuid;
 
 use super::{
     SignIn,
-    load::{HubSize, SmallHub, cgroup_limit_mib, mem_total_mib},
+    load::{Reported, warns},
     sign_in::{self, Refused},
 };
 use crate::{
@@ -124,49 +129,104 @@ fn th204_the_plain_sign_in_has_no_debug_and_no_display() {
     assert!((&&Shows::<String>(PhantomData)).displays());
 }
 
-#[test]
-fn th204_the_login_file_of_each_program_stays_below_the_home_of_the_run() {
-    for program in [Program::ClaudeCode, Program::Codex] {
-        let file = std::path::Path::new(super::login_file(program));
-        assert!(file.is_relative());
-        assert!(
-            file.components()
-                .all(|part| matches!(part, std::path::Component::Normal(_)))
-        );
+fn limits(memory_mib: u64, host_memory_mib: u64) -> Limits {
+    Limits {
+        memory_mib,
+        processors: 1.0,
+        host_memory_mib,
+        host_processors: 4,
+        free_disk_mib: 10_000,
     }
 }
 
 #[test]
-fn th204_a_hub_below_either_value_or_of_unknown_size_is_small() {
-    let limit = SmallHub {
-        processors: 4,
-        memory_mib: 8192,
+fn k12_9_the_warning_shows_while_the_runner_is_not_up_or_sent_no_figures() {
+    assert!(warns(None, Need::PLACEHOLDER));
+    let silent = Reported {
+        limits: None,
+        slots: 2,
     };
-    let size = |processors, memory_mib| {
-        Some(HubSize {
-            processors,
-            memory_mib,
-        })
-    };
-    assert!(!limit.holds(size(4, 8192)));
-    assert!(limit.holds(size(3, 64_000)));
-    assert!(limit.holds(size(32, 8191)));
-    assert!(limit.holds(None));
+    assert!(warns(Some(silent), Need::PLACEHOLDER));
 }
 
 #[test]
-fn th204_the_memory_of_the_hub_is_read_from_meminfo_and_the_cgroup_limit() {
-    let meminfo = "MemFree:  100 kB\nMemTotal:       16303412 kB\nSwapTotal: 0 kB\n";
-    assert_eq!(mem_total_mib(meminfo), Some(15921));
-    for wrong in [
-        "",
-        "MemTotal: 12 MB\n",
-        "MemTotal: x kB\n",
-        "MemTotal: 1 kB extra\n",
-    ] {
-        assert_eq!(mem_total_mib(wrong), None, "{wrong:?}");
+fn k12_9_the_warning_follows_the_memory_of_each_slot_and_what_is_left_for_the_hub() {
+    let reported = |limits: &Limits, slots| {
+        warns(
+            Some(Reported {
+                limits: Some(limits),
+                slots,
+            }),
+            Need::PLACEHOLDER,
+        )
+    };
+    let large = limits(2048, 7820);
+    assert!(!reported(&large, 2), "1,024 MiB for each of two slots");
+    assert!(reported(&large, 3), "below 1,024 MiB for each slot");
+    assert!(reported(&large, 0), "no slot");
+    assert!(
+        reported(&limits(4096, 4096), 1),
+        "nothing left for the hub and its database"
+    );
+    assert!(
+        reported(&limits(512, 1536), 1),
+        "HAG-002: a hosted hub of 1.5 GiB"
+    );
+    let measured = Need {
+        run_mib: 256,
+        hub_mib: 256,
+    };
+    let small = limits(512, 1536);
+    let fits = Reported {
+        limits: Some(&small),
+        slots: 1,
+    };
+    assert!(!warns(Some(fits), measured), "the need is a parameter");
+}
+
+/// Each Rust file below `folder`.
+fn sources(folder: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(sources(&path));
+        } else if path.extension().is_some_and(|kind| kind == "rs") {
+            found.push(path);
+        }
     }
-    assert_eq!(cgroup_limit_mib("2147483648\n"), Some(2048));
-    assert_eq!(cgroup_limit_mib("max\n"), None);
-    assert_eq!(cgroup_limit_mib("-1"), None);
+    found
+}
+
+/// TH217 (K12 Sections 2.1 and 13; TH198 finding 1): the install of an agent program and the home
+/// of a run are in the runner container. The crate `hub` names no login file, stages no install
+/// script, starts no process group and starts no vendor program, so no script of a vendor and no
+/// run can read a key of the hub.
+#[test]
+fn th217_the_hub_holds_no_code_that_installs_or_starts_a_vendor_program_or_writes_a_login_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let this = root.join("fleet/bots/runner/tests.rs");
+    let banned = [
+        ".credentials.json",
+        "auth.json",
+        ".install.sh",
+        "\"/bin/sh\"",
+        "process_group(",
+        "Command::new(\"claude",
+        "Command::new(\"codex",
+        "runner::install",
+        "runner::home",
+        "write_sign_in(",
+        "login_file(",
+    ];
+    for path in sources(&root).into_iter().filter(|path| *path != this) {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for word in banned {
+            assert!(
+                !text.contains(word),
+                "{} holds {word}: the install and the home of a run are the runner's (TH217)",
+                path.display()
+            );
+        }
+    }
 }

@@ -20,10 +20,7 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
-        bots::runner::{
-            channel::Link,
-            load::{self, HubLoad, SmallHub},
-        },
+        bots::runner::channel::Link,
         builds,
         events::{self, Bus, process_log},
         metrics, sessions,
@@ -212,14 +209,6 @@ fn address_policy(config: &Config) -> AddressPolicy {
         .reaching_link(link_dial.and_then(anima_hub::config::dial_socket))
 }
 
-/// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290). The size of a small
-/// hub is a placeholder until TH204 measures a run.
-fn hub_load() -> HubLoad {
-    HubLoad {
-        small: SmallHub::PLACEHOLDER.holds(load::measure()),
-    }
-}
-
 /// The handle of the runner: `NOT_INSTALLED` without a socket (K12 Section 12). The size rule
 /// takes the placeholders of K12 Section 9 until TH219 measures a run.
 fn runner_link(installed: bool) -> Link {
@@ -269,7 +258,6 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         sources,
         files,
         reminders: reminders::Live::default(),
-        hub_load: hub_load(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);

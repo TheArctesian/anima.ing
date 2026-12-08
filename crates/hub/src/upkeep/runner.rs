@@ -1,14 +1,17 @@
 //! The channel to the runner of the hub (K12, TH215), served only when `ANIMA_RUNNER_SOCKET` is
-//! set. The runner token is read from its file here, once (SEC-004); a token that cannot be read
+//! set, with the task that keeps a keeper sign-in (TH218); one handle ends both. The runner token is read from its file here, once (SEC-004); a token that cannot be read
 //! leaves the runner `DOWN` and the rest of the hub running. I/O edge: the logs hold fault words
 //! only, never the token or a path of it (LOG-007).
 
 use std::sync::Arc;
 
 use anima_hub::{
-    fleet::bots::runner::channel::{
-        Timing,
-        listen::{self, EventLog, Listening},
+    fleet::bots::runner::{
+        channel::{
+            Timing,
+            listen::{self, EventLog, Listening},
+        },
+        refreshes::{self, Keeping},
     },
     schema::Dependencies,
 };
@@ -48,7 +51,18 @@ pub fn spawn(dependencies: &Dependencies) -> Option<JoinHandle<()>> {
         clock: dependencies.clock.clone(),
         refusals: Arc::new(refusals),
     };
-    Some(tokio::spawn(listen::serve(listener, Arc::new(listening))))
+    let keeping = Keeping {
+        db: dependencies.pool.clone(),
+        vault: dependencies.vault.clone(),
+        bus: dependencies.bus.clone(),
+        clock: dependencies.clock.clone(),
+    };
+    let link = dependencies.runner.clone();
+    let keeper = refreshes::serve(link.clone(), link.refreshes(), keeping);
+    let socket = listen::serve(listener, Arc::new(listening));
+    Some(tokio::spawn(async move {
+        tokio::join!(socket, keeper);
+    }))
 }
 
 /// The token from its file; the bytes of the file are wiped after the parse.

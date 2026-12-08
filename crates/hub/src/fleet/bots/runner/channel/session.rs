@@ -234,22 +234,34 @@ fn on_refresh(
     refresh: anima_runner_channel::message::from_runner::Refresh,
     now: chrono::DateTime<chrono::Utc>,
 ) -> Vec<Action> {
+    let run = refresh.run;
     let verdict = link.runs().refresh(&refresh, now);
+    let refused = vec![Action::Send(FromHub::RefreshAck(RefreshAck {
+        run,
+        outcome: RefreshOutcome::Refused,
+    }))];
     match verdict {
-        RefreshVerdict::Forward(feed) => vec![Action::Forward(feed, RunReport::Refresh(refresh))],
-        RefreshVerdict::Refused => vec![Action::Send(FromHub::RefreshAck(RefreshAck {
-            run: refresh.run,
-            outcome: RefreshOutcome::Refused,
-        }))],
+        // A refresh that no task can take is dropped, and its bytes are wiped.
+        RefreshVerdict::Keep => match link.keep_refresh(refresh) {
+            Ok(()) => Vec::new(),
+            Err(_) => refused,
+        },
+        RefreshVerdict::Refused => refused,
         RefreshVerdict::Unknown => routed(link, None, RunReport::Lost, now),
     }
 }
 
-/// Records `ready`; at the first `ready` of a channel, stops each run that the hub did not start
-/// and ends each run that the runner no longer lists (K12 Section 4.4).
+/// Records `ready`; at the first `ready` of a channel, sends each `forgetSignIn` that waited for
+/// a channel (K12 Section 8.3), stops each run that the hub did not start and ends each run that
+/// the runner no longer lists (K12 Section 4.4).
 fn on_ready(link: &Link, ready: Ready, first_ready: &mut bool) -> Vec<Action> {
     let mut actions = Vec::new();
     if std::mem::take(first_ready) {
+        actions.extend(
+            link.waiting_forgets()
+                .into_iter()
+                .map(|forget| Action::Send(FromHub::ForgetSignIn(forget))),
+        );
         let reconciled = link.runs().reconcile(&ready.runs);
         actions.extend(reconciled.stop.into_iter().map(|run| {
             Action::Send(FromHub::Stop(Stop {

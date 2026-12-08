@@ -57,7 +57,7 @@ impl Refusals for Silent {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn th215_a_hub_with_no_runner_shows_not_installed_to_any_token(pool: PgPool) {
-    let bots = Bots::new(&pool).await;
+    let bots = bots_with(&pool, Link::absent()).await;
     let expected = json!({
         "state": "NOT_INSTALLED", "version": null, "slots": 0, "activeRuns": 0, "programs": [],
         "memoryMib": null, "processors": null, "seenAt": null, "egress": "UNKNOWN",

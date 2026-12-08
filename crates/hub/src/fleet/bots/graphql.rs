@@ -22,7 +22,7 @@ use self::{
 use super::{
     TriggerQuery, askers, definition,
     model::{Definition, TriggerOutcome},
-    runner::load::HubLoad,
+    runner::channel::Link,
     trail,
 };
 use crate::{
@@ -51,10 +51,10 @@ async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
     Ok(definition)
 }
 
-/// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290), and the time at which
-/// a bot is shown (its next times, TH190).
+/// Whether a bot on the hub needs `hubLoad` (THR-290, K12 Section 9: the size that the runner
+/// reports), and the time at which a bot is shown (its next times, TH190).
 fn view(ctx: &Context<'_>) -> Result<(bool, DateTime<Utc>)> {
-    let small = schema_dependency::<HubLoad>(ctx)?.small;
+    let small = schema_dependency::<Link>(ctx)?.load_warning();
     Ok((small, schema_dependency::<Arc<dyn Clock>>(ctx)?.now()))
 }
 

@@ -1,0 +1,208 @@
+//! The refresh and the end of a copied sign-in on the hub (K12 Section 8, task TH218): the first
+//! refresh of a revision wins, a hostile refresh is refused, the copy goes with the daemon token of
+//! its node, and no byte of a sign-in reaches a log or an audit entry (LOG-007).
+
+use std::{fmt::Write as _, sync::Arc};
+
+use anima_hub::{
+    clock::{Clock, FixedClock},
+    fleet::{
+        bots::{
+            model::Program,
+            runner::{refreshes::Keeping, start_sign_in},
+        },
+        events::{Bus, process_log},
+    },
+};
+use anima_runner_channel::{
+    message::{Program as ChannelProgram, RefreshOutcome, from_runner::Refresh},
+    secret,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+use zeroize::Zeroizing;
+
+use super::{Bots, DEVICE, plant};
+use crate::{
+    hub::{start, test_vault},
+    logs::Capture,
+};
+
+const MARKER: &str = "zq-refreshed-marker-7731";
+
+fn keeping(pool: &PgPool) -> Keeping {
+    let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
+    Keeping {
+        db: pool.clone(),
+        vault: test_vault(),
+        bus: Bus::new(16),
+        clock,
+    }
+}
+
+fn refresh(copy: u64, bytes: &[u8]) -> Refresh {
+    Refresh {
+        run: Uuid::now_v7(),
+        program: ChannelProgram::Codex,
+        copy,
+        sign_in: secret::SignIn::new(Zeroizing::new(bytes.to_vec())).expect("1 byte to 64 KiB"),
+    }
+}
+
+async fn revision(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT copy FROM bots.hub_sign_ins WHERE program = 'codex'")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn entries(pool: &PgPool, action: &str) -> Vec<Value> {
+    sqlx::query_scalar("SELECT change FROM events.audit_log WHERE change->>'action' = $1")
+        .bind(action)
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(pool: PgPool) {
+    plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
+    let keeping = keeping(&pool);
+    let first = format!("{{\"token\":\"{MARKER}\"}}");
+
+    let kept = keeping.refresh(refresh(1, first.as_bytes())).await;
+    assert_eq!(kept, RefreshOutcome::Kept);
+    let late = keeping.refresh(refresh(1, b"{\"second\":1}")).await;
+    assert_eq!(
+        late,
+        RefreshOutcome::Stale,
+        "a different run refreshed first"
+    );
+    assert_eq!(revision(&pool).await, 2);
+
+    let next = start_sign_in(&pool, &test_vault(), Program::Codex)
+        .await
+        .unwrap();
+    assert_eq!(next.copy, 2);
+    assert_eq!(next.bytes.expose(), first.as_bytes());
+    assert_eq!(
+        entries(&pool, "agent.sign_in.refresh").await,
+        [
+            json!({ "action": "agent.sign_in.refresh", "program": "codex", "deviceId": DEVICE,
+            "revision": 2 })
+        ],
+        "one entry, for the refresh that the hub kept"
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
+    plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
+    let keeping = keeping(&pool);
+    for (copy, bytes) in [
+        (1, &b"[1, 2]"[..]),
+        (1, b"{\"a\":1} trailing"),
+        (1, b"\xff\xfe"),
+        (1, b"{\"open\":"),
+        (9, b"{\"ahead\":1}"),
+    ] {
+        let outcome = keeping.refresh(refresh(copy, bytes)).await;
+        assert_eq!(outcome, RefreshOutcome::Refused, "{bytes:?} at {copy}");
+    }
+    assert_eq!(revision(&pool).await, 1);
+    let copy = start_sign_in(&pool, &test_vault(), Program::Codex)
+        .await
+        .unwrap();
+    assert_eq!(copy.bytes.expose(), b"{\"old\":1}");
+
+    sqlx::query("DELETE FROM bots.hub_sign_ins")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let removed = keeping.refresh(refresh(1, b"{\"after\":1}")).await;
+    assert_eq!(removed, RefreshOutcome::Refused, "a removed copy");
+    assert_eq!(
+        entries(&pool, "agent.sign_in.refresh").await,
+        Vec::<Value>::new()
+    );
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn th218_a_revoke_of_the_daemon_token_removes_the_copy_of_that_node(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    let revoked = bots
+        .post(
+            "mutation($id: ID!) { revokeDaemonToken(deviceId: $id) { id } }",
+            json!({ "id": DEVICE }),
+        )
+        .await;
+    assert_eq!(
+        revoked["data"]["revokeDaemonToken"]["id"], DEVICE,
+        "{revoked}"
+    );
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM bots.hub_sign_ins")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(
+        entries(&pool, "agent.sign_in.remove").await,
+        [
+            json!({ "action": "agent.sign_in.remove", "program": "codex", "deviceId": DEVICE,
+            "cause": "device_revoked" })
+        ]
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
+    let capture = Capture::default();
+    let writer = capture.clone();
+    let subscriber = process_log::subscriber("trace", move || writer.clone()).unwrap();
+    let _default = tracing::subscriber::set_default(subscriber);
+    plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
+    let keeping = keeping(&pool);
+    let bytes = format!("{{\"token\":\"{MARKER}\"}}");
+    for copy in [1, 1, 7] {
+        keeping.refresh(refresh(copy, bytes.as_bytes())).await;
+    }
+    keeping
+        .refresh(refresh(2, format!("[\"{MARKER}\"]").as_bytes()))
+        .await;
+
+    let mut written = capture.text();
+    let stored: Vec<String> = sqlx::query_scalar(
+        "SELECT message FROM events.event_log UNION ALL \
+         SELECT action || ' ' || change::text FROM events.audit_log",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    for row in &stored {
+        writeln!(written, "{row}").unwrap();
+    }
+    assert!(
+        stored
+            .iter()
+            .any(|row| row.contains("agent.sign_in.refresh")),
+        "the kept refresh wrote its entry: {stored:?}"
+    );
+    assert!(
+        !written.contains(MARKER),
+        "a log line or entry holds the sign-in"
+    );
+    let sealed: Vec<u8> = sqlx::query_scalar("SELECT ciphertext FROM bots.hub_sign_ins")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(
+        !sealed
+            .windows(MARKER.len())
+            .any(|part| part == MARKER.as_bytes()),
+        "the refreshed copy is sealed at rest"
+    );
+}

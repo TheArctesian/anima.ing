@@ -1,10 +1,13 @@
-use anima_runner_channel::message::{FromHub, StopReason};
+use anima_runner_channel::{
+    admission::Need,
+    message::{FromHub, Program, RefreshOutcome, StopReason},
+};
 use chrono::TimeDelta;
 use serde_json::json;
 use uuid::Uuid;
 
 use super::{
-    super::{RunReport, Unavailable},
+    super::{Link, RunReport, Unavailable},
     given::{self, Peer},
 };
 use crate::fleet::events::process_log::tests::capture::capture_log;
@@ -103,37 +106,93 @@ fn refresh(copy: u64, program: &str) -> serde_json::Value {
     json!({"type": "refresh", "run": given::RUN, "program": program, "copy": copy, "signIn": STANDARD.encode(b"{\"new\":1}")})
 }
 
+/// The outcome of the next `refreshAck`.
+async fn acked(peer: &mut Peer) -> RefreshOutcome {
+    let Some(FromHub::RefreshAck(ack)) = next(peer).await else {
+        panic!("an answer");
+    };
+    ack.outcome
+}
+
 #[tokio::test(start_paused = true)]
 async fn k12_8_2_a_refresh_passes_for_its_program_and_revision_once_in_four_minutes() {
     let mut peer = Peer::admitted().await;
-    let mut reports = peer
+    let mut kept = peer.link.refreshes();
+    let _reports = peer
         .link
         .start(given::start_frame(given::RUN))
         .expect("started");
     next(&mut peer).await;
     for wrong in [refresh(6, "codex"), refresh(7, "claude_code")] {
         peer.send(&wrong).await;
-        let Some(FromHub::RefreshAck(ack)) = next(&mut peer).await else {
-            panic!("an answer");
-        };
-        assert_eq!(
-            ack.outcome,
-            anima_runner_channel::message::RefreshOutcome::Refused
-        );
+        assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
     }
     peer.send(&refresh(7, "codex")).await;
-    let Some(RunReport::Refresh(passed)) = reports.recv().await else {
-        panic!("a refresh");
-    };
+    let passed = kept.recv().await.expect("a refresh for the store");
     assert_eq!(passed.sign_in.expose(), b"{\"new\":1}");
     peer.send(&refresh(7, "codex")).await;
-    assert!(
-        matches!(next(&mut peer).await, Some(FromHub::RefreshAck(_))),
-        "too soon"
-    );
+    assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused, "too soon");
     peer.clock.advance(TimeDelta::minutes(4));
     peer.send(&refresh(7, "codex")).await;
-    assert!(matches!(reports.recv().await, Some(RunReport::Refresh(_))));
+    assert!(kept.recv().await.is_some());
+}
+
+#[tokio::test(start_paused = true)]
+async fn th218_a_refresh_that_no_task_can_keep_is_refused() {
+    let mut peer = Peer::admitted().await;
+    let _reports = peer
+        .link
+        .start(given::start_frame(given::RUN))
+        .expect("started");
+    next(&mut peer).await;
+    peer.send(&refresh(7, "codex")).await;
+    assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
+}
+
+#[tokio::test(start_paused = true)]
+async fn th218_a_removal_sends_forget_and_refuses_each_later_refresh_of_its_runs() {
+    let mut peer = Peer::admitted().await;
+    let mut kept = peer.link.refreshes();
+    let _reports = peer
+        .link
+        .start(given::start_frame(given::RUN))
+        .expect("started");
+    next(&mut peer).await;
+    peer.link.forget_sign_in(Program::Codex, 7);
+    let Some(FromHub::ForgetSignIn(forget)) = next(&mut peer).await else {
+        panic!("a forgetSignIn");
+    };
+    assert_eq!((forget.program, forget.copy), (Program::Codex, 7));
+    peer.send(&refresh(7, "codex")).await;
+    assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
+    assert!(kept.try_recv().is_err(), "nothing reached the store");
+}
+
+#[tokio::test(start_paused = true)]
+async fn th218_a_forget_with_no_channel_goes_first_at_the_next_ready() {
+    let link = Link::new(Need::PLACEHOLDER);
+    link.forget_sign_in(Program::ClaudeCode, 3);
+    link.forget_sign_in(Program::ClaudeCode, 2);
+    let mut peer = Peer::admitted_with(link).await;
+    peer.send(&given::ready(&[(given::OTHER_RUN, "running")]))
+        .await;
+    let Some(FromHub::ForgetSignIn(forget)) = next(&mut peer).await else {
+        panic!("the forgetSignIn first");
+    };
+    assert_eq!(
+        (forget.program, forget.copy),
+        (Program::ClaudeCode, 3),
+        "one frame, with the highest revision"
+    );
+    assert!(matches!(next(&mut peer).await, Some(FromHub::Stop(_))));
+    peer.send(&given::ready(&[])).await;
+    peer.link
+        .stop(Uuid::nil(), StopReason::Operator)
+        .expect("sent");
+    assert!(
+        matches!(next(&mut peer).await, Some(FromHub::Stop(_))),
+        "the forget went once"
+    );
 }
 
 #[tokio::test(start_paused = true)]

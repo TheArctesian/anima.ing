@@ -17,6 +17,10 @@ use crate::{
     },
     fleet::{
         access::{Authenticated, operator_only},
+        bots::{
+            runner::{channel::Link, on_channel},
+            sign_ins::{self as bot_sign_ins, Removal},
+        },
         devices::{self, Device},
         events::{AuditAction, AuditTarget, Severity, Source, Trail, TrailEntry},
     },
@@ -65,7 +69,9 @@ impl Mutation {
     }
 
     /// Ends the device's daemon token and its unused codes; the next push or renewal with the
-    /// token is refused. The metrics source stays `DAEMON` (MET-013, R-092 D-7).
+    /// token is refused. The metrics source stays `DAEMON` (MET-013, R-092 D-7). Each copy of a
+    /// sign-in that the hub took from the device goes too, as the hub can no longer see a
+    /// sign-out there, and its runs stop (K8 Section 14.2, K12 Section 8.3; TH218).
     #[graphql(guard = "Authenticated")]
     async fn revoke_daemon_token(&self, ctx: &Context<'_>, device_id: ID) -> Result<Device> {
         let device = device_of(ctx, wanted(&device_id)?).await?;
@@ -75,8 +81,27 @@ impl Mutation {
             .await
             .map_err(ingest_error)?;
         let entry = token_revoked(&device, had_token);
-        trail.write(&mut tx, entry).await.map_err(internal)?;
+        trail
+            .clone()
+            .write(&mut tx, entry)
+            .await
+            .map_err(internal)?;
+        let copies = bot_sign_ins::remove_from_device(&mut tx, device.id)
+            .await
+            .map_err(internal)?;
+        for copy in &copies {
+            let entry = bot_sign_ins::removed_entry(copy, Removal::DeviceRevoked);
+            trail
+                .clone()
+                .write(&mut tx, entry)
+                .await
+                .map_err(internal)?;
+        }
         commit(tx).await?;
+        let runner = schema_dependency::<Link>(ctx)?;
+        for copy in &copies {
+            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        }
         Ok(device)
     }
 

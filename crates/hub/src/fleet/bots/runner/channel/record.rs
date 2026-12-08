@@ -7,6 +7,8 @@ use anima_runner_channel::{
 };
 use chrono::{DateTime, Utc};
 
+use super::super::load::{self, Reported};
+
 /// The state of the runner (K1 `HubRunnerState`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunnerState {
@@ -142,6 +144,20 @@ impl Record {
                 }
             }
         }
+    }
+
+    /// Whether a bot on the hub needs `hubLoad` (K12 Section 9, THR-290): true unless the runner
+    /// is up and its figures hold a run in each slot beside the hub.
+    #[must_use]
+    pub fn load_warning(&self) -> bool {
+        let reported = match (self.installed, self.connection, &self.ready) {
+            (true, Connection::Up, Some(ready)) => Some(Reported {
+                limits: ready.limits.as_ref(),
+                slots: ready.slots,
+            }),
+            _ => None,
+        };
+        load::warns(reported, self.need)
     }
 
     /// What `hubRunner` shows.

@@ -26,7 +26,6 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
-pub(in crate::fleet::bots) use self::fence::hex;
 pub use self::fence::{Handed, Header, Mark, TEXT_MOST, fenced, handed, header_line};
 pub(in crate::fleet::bots) use self::{
     found::Event,
