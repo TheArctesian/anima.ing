@@ -7,9 +7,10 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
 use agent_threads::sessions::files::{self, SessionFile};
-use agent_threads::sessions::references::{newest, reference};
+use agent_threads::sessions::references::{clean_title, newest, reference};
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{SessionReference, SessionReferences};
+use redaction::redact_document;
 use tokio::sync::mpsc;
 use tokio::time::MissedTickBehavior;
 
@@ -100,8 +101,12 @@ impl Scanner {
         }
         let glanced = files::glance(file).ok().and_then(|thread| {
             let changed = file.modified.map(DateTime::<Utc>::from);
+            let mut reference = reference(file.source, &thread, changed)?;
+            // A title may be the first line of a prompt (OD-THR13): a secret in it is redacted
+            // as in the content of a transcript.
+            reference.title = clean_title(&redact_document(&reference.title));
             Some(Glanced {
-                reference: reference(file.source, &thread, changed)?,
+                reference,
                 folder: thread.folder,
             })
         });

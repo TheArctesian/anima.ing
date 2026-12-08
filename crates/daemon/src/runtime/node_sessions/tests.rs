@@ -92,6 +92,25 @@ fn thr_287_the_references_of_both_programs_hold_no_prompt_reply_or_tool_text() {
 }
 
 #[test]
+fn thr_287_a_secret_in_the_title_of_a_session_is_redacted() {
+    let user = tempfile::tempdir().unwrap();
+    let project = user.path().join(".claude/projects/-w-keys");
+    fs::create_dir_all(&project).unwrap();
+    let key = "ghp_FAKEfake0123456789FAKEfake0123456789";
+    fs::write(
+        project.join("5e5e5e5e-0000-4000-8000-000000000001.jsonl"),
+        format!(
+            r#"{{"type":"user","timestamp":"2026-11-20T09:00:00Z","message":{{"content":"use {key} to push"}}}}"#
+        ) + "\n",
+    )
+    .unwrap();
+    let rows = Scanner::new(user.path().to_path_buf()).scan(Some(&UsageSettings::default()));
+    assert_eq!(rows.len(), 1);
+    assert!(!rows[0].title.contains(key), "{}", rows[0].title);
+    assert!(rows[0].title.starts_with("use "));
+}
+
+#[test]
 fn thr_009_ais_008_an_excluded_folder_and_settings_that_are_off_name_no_session() {
     let user = user(1);
     let mut scanner = Scanner::new(user.path().to_path_buf());
