@@ -6,7 +6,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use provider_github::live::activity;
 use source_exchange::{Body, Problem, Request, Response};
 
-use super::found::Activity;
+use super::found::{Activity, HORIZON};
 use crate::engine::sources::{self, Keep, Scheduling};
 use crate::fleet::bots::{
     Error,
@@ -141,6 +141,7 @@ pub(super) async fn activity(
     let first = born.max(now - LOOK_BACK);
     let mut found = Activity {
         repository: readable.external_id.parse().ok(),
+        horizon: now - HORIZON,
         ..Activity::default()
     };
     let mut cursors = Vec::new();

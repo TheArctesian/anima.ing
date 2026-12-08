@@ -178,3 +178,41 @@ pub(in crate::fleet::bots) async fn saw_login(
         .await?;
     Ok(())
 }
+
+/// The refusals of strangers (an account not on the list, or a fork) of `bot` since `since`, by
+/// the time of their events (TH198).
+pub(in crate::fleet::bots) async fn refused_lately(
+    conn: &mut PgConnection,
+    bot: BotId,
+    since: DateTime<Utc>,
+) -> Result<i64, Error> {
+    let count = sqlx::query_scalar(
+        "SELECT count(*) FROM bots.triggers WHERE bot_id = $1 AND outcome = 'refused' \
+         AND reason IN ('not_on_list', 'fork') AND at >= $2",
+    )
+    .bind(bot)
+    .bind(since)
+    .fetch_one(conn)
+    .await?;
+    Ok(count)
+}
+
+/// Deletes the key of each used event older than `keys` that waits for no run, and each refused
+/// trigger older than `refused`. Returns the rows deleted.
+pub(in crate::fleet::bots) async fn forget(
+    db: &PgPool,
+    keys: DateTime<Utc>,
+    refused: DateTime<Utc>,
+) -> Result<u64, Error> {
+    let mut tx = db.begin().await?;
+    let events = sqlx::query("DELETE FROM bots.events WHERE NOT pending AND at < $1")
+        .bind(keys)
+        .execute(&mut *tx)
+        .await?;
+    let triggers = sqlx::query("DELETE FROM bots.triggers WHERE outcome = 'refused' AND at < $1")
+        .bind(refused)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(events.rows_affected() + triggers.rows_affected())
+}

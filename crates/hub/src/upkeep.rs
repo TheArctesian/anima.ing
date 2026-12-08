@@ -12,7 +12,7 @@ use anima_hub::{
     config::Config,
     engine::{locations, reminders},
     fleet::{
-        access, agent_threads, builds, checks,
+        access, agent_threads, bots, builds, checks,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -230,12 +230,18 @@ async fn keep(db: &PgPool, now: DateTime<Utc>) -> Result<(), &'static str> {
         .await
         .map(drop)
         .map_err(|_| "locations");
+    // The used keys and the refused triggers of the events of bots (TH198).
+    let bot_events = bots::events::forget(db, now)
+        .await
+        .map(drop)
+        .map_err(|_| "bots");
     checks
         .and(event_logs)
         .and(samples)
         .and(deliveries)
         .and(ended_keys)
         .and(fix_hours)
+        .and(bot_events)
 }
 
 /// Ends the build leases that ran out, so the Builds view is true without a claim (D-2).

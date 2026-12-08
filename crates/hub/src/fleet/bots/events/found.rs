@@ -3,7 +3,7 @@
 //! a failed workflow run. Each event gets a key from GitHub's numeric ID, a reference that the
 //! hub makes, and the numeric account that asked (THR-268). Pure.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use provider_github::live::activity::{Account, Comment, FailedRun, Labeled, Opened, Thread};
 
 use super::mention::mentions;
@@ -24,6 +24,26 @@ pub(in crate::fleet::bots) struct Activity {
     pub failed: Vec<FailedRun>,
     /// GitHub's numeric ID of the repository of the bot: the head of a failed run must be it.
     pub repository: Option<u64>,
+    /// An event before this time is not an event: [`HORIZON`] before the read. The hub forgets
+    /// the key of a used event after it (TH198, finding 3), so an older one must not count again.
+    pub horizon: DateTime<Utc>,
+}
+
+/// How long the hub keeps the key of a used event: an event older than this starts nothing.
+pub(in crate::fleet::bots) const HORIZON: TimeDelta = TimeDelta::days(2);
+
+/// Whether the text of a comment or an issue is the text that its author wrote: GitHub sets
+/// `updated_at` later than `created_at` at an edit, and an account with write access can edit the
+/// comment of a different account, while the REST list names only the author (TH198, finding 2).
+/// So an edited item starts nothing, and the runner (TH193) uses an item only while this holds for
+/// the copy that it reads, so its text is the text that the gate saw. A label or a reaction on an
+/// issue also moves `updated_at`: such an issue starts nothing by its mention, which fails closed.
+#[must_use]
+pub(in crate::fleet::bots) fn unedited(
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+) -> bool {
+    updated_at <= created_at
 }
 
 /// One event of GitHub for one bot. It holds no text of GitHub but the login, which is data
@@ -79,7 +99,7 @@ fn asked(account: &Account) -> (Option<i64>, Option<String>) {
 /// its event.
 pub(in crate::fleet::bots) fn events_for(bot: &Bot, activity: &Activity) -> Vec<Event> {
     let listens = |kind| bot.definition.events.contains(&kind);
-    let born = bot.created_at;
+    let born = bot.created_at.max(activity.horizon);
     let mut events = Vec::new();
     if listens(EventKind::Mention) {
         events.extend(mentioned(bot, activity, born));
@@ -109,10 +129,12 @@ fn mentioned(bot: &Bot, activity: &Activity, born: DateTime<Utc>) -> Vec<Event> 
         }
     };
     let comments = (activity.comments.iter())
-        .filter(|comment| comment.created_at >= born && mentions(&comment.body, &handle))
+        .filter(|c| c.created_at >= born && unedited(c.created_at, c.updated_at))
+        .filter(|comment| mentions(&comment.body, &handle))
         .map(|c| event(format!("comment:{}", c.id), c.on, &c.author, c.created_at));
     let opened = (activity.opened.iter())
-        .filter(|opened| opened.created_at >= born && mentions(&opened.body, &handle))
+        .filter(|o| o.created_at >= born && unedited(o.created_at, o.updated_at))
+        .filter(|opened| mentions(&opened.body, &handle))
         .map(|o| event(format!("opened:{}", o.id), o.on, &o.author, o.created_at));
     comments.chain(opened).collect()
 }

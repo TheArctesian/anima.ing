@@ -23,15 +23,19 @@ mod tests;
 
 use std::time::Duration;
 
+use chrono::{DateTime, TimeDelta, Utc};
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
-pub use self::fence::{FENCE_CLOSE, FENCE_OPEN, Header, TEXT_MOST, fenced, handed, header_line};
+pub(in crate::fleet::bots) use self::fence::hex;
+pub use self::fence::{Handed, Header, Mark, TEXT_MOST, fenced, handed, header_line};
 pub(in crate::fleet::bots) use self::{found::Event, gate::Verdict};
 use super::{Error, model::Bot, store};
 use crate::{engine::sources::Scheduling, ids::RepositoryId, work::projects};
 
 /// How often the hub reads the events of the bots (OD-THR130, R-NEW-codev6d).
 pub const EVENTS_EVERY: Duration = Duration::from_secs(60);
+/// How long the hub keeps a refused trigger: the default period of the event log (K2).
+pub const REFUSED_KEPT: TimeDelta = TimeDelta::days(90);
 
 /// What the reader needs of the hub: the parts of a live read of GitHub, with the clock.
 pub struct Watching {
@@ -45,6 +49,8 @@ pub struct Round {
     pub repositories: usize,
     /// The events that a bot used for the first time.
     pub used: usize,
+    /// Of them, the refusals of strangers past the cap, kept by their key only (TH198).
+    pub unrecorded: usize,
 }
 
 /// Starts the reader: a round each `every`, the first at once. A round that fails is logged by
@@ -56,8 +62,16 @@ pub fn watch_events(watching: Watching, every: Duration) -> JoinHandle<()> {
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
             ticks.tick().await;
-            if let Err(error) = watching.round().await {
-                tracing::warn!(job = "bot_events", %error, "the events of the bots were not read");
+            match watching.round().await {
+                Ok(round) if round.unrecorded > 0 => tracing::info!(
+                    job = "bot_events",
+                    unrecorded = round.unrecorded,
+                    "refusals of strangers past the cap were used and not recorded"
+                ),
+                Ok(_) => {}
+                Err(error) => {
+                    tracing::warn!(job = "bot_events", %error, "the events of the bots were not read");
+                }
             }
         }
     })
@@ -96,7 +110,9 @@ impl Watching {
             round.repositories += 1;
             let (activity, moves) = read::activity(s, (repository, &readable), &bots).await?;
             for bot in &bots {
-                round.used += used(s, (bot, repository), &activity).await?;
+                let (used, unrecorded) = used(s, (bot, repository), &activity).await?;
+                round.used += used;
+                round.unrecorded += unrecorded;
             }
             for moved in moves {
                 store::events::set_cursor(&s.pool, repository, moved.list, moved.since).await?;
@@ -107,20 +123,31 @@ impl Watching {
 }
 
 /// Takes each event of `activity` that `bot` listens to, and counts the events used for the
-/// first time.
+/// first time and, of them, those kept by their key only.
 async fn used(
     s: &Scheduling,
     (bot, repository): (&Bot, RepositoryId),
     activity: &found::Activity,
-) -> Result<usize, Error> {
-    let mut count = 0;
+) -> Result<(usize, usize), Error> {
+    let (mut used, mut unrecorded) = (0, 0);
     for event in found::events_for(bot, activity) {
-        if taking::take(s, (bot.id, repository), &event)
-            .await?
-            .is_some()
-        {
-            count += 1;
+        match taking::take(s, (bot.id, repository), &event).await? {
+            Some(taking::Used::Unrecorded) => (used, unrecorded) = (used + 1, unrecorded + 1),
+            Some(taking::Used::Recorded(_)) => used += 1,
+            None => {}
         }
     }
-    Ok(count)
+    Ok((used, unrecorded))
+}
+
+/// Forgets what the hub no longer needs of the events (TH198, finding 3): the key of each used
+/// event that waits for no run and is older than [`found::HORIZON`] and one day more (an older
+/// event starts nothing, and the day covers a round that runs during the prune), and each refused
+/// trigger older than [`REFUSED_KEPT`]. Returns the rows deleted.
+///
+/// # Errors
+/// `Database`.
+pub async fn forget(db: &sqlx::PgPool, now: DateTime<Utc>) -> Result<u64, Error> {
+    let keys = now - found::HORIZON - TimeDelta::days(1);
+    store::events::forget(db, keys, now - REFUSED_KEPT).await
 }

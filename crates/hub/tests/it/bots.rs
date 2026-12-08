@@ -4,6 +4,7 @@
 
 mod access;
 mod events;
+mod forgetting;
 mod record;
 mod secrecy;
 mod sign_ins;
