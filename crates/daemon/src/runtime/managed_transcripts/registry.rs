@@ -21,6 +21,10 @@ pub(super) struct Journal {
     pub workspace: Uuid,
     pub generation: u64,
     pub thread: Uuid,
+    /// The person whose command started the thread; the broker reads only for that person.
+    /// A journal from before OS3-R16 has none and is not read again.
+    #[serde(default)]
+    pub principal: Option<Uuid>,
     pub observed: u64,
     #[serde(default)]
     pub terminal: bool,

@@ -1,17 +1,31 @@
-use crate::{Error, Result, boot, command, download, feed, state};
+mod floor;
+mod health;
+
+use crate::{Error, Result, boot, download, feed, state};
 use anima_os_maintenance::Admission;
+use floor::Known;
 use serde_json::{Value, json};
 use std::path::Path;
 
 pub async fn check() -> Result<Value> {
     let release = feed::latest().await?;
     let previous = state::read()?;
-    if release.version.as_str() < previous["highest"].as_str().unwrap_or("0") {
-        return Err(Error::Refused(
-            "The server offered an older release. It will not replace this system.",
-        ));
-    }
     let current = boot::current()?;
+    let installed = boot::release_version(&current)?;
+    let mut known = Vec::new();
+    if let Some(version) = installed.as_deref() {
+        known.push(Known {
+            version,
+            system: Some(&current),
+        });
+    }
+    if let Some(version) = previous["highest"].as_str() {
+        let system = previous["system"]
+            .as_str()
+            .filter(|_| previous["version"].as_str() == Some(version));
+        known.push(Known { version, system });
+    }
+    floor::admit(&release.version, &release.system, &known)?;
     Ok(
         json!({"available":release.system != current,"release":release,"current":current,"state":previous}),
     )
@@ -29,69 +43,67 @@ pub async fn download_checked(checked: Value) -> Result<Value> {
         ));
     }
     state::progress("checking", None, None)?;
-    let result = stage(checked).await;
-    let cleanup = match std::fs::remove_file(download::ARCHIVE) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(Error::Io(error)),
-    };
+    let result = stage(checked, &previous).await;
     if result.is_ok() {
         state::clear_progress()?;
     }
-    cleanup?;
     result
 }
 
-async fn stage(checked: Value) -> Result<Value> {
+/// Systems that must keep their kernels and generations while this node stages another.
+fn retained<'a>(state: &'a Value, current: &'a str) -> Vec<&'a str> {
+    let mut systems = vec![current];
+    systems.extend(
+        ["system", "previous"]
+            .iter()
+            .filter_map(|key| state[*key].as_str()),
+    );
+    systems
+}
+
+async fn stage(checked: Value, previous: &Value) -> Result<Value> {
     let release: feed::Release = serde_json::from_value(checked["release"].clone())?;
     if checked["available"] == false {
+        download::discard_except(None)?;
         return Ok(json!({"phase":"current","version":release.version}));
     }
-    download::space(&release)?;
+    let current = boot::current()?;
+    boot::retention::prune(&retained(previous, &current))?;
+    if !download::space(&release)? {
+        boot::retention::collect().await?;
+        if !download::space(&release)? {
+            return Err(Error::Refused(
+                "Not enough free space to stage the update while retaining recovery.",
+            ));
+        }
+    }
     download::fetch(&release).await?;
-    download::import(&release).await?;
+    let imported = download::import(&release).await;
+    download::remove(&download::archive(&release))?;
+    imported?;
     state::progress("staging", None, None)?;
     let _admission = Admission::configuration()?;
     let current = boot::stage(&release.system).await?;
     let value = json!({"phase":"staged","version":release.version,"highest":release.version,"system":release.system,"previous":current});
     state::save(&value)?;
+    boot::retention::prune(&[&current, &release.system])?;
     Ok(value)
 }
 
-async fn health() -> Result<Value> {
-    let mut pending = state::read()?;
-    if pending["phase"] != "booting" {
-        return Ok(pending);
+/// Remove what the last blessed update left behind, once, then let the store collect it.
+pub async fn collect_retired() -> Result<Value> {
+    let mut retained_state = state::read()?;
+    if retained_state["collect"] != true || retained_state["phase"] != "current" {
+        return Ok(Value::Null);
     }
-    let _admission = Admission::configuration()?;
     let current = boot::current()?;
-    if pending["system"] != current {
-        boot::check_rollback(&current)?;
-        boot::profile(&current).await?;
-        pending["phase"] = json!("rolled-back");
-        state::save(&pending)?;
-        boot::select("anima-current.conf").await?;
-        return Ok(pending);
+    let removed = boot::retention::prune(&retained(&retained_state, &current))?;
+    boot::retention::collect().await?;
+    if let Some(fields) = retained_state.as_object_mut() {
+        fields.remove("collect");
     }
-    let options = command::run("findmnt", &["-n", "-o", "OPTIONS", "/"]).await?;
-    if !options.trim().split(',').any(|option| option == "ro") {
-        return Err(Error::Refused("The system root is not protected."));
-    }
-    for unit in ["NetworkManager", "wpa_supplicant", "display-manager"] {
-        command::run("systemctl", &["is-active", "--quiet", unit]).await?;
-    }
-    if Path::new("/var/lib/anima-daemon/daemon.json").exists() {
-        command::run("systemctl", &["is-active", "--quiet", "anima-daemon"]).await?;
-    }
-    boot::check_current(&current)?;
-    let bless = std::env::var("ANIMA_BLESS_BOOT")
-        .unwrap_or_else(|_| "/run/current-system/sw/lib/systemd/systemd-bless-boot".into());
-    command::run(&bless, &["good"]).await?;
-    boot::profile(&current).await?;
-    boot::pin("current", &current)?;
-    pending["phase"] = json!("current");
-    state::save(&pending)?;
-    Ok(pending)
+    state::save(&retained_state)?;
+    Ok(json!({"removed":removed}))
 }
 
 async fn rollback(mut lease: anima_os_maintenance::Lease) -> Result<Value> {
@@ -117,12 +129,15 @@ async fn rollback(mut lease: anima_os_maintenance::Lease) -> Result<Value> {
     Ok(pending)
 }
 
-pub fn retry_needed() -> Result<bool> {
-    candidate_started(&state::read()?)
-}
-
-fn candidate_started(pending: &Value) -> Result<bool> {
-    Ok(pending["phase"] == "booting" && pending["system"] == boot::current()?)
+/// A candidate that failed its health check restarts at once, so the boot counter can fall
+/// back. It waits for no idle node: running containers must not keep a bad system (OS3-R15).
+async fn failure() -> Result<Value> {
+    let pending = state::read()?;
+    if pending["phase"] == "booting" && pending["system"] == boot::current()? {
+        boot::check_boot_retry(system_of(&pending, "previous")?)?;
+        boot::reboot().await?;
+    }
+    Ok(pending)
 }
 
 pub async fn dispatch(action: &str, lease: Option<anima_os_maintenance::Lease>) -> Result<Value> {
@@ -130,7 +145,7 @@ pub async fn dispatch(action: &str, lease: Option<anima_os_maintenance::Lease>) 
         "check" => check().await,
         "automatic" => crate::automatic::run().await,
         "download" => download().await,
-        "health" => health().await,
+        "health" => health::run().await,
         "rollback" => {
             rollback(lease.ok_or(Error::Refused("Maintenance ownership is required."))?).await
         }
@@ -138,17 +153,7 @@ pub async fn dispatch(action: &str, lease: Option<anima_os_maintenance::Lease>) 
             let lease = lease.ok_or(Error::Refused("Maintenance ownership is required."))?;
             activate(activation_target()?, lease).await
         }
-        "failure" => {
-            let pending = state::read()?;
-            if candidate_started(&pending)? {
-                let mut lease =
-                    lease.ok_or(Error::Refused("Maintenance ownership is required."))?;
-                boot::check_boot_retry(system_of(&pending, "previous")?)?;
-                lease.dispatching()?;
-                boot::reboot().await?;
-            }
-            Ok(pending)
-        }
+        "failure" => failure().await,
         _ => Err(Error::Refused("Unknown update operation.")),
     }
 }

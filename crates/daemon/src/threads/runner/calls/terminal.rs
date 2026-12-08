@@ -13,6 +13,8 @@ use crate::threads::{
 
 use super::super::Runner;
 
+mod repositories;
+
 impl Runner {
     pub(super) fn local_terminal_call(&mut self, action: Action) -> Outcome {
         let thread = action.thread();
@@ -27,6 +29,11 @@ impl Runner {
             Action::Session {
                 session, command, ..
             } => self.named_terminal(thread, session, command),
+            Action::Repository {
+                repository,
+                terminal,
+                ..
+            } => self.repository_terminal(thread, &repository, terminal),
             Action::Open { rows, cols, .. } => self.open_terminal(key, (rows, cols)),
             Action::Read { after, .. } => self.terminal_command(key, SessionAction::Read { after }),
             Action::Write { bytes, .. } => {
@@ -60,6 +67,15 @@ impl Runner {
         let Some((folder, identity)) = self.terminal_folder(key.thread) else {
             return no_worktree();
         };
+        self.open_terminal_at(key, size, (folder, identity))
+    }
+
+    fn open_terminal_at(
+        &mut self,
+        key: TerminalKey,
+        size: (u16, u16),
+        (folder, identity): (PathBuf, FolderId),
+    ) -> TerminalOutcome {
         let registration = if key.session.is_some() {
             let Some(registration) = self
                 .git

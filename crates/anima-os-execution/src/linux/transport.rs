@@ -93,7 +93,7 @@ fn connect_container(
     let (user, address, protocol) = match destination {
         Destination::Runner => (
             "--user=0:0",
-            "UNIX-CONNECT:/run/anima/owner.sock".to_owned(),
+            super::workspace::runtime::runner_address(),
             "agent-threads/v1",
         ),
         Destination::Preview(port) => (

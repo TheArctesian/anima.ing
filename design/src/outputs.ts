@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { renderConsoleTokens } from './console-tokens.ts';
 import { renderCss } from './css.ts';
 import { renderDoors, renderInstalledTokens } from './github-installation.ts';
 import { loadPalettes, loadTokens } from './load.ts';
@@ -17,6 +18,7 @@ export const OUTPUT_PATHS = {
   reference: 'design/tokens/reference.md',
   installedTokens: 'crates/hub/src/engine/sources/registration/pages/installed-tokens.css',
   doors: 'crates/hub/src/engine/sources/registration/pages/doors.svg',
+  consoleTokens: 'os/console/tokens.css',
 } as const;
 
 /** Build every output in memory from the token source (TOK-002). */
@@ -32,5 +34,6 @@ export async function buildOutputs(repositoryRoot: string): Promise<Outputs> {
     [OUTPUT_PATHS.reference]: renderReference(interfaceTokens),
     [OUTPUT_PATHS.installedTokens]: renderInstalledTokens(interfaceTokens, palettes),
     [OUTPUT_PATHS.doors]: renderDoors(),
+    [OUTPUT_PATHS.consoleTokens]: renderConsoleTokens(interfaceTokens, palettes),
   };
 }

@@ -40,12 +40,14 @@ describe('the palette with nothing typed', () => {
     expect(open[1]?.rows.map((row) => row.title)).toEqual(['Fix the sign-in redirect']);
   });
 
-  it("lists the actions in T3 Code's order, with no row for the keys", () => {
+  it("lists the actions in order, including Needs you and omitting the key settings", () => {
     const rows = paletteGroups(host({ openChat: 'b' }), '', NOW)[0]?.rows.map((row) => row.title) ?? [];
     expect(rows).toEqual([
       'New chat',
       'New chat without a project',
       'Find in current chat',
+      'Go to next Needs you chat',
+      'Done, go to next Needs you chat',
       'Copy chat',
       'Link pull request to chat',
       'Restart agent session',

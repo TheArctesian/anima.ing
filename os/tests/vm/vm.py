@@ -168,7 +168,10 @@ class Machine:
         deadline = time.monotonic() + timeout
         while self.process.poll() is None:
             if time.monotonic() >= deadline:
-                raise TimeoutError('VM did not exit after shutdown')
+                # The guest console is the only record of which stop job or sync was still running.
+                tail = self.buffer.replace('\r', '')[-1200:].lstrip('\n')
+                detail = f'\n{tail}' if tail else ''
+                raise TimeoutError('VM did not exit after shutdown' + detail)
             if select.select([self.master], [], [], 1)[0]:
                 try:
                     chunk = os.read(self.master, 65536).decode(errors='replace')

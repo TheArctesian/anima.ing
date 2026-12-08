@@ -111,7 +111,7 @@ impl Device {
         self.follow(outputs, screen)
     }
 
-    fn follow(
+    pub(super) fn follow(
         &mut self,
         outputs: Vec<ActiveStageOutput>,
         screen: &mut Screen,

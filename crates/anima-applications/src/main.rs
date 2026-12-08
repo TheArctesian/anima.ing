@@ -62,17 +62,11 @@ fn main() -> ExitCode {
     }
 }
 
+/// A start failure that can pass exits 75 so that the unit starts again (OS3-R16).
 #[cfg(target_os = "linux")]
 fn report_service_error(error: &anima_applications::control::Error) -> ExitCode {
-    use anima_applications::{control, execution::Fault, startup};
-
-    let failure = report(error);
-    match error {
-        control::Error::Startup(startup::Error::Execution(Fault::LimitSeconds)) => {
-            ExitCode::from(75) // EX_TEMPFAIL
-        }
-        _ => failure,
-    }
+    eprintln!("anima-applications: {error}");
+    ExitCode::from(anima_applications::control::exit_status(error))
 }
 
 #[cfg(target_os = "linux")]

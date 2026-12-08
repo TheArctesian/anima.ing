@@ -44,15 +44,15 @@ store_test! {
         assert_eq!(get(&pool, id).await.unwrap().distribution, None, "null until read");
         let before = written(&pool, PVE_01).await;
         let pop = Distribution::new("pop").unwrap();
-        record_distribution(&pool, id, &pop).await.unwrap();
+        record_distribution(&pool, id, &pop, None).await.unwrap();
         assert_eq!(get(&pool, id).await.unwrap().distribution, Some(pop.clone()));
         let after = written(&pool, PVE_01).await;
         assert_eq!(after.0, before.0, "the operator did not change the device");
         assert_ne!(after.1, before.1);
-        record_distribution(&pool, id, &pop).await.unwrap();
+        record_distribution(&pool, id, &pop, None).await.unwrap();
         assert_eq!(written(&pool, PVE_01).await, after, "an equal value is not written");
         let arch = Distribution::new("arch").unwrap();
-        record_distribution(&pool, id, &arch).await.unwrap();
+        record_distribution(&pool, id, &arch, None).await.unwrap();
         let listed = list(&pool).await.unwrap();
         let listed = listed.iter().find(|device| device.id == id).unwrap();
         assert_eq!(listed.distribution, Some(arch));

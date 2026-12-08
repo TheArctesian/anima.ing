@@ -14,8 +14,8 @@ pub use probes::{PROBES, Probe, Program, TARGETS, build_targets};
 pub use search::{TOOL_FOLDERS, candidates, may_run};
 pub use tools::{Reason, Tool, ToolName, Verdict};
 pub use version::{
-    MAX_TEXT, is_build_target, is_tool_name, is_version, kernel_release, macos_version,
-    os_release_version,
+    MAX_TEXT, is_build_target, is_distribution, is_tool_name, is_version, kernel_release,
+    macos_version, os_release_distribution, os_release_version,
 };
 
 use serde::{Deserialize, Serialize};

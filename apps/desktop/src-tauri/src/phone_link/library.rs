@@ -9,7 +9,11 @@ use super::LinkError;
 
 #[expect(unsafe_code, reason = "the Go link library is a C library (MOB-031)")]
 unsafe extern "C" {
-    fn AnimaLinkJoin(state: *const c_char, invite: *const c_char) -> *mut c_char;
+    fn AnimaLinkJoin(
+        state: *const c_char,
+        invite: *const c_char,
+        name: *const c_char,
+    ) -> *mut c_char;
     fn AnimaLinkStart(state: *const c_char, listen: *const c_char) -> *mut c_char;
     fn AnimaLinkStatus() -> *mut c_char;
     fn AnimaLinkStop();
@@ -88,13 +92,15 @@ fn c_path(path: &Path) -> Result<CString, LinkError> {
 }
 
 #[expect(unsafe_code, reason = "a call into the Go link library")]
-pub fn join(state: &Path, invite: &str) -> Result<String, LinkError> {
-    let (state, invite) = (
+pub fn join(state: &Path, invite: &str, name: &str) -> Result<String, LinkError> {
+    let (state, invite, name) = (
         c_path(state)?,
         zeroize::Zeroizing::new(c_text(invite)?.into_bytes_with_nul()),
+        c_text(name)?,
     );
-    // SAFETY: both pointers are NUL-terminated strings that live until the call returns.
-    let text = answer(unsafe { AnimaLinkJoin(state.as_ptr(), invite.as_ptr().cast()) });
+    // SAFETY: the three pointers are NUL-terminated strings that live until the call returns.
+    let text =
+        answer(unsafe { AnimaLinkJoin(state.as_ptr(), invite.as_ptr().cast(), name.as_ptr()) });
     read::<Joined>(&text).map(|joined| joined.fingerprint)
 }
 

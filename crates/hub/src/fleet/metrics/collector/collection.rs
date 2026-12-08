@@ -16,7 +16,7 @@ use sqlx::PgPool;
 
 use crate::{
     fleet::{
-        devices::{self, Device, Distribution},
+        devices::{self, Device, Distribution, MetricsSource},
         metrics::{
             self, Gpu, MetricSample, MetricsAdded, Reading, Readings, Sample,
             commands::{Command, commands},
@@ -134,7 +134,9 @@ async fn record_distribution(db: &PgPool, device: &Device, read: Option<Distribu
     let Some(read) = read.filter(|read| device.distribution.as_ref() != Some(read)) else {
         return;
     };
-    if let Err(error) = devices::record_distribution(db, device.id, &read).await {
+    if let Err(error) =
+        devices::record_distribution(db, device.id, &read, Some(MetricsSource::Ssh)).await
+    {
         tracing::warn!(
             domain = "metrics",
             device_id = %device.id,
