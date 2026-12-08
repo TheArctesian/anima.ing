@@ -1,4 +1,6 @@
-//! Person-only remote operations. Mutation input comes from stdin, outside shell arguments.
+//! Remote operations on the threads of nodes. Mutation input comes from stdin, outside shell
+//! arguments. Each is for a person login, except a prompt and a stop: a key of scope WRITE may
+//! send those (OD-THR152 A). An answer stays person only.
 
 use std::io::Read as _;
 
@@ -7,7 +9,7 @@ use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     failure::Failure,
-    hub::{scalars::DateTime, token::TokenKind},
+    hub::{Hub, scalars::DateTime, token::TokenKind},
     invocation::Invocation,
 };
 
@@ -57,7 +59,11 @@ pub enum RemoteCommand {
 
 impl RemoteCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = person_hub(invocation)?;
+        let hub = if matches!(self, Self::Prompt | Self::Stop) {
+            invocation.hub()?
+        } else {
+            person_hub(invocation)?
+        };
         match self {
             Self::Targets => print(
                 invocation,
@@ -111,7 +117,77 @@ impl RemoteCommand {
     }
 }
 
-fn person_hub(invocation: &Invocation) -> Result<crate::hub::Hub, Failure> {
+/// Sends `prompt` to `thread` as the command `command` (OD-THR152 A).
+///
+/// # Errors
+/// The hub's refusal.
+pub(crate) async fn prompt(
+    hub: &Hub,
+    command: String,
+    thread: String,
+    prompt: String,
+) -> Result<serde_json::Value, Failure> {
+    let input = remote_prompt::AgentThreadPromptInput {
+        command,
+        thread,
+        prompt,
+    };
+    let receipt = hub
+        .run::<RemotePrompt>(remote_prompt::Variables { input })
+        .await?
+        .send_agent_thread_prompt;
+    encoded(&receipt)
+}
+
+/// What a stop ends: the turn `turn` of `process`, or the whole process when `turn` is `None`.
+#[derive(Debug)]
+pub(crate) struct StopTarget {
+    pub process: String,
+    pub turn: Option<String>,
+}
+
+/// Stops `target` of `thread` as the command `command` (OD-THR152 A).
+///
+/// # Errors
+/// The hub's refusal.
+pub(crate) async fn stop(
+    hub: &Hub,
+    command: String,
+    thread: String,
+    target: StopTarget,
+) -> Result<serde_json::Value, Failure> {
+    let kind = if target.turn.is_some() {
+        remote_stop::AgentThreadStopKind::interrupt
+    } else {
+        remote_stop::AgentThreadStopKind::end
+    };
+    let input = remote_stop::AgentThreadStopInput {
+        command,
+        thread,
+        target: remote_stop::AgentThreadStopTargetInput {
+            kind,
+            process: target.process,
+            turn: target.turn,
+        },
+    };
+    let receipt = hub
+        .run::<RemoteStop>(remote_stop::Variables { input })
+        .await?
+        .stop_agent_thread;
+    encoded(&receipt)
+}
+
+/// `value` as JSON.
+///
+/// # Errors
+/// [`Failure::Write`] when it cannot be encoded.
+pub(crate) fn encoded(value: &impl Serialize) -> Result<serde_json::Value, Failure> {
+    serde_json::to_value(value).map_err(|_| Failure::Write {
+        reason: "Could not encode the remote thread receipt.".to_owned(),
+    })
+}
+
+fn person_hub(invocation: &Invocation) -> Result<Hub, Failure> {
     let hub = invocation.hub()?;
     if hub
         .token()
@@ -144,8 +220,5 @@ fn read<T: DeserializeOwned>() -> Result<T, Failure> {
 }
 
 fn print(invocation: &Invocation, value: &impl Serialize) -> Result<(), Failure> {
-    let value = serde_json::to_value(value).map_err(|_| Failure::Write {
-        reason: "Could not encode the remote thread receipt.".to_owned(),
-    })?;
-    invocation.output.raw(&value)
+    invocation.output.raw(&encoded(value)?)
 }

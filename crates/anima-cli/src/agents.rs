@@ -12,10 +12,11 @@ pub(crate) mod hub_threads;
 #[cfg(unix)]
 pub mod listing;
 pub mod managed;
-mod remote_threads;
+pub(crate) mod remote_threads;
 pub mod report;
 #[cfg(unix)]
 pub mod runner;
+pub(crate) mod session_changes;
 pub mod sessions;
 pub mod threads;
 pub mod usage;

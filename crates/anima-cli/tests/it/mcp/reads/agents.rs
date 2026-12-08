@@ -63,6 +63,7 @@ fn reference() -> serde_json::Value {
         "id": SESSION, "deviceId": DEVICE, "program": "codex", "sessionId": "rollout-1",
         "repository": "anima.ing", "title": "Fix the login\u{1b}[31m",
         "startedAt": "2026-12-07T09:00:00Z", "activityAt": "2026-12-07T09:05:00Z",
+        "importedAt": null, "listed": true,
     })
 }
 
