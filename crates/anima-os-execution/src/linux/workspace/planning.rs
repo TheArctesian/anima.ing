@@ -161,18 +161,11 @@ fn previous(path: &Path, workspace: Uuid, generation: u64, id: Uuid) -> Result<P
 }
 
 fn save(path: &Path, plan: &Plan) -> Result<()> {
-    let pending = path.with_extension("pending");
-    let mut output = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    output.write_all(&serde_json::to_vec(plan)?)?;
-    output.sync_all()?;
-    fs::rename(pending, path)?;
-    fs::File::open(ROOT)?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        path,
+        &serde_json::to_vec(plan)?,
+        0o600,
+    )?)
 }
 
 async fn uses_dockerfile(container: &str) -> Result<bool> {

@@ -32,6 +32,8 @@ enum Error {
     Maintenance(#[from] anima_os_maintenance::Error),
     #[error("{0}")]
     Refused(&'static str),
+    #[error("The operation failed: {0}")]
+    Failed(String),
     #[error("{0}")]
     Update(String),
 }
@@ -93,7 +95,11 @@ async fn execute() -> Result<()> {
 async fn serve() -> Result<()> {
     let session = Arc::new(session::Session::new());
     let output = Arc::new(tokio::sync::Mutex::new(tokio::io::stdout()));
-    write(&output, &json!({"id":"unlock","ok":true,"value":{}})).await?;
+    write(
+        &output,
+        &json!({"id":"unlock","ok":true,"value":{"operations":session::published_operations()}}),
+    )
+    .await?;
     let mut input = BufReader::new(tokio::io::stdin());
     let mut tasks = tokio::task::JoinSet::new();
     let permits = Arc::new(tokio::sync::Semaphore::new(8));

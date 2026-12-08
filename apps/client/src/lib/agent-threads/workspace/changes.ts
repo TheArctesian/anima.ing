@@ -38,16 +38,18 @@ export interface WorkspaceViewedAction {
 }
 
 export interface VersionAction { readonly call: 'version' }
-export interface WorkspaceChangesAction { readonly call: 'workspace_changes'; readonly thread: string; readonly scope: Scope }
+export interface Checkpoint { readonly turn: number; readonly commit: string; readonly turnEnd?: number }
+export interface WorkspaceChangesAction { readonly call: 'workspace_changes'; readonly thread: string; readonly scope: Scope; readonly turn_end?: number }
 
 const REFUSALS = ['no_worktree', 'unknown_checkpoint', 'records_held', 'expired', 'unavailable'] as const;
 type Refusal = typeof REFUSALS[number];
 export type WorkspaceChanges =
-  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly viewed?: readonly Viewable[]; readonly comments?: readonly ReviewComment[]; readonly commentable?: true }
+  | { readonly result: 'ready'; readonly turns: readonly number[]; readonly changes: Changes; readonly checkpoint?: Checkpoint; readonly viewed?: readonly Viewable[]; readonly comments?: readonly ReviewComment[]; readonly commentable?: true }
   | { readonly result: 'refused'; readonly why: Refusal };
 export interface VersionOutcome {
   readonly outcome: 'version';
   readonly workspaceChanges: boolean;
+  readonly executionReceipts?: true;
   readonly workflowRuns?: true;
 }
 export interface WorkspaceChangesOutcome { readonly outcome: 'workspace_changes'; readonly result: WorkspaceChanges }
@@ -79,7 +81,11 @@ function fileFrom(file: unknown): ChangedFile | null {
 function versionFrom(frame: Readonly<Record<string, unknown>>): VersionOutcome | null {
   const supported = frame.workspace_changes ?? false;
   return typeof frame.version === 'string' && typeof supported === 'boolean'
-    ? { outcome: 'version', workspaceChanges: supported, ...(frame.workflow_runs === true ? { workflowRuns: true } : {}) }
+    ? {
+      outcome: 'version', workspaceChanges: supported,
+      ...(frame.execution_receipts === true ? { executionReceipts: true as const } : {}),
+      ...(frame.workflow_runs === true ? { workflowRuns: true as const } : {}),
+    }
     : null;
 }
 
@@ -97,12 +103,29 @@ export function workspaceChangesFrom(frame: Readonly<Record<string, unknown>>): 
 function readyFrom(value: Record<string, unknown>): WorkspaceChangesOutcome | null {
   const { turns, changes } = value;
   if (value.result !== 'ready' || !Array.isArray(turns) || !turns.every(count) || !record(changes)) return null;
-  const { files, additions, deletions, truncated } = changes;
+  const parsed = changesFrom(changes);
+  if (parsed === null) return null;
+  const marks = parsed.truncated ? [] : viewsFrom(value.viewed, parsed.files);
+  const checkpoint = checkpointFrom(value.checkpoint);
+  return { outcome: 'workspace_changes', result: { result: 'ready', turns, ...(checkpoint === undefined ? {} : { checkpoint }), changes: parsed, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, parsed.truncated) } };
+}
+
+export function changesFrom(raw: unknown): Changes | null {
+  if (!record(raw)) return null;
+  const { files, additions, deletions, truncated } = raw;
   if (!Array.isArray(files) || !count(additions) || !count(deletions) || typeof truncated !== 'boolean') return null;
   const parsed = files.map(fileFrom);
   if (!parsed.every((file): file is ChangedFile => file !== null)) return null;
-  const marks = truncated ? [] : viewsFrom(value.viewed, parsed);
-  return { outcome: 'workspace_changes', result: { result: 'ready', turns, changes: { files: parsed, additions, deletions, truncated }, ...(marks.length === 0 ? {} : { viewed: marks }), ...reviewFrom(value, truncated) } };
+  const snapshot = raw.snapshot;
+  return { files: parsed, additions, deletions, truncated,
+    ...(typeof snapshot === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(snapshot) ? { snapshot } : {}) };
+
+}
+
+function checkpointFrom(raw: unknown): Checkpoint | undefined {
+  if (!record(raw) || !count(raw.turn) || raw.turn === 0 || typeof raw.commit !== 'string' || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(raw.commit)) return undefined;
+  const end = raw.turn_end;
+  return { turn: raw.turn, commit: raw.commit, ...(typeof end === 'number' && Number.isSafeInteger(end) && end > 0 ? { turnEnd: end } : {}) };
 }
 
 function reviewFrom(value: Record<string, unknown>, truncated: boolean): { readonly commentable?: true; readonly comments?: readonly ReviewComment[] } {

@@ -133,3 +133,78 @@ func TestASystemWithNoUnitOfTheUserIsRefused(t *testing.T) {
 		t.Errorf("a relative XDG_CONFIG_HOME: err = %v, want ErrRefused", err)
 	}
 }
+
+func TestEachChannelHasItsOwnUnitSoOneApplicationNeverReplacesTheLinkOfAnother(t *testing.T) {
+	windows := System{GOOS: "windows", SID: "S-1-5-21-1-2-3-1000", Windows: `C:\Windows`, ConfigHome: `C:\Users\me\AppData\Local`}
+	given := map[string]Settings{
+		"darwin":  settings,
+		"linux":   {Program: "/home/me/.local/bin/anima-link", State: "/home/me/.local/share/anima-nightly/link/device", Port: 41002},
+		"windows": {Program: `C:\Users\me\AppData\Local\Anima Nightly\link\program\anima-link.exe`, State: `C:\Users\me\AppData\Local\Anima Nightly\link\device`, Port: 41002},
+	}
+	cases := []struct {
+		on              System
+		file, startStep string
+	}{
+		{mac, "/Users/me/Library/LaunchAgents/ing.anima.link.nightly.plist", "/bin/launchctl bootout gui/501/ing.anima.link.nightly"},
+		{System{GOOS: "linux", UID: 1000, Home: "/home/me"}, "/home/me/.config/systemd/user/anima-link-nightly.service", "/usr/bin/systemctl --user enable anima-link-nightly.service"},
+		{windows, `C:\Users\me\AppData\Local\Anima\units\link-nightly.xml`, `C:\Windows\System32\schtasks.exe /Create /TN Anima.ing-Link-nightly-S-1-5-21-1-2-3-1000 /XML C:\Users\me\AppData\Local\Anima\units\link-nightly.xml /F`},
+	}
+	for _, each := range cases {
+		stable, nightly := stableAndNightly(t, given[each.on.GOOS], each.on)
+		if nightly.File != each.file {
+			t.Errorf("%s: file = %q, want %q", each.on.GOOS, nightly.File, each.file)
+		}
+		if start := strings.Join(commandLines(nightly.Start), "\n"); !strings.Contains(start, each.startStep) {
+			t.Errorf("%s: the start does not hold %q:\n%s", each.on.GOOS, each.startStep, start)
+		}
+		if both := stepsOfBoth(stable, nightly); len(both) > 0 {
+			t.Errorf("%s: the nightly unit runs steps of the stable unit: %q", each.on.GOOS, both)
+		}
+	}
+	plan, err := PlanFor(settings, System{GOOS: "darwin", UID: 501, Home: "/Users/me", Channel: "nightly"})
+	if err != nil || !strings.Contains(plan.Content, "<key>Label</key>\n    <string>ing.anima.link.nightly</string>") {
+		t.Errorf("the LaunchAgent of the nightly does not carry its own label (err %v):\n%s", err, plan.Content)
+	}
+}
+
+// stableAndNightly plans the unit of each channel on one system.
+func stableAndNightly(t *testing.T, given Settings, on System) (stable, nightly Plan) {
+	t.Helper()
+	stable, err := PlanFor(given, on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on.Channel = "nightly"
+	nightly, err = PlanFor(given, on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return stable, nightly
+}
+
+// stepsOfBoth names each step of the nightly unit that the stable unit also runs; the reload of systemd is one for each user.
+func stepsOfBoth(stable, nightly Plan) []string {
+	ofStable := map[string]bool{}
+	for _, line := range commandLines(append(append([]Step{}, stable.Start...), stable.Stop...)) {
+		ofStable[line] = true
+	}
+	var both []string
+	for _, line := range commandLines(append(append([]Step{}, nightly.Start...), nightly.Stop...)) {
+		if ofStable[line] && !strings.HasSuffix(line, "daemon-reload") {
+			both = append(both, line)
+		}
+	}
+	return both
+}
+
+func TestAChannelThatIsNotAPlainNameIsRefused(t *testing.T) {
+	windows := System{GOOS: "windows", SID: "S-1-5-21-1-2-3-1000", Windows: `C:\Windows`, ConfigHome: `C:\Users\me\AppData\Local`}
+	for _, channel := range []Channel{"Nightly", "night ly", "../x", "a.b", "nightly\n", "x</string>", Channel(strings.Repeat("a", 17))} {
+		for _, on := range []System{mac, {GOOS: "linux", UID: 1000, Home: "/home/me"}, windows} {
+			on.Channel = channel
+			if _, err := Place(on); !errors.Is(err, ErrRefused) {
+				t.Errorf("channel %q on %s: err = %v, want ErrRefused", channel, on.GOOS, err)
+			}
+		}
+	}
+}

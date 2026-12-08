@@ -28,6 +28,7 @@ pub(super) fn register(outbox: &Path, origin: &str, device: Uuid, report: &Repor
         workspace: report.workspace,
         generation: report.generation,
         thread: *thread,
+        principal: Some(report.principal),
         observed: 0,
         terminal: false,
         open: Vec::new(),
@@ -133,10 +134,14 @@ fn cadence(journal: &Journal) -> Duration {
 }
 
 async fn collect(journal: &mut Journal) -> bool {
+    let Some(principal) = journal.principal else {
+        return false;
+    };
     let Some(value) = broker::call(&LocalRequest::Snapshot {
         workspace: journal.workspace,
         generation: journal.generation,
         thread: journal.thread,
+        principal,
         after: journal.observed,
     })
     .await

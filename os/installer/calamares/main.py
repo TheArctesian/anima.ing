@@ -53,10 +53,29 @@ def run():
     return None
 
 
+def journal_pipe():
+    """The stderr of the native installer goes to the journal; it holds tool output, never secrets."""
+    try:
+        return subprocess.Popen(['systemd-cat', '--identifier=anima-install', '--priority=err'],
+                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
 def native_install(request):
+    journal = journal_pipe()
+    try:
+        run_native(request, journal.stdin if journal else subprocess.DEVNULL)
+    finally:
+        if journal:
+            journal.stdin.close()
+            journal.wait(timeout=5)
+
+
+def run_native(request, diagnostics):
     with subprocess.Popen(['@installerProgram@', 'install', '--system', '@installedSystem@'],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True) as process:
+                          stderr=diagnostics, text=True) as process:
         process.stdin.write(json.dumps(request))
         process.stdin.close()
         succeeded = False

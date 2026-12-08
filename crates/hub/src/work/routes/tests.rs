@@ -21,6 +21,8 @@ mod kinds;
 mod names;
 mod proof;
 #[cfg(unix)]
+mod serving;
+#[cfg(unix)]
 mod socket;
 mod store;
 mod streams;

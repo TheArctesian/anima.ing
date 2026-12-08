@@ -16,6 +16,7 @@ use super::super::{
     state::{Phase, Reason},
 };
 use super::runs::{stand_in, until};
+use crate::user_folders::Channel;
 
 const UNIT_LINK: &str = r#"
 here=$(dirname "$0")
@@ -36,6 +37,7 @@ pub fn kept_in(folder: &std::path::Path, port: u16) -> Kept {
         port,
         daemon_socket: None,
         env: Vec::new(),
+        channel: Channel::Stable,
     }
 }
 
@@ -267,7 +269,8 @@ fn hmd_058_the_folder_of_a_hosted_link_is_marked_once_and_a_link_is_no_mark() {
 fn hmd_054_the_unit_is_given_the_socket_of_the_daemon_when_its_folder_is_private() {
     let folder = super::sockets::private_tempdir();
     let daemon = folder.path().join("made/anima-daemon");
-    let socket = kept::private_socket(&daemon).expect("a folder that the app made");
+    let socket =
+        kept::private_socket(&daemon, Channel::Stable).expect("a folder that the app made");
     assert_eq!(socket, daemon.join("link.sock"));
     let mode = std::os::unix::fs::MetadataExt::mode(&fs::metadata(&daemon).unwrap());
     assert_eq!(mode & 0o777, 0o700);
@@ -287,23 +290,32 @@ fn hmd_054_the_unit_is_given_the_socket_of_the_daemon_when_its_folder_is_private
 }
 
 #[test]
-fn the_folder_of_the_daemon_is_where_the_daemon_looks_for_it() {
-    use std::path::Path;
-    let home = Path::new("/home/me");
+fn r_new_nightlyapart_the_nightly_names_its_own_unit_and_its_own_daemon_socket() {
+    let folder = super::sockets::private_tempdir();
+    let daemon = folder.path().join("made/anima-daemon");
+    let socket =
+        kept::private_socket(&daemon, Channel::Nightly).expect("a folder that the app made");
+    assert_eq!(socket, daemon.join("link-nightly.sock"));
+
+    let link = Kept {
+        channel: Channel::Nightly,
+        daemon_socket: Some(socket.clone()),
+        ..kept_in(folder.path(), 41002)
+    };
+    link.install().unwrap();
+    assert!(link.keeps_this_folder());
+    link.remove().unwrap();
+    let calls = fs::read_to_string(folder.path().join("calls")).unwrap();
     assert_eq!(
-        kept::daemon_folder(Path::new("/Users/me"), true, Some(Path::new("/x"))),
-        Path::new("/Users/me/Library/Application Support/anima-daemon")
-    );
-    assert_eq!(
-        kept::daemon_folder(home, false, None),
-        Path::new("/home/me/.config/anima-daemon")
-    );
-    assert_eq!(
-        kept::daemon_folder(home, false, Some(Path::new("/home/me/conf"))),
-        Path::new("/home/me/conf/anima-daemon")
-    );
-    assert_eq!(
-        kept::daemon_folder(home, false, Some(Path::new("relative"))),
-        Path::new("/home/me/.config/anima-daemon")
+        calls.lines().collect::<Vec<_>>(),
+        [
+            format!(
+                "unit install -state {} -listen 127.0.0.1:41002 -daemon-socket {} -channel nightly",
+                folder.path().display(),
+                socket.display()
+            ),
+            "unit show -channel nightly".to_owned(),
+            "unit remove -channel nightly".to_owned(),
+        ]
     );
 }

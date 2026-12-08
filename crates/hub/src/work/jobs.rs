@@ -4,6 +4,7 @@
 mod application_apply;
 mod artifacts;
 mod claiming;
+mod device_work;
 mod enqueue;
 pub mod graphql;
 mod hosting;
@@ -29,16 +30,18 @@ use uuid::Uuid;
 use enqueue::queued;
 
 pub use application_apply::{
-    ApplicationFiles, ReleasedApplicationFile, enqueue_application_apply, take_application_file,
+    ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
+    enqueue_followed_apply, take_application_file,
 };
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
+pub use device_work::MachineWork;
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::{enqueue_application_remove, enqueue_container_action};
+pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -83,6 +86,14 @@ pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Er
 /// Storage failure.
 pub async fn application_remove(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationRemove).await
+}
+
+/// One clean-up of a machine by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn docker_prune(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::DockerPrune).await
 }
 
 /// Completed managed applications of this device among the observed IDs.

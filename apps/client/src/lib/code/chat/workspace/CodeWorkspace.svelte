@@ -15,6 +15,9 @@
   import ChatColumn from '../ChatColumn.svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import ThreadFiles from './files/ThreadFiles.svelte';
+  import { offeredTabs, shownTab, type PanelTab } from './panel-tabs';
+  import type { WorkspaceKey } from './shortcuts';
+  import WorkspacePanel from './WorkspacePanel.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import ThreadFind from '../find/ThreadFind.svelte';
   import type { ThreadSearch } from '../find/shown.svelte';
@@ -28,12 +31,13 @@
     related?: readonly Related[];
     onRelated?: ((row: Related, other: boolean) => void) | undefined;
     mac: boolean;
-    changes: boolean;
-    files: boolean;
+    /** The tab of the right panel that is asked for; none when the panel is closed. */
+    panel: PanelTab | null;
     fileRow: RunRow | undefined;
     onDetails: () => void;
     sidePane?: Snippet<[ContextSources]> | undefined;
     sideThread?: string | undefined;
+    reviewingTurn?: { thread: string; completion: number } | undefined;
     previewPane?: Snippet | undefined;
     onPreview?: ((thread: string, port?: string) => void) | undefined;
     onSwitchWorkspace?: (() => void) | undefined;
@@ -46,16 +50,17 @@
     children: Snippet;
   }
 
-  let { live, thread, detailed, details, related = [], onRelated, mac, changes = $bindable(), files = $bindable(), fileRow, onDetails, sidePane, sideThread, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
+  let { live, thread, detailed, details, related = [], onRelated, mac, panel = $bindable(), fileRow, onDetails, sidePane, sideThread, reviewingTurn, previewPane, onPreview, onSwitchWorkspace, onContext, onSideContext, find, header: band, notice, composer: compose, children }: Props = $props();
   const finding = $derived(find.shown(thread));
   const available = $derived(live !== null && thread !== null);
   const canReadFiles = $derived(available && fileRow?.id === thread && fileRow.previewFiles === true && fileRow.lineage == null);
-  const showFiles = $derived(canReadFiles && files);
-  const showChanges = $derived(available && changes);
   const row = $derived(thread === null ? undefined : live?.threads.get(thread)?.row);
   const terminalThread = $derived(row?.localTerminalCapable === true && row.lineage == null && row.workspace?.kind === 'worktree' ? row.id : null);
-  const showPreview = $derived(terminalThread !== null && previewPane !== undefined);
-  const open = $derived(sidePane !== undefined || showPreview || showChanges || showFiles);
+  const tabs = $derived(offeredTabs({ changes: available, files: canReadFiles, terminal: terminalThread !== null, browser: terminalThread !== null && onPreview !== undefined }));
+  const shown = $derived(shownTab(panel, tabs));
+  const open = $derived(sidePane !== undefined || shown !== null);
+  let panelWidth = $state<number>();
+  let terminalFor = $state<string | null>(null);
   let drawerFor = $state<string | null>(null);
   let scriptOpening = $state.raw<{ thread: string; root: string; session: string }>();
   const scriptSession = $derived(scriptOpening !== undefined && scriptOpening.thread === terminalThread && scriptOpening.root === row?.workspace?.top ? scriptOpening.session : undefined);
@@ -64,8 +69,11 @@
   let sideChoice = $state<{ child: string; source: 'files' | 'changes' }>();
   let sidePicker = $state<HTMLElement>();
   let sideContent = $state<HTMLDivElement>();
-  const terminalOn = $derived(terminalThread !== null && drawerFor === terminalThread);
+  /** The drawer under the composer: only while a Side Chat takes the panel (its context needs the terminal beside it). */
+  const drawerOn = $derived(sidePane !== undefined && terminalThread !== null && drawerFor === terminalThread);
+  const terminalOn = $derived(drawerOn || shown === 'terminal');
   let column = $state<ChatColumn>();
+  let workspaceFiles = $state<ThreadFiles>();
   const destinations = $derived<readonly ContextSource[]>([
     ...(canReadFiles ? ['files'] as const : []),
     ...(row?.workspace?.kind === 'worktree' && row.lineage == null ? ['changes'] as const : []),
@@ -74,25 +82,88 @@
 
   const picking = $derived(sideChoice !== undefined && sideChoice.child === sideThread && destinations.includes(sideChoice.source) ? sideChoice : undefined);
 
+  /** Puts the source where it shows: the panel's tab, the Side Chat's picker, or the drawer beside a Side Chat. */
+  function place(source: ContextSource, recipient: string | undefined): void {
+    if (source === 'terminal' && sidePane !== undefined) {
+      terminalTarget = recipient;
+      drawerFor = terminalThread;
+    } else if (recipient !== undefined && source !== 'terminal') {
+      sideChoice = { child: recipient, source };
+    } else {
+      choose(source);
+    }
+  }
+
   async function showContext(source: ContextSource, recipient?: string): Promise<void> {
     if (!destinations.includes(source)) return;
     if (recipient !== undefined && recipient !== sideThread) return;
     const owner = thread;
     if (finding) find.close(false);
-    if (source === 'terminal') {
-      terminalTarget = recipient;
-      drawerFor = terminalThread;
-    } else if (recipient !== undefined) {
-      sideChoice = { child: recipient, source };
-    } else {
-      onSwitchWorkspace?.();
-      files = source === 'files';
-      changes = source === 'changes';
-    }
+    place(source, recipient);
     await tick();
     if (thread !== owner) return;
     if (source !== 'terminal' && recipient !== undefined) sidePicker?.focus();
-    else column?.focusContext(source === 'terminal' ? 'terminal' : 'workspace');
+    else column?.focusContext(source === 'terminal' && drawerOn ? 'terminal' : 'workspace');
+  }
+
+  async function focusFiles(target: EventTarget | null): Promise<void> {
+    const owner = thread;
+    const beside = target instanceof Node && sideContent?.contains(target) === true ? sideThread : undefined;
+    await showContext('files', beside);
+    if (thread === owner && (beside === undefined || sideThread === beside)) workspaceFiles?.focusSearch();
+  }
+
+  /** Shows `tab`; the Browser tab asks the page to start its preview first. */
+  function choose(tab: PanelTab): void {
+    if (tab === 'browser' && previewPane === undefined) {
+      if (terminalThread !== null) onPreview?.(terminalThread);
+      return;
+    }
+    onSwitchWorkspace?.();
+    if (tab === 'terminal') terminalFor = terminalThread;
+    panel = tab;
+  }
+
+  /** The header's toggle of a tab: it shows the tab, or closes the panel when that tab shows. */
+  function flip(tab: PanelTab): void {
+    if (shown === tab) panel = null;
+    else choose(tab);
+  }
+
+  function toggle(part: 'panel' | 'terminal' | 'details'): void {
+    if (part === 'panel') {
+      flip('changes');
+    } else if (part === 'terminal' && sidePane === undefined) {
+      flip('terminal');
+    } else if (part === 'terminal') {
+      terminalTarget = undefined;
+      scriptOpening = undefined;
+      drawerFor = drawerOn ? null : terminalThread;
+    } else {
+      onDetails();
+    }
+  }
+
+  export function key(command: WorkspaceKey, target: EventTarget | null): boolean {
+    switch (command) {
+      case 'filePicker.toggle':
+        if (!canReadFiles) return false;
+        void focusFiles(target);
+        return true;
+      case 'diff.toggle':
+        if (!available) return false;
+        toggle('panel');
+        return true;
+      case 'terminal.toggle':
+        if (terminalThread === null) return false;
+        toggle('terminal');
+        return true;
+      case 'preview.toggle':
+        if (terminalThread === null || onPreview === undefined) return false;
+        if (shown === 'browser') panel = null;
+        else choose('browser');
+        return true;
+    }
   }
 
   function closeSidePicker(): void {
@@ -119,6 +190,14 @@
     drawerFor = owner;
   }
 
+  $effect(() => {
+    const selected = reviewingTurn;
+    if (selected === undefined || selected.thread !== thread || shown !== 'changes') return;
+    void tick().then(() => {
+      if (selected === reviewingTurn && selected.thread === thread && shown === 'changes') column?.focusContext('workspace');
+    });
+  });
+
   const terminalCalls = new TerminalCalls((terminal) => live?.call({ call: 'local_terminal', terminal }) ?? Promise.resolve({ ok: false, words: 'The thread runner did not answer.' }));
   setContext<TerminalScriptContext>(TERMINAL_SCRIPT_CONTEXT, { calls: terminalCalls, attach: openScriptTerminal });
 
@@ -128,11 +207,29 @@
   }
 
   $effect(() => {
-    if (drawerFor !== terminalThread) {
+    if (drawerFor !== terminalThread || (sidePane === undefined && drawerFor !== null)) {
       drawerFor = null;
       terminalTarget = undefined;
       scriptOpening = undefined;
     }
+  });
+
+  $effect(() => {
+    if (panel === 'terminal' && terminalFor !== terminalThread) panel = null;
+  });
+
+  // Focus goes back to what opened the panel when it closes and focus has nowhere to stand (a key closed it).
+  let opener: HTMLElement | null = null;
+  let wasOpen = false;
+  $effect(() => {
+    const now = shown !== null;
+    if (now && !wasOpen) opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!now && wasOpen) {
+      const target = opener;
+      opener = null;
+      void tick().then(() => { if (document.activeElement === document.body && target?.isConnected === true) target.focus(); });
+    }
+    wasOpen = now;
   });
 
   $effect(() => {
@@ -153,19 +250,19 @@
         <IconButton label="Find in thread" icon="text-search" pressed={finding} onclick={() => { if (thread !== null) void find.open(thread, document.activeElement); }} />
       </Tooltip>
     {/if}
-    {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={showFiles} onclick={() => { onSwitchWorkspace?.(); files = !files; changes = false; }} />{/if}
+    {#if canReadFiles}<IconButton label="Toggle files" icon="folder" pressed={shown === 'files'} onclick={() => flip('files')} />{/if}
     {#if terminalThread !== null && onPreview !== undefined}
-      <IconButton label="Toggle local preview" icon="globe" pressed={showPreview} onclick={() => { if (terminalThread !== null) onPreview?.(terminalThread); }} />
+      <IconButton label="Toggle local preview" icon="globe" pressed={shown === 'browser'} onclick={() => flip('browser')} />
     {/if}
-    <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: showChanges }}
-    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={(part) => { if (part === 'panel') { onSwitchWorkspace?.(); changes = !changes; files = false; } else if (part === 'terminal') { terminalTarget = undefined; scriptOpening = undefined; drawerFor = terminalOn ? null : terminalThread; } else onDetails(); }} /></span>
+    <PanelToggles {parts} panelLabel="Toggle changes" open={{ details: !finding && !open && detailed !== undefined && details.open(detailed.id), terminal: terminalOn, panel: shown === 'changes' }}
+    keys={{ details: mac ? '⇧⌘B' : 'Ctrl+Shift+B' }} ontoggle={toggle} /></span>
 {/snippet}
 
-{#snippet fileOrChange(file: boolean, add: AddDraftContext)}
+{#snippet fileOrChange(file: boolean, add: AddDraftContext, completion?: number)}
   {#if live !== null && thread !== null}
     {#key thread}
-      {#if file && fileRow !== undefined}<ThreadFiles {live} row={fileRow} onContext={add} />
-      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} onContext={add} />{/if}
+      {#if file && fileRow !== undefined}<ThreadFiles bind:this={workspaceFiles} {live} row={fileRow} onContext={add} />
+      {:else}<ThreadChanges {live} {thread} worktree={row?.workspace?.top} reviewEnd={completion} onContext={add} />{/if}
     {/key}
   {/if}
 {/snippet}
@@ -189,10 +286,18 @@
         } })}
       </div>
     </div>
-  {:else if showPreview && previewPane !== undefined}
-    {#key terminalThread}{@render previewPane()}{/key}
+  {:else if shown !== null}
+    {#key thread}<WorkspacePanel {tabs} active={shown} onselect={choose} onresize={(width) => (panelWidth = width)} {surface} />{/key}
+  {/if}
+{/snippet}
+
+{#snippet surface(tab: PanelTab)}
+  {#if tab === 'terminal'}
+    <div class="terminal-tab">{@render drawer()}</div>
+  {:else if tab === 'browser'}
+    {@render previewPane?.()}
   {:else}
-    {@render fileOrChange(showFiles, onContext)}
+    {#key reviewingTurn}{@render fileOrChange(tab === 'files', onContext, reviewingTurn?.thread === thread ? reviewingTurn?.completion : undefined)}{/key}
   {/if}
 {/snippet}
 
@@ -204,13 +309,14 @@
   {/if}
 {/snippet}
 
-<ChatColumn bind:this={column} {notice} {children} terminal={terminalOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
+<ChatColumn bind:this={column} {notice} {children} {panelWidth} terminal={drawerOn ? drawer : undefined} room={finding || open || detailed === undefined ? 0 : details.room} changes={open ? diff : undefined}>
   {#snippet composer()}{@render compose({ offered: destinations, open: (source) => void showContext(source) })}{/snippet}
   {#snippet header()}{@render band(parts.length > 0 || thread !== null ? toggles : undefined)}{/snippet}
   {#snippet aside()}{#if finding}<ThreadFind root={find.root} onClose={() => find.close()} bind:this={find.field} />{:else if !open && detailed !== undefined}<ThreadAside {live} row={detailed} shown={details} {related} onOpen={onRelated} />{/if}{/snippet}
 </ChatColumn>
 
 <style>
+  .terminal-tab { display: flex; flex: 1; flex-direction: column; min-block-size: 0; }
   .panels { display: flex; align-items: center; }
   .side-stack { display: grid; min-block-size: 0; block-size: 100%; grid-template-rows: minmax(0, 1fr); }
   .side-stack.picking { grid-template-rows: minmax(9rem, 2fr) minmax(14rem, 3fr); overflow: auto; }

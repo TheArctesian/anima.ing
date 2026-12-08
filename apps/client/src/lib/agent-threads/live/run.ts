@@ -10,13 +10,14 @@ import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
-import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
+import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { workflowFrom, type WorkflowAction, type WorkflowOutcome } from '../workspace/workflows';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -110,10 +111,11 @@ export type Outcome =
   | TerminalOutcome
   | WorkflowOutcome
   | WorkspaceChangesOutcome
-  | PullRequestOutcome
+  | GitOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
   | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -139,8 +141,9 @@ export type Action =
   | WorkflowAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
-  | WorkspacePullRequestAction
+  | GitAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
@@ -320,7 +323,7 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     case 'local_workflow':
       return workflowFrom(value.workflow);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
 }
 
@@ -341,6 +344,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

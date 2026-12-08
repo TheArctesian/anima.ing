@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::{CLAUDE_TURNS, Client, Kit, one_commit, workspace::start};
 
+mod repositories;
 mod scripts;
 
 pub(super) async fn terminal(client: &mut Client, terminal: Term) -> Terminal {
