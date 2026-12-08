@@ -1,11 +1,12 @@
-# TH188 of docs/proposals/agent-threads.md: the proposed K1 text for bots of Code, for the operator's
-# inspection under CON-001. It is a draft. The hub does not serve it, and schema.graphql does not hold it.
-# After the ruling, TH189 moves these definitions into schema.graphql with the hub (as TH31 did for R-460).
+# TH188 of docs/proposals/agent-threads.md: the K1 text for bots of Code. Approved under CON-001 by
+# R-NEW-codev6f (2026-12-08), with OD-THR141 B and OD-THR142 C; OD-THR140, OD-THR143 and OD-THR144 are A.
+# The hub does not serve it yet. TH189 moves these definitions into schema.graphql with the hub (as TH31 did
+# for R-460). This text changes only by a ruling (CON-001).
 # Requirements: THR-261 to THR-285 and THR-290, approved as changed by R-NEW-codev6e.
 # The rules for tokens, tiers, errors, audit entries and logs are in Section 6.15.1 of agent-threads.md.
 #
 # Marks: NEW is a new type, field, argument or root field. CHANGED changes a definition of schema.graphql.
-# A line that waits for an open decision names it (OD-THR140 to OD-THR144, agent-threads.md Section 10).
+# A line that came from a decision names it (OD-THR140 to OD-THR144, decided by R-NEW-codev6f).
 #
 # Tokens, as each description says them:
 #   "Any token": each authenticated token, also an API key of scope READ.
@@ -38,7 +39,7 @@ extend type Query {
 extend type Mutation {
   "NEW. Make a bot (THR-261 to THR-263). The list 'Who may ask' starts with the GitHub account that owns the App of the hub, when it is a personal account; otherwise it starts empty. The bot is WAITING with TERMS_NOT_CONFIRMED until confirmBotTerms. Write."
   makeBot(input: BotInput!): Bot!
-  "NEW. Replace the definition of a bot. revision must equal Bot.revision, or CONFLICT. A change of the program or the place clears the confirmation of the terms (THR-273); OD-THR142 decides what else clears it. 'Who may ask' does not change. Write."
+  "NEW. Replace the definition of a bot. revision must equal Bot.revision, or CONFLICT. Each change, by any token, clears the confirmation of the terms (THR-273, OD-THR142 C). 'Who may ask' does not change. Write."
   changeBot(id: ID!, revision: Int!, input: BotInput!): Bot!
   "NEW. Stop new runs. An active run continues (THR-279). A bot that is paused stays paused. Write."
   pauseBot(id: ID!): Bot!
@@ -52,7 +53,7 @@ extend type Mutation {
   deleteBot(id: ID!, confirm: String!): ID!
   "NEW. Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only (THR-262, R-NEW-codev6e)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
-  "NEW. The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. OD-THR141 decides the tokens; the draft says Person only."
+  "NEW. The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-NEW-codev6f)."
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
   "NEW. Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception). The node must be up, or UNAVAILABLE. Replaces an earlier copy of that program. Tier confirm. Person only. No MCP tool (MCP-004). The transport from the node is a change of K8 and K10 that TH204 drafts."
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
@@ -102,7 +103,7 @@ type Bot {
   activeWorkers: Int!
   "The count of triggers that came while the bot was paused (THR-279). It goes to 0 at resumeBot."
   skippedWhilePaused: Int!
-  "Null until the person confirms the terms, and again after a change clears them (THR-273)."
+  "Null until a write token confirms the terms, and again after each change (THR-273, OD-THR142 C)."
   terms: BotTerms
   "True when the place is the hub and the hub is small, so that confirmBotTerms needs hubLoad (THR-290). TH204 measures the size."
   hubLoadWarning: Boolean!
@@ -165,7 +166,7 @@ enum BotState {
 
 "NEW. Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed words; never text of a run or of GitHub."
 enum BotReason {
-  "WAITING: confirmBotTerms is needed (THR-273)."
+  "WAITING: confirmBotTerms is needed (THR-273), also after each change of the bot."
   TERMS_NOT_CONFIRMED
   "WAITING: the node is down (THR-265)."
   NODE_DOWN
@@ -307,7 +308,7 @@ extend type AgentThreadSummary {
   onHub: Boolean!
 }
 
-# CHANGED (OD-THR140, option A of the draft): AgentThreadSummary.deviceId: ID! becomes deviceId: ID.
+# CHANGED (OD-THR140 A, R-NEW-codev6f): AgentThreadSummary.deviceId: ID! becomes deviceId: ID.
 # It is null only when onHub is true.
 
 "NEW. The bot of a thread, as the thread keeps it."

@@ -7556,6 +7556,25 @@ It decides:
 6. "build it and push it on": Section 4.22 (THR-261 to THR-285) and Section 4.23 (THR-286 to THR-289) of agent-threads.md, with THR-290, are approved as changed by R-NEW-codev6d and this ruling. Tasks TH188 to TH204 are named for the build (PLN-007), in the order of their table. The separate security read TH198 still comes before the merge of the code of TH190 to TH193 and TH204 (THR-285).
 
 It does not decide: whether a sign-in can be copied from a Mac, where Claude Code keeps it in the Keychain (it stays not verified); the size of a hosted hub at which the warning of THR-290 shows (TH204 measures it); the state of agent-threads.md as a whole, which stays Direction decided; USE-004 of [jobs.md](proposals/jobs.md), which a run needs and which is proposed.
+
+## R-NEW-codev6f — Code v6: the K1 contract of bots of Code is approved, and any write token may confirm a bot
+
+The operator, 2026-12-08, first-hand on three question cards in the chat of the coordinating session, after a summary of the draft of TH188; relayed to the session that records it. R-NEW-codev6e; CON-001; task TH188 and Section 6.15.1 of [agent-threads.md](proposals/agent-threads.md); OD-THR140 to OD-THR144. His answers, as he selected them:
+
+- Card 1, the contract with OD-THR140 A, OD-THR143 A, OD-THR144 A, the mutations of the sign-in of the hub in this contract, and the refusal of a delete during a run: "Approve as drafted (Recommended)".
+- Card 2, OD-THR141: "Any write token".
+- Card 3, OD-THR142: "Any change".
+
+It decides:
+
+1. The draft of the K1 change for bots of Code is approved under CON-001: [contracts/code-bots.graphql](../contracts/code-bots.graphql) at commit d6b15f466, and the rules of Section 6.15.1 of agent-threads.md, as changed by items 3 and 4. TH189 moves its definitions into `contracts/schema.graphql` with the hub.
+2. OD-THR140 is (A): `AgentThreadSummary.deviceId` becomes `ID`, null only for a run on the hub, with the new field `onHub`. OD-THR143 is (A): a bot names one repository of its project. OD-THR144 is (A): the audit entry names the client by the actor of LOG-012 to LOG-019 (Agent, the token kind and the name of the API key), with no change of K7. The queries and mutations of the sign-in of the hub (`hubAgentSignIns`, `copyAgentSignInToHub`, `removeHubAgentSignIn`) are in this contract, for the person only. `deleteBot` is refused with CONFLICT while a run is active.
+3. OD-THR141 is (B), not the recommendation: each write token may confirm the terms of a bot (`confirmBotTerms`), also an API key of scope WRITE and an MCP tool. THR-273 changes: the confirmation is a confirmation of a write token, not only of a person.
+4. OD-THR142 is (C), not the recommendation: each change of a bot, by any token, clears the confirmation, and the next run waits for a new one.
+5. With item 3, a token of scope WRITE can make, confirm and run a bot with no person present, and the bot runs with full access (OD-THR134). The operator accepts this risk. The security read TH198 keeps it in its list (THR-285).
+
+It does not decide: the transport of a sign-in from a node to the hub (K8 and K10), which TH204 drafts; the report of the parent of a worker in the K8 summary (TH82); the size of a hosted hub for the warning of THR-290.
+
 ## R-764 — The nightly desktop app has its own folder and its own device link
 
 The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
