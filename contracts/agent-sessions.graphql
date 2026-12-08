@@ -1,15 +1,15 @@
-# Draft of the K1 and K10 change for the sessions of all computers: import a session into Code, and start a
-# session on a chosen node or on the hub. Section 6.16.1 of docs/proposals/agent-threads.md. A draft for the
-# ruling of the operator (CON-001): the hub does not serve it, and nothing of it is built. After the ruling,
-# task TH208 moves these definitions into schema.graphql with the hub (as TH31 did for R-460), and the K10 text
-# at the end of this file into Section 6.5 of work-route.md. This text changes only by a ruling.
+# The K1 and K10 change for the sessions of all computers: import a session into Code, and start a session
+# on a chosen node or on the hub. Section 6.16.1 of docs/proposals/agent-threads.md. Approved under CON-001 by
+# R-NEW-codev6h (2026-12-08), with OD-THR148 A, OD-THR149 A, OD-THR150 B, OD-THR151 A and OD-THR152 A.
+# The hub does not serve it yet, and nothing of it is built. Task TH208 moves these definitions into
+# schema.graphql with the hub (as TH31 did for R-460), and the K10 text at the end of this file into
+# Section 6.5 of work-route.md. This text changes only by a ruling.
 # Requirements: THR-286 to THR-289 (approved as changed, R-NEW-codev6e), THR-281, THR-264, THR-290; the
 # exception of MCP-006 in docs/plans/cli-mcp-plan.md (R-NEW-codev6d, item 5; R-NEW-codev6e, item 1).
 # The rules for tokens, guards, errors, audit entries, logs and the threat model are in Section 6.16.1.
 #
 # Marks: NEW is a new type, field, argument or root field. CHANGED changes a definition of schema.graphql.
-# A line that comes from an open decision names it (OD-THR148 to OD-THR152). Each such line shows the
-# recommendation; the ruling can change it.
+# A line that came from a decision names it (OD-THR148 to OD-THR152, decided by R-NEW-codev6h as each line says).
 #
 # Tokens, as each description says them (the words of contracts/code-bots.graphql):
 #   "Any token": each authenticated token, also an API key of scope READ.

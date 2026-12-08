@@ -7596,6 +7596,30 @@ It decides:
 
 It does not decide: the words of the two drafts, which wait for their own rulings; the size of a hosted hub for the warning of THR-290; the state of agent-threads.md as a whole, which stays Direction decided.
 
+## R-NEW-codev6h — Code v6: the drafts of the sign-in copy and of the import and start of a session are approved, with a switch at the machine and write tokens for new sessions
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the coordinating session; relayed to the session that records it. R-NEW-codev6g; CON-001; tasks TH212 and TH213 (first numbered TH205 and TH206 by R-NEW-codev6g) and Sections 6.15.2 and 6.16.1 of [agent-threads.md](proposals/agent-threads.md); OD-THR145 to OD-THR152. His answers, as he selected them:
+
+- Card 1, draft A (the copy of a sign-in from a node to the hub: K8 Section 14 and the K1 read `agentSignInSources`) and draft B (the import of a session and the start of a session on a chosen computer: K1 and K10), with OD-THR146, OD-THR147, OD-THR148 and OD-THR151 as recommended: "Approve with defaults (Recommended)".
+- Card 2, OD-THR145: "Per-program switch (Recommended)".
+- Card 3, OD-THR149 and OD-THR150: "Write tokens new, you continue (Recommended)".
+- Card 4, OD-THR152: "Any thread".
+
+It decides:
+
+1. Draft A is approved under CON-001: [contracts/agent-sign-in-copy.md](../contracts/agent-sign-in-copy.md) at commit 5fb002b6c, and the rules of Section 6.15.2 of agent-threads.md. TH205 moves Section 14 into [daemon-push.md](../contracts/daemon-push.md) and the K1 text into `contracts/schema.graphql` with the hub.
+2. Draft B is approved under CON-001: [contracts/agent-sessions.graphql](../contracts/agent-sessions.graphql) at commit 5fb002b6c, and the rules of Section 6.16.1. TH208 moves the SDL into `contracts/schema.graphql` and the K10 text into Section 6.5 of [work-route.md](../contracts/work-route.md) with the hub.
+3. OD-THR145 is (B): a node gives the sign-in of a program to the hub only when a switch at the machine for that program is on. The switch is off by default, and the hub cannot change it (`anima-daemon sign-ins allow <program>`, or the desktop app of that computer).
+4. OD-THR146 is (A): the two routes of K8 Section 14 take the daemon token alone until step 1 of K10 Section 15.11 (W7) is built, then the signature of K8 Section 12. The operator accepts the risk that the threat model of Section 6.15.2 writes for a stolen daemon token until then. TH198 reads it.
+5. OD-THR147 is (A): the request of the hub reaches the node through a new long request, `POST /daemon/v1/sign-ins/requests`.
+6. OD-THR148 is (A): an import is a mark on the reference of a session. The hub keeps an imported reference after the node no longer lists it. It keeps no content (THR-287).
+7. OD-THR149 is (A) and OD-THR150 is (B): each write token may start a new session (`startAgentSession`). Only a person may continue an existing session (`continues`). A start by an API key or a request that declares an AI agent also needs the switch "takes work" (USE-004) on the node, with "Threads may start here" and its folder (TH33). `startAgentThread` stays Person only.
+8. OD-THR151 is (A): `startAgentSession` may start a session on the hub, with the gates of a run of a bot (the copied sign-in of THR-264, a worktree of the project, the warning of THR-290). TH210 builds it, and its code merges only after the security read TH198.
+9. OD-THR152 is (A): the MCP tools may send a prompt to each thread and stop each thread, also a thread that the person started (`sendAgentThreadPrompt`, `stopAgentThread`, Write). The answer to an approval or a question (`answerAgentThreadRequest`) stays Person only (MCP-005).
+10. TH205 to TH211 are named for building (PLN-007). TH212 and TH213, the two drafts that R-NEW-codev6g asked for, are Done with commit 5fb002b6c.
+
+It does not decide: the build of W7; the size of a hosted hub for the warning of THR-290; whether a refresh of a token on the hub signs the node out (the human check of TH205 measures it); the state of agent-threads.md as a whole, which stays Direction decided.
+
 ## R-764 — The nightly desktop app has its own folder and its own device link
 
 The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".

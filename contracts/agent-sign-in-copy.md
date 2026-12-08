@@ -1,12 +1,12 @@
-# Draft: the copy of a sign-in from a node to the hub (K8 Section 14 and one K1 read)
+# The copy of a sign-in from a node to the hub (K8 Section 14 and one K1 read), approved by R-NEW-codev6h
 
-Status: **draft for the ruling of the operator (CON-001).** The hub does not serve it, and nothing of it is
-built. After the ruling, task TH205 moves Section 14 below into [daemon-push.md](daemon-push.md) and the K1
-text into [schema.graphql](schema.graphql), as TH31 did for R-460. This text changes only by a ruling.
+Status: **approved under CON-001 by R-NEW-codev6h (2026-12-08), with OD-THR145 B, OD-THR146 A and OD-THR147 A.**
+The hub does not serve it yet, and nothing of it is built. Task TH205 moves Section 14 below into
+[daemon-push.md](daemon-push.md) and the K1 text into [schema.graphql](schema.graphql), as TH31 did for R-460. This text changes only by a ruling.
 
 Owner: task TH204 of [agent-threads.md](../docs/proposals/agent-threads.md) (its report: `copyAgentSignInToHub`
 has no transport, and the daemon has no sign-out report). The rules that this text cannot hold, the threat model
-and the open decisions are in Section 6.15.2 of that document. Decisions: OD-THR145 to OD-THR147 (open). Each
+and the open decisions are in Section 6.15.2 of that document. Decisions: OD-THR145 to OD-THR147 (decided, R-NEW-codev6h). Each
 line that comes from one of them names it.
 
 Requirements: THR-264 (the hub copies the sign-in from a node that the person names, and deletes the copy when
@@ -15,7 +15,7 @@ the person signs out on that node), THR-273, THR-285, the exception of BOT-020 o
 command of the program, not from its login file), LOG-007, MCP-004. K1 `copyAgentSignInToHub`,
 `removeHubAgentSignIn` and `hubAgentSignIns` are approved (R-NEW-codev6f) and do not change here.
 
-## 14. The copy of a sign-in (TH204; THR-264; draft)
+## 14. The copy of a sign-in (TH204; THR-264; approved, R-NEW-codev6h)
 
 The hub asks a node for the login file of one agent program only when a person asks for it with
 `copyAgentSignInToHub`. The daemon reads the file, checks it, and sends it one time. The hub seals it with the
@@ -150,7 +150,7 @@ The body is `SignInCopy`:
 
 ### 14.6 What a device with no `confirmed` key gets
 
-As OD-THR146 decides. The recommendation (A): before step 1 of K10 Section 15.11 is built, both routes take the
+OD-THR146 is (A) (R-NEW-codev6h): before step 1 of K10 Section 15.11 is built, both routes take the
 daemon token alone, on devices that the operator owns alone, as R-460 permits for the starts of threads; after it,
 both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` does.
 
