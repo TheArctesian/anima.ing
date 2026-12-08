@@ -43,6 +43,15 @@ fn packaged<T: serde::de::DeserializeOwned>(path: &str) -> Result<T> {
     store::read(&target)
 }
 
+/// The setuid ID-map helpers RootlessKit runs; the sandbox root holds empty files at both paths.
+const WRAPPERS: &str = "/run/wrappers/bin/newuidmap /run/wrappers/bin/newgidmap";
+
+/// Private, link-local and multicast ranges, and the host itself: slirp4netns connects from the
+/// host, so a guest connection to `0.0.0.0` or loopback would reach host loopback services.
+const DENIED_DESTINATIONS: &str = "10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 \
+    192.168.0.0/16 fc00::/7 fe80::/10 224.0.0.0/4 ff00::/8 \
+    127.0.0.0/8 0.0.0.0/8 ::1/128 ::/128 ::ffff:0:0/96";
+
 impl Sandbox {
     pub(super) fn arguments(
         &self,
@@ -64,20 +73,52 @@ impl Sandbox {
         // PID namespace. Host privilege stays with the unprivileged builder UID;
         // runc applies kernel-control masks inside each build container.
         let properties = vec![
-        "User=anima-builder".into(), "Group=anima-builder".into(), "Slice=anima-agents.slice".into(),
-        format!("MemoryMax={}",resources.memory_bytes), "MemorySwapMax=0".into(),
-        format!("CPUQuota={}.{}%",resources.cpu_millis/10,resources.cpu_millis%10), format!("TasksMax={}",resources.tasks),
-        "CPUWeight=10".into(), "IOWeight=10".into(), "Nice=15".into(), "IOSchedulingClass=idle".into(), "OOMScoreAdjust=500".into(),
-        format!("RuntimeMaxSec={}", attempt.seconds.get().min(store::MAX_SECONDS)), "TimeoutStopSec=20".into(), "KillMode=control-group".into(),
-        "StandardOutput=null".into(), "StandardError=null".into(), "UMask=0077".into(), "WorkingDirectory=/work".into(),
-        format!("RootDirectory={}",self.root_directory), "MountAPIVFS=true".into(), "ProtectSystem=strict".into(),
-        "ProtectHome=true".into(), "ProtectControlGroups=true".into(), "ProtectKernelTunables=false".into(), "ProtectKernelModules=true".into(),
-        "PrivateDevices=true".into(), "PrivateTmp=true".into(), "ReadWritePaths=/work".into(),
-        "DeviceAllow=/dev/net/tun rw".into(),
-        format!("BindPaths={}:/work /dev/net/tun",work.display()),
-        format!("BindReadOnlyPaths=/nix/store /run/wrappers /etc/passwd /etc/group /etc/subuid /etc/subgid {}:/source {}:/etc/anima/build-request.json",context.display(),request.display()),
-        "IPAddressDeny=10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10 224.0.0.0/4 ff00::/8".into(),
-    ];
+            "User=anima-builder".into(),
+            "Group=anima-builder".into(),
+            "Slice=anima-agents.slice".into(),
+            format!("MemoryMax={}", resources.memory_bytes),
+            "MemorySwapMax=0".into(),
+            format!(
+                "CPUQuota={}.{}%",
+                resources.cpu_millis / 10,
+                resources.cpu_millis % 10
+            ),
+            format!("TasksMax={}", resources.tasks),
+            "CPUWeight=10".into(),
+            "IOWeight=10".into(),
+            "Nice=15".into(),
+            "IOSchedulingClass=idle".into(),
+            "OOMScoreAdjust=500".into(),
+            format!(
+                "RuntimeMaxSec={}",
+                attempt.seconds.get().min(store::MAX_SECONDS)
+            ),
+            "TimeoutStopSec=20".into(),
+            "KillMode=control-group".into(),
+            "StandardOutput=null".into(),
+            "StandardError=null".into(),
+            "UMask=0077".into(),
+            "WorkingDirectory=/work".into(),
+            format!("RootDirectory={}", self.root_directory),
+            "MountAPIVFS=true".into(),
+            "ProtectSystem=strict".into(),
+            "ProtectHome=true".into(),
+            "ProtectControlGroups=true".into(),
+            "ProtectKernelTunables=false".into(),
+            "ProtectKernelModules=true".into(),
+            "PrivateDevices=true".into(),
+            "PrivateTmp=true".into(),
+            "ReadWritePaths=/work".into(),
+            "DeviceAllow=/dev/net/tun rw".into(),
+            format!("BindPaths={}:/work /dev/net/tun", work.display()),
+            // RootlessKit needs only the two setuid ID-map wrappers, never sudo, su or passwd.
+            format!(
+                "BindReadOnlyPaths=/nix/store {WRAPPERS} /etc/passwd /etc/group /etc/subuid /etc/subgid {}:/source {}:/etc/anima/build-request.json",
+                context.display(),
+                request.display()
+            ),
+            format!("IPAddressDeny={DENIED_DESTINATIONS}"),
+        ];
         for property in properties {
             arguments.push(format!("--property={property}"));
         }
