@@ -37,7 +37,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (177)
+## 2. Open decisions (178)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -121,6 +121,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR135 | At which limit does a bot stop starting runs (THR-276)? | Open. Recommendation: A, 80 %. The bot and the person share one account. A night of runs must not leave the person with no limit in the morning. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR136 | Where does a run go (THR-264)? | Open. Recommendation: A first. B after TH170 and its security read (TH178). C is a small step after A if a node is often down. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR137 | May the MCP tools pause a bot and stop a run (THR-281)? Both only reduce what runs. | Open. Recommendation: A. A stop is the same kind of power as the stop of a child in THR-069. It lets an agent of the person stop a bot that does wrong work. | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR138 | Who may read the open question of a thread (TH185)? `agentThreads` takes each authenticated token, so an API key with read scope reads the question text; the en… | Open. Recommendation: B. The question text is content of the session, like the entries (LOG-007 keeps it out of logs for the same reason). | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-HAG1 | Own document and row? | (a) | [proposals/agents.md](proposals/agents.md) |
 | OD-HAG2 | Default month budget of a new agent? | (a), shown on the review screen | [proposals/agents.md](proposals/agents.md) |
 | OD-HAG4 | Messaging platforms? | (a) | [proposals/agents.md](proposals/agents.md) |

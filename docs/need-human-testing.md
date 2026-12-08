@@ -8877,3 +8877,119 @@ account:
 
 Result: Open.
 
+## HT-NEW-th182node — The node chooser in the start question of Code (TH182)
+
+Status: Open. Related: TH182 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6.
+
+Built on the branch `ui/th182-node-chooser`: `apps/client/src/lib/code/node-choice/`, in the heading of a new thread.
+The hub has no start of a thread on a named device, so a node of another computer opens the view Code on a node.
+The tests did not cover a live hub, real states of devices, the name of this computer, or the look in the desktop app.
+
+Steps, in the desktop app, signed in to a hub with one other device that is up and one that is down:
+
+1. Open Code and start a new thread.
+   Expected: the heading reads "What should we build in <project> on <system mark> <this computer>?".
+2. Click the name of the node.
+   Expected: a list "Node" opens: this computer first, marked "this computer", then the devices that are up, then the
+   devices that are down. Each row shows its system mark and a dot "Up" or "Down".
+3. Click a device that is down.
+   Expected: the row is grey and does nothing; the list stays open.
+4. Click this computer.
+   Expected: the list closes; the thread starts here as before.
+5. Open the list again and click a device that is up.
+   Expected: the page shows Code on a node with that device chosen. The laptop button goes back to this computer.
+6. Stop the hub or the network and open the list.
+   Expected: only this computer is in the list, with a note that the other nodes are not listed.
+7. Press Escape in the open list.
+   Expected: it closes and the focus goes back to the name of the node.
+
+Result: Open.
+
+## HT-NEW-th183nodes — The threads of the other nodes in the Code inbox, and the grouping by node (TH183)
+
+Status: Open. Related: TH183 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b.
+
+Built on the branch `ui/th183-other-nodes`: `apps/client/src/lib/code/inbox/nodes/` and its wiring in the inbox and
+the page Code. The tests did not cover a real hub with two nodes, the match of this computer to its device, or the
+look in the desktop app.
+
+Steps, in the desktop app, signed in to a hub with two nodes that each have a Code thread:
+
+1. Open Code and wait one minute.
+   Expected: the inbox shows the threads of this computer and of the other node together; line two of a row starts with
+   the name of its node.
+2. Click a thread of the other node.
+   Expected: its transcript opens with the note "Read only…"; nothing in it can be answered.
+3. Hover that row, then right-click it, then press F2.
+   Expected: Settle and Snooze are off and their tooltip gives the reason; the menu has only "Copy thread ID" and the
+   reason; F2 shows the reason and does not rename.
+4. Click "Group by node" in the head of the list.
+   Expected: this computer first, then the other nodes by name; each head shows the system mark, a dot of state and a
+   count. Settled and Snoozed stay at the foot.
+5. Stop the other node and wait 30 seconds.
+   Expected: its section stays, with "Down" in place of the count.
+6. Click the button again, then quit and open the app.
+   Expected: the list is mixed again, and the choice is kept after the restart.
+7. Open a thread of this computer.
+   Expected: the read-only view closes; each thread of this computer shows once.
+
+Result: Open.
+
+## HT-NEW-th184panel — The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184)
+
+Status: Open. Related: TH184 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b.
+
+Built on the branch `ui/th184-panel`: `apps/client/src/lib/code/chat/workspace/WorkspacePanel.svelte` and
+`CodeWorkspace.svelte`. The tests ran in jsdom; they did not cover the real layout, a drag of the edge with the pointer,
+the terminal in a real window, or a real preview server.
+
+Steps, in the desktop app, with a thread that has a worktree:
+
+1. Click "Toggle changes" in the header.
+   Expected: a panel opens on the right with the tabs Changes, Files, Terminal and Browser in plain text; Changes is
+   selected.
+2. Click Files, type in its search, click Changes, then click Files again.
+   Expected: the search text and the open file are still there.
+3. Click Terminal, open a terminal, run `echo hi`, click Files, then click Terminal.
+   Expected: the output is still there, the terminal fills the panel, and typing works at once.
+4. Press Ctrl+D (Cmd+D on a Mac), Ctrl+J and Ctrl+Shift+J in turn, then the same key again.
+   Expected: Changes, Terminal and Browser show in turn; the same key again closes the panel and the focus goes back
+   to the control that opened it.
+5. Drag the left edge of the panel, or focus it and press the arrows.
+   Expected: the panel gets wider or narrower; the chat stays at about 360 px or more.
+6. Open a Side Chat from a turn.
+   Expected: the Side Chat takes the place of the tabs; closing it shows the tabs again.
+7. Make the window narrower than 768 px.
+   Expected: the panel goes under the chat with no edge to drag.
+
+Result: Open.
+
+## HT-NEW-th185question — The open question of a thread on the phone, in `anima` and in MCP (TH185)
+
+Status: Open. Related: TH185 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-NEW-codev6b,
+OD-THR138.
+
+Built on the branch `ui/th185-question`: `AgentThreadSummary.question` in the hub, the column QUESTION of
+`anima agents threads`, the field `question` of the MCP tool `anima_agents_threads`, and the question with a button
+for each choice in `apps/client/src/lib/code/mobile`. The tests did not cover a real runner that asks, a real upload of
+the daemon, a real phone, or the answer that reaches the runner.
+
+Steps, with a computer that runs the daemon with the transcripts of agent threads shared, and the phone app:
+
+1. On the computer, give Claude Code a prompt that makes it ask one question with two to four choices.
+   Expected: the thread waits for an answer.
+2. Open Code on the phone.
+   Expected: the thread is under "Needs you", with the text of the question and one button for each choice.
+3. Tap one choice.
+   Expected: a receipt shows; Claude Code receives that choice and continues; after a refresh the row has no question.
+4. Make it ask again, answer on the computer, then tap a choice on the phone.
+   Expected: the phone sends nothing and says that the request is no longer offered.
+5. Make it ask again and run `anima agents threads --device <device>`.
+   Expected: the column QUESTION shows "text (choice | choice)".
+6. Call the MCP tool `anima_agents_threads` for that device.
+   Expected: the thread has a `question` with text and choices and no request; no MCP tool answers it.
+7. Turn the sharing of transcripts off and make it ask again.
+   Expected: the row is under "Needs you" with no question text and no buttons.
+
+Result: Open.
+
