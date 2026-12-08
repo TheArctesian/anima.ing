@@ -182,7 +182,7 @@ try{
    await click(`nav [data-page=${page}]`);
    const geometry=await js(`({overflow:document.documentElement.scrollWidth>innerWidth,nav:[...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent,width:r.width,height:r.height,x:r.x,right:r.right};}),footer:document.querySelector('footer').getBoundingClientRect().bottom,main:document.querySelector('main').getBoundingClientRect().height})`);
    if(geometry.overflow||geometry.footer>height+1||geometry.main<50||geometry.nav.some(n=>n.width<24||n.height<24||n.x<0||n.right>width+1))throw Error('Viewport geometry '+JSON.stringify({width,height,page,geometry}));
-   if(page==='Network')await assert(`document.querySelector('.wifi-network').getBoundingClientRect().top+44<=document.querySelector('main').getBoundingClientRect().bottom`,'First Wi-Fi network is visible without scrolling at supported sizes');
+   if(page==='Network')await assert(`document.querySelector('.wifi-network').getBoundingClientRect().top+44<=document.querySelector('main').getBoundingClientRect().bottom`,`First Wi-Fi network is visible without scrolling at ${width}x${height}`);
    const shot=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(join(out,`${page.toLowerCase()}-${width}x${height}.png`),Buffer.from(shot.data,'base64'));records.push({width,height,page,...geometry});
   }
  }
