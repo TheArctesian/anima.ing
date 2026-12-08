@@ -30,11 +30,13 @@
     flex: 1;
     min-block-size: 0;
     overflow-y: auto;
+    padding-inline: var(--space-6);
   }
 
   .why {
     margin: 0;
-    padding: var(--space-2) var(--space-4);
+    margin-inline: calc(-1 * var(--space-6));
+    padding: var(--space-2) var(--space-6);
     border-block-end: var(--border-thin) solid var(--border-subtle);
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);

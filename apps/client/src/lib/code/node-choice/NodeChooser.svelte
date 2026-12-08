@@ -7,6 +7,12 @@
 
   // The node of the start question (TH182, mockup code-bots, "new thread, node chooser open"): this computer by its system
   // mark and name; open, it lists the devices of the hub with their system and state. A node that is down cannot be chosen.
+  interface Props {
+    /** Words that close the heading right after the node, with no space (the question mark). */
+    end?: string;
+  }
+
+  const { end = '' }: Props = $props();
   const choosing = nodeChoice();
   const id = $props.id();
   let trigger = $state<HTMLButtonElement>();
@@ -86,7 +92,7 @@
         {#if problem !== null}<p class="meta" role="alert">The other nodes are not listed: {problem}</p>{/if}
       </div>
     {/if}
-  </span>
+  </span><span>{end}</span>
 {/if}
 
 <style>
