@@ -104,11 +104,13 @@ in pkgs.testers.runNixOSTest {
     assert remote_state["system"] == "${candidate}"
     machine.wait_until_fails("systemctl is-active --quiet anima-update-remote-download.service")
     machine.succeed("rm /persist/anima-updates/state.json /boot/loader/entries/anima-candidate+2.conf")
+    partial = "import json,pathlib; r=json.loads(pathlib.Path('/run/payload.json').read_text()); pathlib.Path('/persist/anima-updates/download-'+r['sha256']+'.nar.xz').write_bytes(pathlib.Path('" + artifact + "').read_bytes()[:1000])"
+    machine.succeed("umask 077; python3 -c " + shlex.quote(partial))
     machine.succeed("systemctl start anima-update-check.service", timeout=120)
     staged = json.loads(machine.succeed(prefix + "status"))
     assert staged["ok"] and staged["value"]["phase"] == "staged"
     assert staged["value"]["system"] == "${candidate}"
-    machine.succeed("test -f /boot/loader/entries/anima-candidate+2.conf; test -f /boot/loader/entries/anima-current.conf; test ! -e /persist/anima-updates/download.nar.xz")
+    machine.succeed("test -f /boot/loader/entries/anima-candidate+2.conf; test -f /boot/loader/entries/anima-current.conf; test -z \"$(find /persist/anima-updates -name 'download*')\"")
     machine.succeed("sha256sum /boot/loader/loader.conf /boot/loader/entries/anima-candidate+2.conf /boot/loader/entries/anima-current.conf >/run/boot-before-cutover.sha256")
     reviews = staged["value"]["review"]
     review = shlex.quote(reviews["activate"])
@@ -163,8 +165,11 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("cp /persist/anima-updates/state.json /run/staged-state.json; touch /persist/anima-admission/reservations/active")
     trial = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s.update(phase='booting',system=str(pathlib.Path('/run/current-system').resolve())); p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(trial))
-    denied_failure = json.loads(machine.fail(prefix + "failure"))
-    assert not denied_failure["ok"] and "reservations are active" in denied_failure["error"]
+    # A failed candidate restarts without waiting for idle work; a masked reboot shows the attempt.
+    machine.succeed("systemctl mask --runtime reboot.target")
+    restart = json.loads(machine.fail(prefix + "failure"))
+    assert not restart["ok"] and "reservations" not in restart["error"], restart
+    machine.succeed("systemctl unmask --runtime reboot.target")
     machine.succeed("test ! -e /run/anima-os/maintenance.json; mv /run/staged-state.json /persist/anima-updates/state.json; rm /persist/anima-admission/reservations/active")
 
     def activation_window():
@@ -176,11 +181,13 @@ in pkgs.testers.runNixOSTest {
     schedule = f"schedule-activation {review} {start} {end}"
     window = json.loads(machine.succeed(prefix + schedule))["value"]
     assert window["phase"] == "scheduled" and window["version"] == staged["value"]["version"]
+    machine.succeed("test -e /persist/anima-updates/activation-window.armed")
     machine.succeed("systemctl start anima-update-window.service")
     assert activation_window()["id"] == window["id"] and activation_window()["phase"] == "scheduled"
     machine.fail(prefix + "cancel-activation 00000000-0000-0000-0000-000000000000")
     machine.succeed(prefix + "cancel-activation " + window["id"])
     assert activation_window()["phase"] == "cancelled"
+    machine.succeed("test ! -e /persist/anima-updates/activation-window.armed")
     second = json.loads(machine.succeed(prefix + schedule))["value"]
     assert second["id"] != window["id"]
     machine.succeed("python3 -c " + shlex.quote(replacement))
@@ -194,12 +201,14 @@ in pkgs.testers.runNixOSTest {
     assert blocked["phase"] == "deferred" and "reservations are active" in blocked["reason"]
     machine.succeed(f"date -s '@{end + 5}'; rm /persist/anima-admission/reservations/active; systemctl start anima-update-window.service")
     assert activation_window()["phase"] == "expired"
+    machine.succeed("test ! -e /persist/anima-updates/activation-window.armed")
     machine.succeed("sha256sum -c /run/boot-before-cutover.sha256; test ! -e /run/anima-os/maintenance.json")
     machine.succeed("printf invalid > /persist/anima-updates/activation-window.json")
     window_unavailable = json.loads(machine.succeed(prefix + "status"))["value"]
     assert window_unavailable["activationWindow"]["phase"] == "unavailable"
     assert window_unavailable["review"]["activate"] == review
-    machine.fail("systemctl start anima-update-window.service")
+    machine.succeed("systemctl start anima-update-window.service")
+    assert machine.succeed("systemctl show --property=ConditionResult --value anima-update-window.service").strip() == "no"
     machine.succeed("rm /persist/anima-updates/activation-window.json")
 
     machine.fail(prefix + "download")
