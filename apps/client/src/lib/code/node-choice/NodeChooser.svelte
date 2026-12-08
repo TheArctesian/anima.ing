@@ -77,7 +77,7 @@
   <span class="node">
     <button type="button" class="trigger" aria-haspopup="menu" aria-expanded={open} aria-controls="{id}-menu" bind:this={trigger} onclick={toggle}>
       <OsIcon os={here.os} size="sm" decorative /><span class="name">{list[0]?.name}</span>
-    </button>
+    </button>{#if end !== ''}<span>{end}</span>{/if}
     {#if open}
       <div class="panel" id="{id}-menu" role="menu" aria-label="Node" tabindex="-1" {onkeydown} transition:popover={{ from: trigger }} {@attach place}>
         <p class="head">Node</p>
@@ -92,7 +92,7 @@
         {#if problem !== null}<p class="meta" role="alert">The other nodes are not listed: {problem}</p>{/if}
       </div>
     {/if}
-  </span><span>{end}</span>
+  </span>
 {/if}
 
 <style>
