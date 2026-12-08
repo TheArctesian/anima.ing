@@ -46,6 +46,7 @@ pub enum DeviceTool {
     ApplicationApplyTargets,
     ApplicationApplies,
     ApplicationRemoveStatus,
+    ApplicationSource,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -82,6 +83,7 @@ impl DeviceTool {
         Self::ApplicationApplyTargets,
         Self::ApplicationApplies,
         Self::ApplicationRemoveStatus,
+        Self::ApplicationSource,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -120,7 +122,8 @@ impl DeviceTool {
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies
-            | Self::ApplicationRemoveStatus => application_apply::definition_of(self),
+            | Self::ApplicationRemoveStatus
+            | Self::ApplicationSource => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
                 catalogue_entries::definition_of(self)
@@ -167,7 +170,8 @@ impl DeviceTool {
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies
-            | Self::ApplicationRemoveStatus => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationRemoveStatus
+            | Self::ApplicationSource => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }

@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use agent_threads::control::{Outcome, RunState};
 use agent_threads::drive::Mode;
-use agent_threads::git::{GitAction, GitOutcome, GitRefusal};
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal, RestoreFiles};
 use uuid::Uuid;
 
 use super::Runner;
@@ -35,8 +35,11 @@ use crate::threads::local_terminal::Registration;
 
 mod comments;
 mod pull_request;
+mod restore_scope;
 mod review;
+mod turns;
 pub(super) use review::Mark;
+use turns::Capturing;
 
 /// How often the records are touched, so that the system does not clear them as old.
 const TOUCH_EVERY: Duration = Duration::from_hours(24);
@@ -49,7 +52,8 @@ pub(super) struct Gits {
     home: Option<Home>,
     touched: Option<Instant>,
     /// One checkpoint of a thread at a time, so that two ends of a turn never take one number.
-    turns: BTreeMap<Uuid, Arc<tokio::sync::Mutex<()>>>,
+    turns: BTreeMap<Uuid, Capturing>,
+    restoring: BTreeMap<Uuid, Arc<()>>,
 }
 
 impl Gits {
@@ -103,6 +107,7 @@ impl Gits {
             home,
             touched: None,
             turns: BTreeMap::new(),
+            restoring: BTreeMap::new(),
         };
         (rights, gits)
     }
@@ -171,10 +176,19 @@ impl Gits {
 /// read.
 const fn logged(action: &GitAction) -> Option<&'static str> {
     match action {
-        GitAction::Status | GitAction::Checkpoints | GitAction::Changes { .. } => None,
+        GitAction::Status
+        | GitAction::Checkpoints
+        | GitAction::Changes { .. }
+        | GitAction::ReviewCommit
+        | GitAction::PreviewPush
+        | GitAction::RestoreFiles {
+            restore: RestoreFiles::Preview { .. },
+        } => None,
         GitAction::Revert { .. } => Some("git revert"),
+        GitAction::RestoreFiles { .. } => Some("git restore files"),
         GitAction::Commit { .. } => Some("git commit"),
-        GitAction::Push { .. } => Some("git push"),
+        GitAction::Push { .. } | GitAction::ConfirmPush { .. } => Some("git push"),
+        GitAction::AskRemote => Some("git ask remote"),
         GitAction::PullRequest => Some("git pull request"),
         GitAction::Remove => Some("git remove"),
         GitAction::Forget { .. } => Some("git forget"),
@@ -224,6 +238,15 @@ impl Runner {
         if let Some(word) = logged(&action).filter(|_| !agent) {
             self.note(Kind::Git, Some(thread), word);
         }
+        let restore_lock = match self.hold_file_restore(thread, &repository, &action) {
+            Ok(guard) => guard,
+            Err(why) => {
+                back.answer(Outcome::Git {
+                    result: GitOutcome::Refused { why },
+                });
+                return;
+            }
+        };
         let asker = Asker {
             agent,
             running,
@@ -236,6 +259,7 @@ impl Runner {
                 repository: &repository,
             };
             let result = engine.call(asker, target, action).await;
+            drop(restore_lock);
             back.answer(Outcome::Git { result });
         });
     }
@@ -246,44 +270,6 @@ impl Runner {
             let rights = self.rights.lock().unwrap_or_else(PoisonError::into_inner);
             engine.hold(rights.hold(engine.records_folder()));
         }
-    }
-
-    /// Takes the checkpoint of the turn of `thread` that ended, away from the loop, when the
-    /// thread runs in a worktree of the runner. Its number is one more than the last
-    /// checkpoint, so a restart of the runner goes on where it was.
-    pub(super) fn git_turn_ended(&mut self, thread: Uuid) {
-        let (Ok(engine), Some(row)) = (&self.git.engine, self.threads.get(&thread)) else {
-            return;
-        };
-        let Some(repository) = self.git.repository_of(thread, &row.row.folder) else {
-            return;
-        };
-        let engine = engine.clone();
-        let one_at_a_time = Arc::clone(self.git.turns.entry(thread).or_default());
-        tokio::spawn(async move {
-            let _alone = one_at_a_time.lock().await;
-            let target = Target {
-                thread,
-                repository: &repository,
-            };
-            let person = Asker {
-                agent: false,
-                running: false,
-                thread: None,
-                access: Access::Confined,
-            };
-            let last = match engine.call(person, target, GitAction::Checkpoints).await {
-                GitOutcome::Checkpoints { checkpoints } => {
-                    checkpoints.iter().map(|checkpoint| checkpoint.turn).max()
-                }
-                _ => None,
-            };
-            let turn = last.map_or(1, |last| last.saturating_add(1));
-            // The answer of `git` can hold text of the repository: only the fact is logged.
-            if engine.turn_ended(target, turn).await.is_err() {
-                tracing::warn!(%thread, turn, "the checkpoint of a turn was not taken");
-            }
-        });
     }
 
     /// Touches the records once a day, away from the loop.

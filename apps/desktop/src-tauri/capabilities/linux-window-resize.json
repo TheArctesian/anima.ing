@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "linux-window-resize",
+  "description": "The Linux main webview starts native pointer resizing from the edges of its frameless window (TC2, R-355).",
+  "webviews": ["main"],
+  "platforms": ["linux"],
+  "permissions": ["core:window:allow-start-resize-dragging"]
+}

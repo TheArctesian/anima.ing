@@ -10,12 +10,7 @@ use super::{Error, Result, command, record};
 pub(super) use cleanup::require_released;
 pub use cleanup::{release, status};
 use serde::{Deserialize, Serialize};
-use std::{
-    fs,
-    io::{Read, Write},
-    os::unix::fs::OpenOptionsExt,
-    path::Path,
-};
+use std::{fs, io::Read, os::unix::fs::OpenOptionsExt, path::Path};
 use uuid::Uuid;
 
 const ROOT: &str = "/persist/anima-workspaces/contexts";
@@ -64,23 +59,11 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
 }
 
 fn save(path: &Path, context: &Context) -> Result<()> {
-    let pending = path.with_extension("pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(context)?)?;
-    file.sync_all()?;
-    fs::rename(pending, path)?;
-    fs::File::open(
-        path.parent()
-            .ok_or(Error::Refused("Invalid receipt path."))?,
-    )?
-    .sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        path,
+        &serde_json::to_vec(context)?,
+        0o600,
+    )?)
 }
 
 pub fn reserved_bytes() -> Result<u64> {

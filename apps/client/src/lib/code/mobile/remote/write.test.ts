@@ -58,7 +58,7 @@ it('retries the same start and only offers to open the thread after the hub bind
     MobileRemoteTargets: { agentThreadStartTargets: [TARGET] },
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
-  const requests = open(answers);
+  const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
@@ -166,7 +166,7 @@ it('retains an ambiguous start through later auth refusal and restores only its 
     MobileRemoteTargets: { agentThreadStartTargets: [TARGET] },
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
-  const requests = open(answers);
+  const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
@@ -193,7 +193,7 @@ it('retains an ambiguous start through later auth refusal and restores only its 
     ['operator-b', 'https://hub.test/graphql'],
     ['operator-a', 'https://other.test/graphql'],
   ] as const) {
-    const other = open({ ...answers, MobileRemoteOperator: { me: { id: account } } }, '', endpoint);
+    const other = open({ ...answers, MobileRemoteOperator: { me: { id: account } } }, '?new', endpoint);
     await vi.waitFor(() => { button('Project and access'); });
     button('Project and access').click();
     await vi.waitFor(() => { expect(other.some(({ operation }) => operation === 'MobileRemoteTargets')).toBe(true); });
@@ -204,7 +204,7 @@ it('retains an ambiguous start through later auth refusal and restores only its 
   answers['MobileRemoteLaunch'] = {
     agentThreadLaunch: { ...STARTED, launch, state: 'reconciling', binding: 'unavailable', cause: 'publication_timeout' },
   };
-  const restored = open(answers);
+  const restored = open(answers, '?new');
   await resumeStart();
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Checking whether the computer started the thread.'); });
   expect(restored).toContainEqual({ operation: 'MobileRemoteLaunch', variables: { launch } });
@@ -257,7 +257,7 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
     MobileRemoteTargets: { agentThreadStartTargets: [TARGET] },
     MobileRemoteStart: { code: 'unreachable', message: 'The response was lost.' },
   };
-  const original = open(answers);
+  const original = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
@@ -274,7 +274,7 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
 
   answers['MobileRemoteLaunch'] = { code: 'INTERNAL', reason: 'LAUNCH_UNKNOWN', message: 'Unknown.' };
   answers['MobileRemoteStart'] = { startAgentThread: { ...STARTED, launch } };
-  const restored = open(answers);
+  const restored = open(answers, '?new');
   await resumeStart();
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });

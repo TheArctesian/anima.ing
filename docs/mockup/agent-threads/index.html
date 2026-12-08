@@ -981,22 +981,94 @@ $ </pre>
         <div class="timeline">
           <div class="you">Find out why sign-in sometimes fails on Linux.</div>
           <p>The sign-in test now waits for Continue to become enabled.</p>
+          <button class="btn sm" type="button">Review this turn</button>
         </div>
         <div class="composer"><span class="sec">Ask for a change</span></div>
       </div>
       <section class="changes" aria-label="Changes">
-        <div class="change-bar"><select aria-label="Show changes of"><option selected>Uncommitted</option><option>Changes</option><option>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
+        <div class="change-bar"><select aria-label="Show changes of"><option>Uncommitted</option><option>Changes</option><option selected>Turn 1</option></select><span>+1 −1</span><button class="btn sm" type="button" aria-expanded="true">Find in changes</button><button class="btn sm" type="button">Enable line wrapping</button><button class="btn sm" type="button">Refresh diff</button>
           <div class="patch-find" role="search" aria-label="Find in changes"><input type="search" aria-label="Find in changes" value="continueButton"><span class="sec">1/1</span><button class="btn sm" type="button" aria-label="Previous match">↑</button><button class="btn sm" type="button" aria-label="Next match">↓</button><button class="btn sm" type="button" aria-label="Close find">×</button></div>
         </div>
+        <button class="btn sm" type="button">Preview file restore</button>
+        <p class="sec">Checkpoint <code>9aac46cec0f5</code> · <code>/work/acme/sign-in</code></p>
         <button class="change-file" type="button" aria-expanded="true"><code>sign-in.test.ts</code> <span class="sec">modified</span></button>
-        <pre class="out"><span class="del">- await page.click('#continue');</span>
-<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span></pre>
+        <div class="change-bar" role="group" aria-label="Hunk navigation for sign-in.test.ts"><button class="btn sm" type="button" aria-disabled="true">Previous hunk</button><button class="btn sm" type="button">Next hunk</button><span class="sec" role="status">Hunk 1 of 2</span></div>
+        <pre class="out">@@ -8,1 +8,1 @@
+<span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(<mark>continueButton</mark>).toBeEnabled();</span>
+@@ -29,1 +29,1 @@
+<span class="del">- expect(attempts).toBe(1);</span>
+<span class="add">+ expect(attempts).toBeGreaterThan(0);</span></pre>
       </section>
     </div>
   </section>
 </div>
-<figcaption>Frame 8. The local Changes preview (TC7 W4). The header toggle opens it beside the transcript and composer. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
+<figcaption>Frame 8. The local Changes preview (TC7 W4). Review this turn opens the recorded checkpoint beside the transcript and composer and shows the worktree path. When the chat column narrows, the preview sits below the composer. The scope picker offers uncommitted changes, changes across the thread, and recent completed turns of an Anima worktree. Files start collapsed and expand one at a time. Find searches loaded patch text and reveals one occurrence at a time in the selected scope.</figcaption>
 </figure>
+<figure id="commit-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Commit changes">
+    <div class="thead"><div class="row1"><h2>Commit changes</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code> · Branch <code>fix/sign-in</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+      <label>Commit message <input value="Wait for Continue before clicking"></label>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed commit (TC7 W4). Review for commit shows the full eligible patch, current branch and worktree. The commit uses the snapshot of this patch. Changes made after review stay in the worktree.</figcaption>
+</figure>
+
+<figure id="push-review">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Review push">
+    <div class="thead"><div class="row1"><h2>Review push</h2></div></div>
+    <div class="timeline">
+      <dl><dt>Destination</dt><dd>origin · <code>https://github.com/example/project.git</code></dd>
+      <dt>Branch</dt><dd><code>fix/sign-in</code></dd>
+      <dt>Commit</dt><dd><code>130a62d72b6178cc8412a8ad12de6eac80e15710</code></dd></dl>
+      <p>Git LFS transfers are not verified by Anima.</p>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Push reviewed commit</button></div>
+  </section>
+</div>
+<figcaption>Reviewed push (TC7 W4). The details card opens a confirmation for one local commit, one branch and one destination. The remote is contacted only after the operator confirms.</figcaption>
+</figure>
+
+<figure id="git-remote-check">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread details">
+    <div class="thead"><div class="row1"><h2>Thread details</h2></div></div>
+    <div class="timeline">
+      <p><code>fix/sign-in</code></p>
+      <button class="btn sm" type="button">Check remote branch</button>
+      <p>Local commit matches the last remote observation.<br>origin · fix/sign-in<br>Checked Dec 5, 7:30 PM</p>
+      <button class="btn sm" type="button">Review push</button>
+      <button class="btn sm" type="button">Open pull request page</button>
+    </div>
+  </section>
+</div>
+<figcaption>Remote branch (TC7). The details card reports the last observation and its time. A local push receipt is identified when used as the source.</figcaption>
+</figure>
+
+<figure id="file-restore-preview">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Restore files">
+    <div class="thead"><div class="row1"><h2>Restore files</h2></div></div>
+    <div class="timeline">
+      <p>Worktree <code>/work/acme/sign-in</code></p>
+      <p>Review what will change when the worktree is restored. The conversation and other checkpoints stay available.</p>
+      <p>Turn 1 · <code>9aac46cec0f5</code></p>
+      <details open><summary>sign-in.test.ts</summary><pre class="out"><span class="del">- await page.click('#continue');</span>
+<span class="add">+ await expect(continueButton).toBeEnabled();</span></pre></details>
+    </div>
+    <div class="composer"><button class="btn sm" type="button">Cancel</button><button class="btn sm" type="button">Restore these files</button></div>
+  </section>
+</div>
+<figcaption>File-only restoration (TH44). Preview shows the patch from the current files to the selected checkpoint. If the worktree changes after review, the runner asks for a fresh preview. The result offers Undo while the worktree still matches the restore.</figcaption>
+</figure>
+
 <figure id="changes-draft">
 <div class="v2 w4" data-theme="dark">
   <section class="changes" aria-label="Add a reviewed hunk to the message draft">

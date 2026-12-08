@@ -70,6 +70,16 @@ describe('09 finding 16: the modifier is ⌘ on a Mac and Ctrl elsewhere', () =>
   });
 });
 
+it('opens the next Needs you chat with the platform shortcut outside typing or terminal input', () => {
+  const row = place('<button data-at>Row</button>');
+  const mac = { metaKey: true, shiftKey: true };
+  expect(pageKey(press(row, 'F8', mac), true, document)).toEqual({ kind: 'nextNeedsYou' });
+  expect(pageKey(press(row, 'F9', mac), true, document)).toEqual({ kind: 'doneNextNeedsYou' });
+  expect(pageKey(press(row, 'F8', { ctrlKey: true, shiftKey: true }), false, document)).toEqual({ kind: 'nextNeedsYou' });
+  expect(pageKey(press(row, 'F8', { ...mac, repeat: true }), true, document)).toBeNull();
+  expect(pageKey(press(place('<textarea data-at></textarea>'), 'F8', mac), true, document)).toBeNull();
+  expect(pageKey(press(place('<div data-code-terminal-keys><button data-at>Terminal</button></div>'), 'F8', mac), true, document)).toBeNull();
+});
 
 describe('TC6 workspace keys use desktop and browser bindings without taking terminal input', () => {
   it('matches the file, diff, terminal and preview shortcuts on desktop', () => {

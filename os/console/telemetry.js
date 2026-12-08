@@ -1,8 +1,10 @@
+window.AnimaTelemetry=(()=>{
+const {icon}=AnimaPresentation;
 let localReadings;
-function updateTelemetry(value,icon,motion){
+function update(value,motion){
  localReadings=value;
  renderBatteries(value?.batteries??[]);
- renderTelemetry(icon,motion);
+ render(motion);
 }
 function renderBatteries(observed){
  const batteries=document.querySelector('#battery-status');
@@ -13,7 +15,7 @@ function renderBatteries(observed){
   const label=`${battery.name}: ${percentage===null?'charge unknown':Math.round(percentage)+'%'} · ${battery.state}`;
   badge.className='battery';badge.title=label;badge.setAttribute('aria-label',label);badge.setAttribute('role','img');
   badge.dataset.low=percentage!==null&&percentage<=15&&battery.state==='Discharging';
-  badge.innerHTML=`<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="3" width="26" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M29 7v6" stroke="currentColor" stroke-width="2"/>${percentage===null?'<text x="10" y="14" fill="currentColor" font-size="12">?</text>':`<rect x="4" y="6" width="${20*percentage/100}" height="8" rx="1" fill="currentColor"/>`}${battery.state==='Charging'?'<path d="m17 1-7 10h5l-1 8 8-11h-6z" fill="#1B1D21" stroke="currentColor"/>':''}</svg>`;
+  badge.innerHTML=`<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="3" width="26" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M29 7v6" stroke="currentColor" stroke-width="2"/>${percentage===null?'<text x="10" y="14" fill="currentColor" font-size="12">?</text>':`<rect x="4" y="6" width="${20*percentage/100}" height="8" rx="1" fill="currentColor"/>`}${battery.state==='Charging'?'<path d="m17 1-7 10h5l-1 8 8-11h-6z" style="fill:var(--surface-base)" stroke="currentColor"/>':''}</svg>`;
   batteries.append(badge);
  }
 }
@@ -39,7 +41,7 @@ function changeMetric(metric,value,missing,{animate,reduced,role}){
  else meter.value=value;
 }
 
-function renderTelemetry(icon,motion){
+function render(motion){
  const panel=document.querySelector('#telemetry-readings');
  if(!panel)return;
  if(!localReadings){
@@ -59,3 +61,5 @@ function renderTelemetry(icon,motion){
  });
  panel.querySelector('.hint').textContent=Number.isFinite(r.uptime)?`Uptime · ${Math.floor(r.uptime/3600)}h ${Math.floor(r.uptime%3600/60)}m · Local readings, refreshed every 5 seconds`:'Uptime unavailable';
 }
+return {update,render};
+})();

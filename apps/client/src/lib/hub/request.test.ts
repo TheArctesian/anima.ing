@@ -8,6 +8,7 @@ const ME = parse('query Me($first: Int) { me { username } }') as TypedDocumentNo
   { me: { username: string } },
   { first?: number }
 >;
+const RENAME = parse('mutation Rename { rename }') as TypedDocumentNode<{ rename: boolean }, Record<string, never>>;
 const CONTACT_AT = new Date('2026-11-04T10:00:00Z');
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -54,6 +55,16 @@ function graphQLAnswer(body: unknown, status = 200): () => Promise<Response> {
   return () => Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
 
+/** The connection is lost on the first request; each later one gets `body`. */
+function lostOnce(body: unknown): () => Promise<Response> {
+  let lost = false;
+  return () => {
+    if (lost) return graphQLAnswer(body)();
+    lost = true;
+    return Promise.reject(new TypeError('Load failed'));
+  };
+}
+
 describe('Hub.request', () => {
   it('HMD-059: an answer of the gateway with no session is UNAUTHENTICATED, so each page sends the browser to the sign-in', async () => {
     const gateway = { error: { code: 'sign_in_needed', message: 'words of the gateway' } };
@@ -84,13 +95,6 @@ describe('Hub.request', () => {
     expect(sent[0]?.headers).not.toHaveProperty('authorization');
   });
 
-  it('NET-004: a network failure is unreachable and the status follows', async () => {
-    const { hub } = hubAnswering(() => Promise.reject(new TypeError('Failed to fetch')));
-    const result = await hub.request(ME, {});
-    expect(result.ok ? undefined : result.error.code).toBe('unreachable');
-    expect(hub.status.current).toEqual({ connection: 'unreachable', lastContactAt: null });
-  });
-
   it('NET-004: a refused token still counts as contact', async () => {
     const refused = { errors: [{ message: 'Log in again.', extensions: { code: 'UNAUTHENTICATED' } }] };
     const { hub } = hubAnswering(graphQLAnswer(refused, 401));
@@ -119,6 +123,31 @@ describe('Hub.request', () => {
   });
 });
 
+describe('Hub.request on a lost connection', () => {
+  it('NET-004: a network failure is unreachable and the status follows', async () => {
+    const { hub, sent } = hubAnswering(() => Promise.reject(new TypeError('Failed to fetch')));
+    const result = await hub.request(ME, {});
+    expect(result.ok ? undefined : result.error.code).toBe('unreachable');
+    expect(hub.status.current).toEqual({ connection: 'unreachable', lastContactAt: null });
+    expect(sent).toHaveLength(2);
+  });
+
+  it('NET-004: a query whose connection was lost goes once more, and its answer is contact', async () => {
+    const { hub, sent } = hubAnswering(lostOnce({ data: { me: { username: 'op' } } }));
+    const result = await hub.request(ME, {});
+    expect(result).toEqual({ ok: true, value: { me: { username: 'op' } } });
+    expect(sent).toHaveLength(2);
+    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: CONTACT_AT });
+  });
+
+  it('NET-004: a mutation whose connection was lost goes only once, because the hub may have run it', async () => {
+    const { hub, sent } = hubAnswering(lostOnce({ data: { rename: true } }));
+    const result = await hub.request(RENAME, {});
+    expect(result.ok ? undefined : result.error.code).toBe('unreachable');
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe('Hub.request on a stalled link', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -126,7 +155,7 @@ describe('Hub.request on a stalled link', () => {
 
   it('NET-004: no answer within the timeout is unreachable and the status follows', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const { hub } = hubAnswering(stalled);
+    const { hub, sent } = hubAnswering(stalled);
     const [socket] = FakeSocket.opened;
     if (socket === undefined) throw new Error('no socket was opened');
     await acknowledge(socket);
@@ -142,6 +171,7 @@ describe('Hub.request on a stalled link', () => {
     const result = await pending;
     expect(result.ok ? undefined : result.error.code).toBe('unreachable');
     expect(hub.status.current.connection).toBe('unreachable');
+    expect(sent).toHaveLength(1);
   });
 });
 

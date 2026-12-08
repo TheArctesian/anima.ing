@@ -5,6 +5,7 @@ mod images;
 pub(in crate::control) mod observe;
 mod output;
 pub(in crate::control) mod records;
+mod retired;
 
 pub(crate) use cutover::verify_candidate;
 
@@ -14,7 +15,7 @@ use anima_applications_wire::Reply;
 
 use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
-    execution::{Executor, Fault, hosting, process::TAIL_BYTES},
+    execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
     settings::Machine,
     startup::Ready,
@@ -91,6 +92,20 @@ pub(super) fn run(
         deadline,
         authorized,
     )
+}
+
+/// Remove the images that the apply left unused; a fault leaves them for the next apply.
+fn retire(
+    ready: &Ready,
+    store: &Store<'_>,
+    (application, project): (&str, &str),
+    deadline: Instant,
+) {
+    match retired::remove(store, ready.paths(), application, deadline) {
+        Ok(0) => {}
+        Ok(count) => eprintln!("application_apply project={project} images_removed={count}"),
+        Err(fault) => eprintln!("application_apply project={project} images_kept={fault}"),
+    }
 }
 
 struct Inputs {
@@ -182,6 +197,12 @@ fn execute(
     if let Some(failure) = report.failed {
         return Err(failure.fault.into());
     }
+    retire(
+        ready,
+        executor.store(),
+        (&prepared.application, project),
+        deadline,
+    );
     Ok(())
 }
 

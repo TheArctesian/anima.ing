@@ -20,7 +20,7 @@ use anima_hub::{
         vpn,
     },
     schema::Dependencies,
-    work::{checkout, jobs},
+    work::{checkout, jobs, projects},
 };
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -152,6 +152,13 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
         sources::spawn_scheduler(source_schedule.clone()),
+        projects::follow_sources(projects::Following {
+            db: pool.clone(),
+            bus: bus.clone(),
+            clock: clock.clone(),
+            vault: dependencies.vault.clone(),
+            scheduling: source_schedule.clone(),
+        }),
         checkout::spawn(source_schedule),
     ];
     loops.extend(routes::spawn(dependencies));

@@ -1,7 +1,11 @@
-// The units of `anima agents usage`, so the page and the command read the same (crates/anima-cli/src/agents/report.rs).
+// The units of `anima agents usage` (crates/anima-cli/src/agents/report.rs), with one difference: the page groups the
+// thousands of a count and of a cost ("21,377", "25,661.88"), so a long number reads at a glance (AU-12).
+
+const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const CENTS = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function whole(count: number): string {
-  return count.toFixed(0);
+  return WHOLE.format(count);
 }
 
 export function tokens(count: number): string {
@@ -16,7 +20,7 @@ export function tokens(count: number): string {
 }
 
 export function dollars(usd: number): string {
-  return usd > 0 && usd < 0.005 ? '<0.01' : usd.toFixed(2);
+  return usd > 0 && usd < 0.005 ? '<0.01' : CENTS.format(usd);
 }
 
 /** The words of a cost that has no price (AIS-021). */

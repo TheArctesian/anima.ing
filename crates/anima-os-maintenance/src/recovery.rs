@@ -1,11 +1,6 @@
 //! Admission opens only after this boot has reconciled durable runtime ownership.
-use crate::{Admission, Error};
-use std::{
-    fs,
-    io::{Read, Write},
-    os::unix::fs::OpenOptionsExt,
-    path::Path,
-};
+use crate::{Admission, Error, durable};
+use std::{fs, io::Read, os::unix::fs::OpenOptionsExt, path::Path};
 use uuid::Uuid;
 
 const READY: &str = "/run/anima-os/reconciled-boot";
@@ -51,17 +46,9 @@ pub fn require_ready() -> Result<(), Error> {
 /// # Errors
 /// Returns failure when the boot marker cannot be durably published.
 pub fn complete(_guard: &Admission) -> Result<(), Error> {
-    let pending = Path::new("/run/anima-os/reconciled-boot.pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(pending)?;
-    file.write_all(boot_id()?.to_string().as_bytes())?;
-    file.sync_all()?;
-    fs::rename(pending, READY)?;
-    fs::File::open("/run/anima-os")?.sync_all()?;
-    Ok(())
+    Ok(durable::replace(
+        Path::new(READY),
+        boot_id()?.to_string().as_bytes(),
+        0o600,
+    )?)
 }

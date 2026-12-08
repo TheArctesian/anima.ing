@@ -19,7 +19,7 @@ const ORIGIN = 'http://127.0.0.1:41001';
 const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
 
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
+type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
 
 function parts(answers: Answers = {}) {
   return {
@@ -44,32 +44,60 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const hostsAnswer = (devices: readonly HubDevice[]) => ({ devices: { edges: devices.map((node) => ({ node })), pageInfo: { hasNextPage: false } } });
+const named = (requests: readonly { readonly operation: string }[], operation: string) => requests.filter((request) => request.operation === operation);
+const LINK_KEY = 'this-mac-key';
+
+/** A hub behind the link of this desktop; `shell` answers each command of the shell but the link's status. */
+function linkHub(devices: readonly HubDevice[], shell: (command: string) => unknown = (command) => command === 'daemon_bundled') {
+  const faked = fakeHub({
+    LinkDevices: { linkDevices: [
+      { key: 'other-key', name: 'same-name', address: 'fd41:4e49:4d41::2' },
+      { key: LINK_KEY, name: 'same-name', address: ADDRESS },
+    ] },
+    DeviceHosts: hostsAnswer(devices),
+    EnrolDaemon: { enrolDaemon: { code: CODE } },
+  });
+  tauri.invoke.mockImplementation((command: string) => {
+    if (command === 'link_status') return Promise.resolve({ joined: true, state: 'up', port: 41001, publicKey: LINK_KEY });
+    return Promise.resolve(shell(command));
+  });
+  return { ...faked, hub: { ...faked.hub, address: { ...faked.hub.address, origin: ORIGIN } } };
+}
+
+const reportingHere = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
+
 describe('daemon startup through Anima Link', () => {
   it('on startup, enrols the device with this desktop’s Link key even without a hosted-hub mark', async () => {
-    const key = 'this-mac-key';
-    const { hub, requests } = fakeHub({
-      LinkDevices: { linkDevices: [
-        { key: 'other-key', name: 'same-name', address: 'fd41:4e49:4d41::2' },
-        { key, name: 'same-name', address: ADDRESS },
-      ] },
-      DeviceHosts: { devices: { edges: HUB_DEVICES.map((node) => ({ node })), pageInfo: { hasNextPage: false } } },
-      EnrolDaemon: { enrolDaemon: { code: CODE } },
-    });
-    tauri.invoke.mockImplementation((command: string) => {
-      if (command === 'link_status') return Promise.resolve({ joined: true, state: 'up', port: 41001, publicKey: key });
-      return Promise.resolve(command === 'daemon_bundled');
-    });
+    const { hub, requests } = linkHub(HUB_DEVICES);
     const show = vi.fn();
-    expect(await installDaemonOnThisComputer({ ...hub, address: { ...hub.address, origin: ORIGIN } }, show)).toEqual({ kind: 'installed' });
+    expect(await installDaemonOnThisComputer(hub, show)).toEqual({ kind: 'installed' });
     expect(requests.filter(({ operation }) => operation === 'EnrolDaemon')).toEqual([{ operation: 'EnrolDaemon', variables: { deviceId: 'mac' } }]);
     expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: ORIGIN });
     expect(show.mock.calls).toEqual([['installing'], [{ kind: 'installed' }]]);
   });
 });
 
+describe('daemon startup while an app of a different channel runs (R-764)', () => {
+  const shellSaying = (precedence: string) => (command: string) => (command === 'daemon_precedence' ? precedence : command === 'daemon_bundled');
+
+  it('leaves the daemon to the app of a channel that comes first: it makes no code and installs nothing', async () => {
+    const { hub, requests } = linkHub(HUB_DEVICES, shellSaying('leave'));
+    expect(await installDaemonOnThisComputer(hub, vi.fn())).toEqual({ kind: 'present' });
+    expect(named(requests, 'EnrolDaemon')).toEqual([]);
+    expect(tauri.invoke).not.toHaveBeenCalledWith('daemon_install', expect.anything());
+  });
+
+  it('takes the daemon from the link of a different channel, also when its device reports already', async () => {
+    const { hub, requests } = linkHub(reportingHere, shellSaying('take'));
+    expect(await installDaemonOnThisComputer(hub, vi.fn())).toEqual({ kind: 'installed' });
+    expect(named(requests, 'EnrolDaemon')).toEqual([{ operation: 'EnrolDaemon', variables: { deviceId: 'mac' } }]);
+    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: ORIGIN });
+  });
+});
+
 const VPN_ADDRESS = '100.64.0.7';
 const LAPTOP = { name: 'laptop', user: 'me', os: 'MACOS', vpnAddress: VPN_ADDRESS, sshListening: false };
-const hostsAnswer = (devices: readonly HubDevice[]) => ({ devices: { edges: devices.map((node) => ({ node })), pageInfo: { hasNextPage: false } } });
 
 /** A hub of the person at its own https address, reached over the VPN; the device of this computer appears when the app adds it. */
 function ownHub(devices: readonly HubDevice[] = []) {
@@ -93,7 +121,6 @@ function ownHub(devices: readonly HubDevice[] = []) {
   return faked;
 }
 
-const named = (requests: readonly { readonly operation: string }[], operation: string) => requests.filter((request) => request.operation === operation);
 
 describe('daemon startup on a hub of the person at its own address (R-382)', () => {
   it('adds this computer at its VPN address, enrols the new device, and installs the daemon for the https address of the hub, with one read of the VPN client (DEF-005)', async () => {
@@ -166,8 +193,7 @@ describe('installDaemonHere (HMD-053, R-240)', () => {
   });
 
   it('does nothing when the daemon of this computer reports already', async () => {
-    const reporting = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
-    const hub = parts({ devices: ok(reporting) });
+    const hub = parts({ devices: ok(reportingHere) });
     expect(await installDaemonHere(hub)).toEqual({ kind: 'present' });
     expect(hub.enrol).not.toHaveBeenCalled();
     expect(hub.install).not.toHaveBeenCalled();
@@ -270,8 +296,7 @@ describe('installDaemonHere when the daemon waits for the person in the Keychain
     expect(waiting.log.mock.calls.at(-1)).toEqual(['the daemon of this computer waits for you to allow it in the Keychain']);
 
     forgetDaemonHere();
-    const reporting = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
-    const present = { ...parts({ devices: ok(reporting) }), keychainWaits: vi.fn(() => Promise.resolve(true)) };
+    const present = { ...parts({ devices: ok(reportingHere) }), keychainWaits: vi.fn(() => Promise.resolve(true)) };
     expect(await installDaemonHere(present)).toEqual({ kind: 'needs-you' });
   });
 

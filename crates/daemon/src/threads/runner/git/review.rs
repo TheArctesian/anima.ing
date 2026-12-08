@@ -40,8 +40,7 @@ impl Runner {
             stored.and_then(|stored| self.git.repository_of(thread, &stored.row.folder));
         let marks = stored
             .filter(|stored| stored.row.lineage.is_none() && stored.row.provider_address.is_none())
-            .zip(ViewScope::of(request.scope))
-            .map(|(stored, scope)| (scope, stored.viewed.clone(), stored.review.clone()));
+            .map(|stored| (stored.viewed.clone(), stored.review.clone()));
         let engine = self.git.read_engine();
         tokio::spawn(async move {
             let mut result = match (engine, repository) {
@@ -58,19 +57,24 @@ impl Runner {
                                 thread,
                                 repository: &repository,
                             },
-                            request.scope,
+                            (request.scope, request.turn_end),
                         )
                         .await
                 }
             };
-            if let Some((scope, marks, review)) = marks
+            if let Some((marks, review)) = marks
                 && let workspace::Outcome::Ready {
                     changes,
+                    checkpoint,
                     viewed,
                     comments,
                     commentable,
                     ..
                 } = &mut result
+                && let Some(scope) = match checkpoint {
+                    Some(found) => Some(ViewScope::Turn { turn: found.turn }),
+                    None => ViewScope::of(request.scope),
+                }
             {
                 *viewed = viewable(thread, scope, changes, &marks);
                 *comments = review.shown(scope, changes);

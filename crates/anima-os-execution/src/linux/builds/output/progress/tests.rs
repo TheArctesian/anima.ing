@@ -1,4 +1,5 @@
 use super::*;
+use std::fs;
 
 #[test]
 fn worker_progress_cannot_project_arbitrary_text_or_follow_a_symlink() {

@@ -13,6 +13,9 @@
 #include <algorithm>
 class Hero : public QWidget {
     QPixmap art;
+    // The art scaled once for the current size; a frame of the entrance only moves and fades it.
+    QPixmap scaled;
+    QSize scaledFor;
     QElapsedTimer clock;
     QTimer timer;
     bool settled = true;
@@ -50,9 +53,15 @@ protected:
         const int baseHeight=std::clamp(height()-32,520,800);
         const int w=int(baseWidth*scale), h=int(baseHeight*scale);
         const double sourceWidth=art.height()*double(baseWidth)/baseHeight;
+        const double ratio=devicePixelRatioF();
+        const QSize target(int(baseWidth*ratio),int(baseHeight*ratio));
+        if (scaledFor!=target) {
+            scaled=art.copy(QRect(int((art.width()-sourceWidth)/2),0,int(sourceWidth),art.height()))
+                      .scaled(target,Qt::IgnoreAspectRatio,Qt::SmoothTransformation);
+            scaled.setDevicePixelRatio(ratio); scaledFor=target;
+        }
         painter.setOpacity(0.9-0.2*phase);
-        painter.drawPixmap(QRect(width()-baseWidth-int((w-baseWidth)/2), -int((h-baseHeight)/2)-int(4*phase), w,h),art,
-                           QRect(int((art.width()-sourceWidth)/2),0,int(sourceWidth),art.height()));
+        painter.drawPixmap(QRect(width()-baseWidth-int((w-baseWidth)/2), -int((h-baseHeight)/2)-int(4*phase), w,h),scaled);
         painter.setOpacity(1);
         QLinearGradient fade(0,0,width(),0);
         fade.setColorAt(0,QColor("#1B1D21")); fade.setColorAt(.3,QColor(27,29,33,80)); fade.setColorAt(.9,QColor(27,29,33,20)); fade.setColorAt(1,QColor("#1B1D21"));
