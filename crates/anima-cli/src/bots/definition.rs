@@ -14,7 +14,7 @@ use crate::failure::{Failure, Hint};
 use crate::input;
 use crate::invocation::Invocation;
 
-mod choices;
+pub(super) mod choices;
 
 use choices::{DayArg, EventArg, ProgramArg};
 

@@ -1,11 +1,12 @@
 //! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
-//! `runBot` and the sign-ins of the hub come with their hub tasks (TH193, TH204); the MCP tools
-//! are TH195.
+//! `runBot` comes with its hub task (TH193); the MCP tools are TH195. The copies of sign-ins on
+//! the hub have commands and no MCP tool (MCP-004).
 
 pub mod definition;
 pub mod documents;
 pub mod read;
 pub mod render;
+pub mod sign_ins;
 pub mod state;
 
 use crate::failure::Failure;
@@ -35,6 +36,10 @@ pub enum BotCommand {
     Askers(state::AskersArgs),
     /// Confirm the terms of a bot before its first run, and after each change.
     Confirm(state::ConfirmArgs),
+    /// The copies of sign-ins that the hub keeps for its bots (login token only).
+    SignIns(sign_ins::SignInsArgs),
+    /// Delete the copy of the sign-in of one program on the hub (login token only).
+    RemoveSignIn(sign_ins::RemoveSignInArgs),
 }
 
 impl BotCommand {
@@ -55,6 +60,8 @@ impl BotCommand {
             Self::Delete(args) => args.run(invocation).await,
             Self::Askers(args) => args.run(invocation).await,
             Self::Confirm(args) => args.run(invocation).await,
+            Self::SignIns(args) => args.run(invocation).await,
+            Self::RemoveSignIn(args) => args.run(invocation).await,
         }
     }
 }
