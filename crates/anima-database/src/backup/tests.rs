@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{Seek as _, SeekFrom, Write as _};
 use std::os::unix::fs::PermissionsExt;
 
-use super::{BackupError, Checked, check, damaged_in, restore, write};
+use super::{BackupError, Checked, NEVER_BACKED_UP, check, damaged_in, restore, write};
 use crate::roles;
 use crate::scratch::{Database, private_folder};
 
@@ -310,4 +310,44 @@ fn a_backup_is_not_written_into_a_folder_that_others_can_write() {
         "{outcome:?}"
     );
     assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn th204_a_backup_keeps_the_table_of_copied_sign_ins_and_none_of_its_rows() {
+    let (source, _source_server) = database_with_rows();
+    assert_eq!(NEVER_BACKED_UP, "bots.hub_sign_ins");
+    source
+        .sql_in(
+            "anima",
+            "set role anima_owner; create schema bots; \
+             create table bots.hub_sign_ins (program text primary key, ciphertext bytea); \
+             insert into bots.hub_sign_ins values ('codex', 'zq-sign-in-marker-5521'::bytea)",
+        )
+        .unwrap();
+    let folder = private_folder();
+    let file = folder.path().join("anima.backup");
+
+    write(&source.tree, &source.layout, &file).unwrap();
+
+    let written = fs::read(&file).unwrap();
+    assert!(
+        !written
+            .windows(22)
+            .any(|part| part == b"zq-sign-in-marker-5521"),
+        "the backup file holds no row of the copies"
+    );
+    let target = Database::new();
+    let _target_server = target.start();
+    roles::prepare(&target.layout).unwrap();
+    restore(&target.tree, &target.layout, &file).unwrap();
+    assert_eq!(
+        target
+            .sql_in("anima", "select count(*) from bots.hub_sign_ins")
+            .unwrap(),
+        "0"
+    );
+    assert_eq!(
+        target.sql_in("anima", ROWS).unwrap(),
+        "500 125250 anima_owner true"
+    );
 }
