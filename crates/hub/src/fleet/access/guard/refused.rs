@@ -36,7 +36,7 @@
 /// login token, never from an API key (R-383).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 96] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 97] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -137,4 +137,6 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 96] = [
     "setProjectWorkDevices",
     "setProjectWorkMachine",
     "setDeviceWorkExcluded",
+    // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
+    "agentSessionContent",
 ];
