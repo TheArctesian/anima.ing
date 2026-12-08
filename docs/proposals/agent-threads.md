@@ -2480,7 +2480,8 @@ The operator approved version 6 of the mockup `code-bots/index.html` (on the bra
 | TH183 | Hub and client: the threads of the other nodes in the desktop inbox, and the grouping by node behind the layout button of the sidebar head. | TH182; a ruling that names it | Hub, command and MCP tests first (CMD-030), then as TH180. | Not started |
 | TH184 | Client: mount the right panel of `lib/code/panel` on the page Code, with tabs of plain text (Changes, Files, Terminal, Browser). | TH43, TH49 and TH67 merged | As TH180. | Not started |
 | TH185 | Phone: the order of version 6 in `lib/code/mobile`, the compose button in the header, and a question with its buttons in its row. The question in a row needs the question on `AgentThreadSummary`, a change of K1 (CON-001). | TH180; a ruling for the change of K1 | As TH180. | Not started |
-| TH186 | Bots in the inbox, and the Home of a bot in the right panel. | A ruling that approves the requirements of [bots.md](bots.md) for it | Not defined. | Not started |
+| TH186 | Bots in the inbox, and the Home of a bot in the right panel. | A ruling that approves the requirements of TH187 | Not defined. | Not started |
+| TH187 | Plan: the requirements of bots of Code as a standing agent (the operator's ruling of 2026-12-07 (branch ui/code-v6), item 4): name, program, project, instructions, trigger (a schedule or an event of GitHub), runs as threads, worker threads, the Home of a bot; with open decisions for the operator. | The ruling of 2026-12-07 on ui/code-v6 | `bun run quality:documents` passes; the operator approves or changes them. | Not started |
 
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
