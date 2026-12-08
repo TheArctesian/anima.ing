@@ -10,6 +10,7 @@
   import type { ReplyChartSelection, ReplyImageSelection, ReplySelectionHost } from '../timeline/visual/selection';
   import LocalTimeline from './history/LocalTimeline.svelte';
   import { decided } from './decide';
+  import FormButton from '$lib/forms/FormButton.svelte';
 
   interface Props {
     store: ThreadsStore;
@@ -18,9 +19,10 @@
     body?: HTMLElement | undefined;
     onReply?: ((selection: ReplyImageSelection | ReplyChartSelection) => boolean) | undefined;
     onSideStarted?: (thread: string) => void;
+    onReviewTurn?: ((thread: string, completion: number) => void) | undefined;
   }
 
-  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReviewTurn, onReply, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   /** The first prompt of a thread this page just started, until the runner shows it. */
   const sent = $derived(store.sent !== null && store.sent.thread === store.chosen ? store.sent : null);
@@ -50,7 +52,14 @@
     {#key thread.row.id}
       <LocalTimeline {thread} {live} {sent} {replySelection} position={positionFor(positions, thread.row.id)} onSideStarted={onSideStarted === undefined ? undefined : (parent, child) => {
         if (store.chosen === parent && store.liveThread?.row.id === parent) onSideStarted(child);
-      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)} />
+      }} onDecide={(request, decision) => decide(thread.row.id, request, decision)}>
+        {#snippet afterTurn(turn)}
+          {@const completion = turn.completionSeq}
+          {#if completion !== undefined && thread.row.lineage == null && thread.row.workspace?.kind === 'worktree' && live.linked === true && onReviewTurn !== undefined}
+            <div class="review-action"><FormButton size="sm" tone="ghost" onclick={() => onReviewTurn?.(thread.row.id, completion)}>Review this turn</FormButton></div>
+          {/if}
+        {/snippet}
+      </LocalTimeline>
     {/key}
   {:else if store.threadProblem !== null}
     <ErrorState message={store.threadProblem} onRetry={() => (store.chosen === null ? undefined : void store.open(store.chosen))} />
@@ -70,6 +79,8 @@
 </div>
 
 <style>
+  .review-action { padding-block-end: var(--code-timeline-row-gap); }
+
   .body {
     display: flex;
     flex: 1;

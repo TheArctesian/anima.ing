@@ -1,7 +1,9 @@
 //! What the owner of the machine and the daemon keep about the jobs of the work route, in private
 //! files of the daemon folder, where no job and not the hub can write (K10 Sections 3 and 9): the
 //! list of repositories (R-185, SF-003), the `unclean` flag, and the log of the machine (SF-012).
-//! The jobs program runs as a different user, and its unit cannot see the daemon folder.
+//! The jobs program runs as a different user, and its unit cannot see the daemon folder; on a Mac
+//! each job runs as the build user, which the sandbox profile and the rights of the home folder
+//! keep out of the daemon folder (PRO-022).
 
 use std::{
     fs::{self, OpenOptions},

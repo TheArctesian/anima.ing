@@ -1,7 +1,5 @@
-use super::{
-    Error, Result,
-    command::{atomic, lock},
-};
+use super::{Error, Result, command::lock};
+use anima_os_maintenance::durable;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -86,7 +84,7 @@ pub async fn preview(args: Value) -> Result<Uuid> {
         rotation: choice.rotation,
         expires: uptime()? + 15.0,
     };
-    atomic(Path::new(PREVIEW), &serde_json::to_vec(&preview)?, 0o600)?;
+    durable::replace(Path::new(PREVIEW), &serde_json::to_vec(&preview)?, 0o600)?;
     let timer = schedule(&preview).await;
     if timer.is_err() {
         std::fs::remove_file(PREVIEW)?;
@@ -153,7 +151,7 @@ pub async fn keep(token: Uuid) -> Result<Value> {
         serde_json::Map::new()
     };
     saved.insert(preview.output, Value::String(preview.rotation));
-    atomic(path, &serde_json::to_vec(&saved)?, 0o644)?;
+    durable::replace(path, &serde_json::to_vec(&saved)?, 0o644)?;
     std::fs::remove_file(PREVIEW)?;
     Ok(json!({}))
 }

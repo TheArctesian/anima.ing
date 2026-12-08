@@ -1,4 +1,4 @@
-use super::{Error, Result, command};
+use super::{Error, Result, command, release};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
@@ -16,6 +16,7 @@ pub struct Disk {
     pub size: u64,
     pub model: Option<String>,
     pub serial: Option<String>,
+    pub wwn: Option<String>,
     #[serde(default)]
     pub ro: bool,
     #[serde(default)]
@@ -31,6 +32,12 @@ pub struct Disk {
     pub children: Vec<Self>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub eligible: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release: Option<bool>,
+    #[serde(skip)]
+    pub stacks: release::Stacks,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -54,22 +61,25 @@ impl Disk {
             serial: self.serial.clone(),
         }
     }
-    fn busy(&self) -> bool {
-        !matches!(self.kind.as_str(), "disk" | "part")
-            || self.mountpoints.as_ref().is_some_and(|mounts| {
-                mounts
-                    .iter()
-                    .any(|m| m.as_ref().is_some_and(|m| !m.is_empty()))
-            })
-            || self.children.iter().any(Self::busy)
+    pub fn children(&self) -> &[Self] {
+        &self.children
+    }
+    pub fn mounted(&self) -> bool {
+        self.mountpoints.as_ref().is_some_and(|mounts| {
+            mounts
+                .iter()
+                .any(|m| m.as_ref().is_some_and(|m| !m.is_empty()))
+        }) || self.children.iter().any(Self::mounted)
+    }
+    pub fn verdict(&self) -> release::Verdict {
+        release::verdict(self)
     }
     pub fn allowed(&self) -> bool {
-        self.kind == "disk"
-            && !self.ro
-            && !self.rm
-            && self.tran.as_deref() != Some("usb")
-            && self.size >= 32 * 1024 * 1024 * 1024
-            && !self.busy()
+        !matches!(self.verdict(), release::Verdict::Excluded(_))
+    }
+    pub fn installer_medium(&self) -> bool {
+        self.label.as_deref() == Some("ANIMA_INSTALL")
+            || self.children.iter().any(Self::installer_medium)
     }
     fn labeled(&self) -> bool {
         matches!(self.label.as_deref(), Some("ANIMA_OS" | "ANIMA_EFI"))
@@ -90,7 +100,7 @@ pub fn inventory() -> Result<Vec<Disk>> {
             "--bytes",
             "--paths",
             "--output",
-            "PATH,TYPE,SIZE,MODEL,SERIAL,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN",
+            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN",
         ],
     )?;
     let inventory: Inventory = serde_json::from_slice(&bytes)?;
@@ -100,7 +110,9 @@ pub fn inventory() -> Result<Vec<Disk>> {
             "Disk inventory is not a bounded dependency tree; refusing installation.",
         ));
     }
-    Ok(inventory.blockdevices)
+    let mut disks = inventory.blockdevices;
+    release::annotate(&mut disks);
+    Ok(disks)
 }
 
 pub fn validate(selected: &Disk, devices: &[Disk], labels: bool) -> Result<()> {
@@ -108,7 +120,8 @@ pub fn validate(selected: &Disk, devices: &[Disk], labels: bool) -> Result<()> {
         .iter()
         .filter(|d| d.identity() == selected.identity())
         .collect();
-    if candidates.len() != 1 || !candidates[0].allowed() {
+    // The world-wide name tells apart disks that report no serial.
+    if candidates.len() != 1 || !candidates[0].allowed() || candidates[0].wwn != selected.wwn {
         return Err(Error::Refused(
             "Selected disk changed or became busy; review disk selection again.",
         ));

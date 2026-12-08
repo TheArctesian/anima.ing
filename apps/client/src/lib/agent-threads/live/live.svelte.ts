@@ -20,7 +20,7 @@ function runnerWords(reason: unknown): string {
 export type CallResult =
   | { readonly ok: true; readonly outcome: Outcome }
   /** `answered`: the copies of a program that answered when the chosen one did not (TH97). */
-  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown' };
+  | { readonly ok: false; readonly words: string; readonly answered?: readonly string[]; readonly delivery?: 'unknown'; readonly runnerUnavailable?: true };
 
 /** The threads that this computer's runner drives (TH14); a start over the soft limit waits for the person to raise it (THR-114). */
 export class LiveThreads {
@@ -34,7 +34,12 @@ export class LiveThreads {
   listings = $state<ReadonlyMap<string, Listing>>(new Map());
   overLimit = $state<Action | null>(null);
   /** Words of the update of this computer's daemon (HMD-055). */
-  daemon = $state<string | null>(null);
+  private daemonUpdate = $state<string | null>(null);
+  private startup = $state<string | undefined>();
+
+  get daemon(): string | null {
+    return this.startup ?? this.daemonUpdate;
+  }
   /** Called with a thread that changed while the person looks at it (THR-055). */
   seenOpen: ((id: string) => void) | null = null;
   daemonWords: (() => Promise<string | null>) | null = null;
@@ -72,8 +77,10 @@ export class LiveThreads {
         (update) => {
           if (active) this.take(update);
         },
-        (linked) => {
-          if (!active || linked === this.linked) return;
+        (linked, startup) => {
+          if (!active) return;
+          this.startup = linked ? undefined : startup;
+          if (linked === this.linked) return;
           this.linked = linked;
           this.linkGeneration += 1;
           this.notices.clear();
@@ -117,7 +124,7 @@ export class LiveThreads {
   /** The update of the daemon ends after the app started; words of an earlier read stay until new words come. */
   private async readDaemon(): Promise<void> {
     const words = await this.daemonWords?.().catch(() => null);
-    if (words !== null && words !== undefined) this.daemon = words;
+    if (words !== null && words !== undefined) this.daemonUpdate = words;
   }
 
   /** The holder is replaced when no thread runs: its words go when the list no longer has them. */
@@ -217,6 +224,9 @@ export class LiveThreads {
       if (reason instanceof RunnerShellError && reason.problem === 'outcome_unknown') {
         return { ok: false, words: reason.message, delivery: 'unknown' };
       }
+      if (reason instanceof RunnerShellError && reason.problem === 'not_running') {
+        return { ok: false, words: reason.message, runnerUnavailable: true };
+      }
       return { ok: false, words: runnerWords(reason) };
     }
     if (outcome.outcome !== 'refused') return { ok: true, outcome };
@@ -225,9 +235,9 @@ export class LiveThreads {
     return outcome.answered === undefined ? { ok: false, words } : { ok: false, words, answered: outcome.answered };
   }
 
-  async workspaceChanges(thread: string, scope: Scope): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+  async workspaceChanges(thread: string, scope: Scope, turnEnd?: number): Promise<WorkspaceChanges | { result: 'unsupported' }> {
     try {
-      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope });
+      const answer = await this.shell.call({ call: 'workspace_changes', thread, scope, ...(turnEnd === undefined ? {} : { turn_end: turnEnd }) });
       if (answer.outcome === 'workspace_changes') return answer.result;
     } catch (reason) {
       if (reason instanceof RunnerShellError) {

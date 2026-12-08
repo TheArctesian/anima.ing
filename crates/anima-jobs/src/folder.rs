@@ -32,7 +32,7 @@ fn directory(path: &Path) -> io::Result<()> {
     DirBuilder::new().mode(0o700).create(path)
 }
 
-fn private_file(path: &Path, mode: u32, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn private_file(path: &Path, mode: u32, bytes: &[u8]) -> io::Result<()> {
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -101,7 +101,8 @@ impl Folder {
 
 /// A walk with its own list, as a job can make folders deeper than a stack. A link is never
 /// followed.
-fn bytes_under(path: &Path) -> u64 {
+#[must_use]
+pub fn bytes_under(path: &Path) -> u64 {
     let mut total = 0_u64;
     let mut open = vec![path.to_path_buf()];
     while let Some(folder) = open.pop() {

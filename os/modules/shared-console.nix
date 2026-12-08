@@ -27,16 +27,21 @@ let
       -SecurityTypes None -AlwaysShared -DisconnectClients=0 \
       -AcceptSetDesktopSize=1 -FrameRate=30 -AcceptCutText=0 -SendCutText=0 -AllowOverride=
   '';
-  startConsole = pkgs.writeShellScript "anima-shared-session" ''
-    set -eu
+  # Waits until Xvnc answers on :99, at most 10 s. The display unit is active only after it.
+  displayReady = pkgs.writeShellScript "anima-shared-display-ready" ''
     for attempt in $(${pkgs.coreutils}/bin/seq 1 100); do
       if ${pkgs.xdpyinfo}/bin/xdpyinfo -display :99 >/dev/null 2>&1; then
-        ${pkgs.openbox}/bin/openbox --config-file /etc/anima/shared-desktop.xml &
-        exec /run/current-system/sw/bin/anima-console
+        exit 0
       fi
       sleep 0.1
     done
     exit 1
+  '';
+  startConsole = pkgs.writeShellScript "anima-shared-session" ''
+    set -eu
+    ${displayReady}
+    ${pkgs.openbox}/bin/openbox --config-file /etc/anima/shared-desktop.xml &
+    exec /run/current-system/sw/bin/anima-console
   '';
   # Only the shared desktop grabs the shortcut. The physical viewer must forward it.
   desktopConfig = pkgs.writeText "anima-shared-desktop.xml" ''
@@ -48,6 +53,15 @@ let
   '';
 in {
   imports = [ ./vnc-identity.nix ];
+  # FLTK's fltk-config script names the C compiler, which pulled gcc into the closure of TigerVNC.
+  nixpkgs.overlays = [ (_: prev: {
+    tigervnc = prev.tigervnc.override {
+      fltk = prev.fltk.overrideAttrs (old: {
+        postFixup = old.postFixup + "rm $out/bin/fltk-config\n";
+        disallowedReferences = [ prev.stdenv.cc ];
+      });
+    };
+  }) ];
   environment.etc."anima/shared-desktop.xml".source = desktopConfig;
   environment.etc."anima/shared-console".text = "1\n";
   environment.systemPackages = [ physical pkgs.tigervnc ];
@@ -59,10 +73,14 @@ in {
     wants = [ "anima-shared-session.service" "anima-vnc.service" ];
     wantedBy = [ "multi-user.target" ];
     after = [ "systemd-tmpfiles-setup.service" ];
+    environment = { XAUTHORITY = "/run/anima-console/Xauthority"; };
     serviceConfig = {
       User = "admin"; Group = "anima-console";
-      RuntimeDirectory = "anima-console"; RuntimeDirectoryMode = "0750";
+      # A restart of Xvnc keeps physical.sock and physical.json, which the session of the
+      # physical screen creates once (os/console/physical.py).
+      RuntimeDirectory = "anima-console"; RuntimeDirectoryMode = "0750"; RuntimeDirectoryPreserve = "restart";
       ExecStart = startDisplay;
+      ExecStartPost = displayReady;
       Restart = "always"; RestartSec = 1;
       UMask = "0077";
     };
@@ -88,6 +106,12 @@ in {
       Restart = "always"; RestartSec = 1;
     };
   };
+  # The physical viewer runs in the session scope of lightdm. A viewer that ignored SIGTERM held a
+  # power-off for the default 90 s; the scope of each session now stops in at most 5 s.
+  systemd.units."session-.scope" = {
+    overrideStrategy = "asDropin";
+    text = "[Scope]\nTimeoutStopSec=5s\n";
+  };
   security.pam.services.anima-vnc = {
     allowNullPassword = false;
     unixAuth = true;
@@ -96,7 +120,8 @@ in {
     description = "Authenticated private access to the shared console";
     wantedBy = [ "multi-user.target" ];
     requires = [ "anima-shared-session.service" "anima-vnc-identity.service" ];
-    after = [ "anima-shared-session.service" "anima-vnc-identity.service" ];
+    # The display unit is active only when Xvnc answers, so x0vncserver no longer fails at boot.
+    after = [ "anima-shared-display.service" "anima-shared-session.service" "anima-vnc-identity.service" ];
     partOf = [ "anima-shared-display.service" ];
     environment = { DISPLAY = ":99"; XAUTHORITY = "/run/anima-console/Xauthority"; };
     serviceConfig = {

@@ -77,16 +77,20 @@ async fn connect(args: Value) -> Result<Value> {
         return Err(Error::Refused("Invalid network password."));
     }
     let networks = scan().await?;
-    if !networks.as_array().is_some_and(|rows| {
+    let Some(network) = networks.as_array().and_then(|rows| {
         rows.iter()
-            .any(|row| row["device"] == connection.device && row["bssid"] == connection.bssid)
-    }) {
+            .find(|row| row["device"] == connection.device && row["bssid"] == connection.bssid)
+    }) else {
         return Err(Error::Refused(
             "That network is no longer available. Scan again.",
         ));
-    }
+    };
+    let ssid = network["ssid"].as_str().unwrap_or_default().to_owned();
+    // nmcli reuses a saved profile of the network, with the password of an earlier attempt, and
+    // keeps the profile of an attempt that failed: each attempt starts from no saved profile.
+    forget(&ssid).await?;
     let input = Zeroizing::new(format!("{}\n", password.as_str()));
-    run(
+    let connected = run(
         "nmcli",
         &[
             "--wait",
@@ -102,8 +106,62 @@ async fn connect(args: Value) -> Result<Value> {
         Some(input.as_bytes()),
         40,
     )
-    .await?;
+    .await;
+    if let Err(error) = connected {
+        forget(&ssid).await?;
+        return Err(error);
+    }
     status().await
+}
+
+/// Deletes the saved Wi-Fi profiles of a network that are not in use.
+async fn forget(ssid: &str) -> Result<()> {
+    if ssid.is_empty() {
+        return Ok(());
+    }
+    let profiles = run(
+        "nmcli",
+        &["-t", "-f", "UUID,TYPE,ACTIVE", "connection", "show"],
+        None,
+        10,
+    )
+    .await?;
+    for uuid in idle_wifi_profiles(&profiles) {
+        let saved = run(
+            "nmcli",
+            &[
+                "-t",
+                "-f",
+                "802-11-wireless.ssid",
+                "connection",
+                "show",
+                "uuid",
+                &uuid,
+            ],
+            None,
+            10,
+        )
+        .await?;
+        if saved_ssid(&saved) == ssid {
+            run("nmcli", &["connection", "delete", "uuid", &uuid], None, 15).await?;
+        }
+    }
+    Ok(())
+}
+
+fn idle_wifi_profiles(profiles: &str) -> Vec<String> {
+    profiles
+        .lines()
+        .map(fields)
+        .filter(|row| row.len() == 3 && row[1] == "802-11-wireless" && row[2] == "no")
+        .map(|mut row| row.swap_remove(0))
+        .collect()
+}
+
+fn saved_ssid(saved: &str) -> String {
+    saved
+        .split_once(':')
+        .map_or_default(|(_, value)| value.to_owned())
 }
 
 async fn status() -> Result<Value> {
@@ -163,6 +221,17 @@ mod tests {
             scan,
             json!([{"device":"wlp1s0","bssid":"AA:BB:CC:DD:EE:FF",
             "ssid":"Home: Office","signal":"80","security":"WPA2"}])
+        );
+    }
+
+    #[test]
+    fn only_saved_wifi_profiles_that_are_not_in_use_are_forgotten() {
+        let profiles =
+            "1111:802-11-wireless:no\n2222:802-11-wireless:yes\n3333:802-3-ethernet:no\n";
+        assert_eq!(idle_wifi_profiles(profiles), vec!["1111".to_owned()]);
+        assert_eq!(
+            saved_ssid("802-11-wireless.ssid:Home: Office"),
+            "Home: Office"
         );
     }
 }

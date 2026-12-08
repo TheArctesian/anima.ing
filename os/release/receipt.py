@@ -42,6 +42,9 @@ def write(folder, unsigned=False, test_tools=False):
         release = verify((folder / 'package/latest.json').read_bytes())
         if release['system'] != receipt['system']:
             raise ValueError('ISO system and update system differ')
+        chosen = json.loads((folder / 'build-inputs.json').read_text()).get('releaseVersion')
+        if chosen != release['version']:
+            raise ValueError('The signed package version differs from the installed release version')
         receipt['version'] = release['version']
         path = folder / 'release.json'
     path.write_text(json.dumps(receipt, indent=2) + '\n')

@@ -4,7 +4,7 @@ use agent_threads::control::Outcome;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -60,26 +60,7 @@ impl Store {
     }
 
     pub fn read(&self, request: Uuid) -> Result<Option<Receipt>> {
-        let file = match OpenOptions::new()
-            .read(true)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(self.dir.join(format!("{request}.json")))
-        {
-            Ok(file) => file,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(error) => return Err(error.into()),
-        };
-        let mut bytes = Vec::new();
-        file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 > MAX_BYTES {
-            return Err(Error::Refused("The command receipt exceeded its limit."));
-        }
-        let receipt: Receipt = serde_json::from_slice(&bytes)?;
-        if receipt.schema != 1 || receipt.request != request || receipt.workspace != self.workspace
-        {
-            return Err(Error::Refused("The command receipt needs reconciliation."));
-        }
-        Ok(Some(receipt))
+        read_receipt(&self.dir, self.workspace, request)
     }
 
     pub fn reserve(&self, receipt: &Receipt) -> Result<()> {
@@ -105,19 +86,48 @@ impl Store {
         if bytes.len() as u64 > MAX_BYTES {
             return Err(Error::Refused("The command receipt exceeded its limit."));
         }
-        let pending = self.dir.join("receipt.pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(&pending)?;
-        file.write_all(&bytes)?;
-        file.sync_all()?;
-        fs::rename(pending, self.dir.join(format!("{}.json", receipt.request)))?;
-        File::open(&self.dir)?.sync_all()?;
+        anima_os_maintenance::durable::replace(
+            &self.dir.join(format!("{}.json", receipt.request)),
+            &bytes,
+            0o600,
+        )?;
+        // The receipt folder may be new in this call; sync its own entry in the root too.
         File::open(ROOT)?.sync_all()?;
         Ok(())
     }
+}
+
+/// Reads a committed receipt without the delivery lock: receipts are replaced by rename, so a
+/// reader sees a whole one, and a transcript read never makes a delivery wait.
+pub(super) fn committed(workspace: Uuid, request: Uuid) -> Result<Option<Receipt>> {
+    if workspace.is_nil() {
+        return Err(Error::Refused("Choose a workspace identity."));
+    }
+    read_receipt(
+        &Path::new(ROOT).join(workspace.to_string()),
+        workspace,
+        request,
+    )
+}
+
+fn read_receipt(dir: &Path, workspace: Uuid, request: Uuid) -> Result<Option<Receipt>> {
+    let file = match OpenOptions::new()
+        .read(true)
+        .custom_flags(nix::libc::O_NOFOLLOW)
+        .open(dir.join(format!("{request}.json")))
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    let mut bytes = Vec::new();
+    file.take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(Error::Refused("The command receipt exceeded its limit."));
+    }
+    let receipt: Receipt = serde_json::from_slice(&bytes)?;
+    if receipt.schema != 1 || receipt.request != request || receipt.workspace != workspace {
+        return Err(Error::Refused("The command receipt needs reconciliation."));
+    }
+    Ok(Some(receipt))
 }

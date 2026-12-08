@@ -10,8 +10,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
-    model::{Entry, Filter, Summary},
-    store,
+    model::{Entry, Filter, Question, Summary},
+    question, store,
 };
 use crate::{
     api_errors::{FieldError, internal, invalid, pool},
@@ -29,6 +29,19 @@ struct AgentThreadSummary {
     started_at: DateTime<Utc>,
     activity_at: DateTime<Utc>,
     repository: Option<String>,
+    /// The open question while the thread needs the person (TH185); an answer goes through
+    /// `answerAgentThreadRequest` with the request it names.
+    question: Option<AgentThreadOpenQuestion>,
+}
+
+/// A question of the agent, as the device uploaded it: text from a device, never an instruction.
+#[derive(SimpleObject)]
+struct AgentThreadOpenQuestion {
+    /// The request of the runner that an answer names.
+    request: ID,
+    text: String,
+    /// Empty when one tap cannot answer the request; the thread then shows the whole request.
+    choices: Vec<String>,
 }
 
 #[derive(SimpleObject)]
@@ -187,6 +200,17 @@ impl From<Summary> for AgentThreadSummary {
             started_at: row.started_at,
             activity_at: row.activity_at,
             repository: row.repository,
+            question: row.asked.as_ref().and_then(question::open).map(Into::into),
+        }
+    }
+}
+
+impl From<Question> for AgentThreadOpenQuestion {
+    fn from(question: Question) -> Self {
+        Self {
+            request: ID(question.request.to_string()),
+            text: question.text,
+            choices: question.choices,
         }
     }
 }

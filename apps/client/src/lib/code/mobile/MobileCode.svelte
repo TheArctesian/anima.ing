@@ -22,9 +22,15 @@
   let scope = $state.raw<RecoveryScope | null>(null);
   const startLabel = $derived(scope?.hasLaunch() ? 'Check previous start' : 'New thread');
   const id = $derived(page.url.searchParams.get('thread'));
+  /** The start of a new thread, behind the compose button of the Code tab (Code v6). */
+  const composing = $derived(page.url.searchParams.has('new'));
   let machines = $state.raw<ReadonlyMap<string, string>>(new Map());
 
   function openHistory(): void { history = true; }
+  function openStart(): void {
+    history = false;
+    if (!composing || id !== null) void goto(resolve('/code?new'));
+  }
 
   $effect(() => {
     let active = true;
@@ -61,12 +67,14 @@
 
 <div class="mobile-code">
   {#if id === null}
-    {#if scope !== null}
+    {#if scope !== null && composing}
       {#key scope}
         <LaunchThread api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
-      <ThreadInbox {api} {machines} {onnodes} {startLabel} />
+      {#key scope}
+        <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
+      {/key}
     {/if}
   {:else}
     {#key id}
@@ -75,7 +83,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {machines} {onnodes} {startLabel} onopen={() => { history = false; }} start={scope === null ? undefined : () => { history = false; if (id !== null) void goto(resolve('/code')); }} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>

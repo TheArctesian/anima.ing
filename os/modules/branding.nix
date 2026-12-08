@@ -44,6 +44,4 @@ in {
   programs.bash.promptInit = ''
     PS1='\[\e[36m\]anima.ing\[\e[0m\] \u@\h:\[\e[34m\]\w\[\e[0m\] \$ '
   '';
-  hardware.enableRedistributableFirmware = true;
-  environment.systemPackages = with pkgs; [ pciutils usbutils iw ethtool ];
 }

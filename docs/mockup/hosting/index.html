@@ -478,6 +478,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .rm .opt small { color: var(--text-tertiary); font-size: var(--t-sm); }
 .v2 .rm .foot { display: flex; justify-content: end; gap: var(--space-2); }
 .v2 .rm .btn.go { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 500; }
+.v2 .rm .src { display: flex; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
+.v2 .rm .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.v2 .rm .grid2 label, .v2 .rm .lab { display: grid; gap: var(--space-2); }
+.v2 .rm .warn { color: var(--status-warning-text); }
+.v2 .rm .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -1340,6 +1345,82 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 14, dark, 1280 px: the Hosting page of one machine (HSE-018, task H51; R-453). The name of a machine in Machines (Frame 7) opens it. The head of the page has the name, the status words of the Devices page, the age of the last reading, the link Device page, and the actions Pull a model here and Install here. Four tiles give processor, memory, disk and VRAM now, with a line of the last hour from the device metrics, as the device page draws them, and the peak of that hour; a machine with no GPU memory has no VRAM tile, and a tile with no sample in the hour says so. Below are the applications, models, volumes and routes of this machine only, in the rows of their sections (Frames 1, 8, 5 and 3). Install here opens the picker of Frame 10 with this machine chosen; Pull a model here opens the dialog of Frame 8 with this machine chosen. The names, machines and numbers are examples.</figcaption>
 </figure>
 <figure>
+<div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 760px; background: var(--surface-base)">
+<div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
+  <div role="dialog" aria-modal="true" aria-labelledby="deploy-title" style="width: 880px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow)">
+    <div style="display: flex; align-items: center; gap: var(--space-3)"><h2 id="deploy-title" style="margin: 0; font-size: var(--t-lg)">Deploy Compose</h2><span class="grow"></span><button class="btn quiet sm" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div style="display: flex; align-items: center; gap: var(--space-2)"><span class="sec">Target device</span><button class="btn sm" type="button">nas ▾</button></div>
+    <div role="radiogroup" aria-label="File" style="display: flex; gap: var(--space-1); border-bottom: var(--border-thin) solid var(--border-subtle)">
+      <button class="btn sm" role="radio" aria-checked="true" type="button" style="border-bottom: 2px solid var(--accent)">Compose file</button>
+      <button class="btn bare sm" role="radio" aria-checked="false" type="button">Environment file 3</button>
+      <button class="btn bare sm" role="radio" aria-checked="false" type="button">From docker run</button>
+    </div>
+    <div class="mono" style="display: grid; grid-template-columns: 40px minmax(0, 1fr); height: 260px; overflow: hidden; background: var(--surface-sunken); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); font-size: var(--t-sm); line-height: 1.6">
+      <div aria-hidden="true" style="padding: var(--space-3) var(--space-2); text-align: right; color: var(--text-tertiary)">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10</div>
+      <div style="padding: var(--space-3); white-space: pre; color: var(--text)">services:
+  tracks:
+    image: owntracks/recorder:0.9.9
+    restart: always
+    ports:
+      - "8083:8083"
+    env_file: .env
+    volumes:
+      - store:/store
+    restrat: always</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: var(--space-2)"><button class="btn sm" type="button">Check syntax</button><span class="note" style="margin: 0">Syntax passed with 1 warning.</span></div>
+    <ul aria-label="Compose syntax problems" style="margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1)">
+      <li><button class="btn bare sm" type="button">Line 10, column 5 · Warning · unknown service key</button></li>
+    </ul>
+    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
+  </div>
+</div>
+</div>
+<figcaption>Frame 15, dark, 1280 px: Deploy Compose with the editor of HOST-022 (task H11). A choice of three, as the other choices of Hosting, holds the Compose file, the environment file and a <code>docker run</code> command. The Compose file has the numbers of its lines. Check syntax uses the check of task H29 and lists each error and each warning with its line and column; a problem moves the cursor to its line. The choice Environment file says how many lines it has and lists each line that is not <code>NAME=value</code>, a comment or empty; the browser checks it, the values do not go to the hub before the apply. From docker run sends the command to the converter of task H29, shows the notes and the options that it did not convert, and Use this file puts the result in Compose file. The names and values are examples.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 560px; background: var(--surface-base)">
+<div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
+  <div role="dialog" aria-modal="true" aria-labelledby="prune-title" style="width: 520px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow)">
+    <div style="display: flex; align-items: center; gap: var(--space-3)"><h2 id="prune-title" style="margin: 0; font-size: var(--t-lg)">Clean up nas</h2><span class="grow"></span><button class="btn quiet sm" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <p class="note" style="margin: 0">Anima removes what no application on this machine uses. Volumes are kept: a volume goes only when its application is removed.</p>
+    <fieldset style="display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0">
+      <legend class="sec">Remove</legend>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Stopped containers</strong> <span class="note">· up to 120MB</span><br><span class="note">The stopped containers of the applications that Anima installed.</span></span></label>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Unused networks</strong><br><span class="note">The networks of an application that no container uses.</span></span></label>
+      <label style="display: flex; gap: var(--space-2)"><input type="checkbox" checked> <span><strong>Unused images</strong> <span class="note">· up to 3.4GB</span><br><span class="note">The images pulled for an application that no container uses.</span></span></label>
+    </fieldset>
+    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Cancel</button><button class="btn danger" type="button">Clean up</button></div>
+  </div>
+</div>
+</div>
+<figcaption>Frame 17, dark, 1280 px: Clean up on a row of the section Machines (Frame 7) opens this dialog (HOST-023, task H11, OD-HOST-69). It offers stopped containers, unused networks and unused images, all chosen; there is no choice of volumes. Beside a choice is what Docker says it can free; Anima may free less, as it keeps what an application uses. Only an operator session can queue it. After Clean up, the dialog says the state of the clean-up until it ends. The names and sizes are examples.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="dc-title">
+  <h2 id="dc-title">Deploy Compose</h2>
+  <label class="lab">Target device
+    <span class="field"><select aria-label="Target device"><option>nas</option></select></span></label>
+  <fieldset class="src" aria-label="Source">
+    <label><input type="radio" name="dc-src"> Paste a file</label>
+    <label><input type="radio" name="dc-src" checked> From a repository</label>
+  </fieldset>
+  <div class="grid2">
+    <label>Repository<span class="field"><select aria-label="Repository"><option>acme/tracks</option></select></span></label>
+    <label>Branch or commit<span class="field"><input value="main" aria-label="Branch or commit"></span></label>
+    <label>Path<span class="field"><input value="deploy/compose.yaml" aria-label="Path"></span></label>
+    <label>Follow the branch<span class="field"><select aria-label="Follow the branch"><option>Auto</option></select></span></label>
+  </div>
+  <p class="warn" role="note">Auto applies each new commit of main without you. Anyone who can push to main controls what nas runs. A force-push, a refused rule or a new variable still waits for you.</p>
+  <p>The hub reads the file at the commit that the branch names now and applies that commit. The environment file comes only from you, never from the repository.</p>
+  <label class="lab">Environment file<span class="field"><input placeholder="NAME=value" aria-label="Environment file"></span></label>
+  <div class="foot"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
+</div>
+</div>
+<figcaption>Frame 18, dark: Deploy Compose from a repository of a project (HOST-039, task H23). Deploy Compose in the toolbar of Frame 1 opens the dialog. Its first choice is Paste a file or From a repository: Paste a file shows the editor of Frame 15, and From a repository takes the place of that editor with the fields of this frame. Repository lists the repositories of the projects that Anima can read. Branch or commit takes a branch name or a commit of 40 digits. Follow the branch is Pinned at first; Review records a newer commit for you to apply, and Auto applies it. Auto shows the warning in the frame. With a commit, Follow the branch is Pinned and cannot change. The environment file and Update an existing application stay as for a pasted file; Check syntax is not shown, as the hub checks the file that it reads. The names and the machine are examples.</figcaption>
+</figure>
+<figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
 <aside class="side">
   <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
@@ -1360,7 +1441,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="split" style="grid-template-columns: 360px minmax(0, 1fr)">
       <section class="pane" aria-label="Models on Hugging Face">
         <div class="pane-head"><label class="field" style="flex: 1"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input value="qwen" aria-label="Search Hugging Face"></label></div>
-        <div class="pane-tools"><div class="seg sm" role="group" aria-label="Look at"><button class="on" type="button">Approved<span class="n">2</span></button><button type="button" disabled title="Off. Turn on Community search in the setting below.">Community</button></div><span class="grow"></span><label class="sec">Sort <select aria-label="Sort"><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label></div>
+        <div class="pane-tools"><div class="seg sm" role="group" aria-label="Look at"><button class="on" type="button">Approved<span class="n">2</span></button><button type="button">Community</button></div><span class="grow"></span><label class="sec">Sort <select aria-label="Sort"><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label></div>
         <div class="entrygroup">Featured by Anima<span class="n">3</span></div>
         <ul>
           <li class="lib on"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">In the library</span><span class="sec" style="grid-column: 2 / -1">unsloth · 9.0M downloads · 6.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Chat</span></span></li>
@@ -1383,15 +1464,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <li class="variant on"><span><b class="mono">27b-q4_k_m</b> <span class="sec">GGUF · Q4_K_M · 16.4 GiB</span></span><span class="tag up">Fits on the GPU</span></li>
         </ul>
         <div class="pane-tools"><span class="sec">27b-q4_k_m to pop-os, the best fit</span><span class="grow"></span><button class="btn primary" type="button">Pull</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">A result that is not in the library has Add to library in place of the variants: the hub reads its files, then the variants and their fit show here. A result of an organisation that is not approved cannot be added.</p>
-        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Community search</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="false">Off</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">Searches each owner on Hugging Face. Your search words go to Hugging Face. Only a person can turn it on.</p>
+        <p class="note" style="padding: var(--space-3) var(--space-4)">A result that is not in the library has Add to library in place of the variants: the hub reads its files, then the variants and their fit show here. A result of an organisation that is not trusted asks first:</p>
+        <p class="note" role="alert" style="padding: 0 var(--space-4); color: var(--status-warning-text)">someone is not a trusted organisation. No one checked its files, and a model file can harm the machine that loads it. Add it only if you trust someone.</p>
+        <div style="display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-4)"><button class="btn sm danger" type="button">Add anyway</button><button class="btn sm" type="button">Cancel</button></div>
+        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Community search</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true">On</button></div>
+        <p class="note" style="padding: var(--space-3) var(--space-4)">Searches each owner on Hugging Face, not only the trusted organisations. Your search words go to Hugging Face. On by default; only a person can change it.</p>
       </section>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 16, dark, 1280 px: Hosting, Models, Hugging Face below the Library (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004). The search of Hugging Face that the hub makes: the approved organisations by default, unsloth first; Community stays off until a person turns it on, and says that the search words go to Hugging Face. Sort by Downloads, Likes, Trending or Newest. Featured by Anima is the short fixed list of the hub. A result in the library shows its variants with the fit badge of each (modelFits) and Pull to the machine of the best fit; a result not in the library has Add to library (addLibraryModel). Each text of a result is from Hugging Face and shows as text only.</figcaption>
+<figcaption>Frame 16, dark, 1280 px: Hosting, Models, Hugging Face below the Library (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004). The search of Hugging Face that the hub makes: the approved organisations by default, unsloth first; Community is on by default (task L1-NEW-open, Section 4.1.2), and the setting says that the search words go to Hugging Face. Sort by Downloads, Likes, Trending or Newest. Featured by Anima is the short fixed list of the hub. A result in the library shows its variants with the fit badge of each (modelFits) and Pull to the machine of the best fit; a result not in the library has Add to library (addLibraryModel); for an organisation that is not trusted, Add to library first shows a warning with Add anyway and Cancel (confirmUntrusted). Each text of a result is from Hugging Face and shows as text only.</figcaption>
 </figure>
 </body>
 </html>
