@@ -1,6 +1,6 @@
-//! The life of one run (K12 Sections 7.1, 7.5 and 7.6): the place as the run user with the
-//! secrets through a pipe, the clone with the credential helper, the drive of the program, and
-//! the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
+//! The life of one run (K12 Sections 7.1, 7.5, 7.6 and 8.2): the place as the run user with the
+//! secrets through a pipe, the clone with the credential helper, the drive of the program with the
+//! refresh of its sign-in, and the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
 //! when the pipe is written. No step logs a name, a path, a secret or the prompt.
 
 use std::{
@@ -25,6 +25,10 @@ use tokio::{
 use uuid::Uuid;
 
 mod cleanup;
+pub mod refresh;
+
+pub use self::refresh::REFRESH_EVERY;
+use self::refresh::Watch;
 
 use super::runs::Runs;
 use crate::{
@@ -91,6 +95,8 @@ pub struct Life {
     pub drive: Arc<dyn Drive>,
     pub record: Arc<Mutex<Runs>>,
     pub outbound: mpsc::Sender<FromRunner>,
+    /// How often a living run's login file is read ([`REFRESH_EVERY`]; less in tests).
+    pub refresh_every: Duration,
 }
 
 fn failed(cause: &str) -> Ending {
@@ -288,13 +294,27 @@ pub async fn live(
 ) {
     let (began, run) = (Instant::now(), start.run);
     let user = Identity(slot.user(life.first_run));
+    let (copy, got) = (
+        start.sign_in.copy,
+        refresh::digest(start.sign_in.bytes.expose()),
+    );
     life.report(run, RunState::Preparing, None).await;
     let (placed, prompt, seconds) = place_of(&life, *start, user).await;
     let ending = match &placed {
         Err(ending) => ending.clone(),
-        Ok((_, prepared)) => {
-            life.run_program(prepared, &prompt, (seconds, stopped))
-                .await
+        Ok((names, prepared)) => {
+            let mut watch = Watch {
+                run,
+                program: prepared.program,
+                user,
+                home: names.home.clone(),
+                copy,
+                last: got,
+            };
+            let program = life.run_program(prepared, &prompt, (seconds, stopped));
+            let ending = life.watching(&mut watch, program).await;
+            life.look(&mut watch).await;
+            ending
         }
     };
     drop(prompt);

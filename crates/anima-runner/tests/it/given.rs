@@ -41,6 +41,9 @@ pub const RESTRICTED: Surroundings = Surroundings {
     }),
 };
 
+/// How often a run's login file is read in the tests.
+pub const REFRESH_EVERY: Duration = Duration::from_millis(100);
+
 pub const RUN: &str = "0190a000-0000-7000-8000-0000000000a1";
 pub const SIGN_IN: &[u8] = b"{\"tokens\":\"zq-sign-in-marker\"}";
 
@@ -138,6 +141,7 @@ pub fn runner(drive: Arc<dyn Drive>, surroundings: Surroundings) -> Runner {
         drive,
         record: Arc::new(Mutex::new(Runs::new(2, Need::PLACEHOLDER))),
         outbound: outbound.clone(),
+        refresh_every: REFRESH_EVERY,
     };
     let installer = Arc::new(Installer {
         children,

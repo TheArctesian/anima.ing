@@ -138,3 +138,99 @@ fn th217_a_new_home_holds_only_the_login_file_and_the_git_token() {
         [GIT_TOKEN_FILE.to_owned(), ".codex/auth.json".to_owned()]
     );
 }
+
+/// A home made by `prepare` for Claude Code, and the path of its login file.
+fn home_with(sign_in: &[u8]) -> (tempfile::TempDir, PathBuf, String, PathBuf) {
+    let (root, runs, work) = folders();
+    let bytes = pipe_bytes(sign_in, None);
+    let names =
+        prepare(Program::ClaudeCode, &runs, &work, &mut bytes.as_slice()).expect("prepared");
+    let login = runs.join(&names.home).join(login_file(Program::ClaudeCode));
+    (root, runs, names.home, login)
+}
+
+fn replace(login: &Path, bytes: &[u8], mode: u32) {
+    std::fs::remove_file(login).expect("removed");
+    std::fs::write(login, bytes).expect("written");
+    std::fs::set_permissions(login, std::fs::Permissions::from_mode(mode)).expect("mode");
+}
+
+#[test]
+fn th218_the_helper_reads_a_login_file_that_passes_each_check() {
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    replace(&login, b"{\"refreshed\":2}", 0o600);
+    let bytes = read_sign_in(Program::ClaudeCode, &runs, &home).expect("read");
+    assert_eq!(bytes.as_slice(), b"{\"refreshed\":2}");
+    assert!(read_sign_in(Program::ClaudeCode, &runs, "../etc").is_err());
+    assert!(
+        read_sign_in(Program::Codex, &runs, &home).is_err(),
+        "the file of the other program is not there"
+    );
+}
+
+#[test]
+fn th218_the_helper_refuses_a_login_file_that_a_hostile_run_left() {
+    let bad: [(&[u8], u32); 6] = [
+        (b"{\"wide\":1}", 0o644),
+        (b"{\"exec\":1}", 0o700),
+        (b"[\"not\", \"an object\"]", 0o600),
+        (b"{\"a\":1} {\"b\":2}", 0o600),
+        (b"", 0o600),
+        (b"\xff{}", 0o600),
+    ];
+    for (bytes, mode) in bad {
+        let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+        replace(&login, bytes, mode);
+        assert!(
+            read_sign_in(Program::ClaudeCode, &runs, &home).is_err(),
+            "{bytes:?} {mode:o}"
+        );
+    }
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    let mut large = b"{\"a\":\"".to_vec();
+    large.resize(SIGN_IN_LARGEST, b'x');
+    large.extend_from_slice(b"\"}");
+    replace(&login, &large, 0o600);
+    assert!(read_sign_in(Program::ClaudeCode, &runs, &home).is_err());
+}
+
+#[test]
+fn th218_the_helper_follows_no_link_and_reads_no_fifo_or_second_name() {
+    use std::os::unix::fs::symlink;
+    let elsewhere = tempfile::tempdir().expect("a folder");
+    let target = elsewhere.path().join("taken.json");
+    std::fs::write(&target, b"{\"taken\":1}").expect("written");
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).expect("mode");
+
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    std::fs::remove_file(&login).expect("removed");
+    symlink(&target, &login).expect("a link to the file");
+    assert!(read_sign_in(Program::ClaudeCode, &runs, &home).is_err());
+
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    let folder = login.parent().expect("the folder").to_path_buf();
+    std::fs::remove_dir_all(&folder).expect("removed");
+    std::fs::create_dir(elsewhere.path().join("dot")).expect("a folder");
+    std::fs::copy(&target, elsewhere.path().join("dot/.credentials.json")).expect("copied");
+    symlink(elsewhere.path().join("dot"), &folder).expect("a link to the folder");
+    assert!(read_sign_in(Program::ClaudeCode, &runs, &home).is_err());
+
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    std::fs::hard_link(&login, runs.join(&home).join("second")).expect("a second name");
+    assert!(read_sign_in(Program::ClaudeCode, &runs, &home).is_err());
+
+    let (_root, runs, home, login) = home_with(b"{\"old\":1}");
+    std::fs::remove_file(&login).expect("removed");
+    rustix::fs::mknodat(
+        rustix::fs::CWD,
+        &login,
+        FileType::Fifo,
+        Mode::from_raw_mode(0o600),
+        0,
+    )
+    .expect("a FIFO");
+    assert!(
+        read_sign_in(Program::ClaudeCode, &runs, &home).is_err(),
+        "a FIFO is refused without a wait"
+    );
+}

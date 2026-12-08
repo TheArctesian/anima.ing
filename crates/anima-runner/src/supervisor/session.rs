@@ -117,7 +117,11 @@ fn react(
     Ok(match frame {
         FromHub::Hello(_) | FromHub::Welcome(_) => return Err(Close::Malformed),
         FromHub::Ping => Some(FromRunner::Pong),
-        FromHub::Pong | FromHub::Ack(_) | FromHub::RefreshAck(_) => None,
+        FromHub::Pong | FromHub::Ack(_) => None,
+        FromHub::RefreshAck(ack) => {
+            record().answered(ack.run, ack.outcome);
+            None
+        }
         FromHub::Start(frame) => start(context, frame, surroundings),
         FromHub::Stop(stop) => {
             record().stop(stop.run, code(stop_word(stop.reason)));

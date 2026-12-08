@@ -1,11 +1,15 @@
-//! The record of the runs of the supervisor (K12 Sections 5.4, 7.1 and 7.5): who holds which slot,
-//! in which state, and how to stop it. Pure, behind a synchronous lock that no `await` holds.
+//! The record of the runs of the supervisor (K12 Sections 5.4, 7.1, 7.5 and 8): who holds which
+//! slot, in which state, how to stop it, and whether its refreshed sign-in still goes to the hub.
+//! Pure, behind a synchronous lock that no `await` holds.
 
 use std::collections::HashMap;
 
 use anima_runner_channel::{
     admission::{self, Admission, Need},
-    message::{Code, Egress, Limits, Program, RunState, from_hub::Start, from_runner::ReadyRun},
+    message::{
+        Code, Egress, Limits, Program, RefreshOutcome, RunState, from_hub::Start,
+        from_runner::ReadyRun,
+    },
 };
 use tokio::sync::oneshot;
 use uuid::Uuid;
@@ -24,6 +28,9 @@ struct Entry {
     copy: u64,
     state: RunState,
     stop: Option<oneshot::Sender<Code>>,
+    /// The hub still takes a refresh of this run: no `forgetSignIn` of its revision, no `stale`
+    /// and no `refused` came (K12 Section 8.2).
+    refreshes: bool,
 }
 
 /// The answer to a `start`.
@@ -86,6 +93,7 @@ impl Runs {
             copy: start.sign_in.copy,
             state: RunState::Preparing,
             stop: Some(stop),
+            refreshes: true,
         };
         self.entries.insert(start.run, entry);
         Taken::Started { slot, stopped }
@@ -111,13 +119,32 @@ impl Runs {
     pub fn forget(&mut self, program: Program, copy: u64) -> Vec<Uuid> {
         let runs: Vec<Uuid> = self
             .entries
-            .iter()
+            .iter_mut()
             .filter(|(_, entry)| entry.program == program && entry.copy <= copy)
-            .map(|(run, _)| *run)
+            .map(|(run, entry)| {
+                entry.refreshes = false;
+                *run
+            })
             .collect();
         runs.into_iter()
             .filter(|run| self.stop(*run, code("sign_in_removed")))
             .collect()
+    }
+
+    /// Whether a changed login file of `run` still goes to the hub.
+    #[must_use]
+    pub fn refreshes(&self, run: Uuid) -> bool {
+        self.entries.get(&run).is_some_and(|entry| entry.refreshes)
+    }
+
+    /// Records the answer of the hub to a refresh of `run`: after `stale` or `refused` the run
+    /// sends no more (K12 Section 8.2).
+    pub fn answered(&mut self, run: Uuid, outcome: RefreshOutcome) {
+        if outcome != RefreshOutcome::Kept
+            && let Some(entry) = self.entries.get_mut(&run)
+        {
+            entry.refreshes = false;
+        }
     }
 
     /// Ends `run`: its slot is free when the clean-up passed its checks, else closed.

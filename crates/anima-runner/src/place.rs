@@ -4,8 +4,8 @@
 //! a pipe, never an argument or the environment, and the child writes them with `O_NOFOLLOW` and
 //! `O_EXCL`, mode `0600`.
 //!
-//! The helper half ([`prepare`], [`clean`]) runs in the child; the supervisor half checks the
-//! result by name: `/runs` and `work/` are `1733`, so no user can list them.
+//! The helper half ([`prepare`], [`clean`], [`read_sign_in`]) runs in the child; the supervisor
+//! half checks the result by name: `/runs` and `work/` are `1733`, so no user can list them.
 
 use std::{
     fs::{DirBuilder, OpenOptions},
@@ -16,7 +16,11 @@ use std::{
 
 use anima_runner_channel::{
     message::Program,
-    secret::{GIT_TOKEN_LARGEST, SIGN_IN_LARGEST},
+    secret::{GIT_TOKEN_LARGEST, SIGN_IN_LARGEST, one_object},
+};
+use rustix::{
+    fd::OwnedFd,
+    fs::{FileType, Mode, OFlags, fstat, openat},
 };
 use zeroize::Zeroizing;
 
@@ -144,6 +148,60 @@ pub fn prepare(
     }
     private_folder(&work.join(&names.workspace))?;
     Ok(names)
+}
+
+fn refused() -> io::Error {
+    io::ErrorKind::InvalidData.into()
+}
+
+/// Opens `name` in `folder` and never follows a link.
+fn open_in(folder: &OwnedFd, name: &str, flags: OFlags) -> io::Result<OwnedFd> {
+    let flags = flags | OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NOCTTY;
+    Ok(openat(folder, name, flags, Mode::empty())?)
+}
+
+/// The helper `read-sign-in`, as the run user: the login file of `program` in the home `home`,
+/// with the checks of K8 Section 14.4 steps 4 to 6 (K12 Section 8.2). Each folder and the file are
+/// opened with `O_NOFOLLOW` from the one before, so a link that the run left leads nowhere. The
+/// file must be a regular file of this user, mode `0600`, with one link, of 1 byte to 64 KiB, and
+/// one JSON object; `O_NONBLOCK` keeps a FIFO from holding the helper.
+///
+/// # Errors
+/// An I/O error, or `InvalidData` when a check fails. The error holds no byte of the file.
+pub fn read_sign_in(program: Program, runs: &Path, home: &str) -> io::Result<Zeroizing<Vec<u8>>> {
+    if !plain_name(home) {
+        return Err(refused());
+    }
+    let runs = rustix::fs::open(
+        runs,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?;
+    let mut parts: Vec<&str> = login_file(program).split('/').collect();
+    let file = parts.pop().ok_or_else(refused)?;
+    let mut folder = open_in(&runs, home, OFlags::DIRECTORY)?;
+    for part in parts {
+        folder = open_in(&folder, part, OFlags::DIRECTORY)?;
+    }
+    let login = open_in(&folder, file, OFlags::NONBLOCK)?;
+    let stat = fstat(&login)?;
+    let size = usize::try_from(stat.st_size).map_err(|_| refused())?;
+    let holds = FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile
+        && stat.st_uid == rustix::process::getuid().as_raw()
+        && stat.st_mode & 0o7777 == 0o600
+        && stat.st_nlink == 1
+        && (1..=SIGN_IN_LARGEST).contains(&size);
+    if !holds {
+        return Err(refused());
+    }
+    let mut bytes = Zeroizing::new(Vec::with_capacity(SIGN_IN_LARGEST + 64));
+    std::fs::File::from(login)
+        .take(u64::try_from(SIGN_IN_LARGEST + 1).unwrap_or(u64::MAX))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > SIGN_IN_LARGEST || bytes.is_empty() || !one_object(&bytes) {
+        return Err(refused());
+    }
+    Ok(bytes)
 }
 
 /// What the helper `clean` deleted.

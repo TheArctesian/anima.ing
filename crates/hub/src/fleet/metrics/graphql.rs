@@ -98,9 +98,11 @@ impl Mutation {
                 .map_err(internal)?;
         }
         commit(tx).await?;
-        let runner = schema_dependency::<Link>(ctx)?;
-        for copy in &copies {
-            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        // A schema with no runner (a test of metrics alone) has no run to stop.
+        if let Some(runner) = ctx.data_opt::<Link>() {
+            for copy in &copies {
+                runner.forget_sign_in(on_channel(copy.program), copy.copy);
+            }
         }
         Ok(device)
     }

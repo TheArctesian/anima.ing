@@ -14,7 +14,7 @@ use super::{
     types::{launch_program, program as bot_program},
 };
 use crate::{
-    api_errors::{begin, commit, internal, pool, schema_dependency},
+    api_errors::{begin, commit, internal, pool},
     fleet::{
         access::Authenticated,
         agent_threads::graphql::LaunchProgram,
@@ -100,7 +100,9 @@ impl Mutation {
         let entry = sign_ins::removed_entry(&copy, Removal::Person);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        schema_dependency::<Link>(ctx)?.forget_sign_in(on_channel(copy.program), copy.copy);
+        if let Some(runner) = ctx.data_opt::<Link>() {
+            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        }
         Ok(true)
     }
 }
