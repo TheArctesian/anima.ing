@@ -1,5 +1,5 @@
 window.AnimaRemoteAccess=(()=>{
- const {escape}=AnimaPresentation;
+ const {action,busy,html,row}=AnimaParts;
  const descriptions={
   'legacy-preserved':'Your previous choices have been preserved. Enable VNC here when you want to add it.',
   'managed-defaults':'New installations allow SSH, RDP and VNC over the private link.',
@@ -16,32 +16,28 @@ window.AnimaRemoteAccess=(()=>{
   if(!protocol.enabled)return 'Private access off';
   return observations[protocol.localCheck]??(protocol.listening?'Service listening':'Service unavailable');
  }
- function render(access,connectionText,row){
+ const protocolGlyph={SSH:'terminal',RDP:'screen',VNC:'screen'};
+ function render(access,connectionText){
   const summary=descriptions[access.origin]??'These are your saved private access choices.';
   const protocols=access.protocols.map(protocol=>{
-   const name=escape(protocol.name);
-   const status=protocolStatus(protocol,access.configured);
    const label=protocol.enabled?'Disable':'Enable';
-   const control=`<button data-action="remote-access-select" aria-label="${label} ${name}" data-protocol="${name}" data-port="${escape(protocol.port)}" data-enabled="${!protocol.enabled}">${label}</button>`;
-   return row(name,status,control);
-  }).join('');
-  const retry=access.origin==='pending-defaults'?'<button data-action="remote-access-retry-defaults">Retry default setup</button>':'';
-  return `<p>${escape(summary)}</p>${retry}${protocols}<p>${escape(connectionText)}</p>
-   <div class="actions">
-    <button data-action="remote-disconnect-confirm" data-protocol="RDP">Disconnect RDP clients</button>
-    <button data-action="remote-disconnect-confirm" data-protocol="VNC">Disconnect VNC clients</button>
-   </div>
-   <p>Open a session from an Anima app to verify private-link access and sign-in. Disabling a protocol disconnects its private-link sessions and blocks new connections.</p>`;
+   const control=action({label,action:'remote-access-select',glyph:null,ariaLabel:`${label} ${protocol.name}`,
+    data:{protocol:protocol.name,port:protocol.port,enabled:String(!protocol.enabled)}});
+   return row({title:protocol.name,details:protocolStatus(protocol,access.configured),value:control,glyph:protocolGlyph[protocol.name]??'activity'});
+  });
+  const retry=access.origin==='pending-defaults'?action({label:'Retry default setup',action:'remote-access-retry-defaults',glyph:null}):'';
+  const disconnect=protocol=>action({label:`Disconnect ${protocol} clients`,action:'remote-disconnect-confirm',glyph:null,data:{protocol}});
+  return html`<p>${summary}</p>${retry}${protocols}<p>${connectionText}</p><div class="actions">${disconnect('RDP')}${disconnect('VNC')}</div><p>Open a session from an Anima app to verify private-link access and sign-in. Disabling a protocol disconnects its private-link sessions and blocks new connections.</p>`;
  }
- function checks({root,call,dialog,button,row,connectionText}){
+ function checks({root,call,dialog,connectionText}){
   function panel(monitoring){
    const current=root.querySelector('.dialog [data-remote-access-results]')?.closest('.dialog');
    if(current)return current;
    const title=monitoring?'Connection details':'Private remote access';
-   const enrollment=monitoring?row('Enrollment','Saved on this computer','Saved')
-    +row('Monitoring','Local process state',escape(monitoring)):'';
-   return dialog.modal(title,enrollment+'<p data-remote-check role="status"></p><div data-remote-access-results aria-live="polite"></div>',
-    button('Check again','remote-access-status')+button('Done','close',true));
+   const enrollment=monitoring?[row({title:'Enrollment',details:'Saved on this computer',value:'Saved',glyph:'activity'}),
+    row({title:'Monitoring',details:'Local process state',value:monitoring,glyph:'activity'})]:'';
+   return dialog.modal(title,html`${enrollment}<p data-remote-check role="status"></p><div data-remote-access-results aria-live="polite"></div>`,
+    html`${action({label:'Check again',action:'remote-access-status'})}${action({label:'Done',action:'close',tone:'primary',glyph:'checkmark'})}`);
   }
   return async ({access,monitoring,retryDefaults=false}={})=>{
    const view=panel(monitoring);
@@ -49,13 +45,13 @@ window.AnimaRemoteAccess=(()=>{
    const message=view.querySelector('[data-remote-check]');
    const check=view.querySelector('[data-action=remote-access-status]');
    if(check.getAttribute('aria-disabled')==='true')return;
-   check.setAttribute('aria-disabled','true');
+   const release=busy(check);
    message.textContent=retryDefaults?'Retrying private access setup…':'Checking local services…';
    try{
     const report=await dialog.guard(access??(retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status')));
     if(report===dialog.superseded)return;
     const focus=results.contains(document.activeElement)?document.activeElement.dataset:null;
-    results.innerHTML=render(report,connectionText(),row);
+    results.innerHTML=render(report,connectionText());
     message.textContent='';
     if(focus){
      const replacement=[...results.querySelectorAll('button')].find(button=>
@@ -65,7 +61,7 @@ window.AnimaRemoteAccess=(()=>{
    }catch(error){
     message.textContent=error.message+(results.firstElementChild?' Showing the previous observation.':'');
    }finally{
-    check.removeAttribute('aria-disabled');
+    release();
    }
   };
  }

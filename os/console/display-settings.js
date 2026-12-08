@@ -1,6 +1,6 @@
 window.AnimaDisplaySettings = {
   create({call, draw, active}) {
-    const {button, escape, icon, subhead} = AnimaPresentation;
+    const {action, choice, html, notice, pageHeader, reading, section} = AnimaParts;
     const directions = {
       normal: 'Landscape',
       left: 'Portrait left',
@@ -37,40 +37,33 @@ window.AnimaDisplaySettings = {
       const {output, rotation} = form.elements;
       const {revertSeconds} = await call('rotate', {output: output.value, rotation: rotation.value});
       if (reading !== displays.generation || !active()) return;
-      dialog.modal('Keep these display settings?',
-        `<p id="revert-count">Reverting in ${escape(revertSeconds)} seconds.</p>`,
-        button('Revert', 'revert') + button('Keep settings', 'keep-rotation', true));
+      dialog.modal('Keep these display settings?', html`<p id="revert-count">Reverting in ${revertSeconds} seconds.</p>`,
+        html`${action({label: 'Revert', action: 'revert'})}${action({label: 'Keep settings', action: 'keep-rotation', tone: 'primary'})}`);
       dialog.revertCountdown(Date.now() + revertSeconds * 1000, reset);
     }
 
     function orientationForm() {
-      const outputs = displays.value;
-      if (outputs === undefined) return '<p role="status">Reading displays…</p>';
-      if (outputs === null) return '<p class="notice warning" role="status">Display information is unavailable. Return to Settings and try again.</p>';
-      if (!outputs.length) return '<p role="status">No configurable display is available.</p>';
-      const current = outputs.find(output => output.name === selected);
-      const monitors = outputs.map(({name}) =>
-        `<option value="${escape(name)}" ${name === selected ? 'selected' : ''}>${escape(name)}</option>`).join('');
-      const rotations = Object.entries(directions).map(([value, label]) =>
-        `<option value="${value}" ${value === current.rotation ? 'selected' : ''}>${label}</option>`).join('');
-      return `<form id="display-form">
-        <label>Display<select name="output">${monitors}</select></label>
-        <label>Orientation<select name="rotation">${rotations}</select></label>
-        <button class="primary">${icon('checkmark')}Apply display settings</button>
-      </form><div class="notice">Unconfirmed changes revert after 15 seconds. Confirmed orientation is saved for future boots.</div>`;
+      return reading(displays, {
+        loading: 'Reading displays…', empty: 'No configurable display is available.',
+        unavailable: 'Display information is unavailable. Return to Settings and try again.',
+        render(outputs) {
+          const current = outputs.find(output => output.name === selected);
+          return html`<form id="display-form">
+            ${choice({label: 'Display', name: 'output', options: outputs.map(({name}) => [name, name]), selected})}
+            ${choice({label: 'Orientation', name: 'rotation', options: Object.entries(directions), selected: current.rotation})}
+            ${action({label: 'Apply display settings', tone: 'primary', glyph: 'checkmark', submit: true})}
+          </form>${notice({title: 'Unconfirmed changes revert after 15 seconds. Confirmed orientation is saved for future boots.'})}`;
+        },
+      });
     }
 
     function render(motionChoice) {
-      return subhead('Display & accessibility', 'Keep this screen readable without interrupting background services.')
-        + orientationForm()
-        + `<label>Interface motion<select id="motion-choice">
-          <option value="system" ${motionChoice === 'system' ? 'selected' : ''}>Follow system</option>
-          <option value="reduced" ${motionChoice === 'reduced' ? 'selected' : ''}>Reduced motion</option>
-        </select></label>
-        <section class="section"><h2>Screen power</h2>
-          <p>Turn the screen off and lock this console. Press a key, move the mouse or touch the screen to wake it. Background services keep running.</p>
-          ${button('Turn screen off', 'screen-off')}
-        </section>`;
+      const motion = choice({label: 'Interface motion', id: 'motion-choice', selected: motionChoice,
+        options: [['system', 'Follow system'], ['reduced', 'Reduced motion']]});
+      return html`${pageHeader({title: 'Display & accessibility', detail: 'Keep this screen readable without interrupting background services.',
+        back: {label: 'Settings', action: 'settings-back'}})}${orientationForm()}${motion}${section({title: 'Screen power', children: [
+        html`<p>Turn the screen off and lock this console. Press a key, move the mouse or touch the screen to wake it. Background services keep running.</p>`,
+        action({label: 'Turn screen off', action: 'screen-off'})]})}`;
     }
 
     return {clear, preview, refresh: displays.refresh, render, select};

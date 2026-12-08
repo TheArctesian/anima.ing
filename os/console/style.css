@@ -44,6 +44,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workloads-toolbar{margin-bottom:8px}
 #anima-console .workload-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
 #anima-console .workloads-toolbar label{margin:0}
+#anima-console label.inline-choice{flex-direction:row;align-items:center;gap:8px;margin:0}
 #anima-console .workloads-toolbar select{width:auto;max-width:100%}
 #anima-console .workloads-toolbar [aria-disabled=true]{cursor:wait;color:var(--text-secondary)}
 #anima-console .workloads-read{font-size:12px;margin:0 0 20px}

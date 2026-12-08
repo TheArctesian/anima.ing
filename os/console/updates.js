@@ -15,7 +15,7 @@ window.AnimaUpdates = (() => {
   });
 
   function create({call, redraw, view, size, dialog}) {
-    const {button, escape, pageLink, row, subhead} = AnimaPresentation;
+    const {action, empty, html, notice, pageHeader, pageLink, row, section} = AnimaParts;
     let status = null;
     let offer = null;
     let unavailable = false;
@@ -118,20 +118,20 @@ window.AnimaUpdates = (() => {
 
     function scheduleDialog() {
       if (!eligibleWindow() || pendingWindow()) return;
-      dialog.modal('Schedule update restart',
-        '<p>Release ' + escape(status.version) + ' can restart this computer during the selected window if workloads are clear.</p>'
-        + '<p>New agent and build work pauses during the window. Existing work can finish. Hosted applications keep running until you stop them through Hosting.</p>'
-        + '<form id="activation-window-form"><label>Starts (UTC)<input type="datetime-local" name="starts" required></label>'
-        + '<label>Ends (UTC)<input type="datetime-local" name="ends" required></label>'
-        + '<button type="submit" class="primary">Schedule restart</button></form>',
-        button('Cancel', 'close'));
+      dialog.modal('Schedule update restart', html`
+        <p>Release ${status.version} can restart this computer during the selected window if workloads are clear.</p>
+        <p>New agent and build work pauses during the window. Existing work can finish. Hosted applications keep running until you stop them through Hosting.</p>
+        <form id="activation-window-form"><label>Starts (UTC)<input type="datetime-local" name="starts" required></label>
+        <label>Ends (UTC)<input type="datetime-local" name="ends" required></label>
+        ${action({label: 'Schedule restart', tone: 'primary', glyph: null, submit: true})}</form>`,
+      action({label: 'Cancel', action: 'close'}));
       reviewedWindow = {version: dialog.version, review: status.review.activate};
     }
 
     function cancelDialog() {
       if (unavailable || !pendingWindow()) return;
       dialog.modal('Cancel scheduled restart?', '<p>The verified update will stay ready to install.</p>',
-        button('Keep window', 'close') + button('Cancel window', 'update-window-cancel-confirm', true));
+        html`${action({label: 'Keep window', action: 'close'})}${action({label: 'Cancel window', action: 'update-window-cancel-confirm', tone: 'primary'})}`);
       reviewedWindow = {version: dialog.version, id: status.activationWindow.id};
     }
 
@@ -160,19 +160,18 @@ window.AnimaUpdates = (() => {
     function renderWindow() {
       const window = status?.activationWindow;
       if (window?.phase === 'unavailable') {
-        return row('Activation window', 'Scheduled restart', 'Unavailable');
+        return row({title: 'Activation window', details: 'Scheduled restart', value: 'Unavailable', glyph: 'activity'});
       }
-      const configure = eligibleWindow() && !pendingWindow() ? button('Schedule restart', 'update-window-open') : '';
+      const configure = eligibleWindow() && !pendingWindow() ? action({label: 'Schedule restart', action: 'update-window-open'}) : '';
       if (!window) return configure;
       const period = t => windowTime.format(t * 1000);
-      const detail = escape(period(window.startsAt) + ' – ' + period(window.endsAt) + ' UTC');
       const label = unavailable ? 'Last observed' : windowPhases[window.phase] || 'Unavailable';
-      const cancel = !unavailable && pendingWindow() ? button('Cancel window', 'update-window-cancel') : '';
-      return '<section class="section"><h2>Activation window</h2>'
-        + row(escape(window.version), detail, label)
-        + (window.pausesNewWork ? '<p>New agent and build work pauses during this window.</p>' : '')
-        + (window.reason ? '<p>' + escape(window.reason) + '</p>' : '')
-        + '<div class="actions">' + cancel + configure + '</div></section>';
+      const cancel = !unavailable && pendingWindow() ? action({label: 'Cancel window', action: 'update-window-cancel'}) : '';
+      return section({title: 'Activation window', children: [
+        row({title: window.version, details: period(window.startsAt) + ' – ' + period(window.endsAt) + ' UTC', value: label, glyph: 'activity'}),
+        window.pausesNewWork ? html`<p>New agent and build work pauses during this window.</p>` : '',
+        window.reason ? html`<p>${window.reason}</p>` : '',
+        html`<div class="actions">${cancel}${configure}</div>`]});
     }
 
     function renderProgress() {
@@ -185,25 +184,25 @@ window.AnimaUpdates = (() => {
         && Number.isFinite(operation?.bytes) && Number.isFinite(operation?.totalBytes) && operation.totalBytes > 0;
       const note = operation?.phase === 'interrupted' ? 'The update did not finish. Review its status before trying again.'
         : unavailable ? 'Progress unavailable · retrying.' : 'Working. You can keep using local controls.';
-      const detail = measured ? `<span>${size(operation.bytes)} of ${size(operation.totalBytes)}</span>
-        <progress max="${operation.totalBytes}" value="${operation.bytes}" aria-label="Update transfer"></progress>` : `<span>${note}</span>`;
+      const detail = measured ? html`<span>${size(operation.bytes)} of ${size(operation.totalBytes)}</span>
+        <progress max="${operation.totalBytes}" value="${operation.bytes}" aria-label="Update transfer"></progress>` : html`<span>${note}</span>`;
       const link = onUpdates ? '' : pageLink('Updates', 'View update', 'Progress and restart options');
-      panel.innerHTML = `<strong>OS update · ${phaseLabel(operation?.phase || 'downloading')}</strong>${detail}${link}`;
+      panel.innerHTML = html`<strong>OS update · ${phaseLabel(operation?.phase || 'downloading')}</strong>${detail}${link}`;
     }
 
     function render() {
-      const actions = working() ? '' : button('Check for updates', 'update-check')
-        + (!unavailable && status?.phase === 'staged' ? button('Restart to update', 'update-restart', true) : '')
-        + (!unavailable && status?.previous ? button('Roll back OS', 'update-rollback-prompt') : '');
+      const actions = working() ? '' : [action({label: 'Check for updates', action: 'update-check'}),
+        !unavailable && status?.phase === 'staged' ? action({label: 'Restart to update', action: 'update-restart', tone: 'primary'}) : '',
+        !unavailable && status?.previous ? action({label: 'Roll back OS', action: 'update-rollback-prompt'}) : ''];
       const available = offer?.available && !working()
-        ? `<div class="section"><h2>Update ${escape(offer.release.version)}</h2>
-          <p>${size(offer.release.bytes)} download. The current system is retained for recovery.</p>${button('Download update', 'update-download', true)}</div>`
-        : offer?.available === false ? '<p class="empty-state">No newer system is available.</p>' : '';
-      return subhead('OS updates', 'Verified system updates retain your persistent data.')
-        + row('Update status', 'This computer', unavailable ? 'Unavailable' : phaseLabel(status?.phase))
-        + (status?.version ? row('Release', escape(status.version), unavailable ? 'Last observed' : phaseLabel(status.phase)) : '')
-        + `<div class="actions">${actions}</div>` + renderWindow() + available
-        + '<div class="notice">Downloading keeps services running. Restarting interrupts work; finish it first. OS rollback does not rewind your data.</div>';
+        ? html`<div class="section"><h2>Update ${offer.release.version}</h2>
+          <p>${size(offer.release.bytes)} download. The current system is retained for recovery.</p>${action({label: 'Download update', action: 'update-download', tone: 'primary'})}</div>`
+        : offer?.available === false ? empty({title: 'No newer system is available.'}) : '';
+      return html`${pageHeader({title: 'OS updates', detail: 'Verified system updates retain your persistent data.', back: {label: 'Settings', action: 'settings-back'}})}
+        ${row({title: 'Update status', details: 'This computer', value: unavailable ? 'Unavailable' : phaseLabel(status?.phase), glyph: 'activity'})}
+        ${status?.version ? row({title: 'Release', details: status.version, value: unavailable ? 'Last observed' : phaseLabel(status.phase), glyph: 'activity'}) : ''}
+        <div class="actions">${actions}</div>${renderWindow()}${available}
+        ${notice({title: 'Downloading keeps services running. Restarting interrupts work; finish it first. OS rollback does not rewind your data.'})}`;
     }
 
     return {

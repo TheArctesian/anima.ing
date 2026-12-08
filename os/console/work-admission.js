@@ -13,11 +13,11 @@ window.AnimaWorkAdmission = (() => {
     const [title, detail] = Object.hasOwn(labels, state) ? labels[state]
       : state === undefined ? ['Checking local work policy…', '']
       : ['Work admission is unavailable', ''];
-    const action = state === 'update-window' ? AnimaPresentation.pageLink('Updates', 'View activation window', '')
+    const next = state === 'update-window' ? AnimaParts.pageLink('Updates', 'View activation window', '')
       : state === 'maintenance' || state === 'draining'
-        ? AnimaPresentation.button('Review maintenance', 'maintenance-review') : '';
+        ? AnimaParts.action({label: 'Review maintenance', action: 'maintenance-review'}) : '';
     return `<section class="notice${state==='clear'||state===undefined?'':' warning'}" data-work-admission aria-label="New agent and build work">
-      <div role="status"><small class="overline">New agent and build work</small><br><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>${action}</section>`;
+      <div role="status"><small class="overline">New agent and build work</small><br><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>${next}</section>`;
   }
 
   function create(call, changed) {
