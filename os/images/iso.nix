@@ -12,7 +12,7 @@ let
   };
   gui = import ../installer/calamares.nix { inherit pkgs lib installedSystem installerProgram; };
 in {
-  imports = [ "${modulesPath}/installer/cd-dvd/installation-cd-graphical-base.nix" ../modules/branding.nix ./live-desktop.nix ../modules/display.nix ];
+  imports = [ "${modulesPath}/installer/cd-dvd/installation-cd-graphical-base.nix" ../modules/branding.nix ../modules/hardware.nix ./live-desktop.nix ../modules/display.nix ];
   networking.hostName = lib.mkForce "anima-live";
   # NetworkManager enables wpa_supplicant for its D-Bus Wi-Fi backend.
   # Forcing wireless off also removes that service and leaves adapters unavailable.
