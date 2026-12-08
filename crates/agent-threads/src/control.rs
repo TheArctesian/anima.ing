@@ -22,6 +22,7 @@ mod refusal;
 mod shelf;
 pub mod terminal;
 mod thread;
+pub mod workflow;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
@@ -52,6 +53,9 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Action {
+    LocalWorkflow {
+        workflow: workflow::Action,
+    },
     /// Explicit user actions on a registered local worktree terminal.
     LocalTerminal {
         terminal: terminal::Action,

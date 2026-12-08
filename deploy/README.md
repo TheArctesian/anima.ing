@@ -250,6 +250,36 @@ with Docker at every boot; the rules must already be in the boot copy of the fir
 - **Outside the hub's deny list.** Apprise's own onward traffic is not covered by `ANIMA_PROBE_DENY`.
   The allow list and the attachment reject do not contain it. The host firewall rule (step 7) does.
 
+## Route proxy (optional, task H21)
+
+The reverse proxy of the routes of applications is a second image, `anima-route-proxy`
+(`deploy/route-proxy/Dockerfile`, R-747). It is off by default. It runs as user 10002 in the group
+of the hub and reaches the hub only through the socket in the named volume `routes_socket` (mode `0660`; the hub
+answers only user ID 10002, SF-329). It joins only its own network `routes` (172.30.5.0/24, address 172.30.5.10),
+so it shares no network with guacd or PostgreSQL. It publishes no port yet: the public listener waits for the ACME
+account (OD-HOST-44). To start it:
+
+```sh
+# In deploy/.env, so that a later plain `docker compose up -d` keeps the socket on:
+#   ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock
+docker compose --profile routes up -d
+```
+
+**Do not start the profile without a host firewall rule for the network `routes`.** The network has a route
+out, so without a rule the proxy can reach the host through 172.30.5.1, the published port of the hub on its VPN
+address, the VPN and the other Docker networks. Separate networks do not stop that. The rule, in the `DOCKER-USER`
+chain of the host, drops new connections from 172.30.5.0/24 to the host, to 100.64.0.0/10, to 10.0.0.0/8,
+172.16.0.0/12 and 192.168.0.0/16, and keeps the return traffic of connections the proxy answers. No file in this
+repository installs it yet, and this change makes no change to the VPS: the operator adds it before the profile
+runs, as for Apprise.
+
+Build it only with BuildKit (`docker compose build` or `docker buildx build`): the classic builder ignores
+`deploy/route-proxy/Dockerfile.dockerignore` and would send the whole repository as the context.
+
+Without `ANIMA_ROUTE_PROXY_LISTEN` the proxy says that it is off and stops. If an older volume `routes_socket`
+exists with a different owner, the hub logs `fault="socket"`: remove the volume with the hub stopped
+(`docker volume rm deploy_routes_socket`) so that Docker makes it again from the image.
+
 ## Use a released hub image
 
 Each stable release publishes a `hub-<version>` entry on

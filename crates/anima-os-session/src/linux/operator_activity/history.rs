@@ -1,5 +1,5 @@
 use super::{Entry, Outcome};
-use crate::linux::{Error, Result, command};
+use crate::linux::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
@@ -78,7 +78,11 @@ impl<'a> History<'a> {
         if bytes.len() as u64 > BYTES {
             return Err(Error::Refused("Action history exceeded its size limit."));
         }
-        command::atomic(&self.directory.join("actions.json"), &bytes, 0o600)
+        Ok(anima_os_maintenance::durable::replace(
+            &self.directory.join("actions.json"),
+            &bytes,
+            0o600,
+        )?)
     }
 
     fn protected_directory(&self) -> Result<()> {

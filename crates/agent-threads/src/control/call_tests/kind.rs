@@ -48,7 +48,8 @@ pub(super) const fn kind(action: &Action) -> usize {
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
         Action::StartChild { .. } => 43,
+        Action::LocalWorkflow { .. } => 44,
     }
 }
 
-pub(super) const KINDS: usize = 44;
+pub(super) const KINDS: usize = 45;

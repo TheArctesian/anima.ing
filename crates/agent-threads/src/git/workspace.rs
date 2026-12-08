@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{Changes, Scope};
+use super::{Changes, Checkpoint, Scope};
 
 mod comments;
 pub use comments::{
@@ -15,6 +15,8 @@ pub use comments::{
 pub struct Request {
     pub thread: Uuid,
     pub scope: Scope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_end: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +41,8 @@ pub enum Outcome {
     Ready {
         turns: Vec<u32>,
         changes: Changes,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        checkpoint: Option<Checkpoint>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         viewed: Vec<Viewable>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]

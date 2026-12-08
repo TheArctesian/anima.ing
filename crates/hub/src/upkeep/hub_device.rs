@@ -44,7 +44,7 @@ pub async fn start(
         }
     };
     if let Some(distribution) = own_distribution(Path::new("/")).await
-        && devices::record_distribution(db, device, &distribution)
+        && devices::record_distribution(db, device, &distribution, None)
             .await
             .is_err()
     {

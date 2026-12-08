@@ -19,7 +19,11 @@ pub(super) fn reply(id: ProgramRequestId, value: &Value) -> DriveEvent {
         }
         if let Some((version, _)) = value["result"]["userAgent"]
             .as_str()
-            .and_then(|agent| agent.strip_prefix("anima/"))
+            .and_then(|agent| {
+                agent
+                    .strip_prefix("Codex Desktop/")
+                    .or_else(|| agent.strip_prefix("anima/"))
+            })
             .and_then(|agent| agent.split_once(' '))
             && !version.is_empty()
             && version.len() <= 32

@@ -12,6 +12,7 @@
   import { decided } from './decide';
   import DelegatedResult from './side/DelegatedResult.svelte';
   import { completedReply, residentReplies } from './side/reply-context';
+  import FormButton from '$lib/forms/FormButton.svelte';
 
   interface Props {
     store: ThreadsStore;
@@ -20,9 +21,10 @@
     body?: HTMLElement | undefined;
     onReply?: ((selection: ReplyImageSelection | ReplyChartSelection) => boolean) | undefined;
     onSideStarted?: (thread: string) => void;
+    onReviewTurn?: ((thread: string, completion: number) => void) | undefined;
   }
 
-  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReply, body = $bindable() }: Props = $props();
+  let { store, now, positions = new Map<string, ReadingPosition>(), onSideStarted, onReviewTurn, onReply, body = $bindable() }: Props = $props();
   const live = $derived(store.live);
   const replies = $derived(store.liveThread?.row.delegatedFrom === undefined || store.liveThread === null
     ? undefined : residentReplies(store.liveThread.entries));
@@ -60,6 +62,10 @@
           {#if quote !== null && replies !== undefined}
             <DelegatedResult child={thread} {live} {quote} resident={replies} />
           {/if}
+          {@const completion = turn.completionSeq}
+          {#if completion !== undefined && thread.row.lineage == null && thread.row.workspace?.kind === 'worktree' && live.linked === true && onReviewTurn !== undefined}
+            <div class="review-action"><FormButton size="sm" tone="ghost" onclick={() => onReviewTurn?.(thread.row.id, completion)}>Review this turn</FormButton></div>
+          {/if}
         {/snippet}
       </LocalTimeline>
     {/key}
@@ -81,6 +87,8 @@
 </div>
 
 <style>
+  .review-action { padding-block-end: var(--code-timeline-row-gap); }
+
   .body {
     display: flex;
     flex: 1;

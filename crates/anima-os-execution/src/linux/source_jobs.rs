@@ -271,18 +271,27 @@ pub(super) async fn dispatch(operation: &str, identity: &str) -> Result<()> {
     }
 }
 
-pub(super) async fn recover() -> Result<()> {
+/// Finishes each interrupted release; a job that fails is returned and the others continue.
+pub(super) async fn recover() -> Result<Vec<(Uuid, Error)>> {
     watch().await?;
     let ids = {
         let _lock = store::lock()?;
         store::ids()?
     };
+    let mut failures = Vec::new();
     for id in ids {
-        if snapshot(id)?.phase == Phase::Releasing {
-            cleanup::release(id, true).await?;
+        let released = match snapshot(id) {
+            Ok(record) if record.phase == Phase::Releasing => {
+                cleanup::release(id, true).await.map(drop)
+            }
+            Ok(_) => Ok(()),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = released {
+            failures.push((id, error));
         }
     }
-    Ok(())
+    Ok(failures)
 }
 
 fn authorized(execution: Uuid, device: Uuid, origin: &str) -> Result<Record> {

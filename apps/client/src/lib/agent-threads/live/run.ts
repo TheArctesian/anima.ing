@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { delegationFrom, lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { capabilitiesFrom, delegationFrom, lineageFrom, usageFrom, workspaceFrom, type RunCapabilities, type RunDelegation, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -10,12 +10,13 @@ import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
-import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
+import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -26,15 +27,10 @@ export type Mode = 'full_access' | 'accept_edits' | 'ask' | 'plan';
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type RequestKind = 'command' | 'file_change' | 'tool' | 'question';
 
-export interface RunRow {
-  readonly previewFiles?: true;
+export interface RunRow extends RunCapabilities, RunDelegation {
   readonly id: string;
   readonly lineage?: RunLineage | null;
-  readonly sideChatCapable?: boolean;
   readonly program: Program;
-  readonly localTerminalCapable?: boolean;
-  readonly delegatedFrom?: string;
-  readonly canDelegate?: true;
   readonly folder: string;
   readonly mode: Mode;
   readonly model: string | null;
@@ -110,10 +106,11 @@ export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
-  | PullRequestOutcome
+  | GitOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
   | CommandsOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
@@ -138,8 +135,9 @@ export type Action =
   | TerminalAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
-  | WorkspacePullRequestAction
+  | GitAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
@@ -206,14 +204,6 @@ function strings(value: unknown): readonly string[] | null {
   return Array.isArray(value) && value.every((each) => typeof each === 'string') ? (value as string[]) : null;
 }
 
-function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFiles' | 'sideChatCapable' | 'localTerminalCapable'> {
-  return {
-    ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
-    sideChatCapable: value.side_chat_capable === true,
-    localTerminalCapable: root && value.local_terminal_capable === true,
-  };
-}
-
 export function runRowFrom(value: unknown): RunRow | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
@@ -227,7 +217,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...delegationFrom(value, id, lineage), ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...delegationFrom(value, id, lineage), ...capabilitiesFrom(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -318,7 +308,7 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
     case 'local_terminal':
       return terminalFrom(value.terminal);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
 }
 
@@ -339,6 +329,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

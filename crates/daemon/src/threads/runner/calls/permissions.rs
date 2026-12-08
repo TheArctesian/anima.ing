@@ -8,6 +8,7 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
         | Action::ManagedTranscript { .. }
         | Action::ManagedAttention => managed_owner,
         Action::StartChild { .. }
+        | Action::LocalWorkflow { .. }
         | Action::WorkspaceFile { .. }
         | Action::LocalTerminal { .. }
         | Action::WorkspaceChanges(_)
@@ -43,6 +44,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::WorkspacePullRequest(_)
             | Action::WorkspaceViewed(_)
             | Action::WorkspaceReview(_)
+            | Action::LocalWorkflow { .. }
             | Action::WorkspaceFile { .. }
             | Action::Files { .. }
             | Action::Folders { .. }
@@ -63,6 +65,7 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
 pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
     match action {
         Action::LocalTerminal { terminal } => Some(terminal.thread()),
+        Action::LocalWorkflow { workflow } => Some(workflow.thread()),
         Action::SideChat { parent: thread, .. }
         | Action::StartChild { parent: thread, .. }
         | Action::StartManaged { thread, .. }
@@ -272,6 +275,7 @@ mod tests {
                 Action::WorkspaceChanges(workspace::Request {
                     thread,
                     scope: Scope::Uncommitted,
+                    turn_end: None,
                 }),
                 Action::WorkspaceViewed(workspace::ViewRequest {
                     thread,

@@ -11,7 +11,13 @@ if [[ "$mode" != signed && "$mode" != unsigned ]]; then
   echo "Unknown OS assembly mode." >&2
   exit 2
 fi
-os/release/prepare-runtime.sh
+# A signed release chooses its version once, before the build: the installed system records it as
+# its update floor (/etc/anima-release-version) and the signed package carries the same value.
+release_version=()
+if [[ "$mode" == signed ]]; then
+  release_version=("$(date -u +%Y%m%d%H%M%S)")
+fi
+os/release/prepare-runtime.sh "${release_version[@]}"
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "Runtime preparation changed the candidate source." >&2
   exit 1
@@ -27,7 +33,8 @@ nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-fi
 cp "$out/iso/iso/anima-os-x86_64.iso" "$out/anima-os-x86_64.iso"
 receipt_flags=()
 if [[ "$mode" == signed ]]; then
-  python3 os/updates/package.py "$out/system" "$out/package" --key "$OS_SIGNING_KEY"
+  python3 os/updates/package.py "$out/system" "$out/package" --key "$OS_SIGNING_KEY" \
+    --version "${release_version[0]}"
 else
   receipt_flags+=(--unsigned)
 fi

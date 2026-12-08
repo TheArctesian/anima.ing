@@ -149,12 +149,14 @@ impl Runner {
                 }
             };
             signed_out |= steps.iter().any(signed_out::not_logged_in);
+            self.observe_delegated_turn(id, &steps);
             // A held-back line is not a lost link: the next lines are read.
             if let Err(super::NotSent::LinkDown) = self.apply(id, steps).await {
                 break;
             }
             if line.stream == Stream::Out {
                 self.delegated_brief_reply(id, &line.text);
+                self.child_report_reply(id, &line.text);
             }
         }
         if signed_out {

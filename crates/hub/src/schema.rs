@@ -45,6 +45,7 @@ pub struct Query(
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
+    compute::model_search::graphql::Query,
     compute::copies::graphql::Query,
     compute::copies::graphql::ValidationQuery,
     checks::graphql::Query,
@@ -95,6 +96,7 @@ pub struct Mutation(
     compute::model_key::graphql::Mutation,
     compute::model_address::operator::Mutation,
     compute::library::graphql::Mutation,
+    compute::model_search::graphql::Mutation,
     compute::copies::graphql::Mutation,
     compute::copies::graphql::ValidationMutation,
     containers::graphql::Mutation,
@@ -316,6 +318,13 @@ fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>)
         .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(
+            devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(
+                pool.clone(),
+                clock.clone(),
+            )))
+            .delay(BATCH_WINDOW),
+        )
 }
 
 /// API-007: release builds are production builds; debug builds keep introspection for tooling.

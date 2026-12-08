@@ -1,5 +1,6 @@
 //! MCP-009.
 
+mod agents;
 mod git;
 mod link;
 

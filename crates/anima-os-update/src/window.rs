@@ -1,5 +1,8 @@
 //! One-time approval to activate the exact staged release within an owner-selected window.
-use crate::{Error, Result, state, update};
+#[cfg(test)]
+mod tests;
+
+use crate::{Error, Result, download, state, update};
 use anima_os_maintenance::{
     Admission, Lease, Operation,
     recovery::boot_id,
@@ -8,6 +11,19 @@ use anima_os_maintenance::{
 use serde_json::{Value, json};
 use std::path::Path;
 use uuid::Uuid;
+
+/// The minute timer runs only while this exists, so it stops at a terminal phase (OS3-R15).
+/// The receipt stays, so the console can still show how the window ended.
+const ARMED: &str = "/persist/anima-updates/activation-window.armed";
+
+/// Keep the marker exactly while a window can still act.
+fn mark(path: &Path, phase: Option<Phase>) -> Result<()> {
+    if phase.is_some_and(Phase::pending) {
+        state::atomic(path, b"")
+    } else {
+        download::remove(path)
+    }
+}
 
 fn phase_at(window: &Window, observed_at: u64, review: &str) -> Phase {
     if !window.phase.pending() {
@@ -92,6 +108,8 @@ fn schedule(review: &str, start: &str, end: &str) -> Result<Value> {
             previous: update::system_of(&staged, "previous")?.to_owned(),
         }),
     };
+    // Arm first: a crash before the receipt leaves a marker that the next run removes.
+    mark(Path::new(ARMED), Some(window.phase))?;
     save(&window)?;
     Ok(view(&window, window.phase))
 }
@@ -124,6 +142,7 @@ fn cancel(id: &str) -> Result<Value> {
         window.phase = Phase::Cancelled;
         window.reason = None;
         save(&window)?;
+        mark(Path::new(ARMED), Some(window.phase))?;
     } else if window.phase != Phase::Cancelled {
         return Err(Error::Refused(
             "The activation window is no longer scheduled.",
@@ -135,6 +154,7 @@ fn cancel(id: &str) -> Result<Value> {
 async fn attempt() -> Result<Value> {
     state::prepare()?;
     let Some(window) = Window::read()?.filter(|window| window.phase.pending()) else {
+        mark(Path::new(ARMED), None)?;
         return Ok(Value::Null);
     };
     let observed_at = now()?;
@@ -152,6 +172,10 @@ async fn attempt() -> Result<Value> {
     let Some(mut current) =
         Window::read()?.filter(|current| current.id == window.id && current.phase.pending())
     else {
+        mark(
+            Path::new(ARMED),
+            Window::read()?.map(|current| current.phase),
+        )?;
         return Ok(Value::Null);
     };
     let observed_at = now()?;
@@ -178,6 +202,7 @@ async fn attempt() -> Result<Value> {
             }
         }
     }
+    mark(Path::new(ARMED), Some(current.phase))?;
     Ok(view(&current, current.phase))
 }
 

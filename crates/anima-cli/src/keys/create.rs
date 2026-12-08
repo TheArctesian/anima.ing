@@ -22,9 +22,8 @@ pub struct CreateArgs {
     /// change made with an agent key as the work of an AI agent. It cannot change later.
     #[arg(long = "for", value_enum)]
     made_for: MadeForArg,
-    /// What the key may do beyond its scope: `device-policy` lets it set the device policy of
-    /// a device. Only a write key may hold one. Repeat the flag for more than one. It cannot
-    /// change later.
+    /// Allow a write key to set device policy or hold a test device lease. Repeat the flag for
+    /// more than one. Grant device-lease from a login or browser session.
     #[arg(long = "permission", value_enum)]
     permissions: Vec<PermissionArg>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
@@ -43,6 +42,7 @@ enum ScopeArg {
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum PermissionArg {
     DevicePolicy,
+    DeviceLease,
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -120,6 +120,7 @@ impl PermissionArg {
     const fn k1(self) -> key_create::KeyPermission {
         match self {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
+            Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
         }
     }
 }

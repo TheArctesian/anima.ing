@@ -125,9 +125,17 @@ async fn th82_an_unrelated_provider_reply_does_not_confirm_the_brief() {
     assert_eq!(wire(&children[0].folder, "turn/start").len(), 1);
 }
 
-async fn start_parent(
+pub(super) async fn start_parent(
     calls: &mut super::Client,
     project: std::path::PathBuf,
+) -> (Uuid, std::path::PathBuf) {
+    start_parent_in_mode(calls, project, Mode::FullAccess).await
+}
+
+pub(super) async fn start_parent_in_mode(
+    calls: &mut super::Client,
+    project: std::path::PathBuf,
+    mode: Mode,
 ) -> (Uuid, std::path::PathBuf) {
     let parent_start = call(
         calls,
@@ -135,7 +143,7 @@ async fn start_parent(
             program: Program::Codex,
             provider_address: None,
             folder: project,
-            mode: Mode::FullAccess,
+            mode,
             model: Some(MODEL.to_owned()),
             effort: None,
             speed: None,

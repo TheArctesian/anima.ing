@@ -1,6 +1,7 @@
-{ config, lib, pkgs, workspaceRoot, ... }:
+{ lib, pkgs, workspaceRoot, ... }:
 let
   applications = import ../packages/applications-package.nix { inherit pkgs workspaceRoot; };
+  confine = import ./confinement.nix { inherit lib; };
   containerd = pkgs.docker.docker-containerd;
   containerdRoot = "/var/lib/docker/containerd";
   containerdRuntime = "/run/docker/containerd";
@@ -8,6 +9,24 @@ let
   applicationSettings = "${applicationRoot}/settings.json";
   applicationClient = "${applicationRoot}/docker-client";
   registryCertificates = "${applicationRoot}/registry-certificates";
+  containerdSettings = (pkgs.formats.toml { }).generate "containerd.toml" {
+    version = 2;
+    root = "${containerdRoot}/daemon";
+    state = "${containerdRuntime}/daemon";
+    grpc.address = "${containerdRuntime}/containerd.sock";
+    disabled_plugins = [
+      "io.containerd.grpc.v1.cri"
+      "io.containerd.cri.v1.images"
+      "io.containerd.cri.v1.runtime"
+      "io.containerd.podsandbox.controller.v1.podsandbox"
+    ];
+    required_plugins = [ "io.containerd.grpc.v1.diff" "io.containerd.grpc.v1.tasks" ];
+    plugins."io.containerd.internal.v1.opt".path = "${containerdRoot}/opt";
+  };
+  containerdConfiguration = pkgs.runCommand "containerd-config-checked.toml" { nativeBuildInputs = [ containerd ]; } ''
+    containerd -c ${containerdSettings} config dump >/dev/null
+    ln -s ${containerdSettings} $out
+  '';
   dockerConfiguration = ''
     configuration=/etc/anima/docker-client
     if [ -e ${applicationClient}/config.json ] || [ -L ${applicationClient}/config.json ]; then
@@ -64,35 +83,33 @@ in
       log-opts = { max-size = "10m"; max-file = "3"; };
     };
   };
-  # Use Docker's bundled engine and its existing data paths. systemd owns startup.
-  virtualisation.containerd = {
-    enable = true;
-    settings = {
-      root = "${containerdRoot}/daemon";
-      state = "${containerdRuntime}/daemon";
-      grpc.address = "${containerdRuntime}/containerd.sock";
-      disabled_plugins = [
-        "io.containerd.grpc.v1.cri"
-        "io.containerd.cri.v1.images"
-        "io.containerd.cri.v1.runtime"
-        "io.containerd.podsandbox.controller.v1.podsandbox"
-      ];
-      required_plugins = [ "io.containerd.grpc.v1.diff" "io.containerd.grpc.v1.tasks" ];
-      plugins."io.containerd.internal.v1.opt".path = "${containerdRoot}/opt";
-    };
-  };
+  # Docker's bundled containerd with its existing data paths. The unit is written here, not by
+  # virtualisation.containerd, so that the image holds one containerd and no CNI plugins.
   systemd.services.containerd = {
-    after = [ "anima-root-lock.service" ];
-    unitConfig.RequiresMountsFor = containerdRoot;
-    path = lib.mkBefore [ containerd pkgs.docker.docker-runc ];
+    description = "containerd - container runtime";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" "local-fs.target" "dbus.service" "anima-root-lock.service" ];
+    unitConfig = { RequiresMountsFor = containerdRoot; StartLimitBurst = "16"; StartLimitIntervalSec = "120s"; };
+    path = [ containerd pkgs.docker.docker-runc pkgs.iptables ];
     serviceConfig = {
-      ExecStart = lib.mkForce "${containerd}/bin/containerd --config ${config.virtualisation.containerd.args.config}";
-      StateDirectory = lib.mkForce "docker/containerd";
-      StateDirectoryMode = "0711";
-      RuntimeDirectory = lib.mkForce "docker/containerd";
-      RuntimeDirectoryMode = "0700";
-      TimeoutStartSec = "5min";
+      ExecStart = "${containerd}/bin/containerd --config ${containerdConfiguration}";
+      Delegate = "yes";
+      KillMode = "process";
+      Type = "notify";
+      Restart = "always";
+      RestartSec = "10";
       RestartMode = "direct";
+      TimeoutStartSec = "5min";
+      # The limits of the upstream unit.
+      LimitNPROC = "infinity";
+      LimitCORE = "infinity";
+      TasksMax = "infinity";
+      OOMScoreAdjust = "-999";
+      StateDirectory = "docker/containerd";
+      StateDirectoryMode = "0711";
+      RuntimeDirectory = "docker/containerd";
+      RuntimeDirectoryMode = "0700";
+      RuntimeDirectoryPreserve = "yes";
     };
   };
   systemd.services.docker = {
@@ -102,8 +119,11 @@ in
     # Keep pending dependants queued while Docker retries a transient startup failure.
     serviceConfig.RestartMode = "direct";
   };
-  # Retain the legacy engine and its data until each workload has been migrated.
+  # The migration to Docker reads each Podman store with the Podman of the same configuration
+  # (crates/anima-applications/src/migration/legacy.rs, HT-192). Keep that engine until the
+  # migration is retired; Podman 5 uses netavark, so no CNI plugins.
   virtualisation.podman = { enable = true; dockerCompat = false; };
+  virtualisation.containers.containersConf.cniPlugins = lib.mkForce [ ];
   systemd.tmpfiles.rules = [
     "d /run/anima-os 0700 root root -"
     "d ${applicationRoot} 0700 root root -"
@@ -115,7 +135,6 @@ in
   ];
   environment.systemPackages = [
     pkgs.docker-compose
-    pkgs.podman-compose
     pkgs.util-linux
     applications
     applicationTerminal
@@ -137,9 +156,15 @@ in
       StartLimitIntervalSec = "2min";
       StartLimitBurst = 5;
     };
-    serviceConfig = {
+    # The Podman migration (HT-192) runs rootless Podman of each user from this service, so it
+    # keeps the set-user-ID newuidmap, the home folders, the root capabilities and the cgroup
+    # tree, where Podman moves its pause process.
+    serviceConfig = confine {
+      addressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+      cgroupWrites = true;
+      userTools = true;
+    } // {
       User = "root";
-      UMask = "0077";
       RuntimeDirectory = "anima-applications";
       RuntimeDirectoryMode = "0755";
       Restart = "on-abnormal";

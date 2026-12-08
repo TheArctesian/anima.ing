@@ -17,6 +17,8 @@ use super::{Runner, RunnerError};
 const LOCK: &str = "runner.lock";
 
 /// The name of the record in the folder of the threads.
+use super::delegated_reports::DelegatedReports;
+
 pub const FILE: &str = "threads.json";
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -31,6 +33,8 @@ pub struct Record {
     pub projects: Vec<Project>,
     #[serde(default, skip_serializing_if = "DelegatedStarts::is_empty")]
     pub delegated_starts: DelegatedStarts,
+    #[serde(default, skip_serializing_if = "DelegatedReports::is_empty")]
+    pub(super) delegated_reports: DelegatedReports,
 }
 
 impl Default for Record {
@@ -41,6 +45,7 @@ impl Default for Record {
             listings: Vec::new(),
             projects: Vec::new(),
             delegated_starts: DelegatedStarts::default(),
+            delegated_reports: DelegatedReports::default(),
         }
     }
 }
@@ -264,6 +269,7 @@ impl Runner {
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
             delegated_starts: self.delegated_starts.clone(),
+            delegated_reports: self.delegated_reports.clone(),
         };
         write_record(&self.dir, &record)
     }

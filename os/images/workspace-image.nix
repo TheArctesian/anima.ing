@@ -8,7 +8,9 @@ let
     pathsToLink = [ "/bin" "/etc/ssl/certs" ];
   };
   tag = builtins.substring 0 24 (builtins.hashString "sha256" (toString tree));
-in pkgs.dockerTools.buildLayeredImage {
+# A stream, not a tarball: the system closure holds the store paths once, shared with the host
+# and compressed by squashfs, and `docker load` reads the layers from the stream.
+in pkgs.dockerTools.streamLayeredImage {
   name = "anima-workspace";
   inherit tag;
   contents = [ tree ];

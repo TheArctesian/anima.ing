@@ -27,6 +27,7 @@ mod refusal_lines;
 pub(super) mod send;
 mod set;
 mod transcript;
+mod workflows;
 pub(super) use commands::FolderSkills;
 pub(super) use files::Walked;
 use refusal_lines::refusal_to_daemon_log;
@@ -79,6 +80,7 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),
                 Action::Interrupt { thread } => self.interrupt(thread).await,

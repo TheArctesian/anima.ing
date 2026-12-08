@@ -6,21 +6,21 @@ use super::{MLX_CONFIG, Recorded};
 use crate::fleet::compute::library::{
     Capability, Error, Format, Refusal,
     naming::{self, Repository},
-    reading::{self, Read},
+    reading::{self, Read, Trust},
 };
-
-fn approved() -> Vec<String> {
-    vec!["unsloth".to_owned(), "mlx-community".to_owned()]
-}
 
 fn repository(text: &str) -> Repository {
     naming::repository(text).unwrap()
 }
 
-async fn read(fetch: &Recorded, text: &str) -> Result<Read, Error> {
+async fn read_as(fetch: &Recorded, text: &str, trust: Trust) -> Result<Read, Error> {
     let source = repository(text);
     let name = naming::proposed(&source);
-    reading::read(fetch, &source, name, &approved()).await
+    reading::read(fetch, &source, name, trust).await
+}
+
+async fn read(fetch: &Recorded, text: &str) -> Result<Read, Error> {
+    read_as(fetch, text, Trust::Trusted).await
 }
 
 #[tokio::test]
@@ -94,11 +94,28 @@ async fn an_mlx_repository_is_one_variant_and_a_small_file_is_hashed_by_the_hub(
 }
 
 #[tokio::test]
-async fn a_source_that_is_not_approved_is_refused_before_any_read() {
+async fn an_untrusted_source_is_refused_before_any_read_unless_confirmed() {
     let fetch = Recorded::default();
-    let refused = read(&fetch, "someone/Qwen3-0.6B-GGUF").await;
-    assert!(matches!(refused, Err(Error::Refused(Refusal::NotApproved))));
+    let refused = read_as(&fetch, "someone/Qwen3-0.6B-GGUF", Trust::Unconfirmed).await;
+    assert!(matches!(refused, Err(Error::Refused(Refusal::Untrusted))));
     assert_eq!(fetch.reads(), 0);
+}
+
+#[tokio::test]
+async fn a_confirmed_untrusted_repository_reads_but_never_names_a_publisher() {
+    let trusted = read(&Recorded::default(), "unsloth/Qwen3-0.6B-GGUF")
+        .await
+        .unwrap();
+    let confirmed = read_as(
+        &Recorded::default(),
+        "unsloth/Qwen3-0.6B-GGUF",
+        Trust::Confirmed,
+    )
+    .await
+    .unwrap();
+    assert!(trusted.trusted && !confirmed.trusted);
+    assert_eq!(confirmed.variants.len(), trusted.variants.len());
+    assert_eq!(confirmed.facts.publisher, None);
 }
 
 #[test]

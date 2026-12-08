@@ -178,7 +178,7 @@ pub async fn local_hub_key_save<R: Runtime>(
     webview: Webview<R>,
 ) -> Result<bool, LocalHubError> {
     from_main(webview.label())?;
-    let key = crate::user_folders::of_this_user()
+    let key = crate::user_folders::of_the_local_hub()
         .map(|application| crate::user_folders::hub_root(&application).join("vault.key"))
         .ok_or(LocalHubError::NoHome)?;
     if !key.is_file() {
