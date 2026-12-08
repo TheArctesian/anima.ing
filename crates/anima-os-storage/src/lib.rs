@@ -1,5 +1,6 @@
 #![cfg(target_os = "linux")]
 
+mod arrival;
 mod command;
 mod inventory;
 mod mounts;
