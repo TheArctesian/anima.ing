@@ -65,11 +65,28 @@ export function lineageFrom(value: unknown, id: string): RunLineage | null {
   return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }
 
-export function delegationFrom(
-  value: Readonly<Record<string, unknown>>,
-  id: string,
-  lineage: RunLineage | null,
-): { readonly delegatedFrom?: string; readonly canDelegate?: true } {
+/** What the runner says that the client may offer for a row; a child never previews files or opens a terminal. */
+export interface RunCapabilities {
+  readonly previewFiles?: true;
+  readonly sideChatCapable?: boolean;
+  readonly localTerminalCapable?: boolean;
+}
+
+export function capabilitiesFrom(value: Readonly<Record<string, unknown>>, root: boolean): RunCapabilities {
+  return {
+    ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
+    sideChatCapable: value.side_chat_capable === true,
+    localTerminalCapable: root && value.local_terminal_capable === true,
+  };
+}
+
+/** The parent that delegated a root thread, or whether the thread may delegate a child. */
+export interface RunDelegation {
+  readonly delegatedFrom?: string;
+  readonly canDelegate?: true;
+}
+
+export function delegationFrom(value: Readonly<Record<string, unknown>>, id: string, lineage: RunLineage | null): RunDelegation {
   if (lineage !== null) return {};
   if (isRunnerId(value.delegated_from) && value.delegated_from !== id) {
     return { delegatedFrom: value.delegated_from };
