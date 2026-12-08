@@ -182,7 +182,7 @@
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
-    if (view.reach(id)) { if (narrow) sheetOpen = false; draft = null; return; }
+    if (view.reach(id)) { if (narrow) sheetOpen = false; drafts.current = null; handoff.selection = undefined; return; }
     if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
     drafts.current = null;
