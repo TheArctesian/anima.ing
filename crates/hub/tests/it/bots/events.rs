@@ -332,13 +332,8 @@ async fn th198_the_refused_events_of_a_stranger_are_bounded(pool: PgPool) {
         .collect();
     github(&forge, &flood, &[], &[]);
     round(&forge).await;
-    let kept: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM bots.triggers WHERE outcome = 'refused'")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert!(
-        kept <= 20,
-        "{kept} refused triggers kept from one stranger in one round"
-    );
+    let kept: i64 = sqlx::query_scalar(REFUSED).fetch_one(&pool).await.unwrap();
+    assert!(kept <= 20, "{kept} refused triggers kept from one stranger");
 }
+
+const REFUSED: &str = "SELECT count(*) FROM bots.triggers WHERE outcome = 'refused'";
