@@ -7,4 +7,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Screens: None in this repository yet. The client has no page for a shared folder ([agents](../../../apps/client/src/routes/agents) holds only `usage`).
 - State: Proposed
 - Compared: Not compared
-- Differences: None known. The mockup is drawn before the screens. Frame 5 is an ASCII diagram; the Mermaid diagram is in the business vault only.
+- Differences: None known. This mockup precedes the screens. Frame 5 is an ASCII diagram; the Mermaid diagram is in the business vault only.
