@@ -12,7 +12,13 @@
   import type { LimitsRead } from './api';
   import { nearestLimit, nearestWords } from './limits';
 
-  const { read }: { read: LimitsRead } = $props();
+  interface Props {
+    read: LimitsRead;
+    /** The element whose start edge the panel lines up with, such as the column of the inbox; the button when absent. */
+    along?: () => HTMLElement | undefined;
+  }
+
+  const { read, along }: Props = $props();
   const id = $props.id();
   let accounts = $state<readonly AgentAccount[]>([]);
   let open = $state(false);
@@ -56,11 +62,13 @@
 
   function place(node: HTMLElement): void {
     if (trigger === undefined) return;
+    const button = trigger.getBoundingClientRect();
+    const edge = along?.()?.getBoundingClientRect() ?? button;
     const spot = menuPlace(
-      trigger.getBoundingClientRect(),
+      { left: edge.left, top: button.top, width: edge.width, height: button.height },
       { width: node.offsetWidth, height: node.offsetHeight },
       { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
-      { side: 'above', align: 'end', gap: Number.parseFloat(getComputedStyle(node).marginBlockEnd) || 0 },
+      { side: 'above', align: 'start', gap: Number.parseFloat(getComputedStyle(node).marginBlockEnd) || 0 },
     );
     node.style.insetInlineStart = `${String(spot.left)}px`;
     node.style.insetBlockStart = `${String(spot.top)}px`;
@@ -149,12 +157,14 @@
   }
 
   .panel {
+    box-sizing: border-box;
     position: fixed;
     z-index: var(--layer-popover);
     display: flex;
     flex-direction: column;
     inline-size: min(calc(var(--space-16) * 5), calc(100vw - var(--space-8)));
     margin-block-end: var(--code-offset);
+    margin-inline-start: var(--space-2);
     padding: var(--space-3) var(--space-4) var(--space-2);
     border-radius: var(--radius-md);
     background: var(--surface-overlay);

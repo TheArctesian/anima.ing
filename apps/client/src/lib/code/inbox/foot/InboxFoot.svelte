@@ -14,16 +14,17 @@
 
   const { archived, onArchived }: Props = $props();
   const limits = limitsRead();
+  let foot = $state<HTMLElement>();
 </script>
 
 <!-- The tool row at the foot of the inbox (TH180): Settings, the archived threads, and the nearest limit. -->
-<div class="foot">
+<div class="foot" bind:this={foot}>
   <Tooltip text="Settings">
     <IconButton label="Settings" icon="settings" onclick={() => void goto(resolve('/settings'))} />
   </Tooltip>
   {#if archived !== null}<button type="button" class="archived" onclick={onArchived}>{archived}</button>{/if}
   <span class="space"></span>
-  {#if limits !== undefined}<Limits read={limits} />{/if}
+  {#if limits !== undefined}<Limits read={limits} along={() => foot} />{/if}
 </div>
 
 <style>

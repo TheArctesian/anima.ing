@@ -99,11 +99,11 @@
         {#if row.pinned}<span class="pin-room" aria-hidden="true"></span><span class="hidden">Pinned.</span>{/if}
         <RowTitle {title} {renaming} {onRename} />
         {@render waitCount()}
-        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} />{:else}<span class="age">{age}</span>{/if}</span>
+        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} text={age === '' ? undefined : age} />{:else}<span class="age">{age}</span>{/if}</span>
         {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       </span>
       <span class="line two">
-        <span class="where">{item.project}{#if branch !== null}<span aria-hidden="true"> · </span><span class="hidden">, branch </span><span class="branch">{branch}</span>{/if}</span>
+        <span class="where">{item.project}{#if branch !== null}<span class="sep" aria-hidden="true">·</span><span class="hidden">, branch </span><span class="branch">{branch}</span>{/if}</span>
       </span>
     {:else}
       <span class="program">{@render mark()}</span>
@@ -261,14 +261,24 @@
     flex: none;
     align-items: center;
     justify-content: flex-end;
-    min-inline-size: max(var(--space-8), var(--row-actions-width));
+    min-inline-size: var(--space-8);
     margin-inline-start: auto;
     font-size: var(--code-text-meta);
     font-variant-numeric: tabular-nums;
   }
 
+  /* The hover actions sit over the end of the first line: its slot makes room for them only while they show. */
+  .row:hover .slot,
+  .row:has(:focus-visible) .slot {
+    min-inline-size: max(var(--space-8), var(--row-actions-width));
+  }
+
   .age {
     color: var(--code-quiet-text);
+  }
+
+  .sep {
+    margin-inline: var(--space-1);
   }
 
   .wakes {
@@ -291,12 +301,23 @@
     opacity: var(--code-working-dim);
   }
 
+  /* The tile of a colour mark (UI-014) gives contrast to the colour only: a grey mark has none. */
+  .program :global(.tile) {
+    opacity: 0;
+  }
+
   /* In Settled the mark stays grey even when the row is open (08 inbox 20). */
   .open:not(.settled) .program,
   .row:hover .program,
   .row:has(:focus-visible) .program {
     opacity: 1;
     filter: none;
+  }
+
+  .open:not(.settled) .program :global(.tile),
+  .row:hover .program :global(.tile),
+  .row:has(:focus-visible) .program :global(.tile) {
+    opacity: var(--tile-shown);
   }
 
   .row:hover .main,
