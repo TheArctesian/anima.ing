@@ -9,7 +9,7 @@ pub(super) mod context;
 pub(super) mod planning;
 pub(super) mod record;
 mod recovery;
-mod runtime;
+pub(super) mod runtime;
 pub(super) mod servers;
 mod start;
 pub use recovery::reconcile;
@@ -176,6 +176,12 @@ async fn stop_locked(mut state: Record, admission: &Admission) -> Result<Record>
 
 pub async fn connection(id: Uuid, generation: u64) -> Result<String> {
     let _lock = record::lock(id)?;
+    readiness(id, generation).await
+}
+
+/// The container of a running generation whose runner answers. It takes no workspace lock, so
+/// an offers poll never makes a start, stop or connect fail as busy; a record is replaced whole.
+pub(super) async fn readiness(id: Uuid, generation: u64) -> Result<String> {
     let state = running_record(id, generation)?;
     let observed = runtime::observe(&state).await?;
     if observed["runtime"]["running"] != true || observed["runnerReady"] != true {

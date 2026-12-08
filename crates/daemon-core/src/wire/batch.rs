@@ -38,6 +38,9 @@ pub struct Batch {
     /// means unchanged (CAP-027, CAP-029). A daemon older than the inventory never sends it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inventory: Option<BatchInventory>,
+    /// The Linux distribution ID (DEV-016); absent means unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distribution: Option<String>,
     /// The device's hardware values, sent with the inventory; absent means unchanged (CAP-032,
     /// R-165). A daemon older than them never sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -83,6 +86,7 @@ pub struct Announcements {
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
     pub inventory: Option<BatchInventory>,
+    pub distribution: Option<String>,
     pub hardware: Option<Hardware>,
     pub agent_usage: Option<BatchAgentUsage>,
     pub agent_threads: Option<ThreadSummaries>,
@@ -213,6 +217,7 @@ impl Batch {
             drives: announced.drives,
             batteries: announced.batteries,
             inventory: announced.inventory,
+            distribution: announced.distribution,
             hardware: announced.hardware,
             daemon_version: None,
             agent_usage: announced.agent_usage,

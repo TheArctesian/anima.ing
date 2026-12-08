@@ -15,6 +15,7 @@ graphql(`
     title
     activityAt
     repository
+    question { request text choices }
   }
 `);
 

@@ -44,7 +44,7 @@ mod hosting;
 #[cfg(target_os = "linux")]
 pub use hosting::ApplicationStartError;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod secrets;
 
 #[cfg(target_os = "linux")]

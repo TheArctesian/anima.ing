@@ -1,7 +1,7 @@
 use super::{Error, Lease, Result};
 use std::{
     fs,
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -53,18 +53,9 @@ pub fn read(id: Uuid) -> Result<Option<Lease>> {
     Ok(Some(lease))
 }
 pub fn save(lease: &Lease) -> Result<()> {
-    let target = path(lease.binding.endpoint)?;
-    let pending = target.with_extension("pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(lease)?)?;
-    file.sync_all()?;
-    fs::rename(pending, target)?;
-    fs::File::open(ROOT)?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        &path(lease.binding.endpoint)?,
+        &serde_json::to_vec(lease)?,
+        0o600,
+    )?)
 }

@@ -124,6 +124,9 @@
       "extensions",
       "events",
       "access",
+      "jobs",
+      "credentials",
+      "containers",
       "builds"
     ],
     "timeline": [

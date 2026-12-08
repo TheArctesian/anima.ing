@@ -182,23 +182,6 @@ pub fn lock(path: &str) -> Result<std::fs::File> {
     Ok(file)
 }
 
-pub fn atomic(path: &std::path::Path, bytes: &[u8], mode: u32) -> Result<()> {
-    use std::{io::Write, os::unix::fs::OpenOptionsExt};
-    let temporary = path.with_extension("pending");
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(mode)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&temporary)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    std::fs::rename(&temporary, path)?;
-    std::fs::File::open(path.parent().ok_or(Error::Refused("Invalid state path."))?)?.sync_all()?;
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

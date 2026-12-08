@@ -4,8 +4,8 @@ use agent_threads::managed::workspace::{Phase, View, handoff::Source};
 use anima_os_maintenance::Admission;
 use serde_json::{Value, json};
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{ErrorKind, Read, Write},
+    fs::{File, OpenOptions},
+    io::{ErrorKind, Read},
     os::unix::fs::OpenOptionsExt as _,
     path::{Path, PathBuf},
 };
@@ -84,20 +84,12 @@ fn publish(path: &Path, source: Source) -> Result<()> {
     let parent = path
         .parent()
         .ok_or(Error::Refused("Workspace locks are unavailable."))?;
-    if !sealed(path, source)? {
-        let pending = path.with_extension("pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(&pending)?;
-        file.write_all(&serde_json::to_vec(&source)?)?;
-        file.sync_all()?;
-        fs::rename(pending, path)?;
+    if sealed(path, source)? {
+        // A retry after a crash still makes the earlier rename durable.
+        File::open(parent)?.sync_all()?;
+    } else {
+        anima_os_maintenance::durable::replace(path, &serde_json::to_vec(&source)?, 0o600)?;
     }
-    File::open(parent)?.sync_all()?;
     Ok(())
 }
 

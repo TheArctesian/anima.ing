@@ -9,8 +9,10 @@ pub fn destination(application: &Path) -> PathBuf {
 }
 
 pub fn earlier_copy(home: &Path) -> PathBuf {
-    let application =
-        crate::user_folders::of_this_user().unwrap_or_else(|| home.join("AppData/Local/Anima"));
+    let application = crate::user_folders::of_this_user().unwrap_or_else(|| {
+        home.join("AppData/Local")
+            .join(crate::user_folders::channel().named("Anima", '-'))
+    });
     destination(&application)
 }
 
