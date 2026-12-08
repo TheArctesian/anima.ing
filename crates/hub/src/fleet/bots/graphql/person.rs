@@ -3,6 +3,8 @@
 //! browser token. Never an API key, never the token of the command line, and never a request that
 //! declares an AI agent (R-NEW-codev6i, TH198 finding 4). An agent at the machine of the person can
 //! run `anima`, and the declaration of an agent is voluntary, so the kind of the token decides.
+//! `copyAgentSignInToHub` (TH205) must not use [`in_app`]: R-NEW-codev6i keeps the token of the
+//! command line for it, as its approved contract says.
 
 use async_graphql::{Context, Result};
 

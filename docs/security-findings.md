@@ -352,7 +352,7 @@ that owns the area.
 | SF-NEW-botrunnerisolation | An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical | Bots on the hub (tasks TH204, TH193; TH198) | Open: the runner container lane (R-NEW-codev6i); no code calls the install or writes a sign-in for a run |
 | SF-NEW-boteditedcomment | An edited comment passes the gate under its first author. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
 | SF-NEW-botrefusedflood | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
-| SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commit ea50f300a, R-NEW-codev6i); a login token of the desktop app stays |
+| SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and the R-NEW-codev6i follow-up on `bots/th198-fixes`); an agent on the computer of the person can still read the token of the person (accepted, R-NEW-codev6i) |
 | SF-NEW-botsigninlifecycle | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
@@ -5659,7 +5659,9 @@ Effect, and who can cause it: an AI agent with a shell on the computer of the pe
 
 Correction: R-NEW-codev6i, decision 2: the three roots refuse the token of the command line (`graphql/person.rs`); the three `anima` commands send nothing and say why; the home of a run holds no sign-in of Anima. Tests: `r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app`, `r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line`, `th198_the_home_of_a_run_holds_no_sign_in_of_anima`.
 
-What stays: the descriptions of the three roots in K1 still name the command-line token; their change follows under CON-001. An AI agent that finds a login token of the desktop app can still use it. A marker that makes an agent of a run declare itself needs a change of THR-040, which forbids each `ANIMA_` variable for an agent.
+The K1 descriptions of the three roots say "a login or browser token" (R-NEW-codev6i, decision 5). `copyAgentSignInToHub` keeps the command-line token (decision 3). No run gets a token of Anima in its home or its environment (decision 4): on the hub, `clear_anima_sign_in`; on a node, the daemon leaves out each `ANIMA_` name and value (`crates/daemon/src/threads/runner/login.rs`, test `r_codev6i_no_token_of_the_command_line_reaches_an_agent`), also for a start of remote Code.
+
+What stays, accepted by the operator (R-NEW-codev6i, decision 4): an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or the configuration folder of the person, and use it. A marker that makes an agent of a run declare itself needs a change of THR-040, which forbids each `ANIMA_` variable for an agent.
 
 State: Open. Built on the branch `bots/th198-fixes` in commit ea50f300a.
 

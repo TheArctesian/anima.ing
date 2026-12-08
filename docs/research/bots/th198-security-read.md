@@ -89,11 +89,11 @@ Correction (commit ea50f300a): the three roots refuse the token of the command l
 
 Tests: `r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app` (`tests/it/bots/in_app.rs`), `r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line` (`anima-cli`, the hub sees no request), `th198_the_home_of_a_run_holds_no_sign_in_of_anima`.
 
-Contract text: the descriptions of the three roots in `contracts/schema.graphql` (K1) still say "a login, browser or command-line token". The signatures do not change, so the contract test passes, but the text must change under CON-001. This branch does not change `contracts/`.
+Contract text: the operator approved the change of the K1 descriptions (R-NEW-codev6i, decision 5). The descriptions of the three roots in `contracts/schema.graphql` and its copy `crates/anima-cli/schema.graphql` say "a login or browser token". The signatures do not change. `copyAgentSignInToHub` keeps the command-line token (decision 3); the comment of `graphql/person.rs` says that its resolver must not use `in_app`.
 
 A consequence: no screen of the client calls the three roots yet (TH196, TH197). Until one does, the person sets "Who may ask" and reads or removes a sign-in of the hub only with a request of their own with a login token.
 
-Not done, and why: the brief asked that the runner set a marker in the environment of an agent that makes `anima` send the declaration. THR-040 forbids each `ANIMA_` variable in the environment of an agent, and the `anima` command reads no such marker. This needs a change of THR-040 or a different signal (for example a variable that the vendor program sets itself), so it is left to the runner lane. The residual risk: an AI agent that finds a login token of the desktop app can still use it, because the hub cannot tell it from the person.
+No marker (R-NEW-codev6i, decision 4). The brief asked that the runner set a marker in the environment of an agent that makes `anima` send the declaration. THR-040 forbids each `ANIMA_` variable for an agent, and the operator chose to keep it: a run gets no token of Anima at all. On the hub, `clear_anima_sign_in` removes `.config/anima` from the home of a run. On a node, the daemon builds the environment of each agent from the login shell and leaves out each `ANIMA_` name (`ANIMA_TOKEN`, `ANIMA_TOKEN_STORE` and `ANIMA_HUB` are the names that `anima` reads) and each value of such a name under a different name (`crates/daemon/src/threads/runner/login.rs`, `left_out` and `parse`; hooks in `runner/launcher.rs`). A start of remote Code (`crates/daemon/src/remote_code/`) starts no process itself: the holder and the runner start it with the same environment. Test: `r_codev6i_no_token_of_the_command_line_reaches_an_agent`. The risk that stays, which the operator accepts: an agent on a computer of the person runs as that person, with the home of that person, so it can read the token of the desktop app or of the command line in the key store or in `~/.config/anima`, and use it.
 
 ### 2.5 Finding 5: the life of a copied sign-in (Medium)
 
@@ -148,10 +148,10 @@ The reviewer recorded it with no action. The brief of the corrections gave only 
 - The sign-in of a subscription of the person is on the hub (R-NEW-codev6d).
 - The hub has no limit of the number of runs at the same time.
 - A stolen daemon token until W7 (R-NEW-codev6h, decision 4).
+- An agent on a computer of the person runs as that person and can read the token of the desktop app or of the command line of that person, and use it (R-NEW-codev6i, decision 4).
 
 ## 5. What stays for other tasks
 
 - The runner container and its contract (finding 1; R-NEW-codev6i, decision 1). Until then, no code of the hub installs a program or writes a sign-in for a run.
 - TH193: apply `unedited` to the item that it reads before a run (finding 2); tell the agent the mark of the fence (finding 8); the pin of the binary and self-update off (finding 7).
-- The signal that an agent of a run is an agent, which THR-040 does not permit as an `ANIMA_` variable (finding 4).
 - The revocation, the reseal, the removal of the plain file and the sign-out report of a copied sign-in (finding 5).

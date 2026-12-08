@@ -232,6 +232,22 @@ mod tests {
         );
     }
 
+    /// R-NEW-codev6i: a run started by the daemon gets no token of the `anima` command, also
+    /// when the profile of the login exports one: each name that the command reads its token or
+    /// its hub from is left out, and so is a copy of the daemon's value under a different name.
+    #[test]
+    fn r_codev6i_no_token_of_the_command_line_reaches_an_agent() {
+        let output = format!(
+            "{MARK}ANIMA_TOKEN=t0ken\0ANIMA_TOKEN_STORE=/home/a/.config/anima/token\0\
+             ANIMA_HUB=https://hub\0SAVED=t0ken\0PATH=/bin\0{END}"
+        );
+        let found = parse(
+            output.as_bytes(),
+            &secrets_of(&[("ANIMA_TOKEN".into(), "t0ken".into())]),
+        );
+        assert_eq!(found, [("PATH".to_owned(), "/bin".to_owned())]);
+    }
+
     #[test]
     fn thr_040_a_value_of_a_secret_of_anima_and_a_cut_output_are_left_out() {
         let output = format!("{MARK}A=1\0COPY=s3cret\0A=2\0{END}");
