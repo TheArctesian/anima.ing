@@ -41,6 +41,8 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             "The runner of bots is not built yet, so the hub cannot stop this run.",
             ErrorCode::Unavailable,
         ),
-        Error::Unreadable | Error::Devices(_) | Error::Database(_) => internal(error),
+        Error::Unreadable | Error::Devices(_) | Error::Audit(_) | Error::Database(_) => {
+            internal(error)
+        }
     }
 }

@@ -6,8 +6,10 @@
 
 use serde_json::{Value, json};
 
-use super::model::{Bot, Definition, Place, Schedule, Terms, When};
+use super::events::{Event, Verdict};
+use super::model::{Bot, Definition, Place, Schedule, Terms, TriggerKind, TriggerOutcome, When};
 use crate::fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry};
+use crate::ids::RepositoryId;
 
 fn place(place: &Place) -> Value {
     match place {
@@ -170,4 +172,59 @@ pub fn confirmed(bot: &Bot, terms: &Terms, hub_load: bool) -> TrailEntry {
         "hubLoad": hub_load,
     });
     entry(bot, (AuditAction::Accept, "bot.terms"), message, change)
+}
+
+const fn kind_words(kind: TriggerKind) -> &'static str {
+    match kind {
+        TriggerKind::Mention => "a mention",
+        TriggerKind::Label => "a label",
+        TriggerKind::FailedWorkflowRun => "a failed workflow run",
+        TriggerKind::Schedule => "a time of the schedule",
+        TriggerKind::Manual => "a run by hand",
+    }
+}
+
+/// `bot.trigger` of an event of GitHub (THR-280): the kind, the reference, the repository, the
+/// author ID as digits (for a failed run, the account that started it), the outcome and the
+/// reason. Never a login or a text of GitHub.
+#[must_use]
+pub(in crate::fleet::bots) fn triggered(
+    bot: &Bot,
+    event: &Event,
+    repository: RepositoryId,
+    verdict: Verdict,
+) -> TrailEntry {
+    let (outcome, reason, did) = match verdict.trigger() {
+        Some((outcome, reason)) => (outcome, Some(reason), outcome_words(outcome)),
+        None => (
+            TriggerOutcome::Waiting,
+            None,
+            outcome_words(TriggerOutcome::Waiting),
+        ),
+    };
+    let message = format!(
+        "Bot {}: {} on {} {did}.",
+        bot.definition.name,
+        kind_words(event.kind),
+        event.reference
+    );
+    let change = json!({
+        "kind": event.kind.as_str(),
+        "reference": event.reference,
+        "repositoryId": repository.to_string(),
+        "author": event.asker.map(|id| id.to_string()),
+        "outcome": outcome.as_str(),
+        "reason": reason.map(super::model::Reason::as_str),
+        "thread": Value::Null,
+    });
+    entry(bot, (AuditAction::Read, "bot.trigger"), message, change)
+}
+
+const fn outcome_words(outcome: TriggerOutcome) -> &'static str {
+    match outcome {
+        TriggerOutcome::Started => "started a run",
+        TriggerOutcome::Waiting => "waits",
+        TriggerOutcome::Skipped => "was skipped",
+        TriggerOutcome::Refused => "was refused",
+    }
 }

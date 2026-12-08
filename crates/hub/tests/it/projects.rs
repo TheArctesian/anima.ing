@@ -5,7 +5,7 @@
 mod accounts;
 mod browse;
 mod builds;
-mod forge;
+pub mod forge;
 mod github;
 mod groups;
 mod guard;
@@ -46,6 +46,15 @@ pub struct Kit {
 }
 
 impl Kit {
+    /// The parts of a live read of the loopback GitHub, with `clock`.
+    pub fn scheduling(&self, clock: Arc<dyn Clock>) -> Scheduling {
+        Scheduling::new(
+            (self.pool.clone(), self.hub.bus.clone(), clock),
+            test_vault(),
+            self.reach.clone(),
+        )
+    }
+
     pub async fn run(&self, id: SourceAccountId) -> Option<Outcome> {
         let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
         let scheduling = Scheduling::new(

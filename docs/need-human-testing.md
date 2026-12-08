@@ -9144,6 +9144,42 @@ Steps, with a computer that runs the daemon with the transcripts of agent thread
 
 Result: Open.
 
+## HT-NEW-th191events — The GitHub events that start a bot of Code, read through the App of the hub (TH191)
+
+Status: Open. Related: TH191 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-267 to THR-269,
+OD-THR129, OD-THR130.
+
+Built on the branch `bots/th191-events`: the reader `bots::events` of the hub reads each repository of a bot that
+listens to an event, each 60 seconds, through the GitHub App of the source account of the project. It records each
+mention of `@anima-<name>`, each label `anima-<name>` and each failed workflow run of a branch of the repository as a
+trigger of the bot. The tests used a stand-in for the API of GitHub. Nobody has run the reader against a real
+installation of the App, real comments, real labels or a real failed run, or checked its use of the rate limit. No
+run starts yet (TH193): an event of an account on the list waits.
+
+Steps, with a hub whose project has a repository of a source account with the GitHub App, and `anima` signed in with
+a login token:
+
+1. Run `gh api user --jq .id` to get the numeric ID of your GitHub account. Make a bot of the project that listens to
+   MENTION, LABEL and FAILED_WORKFLOW_RUN, and run `anima code bot askers <bot> <your ID>`.
+   Expected: `anima code bot show <bot>` lists your ID under "Who may ask".
+2. In the repository, write a comment `@anima-<name> please look` on an issue. Wait two minutes and run
+   `anima code bot triggers <bot>`.
+   Expected: one trigger MENTION for `issue#<number>` with your ID and login, outcome WAITING, reason
+   TERMS_NOT_CONFIRMED (or HUB_SIGN_IN_MISSING after the terms are confirmed). No text of the comment shows.
+3. Wait two more minutes and run the command again.
+   Expected: still one trigger for that comment.
+4. Add the label `anima-<name>` to a pull request. Push a commit that fails a workflow to a branch of the repository.
+   Wait two minutes.
+   Expected: a trigger LABEL for `pull#<number>` and a trigger FAILED_WORKFLOW_RUN for `run#<id>`, with no author.
+5. From a second GitHub account that is not on the list, write `@anima-<name>` in a comment. Wait two minutes.
+   Expected: a trigger MENTION with outcome REFUSED and reason NOT_ON_LIST, with the ID of the second account.
+6. Run `anima code bot pause <bot>`, write one more mention from your account, and wait two minutes.
+   Expected: a trigger with outcome SKIPPED and reason PAUSED; `anima code bot show <bot>` counts one skipped event.
+7. Read the log of the hub for the time of the steps.
+   Expected: no line holds the text of a comment, a login or an email address.
+
+Result: Open.
+
 ## HT-323 — The nightly and the stable app each keep their own device link
 
 Status: Open. Plan: B8w of projects-and-builds-plan.md. Ruling: R-764.

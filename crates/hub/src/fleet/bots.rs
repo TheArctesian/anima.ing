@@ -2,13 +2,15 @@
 //! docs/proposals/agent-threads.md; K1 approved by R-NEW-codev6f).
 //!
 //! This domain keeps the record of a bot and serves its K1 roots: make, change, pause, resume,
-//! stop, delete, "Who may ask", the confirmation of the terms and the reads. It starts no run:
-//! the schedule (TH190), the events of GitHub (TH191), `runBot` and the runner (TH193) and the
-//! sign-in of the hub (TH204) come later. Each change writes its audit entry in its own
+//! stop, delete, "Who may ask", the confirmation of the terms and the reads. It reads the
+//! events of GitHub that start a run ([`events`], TH191) and keeps them waiting; it starts no
+//! run: the schedule (TH190), `runBot` and the runner (TH193) and the sign-in of the hub (TH204)
+//! come later. Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
 
 pub mod askers;
 pub mod definition;
+pub mod events;
 pub mod graphql;
 pub mod model;
 mod store;
@@ -57,6 +59,8 @@ pub enum Error {
     Unreadable,
     #[error("device store error")]
     Devices(#[source] devices::Error),
+    #[error("the audit entry could not be written")]
+    Audit(#[source] crate::fleet::events::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }

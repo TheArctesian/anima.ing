@@ -3,13 +3,14 @@
 mod hub_device;
 mod link_presence;
 mod routes;
+mod source_accounts;
 
 use std::{sync::Arc, time::Duration};
 
 use anima_hub::{
     clock::Clock,
     config::Config,
-    engine::{locations, reminders, sources},
+    engine::{locations, reminders},
     fleet::{
         access, agent_threads, builds, checks,
         credentials::{Vault, operational},
@@ -20,7 +21,7 @@ use anima_hub::{
         vpn,
     },
     schema::Dependencies,
-    work::{checkout, jobs, projects},
+    work::jobs,
 };
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -112,14 +113,10 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
     jobs
 }
 
-/// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008).
+/// Starts the loops that watch the devices and send, and the loops of the source accounts (R-072,
+/// SRC-021, VPN-008).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
-    let source_schedule = sources::Scheduling::new(
-        (pool.clone(), bus.clone(), clock.clone()),
-        dependencies.vault.clone(),
-        dependencies.sources.clone(),
-    );
     let (probing, collecting, sending) = reaching(
         &dependencies.vault,
         &dependencies.policy,
@@ -151,16 +148,8 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
             clock.clone(),
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
-        sources::spawn_scheduler(source_schedule.clone()),
-        projects::follow_sources(projects::Following {
-            db: pool.clone(),
-            bus: bus.clone(),
-            clock: clock.clone(),
-            vault: dependencies.vault.clone(),
-            scheduling: source_schedule.clone(),
-        }),
-        checkout::spawn(source_schedule),
     ];
+    loops.extend(source_accounts::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
