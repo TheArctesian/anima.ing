@@ -5076,7 +5076,7 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
-  "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never a command-line token (R-NEW-codev6i) or an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
+  "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-NEW-codev6i), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
   "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200."
   agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
@@ -5351,11 +5351,11 @@ type Mutation {
   stopBot(id: ID!): Bot!
   "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."
   deleteBot(id: ID!, confirm: String!): ID!
-  "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never a command-line token (R-NEW-codev6i) or an API key, and FORBIDDEN for a request that declares an AI agent (THR-262, R-NEW-codev6e)."
+  "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-NEW-codev6i), and FORBIDDEN for a request that declares an AI agent (THR-262, R-NEW-codev6e)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-NEW-codev6f)."
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
-  "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never a command-line token (R-NEW-codev6i) or an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
+  "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-NEW-codev6i), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
