@@ -33,6 +33,10 @@ renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Acce
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
 has a key, so it needs no new version of this contract. Nothing of it is built yet.
+Section 13 (the references to the agent sessions of a node: the member `sessionReferences` of `Batch` and of `Accepted`,
+and the routes `POST /daemon/v1/sessions/reads` and `POST /daemon/v1/sessions/content`) was added by R-NEW-codev6e
+(operator, 2026-12-08; CON-001; THR-286 to THR-288; task TH200). Its members are optional and its routes are new, so it
+needs no new version of this contract. The hub side is built by TH200; the daemon side is task TH202.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -118,6 +122,8 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
 | `POST /daemon/v1/update/file` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, the bytes of the file (Section 8) |
 | `POST /daemon/v1/keys/fetch` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `FetchedKey` (Section 9) |
 | `POST /daemon/v1/device-key` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `DeviceKeyState` (Section 12) |
+| `POST /daemon/v1/sessions/reads` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `SessionReads`; or 204, empty (Section 13) |
+| `POST /daemon/v1/sessions/content` | Daemon token, `Authorization: Bearer` | 2 MiB + 64 KiB | 204, empty (Section 13) |
 
 After the enrolment, each request also carries the header `Anima-Signature` (Section 12).
 
@@ -1161,3 +1167,94 @@ checks the bearer, then the signature, then the body. A refusal is `401 SIGNATUR
 **What a device with no `confirmed` key gets** from K8 (K10 Section 15.8): the push stores metrics, but the hub keeps
 no `agentThreads` summary, no entry of `POST /daemon/v1/threads/entries` and no result of
 `POST /daemon/v1/screen-sharing/vnc`; the renewal and `POST /daemon/v1/keys/fetch` get `401 SIGNATURE_REFUSED`.
+
+## 13. The agent sessions of a node (TH200; THR-286 to THR-288; R-NEW-codev6e; R-NEW-codev6g)
+
+The hub keeps a reference to each agent session of a node, also a session that Anima did not start. The content of a
+session (prompts, replies, tool input and output) stays on the node. A person reads it through the hub, from the node,
+while the node is up; the hub passes it through and keeps none of it. This section does not change Sections 4.1 and
+4.2: the hub still keeps the summaries and the entries of the threads of a device whose switch of OD-THR19 is on
+(THR-012, OD-THR139).
+
+### 13.1 The references (`sessionReferences`)
+
+`Batch` gains the optional member `sessionReferences`:
+
+```json
+"sessionReferences": {
+  "revision": 7,
+  "sessions": [
+    { "program": "claude_code", "id": "6f0c2d9e-3b1a-4c55-9e7d-2a8b4c6d8e10",
+      "repository": "github.com/example/anima", "title": "Fix the sign-in page",
+      "startedAt": "2026-11-07T22:14:03Z", "activityAt": "2026-11-08T09:58:41Z" }
+  ]
+}
+```
+
+- `revision`: an integer from 1 to 2⁵³ − 1. The daemon keeps it across restarts and makes it greater each time its
+  list changes.
+- `sessions`: the whole list of the node, 0 to 256 rows: the sessions with the newest `activityAt` when the node has
+  more. Each row: `program` (`claude_code` or `codex`); `id`, the identifier of the session in its program, 1 to 64
+  bytes of `[0-9A-Za-z_-]` (as `agentUsage.sessionDays.id`); the optional `repository` (the K8 `repository` rule of
+  Section 4.1); `title`, at most 80 characters with no control character, which the daemon cleans and caps
+  (OD-THR13); `startedAt` and `activityAt` (Section 1 times, activity at or after start). No two rows have the same
+  `program` and `id`. A row holds no prompt, reply or tool text, and no path.
+- A malformed member refuses the batch (`MALFORMED`).
+
+The hub writes the list in the push transaction. Only a strictly greater `revision` replaces the stored list of the
+device, and then the list replaces it whole: a session that is not in the list is removed. A reference keeps its hub
+`id` while its `program` and `id` stay in the list. An absent member leaves the stored list as it is. Device deletion
+removes its references.
+
+After commit, a push with this member gets `200 Accepted` with `sessionReferences`: `{ "revision": <stored revision> }`.
+The daemon sends its list again with each push until an answer names its revision or a greater one.
+
+### 13.2 The read of a session
+
+The daemon listens on no port. It asks the hub for reads with a long request, as it asks for the remote commands of
+K10 Section 6.5.
+
+**`POST /daemon/v1/sessions/reads`.** The body is `{ "device": "<device>" }`. The hub holds the request for at most 25
+seconds. When a person asks to read a session of this device, the hub answers `200` with `SessionReads`:
+
+```json
+{ "reads": [ { "read": "5f0c…", "program": "codex", "id": "019a…", "after": "120" } ] }
+```
+
+with 1 to 4 reads. `read` is a random UUID that names the read. `after`, when present, is a sequence as text: the
+daemon gives the entries after it; when it is absent, the newest entries. When no read comes in 25 seconds, the hub
+answers `204`. The daemon asks again at once after an answer, and after 5 seconds after a failure. At most one such
+request of a device is open at once; a second gets `503 UNAVAILABLE`.
+
+The hub counts a device as up for reads while it holds a request of this route, and for 35 seconds after the start of the last one. A
+read of a device that is not up ends at once with the state `NODE_DOWN` (K1 `AgentSessionReadState`), and so does a
+read that gets no content within 15 seconds.
+
+The daemon holds this request also while the switch of OD-THR19 is off on its computer (R-NEW-codev6g). It then
+answers each read with the state `not_shared` and no entries, and it reads the switch before it opens any session file.
+So a person learns that the content stays on that computer (K1 `NOT_SHARED`), not that the node is down. The daemon
+reads the switch again for each read. This design adds no member to a push and no column to the hub: the hub does not
+store the switch, so it cannot give a state that the switch no longer has, and a node that is down is still `NODE_DOWN`.
+No content moves: a `not_shared` answer has only the device, the read and the state.
+
+**`POST /daemon/v1/sessions/content`.** The body is `SessionContent`:
+
+```json
+{ "device": "<device>", "read": "5f0c…", "state": "read", "more": false,
+  "entries": [ { "sequence": 121, "content": { "change": "said" } } ] }
+```
+
+- `state`: `read`; `gone` when the node no longer has the session; or `not_shared` when the switch of OD-THR19 is off
+  on the node. With `gone` or `not_shared`, `entries` is empty and `more` is false.
+- `entries`: 0 to 64, `sequence` strictly increasing from 1 to 2⁵³ − 1, and greater than `after` when the read had one;
+  each `content` a JSON object of at most 32 KiB as JSON, with no NUL in a string or a key: the normalized entry form
+  of Section 4.2.
+- `more`: true when the node has entries after the last one.
+
+The hub answers `204` when it takes the content, and also when no read of this device waits for it (a read that ended,
+or a read of a different device); it then drops the content. A body that breaks a rule gets `400 MALFORMED`, and the
+read that it names ends with the state `UNAVAILABLE`.
+
+The hub keeps the content only in memory, until the answer of the GraphQL read is written: in no table and no log. The
+buffer of the body is wiped when it is dropped, and a refusal never echoes the body (Section 6). The hub waits for at
+most 16 reads at once, and at most 4 of one device; a further read ends with the state `UNAVAILABLE`.

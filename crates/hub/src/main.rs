@@ -237,7 +237,6 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.
     let hosted = upkeep::hosted(&config, &pool, &bus, &clock).await;
-    let feed = metrics::Feed::new();
     let sources = source_reach(&files, &policy)?;
     let dependencies = Dependencies {
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
@@ -248,7 +247,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         vault,
         live: live.clone(),
         policy,
-        metrics_feed: feed,
+        metrics_feed: metrics::Feed::new(),
         build_updates: builds::Updates::new(),
         bucket,
         vpn_feed: vpn::Feed::new(),
@@ -256,6 +255,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         files,
         reminders: reminders::Live::default(),
         hub_load: hub_load(),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).

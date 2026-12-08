@@ -39,6 +39,7 @@ fn signed_in(request: Request) -> Request {
 fn parts(pool: &PgPool, live: &Live) -> Dependencies {
     Dependencies {
         reminders: live.clone(),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
         ..dependencies(pool, fixed_clock(), Bus::new(16))
     }
 }

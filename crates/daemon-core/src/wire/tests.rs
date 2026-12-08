@@ -11,6 +11,7 @@ mod keys;
 mod range;
 mod secrets;
 mod series;
+mod sessions;
 mod shape;
 mod update;
 mod version;

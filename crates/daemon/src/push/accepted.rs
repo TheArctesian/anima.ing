@@ -1,0 +1,46 @@
+//! What the pusher does with the hub's `Accepted` of a batch (K8 Section 8.2): the account
+//! salt, the receipts of the lists that the hub holds now, the screen-sharing setup and the keys.
+
+use chrono::{DateTime, Utc};
+use daemon_core::wire::{Batch, PushAccepted};
+
+use super::Pusher;
+use crate::keys::keeper::Asking;
+
+impl Pusher {
+    /// Acts on what the hub's `Accepted` of `batch` names: the salt, the lists it holds now, the
+    /// screen-sharing setup and the keys.
+    pub(super) async fn follow_accepted(
+        &mut self,
+        batch: &Batch,
+        accepted: PushAccepted,
+        now: DateTime<Utc>,
+    ) {
+        // Only the thread summaries of Unix read what the batch held.
+        #[cfg(not(unix))]
+        let _ = batch;
+        self.usage.take_salt(accepted.account_salt.as_deref());
+        #[cfg(unix)]
+        if let Some(receipt) = accepted.session_references {
+            self.session_references.acknowledge(receipt);
+        }
+        #[cfg(unix)]
+        self.accept_thread_summaries(batch, &accepted).await;
+        #[cfg(target_os = "linux")]
+        self.follow_screen_sharing(&accepted, now).await;
+        self.follow_keys(accepted, now).await;
+    }
+
+    /// Updates the key cache from the hub's `Accepted`, when it named the keys.
+    pub(super) async fn follow_keys(&mut self, accepted: PushAccepted, now: DateTime<Utc>) {
+        let (Some(keys), Some(current)) = (&mut self.keys, accepted.keys) else {
+            return;
+        };
+        let asking = Asking {
+            hub: &self.hub,
+            token: &self.credential.token,
+            device: self.device,
+        };
+        keys.follow(asking, &current, now).await;
+    }
+}

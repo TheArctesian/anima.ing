@@ -7,6 +7,7 @@ pub mod documents;
 pub mod drive;
 #[cfg(unix)]
 pub mod files;
+pub(crate) mod hub_sessions;
 pub(crate) mod hub_threads;
 #[cfg(unix)]
 pub mod listing;

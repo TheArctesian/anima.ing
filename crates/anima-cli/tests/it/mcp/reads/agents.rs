@@ -54,3 +54,89 @@ async fn th185_agents_threads_gives_the_open_question_cleaned_and_no_request_to_
     );
     session.finish().await;
 }
+
+const SESSION: &str = "0190a000-0000-7000-800a-0000000000a1";
+const PROMPT: &str = "SECRET-PROMPT-fix-the-login";
+
+fn reference() -> serde_json::Value {
+    json!({
+        "id": SESSION, "deviceId": DEVICE, "program": "codex", "sessionId": "rollout-1",
+        "repository": "anima.ing", "title": "Fix the login\u{1b}[31m",
+        "startedAt": "2026-12-07T09:00:00Z", "activityAt": "2026-12-07T09:05:00Z",
+    })
+}
+
+#[tokio::test]
+async fn th201_thr_289_no_mcp_tool_returns_session_content_and_none_asks_the_hub_for_it() {
+    let hub = hub().await;
+    hub.answer(
+        "HubSessionReferences",
+        data(json!({ "agentSessionReferences": {
+            "nodes": [reference()], "pageInfo": { "hasNextPage": true, "endCursor": "c1" } } })),
+    );
+    // The hub could give content: the tool must not ask for it.
+    hub.answer(
+        "HubSessionContent",
+        data(json!({ "agentSessionContent": {
+            "reference": reference(), "state": "READ", "more": false,
+            "entries": [{ "sequence": "1", "content": { "text": PROMPT } }] } })),
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let tools = session.tool_names().await;
+    assert!(
+        tools.iter().any(|name| name == "anima_code_sessions"),
+        "{tools:?}"
+    );
+
+    let mut everything = String::new();
+    for name in &tools {
+        // Each read tool is called with no arguments; a tool that needs some answers an error.
+        let answer = session.call(name, json!({})).await;
+        everything.push_str(&answer.to_string());
+    }
+    assert!(
+        !everything.contains(PROMPT),
+        "session content reached a tool result"
+    );
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|request| request.operation != "HubSessionContent"),
+        "an MCP tool asked the hub for the content of a session"
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn th201_code_sessions_lists_references_cleaned_with_a_cursor_and_no_session_id() {
+    let hub = hub().await;
+    hub.answer(
+        "HubSessionReferences",
+        data(json!({ "agentSessionReferences": {
+            "nodes": [reference()], "pageInfo": { "hasNextPage": true, "endCursor": "c1" } } })),
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let answer = session
+        .call(
+            "anima_code_sessions",
+            json!({ "program": "codex", "project": "anima.ing", "limit": 5 }),
+        )
+        .await;
+    let result = structured(&answer);
+    let row = &result["sessions"][0];
+    assert_eq!(row["id"], SESSION);
+    assert_eq!(row["node"], DEVICE);
+    assert_eq!(row["project"], "anima.ing");
+    assert!(!row["title"].as_str().unwrap().contains('\u{1b}'));
+    assert_eq!(result["next"], "c1");
+    let asked = hub
+        .seen()
+        .into_iter()
+        .find(|request| request.operation == "HubSessionReferences")
+        .expect("a request");
+    assert_eq!(asked.variables["program"], "codex");
+    assert_eq!(asked.variables["first"], 5);
+    session.finish().await;
+}

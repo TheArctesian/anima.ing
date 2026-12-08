@@ -1,0 +1,16 @@
+# `anima code sessions` (TH201, THR-286 to THR-289): references for any caller, content for a login.
+query HubSessionReferences($device: ID, $program: String, $project: String, $first: Int!, $after: String) {
+  agentSessionReferences(device: $device, program: $program, project: $project, first: $first, after: $after) {
+    nodes { id deviceId program sessionId repository title startedAt activityAt }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+
+query HubSessionContent($id: ID!, $after: String) {
+  agentSessionContent(id: $id, after: $after) {
+    reference { id deviceId program sessionId repository title startedAt activityAt }
+    state
+    entries { sequence content }
+    more
+  }
+}

@@ -43,6 +43,7 @@ pub struct Query(
     agent_threads::managed::graphql::Query,
     agent_threads::provisioning::graphql::Query,
     agent_threads::graphql::RemoteQuery,
+    agent_threads::sessions::graphql::Query,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
     bots::graphql::Query,
@@ -198,6 +199,9 @@ pub struct Dependencies {
     /// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290). `main.rs`
     /// measures the hub once at start.
     pub hub_load: bots::runner::load::HubLoad,
+    /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
+    /// clone of this same value, or no read the schema asks reaches its node.
+    pub session_reads: agent_threads::sessions::Reads,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -226,6 +230,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         files,
         reminders,
         hub_load,
+        session_reads,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -244,7 +249,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(bus)
     .data(vault)
     .data(hub_load);
-    let builder = with_devices_loaders(with_pending_requests(builder), &pool, &clock)
+    let builder = with_devices_loaders(with_pending_requests(builder).data(session_reads), &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
