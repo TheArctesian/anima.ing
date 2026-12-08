@@ -7,11 +7,21 @@
 //! event"). So a run that a stranger makes fail through a workflow of the repository that
 //! anyone can start (a comment, an issue, `pull_request_target`) starts nothing.
 
+use chrono::TimeDelta;
+
 use super::found::Event;
 use crate::fleet::bots::model::{Bot, Place, Reason, TriggerOutcome};
 
 /// The most events of GitHub that wait for a run, for each bot (THR-265).
 pub(in crate::fleet::bots) const PENDING_MOST: i64 = 20;
+
+/// The most refusals of a stranger (an account not on the list, or a fork) that the hub writes
+/// for one bot in [`REFUSED_WINDOW`] of the times of the events (TH198, finding 3). Past it, the
+/// event is used and kept by its key only: no trigger and no audit entry. So anyone who can
+/// comment on a public repository cannot grow the tables of the hub without end.
+pub(in crate::fleet::bots) const REFUSED_MOST: i64 = 20;
+/// The window of [`REFUSED_MOST`].
+pub(in crate::fleet::bots) const REFUSED_WINDOW: TimeDelta = TimeDelta::hours(1);
 
 /// What one event does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,6 +66,14 @@ pub(in crate::fleet::bots) fn verdict(bot: &Bot, event: &Event, pending: i64) ->
         return Verdict::Refused(Reason::PendingFull);
     }
     Verdict::Waits(waits_for(bot))
+}
+
+/// Whether the hub writes the trigger and the audit entry of `verdict` when the bot already has
+/// `refused_lately` refusals of strangers in [`REFUSED_WINDOW`]. A refusal for a full queue is
+/// always written: only an account on the list causes it, and [`PENDING_MOST`] bounds it.
+pub(in crate::fleet::bots) const fn recorded(verdict: Verdict, refused_lately: i64) -> bool {
+    !matches!(verdict, Verdict::Refused(Reason::NotOnList | Reason::Fork))
+        || refused_lately < REFUSED_MOST
 }
 
 /// Why an event that passed the gate waits, in the words of K1: the terms, then the copy of the

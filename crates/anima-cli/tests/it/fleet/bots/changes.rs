@@ -173,36 +173,32 @@ async fn mcp_007_bot_delete_sends_the_typed_name_and_shows_the_hub_refusal() {
     assert!(done.stdout.contains(BOT), "{}", done.stdout);
 }
 
+/// R-NEW-codev6i: "Who may ask" and the copies of sign-ins on the hub are for the person in the
+/// Anima app or a browser only. The commands send nothing to the hub and say where to do it.
 #[tokio::test]
-async fn thr_268_bot_askers_replaces_the_list_and_the_hub_refusal_for_a_key_is_shown() {
+async fn r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line() {
     let hub = FakeHub::start().await;
     listed(&hub);
-    hub.answer(
-        "BotAskers",
-        refusal("FORBIDDEN", "Only a login may change who may ask."),
+    for args in [
+        &["code", "bot", "askers", "nightly", "42", "43"][..],
+        &["code", "bot", "askers", "nightly", "--none"][..],
+        &["code", "bot", "sign-ins"][..],
+        &["code", "bot", "remove-sign-in", "codex"][..],
+    ] {
+        let mut args = args.to_vec();
+        args.extend(["--hub", &hub.origin]);
+        let run = signed_in().run(&args).await;
+        assert_ne!(run.code, 0, "{run:?}");
+        assert!(
+            run.stderr
+                .contains("Only the person in the Anima app or a browser"),
+            "{run:?}"
+        );
+    }
+    assert!(
+        hub.seen().is_empty(),
+        "the commands sent nothing to the hub"
     );
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "askers",
-            "nightly",
-            "42",
-            "43",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_ne!(run.code, 0, "{run:?}");
-    let asked = sent(&hub, "BotAskers");
-    assert_eq!(
-        (&asked["revision"], &asked["accounts"]),
-        (&json!(3), &json!(["42", "43"]))
-    );
-    let bare = signed_in()
-        .run(&["code", "bot", "askers", "nightly", "--hub", &hub.origin])
-        .await;
-    assert_eq!(bare.code, 2, "{bare:?}");
 }
 
 #[tokio::test]

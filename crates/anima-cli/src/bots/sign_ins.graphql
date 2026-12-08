@@ -1,9 +1,0 @@
-# `anima code bot sign-ins`: the copies of sign-ins that the hub keeps for its bots (THR-264); the
-# program, the node and the time only. Login token only.
-query BotSignIns {
-  hubAgentSignIns {
-    program
-    deviceId
-    copiedAt
-  }
-}

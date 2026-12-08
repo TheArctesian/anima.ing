@@ -4,6 +4,8 @@
 
 mod access;
 mod events;
+mod forgetting;
+mod in_app;
 mod record;
 mod secrecy;
 mod sign_ins;
@@ -151,6 +153,16 @@ impl Bots {
         made["data"]["createApiKey"]["secret"]
             .as_str()
             .unwrap_or_else(|| panic!("no key: {made}"))
+            .to_owned()
+    }
+
+    /// A token of the command line that the app's login token asks for (R-383).
+    pub async fn command_line(&self) -> String {
+        let query = "mutation($c: String!) { issueCommandLineToken(computer: $c) { token } }";
+        let issued = self.post(query, json!({ "c": "studio" })).await;
+        issued["data"]["issueCommandLineToken"]["token"]
+            .as_str()
+            .unwrap_or_else(|| panic!("no token: {issued}"))
             .to_owned()
     }
 

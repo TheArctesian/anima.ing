@@ -349,6 +349,11 @@ that owns the area.
 | SF-437 | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem |
 | SF-435 | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
 | SF-438 | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
+| SF-NEW-botrunnerisolation | An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical | Bots on the hub (tasks TH204, TH193; TH198) | Open: the runner container lane (R-NEW-codev6i); no code calls the install or writes a sign-in for a run |
+| SF-NEW-boteditedcomment | An edited comment passes the gate under its first author. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-NEW-botrefusedflood | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-NEW-codev6i) |
+| SF-NEW-botsigninlifecycle | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5593,6 +5598,86 @@ Effect, and who can cause it: The author of a job can map the LAN by names, ping
 Mitigation now: the rule of the firewall denies each TCP and UDP connection of the build user to the LAN, the VPN and the Mac. A correction needs the decision of the resolver (deny the socket of mDNSResponder in the profile, which stops each lookup of a name, or accept the resolver of the system), and a test of `pf` on a Mac for ICMP and for datagrams in.
 
 State: Open.
+
+## The security read of the code of bots (task TH198, 2026-12-08)
+
+A separate reviewer agent read the code of bots at commit e5ff795a3 of `bots/integration` (THR-285). The record of the read, with the threat model, the nine findings, what the reviewer found sound and the risks that the operator accepts, is [th198-security-read.md](research/bots/th198-security-read.md). The entries below are the five findings of severity Medium or more. The findings of severity Low (the process group and the download of the installer, the fixed lines of the fence) are built in the same branch and are in the record only. Each entry is Open; only the operator closes one.
+
+### SF-NEW-botrunnerisolation: An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical
+
+Requirements: THR-264, THR-290, R-NEW-codev6d; finding 1 of TH198.
+
+What it is: the executor of the install (`install`) and the sign-in file of a run (`write_sign_in`) run in the process and the container of the hub, as its user.
+
+Where: `crates/hub/src/fleet/bots/runner/install.rs`, `crates/hub/src/fleet/bots/runner/home.rs`, `deploy/compose.yaml` (the secrets and the socket of the VPN broker that the container of the hub mounts).
+
+Effect, and who can cause it: the server of an install script, or a prompt that turns an agent with full access. Effect: the agent reads the key of the hub, the URL of the database, the keys of the object store and of the updater, and uses the socket of the VPN broker.
+
+Mitigation now: no code of the hub outside the runner module calls `install` or `write_sign_in`, and `copyAgentSignInToHub` has no resolver. The test `th198_the_hub_process_runs_no_install_and_writes_no_sign_in_for_a_run` fails when one does.
+
+Correction: R-NEW-codev6i, decision 1: a runner service of its own, with its own user and volume, no secret, no route to the database and no socket of the broker. A separate lane drafts its contract.
+
+State: Open.
+
+### SF-NEW-boteditedcomment: An edited comment passes the gate under its first author. Medium
+
+Requirements: THR-267, THR-268; finding 2 of TH198.
+
+What it is: the REST list of comments names the author, not the account that last edited the comment. An account with write access can edit the comment of an account that is on "Who may ask".
+
+Where: `crates/hub/src/fleet/bots/events/found.rs`, `events/read.rs`.
+
+Effect, and who can cause it: an account with write access to the repository that is not on the list. Effect: a run with a prompt of that account.
+
+Correction: a comment or an issue whose `updated_at` is later than its `created_at` starts nothing (`found::unedited`). TH193 applies the same rule to the item that it reads before a run, so the runner uses the text that the gate saw; a hash of the text would be a new column of K2. Tests: `th198_a_comment_that_was_edited_after_it_was_made_starts_nothing`, `th198_an_issue_whose_text_changed_after_it_was_opened_starts_nothing`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-NEW-botrefusedflood: Refused events of strangers fill the tables of bots and the audit with no limit. Medium
+
+Requirements: THR-268, THR-280; finding 3 of TH198.
+
+What it is: each refused event wrote a key in `bots.events`, a Refused trigger and an audit entry, and nothing removed them.
+
+Where: `crates/hub/src/fleet/bots/events/taking.rs`, `events/gate.rs`.
+
+Effect, and who can cause it: each account on GitHub, with comments on a public repository or failed runs of a fork. Effect: the database and the audit grow with no limit.
+
+Correction: past 20 refusals of strangers for one bot in one hour, an event keeps its key only, with no trigger and no audit entry. An event older than two days starts nothing. The daily retention job forgets the keys of used events after three days and Refused triggers after 90 days. Tests: `th198_the_refused_events_of_a_stranger_are_bounded`, `th198_old_event_keys_and_old_refusals_are_forgotten`, `th198_the_refusals_of_strangers_past_the_cap_are_not_recorded`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-NEW-botaskerscli: An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium
+
+Requirements: THR-262, THR-268, D-23, MCP-004; finding 4 of TH198.
+
+What it is: `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` refused an API key and the declaration of an AI agent, but took the token of the command line. The declaration is voluntary.
+
+Where: `crates/hub/src/fleet/bots/graphql.rs`, `graphql/sign_ins.rs`.
+
+Effect, and who can cause it: an AI agent with a shell on the computer of the person. Effect: it adds its own account to "Who may ask", or reads or removes the sign-ins of the hub.
+
+Correction: R-NEW-codev6i, decision 2: the three roots refuse the token of the command line (`graphql/person.rs`); the three `anima` commands send nothing and say why; the home of a run holds no sign-in of Anima. Tests: `r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app`, `r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line`, `th198_the_home_of_a_run_holds_no_sign_in_of_anima`.
+
+The K1 descriptions of the three roots say "a login or browser token" (R-NEW-codev6i, decision 5). `copyAgentSignInToHub` keeps the command-line token (decision 3). No run gets a token of Anima in its home or its environment (decision 4): on the hub, `clear_anima_sign_in`; on a node, the daemon leaves out each `ANIMA_` name and value (`crates/daemon/src/threads/runner/login.rs`, test `r_codev6i_no_token_of_the_command_line_reaches_an_agent`), also for a start of remote Code.
+
+What stays, accepted by the operator (R-NEW-codev6i, decision 4): an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or the configuration folder of the person, and use it. A marker that makes an agent of a run declare itself needs a change of THR-040, which forbids each `ANIMA_` variable for an agent.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit ea50f300a.
+
+### SF-NEW-botsigninlifecycle: A copied sign-in on the hub outlives its source and its run. Medium
+
+Requirements: THR-264, Section 6.15.2 of agent-threads.md; finding 5 of TH198.
+
+What it is: the plain sign-in file of a run stays after the run; a refresh of the token by the agent program is not sealed again; the removal at a sign-out on the node has no caller; the deletion or the revocation of the source node kept the copy.
+
+Where: `crates/hub/src/fleet/bots/sign_ins.rs`, `runner/home.rs`, `crates/hub/src/schema/device_removal.rs`.
+
+Effect, and who can cause it: a person who removes a node expects its sign-ins to go. A copy that stays lets the bots of the hub run under an account that the person thinks is gone.
+
+Correction of a part: the deletion of a node removes the copies that came from it in the same transaction, each with its audit entry (`device_deleted`). Test: `th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from`. Built in commit ea50f300a.
+
+State: Open. The revocation of a token of a node, the reseal after a refresh, the removal of the plain file and the sign-out report are for the runner container lane and TH205 to TH207.
 
 ## Closed
 

@@ -318,3 +318,22 @@ async fn th191_no_log_line_audit_entry_or_event_holds_github_text_or_a_login(poo
     assert_eq!(run_entry["author"], json!(STRANGER.to_string()));
     assert_eq!(run_entry["reason"], "not_on_list");
 }
+
+/// TH198: each event of an account that is not on the list writes a trigger, an event row and an
+/// audit entry, with no cap and no retention (THR-265 caps only the waiting events), so a stranger
+/// who comments on a public repository grew three tables of the hub without end. It failed before
+/// the fix: past `REFUSED_MOST` refusals of strangers in an hour, only the key of the event is kept.
+#[sqlx::test(migrations = "./migrations")]
+async fn th198_the_refused_events_of_a_stranger_are_bounded(pool: PgPool) {
+    let forge = forge(&pool).await;
+    let _bot = bot(&forge, "fix").await;
+    let flood: Vec<Value> = (1..=100)
+        .map(|id| comment(id, &user(STRANGER, "mallory"), "@anima-fix hi"))
+        .collect();
+    github(&forge, &flood, &[], &[]);
+    round(&forge).await;
+    let kept: i64 = sqlx::query_scalar(REFUSED).fetch_one(&pool).await.unwrap();
+    assert!(kept <= 20, "{kept} refused triggers kept from one stranger");
+}
+
+const REFUSED: &str = "SELECT count(*) FROM bots.triggers WHERE outcome = 'refused'";

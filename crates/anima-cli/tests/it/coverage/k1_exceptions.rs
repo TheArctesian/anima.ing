@@ -2,6 +2,18 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.setBotAskers",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot askers` says so (R-NEW-codev6i)",
+    ),
+    (
+        "Query.hubAgentSignIns",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot sign-ins` says so (R-NEW-codev6i)",
+    ),
+    (
+        "Mutation.removeHubAgentSignIn",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot remove-sign-in` says so (R-NEW-codev6i)",
+    ),
+    (
         "Mutation.login",
         "password sign-in belongs to the app; the command uses browser approval (CMD-010)",
     ),

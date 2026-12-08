@@ -18,6 +18,15 @@ use crate::ids::{BotId, RepositoryId};
 /// The hub reads GitHub by itself: no person and no address asked (LOG-014).
 const HUB_CLIENT: ClientAddr = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
 
+/// What the use of one event wrote.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Used {
+    /// The trigger and the audit entry of the verdict.
+    Recorded(Verdict),
+    /// The key of the event only: a refusal of a stranger past [`gate::REFUSED_MOST`].
+    Unrecorded,
+}
+
 /// Uses `event` of `repository` for the bot `bot`. `None` when the bot is gone or already used
 /// the event: a second delivery does nothing (THR-267).
 ///
@@ -28,7 +37,7 @@ pub(super) async fn take(
     s: &Scheduling,
     (bot, repository): (BotId, RepositoryId),
     event: &Event,
-) -> Result<Option<Verdict>, Error> {
+) -> Result<Option<Used>, Error> {
     let mut tx = s.pool.begin().await?;
     let Some(bot) = store::get(&mut tx, bot, true).await? else {
         return Ok(None);
@@ -38,6 +47,14 @@ pub(super) async fn take(
     }
     let pending = taken::pending(&mut tx, bot.id).await?;
     let verdict = gate::verdict(&bot, event, pending);
+    let since = event.at - gate::REFUSED_WINDOW;
+    if !gate::recorded(
+        verdict,
+        taken::refused_lately(&mut tx, bot.id, since).await?,
+    ) {
+        tx.commit().await?;
+        return Ok(Some(Used::Unrecorded));
+    }
     let (outcome, reason) = verdict.trigger();
     let named = event.kind.names_author(outcome);
     let row = NewTrigger {
@@ -68,5 +85,5 @@ pub(super) async fn take(
         .await
         .map_err(Error::Audit)?;
     tx.commit().await?;
-    Ok(Some(verdict))
+    Ok(Some(Used::Recorded(verdict)))
 }

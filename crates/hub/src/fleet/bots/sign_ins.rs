@@ -29,11 +29,13 @@ pub struct CopiedSignIn {
     pub copied_at: DateTime<Utc>,
 }
 
-/// Why the hub deleted a copy: the person removed it in Code, or signed out on the node.
+/// Why the hub deleted a copy: the person removed it in Code, signed out on the node, or deleted
+/// the node (TH198, finding 5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Removal {
     Person,
     SignedOut,
+    DeviceDeleted,
 }
 
 impl Removal {
@@ -41,6 +43,7 @@ impl Removal {
         match self {
             Self::Person => "person",
             Self::SignedOut => "signed_out",
+            Self::DeviceDeleted => "device_deleted",
         }
     }
 }
@@ -89,9 +92,21 @@ pub async fn remove(
 ) -> Result<Option<CopiedSignIn>, Error> {
     let only_from = match cause {
         (Removal::Person, _) => None,
-        (Removal::SignedOut, device) => device,
+        (Removal::SignedOut | Removal::DeviceDeleted, device) => device,
     };
     store::remove(conn, program, only_from).await
+}
+
+/// Deletes each copy that came from `device`, in the transaction that deletes the device, so no
+/// copy outlives its node (TH198, finding 5). Each bot on the hub with that program is then Broken.
+///
+/// # Errors
+/// `Database` or `Unreadable`.
+pub async fn remove_from_device(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<Vec<CopiedSignIn>, Error> {
+    store::remove_from_device(conn, device).await
 }
 
 fn entry(

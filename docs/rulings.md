@@ -7620,6 +7620,26 @@ It decides:
 
 It does not decide: the build of W7; the size of a hosted hub for the warning of THR-290; whether a refresh of a token on the hub signs the node out (the human check of TH205 measures it); the state of agent-threads.md as a whole, which stays Direction decided.
 
+## R-NEW-codev6i — Code v6: the agent of a bot on the hub runs in a runner container of its own, and the command line cannot change who may ask a bot or the sign-ins of the hub
+
+The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session, and on three more after the session that records it reported the open points of the read; relayed to that session. The security read TH198 ([th198-security-read.md](research/bots/th198-security-read.md)); THR-264, THR-285, THR-290; R-NEW-codev6d; R-NEW-codev6e; D-23. His answers, as he selected them:
+
+- Card 1, where the agent program of a bot on the hub runs (finding 1 of TH198: the agent runs as the user of the hub, so it can read the keys of the hub, its database and the socket of the VPN broker): "Separate runner container (Recommended)".
+- Card 2, who may change "Who may ask" of a bot and the sign-ins of the hub (finding 4 of TH198: an AI agent with the `anima` command and its token can add an account to the list): "no cli as well".
+- Card 3, whether `copyAgentSignInToHub` is one of the roots of decision 2: "Keep CLI allowed".
+- Card 4, how a run of an agent is kept from acting as the person in Anima (THR-040 forbids a marker of Anima in the environment of an agent): "No Anima token in runs (Recommended)".
+- Card 5, the K1 descriptions of the three roots, which still named the command-line token: "Yes, fix the wording".
+
+It decides:
+
+1. The agent program of a bot on the hub runs in a runner service of its own, not in the process or the container of the hub. The runner has its own user and its own volume. It holds no secret of the hub, has no route to the network of the database and no socket of the VPN broker. The hub sends it only the run and the sealed sign-in of that run. A separate lane drafts the contract of the runner for its own ruling under CON-001. Until that contract is approved and built, no code of the hub installs an agent program or writes a sign-in for a run.
+2. `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` refuse the token of the command line, as they refuse an API key and a request that declares an AI agent. Only the desktop app or a login in a browser may use them. The `anima` commands of the three roots send nothing and say so; they have no MCP tool (MCP-004).
+3. `copyAgentSignInToHub` is not one of the roots of decision 2. It keeps the command-line token, as its approved contract [agent-sign-in-copy.md](../contracts/agent-sign-in-copy.md) says (R-NEW-codev6h).
+4. No marker: THR-040 does not change, and an agent is not asked to declare itself. A run gets no login token and no command-line token of Anima in its home or its environment, on the hub and on a node. On the hub the runner removes the folder `.config/anima` from the home of a run. On a node the daemon leaves out each `ANIMA_` name and each value of such a name from the environment of an agent (`crates/daemon/src/threads/runner/login.rs`), also for a start that the hub asks for (remote Code), which goes through the same runner. The operator accepts the risk that stays: an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or in the configuration folder of that person.
+5. The K1 descriptions of `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` in `contracts/schema.graphql` and its copy in `crates/anima-cli/` say "a login or browser token" and cite this ruling. The signatures do not change.
+
+It does not decide: the words of the contract of the runner container; the state of agent-threads.md as a whole, which stays Direction decided.
+
 ## R-764 — The nightly desktop app has its own folder and its own device link
 
 The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".

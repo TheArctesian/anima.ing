@@ -1,5 +1,0 @@
-# `anima code bot remove-sign-in`: deletes the copy of the sign-in of one program; each bot of that
-# program on the hub is then Broken (THR-264). Login token only.
-mutation BotSignInRemove($program: AgentThreadLaunchProgram!) {
-  removeHubAgentSignIn(program: $program)
-}

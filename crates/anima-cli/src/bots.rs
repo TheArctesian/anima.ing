@@ -1,9 +1,12 @@
 //! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
-//! `run` comes with its hub task (TH193); the MCP tools are in `mcp/tools/bots`. The copies of
-//! sign-ins on the hub (TH204) have commands and no MCP tool (MCP-004).
+//! `run` comes with its hub task (TH193); the MCP tools are in `mcp/tools/bots`. "Who may ask" and
+//! the copies of sign-ins on the hub (TH204) are for the person in the Anima app or a browser only
+//! (R-NEW-codev6i): their commands say so and send nothing, and they have no MCP tool (MCP-004,
+//! MCP-005).
 
 pub mod definition;
 pub mod documents;
+pub mod in_app;
 pub mod read;
 pub mod render;
 pub mod sign_ins;
@@ -35,13 +38,13 @@ pub enum BotCommand {
     Stop(state::BotArgs),
     /// Delete a bot; type its name to confirm.
     Delete(state::DeleteArgs),
-    /// Replace the GitHub accounts that may ask a bot (login token only).
+    /// Who may ask a bot: only the Anima app or a browser changes it.
     Askers(state::AskersArgs),
     /// Confirm the terms of a bot before its first run, and after each change.
     Confirm(state::ConfirmArgs),
-    /// The copies of sign-ins that the hub keeps for its bots (login token only).
+    /// The copies of sign-ins on the hub: only the Anima app or a browser shows them.
     SignIns(sign_ins::SignInsArgs),
-    /// Delete the copy of the sign-in of one program on the hub (login token only).
+    /// A copy of a sign-in on the hub: only the Anima app or a browser removes it.
     RemoveSignIn(sign_ins::RemoveSignInArgs),
 }
 
@@ -50,10 +53,6 @@ impl BotCommand {
     ///
     /// # Errors
     /// [`Failure`] for an unknown bot, a refusal or a missing token.
-    #[expect(
-        clippy::cognitive_complexity,
-        reason = "a flat dispatch with one arm for each subcommand"
-    )]
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::List(args) => args.run(invocation).await,
@@ -66,10 +65,10 @@ impl BotCommand {
             Self::Resume(args) => args.resume(invocation).await,
             Self::Stop(args) => args.stop(invocation).await,
             Self::Delete(args) => args.run(invocation).await,
-            Self::Askers(args) => args.run(invocation).await,
+            Self::Askers(_) => Err(in_app::refused("change who may ask a bot")),
             Self::Confirm(args) => args.run(invocation).await,
-            Self::SignIns(args) => args.run(invocation).await,
-            Self::RemoveSignIn(args) => args.run(invocation).await,
+            Self::SignIns(_) => Err(in_app::refused("see the copies of the sign-ins on the hub")),
+            Self::RemoveSignIn(_) => Err(in_app::refused("remove a copy of a sign-in on the hub")),
         }
     }
 }

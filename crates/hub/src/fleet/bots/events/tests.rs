@@ -1,6 +1,7 @@
 //! The pure rules of the events of GitHub (THR-267 to THR-269, THR-280): the mention, the
 //! label, the failed run, the gate of "Who may ask", the cursor and the fence.
 
+mod bounds;
 mod fencing;
 mod gating;
 
@@ -180,6 +181,7 @@ fn thr_267_mentions_and_labels_and_failed_runs_become_events_with_hub_references
             updated_at: at(5),
         }],
         repository: Some(1),
+        ..Activity::default()
     };
     let events = events_for(&bot, &activity);
     let seen: Vec<(&str, &str, Option<i64>)> = (events.iter())
@@ -285,4 +287,20 @@ proptest::proptest! {
         let text = format!("{before} @anima-fix {after}");
         proptest::prop_assert!(mentions(&text, "@anima-fix"));
     }
+}
+
+/// TH198: GitHub lets an account with write access edit the comment of a different account, and
+/// the REST list of comments does not name the editor. The reader takes the body that it reads
+/// with the author of the comment, so a mention that an account not on the list wrote into a
+/// comment of an account on the list passes the gate as that account (THR-268). It failed before
+/// the fix: an edited item starts nothing ([`super::found::unedited`]).
+#[test]
+fn th198_a_comment_that_was_edited_after_it_was_made_starts_nothing() {
+    let mut edited = comment(11, account(501, "octo"), "@anima-fix go", 2);
+    edited.updated_at = at(6);
+    let activity = Activity {
+        comments: vec![edited],
+        ..Activity::default()
+    };
+    assert_eq!(events_for(&all_kinds(), &activity), []);
 }

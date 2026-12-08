@@ -4,6 +4,7 @@
 //! [`sign_ins`] (TH204).
 
 mod error;
+mod person;
 pub mod sign_ins;
 mod types;
 
@@ -23,12 +24,14 @@ use super::{
 };
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, internal, pool, schema_dependency},
-    fleet::{
-        access::{Authenticated, person_only},
-        events::{ActorKind, Operator, Trail},
-    },
+    fleet::{access::Authenticated, events::Trail},
     ids::BotId,
     paging::PageEnd,
+};
+
+const ASKERS_REFUSAL: person::Refusal = person::Refusal {
+    command_line: "Only the person in the Anima app or a browser can change who may ask a bot.",
+    agent: "An AI agent cannot change who may ask a bot. Ask the person.",
 };
 
 fn bot_id(id: &ID) -> Result<BotId> {
@@ -231,8 +234,9 @@ impl Mutation {
         Ok(ID(bot.id.to_string()))
     }
 
-    /// Replaces "Who may ask" (THR-268). Person only: never an API key, and never a request
-    /// that declares an AI agent (THR-262, MCP-005).
+    /// Replaces "Who may ask" (THR-268). Person only, in the app or a browser: never an API key,
+    /// a token of the command line or a request that declares an AI agent (THR-262, MCP-005,
+    /// R-NEW-codev6i).
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -245,13 +249,7 @@ impl Mutation {
         revision: i32,
         accounts: Vec<ID>,
     ) -> Result<Bot> {
-        person_only(ctx)?;
-        if schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent {
-            return Err(coded(
-                "An AI agent cannot change who may ask a bot. Ask the person.",
-                ErrorCode::Forbidden,
-            ));
-        }
+        person::in_app(ctx, &ASKERS_REFUSAL)?;
         let id = bot_id(&id)?;
         let accounts: Vec<String> = accounts.into_iter().map(|account| account.0).collect();
         let accounts = askers::parse(&accounts).map_err(|refusal| refused(&[refusal]))?;

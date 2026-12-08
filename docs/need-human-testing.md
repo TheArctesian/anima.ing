@@ -9187,8 +9187,10 @@ Steps, with a hub whose project has a repository of a source account with the Gi
 a login token:
 
 1. Run `gh api user --jq .id` to get the numeric ID of your GitHub account. Make a bot of the project that listens to
-   MENTION, LABEL and FAILED_WORKFLOW_RUN, and run `anima code bot askers <bot> <your ID>`.
-   Expected: `anima code bot show <bot>` lists your ID under "Who may ask".
+   MENTION, LABEL and FAILED_WORKFLOW_RUN. In the Anima app, open the bot in Code and add your ID to "Who may ask"
+   (R-NEW-codev6i: the command line cannot; until the screen of TH196 exists, this step waits for it).
+   Expected: `anima code bot show <bot>` lists your ID under "Who may ask". `anima code bot askers <bot> <your ID>`
+   exits with an error that says only the person in the Anima app or a browser can do it.
 2. In the repository, write a comment `@anima-<name> please look` on an issue. Wait two minutes and run
    `anima code bot triggers <bot>`.
    Expected: one trigger MENTION for `issue#<number>` with your ID and login, outcome WAITING, reason
@@ -9223,17 +9225,21 @@ can be done.
 Steps, on the hosted hub, with a computer that runs the daemon and is signed in to Codex:
 
 1. In Code, copy the sign-in of Codex from that computer to the hub.
-   Expected: `anima code bot sign-ins` shows `codex`, the ID of the computer and the time; no column shows a token.
+   Expected: Code in the Anima app shows `codex`, the ID of the computer and the time; nothing shows a token.
+   `anima code bot sign-ins` exits with an error that says only the person in the Anima app or a browser can read
+   them (R-NEW-codev6i).
 2. Make a bot of Codex on the hub and confirm its terms.
    Expected: the bot is Active. If the hub is small, the confirmation asks you to accept the load first.
 3. Run the bot once.
    Expected: Codex starts on the hub as the hub user, signed in, with no sign-in prompt.
-4. Run `anima code bot remove-sign-in codex` and answer yes.
-   Expected: "Copy: deleted". `anima code bot list` shows the bot of Codex on the hub as BROKEN (HUB_SIGN_IN_MISSING).
-5. Run the command of step 4 again.
-   Expected: "Copy: the hub held none".
-6. Run the same command with an API key, and through an MCP client that declares an AI agent.
-   Expected: FORBIDDEN each time; no MCP tool for either root is listed.
+4. In Code in the Anima app, remove the sign-in of Codex on the hub and confirm.
+   Expected: the copy is gone. `anima code bot list` shows the bot of Codex on the hub as BROKEN (HUB_SIGN_IN_MISSING).
+5. Remove it again.
+   Expected: the app says that the hub held none.
+6. Run `anima code bot remove-sign-in codex`, then call `removeHubAgentSignIn` with an API key, and through an MCP client
+   that declares an AI agent.
+   Expected: the command exits with the error of R-NEW-codev6i and sends nothing; FORBIDDEN for the key and the agent;
+   no MCP tool for either root is listed.
 7. Run the daily backup and then the restore drill (`deploy/backup/README.md`).
    Expected: the drill passes; `pg_restore --list` of the dump names `TABLE bots hub_sign_ins` and no
    `TABLE DATA bots hub_sign_ins`.

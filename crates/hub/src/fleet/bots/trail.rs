@@ -174,6 +174,27 @@ pub fn confirmed(bot: &Bot, terms: &Terms, hub_load: bool) -> TrailEntry {
     entry(bot, (AuditAction::Accept, "bot.terms"), message, change)
 }
 
+/// `agent.install` (BOT-062): the program, the folder of its version, the source address of the
+/// script and the SHA-256 that the plan pins, written before the script runs. The install runs
+/// only a script with that SHA-256, so the entry names what runs.
+#[cfg(unix)]
+#[must_use]
+pub fn installed(bot: &Bot, plan: &super::runner::install::Plan) -> TrailEntry {
+    let sha256 = super::events::hex(plan.sha256());
+    let message = format!(
+        "The hub installs {} for bot {}.",
+        bot.definition.program.as_str(),
+        bot.definition.name
+    );
+    let change = json!({
+        "program": bot.definition.program.as_str(),
+        "folder": plan.folder().display().to_string(),
+        "source": plan.source(),
+        "sha256": sha256,
+    });
+    entry(bot, (AuditAction::Create, "agent.install"), message, change)
+}
+
 const fn kind_words(kind: TriggerKind) -> &'static str {
     match kind {
         TriggerKind::Mention => "a mention",
