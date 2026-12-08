@@ -7403,3 +7403,16 @@ It decides: (1) version 6 of the mockup code-bots is the layout of the Code page
 
 It does not decide: tasks TH182 to TH186, which wait for what their column "Needs" names; a change of K1 (CON-001); the requirements of [bots.md](proposals/bots.md), which stay not approved, so bots are not built (TH186); the Agent usage page, which stays and has its own work.
 
+## R-NEW-codev6b — Code v6: other nodes in the inbox, the question on a thread summary, the claims of TH43, TH49 and TH67, and what a bot is
+
+The operator, 2026-12-07, first-hand on four question cards in the chat of the session that records it, after the session listed what TH182 to TH186 wait for. Section 6.15 of [agent-threads.md](proposals/agent-threads.md); R-NEW-codev6; CON-001; CMD-030; PLN-022.
+
+It decides:
+
+1. TH183 is approved: "Mixed in + grouping". The desktop inbox shows the threads of the other nodes beside those of this computer, with the node on the second line of a row; the layout button of the sidebar head groups the list by node, this computer first, and a node that is down stays in the list. A thread of another node opens read only until a handoff exists for it.
+2. TH185 is approved with the change of K1: "Text and choices". `AgentThreadSummary` gets the open question of a thread, its text and its choices, and the phone shows the question in the row of the thread with a button for each choice. An answer goes through the path of approvals that exists (R-429). The order of the build is CMD-030: the hub and its contract, the `anima` command, the MCP tool (which reads the question and does not answer it, as an answer is a trust decision), then the client.
+3. TH184 is approved, and the claims of TH43, TH49 and TH67 are taken over: "Take the claims over", then "replace those that are already claimed". The branches of those claims are in `dev`; this session replaces the claims and mounts the right panel with what `dev` has.
+4. A bot of Code is a standing agent: "Standing agent". A bot has a name, a program, a project, instructions and a trigger (a schedule or an event of GitHub). Each run is a thread in the inbox, a run may start worker threads, and the Home of the bot in the right panel shows its runs and its next time. The session writes the requirements of bots of Code (task TH187) for approval before TH186 is built.
+
+It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
+
