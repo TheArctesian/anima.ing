@@ -52,7 +52,9 @@ var (
 	metricsPath string
 )
 
-func join(state, line string) (joined, error) {
+// join names the device name, the one its owner gave the phone; an empty name falls back to the host name, which
+// iOS 16 and later answer with a generic one.
+func join(state, line, name string) (joined, error) {
 	invite, err := invites.Parse(line)
 	if err != nil {
 		return joined{}, errBadInvite
@@ -70,7 +72,9 @@ func join(state, line string) (joined, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), joinLimit)
 	defer cancel()
-	name, _ := os.Hostname()
+	if name == "" {
+		name, _ = os.Hostname()
+	}
 	done, err := devicelink.Join(ctx, invite, device, name)
 	if err != nil {
 		return joined{}, err

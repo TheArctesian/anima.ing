@@ -18,6 +18,7 @@ pub fn program_words(program: &str) -> &'static str {
     match program {
         "claude_code" => "Claude Code",
         "codex" => "Codex",
+        "grok" => "Grok",
         _ => "Other",
     }
 }

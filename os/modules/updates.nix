@@ -16,6 +16,11 @@ in {
     default = true;
     description = "Automatically verify and stage updates; activation remains a separate maintenance action.";
   };
+  options.services.anima-os-updates.releaseVersion = lib.mkOption {
+    type = lib.types.nullOr (lib.types.strMatching "[0-9]{14}");
+    default = null;
+    description = "Signed release version of this image; the updater refuses older releases (OS3-R15).";
+  };
   options.services.anima-os-updates.package = lib.mkOption {
     type = lib.types.package;
     default = import ../packages/update-package.nix { inherit pkgs workspaceRoot; };
@@ -23,6 +28,9 @@ in {
   };
   config = {
   environment.systemPackages = [ updater ];
+  environment.etc."anima-release-version" = lib.mkIf (config.services.anima-os-updates.releaseVersion != null) {
+    text = config.services.anima-os-updates.releaseVersion + "\n";
+  };
   systemd.timers.anima-update-check = lib.mkIf config.services.anima-os-updates.automatic {
     wantedBy = [ "timers.target" ];
     timerConfig = {
@@ -51,7 +59,8 @@ in {
   systemd.services.anima-update-window = {
     description = "Apply a staged OS update during its approved window";
     after = [ "anima-update-health.service" ];
-    unitConfig.ConditionPathExists = "/persist/anima-updates/activation-window.json";
+    # The updater removes this marker at a terminal phase, so the minute timer stops (OS3-R15).
+    unitConfig.ConditionPathExists = "/persist/anima-updates/activation-window.armed";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${updater}/bin/anima-os-update attempt-window";
@@ -60,7 +69,8 @@ in {
   };
   systemd.services.anima-update-health = {
     wantedBy = [ "multi-user.target" ];
-    after = [ "anima-root-lock.service" "anima-execution-recovery.service" "NetworkManager.service" "wpa_supplicant.service" "display-manager.service" "anima-daemon.service" ];
+    # Local facts only: the hub daemon waits for network-online, so health does not wait for it.
+    after = [ "anima-root-lock.service" "anima-execution-recovery.service" "NetworkManager.service" "display-manager.service" ];
     onFailure = [ "anima-update-failure.service" ];
     serviceConfig = { Type = "oneshot"; TimeoutStartSec = "90s"; ExecStart = "${updater}/bin/anima-os-update health"; };
   };

@@ -144,7 +144,11 @@ async fn watch<R: Runtime>(app: AppHandle<R>, generation: u64) {
         if !newest(&app, generation) {
             return;
         }
-        let _ = app.emit_to(to.clone(), LINK_EVENT, false);
+        if let Some(issue) = RunnerLink::startup_issue() {
+            let _ = app.emit_to(to.clone(), LINK_EVENT, issue);
+        } else {
+            let _ = app.emit_to(to.clone(), LINK_EVENT, false);
+        }
         tokio::time::sleep(RETRY).await;
     }
 }

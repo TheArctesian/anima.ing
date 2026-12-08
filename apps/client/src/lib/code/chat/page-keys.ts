@@ -1,8 +1,12 @@
 import { tick } from 'svelte';
 import { keyAction, type KeyAction } from '$lib/agent-threads/keys';
+import { DONE_NEXT_NEEDS_YOU, NEXT_NEEDS_YOU, parseChord, pressedIs } from '../palette/keys/keymap';
+
+const ATTENTION_KEY = parseChord(NEXT_NEEDS_YOU);
+const DONE_KEY = parseChord(DONE_NEXT_NEEDS_YOU);
 
 /** A key of the page Code: one of the thread keys (THR-016), or ⌘N for a new thread (02 section 5.3). */
-export type PageKey = KeyAction | { readonly kind: 'new' | 'inbox' | 'back' | 'forward' | 'settle' | 'pin' | 'details' };
+export type PageKey = KeyAction | { readonly kind: 'new' | 'inbox' | 'back' | 'forward' | 'settle' | 'pin' | 'details' | 'nextNeedsYou' | 'doneNextNeedsYou' };
 
 /**
  * T3 Code's keys of the page beyond THR-016: ⌘N, ⌘B, ⌘[ and ⌘] (no Shift); ⇧⌘S settles and ⇧⌘P pins the open thread;
@@ -27,6 +31,12 @@ function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
 
+function attentionKey(event: KeyboardEvent, mac: boolean): PageKey | null {
+  if (event.repeat || event.isComposing || typing(event.target)) return null;
+  if (ATTENTION_KEY !== null && pressedIs(event, ATTENTION_KEY, mac)) return { kind: 'nextNeedsYou' };
+  return DONE_KEY !== null && pressedIs(event, DONE_KEY, mac) ? { kind: 'doneNextNeedsYou' } : null;
+}
+
 /** ⌘N, ⌘B (08 band 17), ⌘[ and ⌘] (band 19), ⇧⌘S and ⇧⌘P: the page's own chords, from anywhere on it. */
 function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
   if (!mod || event.altKey) return undefined;
@@ -41,6 +51,8 @@ function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
 export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): PageKey | null {
   if (event.defaultPrevented || doc.querySelector(MODAL) !== null) return null;
   if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys]') !== null) return null;
+  const attention = attentionKey(event, mac);
+  if (attention !== null) return attention;
   const mod = mac ? event.metaKey : event.ctrlKey;
   const own = ownKey(event, mod);
   if (own !== undefined) return own;
@@ -59,11 +71,19 @@ export function focusThreadRow(page: HTMLElement | undefined, id: string, from: 
   return row != null;
 }
 
-export async function focusAfterLayout(page: HTMLElement | undefined, fallback: string, target?: HTMLElement | null): Promise<void> {
-  await tick();
-  (target?.isConnected === true ? target : page?.querySelector<HTMLElement>(fallback))?.focus();
+/** Return focus to the element that opened a pane; when it is gone, to the details toggle of the page. */
+export function focusOpener(opener: HTMLElement | null, page: HTMLElement | undefined): void {
+  if (opener?.isConnected) opener.focus();
+  else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
 }
 
+/** Focus the element at `selector` once the page has drawn its new layout. */
+export async function focusAfterLayout(page: HTMLElement | undefined, selector: string): Promise<void> {
+  await tick();
+  page?.querySelector<HTMLElement>(selector)?.focus();
+}
+
+/** Scroll the inbox row of thread `id` into view once the page has drawn it. */
 export async function revealThreadRow(page: HTMLElement | undefined, id: string): Promise<void> {
   await tick();
   page?.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });

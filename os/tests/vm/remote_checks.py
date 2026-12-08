@@ -19,6 +19,24 @@ def prepare_upgrade_ports(machine):
     """)
 
 
+def refuses_wrong_password(machine, client, openssl, capture, ocr):
+    """xrdp-sesman refuses a wrong password: pam_faillock counts it and no session opens (OS3-R14)."""
+    machine.command('rm -f /run/faillock/admin; umask 077; '
+                    'printf "%s\\n" anima-wrong-password >/run/rdp-wrong-password')
+    machine.command(f'cert=$({openssl} x509 -in /persist/rdp/cert.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :); '
+                    'systemd-run --unit=rdp-test-wrong --uid=root --property=SetLoginEnvironment=yes --setenv=DISPLAY=:98 '
+                    f'sh -c \'exec {client} /v:127.0.0.1 /u:admin /from-stdin:force /sec:tls '
+                    '/cert:fingerprint:sha256:\'"$cert"\' /size:1280x800 < /run/rdp-wrong-password\'')
+    try:
+        machine.command('timeout 90 sh -c "until test -s /run/faillock/admin; do sleep 1; done"', timeout=100)
+        machine.command(f'{capture} -display :98 -window root /run/rdp-wrong-frame.png; '
+                        f'! {ocr} /run/rdp-wrong-frame.png stdout 2>/dev/null | grep -q "Local session locked"; '
+                        'systemctl show anima-shared-session --property=MainPID --value | cmp /run/shared-console-before -')
+    finally:
+        machine.command('systemctl stop rdp-test-wrong || true; systemctl reset-failed rdp-test-wrong || true; '
+                        'rm -f /run/rdp-wrong-password /run/faillock/admin')
+
+
 def check(machine, password, package):
     tools = json.loads((package / 'test-tools.json').read_text())
     machine.command('for unit in sshd xrdp xrdp-sesman anima-shared-session anima-vnc; do '
@@ -63,6 +81,7 @@ def check(machine, password, package):
     openssl = shlex.quote(tools['openssl'] + '/bin/openssl')
     machine.command('systemctl show anima-shared-session --property=MainPID --value >/run/shared-console-before; '
                     'test "$(cat /run/shared-console-before)" -gt 0')
+    refuses_wrong_password(machine, client, openssl, capture, ocr)
     machine.command(f'cert=$({openssl} x509 -in /persist/rdp/cert.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :); '
                     'systemd-run --unit=rdp-test-client --uid=root --property=SetLoginEnvironment=yes --setenv=DISPLAY=:98 '
                     f'sh -c \'exec {client} /v:127.0.0.1 /u:admin /from-stdin:force /sec:tls '

@@ -1,34 +1,47 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { ago, programName } from '$lib/agent-threads/thread';
-  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { Connection } from '$lib/hub/hub';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ProgramMark from '$lib/code/icons/ProgramMark.svelte';
-  import type { MobileCodeApi, ThreadSummary } from './api';
+  import { SHELF_TITLES, type ShelfKey } from '../inbox/inbox';
+  import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
+  import { dockShelves, phoneParts } from './order';
+  import type { RecoveryScope } from './remote/recovery';
+  import RowQuestion from './RowQuestion.svelte';
   import ThreadState from './ThreadState.svelte';
   import { threadTitle } from './transcript.svelte';
 
   interface Props {
     api: MobileCodeApi;
+    remote: RemoteCodeApi;
+    /** The person who may answer a question in its row; `null` shows the question with no buttons. */
+    scope: RecoveryScope | null;
+    connection: Connection;
     onnodes?: (() => void) | undefined;
     machines: ReadonlyMap<string, string>;
     startLabel: string;
     onopen?: () => void;
-    start?: (() => void) | undefined;
+    /** Opens the start of a new thread; `undefined` hides the compose button. */
+    compose?: (() => void) | undefined;
   }
 
-  const { api, machines, onnodes, start, startLabel, onopen }: Props = $props();
+  const { api, remote, scope, connection, machines, onnodes, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
+  let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
-  const visible = $derived(threads.filter((thread) => `${thread.title ?? ''} ${thread.repository ?? ''} ${machines.get(thread.deviceId) ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${machines.get(thread.deviceId) ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
   let loaded = $state(false);
   let updated = $state(new Date());
+  const parts = $derived(phoneParts(threads, updated));
+  const shelves = new SvelteSet<ShelfKey>();
 
   async function load(after: string | null): Promise<void> {
     if (busy) return;
@@ -52,31 +65,56 @@
     more = pageInfo.hasNextPage ? pageInfo.endCursor ?? null : null;
   }
 
+  function toggle(key: ShelfKey): void {
+    if (shelves.has(key)) shelves.delete(key);
+    else shelves.add(key);
+  }
+
   $effect(() => {
     untrack(() => { void load(null); });
     return onReturn(() => { void load(null); });
   });
 </script>
 
+{#snippet row(thread: ThreadSummary)}
+  {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
+  <li>
+    <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
+      <span class="mark">{#if program !== null}<ProgramMark {program} />{/if}</span>
+      <span class="labels">
+        <strong>{threadTitle(thread.title)}</strong>
+        <span class="meta">
+          {machines.get(thread.deviceId) ?? 'Connected computer'}{thread.repository ? ` · ${thread.repository}` : ''}
+          {program === null ? '' : ` · ${programName(program)}`}
+        </span>
+      </span>
+      <span class="activity">
+        <ThreadState state={thread.state} />
+        <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
+      </span>
+    </a>
+    {#if thread.question}
+      <RowQuestion thread={thread.id} question={thread.question} {remote} {scope} {connection} onanswered={() => { void load(null); }} />
+    {/if}
+  </li>
+{/snippet}
+
 <section aria-labelledby="mobile-code-title" class="inbox">
   <header>
     <h1 id="mobile-code-title">Code</h1>
     <div class="utilities">
-      {#if onnodes}<button class="refresh" type="button" onclick={onnodes} aria-label="Code on a node">
-        <CodeIcon name="laptop" size="md" />
-      </button>{/if}
-      <button class="refresh" type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
+      <button type="button" onclick={() => { searching = !searching; query = ''; }} aria-label="Find a conversation" aria-pressed={searching}>
+        <CodeIcon name="search" size="md" />
+      </button>
+      {#if onnodes}<button type="button" onclick={onnodes} aria-label="Code on a node"><CodeIcon name="laptop" size="md" /></button>{/if}
+      <button type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
         <CodeIcon name="refresh-cw" size="md" />
       </button>
+      {#if compose}<button type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="md" /></button>{/if}
     </div>
   </header>
-  <div class="start-conversation">
-
-    {#if start}<FormButton size="lg" tone="primary" onclick={start}>{startLabel}</FormButton>{/if}
-  </div>
-  {#if threads.length > 0}
+  {#if searching}
     <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search loaded conversations" /></label>
-    <h2 class="recent">Recent conversations</h2>
   {/if}
   {#if error !== ''}
     <p class="notice" role="status">{error}</p>
@@ -85,32 +123,28 @@
     <p class="notice" role="status">Loading threads…</p>
   {:else if loaded && threads.length === 0}
     <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
+  {:else if query.trim() !== ''}
+    <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {#if found.length === 0}<p class="notice">No matches in the conversations loaded here.</p>{/if}
   {:else if threads.length > 0}
-    <ul aria-label="Threads">
-      {#each visible as thread (thread.id)}
-        {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
-        <li>
-          <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
-            <span class="mark">
-              {#if program !== null}<ProgramMark {program} />{/if}
-            </span>
-            <span class="labels">
-              <strong>{threadTitle(thread.title)}</strong>
-              <span class="meta">
-                {machines.get(thread.deviceId) ?? 'Connected computer'}{thread.repository ? ` · ${thread.repository}` : ''}
-                {program === null ? '' : ` · ${programName(program)}`}
-              </span>
-            </span>
-            <span class="activity">
-              <ThreadState state={thread.state} />
-              <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
-            </span>
-
-          </a>
-        </li>
+    {#if parts.needing.length > 0}
+      <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>
+      <ul aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {/if}
+    {#if parts.active.length > 0}
+      <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {/if}
+    <div class="dock">
+      {#each dockShelves(parts) as key (key)}
+        <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={() => { toggle(key); }}>
+          {SHELF_TITLES[key]}<span class="count">{parts[key].length}</span>
+          <CodeIcon name={shelves.has(key) ? 'chevron-down' : 'chevron-right'} size="md" />
+        </button>
+        {#if shelves.has(key)}
+          <ul aria-label={SHELF_TITLES[key]}>{#each parts[key] as thread (thread.id)}{@render row(thread)}{/each}</ul>
+        {/if}
       {/each}
-    </ul>
-    {#if visible.length === 0}<p class="notice">No matches in the conversations loaded here.</p>{/if}
+    </div>
     {#if more !== null}
       <button class="more" type="button" disabled={busy} onclick={() => { void load(more); }}>Load more threads</button>
     {/if}
@@ -124,22 +158,37 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: var(--space-3);
-    margin-block-end: var(--space-3);
+    margin-block-end: var(--space-2);
   }
 
   h1 {
     margin: 0 auto 0 0;
     font-size: var(--text-2xl);
+    font-weight: var(--weight-regular);
     line-height: var(--leading-tight);
   }
+
+  .utilities { display: flex; color: var(--text-secondary); }
+
+  .utilities button {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .utilities button[aria-pressed='true'] { color: var(--text); }
 
   ul {
     margin: 0;
     padding: 0;
     list-style: none;
-
   }
 
   li { border-block-end: var(--border-thin) solid var(--border-subtle); }
@@ -162,9 +211,6 @@
     place-items: center;
     inline-size: var(--control-sm);
     block-size: var(--control-sm);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--space-6);
-    background: var(--surface-base);
   }
 
   .labels, .activity {
@@ -176,18 +222,15 @@
   .activity { justify-items: end; }
 
   strong {
-    display: -webkit-box;
     overflow: hidden;
     font-weight: var(--weight-medium);
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .meta, time, .notice {
     color: var(--text-secondary);
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
   }
 
   .meta {
@@ -196,33 +239,55 @@
     white-space: nowrap;
   }
 
-  time { white-space: nowrap; }
+  time { font-size: var(--text-xs); white-space: nowrap; }
 
-  button {
+  .section {
+    display: flex;
+    align-items: center;
+    margin: var(--space-4) 0 var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
+  .count {
+    margin-inline-start: auto;
+    font-weight: var(--weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dock {
+    margin-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .shelf {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
     min-block-size: var(--target-min-touch);
-    color: var(--text);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--space-6);
-    background: var(--surface-base);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--text-md);
+    cursor: pointer;
   }
 
-  button:disabled { opacity: var(--opacity-disabled); }
-
-  .refresh {
-    display: grid;
-    place-items: center;
-    min-inline-size: var(--target-min-touch);
-  }
+  .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); }
+  input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
 
   .more {
     inline-size: 100%;
+    min-block-size: var(--target-min-touch);
     margin-block-start: var(--space-3);
-    padding-inline: var(--space-3);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-base);
+    color: var(--text);
   }
-  .utilities { display: flex; gap: var(--space-1); }
-  .utilities button { border: 0; background: transparent; }
-  .start-conversation { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
-  .search { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-6); background: var(--surface-base); }
-  input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
-  .recent { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
+
+  .more:disabled { opacity: var(--opacity-disabled); }
 </style>

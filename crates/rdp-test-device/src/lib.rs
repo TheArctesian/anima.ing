@@ -58,8 +58,15 @@ pub enum Seen {
 }
 
 enum Tell {
-    Paint { area: Area, colour: [u8; 3] },
-    Resize { width: u16, height: u16 },
+    Paint {
+        area: Area,
+        colour: [u8; 3],
+    },
+    Resize {
+        width: u16,
+        height: u16,
+        clipboard_reply: bool,
+    },
     Close,
 }
 
@@ -150,7 +157,25 @@ impl Device {
 
     /// Changes the size of its screen: Deactivate All, then a new capability exchange.
     pub async fn resize(&mut self, width: u16, height: u16) {
-        self.tell(Tell::Resize { width, height }).await;
+        let clipboard_reply = false;
+        self.tell(Tell::Resize {
+            width,
+            height,
+            clipboard_reply,
+        })
+        .await;
+    }
+
+    /// Changes the size of its screen as xrdp's VNC proxy does: a clipboard reply on the
+    /// client's first channel comes while the capabilities are exchanged again.
+    pub async fn resize_as_xrdp(&mut self, width: u16, height: u16) {
+        let clipboard_reply = true;
+        self.tell(Tell::Resize {
+            width,
+            height,
+            clipboard_reply,
+        })
+        .await;
     }
 
     pub async fn close(&mut self) {

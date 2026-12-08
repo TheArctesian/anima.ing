@@ -9,7 +9,7 @@ import { isDocument } from "../src/gates/tier.ts";
 import { readNotes, saveNote } from "../src/merge/notes.ts";
 import { conflictsForAHand, parseMergeRule } from "../src/merge/rules.ts";
 import { members, stack, type LeftOut } from "../src/merge/stack.ts";
-import { batch, firstHalf, leftOutSaid, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip } from "../src/merge/train.ts";
+import { batch, firstHalf, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip, type TrainNotes } from "../src/merge/train.ts";
 import { failedGate, runnerDisconnected, type GateJob, type JobAnnotation } from "../src/merge/train-gates.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
@@ -111,8 +111,9 @@ function cancelFailed(runs: GatesRun[]): void {
   }
 }
 
-function refused(): Map<string, string> {
-  return new Map([...readNotes(REPO_ROOT, NOTES)].map(([sha, text]) => [sha, text.split("\n")[0] ?? ""]));
+function trainNotes(): TrainNotes {
+  const refused = new Map([...readNotes(REPO_ROOT, NOTES)].map(([sha, text]) => [sha, text.split("\n")[0] ?? ""]));
+  return { refused, leftOut: readNotes(REPO_ROOT, LEFT_OUT) };
 }
 
 function noteLeftOut(each: LeftOut, sha: string, now: Date): void {
@@ -200,11 +201,8 @@ function split(train: Tip, base: string, attempts: GatesRun[], now: Date): Tip[]
   return firstHalf(held);
 }
 
-function sayWhoWaits(runs: GatesRun[], also: "each" | "with-a-run"): void {
-  const left = readNotes(REPO_ROOT, LEFT_OUT);
-  for (const each of standing(tips(), runs, refused(), inDev)) {
-    const said = leftOutSaid(each.tip.branch, left.get(each.tip.sha));
-    if (said !== undefined) say(said);
+function sayWhoWaits(runs: GatesRun[], notes: TrainNotes, also: "each" | "with-a-run"): void {
+  for (const each of standing(tips(), runs, notes, inDev)) {
     // An old branch that nobody pushed since the gates exist has no run; only the plan names those.
     const quiet = also === "with-a-run" && each.reason === "its gates did not run for its tip";
     if (each.reason !== undefined && !quiet) say(`${each.tip.branch} is not taken: ${each.reason}`);
@@ -241,8 +239,9 @@ if (process.argv.includes("--plan")) {
   must(["git", "fetch", "--quiet", "--prune", "origin"]);
   const listed = gatesRuns();
   for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) say(`${train.branch}: ${verdict(train.sha, trainRuns(train, listed))}`);
-  sayWhoWaits(listed, "each");
-  const chosen = batch(queue(tips(), listed, refused(), inDev), conflictWithDev);
+  const noted = trainNotes();
+  sayWhoWaits(listed, noted, "each");
+  const chosen = batch(queue(tips(), listed, noted, inDev), conflictWithDev);
   for (const { tip, paths } of chosen.conflicts) say(`${tip.branch} would be left out: a conflict with ${INTO} in ${paths.join(", ")}`);
   for (const tip of chosen.taken) say(`${tip.branch} is ready for the next train`);
   process.exit(0);
@@ -265,7 +264,8 @@ for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) {
   next ??= settled;
 }
 const current = new Map(tips().map((tip) => [tip.branch, tip.sha]));
-sayWhoWaits(runs, "with-a-run");
+const notes = trainNotes();
+sayWhoWaits(runs, notes, "with-a-run");
 const still = next?.filter((tip) => current.get(tip.branch) === tip.sha && !inDev(tip.sha));
 // The half of a failed train goes again as it is; a new batch takes no branch that conflicts with `dev`.
-build(still !== undefined && still.length > 0 ? { taken: still, conflicts: [] } : batch(queue(tips(), runs, refused(), inDev), conflictWithDev), now);
+build(still !== undefined && still.length > 0 ? { taken: still, conflicts: [] } : batch(queue(tips(), runs, notes, inDev), conflictWithDev), now);

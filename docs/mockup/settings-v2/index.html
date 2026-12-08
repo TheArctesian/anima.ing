@@ -527,6 +527,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Code shortcuts in desktop Anima Settings. The sample shows two entries from the Mac reference.</figcaption>
 </figure>
+<figure id="code-notifications">
+<div class="v2 access-board" data-theme="dark">
+  <h2>Code notifications</h2>
+  <p>Which local Code events notify you and when.</p>
+  <section aria-label="Desktop alerts">
+    <div class="heading"><b>Desktop alerts</b><button class="btn" role="switch" aria-label="Desktop alerts" aria-checked="true">On</button></div>
+    <div class="heading"><b>Approvals</b><button class="btn" role="switch" aria-label="Approvals" aria-checked="true">On</button></div>
+    <div class="heading"><b>Questions</b><button class="btn" role="switch" aria-label="Questions" aria-checked="true">On</button></div>
+    <div class="heading"><b>Failed turns</b><button class="btn" role="switch" aria-label="Failed turns" aria-checked="true">On</button></div>
+    <div class="heading"><b>Finished turns</b><button class="btn" role="switch" aria-label="Finished turns" aria-checked="true">On</button></div>
+    <div class="heading"><b>Quiet hours</b><button class="btn" role="switch" aria-label="Quiet hours" aria-checked="false">Off</button></div>
+    <p>Pause all Code alerts during these hours in this device’s local time.</p>
+  </section>
+</div>
+<figcaption>Code notifications in desktop Settings. All events are on by default. Turning on quiet hours opens the start and end fields.</figcaption>
+</figure>
 <script>
 for (const frame of document.querySelectorAll('.v2:has(.category-content)')) {
   frame.querySelectorAll('[data-category]').forEach(link => link.addEventListener('click', event => {

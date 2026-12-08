@@ -12,6 +12,7 @@ export const FOREIGN_ORIGIN = "https://evil.example";
  */
 export const REFUSED_ROOTS: readonly string[] = [
   "createApiKey",
+  "confirmDeviceLeasePhoneCleanup",
   "revokeApiKey",
   "apiKeys",
   "signInBrowser",
@@ -79,7 +80,11 @@ export const REFUSED_ROOTS: readonly string[] = [
   "containerLog",
   "containerDetail",
   "queueApplicationApply",
+  "queueApplicationApplyFromRepository",
+  "setApplicationFollow",
+  "applyPendingSource",
   "queueApplicationRemove",
+  "queueDockerPrune",
   "applicationWork",
   "createLocationIngestToken",
   "connectDawarich",
@@ -88,6 +93,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "removeApplicationRoute",
   "addApprovedModelSource",
   "setModelPublisherApproval",
+  "setModelHubCommunitySearch",
   "setDaemonNeed",
   "agentThreadStartTargets",
   "agentThreadLaunch",
@@ -108,21 +114,36 @@ export const REFUSED_ROOTS: readonly string[] = [
  * The roots that the hub refuses to an API key that does not hold the permission they need (R-335,
  * `Permission::gating` in `crates/hub/src/fleet/access/keys/permission.rs`). The probe's key holds none.
  */
-export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
+export const PERMISSION_GATED_ROOTS: readonly string[] = [
+  "setDevicePolicy",
+  "deviceLeases",
+  "deviceLeaseChanged",
+  "requestDeviceLease",
+  "renewDeviceLease",
+  "releaseDeviceLease",
+];
 
-export const QUERY_ROOTS: readonly string[] = [
+const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
-  "applicationWork",
+  "applicationWork", "deviceLeases",
 ];
+
+const SUBSCRIPTION_ROOTS: readonly string[] = ["deviceLeaseChanged"];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */
 const NO_SUCH_ARGUMENT = "animaProbeOnly: true";
 
 const NO_SUCH_CHECK = "00000000-0000-7000-8000-000000000000";
 
+export function refusedRootOperation(root: string): "query" | "mutation" | "subscription" {
+  if (QUERY_ROOTS.includes(root)) return "query";
+  if (SUBSCRIPTION_ROOTS.includes(root)) return "subscription";
+  return "mutation";
+}
+
 export function refusedRootDocument(root: string): string {
-  return `${QUERY_ROOTS.includes(root) ? "query" : "mutation"} { ${root}(${NO_SUCH_ARGUMENT}) }`;
+  return `${refusedRootOperation(root)} { ${root}(${NO_SUCH_ARGUMENT}) }`;
 }
 
 export const ORDINARY_MUTATION = `mutation { setCheckPaused(id: "${NO_SUCH_CHECK}", paused: true, ${NO_SUCH_ARGUMENT}) { id } }`;

@@ -1,6 +1,9 @@
+import type { ChartSeries, SeriesColour } from '$lib/charts/plot';
+import type { TimeWindow } from '$lib/charts/scales';
 import type { AgentSource } from '$lib/hub/generated/graphql';
 import type { AgentUsageView, UsageSums } from '../api';
 import type { Count } from '../query';
+import { sourceName } from '../report/words';
 
 const DAY_MS = 86_400_000;
 
@@ -18,30 +21,86 @@ export interface Picked {
   readonly model: string | null;
 }
 
-export interface DayBar {
+/** One UTC day of the chart: its sum, and the part of each line in the order of the lines. */
+export interface DayValue {
   /** `YYYY-MM-DD`, UTC. */
   readonly day: string;
+  readonly at: number;
   readonly value: number;
-  readonly height: number;
+  readonly parts: readonly number[];
 }
 
-export function dayBars(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'days'>, count: Count, picked: Picked | null): DayBar[] {
-  const sums = new Map<string, number>();
+export interface DayLines {
+  readonly days: readonly DayValue[];
+  /** One line for each program, or one for the picked program and model; each fills down to zero. */
+  readonly series: readonly ChartSeries[];
+  readonly span: TimeWindow;
+}
+
+/** A program keeps its colour whatever the filter, so a line is never painted again (dataviz: colour follows the entity). */
+const PROGRAM_COLOURS: Readonly<Partial<Record<string, SeriesColour>>> = { CLAUDE_CODE: 1, CODEX: 5 };
+const OTHER_COLOUR: SeriesColour = 3;
+const PROGRAM_ORDER = ['CLAUDE_CODE', 'CODEX'];
+
+function utcDays(firstDay: string, lastDay: string): number[] {
+  const first = Date.parse(`${firstDay}T00:00:00Z`);
+  const last = Date.parse(`${lastDay}T00:00:00Z`);
+  if (Number.isNaN(first) || Number.isNaN(last) || last < first) return [];
+  const days: number[] = [];
+  // A view is at most 366 days (the hub's limit); the bound keeps a wrong answer from a long loop.
+  for (let at = first; at <= last && days.length < 400; at += DAY_MS) days.push(at);
+  return days;
+}
+
+function programRank(source: string): number {
+  const rank = PROGRAM_ORDER.indexOf(source);
+  return rank === -1 ? PROGRAM_ORDER.length : rank;
+}
+
+/** The lines of the chart (AIS-020): one for each program with use in the view, or the picked program and model only. */
+export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'days'>, count: Count, picked: Picked | null, pickedName = ''): DayLines {
+  const days = utcDays(view.firstDay, view.lastDay);
+  const sums = new Map<string, Map<string, number>>();
   for (const row of view.days) {
     if (picked !== null && (row.source !== picked.source || row.model !== picked.model)) continue;
-    sums.set(row.day, (sums.get(row.day) ?? 0) + countOf(row, count));
+    const key = row.source ?? '';
+    const line = sums.get(key) ?? new Map<string, number>();
+    line.set(row.day, (line.get(row.day) ?? 0) + countOf(row, count));
+    sums.set(key, line);
   }
-  const first = Date.parse(`${view.firstDay}T00:00:00Z`);
-  const last = Date.parse(`${view.lastDay}T00:00:00Z`);
-  if (Number.isNaN(first) || Number.isNaN(last) || last < first) return [];
-  const days: string[] = [];
-  // A view is at most 366 days (the hub's limit); the bound keeps a wrong answer from a long loop.
-  for (let at = first; at <= last && days.length < 400; at += DAY_MS) days.push(new Date(at).toISOString().slice(0, 10));
-  const tallest = Math.max(0, ...days.map((day) => sums.get(day) ?? 0));
-  return days.map((day) => {
-    const value = sums.get(day) ?? 0;
-    return { day, value, height: tallest === 0 ? 0 : value / tallest };
-  });
+  const keys = [...sums.keys()].toSorted((one, other) => programRank(one) - programRank(other) || one.localeCompare(other));
+  const dayText = (at: number) => new Date(at).toISOString().slice(0, 10);
+  const valueOf = (key: string, at: number) => sums.get(key)?.get(dayText(at)) ?? 0;
+  const series = keys.map((key) => ({
+    label: picked === null || pickedName === '' ? sourceName(key === '' ? null : (key as AgentSource)) : pickedName,
+    colour: PROGRAM_COLOURS[key] ?? OTHER_COLOUR,
+    points: days.map((at) => ({ at, value: valueOf(key, at), min: 0, max: valueOf(key, at) })),
+  }));
+  return {
+    days: days.map((at) => {
+      const parts = keys.map((key) => valueOf(key, at));
+      return { day: dayText(at), at, value: parts.reduce((all, part) => all + part, 0), parts };
+    }),
+    series,
+    span: { start: days[0] ?? 0, end: days.at(-1) ?? 0 },
+  };
+}
+
+export interface ProgramTotal {
+  readonly source: AgentSource | null;
+  readonly value: number;
+  /** 0 to 1 of the sum of every program. */
+  readonly share: number;
+}
+
+/** The count of each program over its models, largest first (AU-12). */
+export function programTotals(models: readonly (UsageSums & { readonly source: AgentSource | null })[], count: Count): ProgramTotal[] {
+  const sums = new Map<AgentSource | null, number>();
+  for (const row of models) sums.set(row.source, (sums.get(row.source) ?? 0) + countOf(row, count));
+  const all = [...sums.values()].reduce((sum, value) => sum + value, 0);
+  return [...sums]
+    .map(([source, value]) => ({ source, value, share: share(value, all) }))
+    .toSorted((one, other) => other.value - one.value);
 }
 
 export interface RepositoryLine {

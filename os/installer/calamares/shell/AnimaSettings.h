@@ -10,6 +10,9 @@
 #include <QProcess>
 #include <QFile>
 #include <QTimer>
+#include <QElapsedTimer>
+#include <functional>
+#include <memory>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QScrollArea>
@@ -25,7 +28,10 @@ class AnimaSettings : public QDialog {
     QPushButton* keep;
     QTimer timer;
     QString output;
-    int remaining = 0;
+    // The hub-side rollback of anima-display is 15 s from the start of `--set`.
+    static constexpr int rollbackMs = 15000;
+    QElapsedTimer preview;
+    bool previewing = false;
     bool editable;
     static QIcon icon(const QString& name) {
         QPixmap image(40,40); image.setDevicePixelRatio(2); image.fill(Qt::transparent);
@@ -68,60 +74,93 @@ class AnimaSettings : public QDialog {
         connect(windowHandle(),&QWindow::screenChanged,this,&AnimaSettings::fitToScreen,Qt::UniqueConnection);
         QTimer::singleShot(0,this,&AnimaSettings::fitToScreen);
     }
-    bool change(const QString& rotation) {
-        QProcess command; command.start("anima-display", {"--set",output,rotation});
-        if (!command.waitForFinished(5000)) { command.kill(); command.waitForFinished(); return false; }
-        return command.exitStatus()==QProcess::NormalExit && command.exitCode()==0;
+    // Runs anima-display without blocking the window; `then` runs once, on the window's thread.
+    void run(const QStringList& arguments, int limitMs, std::function<void(bool, QString)> then) {
+        auto* command=new QProcess(this); auto answered=std::make_shared<bool>(false);
+        auto finish=[command,answered,then](bool ok){
+            if (*answered) return;
+            *answered=true;
+            const auto text=QString::fromUtf8(command->readAllStandardOutput());
+            command->deleteLater(); then(ok,text);
+        };
+        connect(command,&QProcess::finished,this,[finish](int code,QProcess::ExitStatus state){finish(state==QProcess::NormalExit && code==0);});
+        connect(command,&QProcess::errorOccurred,this,[finish](QProcess::ProcessError error){if(error==QProcess::FailedToStart) finish(false);});
+        QTimer::singleShot(limitMs,command,[command]{if(command->state()!=QProcess::NotRunning) command->kill();});
+        command->start("anima-display",arguments);
     }
-    void revert() {
-        if (remaining<=0) return;
-        timer.stop(); QProcess command; command.start("anima-display", {"--revert"});
-        const bool restored=command.waitForFinished(7000) && command.exitStatus()==QProcess::NormalExit && command.exitCode()==0;
-        remaining=0; screens->setEnabled(editable); rotations->setEnabled(editable);
-        if (restored) rotations->setCurrentIndex(qMax(0,rotations->findData(screens->currentData())));
-        status->setText(restored ? "Previous orientation restored." : "Restore failed. Use Ctrl+Alt+F2 for recovery.");
+    void unlock() {
+        screens->setEnabled(editable); rotations->setEnabled(editable);
         keep->hide(); apply->setEnabled(editable && screens->count()>0);
     }
-    void done(int result) override { revert(); QDialog::done(result); }
+    int secondsLeft() const { return int((rollbackMs-preview.elapsed()+999)/1000); }
+    void tick() {
+        const int left=secondsLeft();
+        if (left<=0) { revert(); return; }
+        status->setText(QString("Keep this orientation? Reverting in %1 seconds…").arg(left));
+    }
+    void revert() {
+        if (!previewing) return;
+        previewing=false; timer.stop(); keep->setEnabled(false); status->setText("Restoring the previous orientation…");
+        run({"--revert"},9000,[this](bool restored,const QString&){
+            keep->setEnabled(true); unlock();
+            if (restored) rotations->setCurrentIndex(qMax(0,rotations->findData(screens->currentData())));
+            status->setText(restored ? "Previous orientation restored." : "Restore failed. Use Ctrl+Alt+F2 for recovery.");
+        });
+    }
+    // The window may close at once; the detached revert finishes without it.
+    void revertOnClose() {
+        if (!previewing) return;
+        previewing=false; timer.stop(); QProcess::startDetached("anima-display",{"--revert"});
+    }
+    void done(int result) override { revertOnClose(); QDialog::done(result); }
     void applyRotation() {
-        output=screens->currentText(); if (output.isEmpty() || !editable) return;
-        if (!change(rotations->currentData().toString())) { status->setText("Unable to change this display."); return; }
-        remaining=15; screens->setEnabled(false); rotations->setEnabled(false); apply->setEnabled(false); keep->show(); timer.start(1000);
-        status->setText("Keep this orientation? Reverting in 15 seconds."); keep->setFocus();
+        output=screens->currentText(); if (output.isEmpty() || !editable || previewing) return;
+        screens->setEnabled(false); rotations->setEnabled(false); apply->setEnabled(false);
+        status->setText("Changing display…");
+        preview.start();
+        run({"--set",output,rotations->currentData().toString()},8000,[this](bool changed,const QString&){
+            if (!changed) { unlock(); status->setText("Unable to change this display."); return; }
+            previewing=true; keep->show(); keep->setFocus(); timer.start(250); tick();
+        });
     }
     void keepRotation() {
-        QProcess save; save.start("anima-display",{"--keep",output});
-        if (!save.waitForFinished(5000) || save.exitStatus()!=QProcess::NormalExit || save.exitCode()!=0) {
-            save.kill(); save.waitForFinished(); status->setText("Could not save orientation. The preview will revert."); return;
-        }
-        timer.stop(); remaining=0; screens->setEnabled(editable); rotations->setEnabled(editable);
-        screens->setItemData(screens->currentIndex(),rotations->currentData()); keep->hide(); apply->setEnabled(editable);
-        status->setText("Orientation saved for the installed system."); apply->setFocus();
+        if (!previewing || secondsLeft()<=0) return;
+        keep->setEnabled(false); status->setText("Saving orientation…");
+        run({"--keep",output},8000,[this](bool saved,const QString&){
+            keep->setEnabled(true);
+            if (!previewing) return;
+            if (!saved) { status->setText("Could not save orientation. The preview will revert."); return; }
+            previewing=false; timer.stop(); unlock();
+            screens->setItemData(screens->currentIndex(),rotations->currentData());
+            status->setText("Orientation saved for the installed system."); apply->setFocus();
+        });
     }
     void displaySettings(QVBoxLayout* box) {
         box->addWidget(section("Display","display"));
         auto* form=new QGridLayout; form->setHorizontalSpacing(16); form->setVerticalSpacing(10); form->setColumnStretch(1,1);
         screens=new QComboBox(this); rotations=new QComboBox(this);
         screens->setAccessibleName("Display"); rotations->setAccessibleName("Orientation");
-        QProcess query; query.start("anima-display",{"--list"}); query.waitForFinished(5000);
-        for(const auto& line:QString::fromUtf8(query.readAllStandardOutput()).split('\n',Qt::SkipEmptyParts)) {
-            const auto columns=line.split('\t'); if(columns.size()==2) screens->addItem(columns[0],columns[1]);
-        }
         rotations->addItem("Landscape","normal"); rotations->addItem("Portrait left","left");
         rotations->addItem("Portrait right","right"); rotations->addItem("Landscape flipped","inverted");
         auto selectRotation=[this]{ rotations->setCurrentIndex(qMax(0,rotations->findData(screens->currentData()))); };
         connect(screens,&QComboBox::currentIndexChanged,this,selectRotation); selectRotation();
         form->addWidget(new QLabel("Display",this),0,0); form->addWidget(screens,0,1);
         form->addWidget(new QLabel("Orientation",this),1,0); form->addWidget(rotations,1,1); box->addLayout(form);
-        screens->setEnabled(editable); rotations->setEnabled(editable);
+        screens->setEnabled(false); rotations->setEnabled(false);
         auto* actions=new QHBoxLayout; actions->setSpacing(8); actions->addStretch();
-        apply=new QPushButton(icon("rotate"),"Apply",this); apply->setEnabled(editable && screens->count()>0); actions->addWidget(apply);
+        apply=new QPushButton(icon("rotate"),"Apply",this); apply->setEnabled(false); actions->addWidget(apply);
         keep=new QPushButton(icon("check"),"Keep changes",this); keep->setObjectName("view-button-next"); actions->addWidget(keep); keep->hide(); box->addLayout(actions);
         status=new QLabel(editable ? "Changes revert after 15 seconds unless kept." : "Display changes are unavailable during installation.",this);
         status->setObjectName("animaMuted"); status->setWordWrap(true); box->addWidget(status);
         connect(apply,&QPushButton::clicked,this,&AnimaSettings::applyRotation);
         connect(keep,&QPushButton::clicked,this,&AnimaSettings::keepRotation);
-        connect(&timer,&QTimer::timeout,this,[this]{if(remaining==1){revert();return;} --remaining;status->setText(QString("Reverting in %1 seconds…").arg(remaining));});
+        connect(&timer,&QTimer::timeout,this,&AnimaSettings::tick);
+        run({"--list"},5000,[this](bool listed,const QString& text){
+            if (listed) for(const auto& line:text.split('\n',Qt::SkipEmptyParts)) {
+                const auto columns=line.split('\t'); if(columns.size()==2) screens->addItem(columns[0],columns[1]);
+            }
+            unlock();
+        });
     }
     void sessionSettings(QVBoxLayout* box) {
         box->addSpacing(12); box->addWidget(section("Appearance","motion"));
@@ -153,5 +192,5 @@ public:
         for (auto* display:QGuiApplication::screens()) observeScreen(display);
         connect(qGuiApp,&QGuiApplication::screenAdded,this,&AnimaSettings::observeScreen);
     }
-    ~AnimaSettings() override { revert(); }
+    ~AnimaSettings() override { revertOnClose(); }
 };

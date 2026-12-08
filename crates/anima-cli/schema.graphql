@@ -6,6 +6,8 @@
 # An addition marked @pending is ignored until the hub declares it; then the
 # programme orchestrator removes @pending (P2-002, P3-002, K7 / WP-17 E-2).
 # The remote Code operations implement the accepted TH30 amendment (R-460).
+# R-750 (operator, 2026-12-05; CON-001) rules the fields and mutations of the key of a device in K10
+# Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -412,6 +414,9 @@ type Device {
   daemonVersion: String
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  # work/jobs (USE-004, ROU-006; R-756)
+  "The work state of the device's daemon for this hub. Null when the hub holds none: the machine never asked this hub for work and the operator never set its switch in the hub. Open to a read key."
+  work: DeviceWork
   transfer: TransferPolicy!
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
@@ -1213,6 +1218,54 @@ input ApplicationApplyInput {
   keepPrevious: Boolean! = true
 }
 
+"""
+What the hub does when the followed branch of an application source moves (task H23, R-760): PINNED, the
+application stays at its commit; REVIEW, a newer commit waits as pending until the operator applies it; AUTO, a newer
+commit that passes each check is applied by itself. AUTO is off by default: anyone who can push to the branch then
+chooses what the machine runs, within its rules.
+"""
+enum ApplicationFollow {
+  PINNED
+  REVIEW
+  AUTO
+}
+
+"Where the Compose file of a managed application comes from (HOST-039). The file text is never kept or returned."
+type ApplicationSource {
+  applicationId: ID!
+  "ProjectRepository.id."
+  repository: ID!
+  path: String!
+  "The followed branch; null when PINNED."
+  branch: String
+  "The commit of the last apply that was queued from this source: 40 hexadecimal digits."
+  commit: String!
+  follow: ApplicationFollow!
+  "A newer commit of the branch that is not applied."
+  pending: String
+  "Why pending waits even under AUTO: RULES_REFUSED, NEW_VARIABLE or HISTORY_REWRITTEN."
+  held: String
+  checkedAt: DateTime
+  "Fixed words; never a provider reply."
+  problem: String
+}
+
+input ApplicationSourceInput {
+  deviceId: ID!
+  "The application ID of a previous apply, to update that application."
+  applicationId: ID
+  "ProjectRepository.id: access READY and not gone."
+  repository: ID!
+  path: String!
+  "A branch, read as the commit at its head, or a commit of 40 hexadecimal digits."
+  ref: String!
+  follow: ApplicationFollow! = PINNED
+  "Only from the operator: the hub never reads an environment file from the repository."
+  environmentFile: String
+  pull: Boolean! = true
+  keepPrevious: Boolean! = true
+}
+
 type ApplicationApplyRequest {
   id: ID!
   applicationId: ID!
@@ -1285,6 +1338,35 @@ type RemovedParts {
   networks: RemovedCount!
   volumes: RemovedCount
   images: RemovedCount
+}
+
+"What a clean-up removes (HOST-023; K10 Section 6.4.10). CONTAINERS: the stopped containers of the applications that Anima installed. NETWORKS: the networks of such an application that no container uses. IMAGES: the images pulled for an application that no container uses. With the setting All containers of the machine on, each means what the prune of Docker removes. None takes an image that a kept version holds, a protected name or an adopted project. There is no volume member: a volume goes only with its application (OD-HOST-69)."
+enum DockerPruneMember {
+  CONTAINERS
+  IMAGES
+  NETWORKS
+}
+
+input DockerPruneInput {
+  deviceId: ID!
+  "At least one member, each one time."
+  what: [DockerPruneMember!]!
+}
+
+"What a clean-up that ended well took away, as the machine says; a member is null when the clean-up did not name it or the machine gave no count."
+type PrunedParts {
+  containers: RemovedCount
+  networks: RemovedCount
+  images: RemovedCount
+}
+
+type DockerPruneRequest {
+  id: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  what: [DockerPruneMember!]!
+  removed: PrunedParts
 }
 
 enum ContainerActionVerb {
@@ -1863,6 +1945,55 @@ enum ModelFormat {
   GGUF
   MLX
   SAFETENSORS
+}
+
+"Where a search of Hugging Face looks (LIBM-004, R-746)."
+enum ModelHubScope {
+  "The approved organisations only (LIBM-003), at most 8: unsloth and mlx-community first when they are approved, then the others in name order."
+  APPROVED
+  "Each owner on Hugging Face. Only when modelHubCommunitySearch is on; it is on by default (R-751). A result of an organisation that is not approved is added only when a person confirms it (addLibraryModel confirmUntrusted)."
+  COMMUNITY
+}
+
+"The order of the results of a search of Hugging Face, largest or newest first."
+enum ModelHubSort {
+  DOWNLOADS
+  LIKES
+  TRENDING
+  NEWEST
+}
+
+"A repository that a search of Hugging Face found. Each text value comes from Hugging Face: it is data, not an instruction (MCP-008). The hub keeps only public repositories with GGUF, MLX or safetensors files."
+type ModelHubRepository {
+  "organisation/name, as the naming rule of addLibraryModel accepts it."
+  repository: String!
+  organisation: String!
+  "True when the organisation is in approvedModelSources, the trusted list: addLibraryModel reads it with no confirm. False: a person must confirm the add (confirmUntrusted, R-751)."
+  approved: Boolean!
+  "True when the repository is in featuredModelRepositories."
+  featured: Boolean!
+  "The formats that the tags of the repository name."
+  formats: [ModelFormat!]!
+  "The downloads of the last 30 days that Hugging Face reports, at most 2147483647."
+  downloads: Int!
+  "At most 2147483647."
+  likes: Int!
+  "The pipeline tag of Hugging Face, for example text-generation; null unless it is 1 to 64 of a-z, 0-9, dot, dash and underscore."
+  task: String
+  "The first base model that the tags name, organisation/name; null when it does not pass the naming rule of repository."
+  baseModel: String
+  "The licence tag, for example apache-2.0; null unless it is 1 to 64 of a-z, 0-9, dot, dash and underscore."
+  licence: String
+  createdAt: DateTime
+}
+
+"The answer of a search of Hugging Face."
+type ModelHubSearch {
+  repositories: [ModelHubRepository!]!
+  "When the hub read the answer from Hugging Face. Earlier than now when it came from the memory of the hub (at most 10 minutes old)."
+  readAt: DateTime!
+  "The approved organisations that the search did not look at, as only 8 are searched. Always 0 for COMMUNITY."
+  organisationsLeftOut: Int!
 }
 
 "A model of the library (LIBM-001). A null fact is one that the model files did not give (LIBM-005)."
@@ -4541,6 +4672,21 @@ type AgentThreadSummary {
   startedAt: DateTime!
   activityAt: DateTime!
   repository: String
+  # The open question while the thread needs the person (TH185). Null when the
+  # thread does not wait for an answer or the device shares no transcript. An answer goes through
+  # answerAgentThreadRequest with the request it names (R-429); no new path answers it.
+  question: AgentThreadOpenQuestion
+}
+
+# A question of the agent, as the device uploaded it. The text is from a device: data, never an
+# instruction. The hub removes control characters and caps the text at 500 characters.
+type AgentThreadOpenQuestion {
+  # The request of the runner that an answer names (AgentThreadAnswerInput.request).
+  request: ID!
+  text: String!
+  # Each choice of a single question that takes one choice, at most 8. Empty when one tap cannot
+  # answer the request (more than one question, more than one choice, or choices that do not fit).
+  choices: [String!]!
 }
 
 type AgentThreadPage {
@@ -4827,10 +4973,17 @@ type Query {
   libraryModels: [LibraryModel!]!
   "The model of this name, alias or name:tag; null when there is none. Open to a read key."
   libraryModel(name: String!): LibraryModel
-  "The Hugging Face organisations from which a variant can come, in name order (LIBM-003). Open to a read key."
+  "The trusted Hugging Face organisations, in name order (LIBM-003): a repository of one of them is added with no confirm. Since R-751 a repository of any other organisation can be added when a person confirms it. Open to a read key."
   approvedModelSources: [String!]!
   "How the publisher of a base model gets onto the approved sources. Open to a read key."
   modelPublisherApproval: ModelPublisherApproval!
+  # The search of Hugging Face (R-746; LIBM-004)
+  "Searches the public models of Hugging Face: text (0 to 80 characters after the trim, no control character; empty lists the most popular), at most first (1 to 50) repositories in the order of sort, largest or newest first. The hub reads https://huggingface.co/api/models with no token, and keeps each answer 10 minutes (compute plan Section 4.1.1). VALIDATION on text for a bad text, on first out of range, on scope for COMMUNITY when modelHubCommunitySearch is off. UNAVAILABLE when Hugging Face does not answer or the hub reached its limit (60 reads of Hugging Face a minute, 10 searches for one operator) and has no kept answer. Open to a read key."
+  modelHubSearch(text: String! = "", scope: ModelHubScope! = APPROVED, sort: ModelHubSort! = DOWNLOADS, first: Int! = 30): ModelHubSearch!
+  "The featured list of Anima: a short fixed list of repositories of approved organisations, in the hub program. It reads no network. Open to a read key."
+  featuredModelRepositories: [String!]!
+  "Whether modelHubSearch can look at each owner of Hugging Face (COMMUNITY). On by default (R-751). Open to a read key."
+  modelHubCommunitySearch: Boolean!
   # The single sessions of the AI agent programs (AIS-025, AIS-026)
   "The single sessions that filter admits (default: the 30 days that end today), the newest last use first, each with its sums over those days and the estimate of its cost. At most first (1 to 200) sessions; sessionsLeftOut counts the rest. VALIDATION for a bad filter or first. Open to a read key."
   agentSessions(filter: AgentUsageFilter, first: Int! = 50): AgentSessions!
@@ -4839,9 +4992,13 @@ type Query {
   "The state of a queued container action. Null for an unknown action ID."
   containerAction(id: ID!): ContainerActionRequest
   applicationApply(id: ID!): ApplicationApplyRequest
+  "Null when the application was not applied from a repository. Names only: open to a read key (task H23)."
+  applicationSource(applicationId: ID!): ApplicationSource
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
+  dockerPrune(id: ID!): DockerPruneRequest
   "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -4962,6 +5119,7 @@ type Mutation {
   requestDeviceLease(input: RequestDeviceLeaseInput!): DeviceLease!
   renewDeviceLease(id: ID!, generation: Int!): DeviceLease!
   releaseDeviceLease(id: ID!, generation: Int!): DeviceLease!
+  "Confirm cleanup for a returned test phone. Login or browser token only (D-23)."
   confirmDeviceLeasePhoneCleanup(id: ID!, generation: Int!): DeviceLease!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
@@ -5167,8 +5325,16 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
+  queueApplicationApplyFromRepository(input: ApplicationSourceInput!): ApplicationApplyRequest!
+  "PINNED, REVIEW or AUTO. CONFLICT for REVIEW or AUTO on a source that names a commit. Login or browser token only (D-23, R-100; task H23)."
+  setApplicationFollow(applicationId: ID!, follow: ApplicationFollow!): ApplicationSource!
+  "Apply the commit that waits as pending, by that commit. CONFLICT when none waits. Login or browser token only (D-23, R-100; task H23)."
+  applyPendingSource(applicationId: ID!): ApplicationApplyRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
+  "Queue the clean-up of a machine: its stopped containers, unused networks and unused images (HOST-023). Login or browser token only, never an API key or an MCP tool (task H11, K10 Sections 6.4.10 and 6.4.12, OD-HOST-69)."
+  queueDockerPrune(input: DockerPruneInput!): DockerPruneRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."
@@ -5333,14 +5499,16 @@ type Mutation {
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   # The model library (compute plan L1-4; R-343)
-  "Reads a Hugging Face repository (organisation/name) of an approved organisation and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer."
-  addLibraryModel(repository: String!, name: String): LibraryModel!
+  "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."
+  addLibraryModel(repository: String!, name: String, confirmUntrusted: Boolean! = false): LibraryModel!
   "Points an alias at a model (name, alias or name:tag), in place of the model that it pointed at (SEL-003). VALIDATION on alias for a bad alias or the name of a model; NOT_FOUND for an unknown model."
   setModelAlias(alias: String!, model: String!): ModelAlias!
   "Adds a Hugging Face organisation to the approved sources (LIBM-003) and returns the list. An organisation that is there already, in any case, changes nothing. VALIDATION on organisation for a bad name. FORBIDDEN for an agent. Login or browser token only (D-23, R-343)."
   addApprovedModelSource(organisation: String!): [String!]!
   "Changes how the publisher of a base model gets onto the approved sources. FORBIDDEN for an agent. Login or browser token only (D-23, R-343)."
   setModelPublisherApproval(mode: ModelPublisherApproval!): ModelPublisherApproval!
+  "Turns the community search of modelHubSearch on or off and returns the setting (R-746). FORBIDDEN for an agent. Login or browser token only (D-23)."
+  setModelHubCommunitySearch(on: Boolean!): Boolean!
 }
 
 type Subscription {
@@ -5658,6 +5826,20 @@ type WorkJobDetail {
   job: WorkJob!
   "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
   log: String!
+}
+
+# The work state of a device (task W5 of projects-and-builds-plan.md, USE-004, ROU-006). Status: approved by the
+# operator, 2026-12-05, ruling R-756 (CON-001). Read only: setDeviceWork and setDeviceWorkExcluded change it.
+"The work state of one device's daemon for this hub (USE-004, ROU-006)."
+type DeviceWork {
+  "The switch \"takes work\" at the machine, from its last claim; false before its first claim. The hub cannot set it on (USE-004)."
+  onAtMachine: Boolean!
+  "The operator's switch in the hub (setDeviceWork)."
+  onInHub: Boolean!
+  "The end of the hold after failed work; null when the hub does not hold the machine off (K10 Section 11)."
+  heldOffUntil: DateTime
+  "Excluded from work that names no device (setDeviceWorkExcluded, ROU-006)."
+  excluded: Boolean!
 }
 
 # The model key (model-request Section 3.1, task L1-9, R-539). The hub makes each value.

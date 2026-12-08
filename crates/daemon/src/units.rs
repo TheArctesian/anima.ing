@@ -7,7 +7,10 @@ pub mod applications;
 pub mod folders;
 pub mod install;
 #[cfg(target_os = "linux")]
+pub mod jobs;
+#[cfg(target_os = "linux")]
 pub mod launcher;
+pub mod native_jobs;
 pub mod plan;
 pub mod ready;
 pub mod refresh;
@@ -51,6 +54,27 @@ pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCod
     let result: Result<(), &str> = {
         let _ = ask;
         Err("`anima-daemon applications` is built for Linux only")
+    };
+    match result {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+/// `anima-daemon jobs` (task W4 of the projects and builds plan): Linux and macOS, where the jobs
+/// program runs. The result or the error is on standard error.
+pub fn turn_jobs(on: bool, home: &crate::config::home::Home) -> std::process::ExitCode {
+    #[cfg(target_os = "linux")]
+    let result = jobs::offer::turn_and_say(on, home);
+    #[cfg(target_os = "macos")]
+    let result = native_jobs::offer::turn_and_say(on, home.dir());
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let result: Result<(), &str> = {
+        let _ = (on, home);
+        Err("`anima-daemon jobs` is built for Linux and macOS only")
     };
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
