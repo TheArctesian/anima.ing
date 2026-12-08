@@ -133,7 +133,7 @@ async fn k12_4_2_the_runner_user_with_the_token_is_admitted() {
     .await
     .expect("sent");
     wait_for(|| served.link.view().state == RunnerState::Ready).await;
-    assert!(served.refusals.causes().is_empty());
+    assert_eq!(served.refusals.causes(), Vec::<String>::new());
 }
 
 #[tokio::test]

@@ -13,6 +13,8 @@
 # HubAgentSignIn. runBot (TH193), copyAgentSignInToHub (TH204: its transport from the node is a change of K8 and K10
 # that waits for its ruling) and the changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in
 # code-bots.graphql until their tasks serve them.
+# R-NEW-codev6j (operator, 2026-12-08; CON-001) approves K12 (contracts/hub-runner.md). TH215 moves hubRunner and its
+# types from Section 12 of K12 into this file.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -4818,6 +4820,36 @@ type HubAgentSignIn {
   copiedAt: DateTime!
 }
 
+"What the hub knows of its runner (K12 Section 12, TH215)."
+type HubRunner {
+  state: HubRunnerState!
+  "The version that the runner sent in its `hello`. Null when no runner was seen since the start of the hub."
+  version: String
+  slots: Int!
+  activeRuns: Int!
+  programs: [HubRunnerProgram!]!
+  "The figures of `ready.limits`, in MiB and processors. Null when the runner sent none."
+  memoryMib: Int
+  processors: Float
+  "The time of the last frame of the runner."
+  seenAt: DateTime
+  "What the runner found of its route out (K12 Section 2.4). UNKNOWN shows the firewall step as pending."
+  egress: HubRunnerEgress!
+}
+
+enum HubRunnerEgress { RESTRICTED OPEN UNKNOWN }
+
+"NOT_INSTALLED: `ANIMA_RUNNER_SOCKET` is empty. DOWN: no channel. VERSION_MISMATCH: K12 Section 11. EGRESS_OPEN: the runner found its route out unrestricted and takes no run (K12 Section 2.4). TOO_SMALL: the slice cannot hold a run and the runner takes none (K12 Section 9). READY: a channel, and the runner takes runs."
+enum HubRunnerState { NOT_INSTALLED DOWN VERSION_MISMATCH EGRESS_OPEN TOO_SMALL READY }
+
+"One program of the catalogue of the runner."
+type HubRunnerProgram {
+  program: AgentThreadLaunchProgram!
+  "The version of the catalogue of the runner."
+  version: String!
+  installed: Boolean!
+}
+
 "The confirmation of THR-273, as the audit entry bot.terms records it."
 type BotTerms {
   confirmedAt: DateTime!
@@ -5078,6 +5110,8 @@ type Query {
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
+  "The state of the runner of this hub (K12, TH215). Any token. It holds no sign-in, path or token. Command: `anima code runner`. MCP read tool: `anima_code_runner`."
+  hubRunner: HubRunner!
   "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200."
   agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
   "Read the content of one session from the node that has it (THR-288). Requires a person login, never an API key. The hub keeps none of it. Null when no reference has this ID."

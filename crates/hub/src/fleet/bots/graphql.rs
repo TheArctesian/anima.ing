@@ -4,6 +4,7 @@
 //! [`sign_ins`] (TH204).
 
 mod error;
+pub mod runner;
 pub mod sign_ins;
 mod types;
 
