@@ -91,6 +91,8 @@ yaml-rust2 = { version = "0.13", default-features = false }
 # socket: routing needs a hub on Linux (R-366).
 [target.'cfg(unix)'.dependencies]
 anima-route-proxy = { path = "../route-proxy" }
+# The channel to the runner of the hub (K12, TH215): frames, messages and proofs.
+anima-runner-channel = { path = "../runner-channel" }
 
 [target.'cfg(windows)'.dependencies]
 anima-windows = { path = "../anima-windows" }

@@ -9276,6 +9276,62 @@ Steps, on the hosted hub, with a computer that runs the daemon and is signed in 
 
 Result: Open.
 
+## HT-NEW-th216container — The runner as user 10003 in its container: the users, the capabilities and the clean-up (TH216)
+
+Status: Open. Related: TH214, TH215 and TH216 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Sections 2.2, 3, 6 and 7, R-NEW-codev6j.
+
+Built on the branch `runner/th215-th216`: the crate `crates/anima-runner` (the supervisor, its helpers `prepare`, `clean`,
+`stage`, `credential` and `health`, and the install of K12 Section 6), and the hub end of the channel in
+`crates/hub/src/fleet/bots/runner/channel/`. The tests ran the supervisor as the user of the test, with no change of user,
+an empty fake `/proc`, folders in a temporary folder and a drive that does not start a vendor program. They did not cover:
+the change to 10003 with `SETUID`, `SETGID` and `KILL` under Docker with `no-new-privileges`, a run as a different user, the
+folders `/runs` and `work/` with mode 1733, a real `/proc`, a real install recipe (the catalogue is empty until BI2a and BI2b
+land), and the image and the compose service, which are TH214.
+
+The container is not built: it waits for TH214. Do these steps when TH214 is merged.
+
+Steps, on a test hub with the service `runner`:
+
+1. Start the stack and run `anima code runner`.
+   Expected: "State: READY" and "The runner takes runs.", or "WAITING_EGRESS" until the firewall step is done (HT-NEW-th216egress).
+2. In the container of the runner, run `grep -E 'Uid|Cap(Inh|Prm|Eff|Amb)' /proc/1/status`.
+   Expected: the user is 10003; the permitted and effective sets hold only `SETUID`, `SETGID` and `KILL` (`0xe0`); the
+   inheritable and ambient sets are 0. `cat /proc/1/environ` as a different user is refused.
+3. Run `ls -ld /runs /var/lib/anima-runner/work` in the container.
+   Expected: each folder is `drwx-wx-wt`, owned by 10003.
+4. Start a run on the hub with a test bot. While it runs, run `ps -o user,pid,comm -e` in the container and read
+   `/proc/<pid>/status` of the program.
+   Expected: the program runs as a user from 10100 up; its capability sets are all 0; `NoNewPrivs` is 1.
+5. As that run user (`docker exec -u <uid> ...`), try to read the token file, `/proc/1/mem`, and the home of a different slot.
+   Expected: each read is refused.
+6. Wait for the run to end, then run `ps -e -o user` and `find / -xdev -uid <uid> 2>/dev/null` in the container.
+   Expected: no process and no file of the run user is left. The end of the run shows the clean-up "deleted".
+7. Stop the container with `docker stop` while a run is active.
+   Expected: the run ends with the cause `update`; `anima code runner` shows DOWN, then READY after a start.
+
+Result: Open.
+
+## HT-NEW-th216egress — The egress probe of the runner in a real network (TH216)
+
+Status: Open. Related: TH214 and TH216 of [agent-threads.md](proposals/agent-threads.md), K12 Section 2.4.
+
+Built on the branch `runner/th215-th216`: `crates/anima-runner/src/egress.rs` probes the gateway of the container on port 443,
+the metadata address and two private addresses, each with a wait of 3 seconds. A refused or a reset connection counts as an
+answer. The tests judged fixed answers; they did not open a connection in a real network with and without the firewall rule
+of TH214.
+
+Steps, on a test hub with the service `runner`:
+
+1. Start the stack without the firewall step of TH214, and run `anima code runner`.
+   Expected: the egress is OPEN; a start of a run on the hub is refused with `egress_open`.
+2. Do the firewall step, wait one minute (the survey runs each 60 seconds), and run `anima code runner` again.
+   Expected: the egress is RESTRICTED and the state is READY.
+3. From the container of the runner, as a run user, try `curl -m 5 https://github.com` and `curl -m 5 http://169.254.169.254`.
+   Expected: the first answers; the second times out.
+
+Result: Open.
+
 ## HT-323 — The nightly and the stable app each keep their own device link
 
 Status: Open. Plan: B8w of projects-and-builds-plan.md. Ruling: R-764.

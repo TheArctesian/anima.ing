@@ -7665,3 +7665,19 @@ It decides:
 4. The header of [agent-sessions.graphql](../contracts/agent-sessions.graphql) says that the hub serves the draft (built by TH208 and TH211), with this ruling and R-NEW-codev6h.
 
 It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).
+## R-NEW-codev6j — The runner of the hub is approved (K12), and it starts on each deployment
+
+The operator, 2026-12-08, first-hand on question cards in a chat with a coding session. The session had drafted K12 ([hub-runner.md](../contracts/hub-runner.md)) and Section 6.15.3 of [agent-threads.md](proposals/agent-threads.md) after R-NEW-codev6i ("Separate runner container") and put OD-THR153 to OD-THR159 to him with a recommendation for each. He chose "Approve all recommended" on the first card, and on the card for OD-THR159 he chose "On by default everywhere", which is option B and not the recommendation (A, a profile that is off by default).
+
+It decides:
+
+1. K12 is approved under CON-001, with the two changes to approved texts that it names: the removal of the copy of a sign-in at `revokeDaemonToken` (K8 Section 14.2, cause `device_revoked`) and the column `copy` (revision) of `bots.hub_sign_ins`. Tasks TH214 to TH219 are named for building (PLN-007).
+2. OD-THR153 A: the hub unseals the copy for each run and sends the plain bytes in `start` over the private socket; the runner never holds the hub key.
+3. OD-THR154 A: a Unix socket that the hub serves; `SO_PEERCRED` is checked on both sides; a challenge with HMAC-SHA256 over the token of the deployment.
+4. OD-THR155 A: the supervisor holds SETUID, SETGID and KILL only, and each slot has its own user.
+5. OD-THR156 A: the login file goes back to the hub at the end of a run and each 5 minutes; the hub keeps the first refresh.
+6. OD-THR157 A: removing the copy stops each run of that program at once.
+7. OD-THR158 A: a GitHub App installation token for one repository, `contents: write` only (with `metadata: read`), at most 1 hour, renewed while the run lives.
+8. OD-THR159 B: each deployment starts a runner. The service of Compose has no profile. Hosted hubs and the one-click local hub also start one. Because the runner now starts with no step of the operator, the host firewall rule ships with the install and upgrade path of the deployment; the runner refuses to take a run (`hubRunner.state` is `EGRESS_OPEN`) while its own probe finds its route out open, and when the probe cannot run, the read `hubRunner` shows the firewall step as pending. A runner on a slice too small for a run (the free hosted slice of 0.125 processor and 0.75 GB, and the 1 processor and 1.5 GiB of HAG-002; THR-290) starts, takes no run and says "size" (`TOO_SMALL`); TH219 measures the limit. THR-290 and BOT-031 say "the volume of the runner" and not "the data volume of the hub" (R-NEW-codev6e).
+
+It does not decide: the application of the firewall rule to the live Hostinger VPS, which still needs the confirmation of the operator in chat (VPS-005) and is a step of TH214, not done; how the one-click local hub, which has no Docker, separates its runner from the hub (K12 Section 10 leaves it open); the measured size limit and the defaults of K12 Section 9 (TH219); the build of TH214 to TH219; the state of agent-threads.md as a whole, which stays Direction decided.

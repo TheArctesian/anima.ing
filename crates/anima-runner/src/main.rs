@@ -1,0 +1,200 @@
+//! `anima-runner`: the supervisor (no argument), the health check of the container (`health`),
+//! and the helpers that the supervisor starts as a run user or the install user (`prepare`,
+//! `clean`, `stage`, and `credential` for git). Main wires; the rules are in the library.
+
+use std::{
+    collections::BTreeMap,
+    io::{Read as _, Write as _},
+    path::{Path, PathBuf},
+    process::ExitCode,
+    sync::{Arc, Mutex},
+};
+
+use anima_runner::{
+    children::Children,
+    config::{self, Config},
+    credential, health, install,
+    place::{self, Names},
+    privilege::{self, Identity},
+    supervisor::{self, Context, Host, Hub, Installer, Life, Runs, Unbuilt},
+};
+use anima_runner_channel::{
+    admission::Need,
+    message::{Program, Version},
+    proof::Token,
+};
+use zeroize::Zeroizing;
+
+fn program(word: &str) -> Option<Program> {
+    Program::ALL
+        .into_iter()
+        .find(|program| program.as_str() == word)
+}
+
+fn helper(arguments: &[String]) -> Option<ExitCode> {
+    let argument = |at: usize| arguments.get(at).map(String::as_str);
+    match argument(1)? {
+        "credential" => {
+            let mut request = String::new();
+            let home = PathBuf::from(std::env::var_os("HOME")?);
+            std::io::stdin()
+                .take(64 * 1024)
+                .read_to_string(&mut request)
+                .ok()?;
+            let token = credential::token(&home).ok()?;
+            if let Some(answer) = credential::answer(argument(2)?, &request, &token) {
+                std::io::stdout().write_all(answer.as_bytes()).ok()?;
+            }
+            Some(ExitCode::SUCCESS)
+        }
+        "prepare" => {
+            let names = place::prepare(
+                program(argument(2)?)?,
+                Path::new(argument(3)?),
+                Path::new(argument(4)?),
+                &mut std::io::stdin(),
+            )
+            .ok()?;
+            println!("{}\n{}", names.home, names.workspace);
+            Some(ExitCode::SUCCESS)
+        }
+        "clean" => {
+            let names = Names {
+                home: argument(4)?.to_owned(),
+                workspace: argument(5)?.to_owned(),
+            };
+            let deleted = place::clean(Path::new(argument(2)?), Path::new(argument(3)?), &names);
+            Some(if deleted.home && deleted.workspace {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        "stage" => {
+            let sha256 = install::parse_sha256(argument(3)?)?;
+            let script = install::read_script(&mut std::io::stdin()).ok()?;
+            install::stage(Path::new(argument(2)?), &sha256, &script).ok()?;
+            Some(ExitCode::SUCCESS)
+        }
+        "health" => {
+            let volume = std::env::var_os("ANIMA_RUNNER_DATA")
+                .map_or_else(|| PathBuf::from("/var/lib/anima-runner"), PathBuf::from);
+            Some(if health::healthy(&volume) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        _ => None,
+    }
+}
+
+fn context(
+    config: &Config,
+    outbound: tokio::sync::mpsc::Sender<anima_runner_channel::message::from_runner::FromRunner>,
+) -> Option<Context> {
+    let children = Children {
+        program: std::env::current_exe().ok()?,
+        switch: true,
+    };
+    let life = Life {
+        children: children.clone(),
+        runs_folder: config.runs.clone(),
+        work_folder: config.data.join("work"),
+        proc: PathBuf::from("/proc"),
+        first_run: config.users.first_run,
+        drive: Arc::new(Unbuilt),
+        record: Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER))),
+        outbound,
+    };
+    let installer = Installer {
+        children,
+        user: Identity(config.users.install),
+        programs: config.data.join("programs"),
+        http: reqwest::Client::builder().https_only(true).build().ok()?,
+        catalogue: install::CATALOGUE,
+    };
+    Some(Context {
+        life: Arc::new(life),
+        survey: Arc::new(Host {
+            volume: config.data.clone(),
+            probes: config.probes.clone(),
+        }),
+        installer: Arc::new(installer),
+        version: Version::new(env!("CARGO_PKG_VERSION"))?,
+        data: config.data.clone(),
+    })
+}
+
+/// The steps before the runtime: the settings, the change of user (on this one thread, before any
+/// other starts) and the token from its file (SEC-004). The error names the step; it holds no
+/// secret (LOG-007).
+fn begin() -> Result<(Config, Token), String> {
+    let env: BTreeMap<String, String> = std::env::vars()
+        .filter(|(name, _)| name.starts_with("ANIMA_RUNNER_"))
+        .collect();
+    let config = config::from_env(&env).map_err(|error| format!("config: {error}"))?;
+    privilege::become_supervisor(Identity(config.users.supervisor))
+        .map_err(|error| format!("privilege: {error}"))?;
+    let token = std::fs::read(&config.token_file)
+        .ok()
+        .map(Zeroizing::new)
+        .and_then(|text| Token::from_file_text(&text).ok())
+        .ok_or_else(|| "token: the file is missing or not valid".to_owned())?;
+    Ok((config, token))
+}
+
+/// Serves the hub until SIGTERM.
+async fn serve(config: Config, token: Token) -> ExitCode {
+    let (outbound, inbound) = tokio::sync::mpsc::channel(supervisor::session::QUEUE);
+    let Some(context) = context(&config, outbound) else {
+        return ExitCode::FAILURE;
+    };
+    let (stop, stopped) = tokio::sync::watch::channel(false);
+    tokio::spawn(async move {
+        if let Ok(mut terminate) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            terminate.recv().await;
+        }
+        stop.send_replace(true);
+    });
+    let hub = Hub {
+        socket: config.hub_socket.clone(),
+        user: config.users.hub,
+        token,
+    };
+    supervisor::supervise(hub, context, inbound, stopped).await;
+    ExitCode::SUCCESS
+}
+
+fn supervise() -> ExitCode {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_env("ANIMA_LOG")
+                .unwrap_or_else(|_| "info".into()),
+        )
+        .init();
+    let (config, token) = match begin() {
+        Ok(begun) => begun,
+        Err(fault) => {
+            tracing::error!(%fault, "runner.start");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    else {
+        return ExitCode::FAILURE;
+    };
+    runtime.block_on(serve(config, token))
+}
+
+fn main() -> ExitCode {
+    let arguments: Vec<String> = std::env::args().collect();
+    if arguments.len() == 1 {
+        return supervise();
+    }
+    helper(&arguments).unwrap_or(ExitCode::from(2))
+}

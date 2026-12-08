@@ -20,7 +20,10 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
-        bots::runner::load::{self, HubLoad, SmallHub},
+        bots::runner::{
+            channel::Link,
+            load::{self, HubLoad, SmallHub},
+        },
         builds,
         events::{self, Bus, process_log},
         metrics, sessions,
@@ -31,6 +34,7 @@ use anima_hub::{
     serve_until,
     work::projects,
 };
+use anima_runner_channel::admission::Need;
 use sqlx::PgPool;
 
 /// Signals buffered for each live subscriber (LOG-010).
@@ -216,6 +220,16 @@ fn hub_load() -> HubLoad {
     }
 }
 
+/// The handle of the runner: `NOT_INSTALLED` without a socket (K12 Section 12). The size rule
+/// takes the placeholders of K12 Section 9 until TH219 measures a run.
+fn runner_link(installed: bool) -> Link {
+    if installed {
+        Link::new(Need::PLACEHOLDER)
+    } else {
+        Link::absent()
+    }
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
@@ -240,6 +254,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let sources = source_reach(&files, &policy)?;
     let dependencies = Dependencies {
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
+        runner: runner_link(config.runner.is_some()),
         config,
         clock: clock.clone(),
         pool: pool.clone(),

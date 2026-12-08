@@ -45,6 +45,9 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: crate::bots::BotCommand,
     },
+    /// Show the state of the runner of the hub that runs bots: its version, slots, programs,
+    /// limits and route out, and why it takes no run when it takes none.
+    Runner(crate::bots::RunnerArgs),
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -161,6 +164,7 @@ impl AgentCommand {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
             Self::Bot { command } => command.run(invocation).await,
+            Self::Runner(args) => args.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,
