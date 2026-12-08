@@ -107,6 +107,9 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setProjectWorkDevices",
   "setProjectWorkMachine",
   "setDeviceWorkExcluded",
+  "setBotAskers",
+  "hubAgentSignIns",
+  "removeHubAgentSignIn",
 ];
 
 /**
@@ -118,7 +121,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
-  "applicationWork",
+  "applicationWork", "hubAgentSignIns",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */
