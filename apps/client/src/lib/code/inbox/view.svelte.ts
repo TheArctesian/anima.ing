@@ -1,13 +1,12 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
 import type { InboxEngine } from './engine';
-import { arranged, inOrder, inProjects, projectsOf, shownRows, type InboxRow, type ShelfKey } from './inbox';
+import { arranged, inOrder, inProjects, projectsOf, shownRows, SHELF_ORDER, type InboxRow, type ShelfKey } from './inbox';
 import { grouped } from './lineage/grouped';
 import { forestOf } from './lineage/forest';
 import { kept, NO_SELECTION, type Selection } from './selection';
 
 const NO_PROJECTS: ReadonlySet<string | null> = new Set();
-const SHELVES: readonly ShelfKey[] = ['working', 'snoozed', 'settled'];
 
 function shelfKey(key: ShelfKey): string {
   return `anima.code.shelf.${key}`;
@@ -16,7 +15,7 @@ function shelfKey(key: ShelfKey): string {
 /** The shelves the person opened on this device; all start folded (02 section 5.4). Storage that refuses folds them. */
 function storedShelves(storage: Pick<Storage, 'getItem'> | null): ReadonlySet<ShelfKey> {
   try {
-    return new Set(SHELVES.filter((key) => storage?.getItem(shelfKey(key)) === 'true'));
+    return new Set(SHELF_ORDER.filter((key) => storage?.getItem(shelfKey(key)) === 'true'));
   } catch {
     return new Set();
   }
