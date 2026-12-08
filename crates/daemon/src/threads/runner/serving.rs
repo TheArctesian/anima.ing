@@ -112,10 +112,10 @@ impl Runner {
 
     pub(super) async fn listen(
         &mut self,
+        owner: Option<tokio::net::UnixListener>,
         stop: impl Future<Output = ()>,
     ) -> Result<(), RunnerError> {
         let listener = socket::bind(&self.dir)?;
-        let owner = socket::bind_owner()?;
         self.tree_mcp = self.open_tree_mcp(owner.is_none());
         self.serve(listener, owner, stop).await;
         self.tree_mcp = None;

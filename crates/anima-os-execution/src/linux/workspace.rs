@@ -9,7 +9,7 @@ pub(super) mod context;
 pub(super) mod planning;
 pub(super) mod record;
 mod recovery;
-mod runtime;
+pub(super) mod runtime;
 pub(super) mod servers;
 mod start;
 pub use recovery::reconcile;
