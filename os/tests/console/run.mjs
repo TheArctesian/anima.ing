@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path';
 import {checkMaintenance,checkUpdateReview} from './maintenance.mjs';
 import {checkDisplay} from './display.mjs';
 import {checkNetwork} from './network.mjs';
+import {checkComponents} from './components.mjs';
 import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
@@ -157,6 +158,7 @@ try{
  await checkNetwork({js,click,assert,until,shot});
  await checkStorage({js,click,assert});
  await checkMigration({js,click,assert,shot});
+ await checkComponents({js,assert});
  await checkBuildProgress({js,click,assert});
  await checkApplicationTerminal({js,click,assert});
  await checkWorkloadViews({js,click,assert,cmd});
