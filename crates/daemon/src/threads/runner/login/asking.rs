@@ -24,6 +24,7 @@ pub enum Fault {
     Ended,
     TooMuch,
     Slow,
+    NoModels,
 }
 
 impl Fault {
@@ -34,6 +35,7 @@ impl Fault {
             Self::Ended => "The program ended before it answered.",
             Self::TooMuch => "The program wrote too much before it answered.",
             Self::Slow => "The program did not answer within two minutes.",
+            Self::NoModels => "The program provided no models.",
         }
     }
 }

@@ -12,6 +12,11 @@ pub mod provider_login;
 pub mod servers;
 pub mod workspace;
 
+/// The abstract Unix socket name of the managed runner's root owner ingress inside one workspace
+/// network namespace. An abstract name has no file that a process of the runner's user could
+/// remove or replace: while the runner holds it, a second bind fails.
+pub const RUNNER_OWNER_NAME: &str = "ing.anima.runner-owner";
+
 pub const MAX_COMMAND_BYTES: usize = 48 * 1024;
 pub const MAX_POLL_BYTES: usize = 1_100_000;
 
@@ -160,10 +165,12 @@ pub enum LocalRequest {
         revision: u64,
         principal: Uuid,
     },
+    /// `principal` must be the person whose command started `thread` (OS3-R16).
     Snapshot {
         workspace: Uuid,
         generation: u64,
         thread: Uuid,
+        principal: Uuid,
         after: u64,
     },
     Deliver {

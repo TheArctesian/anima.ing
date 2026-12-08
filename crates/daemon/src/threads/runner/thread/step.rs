@@ -34,6 +34,7 @@ pub enum Step {
     /// Read where the thread works again, as a turn ended: an agent may switch the branch
     /// (TH112).
     Workspace,
+    Checkpoint,
     /// The new side chat was validated by its provider before the first prompt.
     SideChatReady,
 }
@@ -58,6 +59,7 @@ impl Step {
             | Self::SaveQueueDispatch(_)
             | Self::Queued(_)
             | Self::Workspace
+            | Self::Checkpoint
             | Self::SideChatReady => return None,
         })
     }

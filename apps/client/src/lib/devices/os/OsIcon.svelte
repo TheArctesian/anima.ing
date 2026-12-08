@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { OperatingSystem } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
-  import appIcon from '../../../../../desktop/src-tauri/icons/128x128.png';
   import { osIcon, osLabel } from './os';
 
   interface Props {
@@ -25,11 +24,7 @@
   aria-label={decorative ? undefined : label}
   title={decorative ? undefined : label}
 >
-  {#if icon === 'anima:os'}
-    <img src={appIcon} alt="" class="app-icon" style:--app-icon-size="var(--icon-{size})" />
-  {:else}
-    <Icon name={icon} {size} monochrome />
-  {/if}
+  <Icon name={icon} {size} monochrome />
 </span>
 
 <style>
@@ -38,10 +33,5 @@
     display: inline-flex;
     align-items: center;
     color: var(--text-secondary);
-  }
-
-  .app-icon {
-    inline-size: var(--app-icon-size);
-    block-size: var(--app-icon-size);
   }
 </style>

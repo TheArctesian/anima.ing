@@ -3,6 +3,11 @@ use std::{process::Stdio, time::Duration};
 use tokio::{io::AsyncReadExt, process::Command, time::timeout};
 
 pub async fn run(program: &str, arguments: &[&str]) -> Result<String> {
+    run_within(program, arguments, Duration::from_secs(120)).await
+}
+
+/// Run a command that may need longer than a quick system call, such as a store collection.
+pub async fn run_within(program: &str, arguments: &[&str], limit: Duration) -> Result<String> {
     let mut child = Command::new(program)
         .args(arguments)
         .stdin(Stdio::null())
@@ -30,7 +35,7 @@ pub async fn run(program: &str, arguments: &[&str]) -> Result<String> {
         String::from_utf8(bytes)
             .map_err(|_| Error::Refused("The update command returned invalid text."))
     };
-    let result = timeout(Duration::from_secs(120), collect)
+    let result = timeout(limit, collect)
         .await
         .unwrap_or(Err(Error::Refused("The update system command timed out.")));
     if result.is_err() && child.try_wait()?.is_none() {

@@ -73,7 +73,10 @@ fn validate(job: &NewJob) -> Result<(), Error> {
     }
     if matches!(
         job.work_type,
-        WorkType::ContainerAction | WorkType::ApplicationApply | WorkType::ApplicationRemove
+        WorkType::ContainerAction
+            | WorkType::ApplicationApply
+            | WorkType::ApplicationRemove
+            | WorkType::DockerPrune
     ) || job.target.repository().is_none()
     {
         return Err(Error::Invalid(

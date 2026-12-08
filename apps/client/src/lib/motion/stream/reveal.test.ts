@@ -11,6 +11,19 @@ it('keeps separate 150 ms deadlines when a second suffix arrives during a reveal
   expect(reveal.pending).toBe(false);
 });
 
+it('reveals suffixes that arrive within 50 ms on the first arrival’s schedule', () => {
+  const reveal = new StreamReveal('Read: ');
+  const first = 'abcdefghij';
+  const second = 'klmnopqrst';
+  const third = 'uvwxyz0123';
+  reveal.append('Read: ' + first, 0);
+  reveal.append('Read: ' + first + second, 49);
+  reveal.append('Read: ' + first + second + third, 50);
+
+  expect(reveal.sample(150, 'Read: ')).toBe('Read: ' + first + second + 'uvwxyz0');
+  expect(reveal.sample(200, 'Read: ' + first + second)).toBe('Read: ' + first + second + third);
+});
+
 it('does not split a grapheme or briefly retract text when a suffix completes one', () => {
   const reveal = new StreamReveal('A');
   reveal.append('A👩‍💻B', 0);

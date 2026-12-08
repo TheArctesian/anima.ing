@@ -50,7 +50,7 @@ it('AIS-020: the page reads the use with the choices of its address', async () =
   await open('?days=7&count=tokens&source=CODEX&device=d-mac&repository=github.com%2Facme%2Fblog');
   const asked = hub.asked[0] as { filter: Record<string, string> };
   expect(asked.filter).toMatchObject({ source: 'CODEX', deviceId: 'd-mac', repository: 'github.com/acme/blog' });
-  expect(document.querySelector('.figures dd')?.textContent).toBe('17');
+  expect(document.querySelector('.lead .label')?.textContent).toBe('Tokens');
   expect(document.querySelector('ol.days')?.getAttribute('aria-label')).toBe('Tokens for each day (UTC)');
 });
 

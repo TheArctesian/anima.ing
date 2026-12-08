@@ -2,7 +2,7 @@
 use super::{Error, Receipt, Result};
 use std::{
     fs::{self, File, OpenOptions, TryLockError},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -95,19 +95,11 @@ impl Store {
         if bytes.len() as u64 > MAX_BYTES {
             return Err(Error::Refused("Workspace receipt exceeds its bound."));
         }
-        let pending = Path::new(ROOT).join("receipt.pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(&pending)?;
-        file.write_all(&bytes)?;
-        file.sync_all()?;
-        fs::rename(pending, path(receipt.command.request))?;
-        File::open(ROOT)?.sync_all()?;
-        Ok(())
+        Ok(anima_os_maintenance::durable::replace(
+            &path(receipt.command.request),
+            &bytes,
+            0o600,
+        )?)
     }
 }
 fn path(request: Uuid) -> PathBuf {

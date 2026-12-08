@@ -4,6 +4,11 @@
 //!
 //! I/O: runs `git` with the Git folder and the index of the runner.
 
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
 use agent_threads::git::Checkpoint;
 use sha2::Digest;
 use uuid::Uuid;
@@ -15,7 +20,7 @@ mod staged;
 use staged::{Lists, Staged, Staging, fitted};
 
 /// Who a checkpoint commit says it is from: never the person.
-const WHO: [(&str, &str); 4] = [
+pub(super) const WHO: [(&str, &str); 4] = [
     ("GIT_AUTHOR_NAME", "Anima"),
     ("GIT_AUTHOR_EMAIL", "checkpoint@anima.invalid"),
     ("GIT_COMMITTER_NAME", "Anima"),
@@ -52,6 +57,14 @@ fn old_reviewed_refs(thread: Uuid) -> [String; 2] {
         format!("{under}/reviewed"),
         format!("{under}/reviewed-complete"),
     ]
+}
+
+pub(super) fn restore_preview_ref(thread: Uuid) -> String {
+    format!("{}/restore-preview", refs_of(thread))
+}
+
+pub(super) fn restore_undo_ref(thread: Uuid) -> String {
+    format!("{}/restore-undo", refs_of(thread))
 }
 
 /// The ref of the commit of `branch` that the last push sent.
@@ -174,8 +187,7 @@ const GONE: [&str; 4] = ["update-index", "-z", "--force-remove", "--stdin"];
 /// A [`GitError`] when the branch cannot be read or a step of `git` fails.
 pub async fn snapshot(git: &Git, worktree: &Worktree) -> Result<String, GitError> {
     let tip = own::tip(git, worktree).await?.commit;
-    let tree = tree_now(git, worktree, tip.as_deref()).await?;
-    commit_tree(git, worktree, tree, tip).await
+    snapshot_on(git, worktree, tip).await
 }
 
 /// Saves the Git representation of the worktree. The original directory is kept separately.
@@ -185,20 +197,20 @@ pub(super) async fn snapshot_on(
     tip: Option<String>,
 ) -> Result<String, GitError> {
     let tree = tree_now(git, worktree, tip.as_deref()).await?;
-    commit_tree(git, worktree, tree, tip).await
+    commit_tree(git, worktree, (tree, tip), "anima checkpoint").await
 }
 
 async fn commit_tree(
     git: &Git,
     worktree: &Worktree,
-    tree: String,
-    tip: Option<String>,
+    (tree, tip): (String, Option<String>),
+    subject: &str,
 ) -> Result<String, GitError> {
     let mut commit = vec!["commit-tree".to_owned(), tree];
     if let Some(tip) = tip {
         commit.extend(["-p".to_owned(), tip]);
     }
-    commit.extend(["-m".to_owned(), "anima checkpoint".to_owned()]);
+    commit.extend(["-m".to_owned(), subject.to_owned()]);
     let mut run = Run::new(worktree.folder(), commit);
     for (name, value) in WHO {
         run = run.with_env(name, value);
@@ -268,23 +280,45 @@ pub(super) async fn keep_reviewed(
     keep(git, worktree, &reviewed_ref(worktree.thread()), shown).await
 }
 
-async fn drop_ref(git: &Git, worktree: &Worktree, name: &str) -> Result<(), GitError> {
+pub(super) async fn drop_ref(git: &Git, worktree: &Worktree, name: &str) -> Result<(), GitError> {
     let gone = ["update-ref", "--no-deref", "-d", name];
     git.output(Run::new(worktree.folder(), gone))
         .await
         .map(drop)
 }
 
+/// The runner invalidates this association before writing another command to the holder.
+pub(in crate::threads) struct ReviewCompletion {
+    pub sequence: u64,
+    pub undisturbed: Arc<AtomicBool>,
+}
+
 /// Takes the checkpoint of `turn`: a snapshot under the ref of the turn.
 ///
 /// # Errors
 /// A [`GitError`] when a step of `git` fails.
-pub async fn capture(git: &Git, worktree: &Worktree, turn: u32) -> Result<Checkpoint, GitError> {
-    let commit = snapshot(git, worktree).await?;
+pub(super) async fn capture(
+    git: &Git,
+    worktree: &Worktree,
+    turn: u32,
+    completion: Option<ReviewCompletion>,
+) -> Result<Checkpoint, GitError> {
+    let tip = own::tip(git, worktree).await?.commit;
+    let tree = tree_now(git, worktree, tip.as_deref()).await?;
+    // Once the tree exists, a later turn cannot alter it.
+    let turn_end = completion
+        .filter(|ending| ending.undisturbed.load(Ordering::SeqCst))
+        .map(|ending| ending.sequence);
+    let subject = turn_end.map_or_else(
+        || "anima checkpoint".to_owned(),
+        |seq| format!("anima checkpoint ending {seq}"),
+    );
+    let commit = commit_tree(git, worktree, (tree, tip), &subject).await?;
     keep(git, worktree, &turn_ref(worktree.thread(), turn), &commit).await?;
     Ok(Checkpoint {
         turn,
         commit,
+        turn_end,
         at: chrono::Utc::now().timestamp(),
     })
 }
@@ -300,7 +334,7 @@ pub async fn list(git: &Git, worktree: &Worktree) -> Result<Vec<Checkpoint>, Git
             worktree.folder(),
             [
                 "for-each-ref",
-                "--format=%(refname) %(objectname) %(committerdate:unix)",
+                "--format=%(refname) %(objectname) %(committerdate:unix) %(subject)",
                 under.as_str(),
             ],
         ))
@@ -308,12 +342,16 @@ pub async fn list(git: &Git, worktree: &Worktree) -> Result<Vec<Checkpoint>, Git
     let mut found: Vec<Checkpoint> = text
         .lines()
         .filter_map(|line| {
-            let mut parts = line.split(' ');
+            let mut parts = line.splitn(4, ' ');
             let turn = parts.next()?.strip_prefix(under.as_str())?.parse().ok()?;
             Some(Checkpoint {
                 turn,
                 commit: parts.next()?.to_owned(),
                 at: parts.next()?.parse().ok()?,
+                turn_end: parts
+                    .next()?
+                    .strip_prefix("anima checkpoint ending ")
+                    .and_then(|text| text.parse().ok()),
             })
         })
         .collect();

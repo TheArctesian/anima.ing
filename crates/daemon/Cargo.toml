@@ -71,6 +71,11 @@ anima-applications-wire = { path = "../anima-applications-wire" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }
 
+# The frames of the socket of the jobs program, and the settings of the native jobs of a Mac
+# (task W4).
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+anima-jobs = { path = "../anima-jobs" }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring.workspace = true
 core-foundation = "0.10"
@@ -97,6 +102,7 @@ hyper-util.workspace = true
 http-body-util.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+png = "0.18.1"
 rcgen.workspace = true
 rustls.workspace = true
 tokio-rustls.workspace = true

@@ -32,10 +32,16 @@ function problemOf(reason: unknown): RunnerProblem {
   return typeof code === 'string' && PROBLEMS.includes(code) ? (code as RunnerProblem) : 'failed';
 }
 
+function startupWords(reason: unknown): string | undefined {
+  if (reason === 'keychain_wait') return 'The Code runner needs Keychain access. In the macOS Keychain prompt for the Anima daemon, click Always Allow.';
+  if (reason === 'holder_locked') return 'An existing holder still owns the Code runner lock. The daemon will retry when the holder exits.';
+  return undefined;
+}
+
 export interface RunnerShell {
   /** A refusal of the runner is an outcome, not an error. */
   call(action: Action): Promise<Outcome>;
-  watch(onUpdate: (update: Update) => void, onLink: (linked: boolean) => void): Promise<() => void>;
+  watch(onUpdate: (update: Update) => void, onLink: (linked: boolean, startup?: string) => void): Promise<() => void>;
   /** A system notification of this computer (THR-059). */
   notify(title: string, words: string, thread: string): Promise<void>;
 }
@@ -60,7 +66,7 @@ export const desktopRunnerShell: RunnerShell | null = isTauri()
             if (update !== null) onUpdate(update);
           }),
           listen<unknown>('agent-runner:link', (event) => {
-            onLink(event.payload === true);
+            onLink(event.payload === true, startupWords(event.payload));
           }),
         ]);
         try {

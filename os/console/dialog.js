@@ -1,4 +1,4 @@
-const AnimaDialog = {
+window.AnimaDialog = {
   create({root, icon, animate, reduced, role, canDismiss}) {
     const overlay = root.querySelector('.overlay');
     overlay.tabIndex = -1;
@@ -133,6 +133,24 @@ const AnimaDialog = {
       }
     });
 
-    return {close, modal, revertCountdown, get version() { return version; }};
+    /*
+     * Wait for a request that belongs to the open dialog. It resolves to `superseded` when the
+     * dialog changed or active() turned false meanwhile, and then also hides the request's failure.
+     */
+    const superseded = Symbol('superseded');
+    async function guard(request, {active = () => true} = {}) {
+      const opened = version;
+      const stale = () => !active() || opened !== version;
+      let result;
+      try {
+        result = await request;
+      } catch (error) {
+        if (stale()) return superseded;
+        throw error;
+      }
+      return stale() ? superseded : result;
+    }
+
+    return {close, modal, revertCountdown, guard, superseded, get version() { return version; }};
   },
 };
