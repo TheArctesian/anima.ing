@@ -140,6 +140,11 @@ impl Runner {
     fn prompt_of(&mut self, id: Uuid, text: String, files: &[Uuid]) -> Result<Prompt, Refusal> {
         let thread = self.threads.get(&id).ok_or(Refusal::UnknownThread)?;
         thread.can_take_a_prompt()?;
+        if self.git.restoring(id) {
+            return Err(Refusal::CannotChange {
+                said: "Wait for this worktree’s file restore to finish before sending.".into(),
+            });
+        }
         let program = thread.program();
         let attachments = self.attached.take(id, files, program)?;
         let prompt = Prompt {

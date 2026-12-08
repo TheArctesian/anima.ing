@@ -87,6 +87,12 @@ impl Terminals {
             .is_some_and(|saved| saved.root == root)
     }
 
+    pub fn owns_repository(&self, key: TerminalKey, repository: &str) -> bool {
+        self.sessions
+            .get(&key)
+            .is_some_and(|saved| saved.root.file_name() == Some(std::ffi::OsStr::new(repository)))
+    }
+
     pub fn open(
         &mut self,
         OpenTerminal {

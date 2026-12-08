@@ -40,6 +40,14 @@ class ShellTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Unexpected guest user'):
             self.machine.shell('not-the-fixture-user', timeout=5)
 
+    def test_shutdown_timeout_keeps_the_recent_console_text(self):
+        self.machine.buffer = 'A stop job is running for Docker Application Container Engine\r\n'
+        with self.assertRaises(TimeoutError) as caught:
+            self.machine.wait_exit(timeout=0)
+        message = str(caught.exception)
+        self.assertIn('VM did not exit after shutdown', message)
+        self.assertIn('A stop job is running for Docker Application Container Engine', message)
+
     def test_shell_handshake_recovers_when_login_discards_early_input(self):
         self.machine.send("printf '\\nLOGIN_READY\\n'; read -r discarded")
         self.machine.expect(r'\nLOGIN_READY\r*\n', timeout=5)

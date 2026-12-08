@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     fs,
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -105,19 +105,11 @@ pub fn required(id: Uuid) -> Result<Attempt> {
 }
 
 pub fn save(attempt: &Attempt) -> Result<()> {
-    let pending = base(attempt.id).join("attempt.pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(attempt)?)?;
-    file.sync_all()?;
-    fs::rename(pending, base(attempt.id).join("attempt.json"))?;
-    fs::File::open(base(attempt.id))?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        &base(attempt.id).join("attempt.json"),
+        &serde_json::to_vec(attempt)?,
+        0o600,
+    )?)
 }
 
 pub fn reserved_bytes() -> Result<u64> {

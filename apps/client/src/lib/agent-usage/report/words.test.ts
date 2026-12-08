@@ -19,6 +19,7 @@ describe('the words of Agent usage', () => {
     expect(costText({ estimatedCostUsd: 41.2 })).toBe('$41.20');
     expect(costText({ estimatedCostUsd: 0.003 })).toBe('$<0.01');
     expect(costText({ estimatedCostUsd: null })).toBe('No price');
+    expect(costText({ estimatedCostUsd: 25_661.88 })).toBe('$25,661.88');
   });
 
   it('AIS-021: the estimate says that it is not a bill, and names the tokens with no price only when there are some', () => {

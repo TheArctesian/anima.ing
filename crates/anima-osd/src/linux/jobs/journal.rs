@@ -1,8 +1,9 @@
 use super::schema::{Failure, Record};
+use anima_os_maintenance::durable;
 use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
@@ -84,7 +85,12 @@ impl Journal {
             {
                 return Err(std::io::Error::other("invalid journal file"));
             }
-            if name == "pending" {
+            // `pending` is the temporary name of releases before OS3-R20.
+            if name == "pending"
+                || Path::new(&name)
+                    .extension()
+                    .is_some_and(|extension| extension == durable::TEMPORARY_EXTENSION)
+            {
                 fs::remove_file(entry.path())?;
                 continue;
             }
@@ -132,18 +138,11 @@ impl Journal {
         if bytes.len() as u64 > RECORD_LIMIT {
             return Err(std::io::Error::other("record limit"));
         }
-        let pending = self.directory.join("pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(&pending)?;
-        file.write_all(&bytes)?;
-        file.sync_all()?;
-        fs::rename(pending, self.directory.join(format!("{}.json", record.id)))?;
-        File::open(&self.directory)?.sync_all()
+        durable::replace(
+            &self.directory.join(format!("{}.json", record.id)),
+            &bytes,
+            0o600,
+        )
     }
 
     pub fn prune(&mut self) -> Result<(), Failure> {

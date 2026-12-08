@@ -20,6 +20,15 @@ const ISOLATION: &[&str] = &[
     "/run/anima:rw,nosuid,nodev,noexec,size=1048576,uid=1000,gid=1000,mode=0755",
 ];
 
+/// The socat address of the runner's owner ingress: an abstract name in the workspace network
+/// namespace, which only the runner holds, so a process of the agent's uid cannot replace it.
+pub(in crate::linux) fn runner_address() -> String {
+    format!(
+        "ABSTRACT-CONNECT:{}",
+        agent_threads::managed::RUNNER_OWNER_NAME
+    )
+}
+
 pub(super) struct Prepared {
     image: String,
     container: String,
@@ -213,6 +222,7 @@ pub async fn stop(state: &Record) -> Result<()> {
 }
 
 async fn runner_ready(container: &str) -> bool {
+    let address = runner_address();
     let reply = command::docker_input(
         &[
             "exec",
@@ -223,7 +233,7 @@ async fn runner_ready(container: &str) -> bool {
             "-t",
             "5",
             "STDIO",
-            "UNIX-CONNECT:/run/anima/owner.sock",
+            &address,
         ],
         b"{\"id\":0,\"call\":\"list\"}\n",
     )

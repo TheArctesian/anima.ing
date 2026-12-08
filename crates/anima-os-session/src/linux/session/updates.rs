@@ -1,4 +1,4 @@
-use super::{Error, Result, confirmed, maintenance_id};
+use super::{Error, Result, maintenance_id};
 use serde_json::Value;
 
 pub(super) async fn dispatch(operation: &str, args: &Value) -> Result<Value> {
@@ -8,11 +8,9 @@ pub(super) async fn dispatch(operation: &str, args: &Value) -> Result<Value> {
     let mut command = vec![action.to_owned()];
     match action {
         "activate" | "rollback" => {
-            confirmed(args, "Confirm the update restart first.")?;
             command.extend(["--review".into(), review(args)?.into()]);
         }
         "schedule-activation" => {
-            confirmed(args, "Confirm the activation window first.")?;
             command.extend([
                 review(args)?.into(),
                 timestamp(args, "startsAt")?,
@@ -20,7 +18,6 @@ pub(super) async fn dispatch(operation: &str, args: &Value) -> Result<Value> {
             ]);
         }
         "cancel-activation" => {
-            confirmed(args, "Confirm cancelling the activation window first.")?;
             command.push(maintenance_id(args)?.to_string());
         }
         _ => {}
