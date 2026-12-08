@@ -7,9 +7,7 @@ use super::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{
-    fs, io::Write, os::unix::fs::OpenOptionsExt, path::Path, process::Stdio, time::Duration,
-};
+use std::{path::Path, process::Stdio, time::Duration};
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
     process::Command,
@@ -118,18 +116,11 @@ fn sanitize(stream: &str) -> String {
 }
 
 fn save(work: &Path, output: &Output) -> Result<()> {
-    let pending = work.join("output.pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(output)?)?;
-    file.sync_all()?;
-    fs::rename(pending, work.join("output.json"))?;
-    fs::File::open(work)?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        &work.join("output.json"),
+        &serde_json::to_vec(output)?,
+        0o600,
+    )?)
 }
 
 pub fn read(id: Uuid) -> Result<Value> {

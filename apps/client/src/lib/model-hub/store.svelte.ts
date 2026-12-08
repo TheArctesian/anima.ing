@@ -84,11 +84,14 @@ export class HubStore {
     return true;
   }
 
-  /** Reads the selected repository into the library (LIBM-004); the name of the model, or null with the refusal. */
-  async add(repository: string): Promise<string | null> {
+  /**
+   * Reads the selected repository into the library (LIBM-004); the name of the model, or null with the refusal. `untrusted` is
+   * true only after the person confirmed an organisation that is not on the trusted list.
+   */
+  async add(repository: string, untrusted = false): Promise<string | null> {
     this.refusal = '';
     this.adding = true;
-    const result = await this.calls.add(repository);
+    const result = await this.calls.add(repository, untrusted);
     this.adding = false;
     if (!result.ok) {
       this.refusal = result.error.message;

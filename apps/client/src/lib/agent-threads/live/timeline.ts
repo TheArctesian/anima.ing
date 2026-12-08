@@ -9,7 +9,7 @@ export const ENTRY_LIMIT = 2_000;
 
 export type LiveEntry = (
   | Exclude<Entry, { kind: 'tool' | 'turn_end' }>
-  | (Extract<Entry, { kind: 'turn_end' }> & { readonly sourceTurn?: string })
+  | (Extract<Entry, { kind: 'turn_end' }> & { readonly sourceTurn?: string; readonly completed?: true })
   | { readonly kind: 'tool'; readonly at: Date | null; readonly tool: ToolCall; readonly call: string; readonly completedSeq?: number; readonly changedPaths?: readonly string[] }
   | { readonly kind: 'notice'; readonly at: Date | null; readonly text: string }
 ) & { readonly seq?: number };
@@ -117,7 +117,7 @@ function said(thread: LiveThread, event: Said, at: Date): LiveThread {
     case 'tool_output':
       return { ...thread, entries: withTool(thread.entries, event.id, (tool) => ({ ...tool, output: capped(event.output), failed: event.failed }), { completedSeq: thread.seq, ...(event.changedPaths === undefined ? {} : { changedPaths: event.changedPaths }) }) };
     case 'turn_ended':
-      return { ...withEntry(thread, { kind: 'turn_end', at, stopped: event.outcome === 'interrupted', ...(event.sourceTurn === undefined ? {} : { sourceTurn: event.sourceTurn }) }), streaming: '' };
+      return { ...withEntry(thread, { kind: 'turn_end', at, stopped: event.outcome === 'interrupted', ...(event.outcome === 'completed' ? { completed: true } : {}), ...(event.sourceTurn === undefined ? {} : { sourceTurn: event.sourceTurn }) }), streaming: '' };
     case 'notice':
       return withEntry(thread, { kind: 'notice', at, text: capped(event.text) });
   }

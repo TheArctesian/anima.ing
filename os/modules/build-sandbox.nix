@@ -9,7 +9,7 @@ let
   root = pkgs.runCommand "anima-build-sandbox-root" {} ''
     mkdir -p $out/{work,source,nix/store,etc/anima,proc,sys,dev,run/wrappers/bin,tmp,var/tmp,bin}
     # systemd cannot create missing bind-mount targets in an immutable store root.
-    touch $out/etc/{passwd,group,subuid,subgid} $out/etc/anima/build-request.json
+    touch $out/etc/{passwd,group,subuid,subgid} $out/etc/anima/build-request.json $out/run/wrappers/bin/{newuidmap,newgidmap}
     chmod 1777 $out/tmp $out/var/tmp
     ln -s ${pkgs.bash}/bin/bash $out/bin/sh
     printf '127.0.0.1 localhost\n::1 localhost\n' > $out/etc/hosts

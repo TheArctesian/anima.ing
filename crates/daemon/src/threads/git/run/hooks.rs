@@ -316,7 +316,10 @@ impl Hooks<'_> {
         &self,
         (remote, url): (&str, &str),
         (branch, commit): (&str, &str),
-    ) -> Result<(), GitRefusal> {
+    ) -> Result<bool, GitRefusal> {
+        if !self.found.contains_key("pre-push") {
+            return Ok(false);
+        }
         let lines = self.file("PRE_PUSH")?;
         let none = "0".repeat(commit.len());
         let line = format!("refs/heads/{branch} {commit} refs/heads/{branch} {none}\n");
@@ -326,7 +329,8 @@ impl Hooks<'_> {
             input: Some(&lines),
         };
         let args = [Path::new(remote), Path::new(url)];
-        self.run("pre-push", &args, with).await
+        self.run("pre-push", &args, with).await?;
+        Ok(true)
     }
 }
 

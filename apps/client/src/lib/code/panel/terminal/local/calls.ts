@@ -1,5 +1,17 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
-import type { TerminalReply, TerminalRequest } from '$lib/agent-threads/workspace/terminal';
+import type { TerminalReply as WireTerminalReply, TerminalRequest } from '$lib/agent-threads/workspace/terminal';
+
+export type TerminalReply = WireTerminalReply & { readonly retryRead?: true };
+
+interface TerminalCommand {
+  readonly kind: string;
+  readonly command?: { readonly kind: string };
+}
+
+function isNamedRead(request: TerminalCommand & { readonly terminal?: TerminalCommand }): boolean {
+  const scoped = request.kind === 'repository' ? request.terminal : request;
+  return scoped?.kind === 'session' && scoped.command?.kind === 'read';
+}
 
 const FAILED: TerminalReply = { kind: 'refused', words: 'The local terminal did not answer.' };
 
@@ -12,7 +24,14 @@ export class TerminalCalls {
   async #call(request: TerminalRequest): Promise<TerminalReply> {
     try {
       const result = await this.invoke(request);
-      if (!result.ok) return { kind: 'refused', words: result.words, delivery: result.delivery };
+      if (!result.ok) {
+        const failure = { kind: 'refused' as const, words: result.words, delivery: result.delivery };
+        // The legacy default key can refer to a replacement process after a runner restart.
+        if (isNamedRead(request) && (result.runnerUnavailable === true || result.delivery === 'unknown')) {
+          return { ...failure, retryRead: true };
+        }
+        return failure;
+      }
       return result.outcome.outcome === 'local_terminal' ? result.outcome.terminal : FAILED;
     } catch {
       return FAILED;

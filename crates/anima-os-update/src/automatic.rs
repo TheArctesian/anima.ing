@@ -2,11 +2,14 @@ use crate::{Result, feed, state, update};
 use serde_json::{Value, json};
 
 /// Timer runs never activate a system or retry the release that last rolled back.
+/// After a blessed update they first remove what it retired (OS3-R15).
 pub async fn run() -> Result<Value> {
     let retained = state::read()?;
     if matches!(retained["phase"].as_str(), Some("staged" | "booting")) {
         return Ok(retained);
     }
+    update::collect_retired().await?;
+    let retained = state::read()?;
     let checked = update::check().await?;
     let release: feed::Release = serde_json::from_value(checked["release"].clone())?;
     if checked["available"] == false {
