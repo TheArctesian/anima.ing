@@ -10,6 +10,8 @@
   import { draftProjects, headingOf } from './project';
   import WorkspaceRepositories from './WorkspaceRepositories.svelte';
   import ProjectPicker from './ProjectPicker.svelte';
+  import NodeChooser from '../node-choice/NodeChooser.svelte';
+  import { nodeChoice } from '../node-choice/context';
   import ProjectForm from '../add-project/ProjectForm.svelte';
   import type { LocalProject } from '$lib/agent-threads/projects/projects';
   import AddProject from '../add-project/AddProject.svelte';
@@ -29,6 +31,8 @@
   }
 
   const { draft, live, projects, onStarted, picking = false }: Props = $props();
+  /** The start heading ends after the node chooser when the page gives one (TH182). */
+  const onNode = nodeChoice() !== undefined;
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
@@ -118,7 +122,8 @@
         {#if heading.kind === 'build'}
           <span>What should we build in</span>
           <!-- The mark follows the name with no space, as T3's suffix does. -->
-          <span class="project"><ProjectPicker projects={known} folder={draft.folder} words={heading.name} onChoose={choose} onAdd={() => draft.addProject()} open={picking} /><span>?</span></span>
+          <span class="project"><ProjectPicker projects={known} folder={draft.folder} words={heading.name} onChoose={choose} onAdd={() => draft.addProject()} open={picking} />{#if !onNode}<span>?</span>{/if}</span>
+          <NodeChooser end="?" />
         {:else if heading.kind === 'scratch'}
           <span>What should we work on?</span>
         {:else if heading.kind === 'choose'}

@@ -28,11 +28,11 @@ function spokenName(button: Element): string {
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-function show(item: InboxRow, kind: 'card' | 'slim', shelf: 'list' | 'snoozed' | 'settled' = 'list'): HTMLButtonElement {
+function show(item: InboxRow, kind: 'card' | 'slim', shelf: 'list' | 'snoozed' | 'settled' = 'list', showNode = true): HTMLButtonElement {
   const target = document.createElement('ul');
   document.body.append(target);
   const none = (): void => undefined;
-  app = mount(Row, { target, props: { item, kind, shelf, now: NOW, open: false, selected: false, renaming: false, marksOff: null, onclick: none, onMenu: none, onAct: none, onRename: none, onDismiss: none } });
+  app = mount(Row, { target, props: { item, kind, shelf, now: NOW, open: false, selected: false, renaming: false, marksOff: null, onclick: none, onMenu: none, onAct: none, onRename: none, onDismiss: none, showNode } });
   flushSync();
   return target.querySelector<HTMLButtonElement>('button.main') ?? expect.fail('no row button');
 }
@@ -64,4 +64,21 @@ it('a branch shows by its name; "HEAD", a checkout on no branch, is not shown', 
   expect(card('code/sidebar-rows').querySelector('.branch')?.textContent).toBe('code/sidebar-rows');
   document.body.innerHTML = '';
   expect(card('HEAD').querySelector('.branch')).toBeNull();
+});
+
+it('TH183: line two names the node before the project and the branch; a list grouped by node leaves it to the section head', () => {
+  const item: InboxRow = { row: { ...LISTED, branch: 'ui/sites' }, state: 'done', status: null, project: 'anima', recedes: true, since: null, wakes: null, node: { id: 'mac', name: 'MacBook Pro', here: false } };
+  const mixed = show(item, 'card').querySelector('.where');
+  expect(mixed?.querySelector('.node')?.textContent).toBe('MacBook Pro');
+  expect(mixed?.textContent?.startsWith('MacBook Pro')).toBe(true);
+  expect(mixed?.textContent).toContain('anima');
+  document.body.innerHTML = '';
+  const grouped = show(item, 'card', 'list', false).querySelector('.where');
+  expect(grouped?.querySelector('.node')).toBeNull();
+  expect(grouped?.textContent?.startsWith('anima')).toBe(true);
+});
+
+it('TH183: a row with no node, as before the page reads the other nodes, shows the project first', () => {
+  const where = show({ row: LISTED, state: 'done', status: null, project: 'anima', recedes: true, since: null, wakes: null }, 'card').querySelector('.where');
+  expect(where?.textContent?.startsWith('anima')).toBe(true);
 });

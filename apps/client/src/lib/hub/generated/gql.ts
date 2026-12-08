@@ -69,7 +69,7 @@ type Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
-    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
+    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSnapshotDocument,
     "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSummaryRefreshDocument,
@@ -85,6 +85,7 @@ type Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteStopDocument,
+    "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": typeof types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": typeof types.CodeNodeWorkspacesDocument,
     "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": typeof types.CodeNodeEnableDocument,
     "\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n": typeof types.CodeNodeSubmitDocument,
@@ -100,6 +101,7 @@ type Documents = {
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": typeof types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": typeof types.CodeMobileInventoryDocument,
+    "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n": typeof types.CodeInboxNodesDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
@@ -342,7 +344,7 @@ const documents: Documents = {
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
-    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n": types.MobileThreadSummaryFragmentDoc,
+    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileThreadInboxDocument,
     "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileThreadSnapshotDocument,
     "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": types.MobileThreadSummaryRefreshDocument,
@@ -358,6 +360,7 @@ const documents: Documents = {
     "\n  mutation MobileRemotePrompt($input: AgentThreadPromptInput!) {\n    sendAgentThreadPrompt(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemotePromptDocument,
     "\n  mutation MobileRemoteAnswer($input: AgentThreadAnswerInput!) {\n    answerAgentThreadRequest(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteAnswerDocument,
     "\n  mutation MobileRemoteStop($input: AgentThreadStopInput!) {\n    stopAgentThread(input: $input) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteStopDocument,
+    "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n": types.CodeNodesDocument,
     "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n": types.CodeNodeWorkspacesDocument,
     "\n  mutation CodeNodeEnable($device: ID!, $workspace: ID!, $enabled: Boolean!) {\n    setManagedCodeWorkspaceEnabled(device: $device, input: { workspace: $workspace, enabled: $enabled })\n  }\n": types.CodeNodeEnableDocument,
     "\n  mutation CodeNodeSubmit($device: ID!, $input: ManagedCodeInput!) {\n    queueManagedCodeCommand(device: $device, input: $input)\n  }\n": types.CodeNodeSubmitDocument,
@@ -373,6 +376,7 @@ const documents: Documents = {
     "\n  subscription CodeNodeProviderLogin($device: ID!, $workspace: ID!, $generation: String!, $provider: String) {\n    managedCodeProviderLogin(device: $device, input: { workspace: $workspace, generation: $generation, provider: $provider })\n  }\n": types.CodeNodeProviderLoginDocument,
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": types.CodeMobileInventoryDocument,
+    "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n": types.CodeInboxNodesDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
@@ -797,7 +801,7 @@ export function graphql(source: "\n  query CodeLimits {\n    agentUsage(by: []) 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n"): (typeof documents)["\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n  }\n"];
+export function graphql(source: "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"): (typeof documents)["\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -861,6 +865,10 @@ export function graphql(source: "\n  mutation MobileRemoteStop($input: AgentThre
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeNodes {\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n          os\n          status\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n"): (typeof documents)["\n  query CodeNodeWorkspaces($device: ID!) { managedCodeWorkspaces(device: $device) }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -918,6 +926,10 @@ export function graphql(source: "mutation CodeNodeProviderReply($session: ID!, $
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n"): (typeof documents)["\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

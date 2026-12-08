@@ -1,10 +1,10 @@
 import { setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { RunRow } from '$lib/agent-threads/live/run';
-import type { Server } from '../../details/model';
-import { previewOwnerKey, type LocalPreviewOwner } from '../../panel/browser/embedded/memory';
-import type { LocalPreviewObservation } from '../../panel/browser/embedded/observations';
-import { TERMINAL_PORT_CONTEXT, type ReportedTerminalPort, type ReportTerminalPort } from '../../panel/terminal/local/reported-ports';
+import type { Server } from '../../../details/model';
+import { previewOwnerKey, type LocalPreviewOwner } from '../../../panel/browser/embedded/memory';
+import type { LocalPreviewObservation } from '../../../panel/browser/embedded/observations';
+import { TERMINAL_PORT_CONTEXT, type ReportedTerminalPort, type ReportTerminalPort } from '../../../panel/terminal/local/reported-ports';
 
 export interface LocalPreviewOpening extends LocalPreviewOwner {
   readonly port?: string | undefined;

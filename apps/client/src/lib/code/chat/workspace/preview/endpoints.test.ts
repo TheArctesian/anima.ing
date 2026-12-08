@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { Terminal } from '@xterm/xterm';
 import { renderedLine } from '$lib/sessions/screen/operator/rendered-line';
-import { LocalPreviewEndpoints } from './preview-endpoints';
-import { rememberPreview, rememberedPreview } from '../../panel/browser/embedded/memory';
-import { serverLine } from '../../details/labels';
-import { reportedPorts } from '../../panel/terminal/local/reported-ports';
+import { LocalPreviewEndpoints } from './endpoints';
+import { rememberPreview, rememberedPreview } from '../../../panel/browser/embedded/memory';
+import { serverLine } from '../../../details/labels';
+import { reportedPorts } from '../../../panel/terminal/local/reported-ports';
 
 it('keeps the latest preview result for each numeric port in the exact worktree that opened it', () => {
   const endpoints = new LocalPreviewEndpoints();

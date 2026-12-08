@@ -1,7 +1,7 @@
 import type { PreviewCapture, SendPreview } from '../../../composer/context/preview-evidence';
 import type { Server } from '../../../details/model';
 import type { LocalPreviewOwner } from '../../../panel/browser/embedded/memory';
-import { LocalPreviewEndpoints, type LocalPreviewOpening } from '../preview-endpoints';
+import { LocalPreviewEndpoints, type LocalPreviewOpening } from './endpoints';
 
 type Receive = (thread: string, capture: PreviewCapture, note: string) => boolean;
 

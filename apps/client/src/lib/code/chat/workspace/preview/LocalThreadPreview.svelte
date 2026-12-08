@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { SendPreview } from '../../composer/context/preview-evidence';
-  import LocalPreview from '../../panel/browser/LocalPreview.svelte';
-  import type { LocalPreviewEndpoints, LocalPreviewOpening } from './preview-endpoints';
+  import type { SendPreview } from '../../../composer/context/preview-evidence';
+  import LocalPreview from '../../../panel/browser/LocalPreview.svelte';
+  import type { LocalPreviewEndpoints, LocalPreviewOpening } from './endpoints';
 
   interface Props {
     opening: LocalPreviewOpening | null;

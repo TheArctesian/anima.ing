@@ -18,6 +18,7 @@
   import { projectsOf } from '../inbox/inbox';
   import InboxColumn from '../inbox/InboxColumn.svelte';
   import InboxHeader from '../inbox/header/InboxHeader.svelte';
+  import RemoteThread from '../inbox/nodes/RemoteThread.svelte';
   import { InboxView } from '../inbox/view.svelte';
   import CommandPalette from '../palette/CommandPalette.svelte';
   import DraftThread from '../draft/DraftThread.svelte';
@@ -27,10 +28,11 @@
   import InboxRail from '../shell/InboxRail.svelte';
   import InboxToggle from '../shell/InboxToggle.svelte';
   import { applyReader, storedReader } from '../settings/reader';
-  import LocalThreadPreview from './workspace/LocalThreadPreview.svelte';
+  import LocalThreadPreview from './workspace/preview/LocalThreadPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
-  import { localPreviewOwner } from './workspace/preview-endpoints';
+  import { localPreviewOwner } from './workspace/preview/endpoints';
   import { bindLocalPreview } from './workspace/preview/routing.svelte';
   import ChatFoot from './ChatFoot.svelte';
   import type { ContextSources } from '../composer/context/sources';
@@ -90,13 +92,13 @@
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
-  const dock = $state({ changes: false, files: false });
+  let panel = $state<PanelTab | null>(null);
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   const side = new SideChatShown();
   const sideOpen = $derived(side.of(lineageId));
   const preview = bindLocalPreview(
     () => localPreviewOwner(lineageId, store.liveThread?.row),
-    () => { dock.files = false; dock.changes = false; },
+    () => { if (sideOpen === null) panel = 'browser'; },
     (thread, capture, note) => foot?.addPreviewCapture(thread, thread, capture, note) === true,
     (child, capture, note) => sideOpen?.child === child && sideFoot?.addPreviewCapture(child, capture, note) === true,
   );
@@ -130,6 +132,14 @@
 
   const contexts = contextDestinations(() => ({ lineage: lineageId, sideChild: sideOpen?.child ?? null, here: foot, beside: sideFoot }));
 
+  /** Beside a Side Chat the preview stacks over it; elsewhere it is the Browser tab, and hiding that tab keeps it. */
+  function toggleLocalPreview(thread: string, port?: string): void {
+    if (thread !== lineageId) return;
+    const hide = sideOpen === null && port === undefined && preview.visible && panel === 'browser';
+    if (sideOpen !== null || port !== undefined || !preview.visible) preview.toggle(thread, port);
+    if (sideOpen === null) panel = hide || !preview.visible ? null : 'browser';
+  }
+
   let reviewingTurn = $state<{ thread: string; completion: number }>();
 
   function reviewTurn(thread: string, completion: number): void {
@@ -137,8 +147,7 @@
     if (find.shown(thread)) find.close(false);
     closeWorkspace();
     reviewingTurn = { thread, completion };
-    dock.files = false;
-    dock.changes = true;
+    panel = 'changes';
   }
 
   function closeWorkspace(): void {
@@ -150,7 +159,7 @@
   function openBeside(child: string): void {
     if (lineageId === null || live === null || child === lineageId) return;
     side.open(lineageId, child, document.activeElement);
-    Object.assign(dock, { files: false, changes: false });
+    panel = null;
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
@@ -174,8 +183,8 @@
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
-    if (!started && !view.engine.started.has(id)) return;
-    if (started) startedHere = id;
+    if (view.reach(id)) { if (narrow) sheetOpen = false; draft = null; return; }
+    if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
     draft = null;
     visits.opened(id);
@@ -260,9 +269,9 @@
     if (detailed === undefined) return;
     const searching = find.shown(lineageId);
     if (searching) find.close(false);
-    if ((!searching && !dock.changes && !dock.files && sideOpen === null && !preview.visible) || !details.open(detailed.id)) details.toggle(detailed.id);
+    if ((!searching && panel === null && sideOpen === null) || !details.open(detailed.id)) details.toggle(detailed.id);
     closeWorkspace();
-    Object.assign(dock, { changes: false, files: false });
+    panel = null;
   }
 
   function step(by: -1 | 1): void {
@@ -279,7 +288,7 @@
   <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
-    <InboxHeader {narrow} {mac} {visits} {step} {onnodes}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
+    <InboxHeader {narrow} {mac} {visits} {step} {onnodes} {view}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
     <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
@@ -293,8 +302,8 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
-    sideThread={sideOpen?.child} {reviewingTurn} onPreview={preview.toggle} onSwitchWorkspace={closeWorkspace} servers={preview.servers} onOpenServer={preview.openServer}
+  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={preview.visible ? previewPane : undefined}
+    sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace} servers={preview.servers} onOpenServer={preview.openServer}
     onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
@@ -311,7 +320,7 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {#snippet previewPane()}<LocalThreadPreview opening={preview.opening} current={preview.current} endpoints={preview.endpoints}

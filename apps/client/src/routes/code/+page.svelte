@@ -15,6 +15,11 @@
   import { providePullRequestChecks } from '$lib/code/git/linked/context';
   import { readLimits } from '$lib/code/limits/api';
   import { provideLimits } from '$lib/code/limits/context';
+  import { readNodes } from '$lib/code/node-choice/api';
+  import { provideNodeChoice } from '$lib/code/node-choice/context';
+  import { nodesRead } from '$lib/code/inbox/nodes/api';
+  import { provideNodes } from '$lib/code/inbox/nodes/context';
+  import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
 
   const client = capabilities();
   const here = client.agentThreads;
@@ -25,7 +30,11 @@
   provideLimits(() => readLimits(hub));
   const extensions = here ? useExtensions() : undefined;
   providePullRequestChecks(hub, () => store.live, () => extensions?.isOn('projects') === true);
+  provideNodes(nodesRead(hub, () => thisComputerDevice.id));
   let remote = $state(!here && !mobile);
+  /** The node that the start question chose; the node view opens on it (TH182). */
+  let startOn = $state('');
+  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; remote = true; } });
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
@@ -33,7 +42,7 @@
 <svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
-  <NodeCode onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
+  <NodeCode {startOn} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
 {:else if here}
   {#if chatEnabled}
     <DesktopModes {store} onnodes={() => (remote = true)} />

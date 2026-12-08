@@ -7509,6 +7509,19 @@ It decides:
 
 It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
 
+
+## R-765 — Code v6: four open decisions of bots of Code and of the open question
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the session that records it, after TH187 wrote Section 4.22 of [agent-threads.md](proposals/agent-threads.md). R-762; OD-THR129, OD-THR132, OD-THR134 and OD-THR138.
+
+It decides:
+
+1. OD-THR129 is (B): "Mention + failed CI". In the first version a run starts on a mention of the bot or its label by a person on the list "Who may ask", and on a failed workflow run on a branch of the repository (not of a fork).
+2. OD-THR132 is (B): "Yes, all triggers". A bot may run with no person at the machine on a subscription login (Claude Pro or Max, ChatGPT) for each trigger. The operator accepts the risk of the terms of the provider. The confirmation of each bot before its first run stays (Section 4.22).
+3. OD-THR134 is (A): "Full access". A run and its workers have full access, as each thread has.
+4. OD-THR138 is (A): "Any authenticated token". Each authenticated token reads the open question of a thread on `AgentThreadSummary`, as TH185 built it. The MCP tool leaves out the request, so it cannot answer.
+
+It does not decide: the approval of Section 4.22 as a whole; OD-THR128, OD-THR130, OD-THR131, OD-THR133, OD-THR135, OD-THR136 and OD-THR137, which stay open; the start of TH188 to TH199.
 ## R-764 — The nightly desktop app has its own folder and its own device link
 
 The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
