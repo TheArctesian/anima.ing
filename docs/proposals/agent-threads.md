@@ -2465,6 +2465,20 @@ Out of scope of this section: a hub git endpoint; a mount of the shared folder; 
 | TH178 | The security review of the dispatcher, with the reach of a stolen hub login (R-459, OD-THR53, THR-260). | TH170 | A written review in `docs/research/` with findings and fixes. | Not started |
 | TH179 | Tests that lock THR-250 and THR-252: no sign-in or token leaves a machine; no account switch at a limit; no secret to a lent machine; the audit entry holds no prompt. | Each wave | The tests fail if a sign-in, a token or a prompt appears in a request to another machine or in a log. | Not started |
 
+### 6.15 The Code page of the mockup code-bots, version 6 (tasks TH180 to TH186)
+
+The operator approved version 6 of the mockup `code-bots/index.html` (on the branch `research/orca-inventory`, which `ui/code-v6` brings to `dev`) for the layout of the Code page on 2026-12-07, first-hand in the chat of the session that builds it. The branch `ui/code-v6` records the ruling. The ruling names TH180 and TH181. The other tasks of this table wait for what their column "Needs" names.
+
+| Task | Does | Needs | Pass | State |
+| --- | --- | --- | --- | --- |
+| TH180 | Client: the inbox order of version 6. A heading "Needs you" over the threads that need the person, then the other active threads, then a dock that stays at the bottom of the list with Working, Settled and Snoozed in that order, then a tool row with Settings and the nearest limit of an account. The limit opens the limit windows of `agentUsage.accounts` (K1 has them) and a link to the page Agent usage. | The ruling of `ui/code-v6` | `bun run --cwd apps/client check` and `bun run --cwd apps/client test` pass. Compare the mockup (PLN-019). | In progress |
+| TH181 | Client: the thread row of version 6. The program mark leads the row, in grey; the title; a dot or a spinner and the time on the right; the project on the second line, and the node when the row knows it. | The ruling of `ui/code-v6` | As TH180. | In progress |
+| TH182 | Client: the node chooser in the start question, with the system mark and the state of each node; a node that is down cannot be chosen. It reads `os` and `status` of `Device`, which K1 has. | TH180 | As TH180. | Not started |
+| TH183 | Hub and client: the threads of the other nodes in the desktop inbox, and the grouping by node behind the layout button of the sidebar head. | TH182; a ruling that names it | Hub, command and MCP tests first (CMD-030), then as TH180. | Not started |
+| TH184 | Client: mount the right panel of `lib/code/panel` on the page Code, with tabs of plain text (Changes, Files, Terminal, Browser). | TH43, TH49 and TH67 merged | As TH180. | Not started |
+| TH185 | Phone: the order of version 6 in `lib/code/mobile`, the compose button in the header, and a question with its buttons in its row. The question in a row needs the question on `AgentThreadSummary`, a change of K1 (CON-001). | TH180; a ruling for the change of K1 | As TH180. | Not started |
+| TH186 | Bots in the inbox, and the Home of a bot in the right panel. | A ruling that approves the requirements of [bots.md](bots.md) for it | Not defined. | Not started |
+
 ## 7. Requirements of the drive side (stages 1b to 4; not approved)
 
 - **THR-030.** An approval is bound to one request of one live process of one thread. The runner gives each request an ID, keeps the reference of the program, and writes both to its record, so that the ID is the same after a restart of the daemon while the holder keeps the process. It accepts one answer for an ID while that process lives; a second answer, an answer to an ID that it did not make, or an answer after the process ended is refused and logged (THR-044). "Allow for the session" sends to the program only a rule that the request itself offered; the runner writes no rule of its own and no file of the program.
