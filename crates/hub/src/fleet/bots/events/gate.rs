@@ -18,8 +18,9 @@ pub(in crate::fleet::bots) const PENDING_MOST: i64 = 20;
 pub(in crate::fleet::bots) enum Verdict {
     /// The event starts nothing and is not kept.
     Refused(Reason),
-    /// The bot is paused: the event counts as skipped and is not kept (THR-279).
-    Skipped,
+    /// The trigger counts as skipped and is not kept: the bot is paused (THR-279), or, for a
+    /// time of the schedule, a run is still active (THR-266).
+    Skipped(Reason),
     /// The event is kept, and waits for a run (THR-265), for the reason that the Home shows.
     Waits(Reason),
 }
@@ -29,7 +30,7 @@ impl Verdict {
     pub(in crate::fleet::bots) const fn trigger(self) -> (TriggerOutcome, Reason) {
         match self {
             Self::Refused(reason) => (TriggerOutcome::Refused, reason),
-            Self::Skipped => (TriggerOutcome::Skipped, Reason::Paused),
+            Self::Skipped(reason) => (TriggerOutcome::Skipped, reason),
             Self::Waits(reason) => (TriggerOutcome::Waiting, reason),
         }
     }
@@ -50,7 +51,7 @@ pub(in crate::fleet::bots) fn verdict(bot: &Bot, event: &Event, pending: i64) ->
         return Verdict::Refused(Reason::NotOnList);
     }
     if bot.paused {
-        return Verdict::Skipped;
+        return Verdict::Skipped(Reason::Paused);
     }
     if pending >= PENDING_MOST {
         return Verdict::Refused(Reason::PendingFull);
@@ -60,8 +61,9 @@ pub(in crate::fleet::bots) fn verdict(bot: &Bot, event: &Event, pending: i64) ->
 
 /// Why an event that passed the gate waits, in the words of K1: the terms, then the copy of the
 /// sign-in of a bot on the hub (TH204), then the runner. No run starts before TH193, so an event
-/// of a bot that is ready waits with `RUNNER_NOT_READY` (R-NEW-codev6g).
-const fn waits_for(bot: &Bot) -> Reason {
+/// of a bot that is ready waits with `RUNNER_NOT_READY` (R-NEW-codev6g). The schedule uses the same
+/// order (TH190).
+pub(in crate::fleet::bots) const fn waits_for(bot: &Bot) -> Reason {
     if bot.terms.is_none() {
         Reason::TermsNotConfirmed
     } else if matches!(bot.definition.place, Place::Hub) && !bot.hub_sign_in {

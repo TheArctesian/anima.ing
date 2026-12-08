@@ -4,12 +4,21 @@
 //! name of the table (`bot.make`, ...). No entry, no event and no message holds the
 //! instructions, a login or any text of GitHub (THR-280, LOG-007). Pure.
 
+use std::net::{IpAddr, Ipv4Addr};
+
 use serde_json::{Value, json};
 
 use super::events::{Event, Verdict};
-use super::model::{Bot, Definition, Place, Schedule, Terms, TriggerKind, TriggerOutcome, When};
-use crate::fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry};
+use super::model::{
+    Bot, Definition, Place, Reason, Schedule, Terms, TriggerKind, TriggerOutcome, When,
+};
+use crate::fleet::events::{AuditAction, AuditTarget, ClientAddr, Severity, Source, TrailEntry};
 use crate::ids::RepositoryId;
+
+/// The address of an entry that the hub writes by itself, as the reader of the events and the
+/// schedule do: no person and no address asked (LOG-014).
+pub(in crate::fleet::bots) const HUB_CLIENT: ClientAddr =
+    ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
 
 fn place(place: &Place) -> Value {
     match place {
@@ -207,6 +216,33 @@ pub(in crate::fleet::bots) fn triggered(
         "reference": event.reference,
         "repositoryId": repository.to_string(),
         "author": event.asker.map(|id| id.to_string()),
+        "outcome": outcome.as_str(),
+        "reason": reason.as_str(),
+        "thread": Value::Null,
+    });
+    entry(bot, (AuditAction::Read, "bot.trigger"), message, change)
+}
+
+/// `bot.trigger` of a time of the schedule (THR-266, THR-280): the kind, the reference (the time
+/// in RFC 3339), the outcome and the reason. A time has no repository and no author. The same
+/// entry records a pending time that the hub refused after 24 hours (THR-265).
+#[must_use]
+pub(in crate::fleet::bots) fn scheduled(
+    bot: &Bot,
+    reference: &str,
+    (outcome, reason): (TriggerOutcome, Reason),
+) -> TrailEntry {
+    let did = outcome_words(outcome);
+    let message = format!(
+        "Bot {}: {} at {reference} {did}.",
+        bot.definition.name,
+        kind_words(TriggerKind::Schedule),
+    );
+    let change = json!({
+        "kind": TriggerKind::Schedule.as_str(),
+        "reference": reference,
+        "repositoryId": Value::Null,
+        "author": Value::Null,
         "outcome": outcome.as_str(),
         "reason": reason.as_str(),
         "thread": Value::Null,

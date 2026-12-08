@@ -3,8 +3,9 @@
 //!
 //! This domain keeps the record of a bot and serves its K1 roots: make, change, pause, resume,
 //! stop, delete, "Who may ask", the confirmation of the terms and the reads. It reads the
-//! events of GitHub that start a run ([`events`], TH191) and keeps them waiting; it starts no
-//! run: the schedule (TH190) and `runBot` and the run (TH193) come later. The copies of the
+//! events of GitHub that start a run ([`events`], TH191) and the times of the schedule
+//! ([`schedule`], TH190), and keeps them waiting; it starts no run: `runBot` and the run (TH193)
+//! come later. The copies of the
 //! sign-ins that the hub keeps are [`sign_ins`], and the runner of the hub that reads them is
 //! [`runner`] (TH204). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
@@ -15,6 +16,7 @@ pub mod events;
 pub mod graphql;
 pub mod model;
 pub mod runner;
+pub mod schedule;
 pub mod sign_ins;
 mod store;
 #[cfg(test)]

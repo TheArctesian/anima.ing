@@ -3,20 +3,15 @@
 //! account on the list and the audit entry are written together (THR-265, THR-267, THR-268,
 //! THR-279, THR-280).
 
-use std::net::{IpAddr, Ipv4Addr};
-
 use super::{Event, Verdict, gate};
 use crate::engine::sources::Scheduling;
 use crate::fleet::bots::{
     Error, store,
     store::events::{self as taken, NewTrigger},
-    trail,
+    trail::{self, HUB_CLIENT},
 };
-use crate::fleet::events::{ClientAddr, Operator, Trail};
+use crate::fleet::events::{Operator, Trail};
 use crate::ids::{BotId, RepositoryId};
-
-/// The hub reads GitHub by itself: no person and no address asked (LOG-014).
-const HUB_CLIENT: ClientAddr = ClientAddr(IpAddr::V4(Ipv4Addr::LOCALHOST));
 
 /// Uses `event` of `repository` for the bot `bot`. `None` when the bot is gone or already used
 /// the event: a second delivery does nothing (THR-267).
@@ -54,7 +49,7 @@ pub(super) async fn take(
     let trigger = taken::add_trigger(&mut tx, &row).await?;
     match verdict {
         Verdict::Waits(_) => taken::keep_pending(&mut tx, (bot.id, &event.key), trigger).await?,
-        Verdict::Skipped => taken::count_skipped(&mut tx, bot.id).await?,
+        Verdict::Skipped(_) => taken::count_skipped(&mut tx, bot.id).await?,
         Verdict::Refused(_) => {}
     }
     if let (Some(asker), Some(login)) = (event.asker, event.asker_login.as_deref())

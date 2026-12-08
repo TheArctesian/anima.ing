@@ -26,7 +26,10 @@ use std::time::Duration;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
 pub use self::fence::{FENCE_CLOSE, FENCE_OPEN, Header, TEXT_MOST, fenced, handed, header_line};
-pub(in crate::fleet::bots) use self::{found::Event, gate::Verdict};
+pub(in crate::fleet::bots) use self::{
+    found::Event,
+    gate::{Verdict, waits_for},
+};
 use super::{Error, model::Bot, store};
 use crate::{engine::sources::Scheduling, ids::RepositoryId, work::projects};
 
