@@ -1,8 +1,10 @@
+window.AnimaTelemetry=(()=>{
+const {icon}=AnimaPresentation;
 let localReadings;
-function updateTelemetry(value,icon,motion){
+function update(value,motion){
  localReadings=value;
  renderBatteries(value?.batteries??[]);
- renderTelemetry(icon,motion);
+ render(motion);
 }
 function renderBatteries(observed){
  const batteries=document.querySelector('#battery-status');
@@ -39,7 +41,7 @@ function changeMetric(metric,value,missing,{animate,reduced,role}){
  else meter.value=value;
 }
 
-function renderTelemetry(icon,motion){
+function render(motion){
  const panel=document.querySelector('#telemetry-readings');
  if(!panel)return;
  if(!localReadings){
@@ -59,3 +61,5 @@ function renderTelemetry(icon,motion){
  });
  panel.querySelector('.hint').textContent=Number.isFinite(r.uptime)?`Uptime · ${Math.floor(r.uptime/3600)}h ${Math.floor(r.uptime%3600/60)}m · Local readings, refreshed every 5 seconds`:'Uptime unavailable';
 }
+return {update,render};
+})();

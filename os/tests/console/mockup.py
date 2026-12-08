@@ -1,5 +1,6 @@
 """Build the synthetic design reference from the same console presentation files."""
 import base64
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
@@ -30,9 +31,7 @@ fixture.containers=[
 """
 fixture += "\nfixture.attention={entries:[{workspace:'abc12345-0000-4000-8000-000000000001',generation:3,waitingThreads:1}],complete:true};\n"
 html = html.replace('<script src="qrc:///qtwebchannel/qwebchannel.js"></script>', '<script>\n' + fixture + '</script>')
-for name in ('telemetry.js', 'workloads.js', 'activity.js', 'hero-points.js', 'hero-motion.js',
-             'dialog.js', 'remote-access.js', 'maintenance.js', 'presentation.js', 'pages.js',
-             'display-settings.js', 'storage.js', 'work-admission.js', 'log-snapshot.js', 'updates.js', 'enrollment.js', 'ui.js'):
+for name in re.findall(r'<script src="([^"/]+\.js)"></script>', html):
     html = html.replace(f'<script src="{name}"></script>', '<script>\n' + (source / name).read_text() + '</script>')
 hero = base64.b64encode((source.parent / 'branding/hero.png').read_bytes()).decode()
 html = html.replace('src="hero.png"', 'src="data:image/png;base64,' + hero + '"')

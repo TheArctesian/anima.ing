@@ -358,11 +358,33 @@ fixture.containers=[
 
 fixture.attention={entries:[{workspace:'abc12345-0000-4000-8000-000000000001',generation:3,waitingThreads:1}],complete:true};
 </script><script>
+/* Shared console icons, controls and rows. */
+window.AnimaPresentation=(()=>{
+const icons={"Overview": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgMTQgMTYgNGwxMiAxME03IDEydjE2aDd2LTloNHY5aDdWMTIiLz48L3N2Zz4=", "Network": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMzAgMzBoLTh2LThoOFptLTYtMmg0di00aC00Wm0tNC0xSDhhNiA2IDAgMCAxIDAtMTJoMnYySDhhNCA0IDAgMCAwIDAgOGgxMloiIC8+PHBhdGggZD0iTTIwIDIwaC04di04aDhabS02LTJoNHYtNGgtNFoiIC8+PHBhdGggZD0iTTI0IDE3aC0ydi0yaDJhNCA0IDAgMCAwIDAtOEgxMlY1aDEyYTYgNiAwIDAgMSAwIDEybS0xNC03SDJWMmg4Wk00IDhoNFY0SDRaIiAvPjwvc3ZnPg==", "Anima": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMTUgMTJoMnYxOGgtMnptLTMuNjcgNi4yMmE3IDcgMCAwIDEgMC0xMC40NGwxLjM0IDEuNDlhNSA1IDAgMCAwIDAgNy40NlptOS4zNCAwbC0xLjM0LTEuNDlhNSA1IDAgMCAwIDAtNy40NmwxLjM0LTEuNDlhNyA3IDAgMCAxIDAgMTAuNDQiIC8+PHBhdGggZD0iTTguNCAyMS44YTExIDExIDAgMCAxIDAtMTcuNmwxLjIgMS42YTkgOSAwIDAgMCAwIDE0LjRabTE1LjIgMGwtMS4yLTEuNmE5IDkgMCAwIDAgMC0xNC40bDEuMi0xLjZhMTEgMTEgMCAwIDEgMCAxNy42IiAvPjwvc3ZnPg==", "Storage": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjQgM0g4YTIgMiAwIDAgMC0yIDJ2MjJhMiAyIDAgMCAwIDIgMmgxNmEyIDIgMCAwIDAgMi0yVjVhMiAyIDAgMCAwLTItMm0wIDJ2Nkg4VjVaTTggMTl2LTZoMTZ2NlptMCA4di02aDE2djZaIiAvPjxjaXJjbGUgY3g9IjExIiBjeT0iOCIgcj0iMSIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjE2IiByPSIxIiAvPjxjaXJjbGUgY3g9IjExIiBjeT0iMjQiIHI9IjEiIC8+PC9zdmc+", "Display": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjggNEg0YTIgMiAwIDAgMC0yIDJ2MTZhMiAyIDAgMCAwIDIgMmg4djRIOHYyaDE2di0yaC00di00aDhhMiAyIDAgMCAwIDItMlY2YTIgMiAwIDAgMC0yLTJNMTggMjhoLTR2LTRoNFptMTAtNkg0VjZoMjRaIiAvPjwvc3ZnPg==", "Recovery": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjcgMTYuNzZ2LTEuNTNsMS45Mi0xLjY4QTIgMiAwIDAgMCAyOS4zIDExbC0yLjM2LTRhMiAyIDAgMCAwLTEuNzMtMWEyIDIgMCAwIDAtLjY0LjFsLTIuNDMuODJhMTEgMTEgMCAwIDAtMS4zMS0uNzVsLS41MS0yLjUyYTIgMiAwIDAgMC0yLTEuNjFoLTQuNjhhMiAyIDAgMCAwLTIgMS42MWwtLjUxIDIuNTJhMTEuNSAxMS41IDAgMCAwLTEuMzIuNzVsLTIuMzgtLjg2QTIgMiAwIDAgMCA2Ljc5IDZhMiAyIDAgMCAwLTEuNzMgMUwyLjcgMTFhMiAyIDAgMCAwIC40MSAyLjUxTDUgMTUuMjR2MS41M2wtMS44OSAxLjY4QTIgMiAwIDAgMCAyLjcgMjFsMi4zNiA0YTIgMiAwIDAgMCAxLjczIDFhMiAyIDAgMCAwIC42NC0uMWwyLjQzLS44MmExMSAxMSAwIDAgMCAxLjMxLjc1bC41MSAyLjUyYTIgMiAwIDAgMCAyIDEuNjFoNC43MmEyIDIgMCAwIDAgMi0xLjYxbC41MS0yLjUyYTExLjUgMTEuNSAwIDAgMCAxLjMyLS43NWwyLjQyLjgyYTIgMiAwIDAgMCAuNjQuMWEyIDIgMCAwIDAgMS43My0xbDIuMjgtNGEyIDIgMCAwIDAtLjQxLTIuNTFaTTI1LjIxIDI0bC0zLjQzLTEuMTZhOC45IDguOSAwIDAgMS0yLjcxIDEuNTdMMTguMzYgMjhoLTQuNzJsLS43MS0zLjU1YTkuNCA5LjQgMCAwIDEtMi43LTEuNTdMNi43OSAyNGwtMi4zNi00bDIuNzItMi40YTguOSA4LjkgMCAwIDEgMC0zLjEzTDQuNDMgMTJsMi4zNi00bDMuNDMgMS4xNmE4LjkgOC45IDAgMCAxIDIuNzEtMS41N0wxMy42NCA0aDQuNzJsLjcxIDMuNTVhOS40IDkuNCAwIDAgMSAyLjcgMS41N0wyNS4yMSA4bDIuMzYgNGwtMi43MiAyLjRhOC45IDguOSAwIDAgMSAwIDMuMTNMMjcuNTcgMjBaIiAvPjxwYXRoIGQ9Ik0xNiAyMmE2IDYgMCAxIDEgNi02YTUuOTQgNS45NCAwIDAgMS02IDZtMC0xMGEzLjkxIDMuOTEgMCAwIDAtNCA0YTMuOTEgMy45MSAwIDAgMCA0IDRhMy45MSAzLjkxIDAgMCAwIDQtNGEzLjkxIDMuOTEgMCAwIDAtNC00IiAvPjwvc3ZnPg=="};
+Object.assign(icons,{"locked": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDE0aC0yVjhhNiA2IDAgMCAwLTEyIDB2Nkg4YTIgMiAwIDAgMC0yIDJ2MTJhMiAyIDAgMCAwIDIgMmgxNmEyIDIgMCAwIDAgMi0yVjE2YTIgMiAwIDAgMC0yLTJNMTIgOGE0IDQgMCAwIDEgOCAwdjZoLThabTEyIDIwSDhWMTZoMTZaIiAvPjwvc3ZnPg==", "password": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDJhOC45OTggOC45OTggMCAwIDAtOC42MTIgMTEuNjEyTDIgMjR2Nmg2bDEwLjM4OC0xMC4zODhBOSA5IDAgMSAwIDIxIDJtMCAxNmE3IDcgMCAwIDEtMi4wMzItLjMwMmwtMS4xNDctLjM0OGwtLjg0Ny44NDdsLTMuMTgxIDMuMTgxTDEyLjQxNCAyMEwxMSAyMS40MTRsMS4zNzkgMS4zNzlsLTEuNTg2IDEuNTg2TDkuNDE0IDIzTDggMjQuNDE0bDEuMzc5IDEuMzc5TDcuMTcyIDI4SDR2LTMuMTcybDkuODAyLTkuODAybC44NDgtLjg0N2wtLjM0OC0xLjE0N0E3IDcgMCAxIDEgMjEgMTgiIC8+PGNpcmNsZSBjeD0iMjIiIGN5PSIxMCIgcj0iMiIgLz48L3N2Zz4=", "power": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTIyLjUgNS43NGwtMSAxLjczYTExIDExIDAgMSAxLTExIDBsLTEtMS43M2ExMyAxMyAwIDEgMCAxMyAwIiAvPjxwYXRoIGQ9Ik0xNSAyaDJ2MTRoLTJ6IiAvPjwvc3ZnPg==", "renew": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDEwSDYuNzhBMTEgMTEgMCAwIDEgMjcgMTZoMkExMyAxMyAwIDAgMCA2IDcuNjhWNEg0djhoOFptOCAxMmg1LjIyQTExIDExIDAgMCAxIDUgMTZIM2ExMyAxMyAwIDAgMCAyMyA4LjMyVjI4aDJ2LThoLThaIiAvPjwvc3ZnPg==", "user-avatar": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDhhNSA1IDAgMSAwIDUgNWE1IDUgMCAwIDAtNS01bTAgOGEzIDMgMCAxIDEgMy0zYTMuMDAzIDMuMDAzIDAgMCAxLTMgMyIgLz48cGF0aCBkPSJNMTYgMmExNCAxNCAwIDEgMCAxNCAxNEExNC4wMTYgMTQuMDE2IDAgMCAwIDE2IDJtLTYgMjQuMzc3VjI1YTMuMDAzIDMuMDAzIDAgMCAxIDMtM2g2YTMuMDAzIDMuMDAzIDAgMCAxIDMgM3YxLjM3N2ExMS45IDExLjkgMCAwIDEtMTIgMG0xMy45OTMtMS40NTFBNSA1IDAgMCAwIDE5IDIwaC02YTUgNSAwIDAgMC00Ljk5MiA0LjkyNmExMiAxMiAwIDEgMSAxNS45ODUgMCIgLz48L3N2Zz4=", "add": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3IDE1VjhoLTJ2N0g4djJoN3Y3aDJ2LTdoN3YtMnoiIC8+PC9zdmc+", "arrow-right": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE4IDZsLTEuNDMgMS4zOTNMMjQuMTUgMTVINHYyaDIwLjE1bC03LjU4IDcuNTczTDE4IDI2bDEwLTEweiIgLz48L3N2Zz4=", "arrow-left": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE0IDI2bDEuNDEtMS40MUw3LjgzIDE3SDI4di0ySDcuODNsNy41OC03LjU5TDE0IDZMNCAxNnoiIC8+PC9zdmc+", "checkmark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTEzIDI0bC05LTlsMS40MTQtMS40MTRMMTMgMjEuMTcxTDI2LjU4NiA3LjU4NkwyOCA5eiIgLz48L3N2Zz4=", "close": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3LjQxNCAxNkwyNCA5LjQxNEwyMi41ODYgOEwxNiAxNC41ODZMOS40MTQgOEw4IDkuNDE0TDE0LjU4NiAxNkw4IDIyLjU4Nkw5LjQxNCAyNEwxNiAxNy40MTRMMjIuNTg2IDI0TDI0IDIyLjU4NnoiIC8+PC9zdmc+", "security": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE0IDE2LjU5TDExLjQxIDE0TDEwIDE1LjQxbDQgNGw4LThMMjAuNTkgMTB6IiAvPjxwYXRoIGQ9Im0xNiAzMGwtNi4xNzYtMy4yOTNBMTAuOTggMTAuOTggMCAwIDEgNCAxN1Y0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnYxM2ExMC45OCAxMC45OCAwIDAgMS01LjgyNCA5LjcwN1pNNiA0djEzYTguOTkgOC45OSAwIDAgMCA0Ljc2NiA3Ljk0MkwxNiAyNy43MzNsNS4yMzQtMi43OUE4Ljk5IDguOTkgMCAwIDAgMjYgMTdWNFoiIC8+PC9zdmc+", "network-3": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTMwIDMwaC04di04aDhabS02LTJoNHYtNGgtNFptLTQtMUg4YTYgNiAwIDAgMSAwLTEyaDJ2Mkg4YTQgNCAwIDAgMCAwIDhoMTJaIiAvPjxwYXRoIGQ9Ik0yMCAyMGgtOHYtOGg4Wm0tNi0yaDR2LTRoLTRaIiAvPjxwYXRoIGQ9Ik0yNCAxN2gtMnYtMmgyYTQgNCAwIDAgMCAwLThIMTJWNWgxMmE2IDYgMCAwIDEgMCAxMm0tMTQtN0gyVjJoOFpNNCA4aDRWNEg0WiIgLz48L3N2Zz4=", "connection-signal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE1IDEyaDJ2MThoLTJ6bS0zLjY3IDYuMjJhNyA3IDAgMCAxIDAtMTAuNDRsMS4zNCAxLjQ5YTUgNSAwIDAgMCAwIDcuNDZabTkuMzQgMGwtMS4zNC0xLjQ5YTUgNSAwIDAgMCAwLTcuNDZsMS4zNC0xLjQ5YTcgNyAwIDAgMSAwIDEwLjQ0IiAvPjxwYXRoIGQ9Ik04LjQgMjEuOGExMSAxMSAwIDAgMSAwLTE3LjZsMS4yIDEuNmE5IDkgMCAwIDAgMCAxNC40Wm0xNS4yIDBsLTEuMi0xLjZhOSA5IDAgMCAwIDAtMTQuNGwxLjItMS42YTExIDExIDAgMCAxIDAgMTcuNiIgLz48L3N2Zz4=", "data-base": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDNIOGEyIDIgMCAwIDAtMiAydjIyYTIgMiAwIDAgMCAyIDJoMTZhMiAyIDAgMCAwIDItMlY1YTIgMiAwIDAgMC0yLTJtMCAydjZIOFY1Wk04IDE5di02aDE2djZabTAgOHYtNmgxNnY2WiIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjgiIHI9IjEiIC8+PGNpcmNsZSBjeD0iMTEiIGN5PSIxNiIgcj0iMSIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjI0IiByPSIxIiAvPjwvc3ZnPg==", "screen": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI4IDRINGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMCAyIDJoOHY0SDh2MmgxNnYtMmgtNHYtNGg4YTIgMiAwIDAgMCAyLTJWNmEyIDIgMCAwIDAtMi0yTTE4IDI4aC00di00aDRabTEwLTZINFY2aDI0WiIgLz48L3N2Zz4=", "settings": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI3IDE2Ljc2di0xLjUzbDEuOTItMS42OEEyIDIgMCAwIDAgMjkuMyAxMWwtMi4zNi00YTIgMiAwIDAgMC0xLjczLTFhMiAyIDAgMCAwLS42NC4xbC0yLjQzLjgyYTExIDExIDAgMCAwLTEuMzEtLjc1bC0uNTEtMi41MmEyIDIgMCAwIDAtMi0xLjYxaC00LjY4YTIgMiAwIDAgMC0yIDEuNjFsLS41MSAyLjUyYTExLjUgMTEuNSAwIDAgMC0xLjMyLjc1bC0yLjM4LS44NkEyIDIgMCAwIDAgNi43OSA2YTIgMiAwIDAgMC0xLjczIDFMMi43IDExYTIgMiAwIDAgMCAuNDEgMi41MUw1IDE1LjI0djEuNTNsLTEuODkgMS42OEEyIDIgMCAwIDAgMi43IDIxbDIuMzYgNGEyIDIgMCAwIDAgMS43MyAxYTIgMiAwIDAgMCAuNjQtLjFsMi40My0uODJhMTEgMTEgMCAwIDAgMS4zMS43NWwuNTEgMi41MmEyIDIgMCAwIDAgMiAxLjYxaDQuNzJhMiAyIDAgMCAwIDItMS42MWwuNTEtMi41MmExMS41IDExLjUgMCAwIDAgMS4zMi0uNzVsMi40Mi44MmEyIDIgMCAwIDAgLjY0LjFhMiAyIDAgMCAwIDEuNzMtMWwyLjI4LTRhMiAyIDAgMCAwLS40MS0yLjUxWk0yNS4yMSAyNGwtMy40My0xLjE2YTguOSA4LjkgMCAwIDEtMi43MSAxLjU3TDE4LjM2IDI4aC00LjcybC0uNzEtMy41NWE5LjQgOS40IDAgMCAxLTIuNy0xLjU3TDYuNzkgMjRsLTIuMzYtNGwyLjcyLTIuNGE4LjkgOC45IDAgMCAxIDAtMy4xM0w0LjQzIDEybDIuMzYtNGwzLjQzIDEuMTZhOC45IDguOSAwIDAgMSAyLjcxLTEuNTdMMTMuNjQgNGg0LjcybC43MSAzLjU1YTkuNCA5LjQgMCAwIDEgMi43IDEuNTdMMjUuMjEgOGwyLjM2IDRsLTIuNzIgMi40YTguOSA4LjkgMCAwIDEgMCAzLjEzTDI3LjU3IDIwWiIgLz48cGF0aCBkPSJNMTYgMjJhNiA2IDAgMSAxIDYtNmE1Ljk0IDUuOTQgMCAwIDEtNiA2bTAtMTBhMy45MSAzLjkxIDAgMCAwLTQgNGEzLjkxIDMuOTEgMCAwIDAgNCA0YTMuOTEgMy45MSAwIDAgMCA0LTRhMy45MSAzLjkxIDAgMCAwLTQtNCIgLz48L3N2Zz4=", "activity": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDI5YTEgMSAwIDAgMS0uOTItLjYyTDYuMzMgMTdIMnYtMmg1YTEgMSAwIDAgMSAuOTIuNjJMMTIgMjUuMjhsOC4wNi0yMS42M0ExIDEgMCAwIDEgMjEgM2ExIDEgMCAwIDEgLjkzLjY4TDI1LjcyIDE1SDMwdjJoLTVhMSAxIDAgMCAxLS45NS0uNjhMMjEgN2wtOC4wNiAyMS4zNUExIDEgMCAwIDEgMTIgMjkiIC8+PC9zdmc+", "document": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI1LjcgOS4zbC03LTdjLS4yLS4yLS40LS4zLS43LS4zSDhjLTEuMSAwLTIgLjktMiAydjI0YzAgMS4xLjkgMiAyIDJoMTZjMS4xIDAgMi0uOSAyLTJWMTBjMC0uMy0uMS0uNS0uMy0uN00xOCA0LjRsNS42IDUuNkgxOHpNMjQgMjhIOFY0aDh2NmMwIDEuMS45IDIgMiAyaDZ6IiAvPjxwYXRoIGQ9Ik0xMCAyMmgxMnYySDEwem0wLTZoMTJ2MkgxMHoiIC8+PC9zdmc+", "download": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDI0djRINnYtNEg0djRhMiAyIDAgMCAwIDIgMmgyMGEyIDIgMCAwIDAgMi0ydi00Wm0wLTEwbC0xLjQxLTEuNDFMMTcgMjAuMTdWMmgtMnYxOC4xN2wtNy41OS03LjU4TDYgMTRsMTAgMTB6IiAvPjwvc3ZnPg==", "terminal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDQuMDFINmEyIDIgMCAwIDAtMiAydjIwYTIgMiAwIDAgMCAyIDJoMjBhMiAyIDAgMCAwIDItMnYtMjBhMiAyIDAgMCAwLTItMm0wIDJ2NEg2di00Wm0tMjAgMjB2LTE0aDIwdjE0WiIgLz48cGF0aCBkPSJtMTAuNzYgMTYuMThsMi44MiAyLjgzbC0yLjgyIDIuODNsMS40MSAxLjQxbDQuMjQtNC4yNGwtNC4yNC00LjI0eiIgLz48L3N2Zz4=", "bare-metal-server": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iOSIgY3k9IjYiIHI9IjEiIC8+PHBhdGggZD0iTTI2IDEwSDZhMiAyIDAgMCAxLTItMlY0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiA0djRoMjBWNFoiIC8+PGNpcmNsZSBjeD0iOSIgY3k9IjE2IiByPSIxIiAvPjxwYXRoIGQ9Ik0yNiAyMEg2YTIgMiAwIDAgMS0yLTJ2LTRhMiAyIDAgMCAxIDItMmgyMGEyIDIgMCAwIDEgMiAydjRhMiAyIDAgMCAxLTIgMk02IDE0djRoMjB2LTRaIiAvPjxjaXJjbGUgY3g9IjkiIGN5PSIyNiIgcj0iMSIgLz48cGF0aCBkPSJNMjYgMzBINmEyIDIgMCAwIDEtMi0ydi00YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiAyNHY0aDIwdi00WiIgLz48L3N2Zz4=", "earth": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDJhMTQgMTQgMCAxIDAgMTQgMTRBMTQuMDE2IDE0LjAxNiAwIDAgMCAxNiAybTUgMy4xMDZhMTIgMTIgMCAwIDEgMi45MTYgMS44OTlMMjMuNTAzIDhIMjFabS03LjYyMiAyMi41OTdBMTEuOTc2IDExLjk3NiAwIDAgMSA4LjExNiA2Ljk3Nkw5LjQ2NSA5aDMuMzQybC0xLjUgNEg3LjI4bC0xLjM4MiA0LjE0OEw4LjQ2NSAyMWg1bDEuNDMyIDIuMTQ4Wk0xNiAyOGMtLjIwMyAwLS40MDItLjAyLS42MDItLjAzbDEuMzk2LTQuMTlhMS45OSAxLjk5IDAgMCAwLS4yMzMtMS43NDFsLTEuNDMyLTIuMTQ4QTIgMiAwIDAgMCAxMy40NjUgMTloLTMuOTNsLTEuNDMyLTIuMTQ4TDguNzIxIDE1SDExdjJoMnYtMi44MTlsMi45MzYtNy44M2wtMS44NzItLjcwMkwxMy41NTcgN2gtMy4wMjJsLS44MDctMS4yMUExMS44IDExLjggMCAwIDEgMTkgNC4zOTRWOGEyLjAwMyAyLjAwMyAwIDAgMCAyIDJoMi41ODZBMiAyIDAgMCAwIDI1IDkuNDE0bC4xNC0uMTRsLjI4Mi0uNjhBMTIgMTIgMCAwIDEgMjcuMyAxMmgtNC43MDFhMS45OSAxLjk5IDAgMCAwLTEuOTcyIDEuNjY1bC0uNTk3IDMuNDQxYTEuOTkgMS45OSAwIDAgMCAuOTkxIDIuMDg2bDIuMTY1IDEuNDY0bDEuNDU4IDMuNjQ2QTExLjk2IDExLjk2IDAgMCAxIDE2IDI4bTguODE1LTguNjU2TDIyLjEgMTcuNTA5bC0uMS0uMDZsLjU5OS0zLjQ0OWg1LjIyYTExLjc0IDExLjc0IDAgMCAxLTEuNzQ0IDguNDk1WiIgLz48L3N2Zz4=", "search": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI5IDI3LjU4NmwtNy41NTItNy41NTJhMTEuMDE4IDExLjAxOCAwIDEgMC0xLjQxNCAxLjQxNEwyNy41ODYgMjlaTTQgMTNhOSA5IDAgMSAxIDkgOWE5LjAxIDkuMDEgMCAwIDEtOS05IiAvPjwvc3ZnPg==", "unlink": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTMuNTg0IDUuMDAybDEuNDE0LTEuNDE0bDMuNDE2IDMuNDE0TDcgOC40MTd6bTE5Ljk5NyAxOS45OWwxLjQxNS0xLjQxNGwzLjQxNCAzLjQxNmwtMS40MTQgMS40MTR6TTExIDJoMnY0aC0yem0tOSA5aDR2Mkgyem0yNCA4aDR2MmgtNHptLTcgN2gydjRoLTJ6bS0yLjQyLTQuOTNsLTMuNzEgMy43MmE0IDQgMCAxIDEtNS42Ni01LjY2bDMuNzItMy43Mkw5LjUxIDE0TDUuOCAxNy43MmE2IDYgMCAwIDAtLjA2IDguNTRBNiA2IDAgMCAwIDEwIDI4YTYuMDcgNi4wNyAwIDAgMCA0LjMyLTEuOEwxOCAyMi40OVptLTEuMTctMTAuMTRsMy43Mi0zLjcyYTQgNCAwIDEgMSA1LjY2IDUuNjZsLTMuNzIgMy43MkwyMi40OSAxOGwzLjcxLTMuNzJhNiA2IDAgMCAwIC4wNi04LjU0QTYgNiAwIDAgMCAyMiA0YTYuMDcgNi4wNyAwIDAgMC00LjMyIDEuOEwxNCA5LjUxWiIgLz48L3N2Zz4=", "time": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDMwYTE0IDE0IDAgMSAxIDE0LTE0YTE0IDE0IDAgMCAxLTE0IDE0bTAtMjZhMTIgMTIgMCAxIDAgMTIgMTJBMTIgMTIgMCAwIDAgMTYgNCIgLz48cGF0aCBkPSJNMjAuNTkgMjJMMTUgMTYuNDFWN2gydjguNThsNSA1LjAxeiIgLz48L3N2Zz4=", "chevron-right": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIyIDE2TDEyIDI2bC0xLjQtMS40bDguNi04LjZsLTguNi04LjZMMTIgNnoiIC8+PC9zdmc+"});
+Object.assign(icons,{"chip": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTExIDExdjEwaDEwVjExWm04IDhoLTZ2LTZoNloiLz48cGF0aCBkPSJNMzAgMTN2LTJoLTRWOGEyIDIgMCAwIDAtMi0yaC0zVjJoLTJ2NGgtNlYyaC0ydjRIOGEyIDIgMCAwIDAtMiAydjNIMnYyaDR2NkgydjJoNHYzYTIgMiAwIDAgMCAyIDJoM3Y0aDJ2LTRoNnY0aDJ2LTRoM2EyIDIgMCAwIDAgMi0ydi0zaDR2LTJoLTR2LTZabS02IDExSDhWOGgxNloiLz48L3N2Zz4=", "sim-card": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDlIOGEyIDIgMCAwIDAtMiAydjEwYTIgMiAwIDAgMCAyIDJoMTNhMiAyIDAgMCAwIDItMlYxMWEyIDIgMCAwIDAtMi0ybTAgNGgtM3YtMmgzWm0tMyAyaDN2MmgtM1ptLTItNHYxMGgtM3YtN2ExIDEgMCAwIDAtMS0xSDh2LTJabS01IDZIOHYtMmgzWm0tMyAyaDN2Mkg4Wm0xMCAydi0yaDN2MloiLz48cGF0aCBkPSJNMjMuNTMyIDI3SDRhMiAyIDAgMCAxLTItMlY3YTIgMiAwIDAgMSAyLTJoMjRhMiAyIDAgMCAxIDIgMnYxMi42MzhhMiAyIDAgMCAxLS40NjQgMS4yOGwtNC40NjggNS4zNjJhMiAyIDAgMCAxLTEuNTM2LjcyTTQgN3YxOGgxOS41MzJMMjggMTkuNjM4VjdaIi8+PC9zdmc+"});
+icons.Workloads=icons["bare-metal-server"];icons.Activity=icons.activity;icons.Recovery=icons.activity;
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=name=>`<span class="glyph" aria-hidden="true" style="--glyph:url('${icons[name]||icons.settings}')"></span>`;
+const utility=(label,action,glyph,labelled=false)=>`<button type="button" class="quiet ${labelled?'':'utility'}" data-action="${action}" aria-label="${label}" title="${label}">${icon(glyph)}${labelled?`<span>${label}</span>`:''}</button>`;
+const actionIcons={'activity-refresh':'renew','screen-off':'screen','update-check':'renew','update-download':'download','update-restart':'renew','update-rollback-prompt':'arrow-left','selfhost':'network-3','sign-in':'user-avatar','signin-complete':'arrow-right','add-computer':'add','switch-account':'user-avatar','overview':'arrow-left','anima':'connection-signal','network':'network-3','close':'close','wifi-toggle':'connection-signal','wifi-password':'connection-signal','guest-password':'connection-signal','wifi-confirm':'checkmark','wifi-details':'settings','network-save':'checkmark','check-hub':'renew','drive-details':'data-base','remote-access-status':'connection-signal','maintenance-status':'locked','diagnostics':'activity','report':'document','export':'download','power':'power','restart':'renew','shutdown':'power','power-confirm':'checkmark','lock':'locked','terminal':'terminal','keep-rotation':'checkmark'};
+const button=(label,action,primary=false)=>`<button type="button" data-action="${action}" class="${primary?'primary':''}">${icon(/Unlock/.test(label)?'password':label==='Done'?'checkmark':actionIcons[action]||'arrow-right')}<span>${label}</span></button>`;
+const rowIcon=name=>name==='SSH'?'terminal':['RDP','VNC'].includes(name)?'screen':name==='Sign in'?'user-avatar':name==='Ready'?'checkmark':/Wi-Fi|network|Wireless/.test(name)?'connection-signal':/Storage|drive|Filesystem|Capacity|Storage/.test(name)?'data-base':/Account|Signed in/.test(name)?'user-avatar':/Workspace|workspace|Anima/.test(name)?'network-3':/Computer|computer|Device/.test(name)?'bare-metal-server':/Security|Encryption/.test(name)?'security':/Internet|Address/.test(name)?'earth':/report/.test(name)?'document':'activity';
+const row=(name,detail,right)=>`<div class="row"><div class="row-title">${icon(rowIcon(name))}<div>${name}<small>${detail}</small></div></div><div class="value">${right}</div></div>`;
+
+const head=(title,body)=>`<h1 tabindex="-1">${title}</h1><p>${body}</p>`;
+const subhead=(title,body)=>button('Settings','settings-back')+head(title,body);
+const pageLink=(name,title,detail)=>`<button type="button" class="setting-link" data-page="${name}">${icon(name)}<span><strong>${title}</strong><small>${detail}</small></span>${icon('arrow-right')}</button>`;
+return {escape,icon,utility,button,row,head,subhead,pageLink};
+})();
+</script><script>
+window.AnimaTelemetry=(()=>{
+const {icon}=AnimaPresentation;
 let localReadings;
-function updateTelemetry(value,icon,motion){
+function update(value,motion){
  localReadings=value;
  renderBatteries(value?.batteries??[]);
- renderTelemetry(icon,motion);
+ render(motion);
 }
 function renderBatteries(observed){
  const batteries=document.querySelector('#battery-status');
@@ -399,7 +421,7 @@ function changeMetric(metric,value,missing,{animate,reduced,role}){
  else meter.value=value;
 }
 
-function renderTelemetry(icon,motion){
+function render(motion){
  const panel=document.querySelector('#telemetry-readings');
  if(!panel)return;
  if(!localReadings){
@@ -419,9 +441,12 @@ function renderTelemetry(icon,motion){
  });
  panel.querySelector('.hint').textContent=Number.isFinite(r.uptime)?`Uptime · ${Math.floor(r.uptime/3600)}h ${Math.floor(r.uptime%3600/60)}m · Local readings, refreshed every 5 seconds`:'Uptime unavailable';
 }
+return {update,render};
+})();
 </script><script>
 /* Presentation only: authenticated native requests own runtime access. */
 window.AnimaWorkloads=(()=>{
+ const {escape}=AnimaPresentation;
  const views=[['all','All workloads'],['containers','Docker containers'],['workspaces','Managed workspaces'],['builds','Builds']];
  const management=[['all','All containers'],['managed','Managed by Anima'],['discovered','Discovered'],['unavailable','Records unavailable']];
  const states={running:'Running',preparing:'Preparing',prepared:'Prepared',starting:'Starting',stopping:'Stopping',stopped:'Stopped',created:'Created',restarting:'Restarting',paused:'Paused',exited:'Exited',dead:'Dead',removing:'Removing',launching:'Launching',cancelling:'Cancelling',cancelled:'Cancelled',failed:'Failed',verified:'Artifact verified',deleting:'Removing storage',unknown:'Unknown or needs reconciliation'};
@@ -477,7 +502,7 @@ window.AnimaWorkloads=(()=>{
   const value=bytes>0&&bytes<1048576?`${format(Math.ceil(bytes/1024))} KiB`:`${format(bytes/1048576)} MiB`;
   return `Storage used ${value} · ${quota}`;
  }
- function recorded(title,section,kind,escape){
+ function recorded(title,section,kind){
   const heading=`<h2>${title}</h2>`;
   if(!section)return heading+'<p class="notice warning">Recorded state is unavailable. This does not mean the node is idle.</p>';
   const rows=section.entries.map(entry=>{
@@ -502,8 +527,8 @@ window.AnimaWorkloads=(()=>{
   if(!stage)return '';
   return `${progress.failed?'Worker reported failure':'Last worker stage'}: ${stage}`;
  }
- const builds=(section,escape)=>recorded('Builds',section,'Build',escape);
- function containerRow(container,escape){
+ const builds=(section)=>recorded('Builds',section,'Build');
+ function containerRow(container){
   const {id,name,state,status,service,image,ports}=container;
   const health=Object.hasOwn(healthLabels,container.health)?container.health:'';
   const terminal=state==='running'&&containerManagement(container)==='managed'
@@ -543,7 +568,7 @@ window.AnimaWorkloads=(()=>{
   const action=command?`<p><code>${command}</code></p>${AnimaPresentation.button('Open administration terminal','terminal')}`:'';
   return `<section class="section" data-hosting-status><h2>Hosting</h2><p><strong>${title}</strong></p><p>${detail}</p>${action}</section>`;
  }
- function dockerContainers(escape){
+ function dockerContainers(){
   const heading='<h2>System Docker</h2>';
   if(inventory.dockerAvailable===false)return heading+'<p class="notice warning">Docker is unavailable. Container state is unknown.</p>';
   if(!inventory.containers.length)return heading+'<p class="empty-state">No system Docker containers yet.</p>';
@@ -553,21 +578,21 @@ window.AnimaWorkloads=(()=>{
    if(!projects.has(container.project))projects.set(container.project,[]);
    projects.get(container.project).push(container);
   }
-  const rows=containers=>containers.filter(visibleContainer).map(container=>containerRow(container,escape)).join('');
+  const rows=containers=>containers.filter(visibleContainer).map(container=>containerRow(container)).join('');
   const grouped=[...projects].map(([project,containers])=>{
    const visible=rows(containers);
    if(!visible)return '';
    const running=containers.filter(container=>container.state==='running').length;
    const unhealthy=containers.filter(container=>container.health==='unhealthy').length;
    const warning=unhealthy?` · <strong data-unhealthy-count>${unhealthy} unhealthy</strong>`:'';
-   return `<section class="workload-project" data-compose-project><h4>${escape(project)}</h4><p>${running} of ${containers.length} running${warning}</p>${applicationLabel(containers,escape)}${visible}</section>`;
+   return `<section class="workload-project" data-compose-project><h4>${escape(project)}</h4><p>${running} of ${containers.length} running${warning}</p>${applicationLabel(containers)}${visible}</section>`;
   }).join('');
   const projectList=grouped?'<section class="workload-groups"><h3>Compose projects</h3>'+grouped+'</section>':'';
   const standaloneRows=rows(standalone);
   const other=standaloneRows?`<section class="workload-groups" data-standalone-containers><h3>Standalone containers</h3>${standaloneRows}</section>`:'';
   return heading+(projectList+other||'<p class="empty-state">No containers match these filters.</p>');
  }
- function applicationLabel(containers,escape){
+ function applicationLabel(containers){
   const application=containers[0].application;
   if(application&&containers.every(container=>container.application===application)){
    return `<p data-application-id>Managed by Anima · Application ID <code>${escape(application)}</code></p>`;
@@ -593,12 +618,12 @@ window.AnimaWorkloads=(()=>{
   const entries=options.map(([key,title])=>`<option value="${key}" ${filters[filter]===key?'selected':''}>${title}</option>`).join('');
   return `<div class="workload-filter"><label for="${id}">${label}</label><select id="${id}" data-workload-filter="${filter}">${entries}</select></div>`;
  }
- function freshness(escape){
+ function freshness(){
   const warning=failed?'<p class="notice warning" role="status">Refresh failed. Showing the last successful read.</p>':'';
   const time=observedAt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
   return warning+`<p class="workloads-read">Last read <time data-workloads-read datetime="${observedAt.toISOString()}">${escape(time)}</time></p>`;
  }
- function render(escape){
+ function render(){
   const heading='<h1 tabindex="-1">Workloads</h1><p>Docker containers, managed workspaces and builds on this node.</p>';
   const refresh=`<button data-action="workloads-refresh" aria-disabled="${loading}">${loading?'Refreshing…':'Refresh'}</button>`;
   if(!inventory)return heading+(failed?'<p class="notice warning" role="status">Workload information is unavailable.</p>'+refresh:'<p role="status">Reading workloads…</p>');
@@ -607,13 +632,13 @@ window.AnimaWorkloads=(()=>{
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':AnimaWorkAdmission.render(failed?null:observed);
-  return heading+toolbar+freshness(escape)+admission+
-   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers(escape)}</section>`:'')+
-   (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace',escape)}</section>`:'')+
-   (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds),escape)}</section>`:'')+
+  return heading+toolbar+freshness()+admission+
+   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers()}</section>`:'')+
+   (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace')}</section>`:'')+
+   (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds))}</section>`:'')+
    '<p class="notice">Open Code for coding sessions and Hosting for deployments. Workspace and build states come from their most recent local records. CPU time is cumulative for the running group.</p>';
  }
- function legacyContext(context,escape){
+ function legacyContext(context){
   if(!context)return '<p class="notice warning">Runtime storage and ownership mappings are unavailable. Do not copy workload data yet.</p>';
   const storage=context.storage;
   const location=storage?`<h3>Runtime storage</h3><p>${escape(storage.driver)} · ${escape(storage.root)}</p><p>Volumes: ${escape(storage.volumes)}</p>`:'<p class="notice warning">Runtime storage is unavailable.</p>';
@@ -625,7 +650,7 @@ window.AnimaWorkloads=(()=>{
   }).join('');
   return location+'<details><summary>Runtime ownership mappings</summary>'+mappings+'<p>These describe the outer runtime namespace. Container mappings must also be applied before restoring file ownership.</p></details>';
  }
- function legacyStartup(startup,escape){
+ function legacyStartup(startup){
   const evidence={quadlet:'Quadlet definition',container_label:'Container label',name_pattern:'Podman naming pattern'};
   const quadlets=startup?.quadlets?.map(entry=>'<div class="row"><div><strong>'+escape(entry.name)+'</strong><small>'+escape(entry.path)+'</small><small>'+escape(entry.unit||'Generated service unknown')+'</small></div></div>').join('');
   const units=startup?.units?.map(entry=>'<div class="row"><div><strong>'+escape(entry.name)+'</strong><small>'+escape(evidence[entry.evidence]||'Startup candidate')+'</small></div><span class="value">'+escape(entry.enablement)+'</span></div>').join('');
@@ -633,19 +658,19 @@ window.AnimaWorkloads=(()=>{
    (quadlets||(startup?.quadlets?'<p>No Quadlet definitions reported.</p>':'<p class="notice warning">Quadlet inventory is unavailable.</p>'))+'<h4>systemd units</h4>'+
    (units||(startup?.units?'<p>No startup candidates reported by systemd.</p>':'<p class="notice warning">Systemd startup inventory is unavailable.</p>'));
  }
- function legacyContainer(container,escape){
+ function legacyContainer(container){
   const unit=container.systemdUnitHint?`<small>Reported unit: ${escape(container.systemdUnitHint)}</small>`:'';
   const removal=container.autoRemove===true?'<small>Removes on stop. Use <code>anima-applications capture-source</code> before stopping.</small>':'';
   const mounts=container.mounts.map(mount=>`<small>${escape(mount.type)}: ${escape(mount.source)} → ${escape(mount.destination)} · ${mount.writable?'writable':'read only'}</small>`).join('');
   return `<div class="row"><div><strong>${escape(container.name)}</strong><small>${escape(container.imageName)} · ${escape(container.status)}</small>${unit}${removal}${mounts}</div></div>`;
  }
- function legacy(report,escape){
-  const containers=report.containers.map(container=>legacyContainer(container,escape)).join('');
+ function legacy(report){
+  const containers=report.containers.map(container=>legacyContainer(container)).join('');
   const volumes=report.volumes.map(volume=>`<div class="row"><div><strong>${escape(volume.name)}</strong><small>${escape(volume.driver)} · ${escape(volume.mountpoint)}</small></div></div>`).join('');
   const networks=report.networks?.map(network=>`<div class="row"><div><strong>${escape(network.name)}</strong><small>${escape(network.driver)} · ${network.internal?'Internal':'External routing'} · DNS ${network.dnsEnabled?'enabled':'disabled'}</small>${(network.subnets||[]).map(subnet=>`<small>${escape(subnet.subnet)}${subnet.gateway?` · gateway ${escape(subnet.gateway)}`:''}</small>`).join('')}</div></div>`).join('');
-  return `<p>Account ${escape(report.user)} · UID ${report.uid}. Read-only inventory. Originals remain in Podman.</p>${legacyContext(report.runtimeContext,escape)}<h3>Containers</h3>${containers||'<p>No containers reported.</p>'}<h3>Named volumes</h3>${volumes||'<p>No volumes reported.</p>'}<h3>Networks</h3>${networks||(report.networks?'<p>No networks reported.</p>':'<p>Network inventory is unavailable.</p>')}${legacyStartup(report.startup,escape)}<h3>Before cutover</h3><ul>${report.remaining.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="notice">Review the workload before stopping it or copying live application data.</p>`;
+  return `<p>Account ${escape(report.user)} · UID ${report.uid}. Read-only inventory. Originals remain in Podman.</p>${legacyContext(report.runtimeContext)}<h3>Containers</h3>${containers||'<p>No containers reported.</p>'}<h3>Named volumes</h3>${volumes||'<p>No volumes reported.</p>'}<h3>Networks</h3>${networks||(report.networks?'<p>No networks reported.</p>':'<p>Network inventory is unavailable.</p>')}${legacyStartup(report.startup)}<h3>Before cutover</h3><ul>${report.remaining.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="notice">Review the workload before stopping it or copying live application data.</p>`;
  }
- function containerResources(resources,escape){
+ function containerResources(resources){
   const {usage,limits}=resources??{};
   const sample=usage
    ? ` · CPU ${escape(usage.cpuPercent)}% · Memory ${escape(usage.memory)} · Tasks ${escape(usage.tasks)}`
@@ -659,7 +684,7 @@ window.AnimaWorkloads=(()=>{
   return `<h3>Resources</h3><p><strong>Current sample</strong>${sample}</p>
    <p><strong>Docker configuration</strong> · ${cpu}${cpuSet} · ${memory} · ${tasks}</p>`;
  }
- function detailsBody(result,escape){
+ function detailsBody(result){
   const health=Object.hasOwn(healthLabels,result.health)?healthLabels[result.health]:null;
   const networks=result.networks.map(name=>`<li>${escape(name)}</li>`).join('');
   const mounts=result.mounts.map(({name,kind,destination,writable})=>{
@@ -669,12 +694,12 @@ window.AnimaWorkloads=(()=>{
   return `<div class="container-details">
    <p><strong>${escape(result.name)}</strong></p>
    <p>${escape(states[stateKey(result.state)])} · ${escape(health??(result.health===null?'No health check configured':'Health status unavailable'))}</p>
-   ${containerResources(result.resources,escape)}
+   ${containerResources(result.resources)}
    <h3>Attached networks</h3>${networks?`<ul>${networks}</ul>`:'<p>No attached networks reported.</p>'}
    <h3>Storage mounts</h3>${mounts?`<ul>${mounts}</ul>`:'<p>No storage mounts reported.</p>'}
   </div>`;
  }
- function dialogs({call,dialog,button,escape,active,open}){
+ function dialogs({call,dialog,button,active,open}){
   async function review(container){
    const version=dialog.version;
    const target=await call('workload-terminal-target',{container});
@@ -687,7 +712,7 @@ window.AnimaWorkloads=(()=>{
    const version=dialog.version;
    const result=await call('workload-details',{container});
    if(!active()||version!==dialog.version)return;
-   dialog.modal('Container details',detailsBody(result,escape),button('Close','close'));
+   dialog.modal('Container details',detailsBody(result),button('Close','close'));
   }
   return (action,{container,name,user,attempt})=>{
    if(action==='workload-terminal-target')return review(container);
@@ -703,6 +728,7 @@ window.AnimaWorkloads=(()=>{
 </script><script>
 /* Only the authenticated session supplies activity. Keep it out of the lock screen. */
 window.AnimaActivity=(()=>{
+ const {escape}=AnimaPresentation;
  let snapshot, loading=false, version=0;
  let attention, sawWaiting=false, checking=false, attentionVersion=0;
  function clear(){
@@ -737,13 +763,13 @@ window.AnimaActivity=(()=>{
    : 'A previous check found a waiting session · Current status unavailable';
   return '<div class="notice">'+pageLink('Activity','Needs you',detail)+'</div>';
  }
- function updateAttention(page,escape,pageLink){
+ function updateAttention(page,pageLink){
   const summary=page.querySelector('.page-content [data-attention-overview]');
   const details=page.querySelector('.page-content [data-attention-details]');
   if(summary)summary.innerHTML=overview(pageLink);
-  if(details)details.innerHTML=attentionDetails(escape);
+  if(details)details.innerHTML=attentionDetails();
  }
- function attentionDetails(escape){
+ function attentionDetails(){
   const heading='<h2>Needs you</h2>';
   if(attention===undefined)return heading+'<p role="status">Checking for coding sessions that need a response…</p>';
   if(attention===null)return heading+'<p class="notice warning" role="status">Coding session status is unavailable.</p>';
@@ -767,37 +793,37 @@ window.AnimaActivity=(()=>{
    if(request===version)loading=false;
   }
  }
- function timeLabel(atMs,escape){
+ function timeLabel(atMs){
   const date=new Date(atMs);
   return atMs>0&&Number.isFinite(date.getTime())?`<time class="value" datetime="${date.toISOString()}">${escape(date.toLocaleString())}</time>`:'';
  }
- function eventRow(event,escape){
-  return `<div class="row"><div class="row-title"><div><strong>${escape(event.service)}</strong><small>${escape(event.transition)}</small></div></div>${timeLabel(event.atMs,escape)}</div>`;
+ function eventRow(event){
+  return `<div class="row"><div class="row-title"><div><strong>${escape(event.service)}</strong><small>${escape(event.transition)}</small></div></div>${timeLabel(event.atMs)}</div>`;
  }
- function actionHistory(history,escape){
+ function actionHistory(history){
   if(!history)return '<p class="notice warning" role="status">Local action history is unavailable.</p>';
-  const rows=history.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong>${escape(entry.action)}</strong><small>${escape(entry.account)} · ${escape(entry.outcome)}</small></div></div>${timeLabel(entry.atMs,escape)}</div>`);
+  const rows=history.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong>${escape(entry.action)}</strong><small>${escape(entry.account)} · ${escape(entry.outcome)}</small></div></div>${timeLabel(entry.atMs)}</div>`);
   const warning=history.complete?'':'<p class="notice warning" role="status">Some local actions could not be recorded.</p>';
   const previous=rows.length>5?'<details><summary>Older local actions</summary>'+rows.slice(5).join('')+'</details>':'';
   if(rows.length)return warning+rows.slice(0,5).join('')+previous;
   return warning+(history.complete?'<p class="empty-state">No recorded local actions.</p>':'');
  }
- function systemEvents(events,escape){
+ function systemEvents(events){
   if(!events)return '<p class="notice warning" role="status">System events are unavailable.</p>';
   if(!events.length)return '<p class="empty-state">No recorded service events since boot.</p>';
-  return events.map(event=>eventRow(event,escape)).join('');
+  return events.map(event=>eventRow(event)).join('');
  }
- function render(escape,button,pageLink){
+ function render(button,pageLink){
   const heading='<h1 tabindex="-1">Activity</h1>';
   const refreshButton=button('Refresh','activity-refresh');
   const diagnostics=pageLink('Recovery','Diagnostics & recovery','Run local checks or review maintenance');
-  const top=heading+refreshButton+'<section class="section" data-attention-details>'+attentionDetails(escape)+'</section>';
+  const top=heading+refreshButton+'<section class="section" data-attention-details>'+attentionDetails()+'</section>';
   if(snapshot===undefined)return top+'<p role="status">Reading activity…</p>'+diagnostics;
   if(snapshot===null)return top+'<p class="notice warning" role="status">Activity is unavailable.</p>'+diagnostics;
   return top+'<section class="section" data-action-history><h2>Local console actions</h2>'
-   +actionHistory(snapshot.actions,escape)+'</section><section class="section" data-service-events><h2>Service events since boot</h2>'
-   +systemEvents(snapshot.system,escape)+'</section><section class="section">'
-   +AnimaWorkloads.builds(snapshot.builds,escape)+'</section>'+diagnostics;
+   +actionHistory(snapshot.actions)+'</section><section class="section" data-service-events><h2>Service events since boot</h2>'
+   +systemEvents(snapshot.system)+'</section><section class="section">'
+   +AnimaWorkloads.builds(snapshot.builds)+'</section>'+diagnostics;
  }
  return {clear,refresh,refreshAttention,overview,updateAttention,render};
 })();
@@ -892,7 +918,7 @@ window.AnimaHeroPoints=[[2170.64,1055.92,2.41,"rgba(94,129,172,0.821957876835065
  window.AnimaHero={play,stop};
 })();
 </script><script>
-const AnimaDialog = {
+window.AnimaDialog = {
   create({root, icon, animate, reduced, role, canDismiss}) {
     const overlay = root.querySelector('.overlay');
     overlay.tabIndex = -1;
@@ -1032,6 +1058,7 @@ const AnimaDialog = {
 };
 </script><script>
 window.AnimaRemoteAccess=(()=>{
+ const {escape}=AnimaPresentation;
  const descriptions={
   'legacy-preserved':'Your previous choices have been preserved. Enable VNC here when you want to add it.',
   'managed-defaults':'New installations allow SSH, RDP and VNC over the private link.',
@@ -1048,7 +1075,7 @@ window.AnimaRemoteAccess=(()=>{
   if(!protocol.enabled)return 'Private access off';
   return observations[protocol.localCheck]??(protocol.listening?'Service listening':'Service unavailable');
  }
- function render(access,connectionText,row,escape){
+ function render(access,connectionText,row){
   const summary=descriptions[access.origin]??'These are your saved private access choices.';
   const protocols=access.protocols.map(protocol=>{
    const name=escape(protocol.name);
@@ -1065,7 +1092,7 @@ window.AnimaRemoteAccess=(()=>{
    </div>
    <p>Open a session from an Anima app to verify private-link access and sign-in. Disabling a protocol disconnects its private-link sessions and blocks new connections.</p>`;
  }
- function checks({root,call,dialog,button,row,escape,connectionText}){
+ function checks({root,call,dialog,button,row,connectionText}){
   function panel(monitoring){
    const current=root.querySelector('.dialog [data-remote-access-results]')?.closest('.dialog');
    if(current)return current;
@@ -1087,7 +1114,7 @@ window.AnimaRemoteAccess=(()=>{
     const report=access??await (retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status'));
     if(version!==dialog.version)return;
     const focus=results.contains(document.activeElement)?document.activeElement.dataset:null;
-    results.innerHTML=render(report,connectionText(),row,escape);
+    results.innerHTML=render(report,connectionText(),row);
     message.textContent='';
     if(focus){
      const replacement=[...results.querySelectorAll('button')].find(button=>
@@ -1122,8 +1149,9 @@ window.AnimaRemoteAccess=(()=>{
  return {checks,connectionIndicator};
 })();
 </script><script>
-const AnimaMaintenance = {
-  create({call, dialog, unlocked, row, button, esc, changed}) {
+window.AnimaMaintenance = {
+  create({call, dialog, unlocked, row, button, changed}) {
+    const {escape} = AnimaPresentation;
     const power = new Map([
       ['restart', {title: 'Restart this computer?', label: 'Restart'}],
       ['shutdown', {title: 'Shut down this computer?', label: 'Shut down'}],
@@ -1133,7 +1161,7 @@ const AnimaMaintenance = {
     let reviewed = null;
 
     function control(label, action, target = '', primary = false) {
-      return `<button class="${primary ? 'primary' : 'quiet'}" data-action="${action}" data-target="${esc(target)}">${label}</button>`;
+      return `<button class="${primary ? 'primary' : 'quiet'}" data-action="${action}" data-target="${escape(target)}">${label}</button>`;
     }
 
     function readableCount(value) {
@@ -1161,7 +1189,7 @@ const AnimaMaintenance = {
         : '';
       if (impact.drain) {
         return scheduled + '<p>New workspace and build reservations are paused. Accepted source builds and work with an active reservation can finish. Stop long-lived workspaces and applications through their owners before continuing.</p>'
-          + `<button class="quiet" data-action="maintenance-drain-cancel" data-target="${esc(target)}" data-receipt="${esc(impact.drain.id)}">${scheduled ? 'Clear manual pause' : 'Resume new work'}</button>`;
+          + `<button class="quiet" data-action="maintenance-drain-cancel" data-target="${escape(target)}" data-receipt="${escape(impact.drain.id)}">${scheduled ? 'Clear manual pause' : 'Resume new work'}</button>`;
       }
       if (scheduled) return scheduled;
       return '<p>Pause new workspace and build reservations while reserved work finishes. Hosted applications stay running until their owners stop them.</p>'
@@ -1172,10 +1200,10 @@ const AnimaMaintenance = {
       const revision = status?.review?.[action];
       if (!/^[a-f0-9]{64}$/.test(revision)) return null;
       if (action === 'activate' && status.phase === 'staged' && status.version) {
-        return {revision, summary: row('Release', 'Verified update ready to install', esc(status.version))};
+        return {revision, summary: row('Release', 'Verified update ready to install', escape(status.version))};
       }
       if (action === 'rollback' && typeof status.previous === 'string' && status.previous.startsWith('/nix/store/')) {
-        return {revision, summary: row('Previous system', 'Rollback target', esc(status.previous.slice('/nix/store/'.length)))};
+        return {revision, summary: row('Previous system', 'Rollback target', escape(status.previous.slice('/nix/store/'.length)))};
       }
       return null;
     }
@@ -1210,9 +1238,9 @@ const AnimaMaintenance = {
         await review();
         return;
       }
-      const body = '<p>A previous ' + esc(receipt.operation)
+      const body = '<p>A previous ' + escape(receipt.operation)
         + ' request has closed admission. Confirm the requested action did not take effect before releasing the receipt.</p>'
-        + `<button class="quiet" data-action="maintenance-release" data-receipt="${esc(receipt.id)}">Reconcile and release</button>`;
+        + `<button class="quiet" data-action="maintenance-release" data-receipt="${escape(receipt.id)}">Reconcile and release</button>`;
       dialog.modal('Previous maintenance request', body, button('Close', 'close'));
     }
 
@@ -1254,26 +1282,7 @@ const AnimaMaintenance = {
   },
 };
 </script><script>
-/* Shared console icons, controls and rows. */
-window.AnimaPresentation=(()=>{
-const icons={"Overview": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgMTQgMTYgNGwxMiAxME03IDEydjE2aDd2LTloNHY5aDdWMTIiLz48L3N2Zz4=", "Network": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMzAgMzBoLTh2LThoOFptLTYtMmg0di00aC00Wm0tNC0xSDhhNiA2IDAgMCAxIDAtMTJoMnYySDhhNCA0IDAgMCAwIDAgOGgxMloiIC8+PHBhdGggZD0iTTIwIDIwaC04di04aDhabS02LTJoNHYtNGgtNFoiIC8+PHBhdGggZD0iTTI0IDE3aC0ydi0yaDJhNCA0IDAgMCAwIDAtOEgxMlY1aDEyYTYgNiAwIDAgMSAwIDEybS0xNC03SDJWMmg4Wk00IDhoNFY0SDRaIiAvPjwvc3ZnPg==", "Anima": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMTUgMTJoMnYxOGgtMnptLTMuNjcgNi4yMmE3IDcgMCAwIDEgMC0xMC40NGwxLjM0IDEuNDlhNSA1IDAgMCAwIDAgNy40NlptOS4zNCAwbC0xLjM0LTEuNDlhNSA1IDAgMCAwIDAtNy40NmwxLjM0LTEuNDlhNyA3IDAgMCAxIDAgMTAuNDQiIC8+PHBhdGggZD0iTTguNCAyMS44YTExIDExIDAgMCAxIDAtMTcuNmwxLjIgMS42YTkgOSAwIDAgMCAwIDE0LjRabTE1LjIgMGwtMS4yLTEuNmE5IDkgMCAwIDAgMC0xNC40bDEuMi0xLjZhMTEgMTEgMCAwIDEgMCAxNy42IiAvPjwvc3ZnPg==", "Storage": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjQgM0g4YTIgMiAwIDAgMC0yIDJ2MjJhMiAyIDAgMCAwIDIgMmgxNmEyIDIgMCAwIDAgMi0yVjVhMiAyIDAgMCAwLTItMm0wIDJ2Nkg4VjVaTTggMTl2LTZoMTZ2NlptMCA4di02aDE2djZaIiAvPjxjaXJjbGUgY3g9IjExIiBjeT0iOCIgcj0iMSIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjE2IiByPSIxIiAvPjxjaXJjbGUgY3g9IjExIiBjeT0iMjQiIHI9IjEiIC8+PC9zdmc+", "Display": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjggNEg0YTIgMiAwIDAgMC0yIDJ2MTZhMiAyIDAgMCAwIDIgMmg4djRIOHYyaDE2di0yaC00di00aDhhMiAyIDAgMCAwIDItMlY2YTIgMiAwIDAgMC0yLTJNMTggMjhoLTR2LTRoNFptMTAtNkg0VjZoMjRaIiAvPjwvc3ZnPg==", "Recovery": "data:image/svg+xml;base64,PCEtLSBJQk0gQ2FyYm9uLCBBcGFjaGUtMi4wOyBleGlzdGluZyBBbmltYSBpY29uIGFzc2V0LiAtLT48c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSIjQTRBOEIwIj48cGF0aCBkPSJNMjcgMTYuNzZ2LTEuNTNsMS45Mi0xLjY4QTIgMiAwIDAgMCAyOS4zIDExbC0yLjM2LTRhMiAyIDAgMCAwLTEuNzMtMWEyIDIgMCAwIDAtLjY0LjFsLTIuNDMuODJhMTEgMTEgMCAwIDAtMS4zMS0uNzVsLS41MS0yLjUyYTIgMiAwIDAgMC0yLTEuNjFoLTQuNjhhMiAyIDAgMCAwLTIgMS42MWwtLjUxIDIuNTJhMTEuNSAxMS41IDAgMCAwLTEuMzIuNzVsLTIuMzgtLjg2QTIgMiAwIDAgMCA2Ljc5IDZhMiAyIDAgMCAwLTEuNzMgMUwyLjcgMTFhMiAyIDAgMCAwIC40MSAyLjUxTDUgMTUuMjR2MS41M2wtMS44OSAxLjY4QTIgMiAwIDAgMCAyLjcgMjFsMi4zNiA0YTIgMiAwIDAgMCAxLjczIDFhMiAyIDAgMCAwIC42NC0uMWwyLjQzLS44MmExMSAxMSAwIDAgMCAxLjMxLjc1bC41MSAyLjUyYTIgMiAwIDAgMCAyIDEuNjFoNC43MmEyIDIgMCAwIDAgMi0xLjYxbC41MS0yLjUyYTExLjUgMTEuNSAwIDAgMCAxLjMyLS43NWwyLjQyLjgyYTIgMiAwIDAgMCAuNjQuMWEyIDIgMCAwIDAgMS43My0xbDIuMjgtNGEyIDIgMCAwIDAtLjQxLTIuNTFaTTI1LjIxIDI0bC0zLjQzLTEuMTZhOC45IDguOSAwIDAgMS0yLjcxIDEuNTdMMTguMzYgMjhoLTQuNzJsLS43MS0zLjU1YTkuNCA5LjQgMCAwIDEtMi43LTEuNTdMNi43OSAyNGwtMi4zNi00bDIuNzItMi40YTguOSA4LjkgMCAwIDEgMC0zLjEzTDQuNDMgMTJsMi4zNi00bDMuNDMgMS4xNmE4LjkgOC45IDAgMCAxIDIuNzEtMS41N0wxMy42NCA0aDQuNzJsLjcxIDMuNTVhOS40IDkuNCAwIDAgMSAyLjcgMS41N0wyNS4yMSA4bDIuMzYgNGwtMi43MiAyLjRhOC45IDguOSAwIDAgMSAwIDMuMTNMMjcuNTcgMjBaIiAvPjxwYXRoIGQ9Ik0xNiAyMmE2IDYgMCAxIDEgNi02YTUuOTQgNS45NCAwIDAgMS02IDZtMC0xMGEzLjkxIDMuOTEgMCAwIDAtNCA0YTMuOTEgMy45MSAwIDAgMCA0IDRhMy45MSAzLjkxIDAgMCAwIDQtNGEzLjkxIDMuOTEgMCAwIDAtNC00IiAvPjwvc3ZnPg=="};
-Object.assign(icons,{"locked": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDE0aC0yVjhhNiA2IDAgMCAwLTEyIDB2Nkg4YTIgMiAwIDAgMC0yIDJ2MTJhMiAyIDAgMCAwIDIgMmgxNmEyIDIgMCAwIDAgMi0yVjE2YTIgMiAwIDAgMC0yLTJNMTIgOGE0IDQgMCAwIDEgOCAwdjZoLThabTEyIDIwSDhWMTZoMTZaIiAvPjwvc3ZnPg==", "password": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDJhOC45OTggOC45OTggMCAwIDAtOC42MTIgMTEuNjEyTDIgMjR2Nmg2bDEwLjM4OC0xMC4zODhBOSA5IDAgMSAwIDIxIDJtMCAxNmE3IDcgMCAwIDEtMi4wMzItLjMwMmwtMS4xNDctLjM0OGwtLjg0Ny44NDdsLTMuMTgxIDMuMTgxTDEyLjQxNCAyMEwxMSAyMS40MTRsMS4zNzkgMS4zNzlsLTEuNTg2IDEuNTg2TDkuNDE0IDIzTDggMjQuNDE0bDEuMzc5IDEuMzc5TDcuMTcyIDI4SDR2LTMuMTcybDkuODAyLTkuODAybC44NDgtLjg0N2wtLjM0OC0xLjE0N0E3IDcgMCAxIDEgMjEgMTgiIC8+PGNpcmNsZSBjeD0iMjIiIGN5PSIxMCIgcj0iMiIgLz48L3N2Zz4=", "power": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTIyLjUgNS43NGwtMSAxLjczYTExIDExIDAgMSAxLTExIDBsLTEtMS43M2ExMyAxMyAwIDEgMCAxMyAwIiAvPjxwYXRoIGQ9Ik0xNSAyaDJ2MTRoLTJ6IiAvPjwvc3ZnPg==", "renew": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDEwSDYuNzhBMTEgMTEgMCAwIDEgMjcgMTZoMkExMyAxMyAwIDAgMCA2IDcuNjhWNEg0djhoOFptOCAxMmg1LjIyQTExIDExIDAgMCAxIDUgMTZIM2ExMyAxMyAwIDAgMCAyMyA4LjMyVjI4aDJ2LThoLThaIiAvPjwvc3ZnPg==", "user-avatar": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDhhNSA1IDAgMSAwIDUgNWE1IDUgMCAwIDAtNS01bTAgOGEzIDMgMCAxIDEgMy0zYTMuMDAzIDMuMDAzIDAgMCAxLTMgMyIgLz48cGF0aCBkPSJNMTYgMmExNCAxNCAwIDEgMCAxNCAxNEExNC4wMTYgMTQuMDE2IDAgMCAwIDE2IDJtLTYgMjQuMzc3VjI1YTMuMDAzIDMuMDAzIDAgMCAxIDMtM2g2YTMuMDAzIDMuMDAzIDAgMCAxIDMgM3YxLjM3N2ExMS45IDExLjkgMCAwIDEtMTIgMG0xMy45OTMtMS40NTFBNSA1IDAgMCAwIDE5IDIwaC02YTUgNSAwIDAgMC00Ljk5MiA0LjkyNmExMiAxMiAwIDEgMSAxNS45ODUgMCIgLz48L3N2Zz4=", "add": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3IDE1VjhoLTJ2N0g4djJoN3Y3aDJ2LTdoN3YtMnoiIC8+PC9zdmc+", "arrow-right": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE4IDZsLTEuNDMgMS4zOTNMMjQuMTUgMTVINHYyaDIwLjE1bC03LjU4IDcuNTczTDE4IDI2bDEwLTEweiIgLz48L3N2Zz4=", "arrow-left": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE0IDI2bDEuNDEtMS40MUw3LjgzIDE3SDI4di0ySDcuODNsNy41OC03LjU5TDE0IDZMNCAxNnoiIC8+PC9zdmc+", "checkmark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTEzIDI0bC05LTlsMS40MTQtMS40MTRMMTMgMjEuMTcxTDI2LjU4NiA3LjU4NkwyOCA5eiIgLz48L3N2Zz4=", "close": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3LjQxNCAxNkwyNCA5LjQxNEwyMi41ODYgOEwxNiAxNC41ODZMOS40MTQgOEw4IDkuNDE0TDE0LjU4NiAxNkw4IDIyLjU4Nkw5LjQxNCAyNEwxNiAxNy40MTRMMjIuNTg2IDI0TDI0IDIyLjU4NnoiIC8+PC9zdmc+", "security": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE0IDE2LjU5TDExLjQxIDE0TDEwIDE1LjQxbDQgNGw4LThMMjAuNTkgMTB6IiAvPjxwYXRoIGQ9Im0xNiAzMGwtNi4xNzYtMy4yOTNBMTAuOTggMTAuOTggMCAwIDEgNCAxN1Y0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnYxM2ExMC45OCAxMC45OCAwIDAgMS01LjgyNCA5LjcwN1pNNiA0djEzYTguOTkgOC45OSAwIDAgMCA0Ljc2NiA3Ljk0MkwxNiAyNy43MzNsNS4yMzQtMi43OUE4Ljk5IDguOTkgMCAwIDAgMjYgMTdWNFoiIC8+PC9zdmc+", "network-3": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTMwIDMwaC04di04aDhabS02LTJoNHYtNGgtNFptLTQtMUg4YTYgNiAwIDAgMSAwLTEyaDJ2Mkg4YTQgNCAwIDAgMCAwIDhoMTJaIiAvPjxwYXRoIGQ9Ik0yMCAyMGgtOHYtOGg4Wm0tNi0yaDR2LTRoLTRaIiAvPjxwYXRoIGQ9Ik0yNCAxN2gtMnYtMmgyYTQgNCAwIDAgMCAwLThIMTJWNWgxMmE2IDYgMCAwIDEgMCAxMm0tMTQtN0gyVjJoOFpNNCA4aDRWNEg0WiIgLz48L3N2Zz4=", "connection-signal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE1IDEyaDJ2MThoLTJ6bS0zLjY3IDYuMjJhNyA3IDAgMCAxIDAtMTAuNDRsMS4zNCAxLjQ5YTUgNSAwIDAgMCAwIDcuNDZabTkuMzQgMGwtMS4zNC0xLjQ5YTUgNSAwIDAgMCAwLTcuNDZsMS4zNC0xLjQ5YTcgNyAwIDAgMSAwIDEwLjQ0IiAvPjxwYXRoIGQ9Ik04LjQgMjEuOGExMSAxMSAwIDAgMSAwLTE3LjZsMS4yIDEuNmE5IDkgMCAwIDAgMCAxNC40Wm0xNS4yIDBsLTEuMi0xLjZhOSA5IDAgMCAwIDAtMTQuNGwxLjItMS42YTExIDExIDAgMCAxIDAgMTcuNiIgLz48L3N2Zz4=", "data-base": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDNIOGEyIDIgMCAwIDAtMiAydjIyYTIgMiAwIDAgMCAyIDJoMTZhMiAyIDAgMCAwIDItMlY1YTIgMiAwIDAgMC0yLTJtMCAydjZIOFY1Wk04IDE5di02aDE2djZabTAgOHYtNmgxNnY2WiIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjgiIHI9IjEiIC8+PGNpcmNsZSBjeD0iMTEiIGN5PSIxNiIgcj0iMSIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjI0IiByPSIxIiAvPjwvc3ZnPg==", "screen": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI4IDRINGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMCAyIDJoOHY0SDh2MmgxNnYtMmgtNHYtNGg4YTIgMiAwIDAgMCAyLTJWNmEyIDIgMCAwIDAtMi0yTTE4IDI4aC00di00aDRabTEwLTZINFY2aDI0WiIgLz48L3N2Zz4=", "settings": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI3IDE2Ljc2di0xLjUzbDEuOTItMS42OEEyIDIgMCAwIDAgMjkuMyAxMWwtMi4zNi00YTIgMiAwIDAgMC0xLjczLTFhMiAyIDAgMCAwLS42NC4xbC0yLjQzLjgyYTExIDExIDAgMCAwLTEuMzEtLjc1bC0uNTEtMi41MmEyIDIgMCAwIDAtMi0xLjYxaC00LjY4YTIgMiAwIDAgMC0yIDEuNjFsLS41MSAyLjUyYTExLjUgMTEuNSAwIDAgMC0xLjMyLjc1bC0yLjM4LS44NkEyIDIgMCAwIDAgNi43OSA2YTIgMiAwIDAgMC0xLjczIDFMMi43IDExYTIgMiAwIDAgMCAuNDEgMi41MUw1IDE1LjI0djEuNTNsLTEuODkgMS42OEEyIDIgMCAwIDAgMi43IDIxbDIuMzYgNGEyIDIgMCAwIDAgMS43MyAxYTIgMiAwIDAgMCAuNjQtLjFsMi40My0uODJhMTEgMTEgMCAwIDAgMS4zMS43NWwuNTEgMi41MmEyIDIgMCAwIDAgMiAxLjYxaDQuNzJhMiAyIDAgMCAwIDItMS42MWwuNTEtMi41MmExMS41IDExLjUgMCAwIDAgMS4zMi0uNzVsMi40Mi44MmEyIDIgMCAwIDAgLjY0LjFhMiAyIDAgMCAwIDEuNzMtMWwyLjI4LTRhMiAyIDAgMCAwLS40MS0yLjUxWk0yNS4yMSAyNGwtMy40My0xLjE2YTguOSA4LjkgMCAwIDEtMi43MSAxLjU3TDE4LjM2IDI4aC00LjcybC0uNzEtMy41NWE5LjQgOS40IDAgMCAxLTIuNy0xLjU3TDYuNzkgMjRsLTIuMzYtNGwyLjcyLTIuNGE4LjkgOC45IDAgMCAxIDAtMy4xM0w0LjQzIDEybDIuMzYtNGwzLjQzIDEuMTZhOC45IDguOSAwIDAgMSAyLjcxLTEuNTdMMTMuNjQgNGg0LjcybC43MSAzLjU1YTkuNCA5LjQgMCAwIDEgMi43IDEuNTdMMjUuMjEgOGwyLjM2IDRsLTIuNzIgMi40YTguOSA4LjkgMCAwIDEgMCAzLjEzTDI3LjU3IDIwWiIgLz48cGF0aCBkPSJNMTYgMjJhNiA2IDAgMSAxIDYtNmE1Ljk0IDUuOTQgMCAwIDEtNiA2bTAtMTBhMy45MSAzLjkxIDAgMCAwLTQgNGEzLjkxIDMuOTEgMCAwIDAgNCA0YTMuOTEgMy45MSAwIDAgMCA0LTRhMy45MSAzLjkxIDAgMCAwLTQtNCIgLz48L3N2Zz4=", "activity": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDI5YTEgMSAwIDAgMS0uOTItLjYyTDYuMzMgMTdIMnYtMmg1YTEgMSAwIDAgMSAuOTIuNjJMMTIgMjUuMjhsOC4wNi0yMS42M0ExIDEgMCAwIDEgMjEgM2ExIDEgMCAwIDEgLjkzLjY4TDI1LjcyIDE1SDMwdjJoLTVhMSAxIDAgMCAxLS45NS0uNjhMMjEgN2wtOC4wNiAyMS4zNUExIDEgMCAwIDEgMTIgMjkiIC8+PC9zdmc+", "document": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI1LjcgOS4zbC03LTdjLS4yLS4yLS40LS4zLS43LS4zSDhjLTEuMSAwLTIgLjktMiAydjI0YzAgMS4xLjkgMiAyIDJoMTZjMS4xIDAgMi0uOSAyLTJWMTBjMC0uMy0uMS0uNS0uMy0uN00xOCA0LjRsNS42IDUuNkgxOHpNMjQgMjhIOFY0aDh2NmMwIDEuMS45IDIgMiAyaDZ6IiAvPjxwYXRoIGQ9Ik0xMCAyMmgxMnYySDEwem0wLTZoMTJ2MkgxMHoiIC8+PC9zdmc+", "download": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDI0djRINnYtNEg0djRhMiAyIDAgMCAwIDIgMmgyMGEyIDIgMCAwIDAgMi0ydi00Wm0wLTEwbC0xLjQxLTEuNDFMMTcgMjAuMTdWMmgtMnYxOC4xN2wtNy41OS03LjU4TDYgMTRsMTAgMTB6IiAvPjwvc3ZnPg==", "terminal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDQuMDFINmEyIDIgMCAwIDAtMiAydjIwYTIgMiAwIDAgMCAyIDJoMjBhMiAyIDAgMCAwIDItMnYtMjBhMiAyIDAgMCAwLTItMm0wIDJ2NEg2di00Wm0tMjAgMjB2LTE0aDIwdjE0WiIgLz48cGF0aCBkPSJtMTAuNzYgMTYuMThsMi44MiAyLjgzbC0yLjgyIDIuODNsMS40MSAxLjQxbDQuMjQtNC4yNGwtNC4yNC00LjI0eiIgLz48L3N2Zz4=", "bare-metal-server": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iOSIgY3k9IjYiIHI9IjEiIC8+PHBhdGggZD0iTTI2IDEwSDZhMiAyIDAgMCAxLTItMlY0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiA0djRoMjBWNFoiIC8+PGNpcmNsZSBjeD0iOSIgY3k9IjE2IiByPSIxIiAvPjxwYXRoIGQ9Ik0yNiAyMEg2YTIgMiAwIDAgMS0yLTJ2LTRhMiAyIDAgMCAxIDItMmgyMGEyIDIgMCAwIDEgMiAydjRhMiAyIDAgMCAxLTIgMk02IDE0djRoMjB2LTRaIiAvPjxjaXJjbGUgY3g9IjkiIGN5PSIyNiIgcj0iMSIgLz48cGF0aCBkPSJNMjYgMzBINmEyIDIgMCAwIDEtMi0ydi00YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiAyNHY0aDIwdi00WiIgLz48L3N2Zz4=", "earth": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDJhMTQgMTQgMCAxIDAgMTQgMTRBMTQuMDE2IDE0LjAxNiAwIDAgMCAxNiAybTUgMy4xMDZhMTIgMTIgMCAwIDEgMi45MTYgMS44OTlMMjMuNTAzIDhIMjFabS03LjYyMiAyMi41OTdBMTEuOTc2IDExLjk3NiAwIDAgMSA4LjExNiA2Ljk3Nkw5LjQ2NSA5aDMuMzQybC0xLjUgNEg3LjI4bC0xLjM4MiA0LjE0OEw4LjQ2NSAyMWg1bDEuNDMyIDIuMTQ4Wk0xNiAyOGMtLjIwMyAwLS40MDItLjAyLS42MDItLjAzbDEuMzk2LTQuMTlhMS45OSAxLjk5IDAgMCAwLS4yMzMtMS43NDFsLTEuNDMyLTIuMTQ4QTIgMiAwIDAgMCAxMy40NjUgMTloLTMuOTNsLTEuNDMyLTIuMTQ4TDguNzIxIDE1SDExdjJoMnYtMi44MTlsMi45MzYtNy44M2wtMS44NzItLjcwMkwxMy41NTcgN2gtMy4wMjJsLS44MDctMS4yMUExMS44IDExLjggMCAwIDEgMTkgNC4zOTRWOGEyLjAwMyAyLjAwMyAwIDAgMCAyIDJoMi41ODZBMiAyIDAgMCAwIDI1IDkuNDE0bC4xNC0uMTRsLjI4Mi0uNjhBMTIgMTIgMCAwIDEgMjcuMyAxMmgtNC43MDFhMS45OSAxLjk5IDAgMCAwLTEuOTcyIDEuNjY1bC0uNTk3IDMuNDQxYTEuOTkgMS45OSAwIDAgMCAuOTkxIDIuMDg2bDIuMTY1IDEuNDY0bDEuNDU4IDMuNjQ2QTExLjk2IDExLjk2IDAgMCAxIDE2IDI4bTguODE1LTguNjU2TDIyLjEgMTcuNTA5bC0uMS0uMDZsLjU5OS0zLjQ0OWg1LjIyYTExLjc0IDExLjc0IDAgMCAxLTEuNzQ0IDguNDk1WiIgLz48L3N2Zz4=", "search": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI5IDI3LjU4NmwtNy41NTItNy41NTJhMTEuMDE4IDExLjAxOCAwIDEgMC0xLjQxNCAxLjQxNEwyNy41ODYgMjlaTTQgMTNhOSA5IDAgMSAxIDkgOWE5LjAxIDkuMDEgMCAwIDEtOS05IiAvPjwvc3ZnPg==", "unlink": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTMuNTg0IDUuMDAybDEuNDE0LTEuNDE0bDMuNDE2IDMuNDE0TDcgOC40MTd6bTE5Ljk5NyAxOS45OWwxLjQxNS0xLjQxNGwzLjQxNCAzLjQxNmwtMS40MTQgMS40MTR6TTExIDJoMnY0aC0yem0tOSA5aDR2Mkgyem0yNCA4aDR2MmgtNHptLTcgN2gydjRoLTJ6bS0yLjQyLTQuOTNsLTMuNzEgMy43MmE0IDQgMCAxIDEtNS42Ni01LjY2bDMuNzItMy43Mkw5LjUxIDE0TDUuOCAxNy43MmE2IDYgMCAwIDAtLjA2IDguNTRBNiA2IDAgMCAwIDEwIDI4YTYuMDcgNi4wNyAwIDAgMCA0LjMyLTEuOEwxOCAyMi40OVptLTEuMTctMTAuMTRsMy43Mi0zLjcyYTQgNCAwIDEgMSA1LjY2IDUuNjZsLTMuNzIgMy43MkwyMi40OSAxOGwzLjcxLTMuNzJhNiA2IDAgMCAwIC4wNi04LjU0QTYgNiAwIDAgMCAyMiA0YTYuMDcgNi4wNyAwIDAgMC00LjMyIDEuOEwxNCA5LjUxWiIgLz48L3N2Zz4=", "time": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDMwYTE0IDE0IDAgMSAxIDE0LTE0YTE0IDE0IDAgMCAxLTE0IDE0bTAtMjZhMTIgMTIgMCAxIDAgMTIgMTJBMTIgMTIgMCAwIDAgMTYgNCIgLz48cGF0aCBkPSJNMjAuNTkgMjJMMTUgMTYuNDFWN2gydjguNThsNSA1LjAxeiIgLz48L3N2Zz4=", "chevron-right": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIyIDE2TDEyIDI2bC0xLjQtMS40bDguNi04LjZsLTguNi04LjZMMTIgNnoiIC8+PC9zdmc+"});
-Object.assign(icons,{"chip": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTExIDExdjEwaDEwVjExWm04IDhoLTZ2LTZoNloiLz48cGF0aCBkPSJNMzAgMTN2LTJoLTRWOGEyIDIgMCAwIDAtMi0yaC0zVjJoLTJ2NGgtNlYyaC0ydjRIOGEyIDIgMCAwIDAtMiAydjNIMnYyaDR2NkgydjJoNHYzYTIgMiAwIDAgMCAyIDJoM3Y0aDJ2LTRoNnY0aDJ2LTRoM2EyIDIgMCAwIDAgMi0ydi0zaDR2LTJoLTR2LTZabS02IDExSDhWOGgxNloiLz48L3N2Zz4=", "sim-card": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDlIOGEyIDIgMCAwIDAtMiAydjEwYTIgMiAwIDAgMCAyIDJoMTNhMiAyIDAgMCAwIDItMlYxMWEyIDIgMCAwIDAtMi0ybTAgNGgtM3YtMmgzWm0tMyAyaDN2MmgtM1ptLTItNHYxMGgtM3YtN2ExIDEgMCAwIDAtMS0xSDh2LTJabS01IDZIOHYtMmgzWm0tMyAyaDN2Mkg4Wm0xMCAydi0yaDN2MloiLz48cGF0aCBkPSJNMjMuNTMyIDI3SDRhMiAyIDAgMCAxLTItMlY3YTIgMiAwIDAgMSAyLTJoMjRhMiAyIDAgMCAxIDIgMnYxMi42MzhhMiAyIDAgMCAxLS40NjQgMS4yOGwtNC40NjggNS4zNjJhMiAyIDAgMCAxLTEuNTM2LjcyTTQgN3YxOGgxOS41MzJMMjggMTkuNjM4VjdaIi8+PC9zdmc+"});
-icons.Workloads=icons["bare-metal-server"];icons.Activity=icons.activity;icons.Recovery=icons.activity;
-const icon=name=>`<span class="glyph" aria-hidden="true" style="--glyph:url('${icons[name]||icons.settings}')"></span>`;
-const utility=(label,action,glyph,labelled=false)=>`<button type="button" class="quiet ${labelled?'':'utility'}" data-action="${action}" aria-label="${label}" title="${label}">${icon(glyph)}${labelled?`<span>${label}</span>`:''}</button>`;
-const actionIcons={'activity-refresh':'renew','screen-off':'screen','update-check':'renew','update-download':'download','update-restart':'renew','update-rollback-prompt':'arrow-left','selfhost':'network-3','sign-in':'user-avatar','signin-complete':'arrow-right','add-computer':'add','switch-account':'user-avatar','overview':'arrow-left','anima':'connection-signal','network':'network-3','close':'close','wifi-toggle':'connection-signal','wifi-password':'connection-signal','guest-password':'connection-signal','wifi-confirm':'checkmark','wifi-details':'settings','network-save':'checkmark','check-hub':'renew','drive-details':'data-base','remote-access-status':'connection-signal','maintenance-status':'locked','diagnostics':'activity','report':'document','export':'download','power':'power','restart':'renew','shutdown':'power','power-confirm':'checkmark','lock':'locked','terminal':'terminal','keep-rotation':'checkmark'};
-const button=(label,action,primary=false)=>`<button type="button" data-action="${action}" class="${primary?'primary':''}">${icon(/Unlock/.test(label)?'password':label==='Done'?'checkmark':actionIcons[action]||'arrow-right')}<span>${label}</span></button>`;
-const rowIcon=name=>name==='SSH'?'terminal':['RDP','VNC'].includes(name)?'screen':name==='Sign in'?'user-avatar':name==='Ready'?'checkmark':/Wi-Fi|network|Wireless/.test(name)?'connection-signal':/Storage|drive|Filesystem|Capacity|Storage/.test(name)?'data-base':/Account|Signed in/.test(name)?'user-avatar':/Workspace|workspace|Anima/.test(name)?'network-3':/Computer|computer|Device/.test(name)?'bare-metal-server':/Security|Encryption/.test(name)?'security':/Internet|Address/.test(name)?'earth':/report/.test(name)?'document':'activity';
-const row=(name,detail,right)=>`<div class="row"><div class="row-title">${icon(rowIcon(name))}<div>${name}<small>${detail}</small></div></div><div class="value">${right}</div></div>`;
-
-const head=(title,body)=>`<h1 tabindex="-1">${title}</h1><p>${body}</p>`;
-const subhead=(title,body)=>button('Settings','settings-back')+head(title,body);
-const pageLink=(name,title,detail)=>`<button type="button" class="setting-link" data-page="${name}">${icon(name)}<span><strong>${title}</strong><small>${detail}</small></span>${icon('arrow-right')}</button>`;
-return {icon,utility,button,row,head,subhead,pageLink};
-})();
-</script><script>
-const AnimaPages = {
+window.AnimaPages = {
   create({main, animate, reduced, role}) {
     let page;
     let markup;
@@ -1333,9 +1342,9 @@ const AnimaPages = {
   },
 };
 </script><script>
-const AnimaDisplaySettings = {
-  create({call, draw, active, escape}) {
-    const {button, icon, subhead} = AnimaPresentation;
+window.AnimaDisplaySettings = {
+  create({call, draw, active}) {
+    const {button, escape, icon, subhead} = AnimaPresentation;
     const directions = {
       normal: 'Landscape',
       left: 'Portrait left',
@@ -1422,8 +1431,9 @@ const AnimaDisplaySettings = {
   },
 };
 </script><script>
-const AnimaStorage = {
-  create({call, redraw, escape, row, head, size}) {
+window.AnimaStorage = {
+  create({call, redraw, row, head, size}) {
+    const {escape} = AnimaPresentation;
     let volumes, reading = false, generation = 0;
     const states = {
       'not-mounted': 'Recorded filesystem is unmounted',
@@ -1491,7 +1501,7 @@ const AnimaStorage = {
   },
 };
 </script><script>
-const AnimaWorkAdmission = (() => {
+window.AnimaWorkAdmission = (() => {
   const labels = {
     maintenance: ['Maintenance is holding new work', 'Review the pending operation to reopen admission.'],
     reconciling: ['Recovering previous work', 'New work waits for this boot’s recovery checks.'],
@@ -1537,7 +1547,7 @@ const AnimaWorkAdmission = (() => {
   return {create, render};
 })();
 </script><script>
-const AnimaLogs = {
+window.AnimaLogs = {
   buildStage(stage) {
     const labels = {
       'waiting-for-builder': 'Waiting for builder',
@@ -1640,7 +1650,7 @@ const AnimaLogs = {
   },
 };
 </script><script>
-const AnimaUpdates = (() => {
+window.AnimaUpdates = (() => {
   const phases = {
     idle: 'Not checked', current: 'Up to date', staged: 'Ready to restart', booting: 'Awaiting boot checks',
     'rolled-back': 'Previous system restored', checking: 'Checking release', downloading: 'Downloading',
@@ -1656,8 +1666,8 @@ const AnimaUpdates = (() => {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
   });
 
-  function create({call, redraw, view, escape, size, dialog}) {
-    const {button, pageLink, row, subhead} = AnimaPresentation;
+  function create({call, redraw, view, size, dialog}) {
+    const {button, escape, pageLink, row, subhead} = AnimaPresentation;
     let status = null;
     let offer = null;
     let unavailable = false;
@@ -1859,7 +1869,8 @@ const AnimaUpdates = (() => {
 })();
 </script><script>
 window.AnimaEnrollment={
- create({modal,button,icon,escape,busy,refresh}){
+ create({modal,button,icon,busy,refresh}){
+  const {escape}=AnimaPresentation;
   let hub='';
   function show(direct){
    const connect='<button class="primary">'+icon('connection-signal')+'Connect this computer</button>';
@@ -1925,7 +1936,7 @@ const motion={animate,reduced,role};
 const pages=AnimaPages.create({main,...motion});
 
 let page='Overview';
-const {icon,utility,button,row,head,subhead,pageLink}=AnimaPresentation;
+const {escape,icon,utility,button,row,head,subhead,pageLink}=AnimaPresentation;
 root.querySelector('.identity').innerHTML='<span>Design preview · synthetic data</span>'+utility('Lock screen (Ctrl+Alt+L) — node keeps running','lock','locked');
 root.querySelector('footer').innerHTML='<span id="node-label">Anima OS</span><div class="actions">'+utility('Administration terminal','terminal','terminal')+utility('Turn screen off','screen-off','screen',true)+utility('Restart computer','restart','renew')+utility('Shut down computer','shutdown','power')+'</div>';
 
@@ -1935,26 +1946,25 @@ const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!
 const {close,modal}=dialog;
 const waiting=new Map();
 let lockEpoch=0,screenOffPending=false;
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const enrollment=AnimaEnrollment.create({modal,button,icon,escape:esc,busy,refresh});
-const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display',escape:esc});
-const maintenance=AnimaMaintenance.create({call,dialog,unlocked:()=>!locked,row,button,esc,changed:()=>{if(!locked)void refreshPage(page);}});
+const enrollment=AnimaEnrollment.create({modal,button,icon,busy,refresh});
+const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
+const maintenance=AnimaMaintenance.create({call,dialog,unlocked:()=>!locked,row,button,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
-const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,button,row,escape:esc,connectionText:remoteConnectionText});
-const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,button,escape:esc,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
+const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,button,row,connectionText:remoteConnectionText});
+const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,button,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
 const workAdmission=AnimaWorkAdmission.create(call,()=>{
  const panel=main.querySelector('.page-content [data-overview-admission]');
  if(!locked&&page==='Overview'&&panel)panel.innerHTML=workAdmission.render();
 });
 const size=value=>(value/1024**3).toFixed(1)+' GiB';
-const storage=AnimaStorage.create({call,redraw:()=>{if(!locked&&page==='Storage')draw();},escape:esc,row,head,size});
-const updates=AnimaUpdates.create({call,redraw:draw,escape:esc,size,dialog,
+const storage=AnimaStorage.create({call,redraw:()=>{if(!locked&&page==='Storage')draw();},row,head,size});
+const updates=AnimaUpdates.create({call,redraw:draw,size,dialog,
  view:()=>({panel:main.querySelector('.page-content #operation-status'),onUpdates:page==='Updates'})});
 const unitLabel=value=>({active:'Running',inactive:'Stopped',failed:'Needs attention',activating:'Starting',deactivating:'Stopping',unknown:'Unavailable'}[value]||'Not yet checked');
 const networkLabel=()=>state?.devices?.find(d=>d.state==='connected')?.connection||'No active connection';
 function connectionPanel(){
- if(state?.enrolled)return `<section class="connection"><div><h2>Enrollment saved</h2><p>Monitoring is ${esc(unitLabel(state.daemon).toLowerCase())}. Hub reachability has not been verified.</p></div>${button('Connection details','connection-details')}</section>`;
- if(signedIn)return `<section class="connection"><div><h2>Add this computer</h2><p>Signed in as ${esc(email)}. Add ${esc(state?.hostname||'this computer')} to your account’s hub.</p></div><div class="actions">${button('Add this computer','add-computer',true)}${button('Use another account','switch-account')}</div></section><p class="hint">This connects monitoring, SSH and remote desktop through your private hub. Remote sessions require your admin credentials and the hub’s access permissions.</p>`;
+ if(state?.enrolled)return `<section class="connection"><div><h2>Enrollment saved</h2><p>Monitoring is ${escape(unitLabel(state.daemon).toLowerCase())}. Hub reachability has not been verified.</p></div>${button('Connection details','connection-details')}</section>`;
+ if(signedIn)return `<section class="connection"><div><h2>Add this computer</h2><p>Signed in as ${escape(email)}. Add ${escape(state?.hostname||'this computer')} to your account’s hub.</p></div><div class="actions">${button('Add this computer','add-computer',true)}${button('Use another account','switch-account')}</div></section><p class="hint">This connects monitoring, SSH and remote desktop through your private hub. Remote sessions require your admin credentials and the hub’s access permissions.</p>`;
  return `<section class="connection"><div><h2>Connect to Anima</h2><p>Sign in, then confirm that you want to add this computer.</p></div><div class="actions">${button('Sign in to Anima','sign-in',true)}${button('Connect to your hub','selfhost')}</div></section>`;
 }
 const wifiReady=()=>state?.devices?.some(d=>d.type==='wifi')&&state.radio==='enabled'&&state.supplicant!=='failed';
@@ -1972,12 +1982,12 @@ function wifiNotice(){
 }
 function wifiRow(n,i){
  const signal=Math.max(0,Math.min(100,Number(n.signal)||0)),level=Math.max(1,Math.ceil(signal/25));
- return `<button class="wifi-network" data-action="wifi-${i}"><span class="wifi-signal" aria-hidden="true">${[1,2,3,4].map(bar=>`<i class="${bar<=level?'lit':''}"></i>`).join('')}</span><span class="network-name"><strong>${esc(n.ssid||'Hidden network')}</strong><small>${networkSecurity(n)} · ${signal}% signal</small></span><span class="network-connect">${networkSecurity(n)==='Enterprise network'?'Details':'Connect'}${icon('arrow-right')}</span></button>`;
+ return `<button class="wifi-network" data-action="wifi-${i}"><span class="wifi-signal" aria-hidden="true">${[1,2,3,4].map(bar=>`<i class="${bar<=level?'lit':''}"></i>`).join('')}</span><span class="network-name"><strong>${escape(n.ssid||'Hidden network')}</strong><small>${networkSecurity(n)} · ${signal}% signal</small></span><span class="network-connect">${networkSecurity(n)==='Enterprise network'?'Details':'Connect'}${icon('arrow-right')}</span></button>`;
 }
 function networkScreen(){
  const ethernet=(state?.devices||[]).filter(d=>d.type==='ethernet'),wifi=(state?.devices||[]).filter(d=>d.type==='wifi');
  const connected=wifi.some(d=>d.state==='connected'),scanning=scanState==='scanning',notice=wifiNotice();
- const wired=ethernet.map(d=>`<section class="network-card wired"><div class="network-heading">${icon('network-3')}<div><h2>Ethernet</h2><small>${esc(d.connection&&d.connection!=='--'?d.connection:d.device)}</small></div><span class="connection-state ${d.state==='connected'?'connected':''}">${d.state==='connected'?'Connected':d.state.startsWith('connecting')?'Connecting…':'Not connected'}</span></div></section>`).join('');
+ const wired=ethernet.map(d=>`<section class="network-card wired"><div class="network-heading">${icon('network-3')}<div><h2>Ethernet</h2><small>${escape(d.connection&&d.connection!=='--'?d.connection:d.device)}</small></div><span class="connection-state ${d.state==='connected'?'connected':''}">${d.state==='connected'?'Connected':d.state.startsWith('connecting')?'Connecting…':'Not connected'}</span></div></section>`).join('');
  const control=wifiReady()?`<button class="quiet" data-action="scan" ${scanning?'disabled':''}>${icon('renew')}${scanning?'Refreshing…':'Refresh'}</button>`:wifi.length&&state?.radio==='disabled'?button('Turn on','radio-on'):'';
  const list=wifiReady()&&available.length&&!scanning?`<div class="wifi-list" aria-label="Available Wi-Fi networks">${available.map(wifiRow).join('')}</div>`:`<div class="network-empty" role="status"><strong>${notice[0]}</strong><p>${notice[1]}</p></div>`;
  return head('Network','Manage your Ethernet and Wi-Fi connections.')+`<div class="network-settings">${wired}<section class="network-card"><div class="network-heading">${icon('connection-signal')}<div><h2>Wi-Fi</h2><small>${connected?'Connected':wifi.length?state?.radio==='disabled'?'Off':'Wireless networks':'Not available'}</small></div>${control}</div>${list}</section></div>`;
@@ -1995,7 +2005,7 @@ async function scanNetworks(){
 }
 function wifiDialog(network){
  selected=network;if(!selected)return;
- const security=networkSecurity(selected),title=esc(selected.ssid||'Hidden network');
+ const security=networkSecurity(selected),title=escape(selected.ssid||'Hidden network');
  if(security==='Enterprise network'){modal('Enterprise Wi-Fi',`<p>${title}</p><p>This network requires advanced configuration. Open Settings → Diagnostics & recovery for recovery options.</p>`,button('Close','close'));return;}
  modal('Connect to Wi-Fi',`<p class="wifi-dialog-name">${title}</p><form id="wifi-form">${security==='Open network'?'<p>This is an open network. No password is required.</p>':'<label>Network password<input name="password" type="password" autocomplete="off"></label>'}<button class="primary">${icon('checkmark')}Connect</button></form>`,button('Cancel','close'));
 }
@@ -2004,9 +2014,9 @@ function draw(){
  root.querySelector('#node-label').textContent=state?.hostname?state.hostname+' · Anima OS':'Anima OS';
  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===(settingsPages.includes(page)?'Settings':page)?'page':'false'));
  const screens={
- Overview:()=>head(esc(state?.hostname||'This computer'),'Local management · Anima OS')+connectionPanel()+'<div data-attention-overview aria-live="polite">'+AnimaActivity.overview(pageLink)+'</div>'+'<div data-overview-admission>'+workAdmission.render()+'</div>'+(state?.daemon==='failed'?`<div class="notice warning">Monitoring needs attention. ${pageLink('Recovery','Open diagnostics','Check the local service')}</div>`:'')+(updates.ready?`<div class="notice">An OS update is ready. ${pageLink('Updates','Review update','Restart only when you are ready')}</div>`:'')+`<section class="section"><h2>Local resources</h2><div id="telemetry-readings"></div></section><div class="summary-grid"><section><h2>Network</h2><p>${esc(networkLabel())}</p>${pageLink('Network','Network settings','Adapters and Wi-Fi')}</section><section><h2>Persistent storage</h2><p>${state?size(state.storage.available??state.storage.total-state.storage.used)+' available of '+size(state.storage.total):'Not yet checked'}</p>${pageLink('Storage','Storage details','Disks and capacity')}</section></div>`,
- Workloads:()=>AnimaWorkloads.render(esc),
- Activity:()=>AnimaActivity.render(esc,button,pageLink),
+ Overview:()=>head(escape(state?.hostname||'This computer'),'Local management · Anima OS')+connectionPanel()+'<div data-attention-overview aria-live="polite">'+AnimaActivity.overview(pageLink)+'</div>'+'<div data-overview-admission>'+workAdmission.render()+'</div>'+(state?.daemon==='failed'?`<div class="notice warning">Monitoring needs attention. ${pageLink('Recovery','Open diagnostics','Check the local service')}</div>`:'')+(updates.ready?`<div class="notice">An OS update is ready. ${pageLink('Updates','Review update','Restart only when you are ready')}</div>`:'')+`<section class="section"><h2>Local resources</h2><div id="telemetry-readings"></div></section><div class="summary-grid"><section><h2>Network</h2><p>${escape(networkLabel())}</p>${pageLink('Network','Network settings','Adapters and Wi-Fi')}</section><section><h2>Persistent storage</h2><p>${state?size(state.storage.available??state.storage.total-state.storage.used)+' available of '+size(state.storage.total):'Not yet checked'}</p>${pageLink('Storage','Storage details','Disks and capacity')}</section></div>`,
+ Workloads:()=>AnimaWorkloads.render(),
+ Activity:()=>AnimaActivity.render(button,pageLink),
  Network:networkScreen,
  Storage:()=>storage.render(state),
  Settings:()=>head('Settings','Display preferences, system updates and local recovery.')+row('Private remote access','SSH, RDP and VNC through your enrolled device',button('Manage','remote-access-status'))+`<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
@@ -2014,7 +2024,7 @@ function draw(){
  Updates:updates.render,
  Recovery:()=>subhead('Diagnostics & recovery','Check this computer even when the hub is unavailable.')+row('System diagnostics','Radio, network and monitoring checks',button('Run checks','diagnostics'))+row('Maintenance','Review running work and power readiness',button('Review','maintenance-review'))+pageLink('Updates','OS rollback','Review the previous system and restart deliberately')+'<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>'};
  pages.show(page,'<section id="operation-status" class="operation-status" role="status" hidden></section>'+(refreshFailed?'<p class="notice warning" role="status">The last refresh failed. Shown readings may be out of date.</p>':'')+screens[page]());
- renderTelemetry(icon,motion);updates.renderProgress();
+ AnimaTelemetry.render(motion);updates.renderProgress();
 }
 function call(op,args={}){
  if(!bridge)return Promise.reject(Error('The local service is starting.'));
@@ -2046,7 +2056,7 @@ function lock(heroMotion=true){
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
 const refreshAttention=()=>AnimaActivity.refreshAttention(call,()=>{
- if(!locked&&attentionPage())AnimaActivity.updateAttention(main,esc,pageLink);
+ if(!locked&&attentionPage())AnimaActivity.updateAttention(main,pageLink);
 });
 async function refresh(redraw=true){
  if(!locked&&attentionPage())void refreshAttention();
@@ -2095,11 +2105,11 @@ root.addEventListener('click',async e=>{
  if(maintenanceAction){await maintenanceAction;return;}
  if(a==='migration-accounts'){
   const version=dialog.version,result=await call('migration-accounts');
-  if(!locked&&version===dialog.version)modal('Legacy Podman inventory','<p>'+esc(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+esc(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
+  if(!locked&&version===dialog.version)modal('Legacy Podman inventory','<p>'+escape(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+escape(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
  }
  if(a==='migration-inventory'){
   const version=dialog.version,result=await call('migration-inventory',{uid:Number(b.dataset.uid)});
-  if(!locked&&version===dialog.version)modal('Migration inventory',AnimaWorkloads.legacy(result,esc),button('Close','close'));return;
+  if(!locked&&version===dialog.version)modal('Migration inventory',AnimaWorkloads.legacy(result),button('Close','close'));return;
  }
  if(a==='activity-refresh'){await refreshActivity();return;}
  const workloadAction=workloadDialogs(a,b.dataset);
@@ -2116,7 +2126,7 @@ root.addEventListener('click',async e=>{
   }
   if(a==='remote-access-status'){await checkRemoteAccess();return;}
   if(a==='remote-access-retry-defaults'){await checkRemoteAccess({retryDefaults:true});return;}
-  if(a==='remote-access-select'){modal('Change private access','<p>'+esc(b.dataset.enabled==='true'?'Allow new '+b.dataset.protocol+' connections through your private link? Your hub permissions still apply.':'Disable '+b.dataset.protocol+' and disconnect its sessions through the private link?')+'</p><button data-action="remote-access-apply" data-port="'+esc(b.dataset.port)+'" data-enabled="'+esc(b.dataset.enabled)+'">Confirm</button>',button('Cancel','close'));return;}
+  if(a==='remote-access-select'){modal('Change private access','<p>'+escape(b.dataset.enabled==='true'?'Allow new '+b.dataset.protocol+' connections through your private link? Your hub permissions still apply.':'Disable '+b.dataset.protocol+' and disconnect its sessions through the private link?')+'</p><button data-action="remote-access-apply" data-port="'+escape(b.dataset.port)+'" data-enabled="'+escape(b.dataset.enabled)+'">Confirm</button>',button('Cancel','close'));return;}
   if(a==='remote-access-apply'){
    const version=dialog.version,access=await call('remote-access-set',{port:Number(b.dataset.port),enabled:b.dataset.enabled==='true',confirmed:true});
    if(!locked&&version===dialog.version)await checkRemoteAccess({access});return;
@@ -2140,7 +2150,7 @@ root.addEventListener('click',async e=>{
   }
   if(a==='cancel-sign-in'){clearInterval(poll);poll=null;await call('cancel-sign-in');close();draw();}
   if(a==='add-computer'){await busy('enroll',{},'Adding this computer');signedIn=false;await refresh();}
-  if(a==='diagnostics'){const result=await busy('diagnostics',{},'Checking the system');modal('System diagnostics',Object.entries(result).map(([k,v])=>row(esc(k),'',esc(v))).join(''),button('Done','close',true));}
+  if(a==='diagnostics'){const result=await busy('diagnostics',{},'Checking the system');modal('System diagnostics',Object.entries(result).map(([k,v])=>row(escape(k),'',escape(v))).join(''),button('Done','close',true));}
   if(a==='keep-rotation'||a==='revert'){await call(a);if(!locked){close();await display.refresh();}}
  }catch(error){if(a==='add-computer'){signedIn=false;email='';draw();}if(!locked)errorMessage(error);}
 });
@@ -2180,7 +2190,7 @@ root.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.ope
 lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
- bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);updateTelemetry(sample,icon,motion);showConnectionStatus(sample?.remoteConnections);});
+ bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
  bridge.telemetry();
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{

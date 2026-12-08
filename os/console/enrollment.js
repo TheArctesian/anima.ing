@@ -1,5 +1,6 @@
 window.AnimaEnrollment={
- create({modal,button,icon,escape,busy,refresh}){
+ create({modal,button,icon,busy,refresh}){
+  const {escape}=AnimaPresentation;
   let hub='';
   function show(direct){
    const connect='<button class="primary">'+icon('connection-signal')+'Connect this computer</button>';

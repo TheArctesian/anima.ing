@@ -1,4 +1,4 @@
-const AnimaDialog = {
+window.AnimaDialog = {
   create({root, icon, animate, reduced, role, canDismiss}) {
     const overlay = root.querySelector('.overlay');
     overlay.tabIndex = -1;

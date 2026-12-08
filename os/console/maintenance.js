@@ -1,5 +1,6 @@
-const AnimaMaintenance = {
-  create({call, dialog, unlocked, row, button, esc, changed}) {
+window.AnimaMaintenance = {
+  create({call, dialog, unlocked, row, button, changed}) {
+    const {escape} = AnimaPresentation;
     const power = new Map([
       ['restart', {title: 'Restart this computer?', label: 'Restart'}],
       ['shutdown', {title: 'Shut down this computer?', label: 'Shut down'}],
@@ -9,7 +10,7 @@ const AnimaMaintenance = {
     let reviewed = null;
 
     function control(label, action, target = '', primary = false) {
-      return `<button class="${primary ? 'primary' : 'quiet'}" data-action="${action}" data-target="${esc(target)}">${label}</button>`;
+      return `<button class="${primary ? 'primary' : 'quiet'}" data-action="${action}" data-target="${escape(target)}">${label}</button>`;
     }
 
     function readableCount(value) {
@@ -37,7 +38,7 @@ const AnimaMaintenance = {
         : '';
       if (impact.drain) {
         return scheduled + '<p>New workspace and build reservations are paused. Accepted source builds and work with an active reservation can finish. Stop long-lived workspaces and applications through their owners before continuing.</p>'
-          + `<button class="quiet" data-action="maintenance-drain-cancel" data-target="${esc(target)}" data-receipt="${esc(impact.drain.id)}">${scheduled ? 'Clear manual pause' : 'Resume new work'}</button>`;
+          + `<button class="quiet" data-action="maintenance-drain-cancel" data-target="${escape(target)}" data-receipt="${escape(impact.drain.id)}">${scheduled ? 'Clear manual pause' : 'Resume new work'}</button>`;
       }
       if (scheduled) return scheduled;
       return '<p>Pause new workspace and build reservations while reserved work finishes. Hosted applications stay running until their owners stop them.</p>'
@@ -48,10 +49,10 @@ const AnimaMaintenance = {
       const revision = status?.review?.[action];
       if (!/^[a-f0-9]{64}$/.test(revision)) return null;
       if (action === 'activate' && status.phase === 'staged' && status.version) {
-        return {revision, summary: row('Release', 'Verified update ready to install', esc(status.version))};
+        return {revision, summary: row('Release', 'Verified update ready to install', escape(status.version))};
       }
       if (action === 'rollback' && typeof status.previous === 'string' && status.previous.startsWith('/nix/store/')) {
-        return {revision, summary: row('Previous system', 'Rollback target', esc(status.previous.slice('/nix/store/'.length)))};
+        return {revision, summary: row('Previous system', 'Rollback target', escape(status.previous.slice('/nix/store/'.length)))};
       }
       return null;
     }
@@ -86,9 +87,9 @@ const AnimaMaintenance = {
         await review();
         return;
       }
-      const body = '<p>A previous ' + esc(receipt.operation)
+      const body = '<p>A previous ' + escape(receipt.operation)
         + ' request has closed admission. Confirm the requested action did not take effect before releasing the receipt.</p>'
-        + `<button class="quiet" data-action="maintenance-release" data-receipt="${esc(receipt.id)}">Reconcile and release</button>`;
+        + `<button class="quiet" data-action="maintenance-release" data-receipt="${escape(receipt.id)}">Reconcile and release</button>`;
       dialog.modal('Previous maintenance request', body, button('Close', 'close'));
     }
 

@@ -1,4 +1,4 @@
-const AnimaLogs = {
+window.AnimaLogs = {
   buildStage(stage) {
     const labels = {
       'waiting-for-builder': 'Waiting for builder',

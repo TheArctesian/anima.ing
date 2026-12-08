@@ -1,4 +1,4 @@
-const AnimaUpdates = (() => {
+window.AnimaUpdates = (() => {
   const phases = {
     idle: 'Not checked', current: 'Up to date', staged: 'Ready to restart', booting: 'Awaiting boot checks',
     'rolled-back': 'Previous system restored', checking: 'Checking release', downloading: 'Downloading',
@@ -14,8 +14,8 @@ const AnimaUpdates = (() => {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
   });
 
-  function create({call, redraw, view, escape, size, dialog}) {
-    const {button, pageLink, row, subhead} = AnimaPresentation;
+  function create({call, redraw, view, size, dialog}) {
+    const {button, escape, pageLink, row, subhead} = AnimaPresentation;
     let status = null;
     let offer = null;
     let unavailable = false;

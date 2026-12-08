@@ -1,4 +1,4 @@
-const AnimaWorkAdmission = (() => {
+window.AnimaWorkAdmission = (() => {
   const labels = {
     maintenance: ['Maintenance is holding new work', 'Review the pending operation to reopen admission.'],
     reconciling: ['Recovering previous work', 'New work waits for this boot’s recovery checks.'],

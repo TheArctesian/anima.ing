@@ -1,6 +1,6 @@
-const AnimaDisplaySettings = {
-  create({call, draw, active, escape}) {
-    const {button, icon, subhead} = AnimaPresentation;
+window.AnimaDisplaySettings = {
+  create({call, draw, active}) {
+    const {button, escape, icon, subhead} = AnimaPresentation;
     const directions = {
       normal: 'Landscape',
       left: 'Portrait left',

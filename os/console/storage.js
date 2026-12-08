@@ -1,5 +1,6 @@
-const AnimaStorage = {
-  create({call, redraw, escape, row, head, size}) {
+window.AnimaStorage = {
+  create({call, redraw, row, head, size}) {
+    const {escape} = AnimaPresentation;
     let volumes, reading = false, generation = 0;
     const states = {
       'not-mounted': 'Recorded filesystem is unmounted',

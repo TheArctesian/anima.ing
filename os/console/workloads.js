@@ -1,5 +1,6 @@
 /* Presentation only: authenticated native requests own runtime access. */
 window.AnimaWorkloads=(()=>{
+ const {escape}=AnimaPresentation;
  const views=[['all','All workloads'],['containers','Docker containers'],['workspaces','Managed workspaces'],['builds','Builds']];
  const management=[['all','All containers'],['managed','Managed by Anima'],['discovered','Discovered'],['unavailable','Records unavailable']];
  const states={running:'Running',preparing:'Preparing',prepared:'Prepared',starting:'Starting',stopping:'Stopping',stopped:'Stopped',created:'Created',restarting:'Restarting',paused:'Paused',exited:'Exited',dead:'Dead',removing:'Removing',launching:'Launching',cancelling:'Cancelling',cancelled:'Cancelled',failed:'Failed',verified:'Artifact verified',deleting:'Removing storage',unknown:'Unknown or needs reconciliation'};
@@ -55,7 +56,7 @@ window.AnimaWorkloads=(()=>{
   const value=bytes>0&&bytes<1048576?`${format(Math.ceil(bytes/1024))} KiB`:`${format(bytes/1048576)} MiB`;
   return `Storage used ${value} · ${quota}`;
  }
- function recorded(title,section,kind,escape){
+ function recorded(title,section,kind){
   const heading=`<h2>${title}</h2>`;
   if(!section)return heading+'<p class="notice warning">Recorded state is unavailable. This does not mean the node is idle.</p>';
   const rows=section.entries.map(entry=>{
@@ -80,8 +81,8 @@ window.AnimaWorkloads=(()=>{
   if(!stage)return '';
   return `${progress.failed?'Worker reported failure':'Last worker stage'}: ${stage}`;
  }
- const builds=(section,escape)=>recorded('Builds',section,'Build',escape);
- function containerRow(container,escape){
+ const builds=(section)=>recorded('Builds',section,'Build');
+ function containerRow(container){
   const {id,name,state,status,service,image,ports}=container;
   const health=Object.hasOwn(healthLabels,container.health)?container.health:'';
   const terminal=state==='running'&&containerManagement(container)==='managed'
@@ -121,7 +122,7 @@ window.AnimaWorkloads=(()=>{
   const action=command?`<p><code>${command}</code></p>${AnimaPresentation.button('Open administration terminal','terminal')}`:'';
   return `<section class="section" data-hosting-status><h2>Hosting</h2><p><strong>${title}</strong></p><p>${detail}</p>${action}</section>`;
  }
- function dockerContainers(escape){
+ function dockerContainers(){
   const heading='<h2>System Docker</h2>';
   if(inventory.dockerAvailable===false)return heading+'<p class="notice warning">Docker is unavailable. Container state is unknown.</p>';
   if(!inventory.containers.length)return heading+'<p class="empty-state">No system Docker containers yet.</p>';
@@ -131,21 +132,21 @@ window.AnimaWorkloads=(()=>{
    if(!projects.has(container.project))projects.set(container.project,[]);
    projects.get(container.project).push(container);
   }
-  const rows=containers=>containers.filter(visibleContainer).map(container=>containerRow(container,escape)).join('');
+  const rows=containers=>containers.filter(visibleContainer).map(container=>containerRow(container)).join('');
   const grouped=[...projects].map(([project,containers])=>{
    const visible=rows(containers);
    if(!visible)return '';
    const running=containers.filter(container=>container.state==='running').length;
    const unhealthy=containers.filter(container=>container.health==='unhealthy').length;
    const warning=unhealthy?` · <strong data-unhealthy-count>${unhealthy} unhealthy</strong>`:'';
-   return `<section class="workload-project" data-compose-project><h4>${escape(project)}</h4><p>${running} of ${containers.length} running${warning}</p>${applicationLabel(containers,escape)}${visible}</section>`;
+   return `<section class="workload-project" data-compose-project><h4>${escape(project)}</h4><p>${running} of ${containers.length} running${warning}</p>${applicationLabel(containers)}${visible}</section>`;
   }).join('');
   const projectList=grouped?'<section class="workload-groups"><h3>Compose projects</h3>'+grouped+'</section>':'';
   const standaloneRows=rows(standalone);
   const other=standaloneRows?`<section class="workload-groups" data-standalone-containers><h3>Standalone containers</h3>${standaloneRows}</section>`:'';
   return heading+(projectList+other||'<p class="empty-state">No containers match these filters.</p>');
  }
- function applicationLabel(containers,escape){
+ function applicationLabel(containers){
   const application=containers[0].application;
   if(application&&containers.every(container=>container.application===application)){
    return `<p data-application-id>Managed by Anima · Application ID <code>${escape(application)}</code></p>`;
@@ -171,12 +172,12 @@ window.AnimaWorkloads=(()=>{
   const entries=options.map(([key,title])=>`<option value="${key}" ${filters[filter]===key?'selected':''}>${title}</option>`).join('');
   return `<div class="workload-filter"><label for="${id}">${label}</label><select id="${id}" data-workload-filter="${filter}">${entries}</select></div>`;
  }
- function freshness(escape){
+ function freshness(){
   const warning=failed?'<p class="notice warning" role="status">Refresh failed. Showing the last successful read.</p>':'';
   const time=observedAt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
   return warning+`<p class="workloads-read">Last read <time data-workloads-read datetime="${observedAt.toISOString()}">${escape(time)}</time></p>`;
  }
- function render(escape){
+ function render(){
   const heading='<h1 tabindex="-1">Workloads</h1><p>Docker containers, managed workspaces and builds on this node.</p>';
   const refresh=`<button data-action="workloads-refresh" aria-disabled="${loading}">${loading?'Refreshing…':'Refresh'}</button>`;
   if(!inventory)return heading+(failed?'<p class="notice warning" role="status">Workload information is unavailable.</p>'+refresh:'<p role="status">Reading workloads…</p>');
@@ -185,13 +186,13 @@ window.AnimaWorkloads=(()=>{
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':AnimaWorkAdmission.render(failed?null:observed);
-  return heading+toolbar+freshness(escape)+admission+
-   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers(escape)}</section>`:'')+
-   (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace',escape)}</section>`:'')+
-   (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds),escape)}</section>`:'')+
+  return heading+toolbar+freshness()+admission+
+   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers()}</section>`:'')+
+   (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace')}</section>`:'')+
+   (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds))}</section>`:'')+
    '<p class="notice">Open Code for coding sessions and Hosting for deployments. Workspace and build states come from their most recent local records. CPU time is cumulative for the running group.</p>';
  }
- function legacyContext(context,escape){
+ function legacyContext(context){
   if(!context)return '<p class="notice warning">Runtime storage and ownership mappings are unavailable. Do not copy workload data yet.</p>';
   const storage=context.storage;
   const location=storage?`<h3>Runtime storage</h3><p>${escape(storage.driver)} · ${escape(storage.root)}</p><p>Volumes: ${escape(storage.volumes)}</p>`:'<p class="notice warning">Runtime storage is unavailable.</p>';
@@ -203,7 +204,7 @@ window.AnimaWorkloads=(()=>{
   }).join('');
   return location+'<details><summary>Runtime ownership mappings</summary>'+mappings+'<p>These describe the outer runtime namespace. Container mappings must also be applied before restoring file ownership.</p></details>';
  }
- function legacyStartup(startup,escape){
+ function legacyStartup(startup){
   const evidence={quadlet:'Quadlet definition',container_label:'Container label',name_pattern:'Podman naming pattern'};
   const quadlets=startup?.quadlets?.map(entry=>'<div class="row"><div><strong>'+escape(entry.name)+'</strong><small>'+escape(entry.path)+'</small><small>'+escape(entry.unit||'Generated service unknown')+'</small></div></div>').join('');
   const units=startup?.units?.map(entry=>'<div class="row"><div><strong>'+escape(entry.name)+'</strong><small>'+escape(evidence[entry.evidence]||'Startup candidate')+'</small></div><span class="value">'+escape(entry.enablement)+'</span></div>').join('');
@@ -211,19 +212,19 @@ window.AnimaWorkloads=(()=>{
    (quadlets||(startup?.quadlets?'<p>No Quadlet definitions reported.</p>':'<p class="notice warning">Quadlet inventory is unavailable.</p>'))+'<h4>systemd units</h4>'+
    (units||(startup?.units?'<p>No startup candidates reported by systemd.</p>':'<p class="notice warning">Systemd startup inventory is unavailable.</p>'));
  }
- function legacyContainer(container,escape){
+ function legacyContainer(container){
   const unit=container.systemdUnitHint?`<small>Reported unit: ${escape(container.systemdUnitHint)}</small>`:'';
   const removal=container.autoRemove===true?'<small>Removes on stop. Use <code>anima-applications capture-source</code> before stopping.</small>':'';
   const mounts=container.mounts.map(mount=>`<small>${escape(mount.type)}: ${escape(mount.source)} → ${escape(mount.destination)} · ${mount.writable?'writable':'read only'}</small>`).join('');
   return `<div class="row"><div><strong>${escape(container.name)}</strong><small>${escape(container.imageName)} · ${escape(container.status)}</small>${unit}${removal}${mounts}</div></div>`;
  }
- function legacy(report,escape){
-  const containers=report.containers.map(container=>legacyContainer(container,escape)).join('');
+ function legacy(report){
+  const containers=report.containers.map(container=>legacyContainer(container)).join('');
   const volumes=report.volumes.map(volume=>`<div class="row"><div><strong>${escape(volume.name)}</strong><small>${escape(volume.driver)} · ${escape(volume.mountpoint)}</small></div></div>`).join('');
   const networks=report.networks?.map(network=>`<div class="row"><div><strong>${escape(network.name)}</strong><small>${escape(network.driver)} · ${network.internal?'Internal':'External routing'} · DNS ${network.dnsEnabled?'enabled':'disabled'}</small>${(network.subnets||[]).map(subnet=>`<small>${escape(subnet.subnet)}${subnet.gateway?` · gateway ${escape(subnet.gateway)}`:''}</small>`).join('')}</div></div>`).join('');
-  return `<p>Account ${escape(report.user)} · UID ${report.uid}. Read-only inventory. Originals remain in Podman.</p>${legacyContext(report.runtimeContext,escape)}<h3>Containers</h3>${containers||'<p>No containers reported.</p>'}<h3>Named volumes</h3>${volumes||'<p>No volumes reported.</p>'}<h3>Networks</h3>${networks||(report.networks?'<p>No networks reported.</p>':'<p>Network inventory is unavailable.</p>')}${legacyStartup(report.startup,escape)}<h3>Before cutover</h3><ul>${report.remaining.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="notice">Review the workload before stopping it or copying live application data.</p>`;
+  return `<p>Account ${escape(report.user)} · UID ${report.uid}. Read-only inventory. Originals remain in Podman.</p>${legacyContext(report.runtimeContext)}<h3>Containers</h3>${containers||'<p>No containers reported.</p>'}<h3>Named volumes</h3>${volumes||'<p>No volumes reported.</p>'}<h3>Networks</h3>${networks||(report.networks?'<p>No networks reported.</p>':'<p>Network inventory is unavailable.</p>')}${legacyStartup(report.startup)}<h3>Before cutover</h3><ul>${report.remaining.map(item=>`<li>${escape(item)}</li>`).join('')}</ul><p class="notice">Review the workload before stopping it or copying live application data.</p>`;
  }
- function containerResources(resources,escape){
+ function containerResources(resources){
   const {usage,limits}=resources??{};
   const sample=usage
    ? ` · CPU ${escape(usage.cpuPercent)}% · Memory ${escape(usage.memory)} · Tasks ${escape(usage.tasks)}`
@@ -237,7 +238,7 @@ window.AnimaWorkloads=(()=>{
   return `<h3>Resources</h3><p><strong>Current sample</strong>${sample}</p>
    <p><strong>Docker configuration</strong> · ${cpu}${cpuSet} · ${memory} · ${tasks}</p>`;
  }
- function detailsBody(result,escape){
+ function detailsBody(result){
   const health=Object.hasOwn(healthLabels,result.health)?healthLabels[result.health]:null;
   const networks=result.networks.map(name=>`<li>${escape(name)}</li>`).join('');
   const mounts=result.mounts.map(({name,kind,destination,writable})=>{
@@ -247,12 +248,12 @@ window.AnimaWorkloads=(()=>{
   return `<div class="container-details">
    <p><strong>${escape(result.name)}</strong></p>
    <p>${escape(states[stateKey(result.state)])} · ${escape(health??(result.health===null?'No health check configured':'Health status unavailable'))}</p>
-   ${containerResources(result.resources,escape)}
+   ${containerResources(result.resources)}
    <h3>Attached networks</h3>${networks?`<ul>${networks}</ul>`:'<p>No attached networks reported.</p>'}
    <h3>Storage mounts</h3>${mounts?`<ul>${mounts}</ul>`:'<p>No storage mounts reported.</p>'}
   </div>`;
  }
- function dialogs({call,dialog,button,escape,active,open}){
+ function dialogs({call,dialog,button,active,open}){
   async function review(container){
    const version=dialog.version;
    const target=await call('workload-terminal-target',{container});
@@ -265,7 +266,7 @@ window.AnimaWorkloads=(()=>{
    const version=dialog.version;
    const result=await call('workload-details',{container});
    if(!active()||version!==dialog.version)return;
-   dialog.modal('Container details',detailsBody(result,escape),button('Close','close'));
+   dialog.modal('Container details',detailsBody(result),button('Close','close'));
   }
   return (action,{container,name,user,attempt})=>{
    if(action==='workload-terminal-target')return review(container);

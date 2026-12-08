@@ -1,5 +1,5 @@
 import {checkHero,checkInstalledMotionPreference} from './hero.mjs';
-import {mkdtempSync,readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync,rmSync,appendFileSync} from 'node:fs';
+import {readdirSync,mkdtempSync,readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync,rmSync,appendFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {checkMaintenance,checkUpdateReview} from './maintenance.mjs';
@@ -11,8 +11,7 @@ import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
 const folder=mkdtempSync(join(tmpdir(),'anima-ui-'));
-for(const name of ['index.html','style.css','lock-screen.css','ui.js','telemetry.js','workloads.js','hero-points.js','hero-motion.js'])copyFileSync(join(source,name),join(folder,name));
-for(const name of ['dialog.js','remote-access.js','maintenance.js','activity.js','presentation.js','pages.js','display-settings.js','storage.js', 'work-admission.js', 'log-snapshot.js', 'updates.js', 'enrollment.js'])if(existsSync(join(source,name)))copyFileSync(join(source,name),join(folder,name));
+for(const name of readdirSync(source))if(/\.(js|css|html)$/.test(name))copyFileSync(join(source,name),join(folder,name));
 copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,'wordmark.svg'));
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));

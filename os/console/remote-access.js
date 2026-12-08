@@ -1,4 +1,5 @@
 window.AnimaRemoteAccess=(()=>{
+ const {escape}=AnimaPresentation;
  const descriptions={
   'legacy-preserved':'Your previous choices have been preserved. Enable VNC here when you want to add it.',
   'managed-defaults':'New installations allow SSH, RDP and VNC over the private link.',
@@ -15,7 +16,7 @@ window.AnimaRemoteAccess=(()=>{
   if(!protocol.enabled)return 'Private access off';
   return observations[protocol.localCheck]??(protocol.listening?'Service listening':'Service unavailable');
  }
- function render(access,connectionText,row,escape){
+ function render(access,connectionText,row){
   const summary=descriptions[access.origin]??'These are your saved private access choices.';
   const protocols=access.protocols.map(protocol=>{
    const name=escape(protocol.name);
@@ -32,7 +33,7 @@ window.AnimaRemoteAccess=(()=>{
    </div>
    <p>Open a session from an Anima app to verify private-link access and sign-in. Disabling a protocol disconnects its private-link sessions and blocks new connections.</p>`;
  }
- function checks({root,call,dialog,button,row,escape,connectionText}){
+ function checks({root,call,dialog,button,row,connectionText}){
   function panel(monitoring){
    const current=root.querySelector('.dialog [data-remote-access-results]')?.closest('.dialog');
    if(current)return current;
@@ -54,7 +55,7 @@ window.AnimaRemoteAccess=(()=>{
     const report=access??await (retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status'));
     if(version!==dialog.version)return;
     const focus=results.contains(document.activeElement)?document.activeElement.dataset:null;
-    results.innerHTML=render(report,connectionText(),row,escape);
+    results.innerHTML=render(report,connectionText(),row);
     message.textContent='';
     if(focus){
      const replacement=[...results.querySelectorAll('button')].find(button=>
