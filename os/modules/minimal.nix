@@ -13,4 +13,7 @@
   # Updates are signed closures; nothing evaluates nixpkgs on the device.
   nixpkgs.flake.setNixPath = false;
   nixpkgs.flake.setFlakeRegistry = false;
+  # The X session sets a wallpaper with feh only when ~/.background-image exists; feh needs no
+  # PostScript, HEIF, JPEG XL or SVG loader for that (ghostscript leaves the closure).
+  nixpkgs.overlays = [ (_: prev: { feh = prev.feh.override { imlib2Full = prev.imlib2; }; }) ];
 }

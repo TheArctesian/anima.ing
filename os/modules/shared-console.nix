@@ -48,6 +48,15 @@ let
   '';
 in {
   imports = [ ./vnc-identity.nix ];
+  # FLTK's fltk-config script names the C compiler, which pulled gcc into the closure of TigerVNC.
+  nixpkgs.overlays = [ (_: prev: {
+    tigervnc = prev.tigervnc.override {
+      fltk = prev.fltk.overrideAttrs (old: {
+        postFixup = old.postFixup + "rm $out/bin/fltk-config\n";
+        disallowedReferences = [ prev.stdenv.cc ];
+      });
+    };
+  }) ];
   environment.etc."anima/shared-desktop.xml".source = desktopConfig;
   environment.etc."anima/shared-console".text = "1\n";
   environment.systemPackages = [ physical pkgs.tigervnc ];
