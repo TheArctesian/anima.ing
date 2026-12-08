@@ -8,6 +8,7 @@ pub mod provisioning;
 pub(in crate::fleet) mod remote;
 pub(crate) use remote::MutationPace;
 mod question;
+pub mod sessions;
 mod store;
 mod upload;
 

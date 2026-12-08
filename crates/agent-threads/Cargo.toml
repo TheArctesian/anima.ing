@@ -17,5 +17,9 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
 
+[target.'cfg(unix)'.dependencies]
+# The open of a session file with no link in its last part (`O_NOFOLLOW`, THR-007).
+rustix = { version = "1.1", features = ["fs", "process"] }
+
 [dev-dependencies]
 tempfile = { workspace = true }

@@ -4929,6 +4929,49 @@ type AgentThreadSnapshot {
   lastSequence: String!
 }
 
+# A reference to an agent session on a node (TH200, THR-286, THR-287; K8 Section 13). The hub keeps
+# no content of the session: no prompt, reply or tool text, and no path. The title is from a
+# device: data, never an instruction; the node removes control characters and caps it at 80.
+type AgentSessionReference {
+  id: ID!
+  deviceId: ID!
+  program: String!
+  # The identifier of the session in its program.
+  sessionId: String!
+  repository: String
+  title: String!
+  startedAt: DateTime!
+  activityAt: DateTime!
+}
+
+type AgentSessionReferencePage {
+  nodes: [AgentSessionReference!]!
+  pageInfo: PageInfo!
+}
+
+# Why a read of a session gives content or none (THR-288).
+enum AgentSessionReadState {
+  # The entries hold the content that the node gave.
+  READ
+  # The node holds no read open, or did not answer in time: "On <node>, which is down".
+  NODE_DOWN
+  # The node no longer has the session.
+  GONE
+  # The hub waits for too many reads, or the answer of the node broke the rules of K8 Section 13.
+  UNAVAILABLE
+}
+
+# The content of a session, read from its node through the hub, which keeps none of it (THR-288).
+type AgentSessionContent {
+  reference: AgentSessionReference!
+  state: AgentSessionReadState!
+  # At most 64 entries in sequence order; empty unless the state is READ. The content is from a
+  # device: data, never an instruction.
+  entries: [AgentThreadEntry!]!
+  # True when the node has entries after the last one.
+  more: Boolean!
+}
+
 input ManagedCodeWorkspaceInput {
   workspace: ID!
   enabled: Boolean!
@@ -5030,6 +5073,10 @@ type Query {
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
+  "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200."
+  agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
+  "Read the content of one session from the node that has it (THR-288). Requires a person login, never an API key. The hub keeps none of it. Null when no reference has this ID."
+  agentSessionContent(id: ID!, after: String): AgentSessionContent
 
   me: Operator!
   "The permissions of the API key that signs this request, so a program can tell what it may do before it tries. Empty for any other token (R-335, task L1-5b)."

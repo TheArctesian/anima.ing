@@ -23,6 +23,7 @@ mod managed_code;
 pub mod peer;
 #[cfg(unix)]
 pub mod remote_code;
+mod sessions;
 mod turns;
 #[cfg(unix)]
 mod unix;

@@ -6,6 +6,7 @@
 
 mod batch;
 mod samples;
+pub(super) mod session_reads;
 pub(super) mod thread_upload;
 
 use std::net::IpAddr;
@@ -21,7 +22,7 @@ use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use daemon_core::{
     readings::Drive,
-    wire::{Batch, KeyVersion, PushAccepted, RefusalCode, ThreadSummariesReceipt},
+    wire::{Batch, KeyVersion, PushAccepted, RefusalCode},
 };
 
 use super::{
@@ -37,7 +38,7 @@ use crate::{
     fleet::{agent_usage, devices::Distribution},
     ids::DeviceId,
 };
-use batch::{Push, Written};
+use batch::{Push, Receipts, Written};
 use samples::Rows;
 
 /// The push body limit (K8 Section 1, MET-017).
@@ -115,15 +116,16 @@ async fn push(
         daemon_version: daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads: accepted.agent_threads.as_ref(),
+        session_references: accepted.session_references.as_ref(),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
-        Ok(Written::Kept(kept, receipt)) => {
+        Ok(Written::Kept(kept, receipts)) => {
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            answer(state, device, (held, wants_salt, receipt), now).await
+            answer(state, device, (held, wants_salt, receipts), now).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
@@ -134,11 +136,7 @@ async fn push(
 async fn answer(
     state: &DaemonState,
     device: DeviceId,
-    (held, wants_salt, agent_threads): (
-        Option<Vec<KeyVersion>>,
-        bool,
-        Option<ThreadSummariesReceipt>,
-    ),
+    (held, wants_salt, receipts): (Option<Vec<KeyVersion>>, bool, Receipts),
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
     let keys = match held {
@@ -156,7 +154,8 @@ async fn answer(
         keys,
         update: None,
         account_salt,
-        agent_threads,
+        agent_threads: receipts.threads,
+        session_references: receipts.sessions,
         screen_sharing,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))

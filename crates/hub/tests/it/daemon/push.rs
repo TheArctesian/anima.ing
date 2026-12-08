@@ -1,5 +1,6 @@
 //! K8 Sections 4 and 6, MET-015, MET-017: a push refusal is logged without the token.
 
+mod session_references;
 mod thread_summaries;
 
 use axum::http::StatusCode;

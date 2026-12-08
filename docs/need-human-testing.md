@@ -9219,3 +9219,67 @@ Steps, on a Mac:
    new metrics.
 
 Result: Open.
+
+## HT-NEW-th200index — The session references of two computers, and a read of one through the hub (TH200)
+
+Status: Open. Related: TH200 of [agent-threads.md](proposals/agent-threads.md) Section 6.16, THR-286 to THR-288,
+K8 Section 13. It waits for TH202 (the daemon side): until TH202 is built, no daemon sends references or answers a read.
+
+Built on the branch `sessions/th200-index`: the hub stores the references that a node pushes in `sessionReferences`
+(migration 1084), the K1 queries `agentSessionReferences` and `agentSessionContent`, the K8 routes
+`/daemon/v1/sessions/reads` and `/daemon/v1/sessions/content`, and the command `anima agents hub-sessions`. The tests
+used a throwaway PostgreSQL and requests in one process. They did not cover two real computers, a real network, a hub
+that restarts while a read waits, or the time that a real node takes to answer.
+
+Steps, with a hub, two computers that run the daemon with TH202, and Claude Code or Codex sessions on each:
+
+1. Run `anima agents hub-sessions`.
+   Expected: the sessions of both computers, the last active first, with a title and a time; no prompt or reply text.
+2. Run `anima agents hub-sessions --device <first computer>`.
+   Expected: only the sessions of that computer.
+3. On the first computer, start a new session, wait one minute, and run step 1 again.
+   Expected: the new session is in the list; a session that you deleted on that computer is not.
+4. Signed in to the hub as a person, ask `agentSessionContent` for one reference of the first computer.
+   Expected: state `READ` and the entries of that session, in order.
+5. Stop the daemon of the first computer, wait one minute, and ask again.
+   Expected: state `NODE_DOWN` within 15 seconds, no entries, and no error.
+6. Ask `agentSessionContent` with an API key of scope READ.
+   Expected: the answer is refused with the code FORBIDDEN; `agentSessionReferences` with the same key gives the list.
+7. Read the log of the hub (`docker compose logs hub`) and search for a word of the session from step 4.
+   Expected: the word is not in the log.
+
+Result: Open.
+
+## HT-NEW-th202daemon — The daemon of a real computer reports its sessions and answers a read (TH202)
+
+Status: Open. Related: TH202 of [agent-threads.md](proposals/agent-threads.md) Section 6.16, THR-286 to THR-288,
+K8 Section 13, OD-THR19. The hub side is HT-NEW-th200index.
+
+Built on the branch `sessions/th202-daemon`: `anima-daemon run` reads the session files of Claude Code and Codex of its
+user each 30 seconds (`crates/daemon/src/runtime/node_sessions/`, the reader of stage 1a moved to
+`crates/agent-threads/src/sessions/files.rs`) and sends the references in `sessionReferences`. While the switch
+`shareTranscripts` of `thread-sync.json` is on, it holds `POST /daemon/v1/sessions/reads` and answers each read from
+disk. The tests used session files in temporary folders and a fake hub in the same process. They did not cover the
+session files that real programs write today, a home with thousands of sessions, a real network, the link socket, a
+daemon that runs for hours, or the time of a read of a large session.
+
+Steps, with a hub with TH200, a computer that runs the daemon with TH202, and sessions of Claude Code and Codex on it,
+also one that you started in a terminal and not in Anima:
+
+1. Leave `shareTranscripts` off. Wait one minute and run `anima agents hub-sessions --device <this computer>`.
+   Expected: the sessions of both programs, also the one from the terminal; each with a title and its times, and the
+   repository name when the folder has one; no prompt text past the first line, no reply, no path.
+2. Ask `agentSessionContent` for one of these sessions.
+   Expected: state `NODE_DOWN`, no entries: the content stays on the computer while the switch is off.
+3. Turn `shareTranscripts` on (`{"shareTranscripts": true}` in `thread-sync.json` of the daemon), wait one minute,
+   and ask again.
+   Expected: state `READ` and the newest entries of the session, at most 64, in order.
+4. Add the folder of one session to `excludedFolders` of `agent-usage.json`, wait one minute, and run step 1 again.
+   Expected: that session is not in the list, and a read of it gives `GONE`.
+5. Set `"off": true` in `agent-usage.json` and wait one minute.
+   Expected: the list of this computer on the hub is empty.
+6. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) for a word of the
+   session of step 3.
+   Expected: the word is not in the log.
+
+Result: Open.

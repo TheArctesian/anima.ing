@@ -44,7 +44,7 @@ impl ThreadUpload {
 }
 
 impl ThreadEntry {
-    fn fits(&self) -> bool {
+    pub(super) fn fits(&self) -> bool {
         (1..=(1_i64 << 53) - 1).contains(&self.sequence)
             && self.content.is_object()
             && can_store(&self.content)

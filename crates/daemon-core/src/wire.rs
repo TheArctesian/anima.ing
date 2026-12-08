@@ -42,6 +42,11 @@ pub use thread_summaries::entries::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, MAX_THREAD_UPLOAD, ThreadEntry, ThreadUpload,
     ThreadUploadReceipt,
 };
+pub use thread_summaries::sessions::{
+    MAX_SESSION_CONTENT, MOST_SESSION_ENTRIES, MOST_SESSION_READS, MOST_SESSION_REFERENCES,
+    SessionContent, SessionContentState, SessionRead, SessionReads, SessionReadsPoll,
+    SessionReference, SessionReferences, SessionReferencesReceipt, after_sequence,
+};
 pub use thread_summaries::{
     ThreadSummaries, ThreadSummariesReceipt, ThreadSummary, ThreadSummaryReceipt,
 };
