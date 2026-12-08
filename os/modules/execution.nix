@@ -16,6 +16,7 @@ let
     }
   '';
   binary = import ../packages/execution-package.nix { inherit pkgs workspaceRoot; };
+  confine = import ./confinement.nix { inherit lib; };
   # multi-user.target starts these units but does not wait for them: the first load of the
   # workspace image takes about 20 s, and the workspace broker opens only after it.
   outsideBootOrder = {
@@ -27,7 +28,7 @@ let
   };
 
 in {
-  imports = [ (import ./source-jobs.nix { inherit binary; }) ];
+  imports = [ (import ./source-jobs.nix { inherit binary confine; }) ];
   nixpkgs.config.allowUnfreePredicate = package: lib.getName package == "claude-code";
   environment.systemPackages = [ binary pkgs.btrfs-progs ];
   environment.etc."anima/workspace-image".text = "${image.imageName}:${image.imageTag}\n";
@@ -46,7 +47,9 @@ in {
     wantedBy = [ "multi-user.target" ];
     requires = [ "anima-execution-recovery.service" ];
     after = [ "anima-execution-recovery.service" ];
-    serviceConfig = {
+    serviceConfig = confine {
+      writable = [ "/persist/anima-commands" "/persist/anima-workspaces/locks" "/run/anima-previews" ];
+    } // {
       ExecStart = "${binary}/bin/anima-os-execution broker";
       User = "root";
       Group = "anima-daemon";
@@ -54,19 +57,6 @@ in {
       RuntimeDirectoryMode = "0750";
       Restart = "on-failure";
       RestartSec = 5;
-      UMask = "0077";
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = "";
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      ReadWritePaths = [ "/persist/anima-commands" "/persist/anima-workspaces/locks" "/run/anima-previews" ];
-      PrivateTmp = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectControlGroups = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
-      RestrictSUIDSGID = true;
-      LockPersonality = true;
       MemoryMax = "256M";
       TasksMax = 128;
       Nice = 10;
@@ -77,7 +67,11 @@ in {
     wantedBy = [ "multi-user.target" ];
     requires = [ "anima-execution-recovery.service" "anima-workspace-image.service" ];
     after = [ "anima-execution-recovery.service" "anima-workspace-image.service" ];
-    serviceConfig = {
+    serviceConfig = confine {
+      writable = [ "/persist/anima-workspaces" "/persist/anima-workspace-requests" "/persist/anima-admission" "/run/anima-os" ];
+      # Btrfs subvolume quota ioctls and initial workspace UID ownership only.
+      capabilities = [ "CAP_SYS_ADMIN" "CAP_CHOWN" "CAP_DAC_OVERRIDE" ];
+    } // {
       ExecStart = "${binary}/bin/anima-os-execution workspace-broker";
       User = "root";
       Group = "anima-daemon";
@@ -85,20 +79,6 @@ in {
       RuntimeDirectoryMode = "0750";
       Restart = "on-failure";
       RestartSec = 5;
-      UMask = "0077";
-      NoNewPrivileges = true;
-      # Btrfs subvolume quota ioctls and initial workspace UID ownership only.
-      CapabilityBoundingSet = [ "CAP_SYS_ADMIN" "CAP_CHOWN" "CAP_DAC_OVERRIDE" ];
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      ReadWritePaths = [ "/persist/anima-workspaces" "/persist/anima-workspace-requests" "/persist/anima-admission" "/run/anima-os" ];
-      PrivateTmp = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectControlGroups = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
-      RestrictSUIDSGID = true;
-      LockPersonality = true;
       MemoryMax = "256M";
       TasksMax = 128;
       Nice = 10;
@@ -117,22 +97,13 @@ in {
     requires = [ "anima-execution-recovery.service" ];
     after = [ "anima-execution-recovery.service" ];
     unitConfig.RequiresMountsFor = "/persist";
-    serviceConfig = {
+    serviceConfig = confine {
+      writable = [ "/persist/anima-source-jobs" "/persist/anima-builds" "/persist/anima-admission" "/persist/anima-workspaces" "/run/anima-os" ];
+    } // {
       ExecStart = "${binary}/bin/anima-os-execution build-watch";
       Restart = "always";
       RestartSec = 5;
       User = "root";
-      UMask = "0077";
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = "";
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      ReadWritePaths = [ "/persist/anima-source-jobs" "/persist/anima-builds" "/persist/anima-admission" "/persist/anima-workspaces" "/run/anima-os" ];
-      PrivateTmp = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectControlGroups = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
       MemoryMax = "128M";
       TasksMax = 32;
       Nice = 10;
@@ -143,25 +114,18 @@ in {
     wantedBy = [ "multi-user.target" ];
     bindsTo = [ "anima-hosting.slice" "anima-agents.slice" ];
     after = [ "anima-hosting.slice" "anima-agents.slice" ];
-    serviceConfig = {
+    serviceConfig = confine {
+      writable = [ "/sys/fs/cgroup/anima.slice/anima-agents.slice/memory.high" ];
+      cgroupWrites = true;
+    } // {
       ExecStart = "${binary}/bin/anima-os-execution hosting-pressure";
       User = "root";
       Restart = "on-failure";
       RestartSec = 5;
-      UMask = "0077";
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = "";
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
       ReadOnlyPaths = [ "/sys/fs/cgroup" ];
-      ReadWritePaths = [ "/sys/fs/cgroup/anima.slice/anima-agents.slice/memory.high" ];
       RuntimeDirectory = "anima-hosting-pressure";
       RuntimeDirectoryMode = "0700";
       RuntimeDirectoryPreserve = "yes";
-      PrivateTmp = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
       MemoryMax = "64M";
       TasksMax = 16;
     };

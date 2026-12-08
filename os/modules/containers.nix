@@ -1,6 +1,7 @@
 { lib, pkgs, workspaceRoot, ... }:
 let
   applications = import ../packages/applications-package.nix { inherit pkgs workspaceRoot; };
+  confine = import ./confinement.nix { inherit lib; };
   containerd = pkgs.docker.docker-containerd;
   containerdRoot = "/var/lib/docker/containerd";
   containerdRuntime = "/run/docker/containerd";
@@ -155,9 +156,15 @@ in
       StartLimitIntervalSec = "2min";
       StartLimitBurst = 5;
     };
-    serviceConfig = {
+    # The Podman migration (HT-192) runs rootless Podman of each user from this service, so it
+    # keeps the set-user-ID newuidmap, the home folders, the root capabilities and the cgroup
+    # tree, where Podman moves its pause process.
+    serviceConfig = confine {
+      addressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+      cgroupWrites = true;
+      userTools = true;
+    } // {
       User = "root";
-      UMask = "0077";
       RuntimeDirectory = "anima-applications";
       RuntimeDirectoryMode = "0755";
       Restart = "on-abnormal";
