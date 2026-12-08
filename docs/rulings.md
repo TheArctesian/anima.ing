@@ -7379,3 +7379,12 @@ The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the
 It decides: task B8u is approved (PLN-007). The change of B8u was already on `dev` before this ruling (`e63688f9a`, test fix `31dbbc48e`): the web stage of `deploy/hub/Dockerfile` copies `apps/client/patches` before `bun install`, the gate `docker-patches` checks the bun patch files, and `.github/workflows/hub-image-check.yml` builds the hub image on a push. This ruling records the approval of the task. It is not evidence that the change is done or that each gate passed.
 
 It does not decide: the open item of version 2.21 (step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast`), and any other task.
+
+## R-NEW-codev6 — The Code page follows version 6 of the mockup code-bots; tasks TH180 and TH181 are approved
+
+The operator, 2026-12-07, first-hand in the chat of the session that records it. The session showed version 6 of [code-bots/index.html](mockup/code-bots/index.html) and wrote "Shall I apply everything except the two I doubt, as version 6?"; he wrote "yes". The session then showed version 6, and he wrote: "this is good implement it". Section 6.15 of [agent-threads.md](proposals/agent-threads.md) (tasks TH180 to TH186); PLN-007; PLN-019; PLN-021.
+
+It decides: (1) version 6 of the mockup code-bots is the layout of the Code page on the desktop, on a tablet and on a phone: the inbox order (Needs you, Bots, then Working, Settled and Snoozed in a dock at the bottom), the thread row with the program mark first, the tool row with Settings and the nearest limit, the node in the start question, one composer, the right panel of T3 Code, and the corners of 4 px (UR-7 D8); (2) tasks TH180 and TH181 are approved.
+
+It does not decide: tasks TH182 to TH186, which wait for what their column "Needs" names; a change of K1 (CON-001); the requirements of [bots.md](proposals/bots.md), which stay not approved, so bots are not built (TH186); the Agent usage page, which stays and has its own work.
+
