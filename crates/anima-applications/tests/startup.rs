@@ -157,7 +157,8 @@ fn serve_reports_a_temporary_error_for_a_startup_probe_timeout() {
     serve.arg(socket);
     host.probes("printf '%s\\n' 'unrecognized version'");
     let invalid = serve.output().unwrap();
-    assert_eq!(invalid.status.code(), Some(1), "{invalid:?}");
+    // An engine that answers no version yet can still start: the unit restarts (OS3-R16).
+    assert_eq!(invalid.status.code(), Some(75), "{invalid:?}");
     assert!(String::from_utf8_lossy(&invalid.stderr).contains("version probe"));
 
     host.probes("exec /bin/sleep 30");

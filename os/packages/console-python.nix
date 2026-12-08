@@ -15,7 +15,9 @@ let
     # Bind only the Qt modules that the console uses (Core, Gui, Widgets, Network, DBus, Test,
     # WebChannel, WebEngineCore and WebEngineWidgets) and the ones that they load. PySide skips a
     # module that it cannot find, so 3D, multimedia, speech and the others leave the closure.
-    buildInputs = with pkgs.qt6; [ qtbase qtdeclarative qtsvg qtwebchannel qtwebengine ];
+    # The Python packages are the ones that nixpkgs marks required: `setup.py egg_info` imports them.
+    buildInputs = [ packages.ninja packages.packaging packages.setuptools ]
+      ++ (with pkgs.qt6; [ qtbase qtdeclarative qtsvg qtwebchannel qtwebengine ]);
   });
 in
 # Refresh transitive Python module metadata after changing Shiboken.

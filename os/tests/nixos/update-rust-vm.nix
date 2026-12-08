@@ -22,6 +22,16 @@ let
     done
     exit 1
   '';
+  # Records the restart that a failed candidate asks for, so the VM does not restart; it refuses
+  # each other restart and passes the other calls to the real systemctl.
+  rebootRecorder = pkgs.writeShellScriptBin "systemctl" ''
+    case "$*" in *reboot*) [ "$*" = "--no-block reboot" ] || exit 9 ;; esac
+    if [ "$*" = "--no-block reboot" ]; then
+      echo "$*" > /run/reboot-requested
+      exit 0
+    fi
+    exec /run/current-system/sw/bin/systemctl "$@"
+  '';
   server = pkgs.writeText "anima-update-test-server.py" ''
     import http.server, ssl, os
     os.chdir('/run/update-origin')
@@ -40,7 +50,7 @@ in pkgs.testers.runNixOSTest {
     services.anima-os-updates.package = package;
     networking.hostName = lib.mkForce "anima";
     networking.hosts."127.0.0.1" = [ "releases.anima.ing" ];
-    virtualisation = { memorySize = 2048; diskSize = 8192; useBootLoader = true; useEFIBoot = true; additionalPaths = [ candidate keys server holdReview ]; docker.enable = true; };
+    virtualisation = { memorySize = 2048; diskSize = 8192; useBootLoader = true; useEFIBoot = true; additionalPaths = [ candidate keys server holdReview rebootRecorder ]; docker.enable = true; };
     systemd.tmpfiles.rules = [
       "d /run/anima-os 0700 root root -"
       "d /persist/anima-admission/reservations 0700 root root -"
@@ -165,11 +175,16 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("cp /persist/anima-updates/state.json /run/staged-state.json; touch /persist/anima-admission/reservations/active")
     trial = "import json,pathlib; p=pathlib.Path('/persist/anima-updates/state.json'); s=json.loads(p.read_text()); s.update(phase='booting',system=str(pathlib.Path('/run/current-system').resolve())); p.write_text(json.dumps(s))"
     machine.succeed("python3 -c " + shlex.quote(trial))
-    # A failed candidate restarts without waiting for idle work; a masked reboot shows the attempt.
-    machine.succeed("systemctl mask --runtime reboot.target")
-    restart = json.loads(machine.fail(prefix + "failure"))
-    assert not restart["ok"] and "reservations" not in restart["error"], restart
-    machine.succeed("systemctl unmask --runtime reboot.target")
+    # A failed candidate restarts without waiting for idle work (OS3-R15).
+    # The installed command puts systemd first on PATH, so the check runs the program itself. A
+    # recorder that is missing from the VM would let the real systemctl restart it.
+    recorded = "env PATH=${rebootRecorder}/bin:$PATH "
+    resolved = machine.succeed(recorded + "sh -c 'command -v systemctl'").strip()
+    assert resolved == "${rebootRecorder}/bin/systemctl", resolved
+    restart = json.loads(machine.succeed(recorded + "${package}/bin/anima-os-update failure"))
+    assert restart["ok"], restart
+    assert machine.succeed("cat /run/reboot-requested").strip() == "--no-block reboot"
+    machine.succeed("rm /run/reboot-requested")
     machine.succeed("test ! -e /run/anima-os/maintenance.json; mv /run/staged-state.json /persist/anima-updates/state.json; rm /persist/anima-admission/reservations/active")
 
     def activation_window():
