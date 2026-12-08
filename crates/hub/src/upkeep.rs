@@ -3,15 +3,16 @@
 mod hub_device;
 mod link_presence;
 mod routes;
+mod source_accounts;
 
 use std::{sync::Arc, time::Duration};
 
 use anima_hub::{
     clock::Clock,
     config::Config,
-    engine::{locations, reminders, sources},
+    engine::{locations, reminders},
     fleet::{
-        access, agent_threads, bots, builds, checks,
+        access, agent_threads, builds, checks,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -20,7 +21,7 @@ use anima_hub::{
         vpn,
     },
     schema::Dependencies,
-    work::{checkout, jobs, projects},
+    work::jobs,
 };
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -112,7 +113,8 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
     jobs
 }
 
-/// Starts the loops that watch the devices and send (R-072, VPN-008).
+/// Starts the loops that watch the devices and send, and the loops of the source accounts (R-072,
+/// SRC-021, VPN-008).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
     let (probing, collecting, sending) = reaching(
@@ -147,7 +149,7 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
     ];
-    loops.extend(source_loops(dependencies));
+    loops.extend(source_accounts::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
@@ -161,35 +163,6 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         reading,
     ));
     loops
-}
-
-/// Starts the loops that read through the source accounts (SRC-021): the scheduler, the
-/// followers of the sources of projects, the reader of the events of GitHub that start bots of
-/// Code (THR-267) and the checkouts.
-fn source_loops(dependencies: &Dependencies) -> [tokio::task::JoinHandle<()>; 4] {
-    let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
-    let scheduling = sources::Scheduling::new(
-        (pool.clone(), bus.clone(), clock.clone()),
-        dependencies.vault.clone(),
-        dependencies.sources.clone(),
-    );
-    [
-        sources::spawn_scheduler(scheduling.clone()),
-        projects::follow_sources(projects::Following {
-            db: pool.clone(),
-            bus: bus.clone(),
-            clock: clock.clone(),
-            vault: dependencies.vault.clone(),
-            scheduling: scheduling.clone(),
-        }),
-        bots::events::watch_events(
-            bots::events::Watching {
-                scheduling: scheduling.clone(),
-            },
-            bots::events::EVENTS_EVERY,
-        ),
-        checkout::spawn(scheduling),
-    ]
 }
 
 /// Checks, metrics and notifications reach the outside through the one address policy (P2-004,
