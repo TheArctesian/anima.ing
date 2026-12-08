@@ -31,8 +31,8 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         (pool.clone(), bus.clone(), clock.clone()),
         metrics_feed.clone(),
         vault.clone(),
-        session_reads.clone(),
     )
+    .layer(axum::Extension(session_reads.clone()))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))

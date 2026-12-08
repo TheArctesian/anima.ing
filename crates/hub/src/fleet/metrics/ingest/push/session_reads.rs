@@ -5,10 +5,12 @@
 use std::time::Duration;
 
 use axum::{
+    Extension, Router,
     body::Body,
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
+    routing::post,
 };
 use daemon_core::wire::{
     MAX_SESSION_CONTENT, RefusalCode, SessionContent, SessionReads, SessionReadsPoll,
@@ -23,7 +25,10 @@ use super::super::{
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
 };
 use crate::{
-    fleet::{agent_threads::sessions::Delivery, events::ClientAddr},
+    fleet::{
+        agent_threads::sessions::{Delivery, Reads},
+        events::ClientAddr,
+    },
     ids::DeviceId,
 };
 
@@ -32,17 +37,26 @@ const HELD: Duration = Duration::from_secs(25);
 /// The largest body of a poll (K8 Section 1).
 const MAX_POLL: usize = 4096;
 
+/// The two routes of K8 Section 13.2. The book of reads comes as an extension that the hub's
+/// router layers on, the same value the schema holds.
+pub(in crate::fleet::metrics::ingest) fn routes() -> Router<DaemonState> {
+    Router::new()
+        .route("/daemon/v1/sessions/reads", post(reads))
+        .route("/daemon/v1/sessions/content", post(content))
+}
+
 /// `POST /daemon/v1/sessions/reads`: 200 with the reads that wait for the node, or 204 when none
 /// came within 25 seconds. Not wrapped in the ten-second answer deadline: it is a long poll.
-pub(in crate::fleet::metrics::ingest) async fn reads(
+async fn reads(
     State(state): State<DaemonState>,
+    Extension(book): Extension<Reads>,
     request: Request,
 ) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
     };
     let now = state.clock.now();
-    match held(&state, request).await {
+    match held(&state, &book, request).await {
         Ok(answer) => answer,
         Err(stop) => {
             state
@@ -54,8 +68,9 @@ pub(in crate::fleet::metrics::ingest) async fn reads(
 
 /// `POST /daemon/v1/sessions/content`: 204 when the hub took the content or no read waits for
 /// it; 400 `MALFORMED` when it breaks K8 Section 13.2, and the read then ends as unavailable.
-pub(in crate::fleet::metrics::ingest) async fn content(
+async fn content(
     State(state): State<DaemonState>,
+    Extension(book): Extension<Reads>,
     request: Request,
 ) -> Response {
     within(state.deadlines.answer, async {
@@ -63,7 +78,7 @@ pub(in crate::fleet::metrics::ingest) async fn content(
             return unmounted();
         };
         let now = state.clock.now();
-        match deliver(&state, request).await {
+        match deliver(&state, &book, request).await {
             Ok(()) => StatusCode::NO_CONTENT.into_response(),
             Err(stop) => {
                 state
@@ -75,7 +90,7 @@ pub(in crate::fleet::metrics::ingest) async fn content(
     .await
 }
 
-async fn held(state: &DaemonState, request: Request) -> Result<Response, Stop> {
+async fn held(state: &DaemonState, book: &Reads, request: Request) -> Result<Response, Stop> {
     let (device, headers, body) = node(state, request).await?;
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, &headers, body, MAX_POLL)
@@ -86,12 +101,12 @@ async fn held(state: &DaemonState, request: Request) -> Result<Response, Stop> {
     if poll.device != Uuid::from(device) {
         return Err(refused(RefusalCode::WrongDevice));
     }
-    let Some(open) = state.reads.poll(device, Instant::now()) else {
+    let Some(open) = book.poll(device, Instant::now()) else {
         return Ok(busy());
     };
     let wait = async {
         loop {
-            let reads = state.reads.offer(device);
+            let reads = book.offer(device);
             if !reads.is_empty() {
                 return reads;
             }
@@ -108,7 +123,7 @@ async fn held(state: &DaemonState, request: Request) -> Result<Response, Stop> {
     Ok(answer)
 }
 
-async fn deliver(state: &DaemonState, request: Request) -> Result<(), Stop> {
+async fn deliver(state: &DaemonState, book: &Reads, request: Request) -> Result<(), Stop> {
     let (device, headers, body) = node(state, request).await?;
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, &headers, body, MAX_SESSION_CONTENT)
@@ -120,7 +135,7 @@ async fn deliver(state: &DaemonState, request: Request) -> Result<(), Stop> {
     if content.device != Uuid::from(device) {
         return Err(refused(RefusalCode::WrongDevice));
     }
-    match state.reads.deliver(device, content) {
+    match book.deliver(device, content) {
         Delivery::Taken | Delivery::Unasked => Ok(()),
         Delivery::Broken => Err(refused(RefusalCode::Malformed)),
     }

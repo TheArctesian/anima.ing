@@ -69,7 +69,7 @@ struct AgentSessionContent {
 #[derive(Default)]
 pub struct Query;
 
-#[Object(name = "AgentSessionsQuery")]
+#[Object(name = "AgentSessionReferencesQuery")]
 impl Query {
     /// API keys may list references: they hold no content (THR-287, THR-289).
     #[graphql(guard = "Authenticated")]
