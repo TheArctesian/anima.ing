@@ -2,6 +2,7 @@
   import ThreadConversation from '../mobile/ThreadConversation.svelte';
   import { mobileCodeApi } from '../mobile/api';
   import Approval from './Approval.svelte';
+  import MobileInventory from './mobile/MobileInventory.svelte';
   import Previews from './preview/Previews.svelte';
   import ProviderLogin from './ProviderLogin.svelte';
   import Workspaces from './workspace/Workspaces.svelte';
@@ -162,6 +163,7 @@
       <label>Node<select bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option>{#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}</select></label>
       <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
+        <MobileInventory {hub} {device} />
         <Workspaces {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
           onuse={(id) => { if (id !== chosen) { chosen = ''; requestedWorkspace = id; void refresh(); } }}
           onmoved={followMove} />

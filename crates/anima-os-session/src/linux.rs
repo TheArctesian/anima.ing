@@ -32,6 +32,8 @@ enum Error {
     Maintenance(#[from] anima_os_maintenance::Error),
     #[error("{0}")]
     Refused(&'static str),
+    #[error("The operation failed: {0}")]
+    Failed(String),
     #[error("{0}")]
     Update(String),
 }

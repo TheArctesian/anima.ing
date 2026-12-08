@@ -35,7 +35,7 @@
 /// login token, never from an API key (R-383).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 94] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -106,6 +106,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "containerDetail",
     "queueApplicationApply",
     "queueApplicationRemove",
+    "queueDockerPrune",
     "applicationWork",
     "createLocationIngestToken",
     "connectDawarich",
@@ -115,6 +116,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     // The approved model sources: only a person changes them (R-343).
     "addApprovedModelSource",
     "setModelPublisherApproval",
+    // The community search of Hugging Face: only a person turns it on (R-746).
+    "setModelHubCommunitySearch",
     // What a daemon waits for: set by the app of its computer (R-364).
     "setDaemonNeed",
     "agentThreadStartTargets",

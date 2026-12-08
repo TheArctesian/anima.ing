@@ -5,6 +5,7 @@ use ironrdp_connector::connection_activation::ConnectionActivationState;
 use ironrdp_core::WriteBuf;
 use ironrdp_graphics::image_processing::PixelFormat;
 use ironrdp_pdu::Action;
+use ironrdp_pdu::mcs::decode_send_data_indication;
 use ironrdp_session::image::DecodedImage;
 
 use super::device::{Device, Event, Malformed};
@@ -28,6 +29,17 @@ pub(super) fn go_on(
             match message.take() {
                 // Drawing that was on its way when the device changed its screen.
                 Some((Action::FastPath, _)) | None => break,
+                // The clipboard and other channels go on during the exchange (xrdp's VNC proxy).
+                Some((Action::X224, message))
+                    if !for_exchange(message, exchange.io_channel_id()) =>
+                {
+                    let outputs = device
+                        .stage
+                        .process(&mut device.image, Action::X224, message, None)
+                        .map_err(|_| Malformed)?;
+                    events.extend(device.follow(outputs, screen)?);
+                    break;
+                }
                 Some((Action::X224, message)) => exchange.step(message, None, &mut output),
             }
         } else {
@@ -43,6 +55,11 @@ pub(super) fn go_on(
         }
     }
     Ok(events)
+}
+
+/// Whether a message of the device belongs to the exchange: all but the data of the other channels.
+fn for_exchange(message: &[u8], io_channel: u16) -> bool {
+    decode_send_data_indication(message).map_or(true, |data| data.channel_id == io_channel)
 }
 
 fn finish(device: &mut Device, screen: &mut Screen) -> Result<bool, Malformed> {
