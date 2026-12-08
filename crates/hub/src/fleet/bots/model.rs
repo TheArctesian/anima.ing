@@ -86,7 +86,7 @@ words!(
 );
 
 words!(
-    /// The events of GitHub that start a run (OD-THR129, R-NEW-codev6c).
+    /// The events of GitHub that start a run (OD-THR129, R-765).
     EventKind as "BotEventKind" {
         Mention = "mention", Label = "label", FailedWorkflowRun = "failed_workflow_run",
     }

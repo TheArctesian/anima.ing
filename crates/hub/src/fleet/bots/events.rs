@@ -1,5 +1,5 @@
 //! The events of GitHub that start bots of Code (THR-267 to THR-269; task TH191; OD-THR129 by
-//! R-NEW-codev6c, OD-THR130 by R-NEW-codev6d).
+//! R-765, OD-THR130 by R-NEW-codev6d).
 //!
 //! Each 60 seconds the hub reads, through its GitHub App and the live reads of K-E1 Section 13,
 //! the repository of each bot that listens to an event: the new comments and the new issues and

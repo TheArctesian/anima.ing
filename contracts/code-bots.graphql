@@ -136,7 +136,7 @@ type BotSchedule {
 "NEW."
 enum BotWeekday { MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY }
 
-"NEW. The events of OD-THR129 (R-NEW-codev6c)."
+"NEW. The events of OD-THR129 (R-765)."
 enum BotEventKind {
   "The handle in a comment of an issue or a pull request, by an account of 'Who may ask'."
   MENTION

@@ -95,6 +95,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
+| HT-NEW-th33switch | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
 | HT-206 | Remote Code through an enrolled Mac across daemon restart and credential renewal (TH32) | Signed Developer ID build, disposable enrolled Mac, test hub and permitted test project | Open |
 | HT-201 | Start and control a hub-launched Code thread on iOS and Android (TH52) | Signed native builds, a hub with TH31, and a test computer with verified TH32 and TH33 support | Open |
 | HT-170-code-handoff | Open and follow a shared Code thread on iOS and Android (TH50, TH51) | A build of this branch on each phone, a hub with TH21, and an enrolled computer with an account-authorized Anima-started desk thread and transcript sharing enabled | Open |
@@ -8381,6 +8382,32 @@ Enroll through a test hub over HTTPS and permit a disposable project.
 3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
 4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.
 
+## HT-NEW-th33switch — The switch "Threads may start here" and its folders
+
+State: Open.
+
+TH33 of [agent-threads.md](proposals/agent-threads.md) adds `anima-daemon threads here <on | off>` and
+`anima-daemon threads folders [<folder>...]` (`crates/daemon/src/remote_code/start_here.rs`), and a refusal line of
+the hub in `runner.log`. Tests prove the settings file, the real paths, the policy that reads them and the command
+line. They do not prove a real hub, a real provider or the installed daemon.
+
+Use the setup of HT-207 with two disposable folders, `allowed` and `other`, each a Git repository that the hub offers
+as a project. Run each command as the login user of the daemon.
+
+1. Before any command, try to start a remote thread in `allowed`. Expected: the device offers no project and no
+   thread starts, because the switch is off by default.
+2. Run `anima-daemon threads here on`. Expected: it says that threads may start here and that no folder is permitted
+   yet. A start still does not run.
+3. Run `anima-daemon threads folders <path of allowed>`. Expected: it prints the real path of `allowed`. Within one
+   minute the device offers `allowed` and not `other`. Start a thread in `allowed`: it starts.
+4. Ask the hub to start a thread in `other` (for example with a test hub that sends a claim for it). Expected: no
+   program starts; `~/.config/anima-daemon/threads/runner.log` (or the daemon folder of the Mac) has a line with
+   `"kind":"refusal"`, `"source":"hub"` and a fixed word, and no path and no prompt text.
+5. Run `anima-daemon threads here off` while the thread of step 3 works. Expected: the thread ends its turn; a new
+   prompt from the phone is refused with "threads off", and the device offers no project.
+6. Run `anima-daemon threads folders` with no folder, then `anima-daemon threads here on`. Expected: it says that no
+   folder is permitted, and no start runs.
+
 ## HT-208 — Mobile Code conversation layout
 
 State: Open.
@@ -9028,7 +9055,7 @@ account:
 
 Result: Open.
 
-## HT-NEW-th182node — The node chooser in the start question of Code (TH182)
+## HT-324 — The node chooser in the start question of Code (TH182)
 
 Status: Open. Related: TH182 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-761.
 
@@ -9056,7 +9083,7 @@ Steps, in the desktop app, signed in to a hub with one other device that is up a
 
 Result: Open.
 
-## HT-NEW-th183nodes — The threads of the other nodes in the Code inbox, and the grouping by node (TH183)
+## HT-325 — The threads of the other nodes in the Code inbox, and the grouping by node (TH183)
 
 Status: Open. Related: TH183 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762.
 
@@ -9086,7 +9113,7 @@ Steps, in the desktop app, signed in to a hub with two nodes that each have a Co
 
 Result: Open.
 
-## HT-NEW-th184panel — The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184)
+## HT-326 — The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184)
 
 Status: Open. Related: TH184 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762.
 
@@ -9115,7 +9142,7 @@ Steps, in the desktop app, with a thread that has a worktree:
 
 Result: Open.
 
-## HT-NEW-th185question — The open question of a thread on the phone, in `anima` and in MCP (TH185)
+## HT-327 — The open question of a thread on the phone, in `anima` and in MCP (TH185)
 
 Status: Open. Related: TH185 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, ruling R-762,
 OD-THR138.
@@ -9316,5 +9343,37 @@ also one that you started in a terminal and not in Anima:
 6. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) for a word of the
    session of step 3.
    Expected: the word is not in the log.
+## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
+
+Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
+layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
+installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
+partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
+Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
+commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
+of OS3-R17).
+
+Steps, on a real computer that you can erase:
+
+1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
+   volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
+   can. Boot the computer from the Anima OS ISO.
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
+   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+   "Excluded" with no reason.
+3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
+   disk is not selected. Choose it again and confirm.
+4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
+   a layer also uses another disk.
+5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
+   starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
+6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
+   Expected: the lines name the failed command and its error text. They contain no password or hash.
+7. At the last step, click Restart and then Shut down in a second test. Expected: the buttons work. If the power
+   request does not finish in 10 seconds, the buttons turn on again.
+8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
+   and the previous orientation returns when it ends.
 
 Result: Open.

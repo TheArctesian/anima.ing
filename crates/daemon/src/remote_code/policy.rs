@@ -12,13 +12,16 @@ use crate::{
     readers::agent_sessions::shared_repository,
 };
 
-const SETTINGS: &str = "remote-code-settings.json";
+/// The settings file of the owner in the daemon folder; [`super::start_here`] writes it.
+pub(super) const SETTINGS: &str = "remote-code-settings.json";
 
-#[derive(Default, Deserialize)]
+/// `threads` is the switch "Threads may start here" (TH33, off by default); `allowed_folders` is
+/// its list of folders (THR-129).
+#[derive(Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct Settings {
-    threads: bool,
-    allowed_folders: Vec<PathBuf>,
+pub(super) struct Settings {
+    pub(super) threads: bool,
+    pub(super) allowed_folders: Vec<PathBuf>,
     ceiling: Mode,
     targets: Vec<Target>,
 }
@@ -30,6 +33,19 @@ pub enum Refusal {
     ProgramNotPermitted,
     FolderNotPermitted,
     TargetUnavailable,
+}
+
+impl Refusal {
+    /// The fixed word of the refusal for the logs (THR-044, LOG-007): never a folder or a prompt.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::ThreadsOff => "hub start refused: threads may not start here",
+            Self::ProgramNotPermitted => "hub start refused: program not permitted",
+            Self::FolderNotPermitted => "hub start refused: folder not permitted",
+            Self::TargetUnavailable => "hub start refused: target unavailable",
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -161,13 +177,29 @@ impl Policy {
 }
 
 fn read_settings(home: &Home) -> Option<Settings> {
-    match private_file::read(&home.dir().join(SETTINGS)).ok()? {
-        Some(bytes) => serde_json::from_slice(&bytes).ok(),
-        None => Some(Settings::default()),
+    read_file(home.dir()).ok()
+}
+
+/// The settings as the file holds them; no file gives the defaults (each switch off).
+///
+/// # Errors
+/// [`SettingsError`] when the file is not private or does not read as settings.
+pub(super) fn read_file(dir: &Path) -> Result<Settings, SettingsError> {
+    match private_file::read(&dir.join(SETTINGS))? {
+        Some(bytes) => serde_json::from_slice(&bytes).map_err(|_| SettingsError::Unreadable),
+        None => Ok(Settings::default()),
     }
 }
 
-fn real(folder: &Path) -> Option<PathBuf> {
+#[derive(Debug, thiserror::Error)]
+pub enum SettingsError {
+    #[error("{0}")]
+    File(#[from] private_file::PrivateFileError),
+    #[error("the settings file {SETTINGS} does not read as settings; nothing was changed")]
+    Unreadable,
+}
+
+pub(super) fn real(folder: &Path) -> Option<PathBuf> {
     if !folder.is_absolute() {
         return None;
     }

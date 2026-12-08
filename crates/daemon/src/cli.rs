@@ -22,6 +22,8 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
+       anima-daemon threads here <on | off>
+       anima-daemon threads folders [<folder>...]
        anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
@@ -67,6 +69,12 @@ pub enum Command {
     },
     KeyForget,
     Threads,
+    /// The switch "Threads may start here" (TH33, off by default).
+    ThreadsHere {
+        on: bool,
+    },
+    /// The folders where a thread of the hub may start (THR-129); no entry removes the list.
+    ThreadsFolders(Vec<PathBuf>),
     /// Internal transient login pipe, launched only inside a managed workspace.
     #[cfg(target_os = "linux")]
     WorkspaceAuthCodex,
@@ -130,7 +138,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
             }
             _ => Err(CliError::Usage),
         },
-        Some("threads") if args.next().is_none() => Ok(Command::Threads),
+        Some("threads") => threads(args),
         #[cfg(target_os = "linux")]
         Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
         #[cfg(target_os = "linux")]
@@ -139,6 +147,16 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         Some("workspace-auth-codex") if args.next().is_none() => Ok(Command::WorkspaceAuthCodex),
         Some("--version") if args.next().is_none() => Ok(Command::Version),
         _ => Err(CliError::Usage),
+    }
+}
+
+/// `threads` alone starts the runner; `here` and `folders` set what the hub may start (TH33).
+fn threads(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+    match args.next().as_deref() {
+        None => Ok(Command::Threads),
+        Some("here") => work(args).map(|on| Command::ThreadsHere { on }),
+        Some("folders") => Ok(Command::ThreadsFolders(args.map(PathBuf::from).collect())),
+        Some(_) => Err(CliError::Usage),
     }
 }
 

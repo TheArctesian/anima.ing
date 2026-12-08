@@ -34,6 +34,8 @@ pub(super) struct Remote {
     live: BTreeMap<Uuid, (DispatchRequest, ProcessIdentity)>,
     backed_off: crate::push::pacing::Backoff,
     publications: BTreeMap<Uuid, Instant>,
+    /// The word of the runner's own refusal of a request, said when the holder closes it.
+    refused: Option<(DispatchRequest, &'static str)>,
 }
 
 #[derive(Default, PartialEq, Eq)]
