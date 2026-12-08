@@ -30,6 +30,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-osgpu | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
+| HT-NEW-osboot | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
+| HT-NEW-oslockout | Anima OS password lockout and the confined services: five wrong passwords on the console, SSH and xrdp; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
@@ -9065,5 +9068,96 @@ Steps, on a Mac:
 4. Quit the nightly. Quit and open the stable app. Run the `grep` of step 3 again.
    Expected: the line still names `link-nightly.sock`. In the stable app, the device of this computer of before shows no
    new metrics.
+
+Result: Open.
+
+## HT-NEW-osgpu — Anima OS on real PCs with PC firmware only
+
+Status: Open. Plan: OS3-R13 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`. The images now ship only the firmware of x86-64 PCs (`os/modules/hardware.nix`):
+the firmware tree of nixpkgs without the folders of servers, phones and boards, compressed with zstd, and the
+microcode of Intel and AMD processors. Before this change, the images shipped all firmware and no microcode. The
+fonts are only IBM Plex Sans, IBM Plex Mono and two faces of JetBrains Mono Nerd Font (`os/modules/fonts.nix`,
+`os/modules/terminal.nix`); the live desktop uses the Adwaita icons. The gates evaluate and build the firmware, but
+no test starts a real GPU or adapter. A device whose firmware is in a removed folder (for example a Qualcomm phone
+modem or a Mellanox server card) does not work now; that is the decision of 2026-12-08.
+
+Steps, for each PC that you have (one with an Intel GPU, one with an AMD GPU, one with an NVIDIA GPU):
+
+1. Start the PC from the ISO. Expected: the live desktop shows at the native resolution of the screen. The icons of
+   the file manager and the panel show. The terminal text is IBM Plex Mono.
+2. In the live terminal, run `journalctl -b -k | grep -i "firmware\|microcode"`. Expected: a line
+   `microcode: Current revision` or `microcode updated early`, and no line `failed to load` or
+   `Direct firmware load ... failed` for the GPU, the Wi-Fi or the Bluetooth adapter.
+3. Connect to a Wi-Fi network, then pair a Bluetooth device. Expected: both work. Record the adapter of each PC
+   (`lspci -nn`, `lsusb`).
+4. Install Anima OS on the PC and start the installed system. Repeat step 2. Expected: the same result. The console
+   text is IBM Plex Sans, with no square boxes in place of characters.
+
+Result: Open.
+
+## HT-NEW-osboot — Anima OS boot waits and the shared console
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`:
+
+- The boot menu shows for 1 s on the installed system and the ISO (`boot.loader.timeout`).
+- The installer opens when the window manager of the live desktop is ready, not after a fixed `sleep 2` (`os/images/iso.nix`).
+- The daemon and the link do not wait for `network-online.target`, so the boot health check does not wait for the
+  network. `nm-online` stops after 10 s (`os/images/appliance.nix`).
+- The workspace image loads outside the boot order, and it is checked again only when its identity changed
+  (`os/modules/execution.nix`).
+- The shared display is ready only when Xvnc answers; anima-vnc starts after it; an Xvnc restart keeps
+  `/run/anima-console`. The scope of each graphical session stops in at most 5 s (`os/modules/shared-console.nix`).
+
+The gates evaluate these units. No test measured a boot on a real PC or pulled a network cable.
+
+Steps:
+
+1. Start the installed system. Expected: the boot menu shows for about 1 s, then the system starts.
+2. Start the ISO. Expected: the boot menu shows for about 1 s. The installer window opens less than 1 s after the
+   desktop shows.
+3. Pull the network cable (and turn off Wi-Fi) and restart the installed system. Run
+   `systemd-analyze critical-chain anima-update-health.service`. Expected: the console shows the lock screen; the
+   chain does not name `network-online.target`; `systemctl status anima-update-health` is active (exited).
+4. Run `systemd-analyze critical-chain multi-user.target`. Expected: `anima-workspace-image.service` is not in the
+   chain. Restart again and run `journalctl -b -u anima-workspace-image`. Expected: no `docker load` and no
+   `docker run` the second time.
+5. Run `sudo systemctl restart anima-shared-display`. Expected: after some seconds, VNC and RDP to the shared console
+   from the client work again, and the physical screen shows the console.
+6. Run `sudo systemctl poweroff` while the physical screen shows the console. Expected: the PC is off in less than
+   15 s.
+
+Result: Open.
+
+## HT-NEW-oslockout — Anima OS password lockout and the confined services
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md. Related: HT-192.
+
+Built on the branch `os/image-size-boot`:
+
+- `os/modules/password-lockout.nix` adds pam_faillock to `login`, `sudo` (the console unlock and its terminal),
+  `sshd` and `xrdp-sesman`: five wrong passwords lock the account for 5 minutes. A restart clears the lock.
+  anima-vnc has no lockout: its server runs as admin and cannot write the tally of root.
+- `os/modules/confinement.nix` gives all Anima services one set of systemd protections. anima-link now runs with no
+  capability and a system-call filter; anima-applications gets only the kernel protections, because its Podman
+  migration runs rootless Podman.
+
+The VM check `os/tests/vm/remote_checks.py` proves that xrdp refuses one wrong password. No test locked an account,
+ran the link to a real hub or ran a Podman migration under the new protections.
+
+Steps:
+
+1. On the console, try to unlock with a wrong password five times, then with the right password. Expected: the sixth
+   try fails. After 5 minutes, the right password unlocks.
+2. From a second computer, run `ssh admin@<device>` through Anima with a wrong password five times, then the right
+   one. Expected: the right one is refused until 5 minutes have passed. The console unlock is also refused in that time.
+3. Open RDP from the client with a wrong password. Expected: the xrdp sign-in window, no session.
+4. Run `systemctl status anima-link anima-daemon anima-applications anima-execution-broker anima-workspace-broker anima-source-jobs anima-build-leases anima-os-control`.
+   Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
+   client; an application installs through Hosting.
+5. Do the steps of HT-192 on this build. Expected: the result of HT-192.
 
 Result: Open.
