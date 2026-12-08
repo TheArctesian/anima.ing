@@ -3,7 +3,7 @@
 mod render;
 
 use agent_threads::control::{Action, Outcome, Refusal};
-use agent_threads::git::{GitAction, GitOutcome, GitRefusal, Scope};
+use agent_threads::git::{GitAction, GitOutcome, GitRefusal, RestoreFiles, Scope};
 use uuid::Uuid;
 
 use crate::agents::runner::{self, RunnerLink};
@@ -26,12 +26,26 @@ pub struct GitArgs {
 enum GitCommand {
     /// Show branch, upstream, changed files and settings that need acceptance.
     Status,
+    /// Read the current branch at the accepted remote without fetching objects.
+    AskRemote,
     /// List checkpoints, oldest first.
     Checkpoints,
     /// Show patches and counts. The default is the uncommitted changes.
     Changes(ChangesArgs),
     /// Restore the files at a checkpoint.
     Revert { turn: u32 },
+    /// Preview a file-only restore, leaving the conversation and checkpoints unchanged.
+    RestorePreview { turn: u32 },
+    /// Apply a reviewed file-only restore.
+    RestoreFiles {
+        turn: u32,
+        #[arg(long)]
+        preview: String,
+        #[arg(long)]
+        checkpoint: String,
+    },
+    /// Undo the last file restore while the worktree still matches it.
+    UndoRestore { receipt: String },
     /// Commit the snapshot shown by `changes`. Without --file, commit every file in it.
     Commit {
         #[arg(long, short)]
@@ -52,6 +66,10 @@ enum GitCommand {
         #[arg(long)]
         allow_default_branch: bool,
     },
+    /// Preview the exact commit, branch and destination without contacting the remote.
+    PreviewPush,
+    /// Push a reviewed branch to its reviewed destination.
+    ConfirmPush { review: Uuid },
     /// Print the address of the pull request page for a pushed branch.
     #[command(visible_alias = "pull-request")]
     Pr,
@@ -132,6 +150,17 @@ impl GitCommand {
             Self::Revert { turn } => {
                 format!("Restore {repository} in thread {thread} to turn {turn}?")
             }
+            Self::RestoreFiles { turn, .. } => {
+                format!(
+                    "Restore the reviewed files of {repository} in thread {thread} to checkpoint {turn}?"
+                )
+            }
+            Self::UndoRestore { .. } => {
+                format!("Undo the most recent file restore of {repository} in thread {thread}?")
+            }
+            Self::ConfirmPush { .. } => format!(
+                "Send the reviewed commit of {repository} in thread {thread} to its reviewed destination?"
+            ),
             Self::Remove => {
                 format!(
                     "Save a private ref and move the {repository} worktree of thread {thread} to a recovery directory?"
@@ -152,12 +181,30 @@ impl From<GitCommand> for GitAction {
     fn from(command: GitCommand) -> Self {
         match command {
             GitCommand::Status => Self::Status,
+            GitCommand::AskRemote => Self::AskRemote,
             GitCommand::Checkpoints => Self::Checkpoints,
             GitCommand::Changes(args) => Self::Changes {
                 scope: args.scope(),
                 ignore_whitespace: args.ignore_whitespace,
             },
             GitCommand::Revert { turn } => Self::Revert { turn },
+            GitCommand::RestorePreview { turn } => Self::RestoreFiles {
+                restore: RestoreFiles::Preview { turn },
+            },
+            GitCommand::RestoreFiles {
+                turn,
+                preview,
+                checkpoint,
+            } => Self::RestoreFiles {
+                restore: RestoreFiles::Apply {
+                    turn,
+                    preview,
+                    checkpoint,
+                },
+            },
+            GitCommand::UndoRestore { receipt } => Self::RestoreFiles {
+                restore: RestoreFiles::Undo { receipt },
+            },
             GitCommand::Commit {
                 message,
                 reviewed,
@@ -174,6 +221,8 @@ impl From<GitCommand> for GitAction {
             } => Self::Push {
                 default_branch_allowed: allow_default_branch,
             },
+            GitCommand::PreviewPush => Self::PreviewPush,
+            GitCommand::ConfirmPush { review } => Self::ConfirmPush { review },
             GitCommand::Pr => Self::PullRequest,
             GitCommand::Remove => Self::Remove,
             GitCommand::Forget { before } => Self::Forget { before },
@@ -204,6 +253,8 @@ fn refused(why: GitRefusal) -> Failure {
         GitRefusal::DetachedHead => "Check out a branch first. HEAD is detached.",
         GitRefusal::NoRemote => "This repository has no push remote.",
         GitRefusal::Behind => "The branch is behind its upstream. Pull or rebase before pushing.",
+        GitRefusal::PushReviewChanged => "Push review expired or changed. Review it again.",
+        GitRefusal::RemoteCheckBusy => "The runner is checking other remotes. Try again shortly.",
         GitRefusal::DefaultBranch => {
             return Failure::Forbidden {
                 message: "This is the default branch.".to_owned(),
