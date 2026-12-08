@@ -1,5 +1,6 @@
 use source_exchange::{Body, Request, Response};
 
+mod activity;
 mod checks;
 mod contents_directory;
 mod contents_file;

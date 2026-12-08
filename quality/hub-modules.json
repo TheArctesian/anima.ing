@@ -147,7 +147,8 @@
       "agent_threads",
       "devices",
       "events",
-      "projects"
+      "projects",
+      "sources"
     ],
     "code_previews": [
       "access",

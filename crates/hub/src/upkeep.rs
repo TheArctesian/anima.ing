@@ -11,7 +11,7 @@ use anima_hub::{
     config::Config,
     engine::{locations, reminders, sources},
     fleet::{
-        access, agent_threads, builds, checks,
+        access, agent_threads, bots, builds, checks,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -112,7 +112,8 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
     jobs
 }
 
-/// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008).
+/// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008), and the reader of
+/// the events of GitHub that start bots of Code (THR-267).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
     let source_schedule = sources::Scheduling::new(
@@ -159,6 +160,12 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
             vault: dependencies.vault.clone(),
             scheduling: source_schedule.clone(),
         }),
+        bots::events::watch_events(
+            bots::events::Watching {
+                scheduling: source_schedule.clone(),
+            },
+            bots::events::EVENTS_EVERY,
+        ),
         checkout::spawn(source_schedule),
     ];
     loops.extend(routes::spawn(dependencies));

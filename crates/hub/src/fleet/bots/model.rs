@@ -100,6 +100,15 @@ words!(
     }
 );
 
+impl TriggerKind {
+    /// Whether a trigger of this kind names its author in K1: a mention or a label. A schedule,
+    /// a run by hand and a failed workflow run have none (`BotTrigger.author`).
+    #[must_use]
+    pub const fn names_author(self) -> bool {
+        matches!(self, Self::Mention | Self::Label)
+    }
+}
+
 words!(
     /// What a trigger did: a wait, a skip or a refusal is not an error (THR-265, THR-266).
     TriggerOutcome as "BotTriggerOutcome" {

@@ -7,6 +7,7 @@ use super::Error;
 use super::model::{Asker, Bot, Definition, Schedule, Terms, When};
 use crate::ids::BotId;
 
+pub(in crate::fleet::bots) mod events;
 mod row;
 mod triggers;
 

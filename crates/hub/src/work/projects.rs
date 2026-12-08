@@ -1,7 +1,8 @@
 //! The operator's projects (XP-02; PRO-001 to PRO-004, PRO-006, PRJ-001, PRJ-016).
 //!
 //! Text from GitHub is stored as given and never interpreted or logged. Only `bots` imports this
-//! one, for the project of a repository; wiring registers the intake and merges [`graphql`].
+//! one, for the project of a repository and the repository that its events come from; wiring
+//! registers the intake and merges [`graphql`].
 
 mod browse;
 mod code;
@@ -39,7 +40,7 @@ use crate::{
         extensions::{self, PROJECTS},
         sources::{self, Intake},
     },
-    ids::{ProjectId, RepositoryId},
+    ids::{ProjectId, RepositoryId, SourceAccountId},
 };
 
 /// The intake the sources engine feeds with what GitHub lists (K-E1 Section 3).
@@ -66,6 +67,31 @@ pub(crate) async fn project_of_repository(
 /// The database error.
 pub(crate) async fn project_exists(db: &PgPool, project: ProjectId) -> Result<bool, sqlx::Error> {
     store::project_exists(db, project).await
+}
+
+/// A repository that the hub can read now through its GitHub App (K-E1 Section 13).
+#[derive(Clone, Debug)]
+pub(crate) struct Readable {
+    /// The source account whose installation reads it.
+    pub account: SourceAccountId,
+    /// `owner/name`, which the provider checks again before it builds a path.
+    pub name: String,
+    /// GitHub's numeric ID of the repository, as digits.
+    pub external_id: String,
+}
+
+/// The repository `id` when Projects is on and the repository can be read now, for a caller
+/// with no request: the reader of the events of bots of Code (task TH191). `None` while
+/// Projects is off, or the repository is unknown, left out, gone or not connected, or the
+/// database cannot be read; the next round asks again.
+pub(crate) async fn readable(db: &PgPool, id: RepositoryId) -> Option<Readable> {
+    extensions::require_on(db, PROJECTS).await.ok()?;
+    let target = forge::reached(db, id).await.ok()?;
+    Some(Readable {
+        account: target.account,
+        name: target.name,
+        external_id: target.external_id,
+    })
 }
 
 /// Why a projects operation failed. Fixed words: never a repository name or a record.
