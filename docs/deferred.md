@@ -23,7 +23,7 @@ Rules:
 | Area | Lists | Items with a box | Revisit |
 | --- | --- | --- | --- |
 | 1. Releases, signing and installation | 1 | 4 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). |
-| 2. Later phases and proposals | 14 | 64 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
+| 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
 | 5. Hub: devices, checks and metrics | 9 | 20 | When the domain of the item is changed next. |
@@ -199,6 +199,13 @@ Added 2026-11-23. From the security review of branch `threads/private-tmpdir` of
 - [ ] A start is refused when a folder that its sandbox could write is in or holds a folder that a different running sandboxed thread can write (two threads in the very same folder are permitted). `/tmp` itself is left out of this check: when the folder of the runner is under `/tmp`, each sandboxed agent can still write each `TMPDIR`. A folder that does not resolve is compared as it is named.
 - [ ] That check refuses also next to a Codex thread whose folder holds the folder of the daemon, though Codex gets that folder as read-only. A thread in Full access is not checked (operator's ruling of 2026-11-23): its agent can write each `TMPDIR`. This is accepted.
 - [ ] No test starts two threads through the runner to show the refusal: the tests check the rule of the seats only.
+
+
+### Game-style usage meter (R-680)
+
+Added 2026-12-04. From [agent-threads.md](proposals/agent-threads.md) Section 4.20 and [hosted-mode.md](proposals/hosted-mode.md) Section 6.14.
+
+- [ ] **Game-style usage meter** (THR-238 to THR-246, HMD-088 to HMD-091, tasks TH164 to TH168 and HM-T55 to HM-T57). An optional Usage look over hosted relay and compute limits. Parked (R-680). The documents and the mockup stay. The tasks may not start. Reopen when the operator asks to come back.
 
 ## 3. Ideas from other products
 
@@ -565,6 +572,12 @@ Added 2026-11-12.
 - `deploy/test` holds 33 files, over the 12-per-folder limit.
 - `secrets-token`: check that the token path is a file, not just that it exists.
 
+### R-569: the daemon buffer of 24 hours (approved, not scheduled)
+
+Added 2026-12-03.
+
+- [ ] **The daemon buffer of MET-022** (MET-014, MET-017, MET-022; R-569): the buffer file, 10-second points for the last hour and one point for each 60 seconds past it, up to 24 hours; the K8 change (`OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds, Section 7 rewritten) in the same commit as the code; the hub's rule that no check or metric alert fires on a point more than 1 hour old. The reports of the watchdog (WDG-033) use the same file. Approved; a priority row or a plan task schedules it (PLN-007).
+
 ## 8. Client
 
 Revisit: With the redesign of the interface (ui-redesign-plan.md).
@@ -794,6 +807,10 @@ Added 2026-11-12.
 
 - T7c coulds (see `WP-53.md`).
 - Spec gap: the chart's visible number waits for a chart header change (G-11).
+
+### OS update status (OS5-R1), 2026-11-23
+
+- [ ] **Low: an old failed job can hide a later successful update.** Owner: OS5-R1 of [spare-computer-os.md](proposals/spare-computer-os.md). In `apps/client/src/lib/os-updates/status.ts`, `updateStatus` treats any failed systemd job as the current failure. A failed check followed by a successful download can therefore show a failure message even when the update is staged. Associate failure reporting with the current operation, while retaining real current failures. Add a synthetic failed-check then successful-stage regression at the status/UI boundary. Independent final-head delta review of `e5ec2eb0d..f58115638` on 2026-11-23 confirmed this Low persists and found no new High or Medium findings. This record does not change the updater, authorize an OS action, or claim status reporting is fully correct.
 
 ## 9. Desktop shell
 

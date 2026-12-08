@@ -1,0 +1,21 @@
+#!/bin/sh
+# Prints the successful staging run and attempt for a tree, or nothing.
+set -eu
+[ "$#" -eq 2 ] || { echo 'Usage: staging-proof REPOSITORY COMMIT' >&2; exit 2; }
+repository=$1
+source=$2
+here=$(dirname "$0")
+tree=$(git rev-parse --verify --end-of-options "$source^{tree}")
+policy=$(git rev-parse --verify --end-of-options "$source:.github/workflows/gates.yml")
+runs=$(gh api "repos/$repository/actions/workflows/staging.yml/runs?branch=main&status=success&per_page=15")
+candidates=$(printf '%s\n' "$runs" | sh "$here/gated-run" --runs "$repository")
+while read -r run attempt; do
+    [ -n "$run" ] || continue
+    if jobs=$(gh api "repos/$repository/actions/runs/$run/attempts/$attempt/jobs?per_page=100") &&
+        printf '%s\n' "$jobs" | sh "$here/gated-run" --passed "$tree" "$policy"; then
+        printf '%s %s\n' "$run" "$attempt"
+        exit 0
+    fi
+done <<EOF_RUNS
+$candidates
+EOF_RUNS

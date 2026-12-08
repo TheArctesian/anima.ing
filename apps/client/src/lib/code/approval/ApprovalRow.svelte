@@ -1,9 +1,10 @@
 <script lang="ts">
+  import ApprovalText from './ApprovalText.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import Menu from '../kit/Menu.svelte';
   import type { MenuEntry } from '../kit/menu';
-  import { APPROVAL_LOOKS, DEFAULT_MORE, PROCESS_GONE, type ApprovalKind } from './approval';
+  import { APPROVAL_LOOKS, DEFAULT_MORE, PROCESS_GONE, visibleApprovalText, type ApprovalKind } from './approval';
 
   interface Props {
     kind: ApprovalKind;
@@ -12,6 +13,10 @@
     /** The app that asks, for an app permission or access. */
     app?: string;
     reason?: string;
+    machine?: string;
+    folder?: string;
+    tool?: string;
+    patch?: string;
     /** The agent's own answers past Decline and Approve; the default is Cancel and "Always allow this session". */
     more?: readonly MenuEntry[];
     /** An answer is on its way, or this viewer cannot answer: every answer is disabled. */
@@ -22,7 +27,7 @@
     onDecide: (decision: string) => void;
   }
 
-  const { kind, detail, app, reason, more = DEFAULT_MORE, locked = false, gone = false, onDecide }: Props = $props();
+  const { kind, detail, app, reason, machine, folder, tool, patch, more = DEFAULT_MORE, locked = false, gone = false, onDecide }: Props = $props();
   const look = $derived(APPROVAL_LOOKS[kind]);
   /** What the detail is, for a screen reader. */
   const DETAIL_NAMES: Readonly<Record<ApprovalKind, string>> = {
@@ -41,13 +46,22 @@
 <div class="approval" role="group" aria-label={look.name}>
   <div class="line">
     <span class="slot"><CodeIcon name={look.icon} /></span>
-    <!-- The detail scrolls past 10rem, so the keyboard must reach it. An empty detail says the kind, as T3 Code. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <code tabindex="0" role="group" aria-label={DETAIL_NAMES[kind]} data-own-keys>{detail.trim() === '' ? look.name : detail}</code>
+    <ApprovalText label={DETAIL_NAMES[kind]} text={detail.trim() === '' ? look.name : detail} />
   </div>
   <div class="under">
-    {#if app !== undefined}<span class="quiet">{app}</span>{/if}
-    {#if reason !== undefined}<span class="quiet">{reason}</span>{/if}
+    {#if machine || folder || tool}
+      <dl class="context">
+        {#if machine}<dt>Machine</dt><dd>{visibleApprovalText(machine)}</dd>{/if}
+        {#if folder}<dt>Folder</dt><dd>{visibleApprovalText(folder)}</dd>{/if}
+        {#if tool}<dt>Tool</dt><dd>{visibleApprovalText(tool)}</dd>{/if}
+      </dl>
+    {/if}
+    {#if app !== undefined}<span class="quiet">{visibleApprovalText(app)}</span>{/if}
+    {#if reason !== undefined}<span class="quiet">{visibleApprovalText(reason)}</span>{/if}
+    {#if patch !== undefined}
+      <span class="quiet">Patch</span>
+      <ApprovalText label="Patch" text={patch} />
+    {/if}
     <div class="answers">
       <span class="waiting"><CodeIcon name="shield" />Waiting for approval</span>
       {#if gone}
@@ -85,33 +99,31 @@
     color: var(--code-quiet-text);
   }
 
-  code {
-    flex: 1;
-    min-inline-size: 0;
-    max-block-size: var(--code-detail-max);
-    overflow-y: auto;
-    font-family: var(--font-mono);
-    font-size: var(--code-text-meta);
-    line-height: 1.25rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    scrollbar-width: thin;
-    user-select: text;
-  }
-
-  code:focus-visible {
-    border-radius: var(--radius-sm);
-    outline: var(--border-focus) solid var(--focus-ring);
-    outline-offset: var(--border-focus);
-  }
-
   .under {
     display: grid;
     gap: var(--space-1);
     padding-inline-start: calc(var(--space-6) + 0.375rem);
   }
 
+  .context {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    font-size: var(--code-text-meta);
+  }
+
+  dt {
+    color: var(--code-quiet-text);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
   .quiet {
+    overflow-wrap: anywhere;
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
   }

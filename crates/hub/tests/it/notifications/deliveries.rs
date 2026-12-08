@@ -20,6 +20,13 @@ use super::harness::{
 };
 use crate::devices::batching::counting_pool;
 
+async fn database_now(pool: &PgPool) -> DateTime<Utc> {
+    sqlx::query_scalar("SELECT now()")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
 async fn delivered(pool: &PgPool, channel: &Value, at: DateTime<Utc>, reason: Option<&str>) {
     let channel: Uuid = channel.as_str().unwrap().parse().unwrap();
     sqlx::query("SELECT notifications.ensure_day_partition($1)")
@@ -48,14 +55,9 @@ async fn not_004_each_channel_shows_its_newest_delivery(pool: PgPool) {
     let schema = schema_for(&pool);
     let first = create(&schema, webhook("First")).await;
     let second = create(&schema, webhook("Second")).await;
-    delivered(&pool, &first["id"], now() - TimeDelta::hours(2), None).await;
-    delivered(
-        &pool,
-        &first["id"],
-        now() - TimeDelta::hours(1),
-        Some("http_status"),
-    )
-    .await;
+    let newest = database_now(&pool).await - TimeDelta::hours(1);
+    delivered(&pool, &first["id"], newest - TimeDelta::hours(1), None).await;
+    delivered(&pool, &first["id"], newest, Some("http_status")).await;
 
     let listed = channels(&schema).await;
     let last = &listed[0]["lastDelivery"];
@@ -63,7 +65,7 @@ async fn not_004_each_channel_shows_its_newest_delivery(pool: PgPool) {
     assert_eq!(last["channelId"], first["id"]);
     assert_eq!(last["channelName"], "Ops hook");
     assert_eq!(last["kind"], "DOWN");
-    assert_eq!(instant(&last["at"]), now() - TimeDelta::hours(1));
+    assert_eq!(instant(&last["at"]), newest);
     assert_eq!(last["ok"], false);
     assert_eq!(last["reason"], "HTTP_STATUS");
     assert_eq!(last["code"], 503);
@@ -91,7 +93,8 @@ async fn statements_for_list(schema: &TestSchema, count: &std::sync::atomic::Ato
 async fn api_005_last_delivery_costs_one_query_for_3_or_30_channels(pool: PgPool) {
     let writer = schema_for(&pool);
     let first = create(&writer, webhook("Channel 00")).await;
-    delivered(&pool, &first["id"], now() - TimeDelta::hours(1), None).await;
+    let at = database_now(&pool).await - TimeDelta::hours(1);
+    delivered(&pool, &first["id"], at, None).await;
     for index in 1..3 {
         create(&writer, webhook(&format!("Channel {index:02}"))).await;
     }

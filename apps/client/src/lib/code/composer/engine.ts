@@ -1,9 +1,11 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
+import type { ChosenSkill } from '$lib/agent-threads/live/wire/commands';
 import type { RunRow } from '$lib/agent-threads/live/run';
 import type { Attachment } from './attachments/attach';
+import type { ContextCard } from './context/context';
 import { CAN, cannot, type Can } from './draft';
 import { builtInCommands } from './mentions/lists/commands';
-import type { FoundPath, MentionSources } from './mentions/sources';
+import type { CommandSearch, FoundPath, MentionSources } from './mentions/sources';
 import type { Catalogue, Choice } from './picker/catalogue';
 import type { HeldQueue, QueuePhase } from './queue/held.svelte';
 import type { Queued } from './queue/queue';
@@ -11,12 +13,13 @@ import { catalogueOf, changeOf, type EffortOfRow, type ProgramModel, type SetCal
 import { upload, type AttachCall, type Sendable, type Uploaded, type UploadWatch } from './run/upload';
 
 /** How a call to the engine ended; the words of a failure go under the editor. */
-export type Outcome = { readonly ok: true } | { readonly ok: false; readonly words: string };
+export type Outcome = { readonly ok: true } | { readonly ok: false; readonly words: string; readonly delivery?: 'unknown' };
 
 /** What goes to the program: the prompt as Markdown and what is attached to it. */
 export interface Message {
   readonly prompt: string;
   readonly attachments: readonly Attachment[];
+  readonly context?: readonly ContextCard[];
 }
 
 /**
@@ -70,7 +73,7 @@ export interface ComposerEngine {
 /** The three calls of the runner for a chat that it drives. */
 export interface RunCalls {
   /** `files`: the ids of the runner for the files of this prompt (TH111); left out when it has none. */
-  readonly onSend: (text: string, files?: readonly string[]) => Promise<CallResult>;
+  readonly onSend: (text: string, files?: readonly string[], skills?: readonly ChosenSkill[]) => Promise<CallResult>;
   readonly onInterrupt: () => Promise<CallResult>;
   /** The runner's `attach`, `attach_more` and `unattach` for this chat (TH111); without them nothing is attached. */
   readonly onAttach?: AttachCall | undefined;
@@ -82,6 +85,8 @@ export interface RunCalls {
   readonly models?: readonly ProgramModel[] | undefined;
   /** The runner's list of the files of the chat's folder (`live.files`); left out by a page whose runner has none. */
   readonly onFiles?: FileSearch | undefined;
+  readonly onCommands?: CommandSearch | undefined;
+  readonly onSkills?: CommandSearch | undefined;
 }
 
 /**
@@ -131,7 +136,7 @@ const NO_SEARCH = 'The runner cannot search the folder of a chat yet.';
 const NO_PICK = 'The model and the permissions are set when a chat starts; the runner cannot change them after.';
 
 function outcomeOf(result: CallResult): Outcome {
-  return result.ok ? { ok: true } : { ok: false, words: result.words };
+  return result.ok ? { ok: true } : result;
 }
 
 /** One list for every row, so that what reads it is not told of a change at each update of the chat. */
@@ -159,8 +164,10 @@ const NO_QUEUE: QueueParts = { queue: cannot(NO_QUEUE_WORDS), queued: [], enqueu
 /** Why the runner's queue sends nothing on its own, by how the last turn ended; null while it goes on. */
 function runnerWaits(row: RunRow & QueueOfRow): string | null {
   if (row.queued === undefined || row.queued.length === 0 || phaseOf(row) !== 'idle') return null;
+  if (row.queued[0]?.maybeSent) return 'Check the message that may have been sent before resuming.';
   if (row.lastTurn === 'interrupted') return STOPPED_TURN;
-  return row.lastTurn === 'failed' ? FAILED_TURN : null;
+  if (row.lastTurn === 'failed') return FAILED_TURN;
+  return row.queuePaused === true ? 'Queue paused. Send a message to resume.' : null;
 }
 
 /**
@@ -171,7 +178,9 @@ function runnerQueue(row: RunRow & QueueOfRow, call: QueueCall, send: (prompt: s
   const act = async (action: QueueAct): Promise<Outcome> => outcomeOf(await call(action));
   return {
     queue: CAN,
-    queued: (row.queued ?? []).map((prompt) => ({ id: prompt.id, prompt: prompt.text, saving: false })),
+    queued: (row.queued ?? []).map(({ id, text, maybeSent }) => ({
+      id, prompt: text, saving: false, ...(maybeSent === true ? { maybeSent } : {}),
+    })),
     queueWaits: runnerWaits(row),
     // The turn can end between the press and this call: what would wait for nothing goes now.
     enqueue: (message) => (phaseOf(row) === 'running' ? act({ call: 'queue', text: message.prompt }) : send(message.prompt)),
@@ -213,14 +222,20 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
   const send = async (prompt: string): Promise<Outcome> => outcomeOf(await calls.onSend(prompt));
   const sendAll = async (message: Message): Promise<Outcome> => {
     const files = message.attachments.flatMap((attachment) => (attachment.remote === undefined ? [] : [attachment.remote]));
-    const outcome = files.length === 0 ? await send(message.prompt) : outcomeOf(await calls.onSend(message.prompt, files));
+    const selected = message.context?.flatMap(({ source }) => source.kind === 'codex-skill' ? [source] : []) ?? [];
+    if (selected.some(({ sourceThread }) => sourceThread !== row.id)) return { ok: false, words: 'A selected skill belongs to a different thread.' };
+    const skills = selected.map(({ name, path }) => ({ name, path }));
+    const outcome = skills.length > 0 ? outcomeOf(await calls.onSend(message.prompt, files.length === 0 ? undefined : files, skills))
+      : files.length === 0 ? await send(message.prompt) : outcomeOf(await calls.onSend(message.prompt, files));
     // The person started a turn themself: the queue goes on after it.
     if (outcome.ok) queue?.release();
     return outcome;
   };
   const attach = calls.onAttach;
-  const set = calls.onSet;
-  const lists = set === undefined ? SOURCES : SOURCES_SET;
+  const side = row.lineage != null;
+  const set = side ? undefined : calls.onSet;
+  const builtIn = set === undefined ? SOURCES : SOURCES_SET;
+  const lists = { ...builtIn, ...(calls.onCommands === undefined ? {} : { onCommands: calls.onCommands }), ...(calls.onSkills === undefined ? {} : { onSkills: calls.onSkills }) };
   // The runner's own queue when the page gives its calls (TH109); else the one this window holds; else none.
   const queued = calls.onQueue !== undefined ? runnerQueue(row, calls.onQueue, send) : queue !== null ? queueOf(queue, phase === 'running', send) : NO_QUEUE;
   return {
@@ -241,7 +256,7 @@ export function runEngine(row: RunRow & QueueOfRow & EffortOfRow, calls: RunCall
     // The queue of the runner and the one of this window hold words only. With no turn on, a message that would wait goes now, with its files.
     enqueue: (message) => (message.attachments.length === 0 ? queued.enqueue(message) : phase === 'running' ? Promise.resolve(NO_FILES_QUEUED) : sendAll(message)),
     requeue: (id, message) => (message.attachments.length === 0 ? queued.requeue(id, message) : Promise.resolve(NO_FILES_QUEUED)),
-    pick: set === undefined ? cannot(NO_PICK) : CAN,
+    pick: set === undefined ? cannot(side ? 'Side Chats keep the source model and read-only permissions.' : NO_PICK) : CAN,
     ...catalogueOf(row, set !== undefined, calls.models),
     choose: async (next) => {
       const change = changeOf(row, next);

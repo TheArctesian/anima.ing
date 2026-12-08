@@ -4,7 +4,8 @@ use guac_protocol::Instruction;
 
 use super::super::ending::Cause;
 use super::super::relay::{ClientStep, GatewayStep};
-use super::{decoded, relay};
+use super::{decoded, relay, relay_for};
+use crate::fleet::sessions::Desktop;
 
 fn step(wire: &str) -> GatewayStep {
     relay().on_gateway(decoded(wire))
@@ -74,6 +75,27 @@ fn k4_error_unauthorized_or_forbidden_is_relayed_then_ends_auth_failed() {
         "771",
         Cause::AuthFailed,
     );
+}
+
+#[test]
+fn lvs_008_forbidden_on_a_vnc_session_ends_as_a_user_name_the_server_does_not_use() {
+    let wire = "5.error,18.Aborted. See logs.,3.771;";
+    let send = Instruction::new("error", ["Aborted. See logs.", "771"]);
+    let mut vnc = relay_for(Desktop::Vnc, |_| {});
+    let cause = Cause::VncUserNameNotUsed;
+    assert_eq!(
+        vnc.on_gateway(decoded(wire)),
+        GatewayStep::End { send, cause }
+    );
+    let unauthorized = "5.error,18.Aborted. See logs.,3.769;";
+    let mut vnc = relay_for(Desktop::Vnc, |_| {});
+    assert!(matches!(
+        vnc.on_gateway(decoded(unauthorized)),
+        GatewayStep::End {
+            cause: Cause::AuthFailed,
+            ..
+        }
+    ));
 }
 
 #[test]

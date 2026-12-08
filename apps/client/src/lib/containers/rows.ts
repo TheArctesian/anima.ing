@@ -1,4 +1,4 @@
-import type { Container, ImageUpdate, LogLine } from './api';
+import type { Container, ImageUpdate } from './api';
 
 export const NO_PROJECT = 'No Compose project';
 
@@ -11,6 +11,7 @@ export type Tone = 'up' | 'down' | 'warning' | 'unknown';
 
 export interface ContainerRow {
   readonly id: string;
+  readonly actionsAvailable: boolean;
   /** The first 12 digits of the identifier, as Docker shows it. */
   readonly shortId: string;
   readonly name: string;
@@ -95,6 +96,7 @@ function row(container: Container, updates: ReadonlyMap<string, ImageUpdate>): C
   const update = updates.get(container.id);
   return {
     id: container.id,
+    actionsAvailable: container.actionsAvailable,
     shortId: container.id.slice(0, 12),
     name: container.name,
     image: container.image,
@@ -129,10 +131,6 @@ export function projectGroups(containers: readonly Container[], updates: readonl
 function projectState(members: readonly Container[]): readonly [string, Tone] {
   const state = members[0]?.composeProjectState;
   return state == null ? ['', 'unknown'] : PROJECT_STATES[state];
-}
-
-export function logText(lines: readonly LogLine[]): string {
-  return lines.map((line) => line.text).join('\n');
 }
 
 export function lineTime(at: string | null | undefined): string {

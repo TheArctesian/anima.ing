@@ -63,20 +63,6 @@ async fn ais_019_agent_usage_goes_in_the_next_batch_and_not_in_the_one_after() {
 }
 
 #[tokio::test]
-async fn ais_019_session_days_go_16_to_a_batch() {
-    let hub = FakeHub::start().await;
-    let mut rig = rig(&hub, 1, year());
-    rig.pusher.accept(reading(20));
-    feed(&mut rig, 1, 2);
-    rig.pusher.push_due(at(30)).await;
-    feed(&mut rig, 3, 1);
-    rig.pusher.push_due(at(40)).await;
-    feed(&mut rig, 4, 1);
-    rig.pusher.push_due(at(50)).await;
-    assert_eq!(days_of(&hub), [Some(16), Some(4), None]);
-}
-
-#[tokio::test]
 async fn ais_019_agent_usage_is_sent_again_until_a_batch_is_accepted() {
     let hub = FakeHub::start().await;
     let mut rig = rig(&hub, 1, year());

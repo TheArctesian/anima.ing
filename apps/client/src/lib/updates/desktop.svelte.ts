@@ -12,6 +12,10 @@ const lazyUpdater: UpdaterPort = {
   currentVersion: async () => (await load()).desktopUpdater.currentVersion(),
 };
 
+export async function readInstalledChannel(): Promise<'stable' | 'nightly' | null> {
+  return (await load()).installedChannel();
+}
+
 /** Only a release build checks: dev shells and trial bundles have no updater plugin (UPD-001, DEF-001). */
 export function provideDesktopUpdates(): void {
   const updates = new Updates(lazyUpdater, { warn: warnToProcessLog });

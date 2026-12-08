@@ -9,6 +9,7 @@
   import { isHubDevice } from '$lib/devices/actions/actions';
   import WarningBadge from '$lib/devices/actions/WarningBadge.svelte';
   import { press } from '$lib/motion/roles/press';
+  import { sharedItem } from '$lib/motion/shared/shared';
   import { listRow } from '$lib/motion/roles/transitions';
   import type { SessionProtocol } from '$lib/sessions/tabs';
   import type { CardScreenSharing } from '$lib/devices/screen-sharing/setup';
@@ -63,7 +64,7 @@
         <th scope="col" class="c-name">Name</th>
         <th scope="col" class="c-status">Status</th>
         <th scope="col" class="c-uptime">24 h</th>
-        <th scope="col" class="c-beats">Last 50 checks</th>
+        <th scope="col" class="c-beats" title="Last 50 checks">Checks</th>
         <th scope="col" class="c-detail">Usage</th>
         <th scope="col" class="c-connect">Connect</th>
       </tr>
@@ -87,11 +88,14 @@
             <th scope="row" class="c-name">
               <div class="device-label">
                 <OsIcon os={device.os} distribution={device.distribution} />
-                <a href="{resolve('/devices')}/{encodeURIComponent(device.id)}" title={device.name} tabindex="0" data-device-id={device.id} {@attach press()}>{device.name}</a>
-              </div>
-              <div class="addresses">
-                <span class="host" title={line.host}>{shortHost(line.host)}</span>
-                {#if line.ip !== null}<span class="host ip" title={line.ip}>{line.ip}</span>{/if}
+                <div class="identity">
+                  <a href="{resolve('/devices')}/{encodeURIComponent(device.id)}" title={device.name} tabindex="0" data-device-id={device.id} {@attach press()} {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</a>
+                  <div class="addresses">
+                    <span class="host" title={line.host}>{shortHost(line.host)}</span>
+                    {#if line.ip !== null}<span class="host ip" title={line.ip}>{line.ip}</span>{/if}
+                    <span class="narrow-uptime">{uptimeText(device.uptime)}</span>
+                  </div>
+                </div>
               </div>
             </th>
             <td class="c-status">
@@ -121,7 +125,6 @@
               {/if}
             </td>
             <td class="c-connect"><DeviceActions {device} {onConnect} {onOpenWeb} {wake} {screenSharing} compact row /></td>
-            <td class="c-meta" aria-hidden="true"><span class="host">{shortHost(line.host)}</span><span>{uptimeText(device.uptime)}</span></td>
           {/if}
         </tr>
       {/each}

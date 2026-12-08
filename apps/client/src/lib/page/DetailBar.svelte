@@ -4,7 +4,6 @@
   import type { Pathname } from '$app/types';
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
-  import { sharedItem } from '$lib/motion/shared/shared';
   import { pageTitle } from './title';
 
   interface Props {
@@ -12,14 +11,13 @@
     icon: IconName;
     /** `null` while it loads or when there is no such thing: only the back link shows. */
     title: string | null;
-    shared?: string | undefined;
     meta?: Snippet;
     actions?: Snippet;
     reason?: Snippet;
     tabs?: Snippet;
   }
 
-  const { back, icon, title, shared, meta, actions, reason, tabs }: Props = $props();
+  const { back, icon, title, meta, actions, reason, tabs }: Props = $props();
   let sentinel = $state<HTMLElement>();
   let stuck = $state(false);
 
@@ -47,8 +45,8 @@
       </nav>
       {#if title !== null}
         <div class="name">
-          <span class="mark"><Icon name={icon} size="lg" /></span>
-          <h1 {title} {@attach shared === undefined ? undefined : sharedItem(shared)}>{title}</h1>
+          <span class="mark"><Icon name={icon} size="lg" monochrome /></span>
+          <h1 {title}>{title}</h1>
         </div>
         {#if meta}<div class="meta">{@render meta()}</div>{/if}
       {:else}
@@ -95,7 +93,7 @@
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: center;
     gap: var(--space-3) var(--space-5);
     min-block-size: var(--control-md);
   }
@@ -109,7 +107,7 @@
 
   .name {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
   }
@@ -137,8 +135,6 @@
 
   .mark {
     display: inline-flex;
-    align-self: start;
-    padding-block-start: var(--space-1);
     color: var(--text-secondary);
   }
 
@@ -147,10 +143,9 @@
     min-inline-size: 0;
     margin: 0;
     overflow: hidden;
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-display);
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -158,7 +153,7 @@
   }
 
   .placeholder {
-    block-size: calc(var(--text-2xl) * var(--leading-tight) + var(--control-sm) + var(--space-1));
+    block-size: calc(var(--text-xl) * var(--leading-tight) + var(--control-sm) + var(--space-1));
   }
 
   .meta {

@@ -3,17 +3,47 @@
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::{RunState, ThreadRow, Workspace};
-use agent_threads::drive::{Effort, Launch, Mode, Model, Program, SessionStart};
+use agent_threads::drive::{ClaudeUsageScope, Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
 use super::super::accounts::STANDARD;
+use super::super::codex::Codex;
+use super::super::thread::Thread;
 use super::super::{Runner, login};
+use super::SideChatStart;
 use super::chosen_folder;
 use crate::threads::wire;
 use agent_threads::control::Refusal;
 
+pub(super) fn thread_for_start(new: &NewThread, row: ThreadRow, codex: Option<Codex>) -> Thread {
+    let codex = codex.map(|codex| match &new.side_chat {
+        Some(side) => codex.for_side_chat(side.source.clone()),
+        None => codex,
+    });
+    let mut thread = Thread::new(row, new.effort, codex);
+    if new.managed_id.is_none()
+        && new.side_chat.is_none()
+        && new.provider_address.is_none()
+        && new.program == Program::ClaudeCode
+    {
+        thread.set_claude_usage_scope(ClaudeUsageScope::Fresh(thread.row.id));
+    }
+    if new.managed_id.is_none()
+        && new.side_chat.is_none()
+        && new.provider_address.is_none()
+        && !(new.program == Program::Codex && new.mode == Mode::Plan)
+    {
+        thread.preview_root = super::super::calls::PreviewRoot::find(&thread.row.folder);
+        thread.row.preview_files = thread.preview_root.is_some();
+    }
+    thread
+}
+
 /// A new thread as the client named it.
 pub(in crate::threads::runner) struct NewThread {
+    pub managed_id: Option<Uuid>,
+    pub side_chat: Option<SideChatStart>,
+    pub side_chat_capable: bool,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
     pub folder: PathBuf,
@@ -43,6 +73,21 @@ impl NewThread {
     /// The new thread of a start call; `None` for a different call, and for a start that asks
     /// Codex to plan first, which Codex cannot do (TH105).
     pub(in crate::threads::runner) fn of(action: agent_threads::control::Action) -> Option<Self> {
+        let (action, managed_id) = match action {
+            agent_threads::control::Action::StartManaged { thread, start }
+                if !thread.is_nil()
+                    && matches!(
+                        &*start,
+                        agent_threads::control::Action::Start {
+                            worktree: false,
+                            ..
+                        }
+                    ) =>
+            {
+                (*start, Some(thread))
+            }
+            action => (action, None),
+        };
         match action {
             agent_threads::control::Action::Start {
                 program,
@@ -59,6 +104,11 @@ impl NewThread {
                 worktree,
                 base,
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
+                managed_id,
+                side_chat: None,
+                side_chat_capable: managed_id.is_none()
+                    && program == Program::Codex
+                    && provider_address.is_none(),
                 program,
                 provider_address,
                 folder,
@@ -81,7 +131,7 @@ impl Runner {
     /// The row of a new thread and the start for the holder: the folder that the person chose
     /// (THR-041), the program on the `PATH` of the login, the arguments of the closed list
     /// (THR-040) and the environment of the login (R-308).
-    pub(super) fn prepared(
+    pub(in crate::threads::runner) fn prepared(
         &self,
         new: &NewThread,
         id: Uuid,
@@ -103,20 +153,15 @@ impl Runner {
             session: SessionStart::New(id),
         };
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
-        // The `TMPDIR` of the agent is made before the thread has a seat (THR-050).
-        let tmp = super::private_tmp::made(&self.dir, id).map_err(|error| {
-            tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
-            Refusal::FolderNotPermitted
-        })?;
-        let env = login::with_folder_of(self.env.clone(), path);
-        let mut env = super::private_tmp::with_tmp(env, &tmp);
-        if new.program == Program::ClaudeCode {
-            env.extend(
-                login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
-            );
-        }
+        let env = self.start_environment(id, path, new.program)?;
         let row = ThreadRow {
             provider_address: new.provider_address,
+            preview_files: false,
+            lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
+            side_chat_capable: new.side_chat_capable,
+            local_terminal_capable: new.managed_id.is_none()
+                && new.side_chat.is_none()
+                && self.git.terminal_folder(id, &folder).is_some(),
             id,
             program: new.program,
             folder: folder.clone(),
@@ -129,6 +174,7 @@ impl Runner {
             ended: None,
             open: Vec::new(),
             queued: Vec::new(),
+            queue_paused: false,
             last_turn: None,
             effort: new.effort,
             speed: new.speed.clone().filter(|speed| speed != STANDARD),
@@ -144,5 +190,26 @@ impl Runner {
             folder: folder.to_string_lossy().into_owned(),
         };
         Ok((row, action))
+    }
+
+    fn start_environment(
+        &self,
+        id: Uuid,
+        path: &Path,
+        program: Program,
+    ) -> Result<Vec<(String, String)>, Refusal> {
+        // The `TMPDIR` of the agent is made before the thread has a seat (THR-050).
+        let tmp = super::private_tmp::made(&self.dir, id).map_err(|error| {
+            tracing::warn!(%error, %id, "the temporary folder of a thread could not be made");
+            Refusal::FolderNotPermitted
+        })?;
+        let env = login::with_folder_of(self.env.clone(), path);
+        let mut env = super::private_tmp::with_tmp(env, &tmp);
+        if program == Program::ClaudeCode {
+            env.extend(
+                login::CLAUDE_VARIABLES.map(|(name, value)| (name.to_owned(), value.to_owned())),
+            );
+        }
+        Ok(env)
     }
 }

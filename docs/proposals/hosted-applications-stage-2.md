@@ -1,18 +1,18 @@
 ---
 kind: Proposal, with a task table
 state: Direction decided
-evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. R-445 (operator, 2026-11-23) approves HOST-030 and HOST-032 to HOST-036 (OD-HOST-13). Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form. Version 10 (2026-11-22): Section 13.10 records the proposed ARTEX first-party recipe (HOST-053 of the plan). Version 11 (2026-11-22): R-433 decides OD-HOST-59 to OD-HOST-64; HOST-053 has its direction.
+evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-HOST-12 as recommended. R-445 (operator, 2026-11-23) approves HOST-030 and HOST-032 to HOST-036 (OD-HOST-13). Approved: HOST-027, HOST-028, HOST-031 (no change of the file), HOST-037, HOST-039 and HOST-041, and HOST-008 of the plan; HOST-009 of the plan is replaced (R-213). Section 4 is the text of the container work types (R-209). A security review read its first form (SF-015 to SF-033); R-226 to R-233 decide the eight findings that needed the operator, and R-228 changes R-210: no profile `full`. A second read found the second form corrected only in part (SF-034 to SF-048); R-234 to R-238 decide its five points, and R-246 decides the design for a Mac (the applications program runs as the owner of Docker). Section 4 of version 4 is the third form. A third read by a separate reviewer (2026-11-19) says of the third form: no finding remains that the owner has not decided; the open points are changes of the text (SF-049 to SF-069). Section 4 of version 5 has those changes. The owner of `contracts/work-route.md` reviews the text when it is put in that file. It is the contract only when `contracts/work-route.md` has it as version 0.4; no code of a container work type on a machine is built before that. Not approved: HOST-026, HOST-029, HOST-038, HOST-040, HOST-042 and HOST-043; Section 9 says what each waits for. The approved requirements and the tasks that the rulings name are in the task table of hosted-applications-plan.md. Version 5 (2026-11-19). Version 6 (2026-11-19): Section 10 is the proposed exception of R-247 for an entry that holds the socket of the engine; it is not in the contract and waits for a security review and for OD-HOST-28. Version 7 (2026-11-20): R-302, R-300 and R-301 give stage 3 its direction (HOST-046 to HOST-048); Section 12 is the design of the routing on the hub, Section 13 the recipe format of the catalogue, Section 14 the design of the PostgreSQL entry. Version 8 (2026-11-20): Section 13 has the fields and the codes of a database (`kind`, `server`, `database`), and Section 14.6 says what task H24 built and where it differs from the design. Version 9 (2026-11-22): Section 10.1 is the second form of the exception of R-247 after a read by a separate reviewer (SF-339 to SF-353), and Section 10.5 has three more questions for the operator (OD-HOST-31 to OD-HOST-33); no reviewer has read the second form. Version 10 (2026-11-22): Section 13.10 records the proposed ARTEX first-party recipe (HOST-053 of the plan). Version 11 (2026-11-22): R-433 decides OD-HOST-59 to OD-HOST-64; HOST-053 has its direction. Version 12 (2026-12-02): R-658 (OD-HOST-65) approves HOST-054 and HOST-055 as changed, adds HOST-056 and HOST-057, and names task H61.
 ---
 
 # Proposal: hosted applications, stage 2 and the stage after it
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 4. Date: 2026-11-19. Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 13. Date: 2026-12-05. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
-Identifiers: HOST-026 to HOST-050; open decisions OD-HOST-5 to OD-HOST-12; tasks H14 to H27.
+Identifiers: HOST-026 to HOST-050, HOST-054 and HOST-055; open decisions OD-HOST-5 to OD-HOST-12 and OD-HOST-65; tasks H14 to H27.
 
 ## 1. What this document is for
 
@@ -631,6 +631,71 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
   fields.
 - **HOST-036.** The result of each item of container work is on the page of the application, with
   its time and its actor, and a failed install or update makes a notification (NOT-001).
+- **HOST-054.** Approved as changed (R-658, OD-HOST-65). Before `application_apply`
+  updates an application that Anima installed, with `keep` 1, the applications program makes one
+  copy of its data. After the pulls, the program stops the project, copies each named volume of the
+  project and each `binds/<name>` into `copies/` of the application folder, and then starts the new
+  version. A volume of the kind `cache` (Section 13.4) is not copied. The copy belongs to the
+  version that `keep` holds: a new copy replaces the old one only after the new copy is complete and
+  its entries are checked. Before the stop, the program refuses with `limit_disk` when the free
+  disk, minus the size of the volumes (HOST-020), is below its limit. It uses only the engine and
+  the images of the application, never a different image (SF-041); the method is `docker container
+  cp` of each mount of the stopped containers, which is not yet tried on Docker Desktop or on
+  rootless Docker. No mount can name `copies/`, and `application_remove` deletes it only with
+  `volumes` true. The copy is on the same disk, so it is not a backup: HOST-042 remains the backup.
+  An adopted project (R-211) and an update with `keep` 0 get no copy. `application_back` with `data:
+  true` stops the project, replaces each volume and each `binds/<name>` with the copy, and starts
+  the kept version. It needs "The hub may delete volumes" at the machine (R-230), a login (no API
+  key and no MCP tool) and the tier `name` of UI-033 (R-565). The screen says what each
+  way back brings back: "Earlier images only" keeps the data as the new version left it
+  (`dataNotRestored`); "Earlier images and data" brings back the data of the moment before the
+  update, and each later change is lost. Anima runs neither by itself (HOST-033, ETH-004). The
+  contract text (K10 Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7: the result members `copied`
+  and `dataRestored`, and `limits.seconds` of `application_back` with data) needs its own ruling of
+  CON-001 after a read by a reviewer separate from the writer; it is not a correction of R-251. Task
+  H61. Sources: runtipi/runtipi@881559a
+  `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:121-170` (a copy that
+  is forced when a migration is pending) and
+  `packages/backend/src/modules/backups/backup.manager.ts:152-210` (the stop, the copy and the check
+  of the entries) (GPL-3.0: idea); YunoHost/yunohost@1b8ab68b1 `src/app.py:910-955` (one safety copy
+  is kept; AGPL-3.0, idea); 1Panel@f179365 `agent/app/service/app_upgrade.go:460-467` (GPL-3.0,
+  idea). All-in-one sweep, idea 11. The automatic rollback of Runtipi and the automatic restore of
+  1Panel and of YunoHost are left out (ETH-004).
+- **HOST-055.** Approved as changed (R-658, OD-HOST-65), narrowed to the run state. An
+  update keeps the run state that the operator set. The hub records, for each application, that the
+  operator stopped it (Stop of HSE-003 of [hosting-section.md](hosting-section.md), or a
+  `container_action` stop through Anima) and has not started it since. For such an application,
+  `application_apply` and `application_back` carry `start: false`: the program creates the
+  containers with `up --no-start` in place of `up -d` (K10 Section 6.4.6), waits for no health, and
+  reports `health` `not_waited`. The screen says that the new version was not started and that its
+  health is not known. A project that stopped for a different reason (a crash, a set-up step that
+  ended) is started as today: the observed state STOPPED of K1 cannot tell them apart. Its K10 text
+  needs a ruling of CON-001, as HOST-054 does. The skip of a version is HOST-056 and the notes are
+  HOST-057. Sources: runtipi/runtipi@881559a
+  `packages/backend/src/modules/app-lifecycle/handlers/update-app.handler.ts:54` and
+  `packages/backend/src/modules/app-lifecycle/commands/update-app-command.ts:167` (GPL-3.0: idea);
+  the stopped application that started again after an update, getumbrel/umbrel@1cd9cd6
+  `packages/umbreld/source/modules/apps/app.ts:2469-2476` (PolyForm Noncommercial: idea only; its
+  issue 2317 is not verified). All-in-one sweep, idea 11.
+- **HOST-056.** Approved (R-658, OD-HOST-65). The operator can skip one update: the newer
+  digest that HOST-021 found for the tag of a service, or the newer pinned version of a catalogue
+  entry. Its mark goes, and comes back when a different digest or version is found. Any later list
+  of updates (a bulk update, if one is ever approved) leaves it out. The skip is a hub record: a
+  table of K2, and a mutation and a query of K1 under CON-001. The `anima` command has `anima
+  containers skip` and `anima containers unskip` (CMD-030). The MCP tool that sets it changes only a
+  hub record, so MCP-006 does not apply; its tier is `none` (UI-033). Sources:
+  runtipi/runtipi@881559a `ignoredVersion`
+  (`packages/backend/src/modules/apps/apps.service.ts:155-180`; GPL-3.0: idea) and 1Panel@f179365
+  `agent/app/model/app_ignore_upgrade.go:3-8` (GPL-3.0: idea). All-in-one sweep, idea 11.
+- **HOST-057.** Approved (R-658, OD-HOST-65). Before an update of a catalogue entry,
+  Anima shows the notes of each pinned version that is newer than the installed one. The notes come
+  from an optional plain-text field of the recipe (Section 13), written by the person who pins the
+  version: `Entry` of `crates/catalogue/src/entry.rs` gains the field, and the static test checks
+  its length and that it holds no markup. An operator file, or a new digest of a tag, has no notes,
+  and the screen says so. Notes are shown as plain text, never as HTML, and an MCP tool returns them
+  as data (MCP-008). The new texts of the client go into the catalogue of R-558. Source:
+  YunoHost/yunohost@1b8ab68b1 `src/utils/app_utils.py:376-442,1295-1314` (the PRE_UPGRADE notes of
+  each version that is newer than the installed one; AGPL-3.0, idea). All-in-one sweep, idea 11.
 
 ### 5.2 The tasks of stage 2 that exist
 
@@ -658,6 +723,7 @@ API, `anima` command, MCP tool, client (CMD-030).
 | H18 | One list of the containers of all machines (HOST-034). Read-only, through the reads of stage 1. | Approval of HOST-034. No work route. |
 | H19 | The way back to the earlier images (`application_back`, HOST-032), and the wait for health after an install or an update (HOST-033). | H6 |
 | H20 | The result of each item on the page of the application, and a notification for a failed install or update (HOST-036). | H6; task W6 |
+| H61 | The copy of the data before an update and the way back with data (HOST-054, R-658). First the K10 text, by its own ruling of CON-001 after a read by a separate reviewer; then the code. Install code: a security review of the final diff by a separate reviewer. HOST-055 to HOST-057 are not this task: they go with tasks H6, H19 and H13, in the order of CMD-030. | H19; the K10 ruling of HOST-054 |
 
 Not proposed for stage 2, with the reason:
 
@@ -743,14 +809,15 @@ each case. The text below the table is the question as it was put to him, with i
 
 | Decision | Question | Result |
 | --- | --- | --- |
-| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
-| OD-HOST-6 | What may a Compose file from the hub do on a machine? | B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
-| OD-HOST-7 | May Anima manage a stack that it did not install? | B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
-| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | Yes (R-212). |
-| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
-| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | A (R-214): the Compose file first; a build from source later. |
-| OD-HOST-11 | Does a catalogue ship with the product? | A (R-215): a small list that is tested, and the lists by address. |
-| OD-HOST-12 | Are databases a kind of their own? | A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-5 | Do you accept the work route contract, and how do the container work types join it? | **Decided (R-209, operator, 2026-11-19):** B (R-209): contract K10 version 0.3 is accepted; Section 4 is the text for a security review and becomes version 0.4 when the review has no finding that he has not decided. |
+| OD-HOST-6 | What may a Compose file from the hub do on a machine? | **Decided (R-210, operator, 2026-11-19):** B (R-210): a switch at the machine that is off after the install; the profile `contained`; `full` only when the owner sets it at the machine. |
+| OD-HOST-7 | May Anima manage a stack that it did not install? | **Decided (R-211, operator, 2026-11-19):** B (R-211): yes, after the owner adopts it at the machine; start, stop, restart and update in place; Anima never changes its file in the first version. |
+| OD-HOST-8 | Do you approve HOST-008: each installed application gets a check and a web interface entry? | **Decided (R-212, operator, 2026-11-19):** Yes (R-212). |
+| OD-HOST-9 | The reverse proxy: does Anima run one, manage one that exists, or stay out? | **Decided (R-213, operator, 2026-11-19):** A (R-213), in stage 3: Anima installs its own, only where he asks, and refuses when ports 80 or 443 are in use. HOST-009 is replaced. |
+| OD-HOST-10 | Deploys from git: a Compose file from a repository first, or a build from source first? | **Decided (R-214, operator, 2026-11-19):** A (R-214): the Compose file first; a build from source later. |
+| OD-HOST-11 | Does a catalogue ship with the product? | **Decided (R-215, operator, 2026-11-19):** A (R-215): a small list that is tested, and the lists by address. |
+| OD-HOST-12 | Are databases a kind of their own? | **Decided (R-216, operator, 2026-11-19):** A (R-216): yes, in stage 3, PostgreSQL first. |
+| OD-HOST-65 | Do you approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a stopped application stays stopped; skip a version; notes before an update)? From the all-in-one sweep of 2026-11-28. | **Decided (R-658, operator, 2026-12-02: "D"):** as changed. One copy tied to the kept version, after a stop; a restore only by a login, with the setting at the machine and the typed name; a stopped application stays stopped by a recorded intent; skip by digest or version (HOST-056); notes from the recipe (HOST-057). Task H61 after H19; the K10 change by its own ruling and a separate read. An earlier image does not undo a migration of the data. The row said, 2026-11-28: Open. Recommendation: yes, with task H19. |
 
 ### OD-HOST-5: the work route contract and the container work types
 
@@ -896,6 +963,10 @@ review of Section 4, your decisions on its findings, task W3, and the daemon par
 | HOST-048: the levels of a database | Not approved | OD-HOST-38 of the plan |
 | HOST-049: the images of LinuxServer.io as the base of the catalogue | Not approved; the direction is decided (R-319) | Section 15, its security read, OD-HOST-50 to OD-HOST-53 |
 | HOST-050: the hub as the proxy manager, with streams | Not approved; the direction is decided (R-319) | Section 16, its security read, OD-HOST-46 to OD-HOST-49 |
+| HOST-054: a copy of the data before an update, and the way back with data | Approved as changed (R-658) | Its K10 text by its own ruling (CON-001) after a separate read; task H61, after task H19; a security review of the final diff |
+| HOST-055: an update keeps the run state that the operator set | Approved as changed (R-658) | Its K10 text (`start: false`, `up --no-start`) by a ruling of CON-001; tasks H6 and H19 |
+| HOST-056: skip one update | Approved (R-658) | K1 and K2 (CON-001); task H13 |
+| HOST-057: the notes of each newer version | Approved (R-658) | The recipe field and its static test (Section 13); tasks H6 and H13 |
 
 The question of this table, "Do you approve HOST-030 and HOST-032 to HOST-036 for stage 2?", was decision OD-HOST-13 of [hosted-applications-plan.md](../plans/hosted-applications-plan.md). R-445 (operator, 2026-11-23) approves all six.
 
@@ -1305,7 +1376,8 @@ machine of the account is offline, and then each application is down anyway. Two
   hub for a request from the internet: then any person on the internet could keep a free hub
   awake.
 
-OD-HOST-39 asks whether public names are a function of the paid plans only.
+OD-HOST-39 asked whether public names are a function of the paid plans only. Decided (R-676,
+2026-12-03): they are; a free hosted hub has no public name.
 
 ### 12.7 Traffic and abuse
 
@@ -1315,7 +1387,8 @@ through the hub, through the link, and out the same way. The design:
 - **Limits for each plan.** The door counts bytes and connections for each hub and each name. Each
   plan has a limit of bytes for each month, of connections at one time and of new connections each
   second for each name. The numbers are a decision of the operator with the prices (OD-HOST-40);
-  this text gives none.
+  this text gives none. Decided (R-676, 2026-12-03): the bytes count in the relay allowance
+  of the plan, and the connection limits come from a load test.
 - **Over a limit.** The door slows the name, then closes new connections of that name. With option
   R1 the door cannot answer a page inside TLS; the proxy of the hub answers the page when the hub
   is awake.
@@ -1377,9 +1450,10 @@ note for the orchestrating session; it did not change that plan.
   the review and the cloud plan, not yet for the operator.
 - **OD-HOST-39: public names on a free hub?** A: yes, with the limits of the free plan. B: only on a
   paid plan. Recommendation: B. All public traffic goes through the pool, and an always-on route is
-  the paid step (HM-R6).
+  the paid step (HM-R6). Decided (R-676, 2026-12-03): B.
 - **OD-HOST-40: the numbers of the limits of each plan** (bytes each month, connections). A
-  decision with the prices. No recommendation in this text.
+  decision with the prices. No recommendation in this text. Decided (R-676, 2026-12-03):
+  the bytes count in the relay allowance of the plan; the connection limits come from a load test.
 - **OD-HOST-43: a second consent at the machine before an application is public?** A: yes; the
   administrator turns on "public" for the port at the machine, beside the consent of OD-HOST-29.
   B: no; the consent of OD-HOST-29 and the second factor at the hub are enough.
@@ -2207,3 +2281,161 @@ Task H40 builds steps 1, 2 and the first part of 4 of Section 16.5 with the deci
 - **One device for each application.** The routes of one application go to one device and may go to
   different ports of it (a web page and an IMAPS stream), so the proxy dials a route by the identifier of
   its application and the name of the route, never a device or a port.
+
+## 17. The copy of the data before an update: the proposed text for contract K10 (HOST-054, task H61)
+
+R-658 (OD-HOST-65) approves HOST-054 as changed and says that its contract text needs its own ruling of
+CON-001, after a read by a reviewer separate from the writer. This section is that text. The operator
+approved it as written (R-689, 2026-12-05, "A"), the decision OD-NEW-h61databack of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Nothing of it is built. It changes
+no rule of `build`, `runner`, `container_action`, `adopted_apply` or `docker_prune`. HOST-055 (the run
+state) needs its own text and is not in this section.
+
+The text below is in [work-route.md](../../contracts/work-route.md) as version 0.6, with the ruling in its status
+line. A
+separate reviewer read the first form of this text on 2026-12-05 (Section 17.8); this form has the
+changes of that read.
+
+### 17.1 Section 6.4.5, where the files are: a new list entry
+
+- `copies/` holds the one copy of the data of the application (HOST-054): one folder for each named
+  volume of the project and one for each `binds/<name>`, and a file `copies.json` with, for each
+  folder, its source, the count of its entries and the bytes of its regular files. Only the user that
+  the applications program runs as can reach `copies/`. No mount can name `copies/`, and the rules of
+  a bind mount refuse a source below it.
+- The copy belongs to the kept version. Each apply that changes or deletes the kept version (also an
+  apply with `keep` 0, and an apply whose project has no volume and no bind mount) deletes `copies/`
+  unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
+  `keep` does not hold.
+
+### 17.2 Section 6.4.6, `application_apply`: the copy step
+
+Add after the list entry of `keep`:
+
+- With `keep` 1, when the application has a version before this apply and its project has a named
+  volume or a bind mount, the applications program makes one copy of the data. An apply with `keep`
+  0, the first install of an application and an `adopted_apply` make no copy.
+- The order is: get the two files and check them; pull; check the disk; stop the project; copy; start
+  the new version; wait for health.
+- The check of the disk: the program adds the size of each named volume, as the engine gives it
+  (HOST-020), and of each `binds/<name>`. It refuses the item with `limit_disk`, before the stop, when
+  the free disk of the folder of the application minus that sum is below its own limit (Section
+  6.4.4, the setting "Limits of a service"). When the engine gives no size for a volume (a driver
+  that is not `local`, or a size below 0), the program refuses the item with `copy_not_possible`
+  before the stop. The item is then `failed`, and the application keeps running as it was.
+- The copy uses only the engine and the images of the application, never a different image
+  (SF-041): for each mount of the stopped containers, `docker container cp` from the container into a
+  new folder below `copies/`, in archive mode, so that owner, mode and times stay. The program
+  follows no link out of the mount and copies a link as a link. When it writes the archive into
+  `copies/`, it refuses an absolute path, a path with `..` and a device file, and it follows no link
+  that is already at the destination (the check of SF-016).
+- A volume whose kind is `cache` in the recipe (Section 13.4 of this document) is not copied. A file
+  of the operator has no kinds, so each of its volumes is copied.
+- The program writes the new copy beside the old one and checks, for each folder, that the count of
+  the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
+  rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
+  then the old copy and the old kept version stay as they were.
+- When the copy fails, or its check fails, the program deletes the new copy, starts the version that
+  ran before (with its digests and no pull), and ends the item `failed` with the cause `step_failed`.
+  The update did not happen, and the kept version does not change.
+- A stop of the item, or the end of `limits.seconds`, during the copy is an exception to the rule of
+  Section 7 that the program starts no later step after a stop: the program still deletes the new
+  copy and starts the version that ran before, then ends the item `stopped` (or `failed` with
+  `limit_seconds`) with `copied` false.
+- The result of `application_apply` adds `copied`: a truth value, true only when a new copy replaced
+  the old one in this apply.
+
+### 17.3 Section 6.4.8, `application_remove`: one sentence
+
+Add to the list entry of `volumes`: `volumes` true also deletes `copies/`. With `volumes` false,
+`copies/` stays with the volumes until a later `application_remove` with `volumes` true.
+
+### 17.4 Section 6.4.9, `application_back`: the member `data`
+
+The item becomes:
+
+```json
+{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e", "data": false }
+```
+
+- `data` is a truth value; a missing `data` is false. With `data` false the item is as today: the
+  earlier images only, and `dataNotRestored` true when the project has a volume.
+- A daemon of version 0.6 refuses an `application_back` with a member that it does not know. The hub
+  makes an item with `data` true only for a machine whose daemon says, in its claim, that it can bring
+  back data; for each other machine the hub refuses the request. So an older daemon never runs a way
+  back with images only in place of one with data.
+- With `data` true the applications program refuses the item with `not_at_machine` unless "The hub
+  may delete volumes" is on (R-230). When the key of the device exists (task W7), it also checks the
+  signature of the operator on the item, as for `application_remove` with `volumes` true. It refuses
+  with `nothing_kept` when `copies/` holds no copy of the kept version.
+- With `data` true the order is: stop the project; create the containers of the kept version with
+  its digests, no pull and no start (`up --no-start`); for each folder of `copies.json`, empty the
+  volume or the `binds/<name>` and copy the folder into it with `docker container cp`, through a
+  container of the kept version that mounts it, with the checks of Section 17.2; check each
+  `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
+  volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
+  not changed.
+- When the copy back fails, and after a stop or the end of `limits.seconds` during the copy back, the
+  program leaves the containers stopped and ends the item `failed` with `step_failed` (or `stopped`,
+  or `failed` with `limit_seconds`), with `dataRestored` false and `dataNotRestored` true. It does not
+  start a version with data that is partly copied back. The copy and the kept version stay, so the
+  operator can ask again.
+- After a way back that succeeded with `data` true, the copy and the kept version are deleted: a
+  second `application_back` is refused until the next `application_apply`.
+- After a way back with `data` false, the copy stays until the next `application_apply` changes the
+  kept version (Section 17.1); a later `application_back` with `data` true is then refused with
+  `nothing_kept`, because the kept version is gone. (OD-NEW-h61databack, second question.)
+- The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
+  the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
+
+### 17.5 Section 6.4.12, which actor may ask: the row of `application_back`
+
+| Type | A login or a browser session | An API key or an MCP tool |
+| --- | --- | --- |
+| `application_back` | Yes; with `data` true only with the setting at the machine, and after the operator types the name of the application (the tier `name` of UI-033, R-565) | Yes with `data` false. No with `data` true |
+
+The hub refuses, with the error code `FORBIDDEN`, an item with `data` true from an API key or an MCP
+tool. It refuses, with `INVALID` on the field `confirmName`, a request of a login or a browser session
+whose `confirmName` is not the name of the application as the hub holds it, compared after the
+removal of spaces at both ends and with the same case.
+
+### 17.6 Section 7, the result, the causes and the limits
+
+- `application_apply` adds `copied` (Section 17.2). `application_back` adds `dataRestored`
+  (Section 17.4). The hub reads a missing member as false.
+- A new cause: `copy_not_possible`, the size of a volume is not known (Section 17.2).
+- `limits.seconds` of `application_back` is at most 600 with `data` false, as today, and at most
+  1,800 with `data` true, as for `application_apply`. The copy step is part of the 1,800 seconds of
+  `application_apply`. The screen tells the operator, before an update and before a way back with
+  data, that a large volume can take more than this time, and that the item then ends with no change.
+
+### 17.7 What this text does not decide
+
+- HOST-055 (the run state, `start: false`) has its own text.
+- The copy is on the same disk, so it is not a backup: HOST-042 is the backup.
+- `docker container cp` is not yet tried on Docker Desktop or on a rootless engine (HOST-054); task H61
+  tries it there before the code is merged, and a human check records it. The code of the copy and of
+  the copy back needs a security read of the final diff (R-445).
+- An earlier image does not undo a migration of the data; only `data` true brings back the data of the
+  moment before the update, and each change after it is lost. The screen says so (HOST-054).
+
+### 17.8 The separate read of 2026-12-05
+
+A reviewer separate from the writer read the first form against HOST-054, R-658 and K10 Sections
+6.4.4 to 7. It found no contradiction with HOST-054 or R-658. Its points and what this form does:
+
+- An older daemon ignores `data` and uses the kept version up with images only: the claim says that
+  the daemon can bring back data, and a 0.6 daemon refuses a member that it does not know (Section
+  17.4). This is a new rule for the hub and the daemon, so it is in the question of OD-NEW-h61databack.
+- A stop or the end of the time during the copy or the copy back: Sections 17.2 and 17.4 say what
+  happens and what the result is.
+- The copy back had no container to copy into: the kept version is created with no start first.
+- Paths and links on the side of the machine, and owner, mode and times: Section 17.2.
+- A key or a tool could delete the copy with a way back with `data` false: the copy now stays
+  (Section 17.4); OD-NEW-h61databack asks the operator to confirm.
+- A copy of a version that `keep` no longer holds: Section 17.1.
+- The refusal of the hub had no code: Section 17.5.
+- The kept files and the copy change in one rename: Section 17.2.
+- A volume with no size: a new cause, `copy_not_possible`; OD-NEW-h61databack asks the operator to confirm.
+- How "agree" is measured, the screen text for the time, and what stays after a failed way back:
+  Sections 17.1, 17.6 and 17.4.

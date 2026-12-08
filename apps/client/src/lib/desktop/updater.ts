@@ -1,3 +1,5 @@
+import { isTauri } from '@tauri-apps/api/core';
+
 export interface AvailableUpdate {
   readonly version: string;
   /** Downloads, verifies the signature (UPD-002) and installs. Rejects when any of that fails. */
@@ -27,7 +29,7 @@ const NO_FEED = /valid release JSON|was not found in the response|fallback platf
 const SIGNATURE = /signature|signed for/i;
 
 /** Only the sort is kept, never the plugin's error text (LOG-007). */
-export function failureOf(error: unknown): UpdateFailure {
+function failureOf(error: unknown): UpdateFailure {
   const text = typeof error === 'string' ? error : error instanceof Error ? error.message : '';
   if (SIGNATURE.test(text)) return 'signature';
   if (NO_FEED.test(text)) return 'no-feed';
@@ -51,6 +53,16 @@ async function inShell<T>(step: UpdaterStep, call: () => Promise<T>): Promise<T>
   } catch (error) {
     throw new UpdaterError(step, failureOf(error));
   }
+}
+
+/** B8l: the updater's feed and signing key belong to the installed bundle. */
+export async function installedChannel(): Promise<'stable' | 'nightly' | null> {
+  if (!isTauri()) return null;
+  const { getIdentifier } = await import('@tauri-apps/api/app');
+  const identifier = await getIdentifier();
+  if (identifier === 'ing.anima.desktop.nightly') return 'nightly';
+  if (identifier === 'ing.anima.desktop') return 'stable';
+  return null;
 }
 
 /**

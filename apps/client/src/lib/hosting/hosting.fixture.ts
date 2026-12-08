@@ -2,13 +2,17 @@ import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from './api';
+import type { WorkEntry } from './history/api';
 
 // Test support: three machines in the hub's shape, and calls that answer with them and record what the list asked.
 
+const reading = (cpuPercent: number, memoryPercent: number, diskPercent: number) => ({ at: '2026-12-04T09:59:30Z', cpuPercent, memoryPercent, diskPercent, diskMount: '/', otherDrives: 0, vramPercent: null, vramGpu: null });
+
+/** HSE-017: pop-os and nas have readings through the daemon; mini, down, has none. */
 export const MACHINES: readonly Machine[] = [
-  { id: 'm-pop', name: 'pop-os', state: 'UP' },
-  { id: 'm-nas', name: 'nas', state: 'UP' },
-  { id: 'm-mini', name: 'mini', state: 'DOWN' },
+  { id: 'm-pop', name: 'pop-os', state: 'UP', metricsSource: 'DAEMON', readings: reading(12, 40, 91) },
+  { id: 'm-nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', readings: reading(3, 22, 55) },
+  { id: 'm-mini', name: 'mini', state: 'DOWN', metricsSource: 'DAEMON', readings: null },
 ];
 
 export const CONTAINERS: Readonly<Record<string, readonly Container[]>> = {
@@ -33,9 +37,37 @@ export const VOLUMES: Readonly<Record<string, ContainerVolume[]>> = {
 /** The machine of a device page (HSE-008). */
 export const DEVICE: Machine = { id: 'device-1', name: 'nas', state: 'UP' };
 
+const actions = {
+  queue: () => Promise.resolve(ok({ id: 'action-1', state: 'queued', reason: null })),
+  status: () => Promise.resolve(ok({ id: 'action-1', state: 'done', reason: null })),
+};
+
+const apply: HostingCalls['apply'] = {
+  targets: () => Promise.resolve(ok(MACHINES.map(({ id, name }) => ({ id, name })))),
+  queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null })),
+  status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy' })),
+  repositories: () => Promise.resolve(ok([{ id: 'repo-1', fullName: 'acme/tracks' }])),
+  queueFromRepository: (input) => Promise.resolve(ok({ id: 'apply-2', deviceId: input.deviceId, applicationId: 'app-2', state: 'queued', reason: null, health: null })),
+  check: () => Promise.resolve(ok({ syntaxValid: true, problems: [], cut: false })),
+  fromRun: () => Promise.resolve(ok({ composeFile: 'services:\n  web:\n    image: example/web:1\n', refusal: null, refusedAt: null, notes: [], notConverted: [] })),
+};
+
+const removal: HostingCalls['removal'] = {
+  queue: (input) => Promise.resolve(ok({ id: 'removal-1', applicationId: input.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, volumes: input.volumes ?? false, images: input.images ?? false, removed: null })),
+  status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
+};
+
+/** Task H20 (HOST-036): an update that failed on a full disk after an install that ended well. The names are examples. */
+export const WORK: readonly WorkEntry[] = [
+  { id: 'job-2', kind: 'UPDATE', state: 'FAILED', reason: 'limit_disk', queuedAt: '2026-12-04T10:00:00Z', endedAt: '2026-12-04T10:03:00Z', actorName: 'Sam' },
+  { id: 'job-1', kind: 'INSTALL', state: 'DONE', reason: null, queuedAt: '2026-12-01T09:00:00Z', endedAt: '2026-12-01T09:05:00Z', actorName: 'Sam' },
+];
+
+const history: HostingCalls['history'] = { work: () => Promise.resolve(ok(WORK)) };
+
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, history, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -53,6 +85,10 @@ const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 
 export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
   const fake: FakeHosting = {
+    actions,
+    apply,
+    removal,
+    history,
     containersAsked: [],
     updatesAsked: [],
     storageAsked: [],

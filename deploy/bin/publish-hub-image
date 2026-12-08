@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Publish the built Linux Docker image and checksum for one released main commit.
+set -euo pipefail
+
+version=${1:?give the main release version}
+sha=${2:?give the main release commit}
+folder=${3:?give the image artifact folder}
+[[ "$version" =~ ^0\.[0-9]+\.[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+
+tag="hub-$version"
+archive="anima-hub-${sha:0:9}.tar.zst"
+checksum="$archive.sha256"
+scratch=$(mktemp -d)
+trap 'rm -r "$scratch"' EXIT
+cd "$folder"
+
+sha256sum "$archive" | cmp - "$checksum"
+
+release="$scratch/release.json"
+read_release() {
+    gh release view "$tag" --json isDraft,targetCommitish,assets > "$release"
+}
+
+verify_source() {
+    local tagged
+    if tagged=$(gh api "repos/${GH_REPO:?}/commits/$tag" --jq .sha 2>/dev/null); then
+        test "$tagged" = "$sha"
+    else
+        jq -e --arg sha "$sha" '.isDraft and .targetCommitish == $sha' "$release" >/dev/null
+    fi
+}
+
+if ! read_release; then
+    gh release create "$tag" --draft --target "$sha" --latest=false \
+        --title "Anima Hub $version (self-hosted)" --notes-file - <<NOTES
+Linux x86-64 Docker image from commit \`$sha\`.
+
+Download the image and checksum together. Verify with \`sha256sum -c $checksum\`
+and load with \`zstd -dc $archive | docker load\`. The archive contains
+\`anima-hub:${sha:0:9}\`. Follow the [self-hosted setup and upgrade procedure](https://github.com/$GH_REPO/blob/$sha/deploy/README.md)
+to back up the database, select the image, run migrations and check the hub.
+The source archives on this release contain the Compose files for this version.
+NOTES
+    read_release
+fi
+verify_source
+
+if jq -e '.isDraft' "$release" >/dev/null; then
+    for asset in "$archive" "$checksum"; do
+        digest="sha256:$(sha256sum "$asset" | cut -d ' ' -f 1)"
+        if jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' "$release" >/dev/null; then
+            jq -e --arg name "$asset" --arg digest "$digest" \
+                'any(.assets[]; .name == $name and .digest == $digest)' "$release" >/dev/null
+        else
+            gh release upload "$tag" "$asset"
+        fi
+    done
+    gh release edit "$tag" --draft=false --latest=false
+    read_release
+fi
+
+test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$sha"
+digest=$(jq -er --arg name "$archive" \
+    '.assets[] | select(.name == $name) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' "$release")
+gh release download "$tag" --pattern "$checksum" --output "$scratch/published.sha256"
+printf '%s  %s\n' "${digest#sha256:}" "$archive" | cmp - "$scratch/published.sha256"

@@ -9,7 +9,9 @@
 pub mod commands;
 pub mod git;
 pub mod holder;
+pub mod holder_channel;
 pub mod link;
+pub mod local_terminal;
 pub mod marker;
 pub mod notice;
 pub mod outbox;
@@ -18,5 +20,6 @@ pub mod program;
 pub mod record;
 pub mod runner;
 pub mod stop;
+pub mod thread_mcp;
 pub mod tree;
 pub mod wire;

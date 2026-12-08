@@ -50,6 +50,7 @@ async fn frn_009_without_anima_link_control_each_link_field_is_unavailable(pool:
         (DEVICES, json!({})),
         (CREATE, json!({ "n": "phone" })),
         (REVOKE, json!({ "k": KEY })),
+        ("{ linkRelay { moveStartedAt } }", json!({})),
     ] {
         let response = hub.post(Some(&token), query, variables).await;
         assert_eq!(code(&response), "UNAVAILABLE", "{query}: {response}");

@@ -1,4 +1,4 @@
-import type { SessionEndReason } from '$lib/hub/generated/graphql';
+import type { OperatingSystem, Protocol, SessionEndReason } from '$lib/hub/generated/graphql';
 
 export type { SessionEndReason } from '$lib/hub/generated/graphql';
 
@@ -14,6 +14,12 @@ export interface SessionEnding {
   readonly opened: boolean;
   /** Plain English naming the cause; never text from the hub or the gateway (R-035, LOG-007). */
   readonly text: string;
+}
+
+/** What the session reached; some reasons have a text of their own for it (LVS-009). */
+export interface EndingTarget {
+  readonly protocol: Protocol;
+  readonly os?: OperatingSystem | undefined;
 }
 
 /** K4 §5 close codes. */
@@ -33,7 +39,11 @@ const REASON_TEXT: Readonly<Record<SessionEndReason, string>> = {
   PROTOCOL_ERROR: 'The hub closed the session: the app sent something it does not accept.',
   TIMEOUT: 'Timed out: the hub heard nothing from Anima.ing.',
   HUB_SHUTDOWN: 'The hub shut down.',
+  VNC_USER_NAME_NOT_USED: 'This VNC server does not use a user name. Clear the user name, or use Turn on screen sharing again.',
 };
+
+/** A Linux computer's daemon makes the VNC password, so a refused one is made again, not typed (LVS-009). */
+const LINUX_VNC_REFUSED = 'The computer refused the VNC password. Use Turn on screen sharing again to make a new one.';
 
 const NOT_OPENED = 'Could not open the session.';
 const LOST = 'Connection to the hub lost.';
@@ -71,23 +81,28 @@ export function isEndReason(value: unknown): value is SessionEndReason {
 }
 
 /** The lookup is checked because the hub may send a value newer than the schema. */
-function reasonText(reason: SessionEndReason): string {
+function reasonText(reason: SessionEndReason, target: EndingTarget | undefined): string {
+  if (reason === 'AUTH_FAILED' && target?.protocol === 'VNC' && target.os === 'LINUX') return LINUX_VNC_REFUSED;
   return Object.hasOwn(REASON_TEXT, reason) ? REASON_TEXT[reason] : UNKNOWN_REASON;
 }
 
-function textFor(reason: SessionEndReason | undefined, opened: boolean): string {
-  if (!opened) return reason === undefined ? NOT_OPENED : `${NOT_OPENED} ${reasonText(reason)}`;
-  return reason === undefined ? LOST : reasonText(reason);
+function textFor(reason: SessionEndReason | undefined, opened: boolean, target: EndingTarget | undefined): string {
+  if (!opened) return reason === undefined ? NOT_OPENED : `${NOT_OPENED} ${reasonText(reason, target)}`;
+  return reason === undefined ? LOST : reasonText(reason, target);
 }
 
 /** The provisional ending (D-4); the terminal tunnel's `end` message wins over the close code (K4 §8.6). */
-export function ending(close: TunnelClose): SessionEnding {
+export function ending(close: TunnelClose, target?: EndingTarget): SessionEnding {
   const reason = close.endReason ?? (close.opened ? openedReason(close) : undefined);
-  return { reason, opened: close.opened, text: textFor(reason, close.opened) };
+  return { reason, opened: close.opened, text: textFor(reason, close.opened, target) };
 }
 
 /** The ending once `endSession(id)` has answered: the hub's recorded `endReason` wins when there is one (D-4). */
-export function recordedEnding(provisional: SessionEnding, endReason: SessionEndReason | null | undefined): SessionEnding {
+export function recordedEnding(
+  provisional: SessionEnding,
+  endReason: SessionEndReason | null | undefined,
+  target?: EndingTarget,
+): SessionEnding {
   if (endReason === null || endReason === undefined) return provisional;
-  return { reason: endReason, opened: provisional.opened, text: textFor(endReason, provisional.opened) };
+  return { reason: endReason, opened: provisional.opened, text: textFor(endReason, provisional.opened, target) };
 }

@@ -1,0 +1,15 @@
+# `anima model combinations`: the combinations of a variant, a runtime and a machine (RTC-007).
+query ModelCombinations {
+  modelCombinations {
+    copyId
+    variant
+    model
+    deviceId
+    deviceName
+    runtime
+    version
+    backend
+    state
+    validatedAt
+  }
+}

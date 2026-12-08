@@ -1,6 +1,6 @@
 /** The threads of this computer (THR-011 to THR-016). */
 
-export type Program = 'claude_code' | 'codex';
+export type Program = 'claude_code' | 'codex' | 'grok';
 
 export interface ThreadRow {
   readonly id: string;
@@ -12,6 +12,8 @@ export interface ThreadRow {
   readonly started: Date | null;
   readonly last: Date | null;
   readonly tail: Tail;
+  /** The local Side Chat is idle before its first turn has ended. */
+  readonly sideChatReady?: true;
 }
 
 /** How the session file ends (THR-055), or for a thread that the runner drives, what its program reports. */
@@ -48,12 +50,12 @@ export interface ThreadsShell {
   read(id: string): Promise<Thread>;
 }
 
-const PROGRAMS: readonly string[] = ['claude_code', 'codex'];
+const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const TAILS: readonly string[] = ['turn_ended', 'stopped', 'open_tool', 'open', 'nothing'];
 const TOOL_KINDS: readonly string[] = ['command', 'edit', 'read', 'search', 'web', 'agent', 'plan', 'question', 'other'];
 
 export function programName(program: Program): string {
-  return program === 'claude_code' ? 'Claude Code' : 'Codex';
+  return { claude_code: 'Claude Code', codex: 'Codex', grok: 'Grok' }[program];
 }
 
 /** The folder below the home folder in which the runner makes the folder of each thread with no project (THR-041). */
@@ -130,7 +132,7 @@ function toolFrom(value: unknown): ToolCall | null {
   };
 }
 
-function entryFrom(value: unknown): Entry | null {
+export function entryFrom(value: unknown): Entry | null {
   if (!isRecord(value)) return null;
   const at = time(value.at);
   const body = typeof value.text === 'string' ? value.text : '';

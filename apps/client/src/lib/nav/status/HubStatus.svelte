@@ -13,47 +13,86 @@
   const connected = $derived(hub.status.current.connection === 'connected');
 </script>
 
-<!-- Which hub this is, then its connection, at the foot of the bar above Settings (NAV-002, R-224). -->
-<p class="hub-name" title={iconOnly ? undefined : hub.address.origin}><span class="words">{hubName(hub.address.origin, hubIsHosted(hub.address.origin))}</span></p>
-<p class="status" title={iconOnly ? statusLabel(hub.status.current) : undefined}>
-  <span class="dot" class:connected aria-hidden="true"></span><span class="words">{statusLabel(hub.status.current)}</span>
+<!--
+  One row shaped like the bar's items: the state's dot in the icon column, then the hub's name. The status words stay in
+  the page as the accessible name and the tooltip, directly above Extensions and Settings (NAV-003, R-224); the hub's
+  name is drawn from `data-hub`, so the status line's text stays the state alone.
+-->
+<p class="hub-name"><span class="words">{hubName(hub.address.origin, hubIsHosted(hub.address.origin))}</span></p>
+<p
+  class="status"
+  data-hub={hubName(hub.address.origin, hubIsHosted(hub.address.origin))}
+  title={iconOnly ? statusLabel(hub.status.current) : `${statusLabel(hub.status.current)}: ${hub.address.origin}`}
+>
+  <span class="dot-box" aria-hidden="true"><span class="dot" class:connected></span></span><span class="words">{statusLabel(hub.status.current)}</span>
 </p>
 
 <style>
-  /* One line with a height set from tokens, so the font swap cannot move the divider (MOT-007). */
-  .status,
+  /* The name's own line is only for assistive technology; the status row shows it. */
   .hub-name {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The height of an item and a height set from tokens, so the font swap cannot move the divider (MOT-007). */
+  .status {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    block-size: var(--control-md);
     margin: 0;
     padding: 0 var(--space-3);
-    block-size: calc(var(--text-sm) * var(--leading-tight));
-    line-height: var(--leading-tight);
     overflow: hidden;
-    white-space: nowrap;
-    color: var(--text);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .status::after {
+    content: attr(data-hub) / '';
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status > .words {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* The dot is centred in a box as wide as an item's icon, so it sits under the icons above it. */
+  .dot-box {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    inline-size: var(--icon-md);
   }
 
   /*
    * Connected is a filled dot and anything else a ring, so the state is a shape and not a colour alone (UI-003). The
-   * outline keeps 3:1 against the bar; under forced colours the system colours take over.
+   * dot is the size of the other status dots of the app.
    */
-  .hub-name {
-    color: var(--text-secondary);
-    text-overflow: ellipsis;
-  }
-
   .dot {
-    display: none;
+    display: block;
     flex: none;
     box-sizing: border-box;
-    inline-size: var(--space-3);
-    block-size: var(--space-3);
-    border: var(--border-thin) solid var(--text);
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border: var(--border-thin) solid var(--text-secondary);
     border-radius: var(--radius-pill);
   }
 
   .dot.connected {
+    border-color: transparent;
     background: var(--status-up);
   }
 
@@ -69,23 +108,14 @@
     }
   }
 
-  /* Icons only: the dot shows and the words leave the layout but stay in the page (UI-015, MOT-006). */
+  /* Icons only: the dot alone, centred; the name and the words stay in the page (UI-015, MOT-006). */
   :global(:root[data-nav='icons']) .status {
-    display: flex;
     justify-content: center;
+    gap: 0;
     padding: 0;
   }
 
-  :global(:root[data-nav='icons']) .dot {
-    display: block;
-  }
-
-  :global(:root[data-nav='icons']) .words {
-    position: absolute;
-    inline-size: var(--border-thin);
-    block-size: var(--border-thin);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  :global(:root[data-nav='icons']) .status::after {
+    content: none;
   }
 </style>

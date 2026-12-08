@@ -143,17 +143,6 @@ async fn d_4_sign_in_browser_needs_the_totp_code_once_enrolled(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn log_005_a_browser_sign_in_is_audited_as_a_login(pool: PgPool) {
-    set_operator(&pool).await;
-    super::browser_token(&browser_hub(&pool, start())).await;
-    let actions: Vec<String> = sqlx::query_scalar("select action from events.audit_log")
-        .fetch_all(&pool)
-        .await
-        .unwrap();
-    assert_eq!(actions, ["login"]);
-}
-
-#[sqlx::test(migrations = "./migrations")]
 async fn sec_002_the_desktop_app_still_signs_in_from_its_web_view(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());

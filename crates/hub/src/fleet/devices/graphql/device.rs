@@ -10,10 +10,11 @@ use sqlx::PgPool;
 use super::{
     error::to_graphql,
     remote::{DeviceRdp, DeviceVnc},
+    screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
     standing::{
         BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
-        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf,
+        StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, WorkOf,
     },
 };
 use crate::{
@@ -22,12 +23,13 @@ use crate::{
     fleet::{
         checks::{Check, UptimeWindow},
         devices::{
-            Distribution, Error, MetricsSource, Missing, OperatingSystem, SitesById,
-            TransferPolicy,
+            DeviceWork, Distribution, Error, MetricsSource, Missing, OperatingSystem,
+            ScreenSharingSetup, SitesById, TransferPolicy,
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
+        trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
         web_interfaces::{Suggestion, WebInterface},
     },
     scalars::IpAddr,
@@ -76,7 +78,7 @@ impl Device {
         self.os
     }
 
-    /// The Linux distribution's os-release ID, read over SSH; null until read or when not Linux (DEV-016).
+    /// The detected Linux distribution or appliance ID; null until detected or when not Linux (DEV-016).
     async fn distribution(&self) -> Option<&str> {
         if self.os == OperatingSystem::Linux {
             self.distribution.as_ref().map(Distribution::as_str)
@@ -201,6 +203,14 @@ impl Device {
     }
 
     /// Lower-case `aa:bb:cc:dd:ee:ff` (RA-031).
+    /// The last screen-sharing setup the operator asked for; null when never asked (LVS-001).
+    async fn screen_sharing_setup(&self, ctx: &Context<'_>) -> Result<Option<ScreenSharingSetup>> {
+        schema_dependency::<DataLoader<ScreenSharingSetupOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(to_graphql)
+    }
+
     async fn mac_address(&self) -> Option<String> {
         self.mac_address.map(|mac| mac.to_string())
     }
@@ -247,6 +257,15 @@ impl Device {
             .map_err(internal)
     }
 
+    /// The work state of the device's daemon for this hub; null when the hub holds none
+    /// (USE-004, ROU-006).
+    async fn work(&self, ctx: &Context<'_>) -> Result<Option<DeviceWork>> {
+        schema_dependency::<DataLoader<WorkOf>>(ctx)?
+            .load_one(self.id)
+            .await
+            .map_err(internal)
+    }
+
     /// Most sessions open at once; null is no limit (RA-036).
     async fn session_limit(&self) -> Option<i32> {
         self.session_limit.map(|limit| i32::from(limit.get()))
@@ -257,8 +276,14 @@ impl Device {
     }
 
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).
-    async fn access_warnings(&self) -> Vec<AccessWarning> {
-        access_warnings(&self.rdp, &self.vnc)
+    async fn access_warnings(&self, ctx: &Context<'_>) -> Result<Vec<AccessWarning>> {
+        let pinned = self.vnc.enabled
+            && schema_dependency::<DataLoader<ServerCertificatesByDevice>>(ctx)?
+                .load_one(VncCertificateKey(self.id))
+                .await
+                .map_err(internal)?
+                .is_some();
+        Ok(access_warnings(&self.rdp, &self.vnc, pinned))
     }
 
     async fn created_at(&self) -> DateTime<Utc> {

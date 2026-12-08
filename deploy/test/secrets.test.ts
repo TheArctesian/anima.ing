@@ -42,11 +42,6 @@ describe.skipIf(process.platform === "win32")("make-secrets values (DB-002, SEC-
     const passwords = ["postgres_password", "owner_password", "hub_password"].map((name) => read(folder, name));
     for (const password of passwords) expect(password).toMatch(/^[0-9a-f]{64}$/);
     expect(new Set(passwords).size).toBe(3);
-  });
-
-  test("SEC-004: anima_key decodes to 32 bytes", async () => {
-    const folder = newSecretsPath();
-    await makeSecrets(folder);
     expect(Buffer.from(read(folder, "anima_key"), "base64")).toHaveLength(32);
   });
 });

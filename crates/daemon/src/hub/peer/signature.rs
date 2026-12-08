@@ -3,8 +3,8 @@
 use super::{PeerError, Program};
 #[cfg(target_os = "macos")]
 use std::{
-    io::{self, Read as _},
-    process::Stdio,
+    io::{self, Read as _, Seek as _},
+    process::{Command, ExitStatus, Stdio},
     time::{Duration, Instant},
 };
 
@@ -110,21 +110,28 @@ async fn codesign(args: &[&str]) -> io::Result<Option<(bool, String)>> {
 
 #[cfg(target_os = "macos")]
 fn codesign_now(args: &[String]) -> io::Result<(bool, String)> {
-    let mut child = std::process::Command::new(CODESIGN)
+    let mut command = Command::new(CODESIGN);
+    command
         .args(args)
         .env_clear()
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()?;
+        .stdout(Stdio::null());
+    let (status, text) = signature_output(&mut command)?;
+    Ok((status.success(), text))
+}
+
+#[cfg(target_os = "macos")]
+fn signature_output(command: &mut Command) -> io::Result<(ExitStatus, String)> {
+    // codesign must be able to finish writing before the synchronous caller reads.
+    let mut errors = tempfile::tempfile()?;
+    let mut child = command.stderr(errors.try_clone()?).spawn()?;
     let end = Instant::now() + SIGNATURE_LIMIT;
     loop {
         if let Some(status) = child.try_wait()? {
+            errors.rewind()?;
             let mut text = String::new();
-            if let Some(mut errors) = child.stderr.take() {
-                errors.read_to_string(&mut text)?;
-            }
-            return Ok((status.success(), text));
+            errors.read_to_string(&mut text)?;
+            return Ok((status, text));
         }
         if Instant::now() >= end {
             // The time limit is the caller's error; a failed kill or wait of an ending program adds nothing.
@@ -174,6 +181,36 @@ fn own_requirement(program: &Program) -> String {
     expect(dead_code, reason = "read only on macOS and by its tests")
 )]
 fn link_identifier(shown: &str) -> Option<&str> {
+    named_identifier(shown, LINK)
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn daemon_requirement(process: u32) -> Option<String> {
+    let (shown, text) =
+        codesign_now(&["-d".into(), "--verbose=4".into(), process.to_string()]).ok()?;
+    let identifier = named_identifier(&text, "anima-daemon")?;
+    let hash = text.lines().find_map(|line| line.strip_prefix("CDHash="))?;
+    let hardened = text
+        .lines()
+        .filter(|line| line.starts_with("CodeDirectory "))
+        .any(|line| {
+            line.split_once("flags=")
+                .and_then(|(_, rest)| rest.split_once('('))
+                .and_then(|(_, rest)| rest.split_once(')'))
+                .is_some_and(|(flags, _)| flags.split(',').any(|flag| flag == "runtime"))
+        });
+    if !shown || !hardened || hash.len() != 40 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    let team = TeamId::parse("7GDLG48PV6")?;
+    Some(format!(
+        r#"{} and cdhash H"{hash}" and !entitlement["com.apple.security.get-task-allow"] and !entitlement["com.apple.security.cs.disable-library-validation"] and !entitlement["com.apple.security.cs.allow-dyld-environment-variables"]"#,
+        link_requirement(identifier, &team)
+    ))
+}
+
+fn named_identifier<'a>(shown: &'a str, name: &str) -> Option<&'a str> {
     let identifier = shown
         .lines()
         .find_map(|line| line.strip_prefix("Identifier="))?
@@ -183,7 +220,7 @@ fn link_identifier(shown: &str) -> Option<&str> {
             .is_some_and(|hex| !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit()))
     };
     let named = identifier
-        .strip_prefix(LINK)
+        .strip_prefix(name)
         .is_some_and(|rest| rest.is_empty() || suffix_ok(rest));
     named.then_some(identifier)
 }
@@ -202,6 +239,16 @@ mod tests {
 
     fn team() -> TeamId {
         TeamId::parse("ABCDE12345").expect("a team")
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn signature_output_captures_more_than_a_pipe_can_hold() {
+        let mut command = Command::new("/usr/bin/awk");
+        command.args([r#"BEGIN { for (i = 0; i < 65536; i++) print "line" > "/dev/stderr" }"#]);
+        let (status, output) = signature_output(&mut command).expect("capture completes");
+        assert!(status.success());
+        assert_eq!(output, "line\n".repeat(65536));
     }
 
     #[test]

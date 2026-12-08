@@ -11,18 +11,79 @@ pub async fn run(
     input: Option<&[u8]>,
     seconds: u64,
 ) -> Result<String> {
-    let (success, text) = capture(program, args, input, seconds).await?;
+    let (success, text, errors) = capture(program, args, input, seconds).await?;
     if !success {
-        return Err(Error::Refused(
-            "The operation failed. Check the connection and try again.",
-        ));
+        return Err(failure(program, &errors));
     }
     Ok(text)
 }
 
+/// The error of a program that exited with a failure: its program name and the last line it wrote
+/// to its error output, so that the operator sees why the step stopped.
+fn failure(program: &str, errors: &str) -> Error {
+    let name = program.rsplit('/').next().unwrap_or(program);
+    if let Some(line) = reason(errors) {
+        eprintln!("anima-os-session: {name} failed: {line}");
+        Error::Failed(format!("{name}: {line}"))
+    } else {
+        eprintln!("anima-os-session: {name} failed without a message");
+        Error::Refused("The operation failed. Check the connection and try again.")
+    }
+}
+
+/// The last line of an error output that is safe to show: printable, at most 240 characters,
+/// and without a long run of token characters, which could be a credential.
+fn reason(errors: &str) -> Option<String> {
+    let line: String = errors
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty())?
+        .chars()
+        .filter(|letter| !letter.is_control())
+        .take(240)
+        .collect();
+    let mut run = 0;
+    for letter in line.chars() {
+        run = if letter.is_ascii_alphanumeric() || "+/=_-".contains(letter) {
+            run + 1
+        } else {
+            0
+        };
+        if run >= 32 {
+            return None;
+        }
+    }
+    Some(line)
+}
+
+pub async fn unit_state(name: &str) -> String {
+    match run(
+        "systemctl",
+        &["show", "--property=ActiveState", "--value", "--", name],
+        None,
+        3,
+    )
+    .await
+    {
+        Ok(value)
+            if ["active", "inactive", "failed", "activating", "deactivating"]
+                .contains(&value.as_str()) =>
+        {
+            value
+        }
+        _ => "unknown".into(),
+    }
+}
+
 pub async fn json_reply(program: &str, args: &[&str], seconds: u64) -> Result<serde_json::Value> {
-    let (_, text) = capture(program, args, None, seconds).await?;
+    let (_, text, _) = capture(program, args, None, seconds).await?;
     Ok(serde_json::from_str(&text)?)
+}
+
+pub(super) async fn partial_stdout(program: &str, args: &[&str], seconds: u64) -> Result<String> {
+    let (_, text, _) = capture(program, args, None, seconds).await?;
+    Ok(text)
 }
 
 async fn capture(
@@ -30,12 +91,12 @@ async fn capture(
     args: &[&str],
     input: Option<&[u8]>,
     seconds: u64,
-) -> Result<(bool, String)> {
+) -> Result<(bool, String, String)> {
     let mut child = Command::new(program)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()?;
     let mut stdin = child
@@ -46,6 +107,10 @@ async fn capture(
         .stdout
         .take()
         .ok_or(Error::Refused("Operation output unavailable."))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or(Error::Refused("Operation output unavailable."))?;
     let request = async {
         let write = async {
             if let Some(input) = input {
@@ -54,19 +119,13 @@ async fn capture(
             drop(stdin);
             Ok::<_, std::io::Error>(())
         };
-        let read = async {
-            let mut bytes = Vec::new();
-            stdout.take(1_048_577).read_to_end(&mut bytes).await?;
-            Ok::<_, std::io::Error>(bytes)
-        };
-        let ((), bytes) = tokio::try_join!(write, read)?;
-        if bytes.len() > 1_048_576 {
-            return Err(Error::Refused("Operation output exceeded its limit."));
-        }
+        let ((), bytes, errors) = tokio::try_join!(write, bounded(stdout), bounded(stderr))?;
         let success = child.wait().await?.success();
-        String::from_utf8(bytes)
-            .map(|text| (success, text.trim().to_owned()))
-            .map_err(|_| Error::Refused("Operation returned invalid text."))
+        let text = String::from_utf8(bytes)
+            .map_err(|_| Error::Refused("Operation returned invalid text."))?;
+        let errors = String::from_utf8(errors)
+            .map_err(|_| Error::Refused("Operation returned invalid text."))?;
+        Ok((success, text.trim().to_owned(), errors.trim().to_owned()))
     };
     let result = tokio::time::timeout(Duration::from_secs(seconds), request)
         .await
@@ -77,6 +136,34 @@ async fn capture(
         child.kill().await?;
     }
     result
+}
+
+async fn bounded(reader: impl tokio::io::AsyncRead + Unpin) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    reader.take(1_048_577).read_to_end(&mut bytes).await?;
+    if bytes.len() > 1_048_576 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::FileTooLarge,
+            "Operation output exceeded its limit.",
+        ));
+    }
+    Ok(bytes)
+}
+
+pub async fn streams(program: &str, args: &[&str], seconds: u64) -> Result<(String, String)> {
+    let (success, output, errors) = capture(program, args, None, seconds).await.map_err(|error| {
+        if matches!(&error, Error::Io(cause) if cause.kind() == std::io::ErrorKind::FileTooLarge) {
+            Error::Refused("This log selection is too large. Choose fewer lines.")
+        } else {
+            error
+        }
+    })?;
+    if !success {
+        return Err(Error::Refused(
+            "Container logs are unavailable. Refresh the inventory and retry.",
+        ));
+    }
+    Ok((output, errors))
 }
 
 pub fn lock(path: &str) -> Result<std::fs::File> {
@@ -95,19 +182,49 @@ pub fn lock(path: &str) -> Result<std::fs::File> {
     Ok(file)
 }
 
-pub fn atomic(path: &std::path::Path, bytes: &[u8], mode: u32) -> Result<()> {
-    use std::{io::Write, os::unix::fs::OpenOptionsExt};
-    let temporary = path.with_extension("pending");
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(mode)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&temporary)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    std::fs::rename(&temporary, path)?;
-    std::fs::File::open(path.parent().ok_or(Error::Refused("Invalid state path."))?)?.sync_all()?;
-    Ok(())
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_failed_program_names_itself_and_its_last_error_line() {
+        let error = run(
+            "/bin/sh",
+            &[
+                "-c",
+                "echo detail >&2; echo 'Error: Secrets were required.' >&2; exit 4",
+            ],
+            None,
+            5,
+        )
+        .await
+        .expect_err("the program failed");
+        assert_eq!(
+            error.to_string(),
+            "The operation failed: sh: Error: Secrets were required."
+        );
+    }
+
+    #[tokio::test]
+    async fn a_failed_program_without_a_message_keeps_the_general_text() {
+        let error = run("/bin/sh", &["-c", "exit 1"], None, 5)
+            .await
+            .expect_err("the program failed");
+        assert_eq!(
+            error.to_string(),
+            "The operation failed. Check the connection and try again."
+        );
+    }
+
+    #[test]
+    fn an_error_line_that_could_hold_a_credential_is_not_shown() {
+        assert_eq!(
+            reason("invite ab12CD34ef56GH78ij90KL12mn34OP56qr rejected"),
+            None
+        );
+        assert_eq!(
+            reason("\n  Job for anima-link.service failed.\n").as_deref(),
+            Some("Job for anima-link.service failed.")
+        );
+    }
 }

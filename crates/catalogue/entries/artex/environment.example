@@ -1,0 +1,13 @@
+# ARTEX. For authorised testing only. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of ARTEX.
+# generated at install
+POSTGRES_PASSWORD=
+# The token between ARTEX and its sandbox runner.
+# generated at install
+ARTEX_RUNNER_TOKEN=
+# Optional keys of a language model provider. Leave empty, or set one after the install.
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
+# Optional: the provider and the model, for example anthropic and a model name.
+ARTEX_LLM_PROVIDER=
+ARTEX_LLM_MODEL=

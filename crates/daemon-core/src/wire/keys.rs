@@ -74,6 +74,14 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
+    /// The open screen-sharing setup of the device (K8 Section 11, R-476).
+    #[serde(
+        rename = "screenSharing",
+        default,
+        deserialize_with = "super::screen_sharing::read_ask",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub screen_sharing: Option<super::ScreenSharingAsk>,
 }
 
 /// `POST /daemon/v1/keys/fetch`: the device of the bearer token and the name of one key.

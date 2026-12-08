@@ -24,7 +24,7 @@ use std::{collections::HashMap, net::IpAddr, sync::Arc};
 use chrono::{DateTime, Utc};
 
 pub use http::BODY_CAP;
-pub use outcome::{Failure, Judgement, MESSAGE_MAX, ProbeResult, clean_message};
+pub use outcome::{Failure, Judgement, ProbeResult, clean_message};
 pub(super) use ssh::{Reach, observe_listing};
 
 use crate::fleet::{

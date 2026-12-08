@@ -1,7 +1,7 @@
 # Record: the applications program on a Mac and with a rootless Docker (task H30)
 
-Version: 1. Date: 2026-11-19.
-Status: Partly measured. One Mac with Docker Desktop is measured, read-only. Not measured: a Linux computer with the system Docker, a rootless Docker, and a Mac with Colima, OrbStack or Rancher Desktop; Section 6 lists the steps for each. The design in Section 5 is options for the operator (OD-HOST-27 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md)). No reviewer and no ruling accepted it.
+Version: 2. Date: 2026-12-03.
+Status: Measured on one Mac with Docker Desktop (version 1 read-only, version 2 with probe containers), and on a system engine and a rootless engine that run in containers on that Mac (Section 3.2). Not measured: a Linux computer of the operator, and a Mac with Colima, OrbStack or Rancher Desktop. The operator selected option A of Section 5 (R-246). The design waits for his approval (OD-HOST-66 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md)); version 0.4 of contract K10 waits for that approval (OD-HOST-25).
 
 This document is a record (work plan, Section 9; PLN-010). It adds no requirement. It is the input of task H30 for the owner of the requirements, [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), and for the text of the container work types of contract K10 ([hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md), Section 4).
 
@@ -15,7 +15,9 @@ R-237 (operator, 2026-11-19) says: the contract text does not become version 0.4
 
 Each value of Section 3 was read on 2026-11-19 on the build machine with commands that only read: `ls`, `stat`, `readlink`, `docker context ls`, `docker info`, `docker version`, `ps`, and one read of the settings file of Docker Desktop. Nothing was installed, no setting was changed, and no container was made for this record. The machine: macOS 27.3 on Apple silicon, Docker Desktop with the engine 29.9.3 and Compose 5.7.0, one account, which is an administrator account.
 
-What a read-only look cannot show is in Section 6.
+Version 2 (2026-12-03) added probe containers on the same Mac: engine 29.9.3, Compose 5.7.0, macOS 27.3. Each probe container was removed after its run; each probe file was removed. A system engine and a rootless engine were measured in the images `docker:dind` and `docker:dind-rootless` (engine 29.10.1), which ran as privileged containers in the virtual machine of Docker Desktop and were removed after the run. That is a Linux kernel and real engines, but not a Linux computer of the operator: the packages of a distribution and systemd are not in it.
+
+What is not measured is in Section 6.
 
 ## 3. What was measured on a Mac with Docker Desktop
 
@@ -35,6 +37,30 @@ What follows from the table:
 1. **Each program of the user already holds the Docker of the Mac.** The socket belongs to the user. The daemon of Anima on a Mac is a unit of the logged-in user (R-206, R-208). Thus R-226 cannot be made true on such a Mac by any program of Anima: the daemon can open the socket, with or without an applications program.
 2. **The Docker right is not the right of the administrator of the Mac.** It is the right over a virtual machine and over the folders that Docker Desktop shares with it. A container that mounts a shared folder reads and writes it as the user. Which folders are shared was not readable from the settings file (Section 6); the documentation of Docker says that the home folders are shared by default (not verified).
 3. **A program of Anima that ran as the administrator would add a risk and give no protection.** It would start a program that the user can replace (SF-035), to reach an engine that the user holds in any case.
+
+### 3.1 File sharing of Docker Desktop (measured 2026-12-03)
+
+| Probe | Result |
+| --- | --- |
+| The settings file of Docker Desktop (`settings-store.json`) | It has no key for file sharing. The list is the default of Docker Desktop |
+| `docker run --rm -v "$HOME":/h alpine:3 ...` | The mount works. The process in the container is `uid=0`. A file that it made in the home folder belongs on the Mac to the user (`<user>:staff`), not to root |
+| A mount of `/Users`, `/private`, `/etc` | Each works. `/etc` is a link to `/private/etc` |
+| A mount of `/Applications`, `/Library` | Refused: "mounts denied: the path is not shared from the host" |
+| Root in the container writes to `/etc` of the Mac, reads `/etc/sudoers` | Both refused ("Permission denied"). No file was made in `/etc` |
+
+What follows: on Docker Desktop, root in a container has on the shared folders the rights of the user of the Mac, and no more. The shares that the probes found are `/Users` and `/private` (with `/etc`, `/tmp` and `/var`), not `/Applications` or `/Library`. So a container that the hub starts can read each file of the user that a bind mount names, the files of a different account included when the user can read them. The contract already limits a bind mount to `binds/<name>` of the application (K10, Section 6.4.5); with that rule, the share list does not widen what the hub can reach. `/Volumes` was not probed.
+
+### 3.2 A system engine and a rootless engine (measured 2026-12-03, in containers)
+
+| Subject | System engine (`docker:dind`) | Rootless engine (`docker:dind-rootless`) |
+| --- | --- | --- |
+| The socket | `/var/run/docker.sock`, `root:docker`, mode 660 | `/run/user/1000/docker.sock`, owned by the user `rootless` (uid 1000). The default context names `/var/run/docker.sock`, which does not exist: the client needs `DOCKER_HOST` |
+| The `docker` program and the Compose plug-in | `root:root`, mode 755 (`/usr/local/bin/docker`, `/usr/local/libexec/docker/cli-plugins/`) | `root:root`, mode 755. The user cannot write them |
+| Security options | `seccomp`, `cgroupns`; no `rootless` | `seccomp`, `rootless`, `cgroupns` |
+| `docker run -v /:/host alpine:3 touch /host/etc/anima-probe` | Written: `/etc/anima-probe` of the machine belongs to root. A container of a system engine is the administrator of the machine | The command returns 0, but no file is in `/etc` of the machine: the engine runs in a mount namespace of its own (RootlessKit), and the write went there |
+| A bind mount of a folder of the user | Not probed | The new file belongs to uid 1000, the user |
+
+What follows: the two kinds of Section 4 are real, and each is detectable from `docker info` (`rootless` in the security options) and from the owner of the socket. On a rootless engine the Docker programs belong to root, as on a system engine; on Docker Desktop they belong to the user. So the check "refuse to start when a program of Docker can be written by a user other than the one it runs as" (option A) passes on each of the three. A rootless engine in a privileged container is not the same as one under systemd on a computer; the check on a real machine stays a step of task H31 or H32.
 
 ## 4. The two kinds of engine
 
@@ -78,7 +104,7 @@ Against: it is option A of OD-HOST-25, which the operator did not select (R-237)
 
 ### Recommendation
 
-Option A. It needs one sentence of acceptance from the operator: on a machine whose engine belongs to a user, the daemon can reach Docker, and the rules protect against the hub and not against a program of that user. This changes R-226 for such a machine and needs a ruling.
+Option A. The operator selected it (R-246, OD-HOST-27); the measurements of version 2 agree with it. It needs one sentence of acceptance from the operator: on a machine whose engine belongs to a user, the daemon can reach Docker, and the rules protect against the hub and not against a program of that user. This changes R-226 for such a machine and needs a ruling.
 
 With option A the open point of the settings (the hub that a daemon is enrolled at cannot be read in a way that the user cannot forge; task H30, fact 2 in the plan) stays open for each kind of engine. It waits for the key of the device (task W7), as R-236 says for the requests.
 
@@ -86,14 +112,14 @@ With option A the open point of the settings (the hub that a daemon is enrolled 
 
 The record is read-only. Each line is a thing that a person, or a session on that machine, must do.
 
-| Not measured | Steps | Expected |
+| Subject | Steps | State (2026-12-03) |
 | --- | --- | --- |
-| The folders that Docker Desktop shares with its virtual machine | In Docker Desktop: Settings, Resources, File sharing. Write down the list | The home folders are in the list. If the folder that Anima uses for the files of an application is not below one of them, a bind mount of an application does not work |
-| That a container reads a shared folder as the user | `docker run --rm -v "$HOME":/h alpine:3 ls /h` | The names of the home folder. This makes one container and removes it |
-| A Linux computer with the system Docker | `stat -c '%U:%G %a %n' /var/run/docker.sock "$(command -v docker)"`; `docker info --format '{{.SecurityOptions}}'`; `ls -la /usr/libexec/docker/cli-plugins /usr/lib/docker/cli-plugins` | The socket is `root:docker` with mode 660; the program and the plug-ins belong to root; the security options do not name `rootless` |
-| A rootless Docker on Linux | As a user with rootless Docker: `docker context ls`; `stat -c '%U %n' "$XDG_RUNTIME_DIR/docker.sock"`; `docker info --format '{{.SecurityOptions}}'`; `docker run --rm -v /:/host alpine:3 touch /host/etc/anima-probe` | The socket belongs to the user; the security options name `rootless`; the last command is refused, because root in the container is the user outside |
-| A Mac with Colima or OrbStack | `docker context ls`; `stat -f '%Su %N'` on the socket of the current context and on `$(command -v docker)` | The socket and the program belong to the user, as with Docker Desktop |
-| That the daemon as a LaunchAgent can open the socket of Docker Desktop | With the daemon of the desktop application installed (task HM-T19): read its log for the tool inventory, which runs `docker --version` | The inventory names the version. This shows the reach of the unit, not a use of the socket |
+| The folders that Docker Desktop shares | Settings, Resources, File sharing; and probe mounts | Measured (Section 3.1): `/Users`, `/private` shared; `/Applications`, `/Library` refused. `/Volumes` not probed |
+| That a container reads a shared folder as the user | `docker run --rm -v "$HOME":/h alpine:3 ls /h` | Measured (Section 3.1): yes, and it writes as the user |
+| A system engine | `stat` on the socket, the program, the plug-ins; `docker info`; a write to `/etc` from a container | Measured in a container (Section 3.2). Not measured on a Linux computer with Docker from a package: step of task H31 or H32 |
+| A rootless engine | As the user: `docker context ls`; `stat` on `$XDG_RUNTIME_DIR/docker.sock`; `docker info`; a write to `/etc` from a container | Measured in a container (Section 3.2). Not measured under systemd on a Linux computer: step of task H31 or H32 |
+| A Mac with Colima or OrbStack | `docker context ls`; `stat -f '%Su %N'` on the socket and on `$(command -v docker)` | Not measured. None is on the measured Mac |
+| That the daemon as a LaunchAgent can open the socket of Docker Desktop | With the daemon of the desktop application installed (task HM-T19): read the log of the tool inventory | Not measured |
 
 ## 7. What this record changes in the text of the contract
 

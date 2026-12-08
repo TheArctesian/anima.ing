@@ -47,9 +47,11 @@ describe.skipIf(process.platform === "win32")("offsite.sh (VPS-006)", () => {
     expect(result.exitCode).toBe(0);
     const line = readFileSync(calls, "utf8").trim();
     expect(line).toContain(`--repository-file ${folder}/repo --password-file ${folder}/pw backup`);
-    expect(line).toContain(`${folder}/anima-20260102T000000Z.dump ${folder}/anima-20260102T000000Z.dump.counts`);
+    // Exactly the dump and its manifest: an added volume or path argument fails here (IOS-004).
+    expect(line).toEndWith(
+      `backup --host anima-vps --tag anima-db ${folder}/anima-20260102T000000Z.dump ${folder}/anima-20260102T000000Z.dump.counts`,
+    );
     expect(line).not.toContain("20260101");
-    expect(line).toContain("backup --host anima-vps --tag anima-db ");
     expect(result.out).not.toContain("RESTIC-STDOUT-LINE");
     expect(result.out).not.toContain(PASSWORD);
     expect(result.out).not.toContain("hunter2");
@@ -85,12 +87,5 @@ describe.skipIf(process.platform === "win32")("offsite.sh (VPS-006)", () => {
     const result = await offsite([join(folder, "lonely.dump")]);
     expect(result.exitCode).not.toBe(0);
     expect(result.out).toContain("manifest");
-  });
-});
-
-describe("the backup holds the database only (IOS-004)", () => {
-  test.each(["backup.sh", "offsite.sh"])("IOS-004: %s never names a Docker volume or its path", (name) => {
-    const script = readFileSync(join(ROOT, "deploy", "backup", name), "utf8");
-    expect(script).not.toMatch(/docker\s+volume|\/var\/lib\/docker\/volumes/);
   });
 });

@@ -95,6 +95,8 @@ fn rig() -> Rig {
         folders: Folders::new(folder.path().join("hub root"), folder.path().join("s")).unwrap(),
         listen: "127.0.0.1:8443".parse().unwrap(),
         pool: crate::Pool::default(),
+        link_relay: None,
+        relay_controller: None,
         limits: Limits {
             database_ready: limit,
             migration: limit,

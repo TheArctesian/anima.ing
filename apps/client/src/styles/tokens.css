@@ -238,6 +238,8 @@
   --status-unknown-text: var(--graphite-dark-tertiary-text);
   --danger: var(--graphite-aurora-11-danger);
   --on-danger: var(--graphite-dark-sunken);
+  --mark-tile-light: var(--graphite-light-base);
+  --mark-tile-dark: var(--graphite-dark-sunken);
   --scrim: color-mix(in srgb, var(--graphite-black) 55%, transparent);
   --material-edge: color-mix(in srgb, var(--graphite-white) 14%, transparent);
   --material-sheen: color-mix(in srgb, var(--graphite-white) 5%, transparent);
@@ -292,6 +294,8 @@
   --status-unknown-text: var(--graphite-light-tertiary-text);
   --danger: var(--status-down-text);
   --on-danger: var(--graphite-white);
+  --mark-tile-light: var(--graphite-light-base);
+  --mark-tile-dark: var(--graphite-dark-sunken);
   --scrim: color-mix(in srgb, var(--graphite-light-text) 35%, transparent);
   --material-edge: color-mix(in srgb, var(--graphite-white) 80%, transparent);
   --material-sheen: color-mix(in srgb, var(--graphite-white) 5%, transparent);
@@ -347,6 +351,8 @@
     --status-unknown-text: var(--graphite-light-tertiary-text);
     --danger: var(--status-down-text);
     --on-danger: var(--graphite-white);
+    --mark-tile-light: var(--graphite-light-base);
+    --mark-tile-dark: var(--graphite-dark-sunken);
     --scrim: color-mix(in srgb, var(--graphite-light-text) 35%, transparent);
     --material-edge: color-mix(in srgb, var(--graphite-white) 80%, transparent);
     --material-sheen: color-mix(in srgb, var(--graphite-white) 5%, transparent);
@@ -405,6 +411,8 @@
   --status-unknown-text: var(--nord-3-tertiary-text);
   --danger: var(--nord-11-danger);
   --on-danger: var(--nord-0);
+  --mark-tile-light: var(--nord-6);
+  --mark-tile-dark: var(--nord-0-sunken);
   --scrim: color-mix(in srgb, var(--nord-0) 50%, transparent);
   --material-edge: color-mix(in srgb, var(--nord-white) 14%, transparent);
   --material-sheen: color-mix(in srgb, var(--nord-white) 5%, transparent);
@@ -459,6 +467,8 @@
   --status-unknown-text: var(--nord-3-deep-text);
   --danger: var(--status-down-text);
   --on-danger: var(--nord-white);
+  --mark-tile-light: var(--nord-6);
+  --mark-tile-dark: var(--nord-0-sunken);
   --scrim: color-mix(in srgb, var(--nord-0) 35%, transparent);
   --material-edge: color-mix(in srgb, var(--nord-white) 80%, transparent);
   --material-sheen: color-mix(in srgb, var(--nord-white) 5%, transparent);
@@ -514,6 +524,8 @@
     --status-unknown-text: var(--nord-3-deep-text);
     --danger: var(--status-down-text);
     --on-danger: var(--nord-white);
+    --mark-tile-light: var(--nord-6);
+    --mark-tile-dark: var(--nord-0-sunken);
     --scrim: color-mix(in srgb, var(--nord-0) 35%, transparent);
     --material-edge: color-mix(in srgb, var(--nord-white) 80%, transparent);
     --material-sheen: color-mix(in srgb, var(--nord-white) 5%, transparent);

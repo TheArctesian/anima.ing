@@ -3,6 +3,8 @@
 //! files of this user only; it sends nothing to the hub and starts no program.
 
 pub mod files;
+#[cfg(unix)]
+pub mod git;
 pub mod shown;
 #[cfg(test)]
 mod tests;
@@ -60,9 +62,10 @@ pub struct ThreadsArgs {
     /// List threads shared by this connected device.
     #[arg(long)]
     device: Option<String>,
-    /// List shared threads across connected devices.
+    /// List shared threads across connected devices. Not `--hub`: that global option names the
+    /// origin of the hub, and two arguments with one name made each call panic.
     #[arg(long)]
-    hub: bool,
+    shared: bool,
     /// Resume a hub list using its page cursor.
     #[arg(long)]
     after: Option<String>,
@@ -200,7 +203,7 @@ impl ThreadsArgs {
     /// # Errors
     /// [`Failure`] when the home folder is not known or the output fails.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        if self.device.is_some() || self.hub || self.after.is_some() {
+        if self.device.is_some() || self.shared || self.after.is_some() {
             let program = self.program.map(|program| program_name(program.source()));
             let limit = i64::try_from(self.limit.clamp(1, 200)).unwrap_or(200);
             let hub = invocation.hub()?;

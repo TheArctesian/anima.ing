@@ -30,6 +30,10 @@ export function readPatch(patch: string): PatchView {
   const lines: PatchLine[] = [];
   let [old, next, inHunk, more] = [0, 0, false, 0];
   for (const raw of patch.replace(/\n$/, '').split('\n')) {
+    if (raw.startsWith('diff --git ')) {
+      inHunk = false;
+      continue;
+    }
     const hunk = HUNK.exec(raw);
     let line: PatchLine | undefined;
     if (hunk !== null) {

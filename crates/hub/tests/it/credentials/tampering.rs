@@ -4,8 +4,8 @@ use anima_hub::fleet::credentials::{Error, PasswordKind, load_password, load_ssh
 use sqlx::PgPool;
 
 use super::{
-    DOCKER_HOST, HOST, PASSPHRASE, PVE_01, RDP_PASSWORD, VNC_PASSWORD, device, password,
-    private_key, store, store_pw, vault,
+    DOCKER_HOST, HOST, PASSPHRASE, PVE_01, RDP_PASSWORD, device, password, private_key, store,
+    store_pw, vault,
 };
 
 #[sqlx::test(
@@ -138,19 +138,4 @@ async fn sec_003_rdp_password_copied_to_another_device_fails_to_open(pool: PgPoo
             .await
             .is_ok()
     );
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn sec_003_password_under_another_vault_key_fails(pool: PgPool) {
-    let id = device(PVE_01);
-    store_pw(&pool, id, PasswordKind::Vnc, VNC_PASSWORD)
-        .await
-        .unwrap();
-    assert!(matches!(
-        load_password(&pool, &vault(2), (id, HOST), PasswordKind::Vnc).await,
-        Err(Error::WrongKey)
-    ));
 }

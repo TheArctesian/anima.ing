@@ -5,6 +5,32 @@ use uuid::Uuid;
 use super::model::{Entry, Filter, Summary};
 use crate::ids::DeviceId;
 
+/// The columns of a [`Summary`], with the newest `asked` entry of a question that no later entry closed while
+/// the thread needs the person (TH185). A `closed` entry names the request; an `open_requests`
+/// entry lists each request that is still open.
+macro_rules! summary_select {
+    () => {
+        "SELECT s.id, s.device_id, s.program, s.state, s.title, s.started_at, s.activity_at,
+                s.repository, asked.content AS asked
+         FROM agent_threads.summaries s
+         LEFT JOIN LATERAL (
+            SELECT e.content FROM agent_threads.entries e
+            WHERE s.state = 'needs_you' AND e.thread_id = s.id
+              AND e.content ->> 'change' = 'asked'
+              AND e.content #>> '{detail,kind}' = 'question'
+              AND NOT EXISTS (
+                SELECT 1 FROM agent_threads.entries later
+                WHERE later.thread_id = e.thread_id AND later.sequence > e.sequence
+                  AND ((later.content ->> 'change' = 'closed'
+                        AND later.content ->> 'request' = e.content ->> 'request')
+                    OR (later.content ->> 'change' = 'open_requests'
+                        AND NOT COALESCE(later.content -> 'requests'
+                            @> jsonb_build_array(e.content ->> 'request'), false))))
+            ORDER BY e.sequence DESC LIMIT 1
+         ) asked ON true"
+    };
+}
+
 pub(super) async fn record_count(
     tx: &mut PgConnection,
     device: DeviceId,
@@ -39,9 +65,9 @@ pub(super) async fn record_summary(
         "WITH written AS (
             INSERT INTO agent_threads.summaries AS old (
                 id, device_id, runner_id, program, state, title, started_at, activity_at,
-                repository, revision
+                repository, revision, first_published_at
             )
-            VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
+            VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, clock_timestamp())
             ON CONFLICT (device_id, runner_id) DO UPDATE SET
                 program = EXCLUDED.program, state = EXCLUDED.state, title = EXCLUDED.title,
                 started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at,
@@ -63,8 +89,9 @@ pub(super) async fn record_summary(
     .bind(row.activity_at)
     .bind(row.repository.as_deref())
     .bind(row.revision)
-    .fetch_one(tx)
+    .fetch_one(&mut *tx)
     .await?;
+    super::remote::published(tx, device.into(), row.runner_id).await?;
     Ok(ThreadSummaryReceipt {
         runner_id: row.runner_id,
         id,
@@ -78,16 +105,15 @@ pub(super) async fn list(
     limit: i64,
 ) -> Result<Vec<Summary>, sqlx::Error> {
     let (at, id) = filter.after.unzip();
-    sqlx::query_as(
-        "SELECT id, device_id, program, state, title, started_at, activity_at, repository
-         FROM agent_threads.summaries
-         WHERE ($1::uuid IS NULL OR device_id = $1)
+    sqlx::query_as(concat!(
+        summary_select!(),
+        " WHERE ($1::uuid IS NULL OR device_id = $1)
            AND ($2::text IS NULL OR program = $2)
            AND ($3::text IS NULL OR repository = $3)
            AND ($4::text IS NULL OR state = $4)
            AND ($5::timestamptz IS NULL OR (activity_at, id) < ($5, $6))
-         ORDER BY activity_at DESC, id DESC LIMIT $7",
-    )
+         ORDER BY activity_at DESC, id DESC LIMIT $7"
+    ))
     .bind(filter.device)
     .bind(filter.program)
     .bind(filter.project)
@@ -103,13 +129,10 @@ async fn summary(
     tx: &mut Transaction<'_, Postgres>,
     id: Uuid,
 ) -> Result<Option<Summary>, sqlx::Error> {
-    sqlx::query_as(
-        "SELECT id, device_id, program, state, title, started_at, activity_at, repository
-         FROM agent_threads.summaries WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&mut **tx)
-    .await
+    sqlx::query_as(concat!(summary_select!(), " WHERE id = $1"))
+        .bind(id)
+        .fetch_optional(&mut **tx)
+        .await
 }
 
 pub(super) async fn entries<'e>(

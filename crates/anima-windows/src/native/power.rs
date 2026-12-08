@@ -97,8 +97,8 @@ mod tests {
     }
 
     #[test]
-    fn windows_request_can_be_acquired_and_released() {
-        let request = Request::idle().unwrap();
+    fn an_idle_request_can_be_acquired() {
+        let request = Request::idle().expect("Windows grants an idle-sleep request");
         drop(request);
     }
 }

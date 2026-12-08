@@ -1,13 +1,16 @@
 //! Windows client entry point (WIN1). Unix host installation and build commands are not registered.
 use crate::{
-    agent_threads, builder, cloud, command_line, daemon, hub_listener, keystore, link, local_hub,
-    mcp_agents, mcp_permissions, process_log, stay_awake, system_browser, this_machine, web_view,
+    agent_threads, builder, cloud, command_line, command_line_sign_in, daemon, hub_listener,
+    keystore, link, local_hub, mcp_agents, mcp_permissions, process_log, settings_file, stay_awake,
+    system_browser, this_machine, user_folders, web_view,
 };
 use std::sync::Arc;
 use tauri::Manager;
 
 /// Starts the Windows desktop client with the shared account, device and session UI.
 pub fn run() {
+    let context = tauri::generate_context!();
+    user_folders::remember_channel(&context.config().identifier);
     let app = tauri::Builder::default()
         .plugin(process_log::plugin())
         .plugin(tauri_plugin_dialog::init());
@@ -16,6 +19,7 @@ pub fn run() {
     app.manage(builder::Running::default())
         .manage(builder::Bundled::default())
         .manage(web_view::Tabs::default())
+        .manage(web_view::forward::Forwards::default())
         .manage(cloud::Cloud::default())
         .manage(daemon::Installing::default())
         .manage(local_hub::Changing::default())
@@ -31,7 +35,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(commands())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Windows application failed to start")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
@@ -79,16 +83,24 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::daemon_precedence,
         daemon::daemon_remove,
         command_line::command_line_read,
         command_line::command_line_install,
         command_line::command_line_remove,
+        command_line_sign_in::command_line_computer,
+        command_line_sign_in::command_line_adopt,
+        command_line_sign_in::command_line_sign_out,
         agent_threads::agent_threads_list,
         agent_threads::agent_thread_read,
         mcp_agents::mcp_agents_read,
+        mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,
         mcp_permissions::mcp_permissions_read,
         mcp_permissions::mcp_permissions_write,
+        settings_file::settings_file_read,
+        settings_file::settings_file_write,
+        settings_file::settings_file_open,
         process_log::process_log_folder_open,
         this_machine::this_machine_read,
         system_browser::system_browser_open,
@@ -110,6 +122,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         hub_listener::hub_listener_check,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
+        web_view::preview::web_view_preview_handoff,
+        web_view::forward::workspace_forward_start,
+        web_view::forward::workspace_forward_stop,
         web_view::commands::web_view_place,
         web_view::commands::web_view_show,
         web_view::commands::web_view_go,

@@ -8,7 +8,7 @@
 #   IOS_SIGN_IDENTITY   Unset or empty: an archive with no signature and no IPA. Set: the name of the Apple
 #                       Distribution identity, as `security find-identity` prints it, in a keychain of the search list.
 #   IOS_TESTFLIGHT_BUILD  Optional TestFlight version number. Keeps the signed archive for direct Xcode upload.
-#   IOS_TESTFLIGHT_EXPORT_EXEMPT  Set to true for an internal build with a reviewed export exemption.
+#   IOS_TESTFLIGHT_EXPORT_EXEMPT  Set to true for a TestFlight build with a reviewed export exemption.
 #   IOS_PROFILE         Needed with IOS_SIGN_IDENTITY: the path of the App Store provisioning profile of ing.anima.mobile.
 #
 # The script reads no certificate file and no password, and prints no environment value but the identity name and profile UUID.
@@ -127,7 +127,10 @@ if [ "$SIGNED" = yes ]; then sed -i '' -e '/^      DEVELOPMENT_TEAM: /d' "$PROJE
 sed -i '' -e "/^      PRODUCT_BUNDLE_IDENTIFIER: /r $ROOM/settings" "$PROJECT/project.yml"
 (cd "$PROJECT" && xcodegen generate --spec project.yml --quiet)
 if [ "${IOS_TESTFLIGHT_EXPORT_EXEMPT:-}" = true ]; then
-    plutil -insert ITSAppUsesNonExemptEncryption -bool NO "$PROJECT/anima-app_iOS/Info.plist"
+    (
+        cd "$HERE/ios"
+        /usr/libexec/PlistBuddy -c 'Merge export-exempt.plist' "$PROJECT/anima-app_iOS/Info.plist"
+    )
 fi
 CONFIG="{\"version\":\"$VERSION\",\"bundle\":{\"iOS\":{\"bundleVersion\":\"$BUILD\"}}}"
 bunx tauri ios build --target aarch64 --ci --archive-only --config "$CONFIG"

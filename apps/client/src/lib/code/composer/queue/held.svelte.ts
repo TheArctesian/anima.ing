@@ -159,16 +159,3 @@ export function heldQueue(chat: string): HeldQueue {
   queues.set(chat, made);
   return made;
 }
-
-/**
- * For the page that sees every chat: tells each queue that holds a message the phase of its chat, so a queued
- * message goes when its turn ends while a different chat is open. A chat with nothing queued is left alone.
- */
-export function attendAll(chats: readonly { readonly id: string; readonly phase: QueuePhase; readonly asking?: boolean }[], send: (chat: string, prompt: string) => Promise<Went>): void {
-  for (const chat of chats) {
-    const queue = queues.get(chat.id);
-    if (queue === undefined) continue;
-    if (chat.phase === 'ended' && queue.empty) queues.delete(chat.id);
-    else queue.attend(chat.phase, (prompt) => send(chat.id, prompt), chat.asking ?? false);
-  }
-}

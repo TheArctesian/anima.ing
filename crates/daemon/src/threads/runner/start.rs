@@ -8,9 +8,7 @@ use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::accounts::Asked;
-use super::calls::codex_of;
 use super::socket::Caller;
-use super::thread::Thread;
 use super::{Runner, Waits, login};
 
 /// The shortest time between two asks of the login shell after a program was not found.
@@ -20,9 +18,12 @@ use crate::threads::wire;
 mod new_thread;
 pub(super) mod private_tmp;
 mod scratch;
+mod side_chat;
+pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
 pub(super) use new_thread::NewThread;
+use new_thread::thread_for_start;
 pub(super) use worktree::WorktreeMade;
 
 /// The starts whose copy is being asked for its version (TH97).
@@ -80,12 +81,13 @@ impl Runner {
         }
         let copies = login::copies(new.program, &self.env, login::executable, login::trusted);
         let path = login::chosen_copy(new.program_path.as_deref(), &copies)?;
+        let managed_id = new.managed_id;
         let asking = Asking {
             new,
             back,
             path,
             copies,
-            id: None,
+            id: managed_id,
         };
         match self.silence.kept(&asking.path) {
             Some(true) => self.start_checked(asking).await,
@@ -120,6 +122,13 @@ impl Runner {
     }
 
     fn validate_start(&self, new: &NewThread) -> Result<(), Refusal> {
+        if let Some(id) = new.managed_id
+            && (self.threads.contains_key(&id)
+                || self.asks.open.values().any(|asking| asking.id == Some(id))
+                || self.asks.making.contains_key(&id))
+        {
+            return Err(Refusal::BadValue);
+        }
         // A start whose copy is being asked, or whose worktree is being made, counts against the
         // soft limit too (THR-114).
         let asking = self.asks.open.len() + self.asks.making.len();
@@ -199,7 +208,7 @@ impl Runner {
 
     /// Whether a new thread may start now: a holder that fits (THR-113), and fewer than the soft
     /// limit of running threads with the `asking` starts that wait for an answer (THR-114).
-    fn may_start(&self, asking: u32) -> Result<(), Refusal> {
+    pub(super) fn may_start(&self, asking: u32) -> Result<(), Refusal> {
         if !self.holder.fits || self.holder.quitting {
             return match self.holder_words() {
                 Some(said) => Err(Refusal::HolderOlder { said }),
@@ -244,21 +253,23 @@ impl Runner {
         // The holder or the count can change while the copy is asked.
         self.may_start(0)?;
         let id = id.unwrap_or_else(Uuid::now_v7);
+        if self.threads.contains_key(&id) {
+            return Err(Refusal::BadValue);
+        }
         let (row, action) = self.prepared(&new, id, &path)?;
         let daemon = self.dir.parent().unwrap_or(&self.dir);
         let mut notice = crate::threads::notice::before_start(&row.folder, daemon);
         let named = new.program_path.is_some();
         notice.extend(super::silence::chosen(new.program, &path, named, &copies));
         self.rights_copy(id, path.clone());
+        let codex = self.codex_for_start(&row, &new, &path);
         self.silence.started(id, new.program, path);
-        let codex = codex_of(&row, new.effort, daemon);
-        self.threads.insert(id, Thread::new(row, new.effort, codex));
+        self.threads.insert(id, thread_for_start(&new, row, codex));
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
         self.rights_now();
         if let Some(said) = self.shared_root(id) {
-            self.threads.remove(&id);
-            self.rights_now();
+            self.remove_refused_start(id);
             return Err(Refusal::FolderShared { said });
         }
         self.say_priority();
@@ -269,14 +280,14 @@ impl Runner {
             self.publish(id, agent_threads::control::Change::Said { event });
         }
         let Some(command) = self.command(action).await else {
-            self.threads.remove(&id);
-            self.rights_now();
+            self.remove_refused_start(id);
             return Err(Refusal::Holder);
         };
         let files = self.adopt_draft(&new, id);
         let prompt = new.prompt;
         self.waits.insert(
             command,
+            self.link.origin(),
             Waits::Start {
                 thread: id,
                 back,
@@ -287,9 +298,16 @@ impl Runner {
         Ok(())
     }
 
+    fn remove_refused_start(&mut self, id: Uuid) {
+        self.revoke_tree_mcp(id);
+        self.threads.remove(&id);
+        self.rights_now();
+    }
+
     /// Ends each thread that is still starting after [`super::silence::FIRST_ANSWER`]; its end
     /// says which program at which path said nothing (TH97).
     pub(super) async fn end_the_silent(&mut self) {
+        self.expire_side_chats().await;
         let threads: Vec<_> = self
             .threads
             .values()

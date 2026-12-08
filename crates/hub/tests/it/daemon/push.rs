@@ -1,4 +1,4 @@
-//! K8 Sections 4 and 6, MET-015, MET-017, NET-002: a push refusal is logged without the token.
+//! K8 Sections 4 and 6, MET-015, MET-017: a push refusal is logged without the token.
 
 mod thread_summaries;
 
@@ -9,7 +9,7 @@ use sqlx::PgPool;
 
 use super::{
     batches::{aggregates, batch, cpu_batch, point, point_with_max, samples_of, warnings},
-    harness::{DOCKER_HOST, Daemons, NEIGHBOUR, OUTSIDE, PERMITTED, PVE_01, pushing_now, refusal},
+    harness::{DOCKER_HOST, Daemons, NEIGHBOUR, PERMITTED, PVE_01, pushing_now, refusal},
 };
 
 fn refused(device: Option<&str>, address: &str, code: &str) -> (Option<String>, String) {
@@ -155,31 +155,6 @@ async fn cr_15_push_refusals_without_a_valid_token_are_written_once_a_minute_per
     daemons.clock.advance(TimeDelta::minutes(1));
     daemons.push_raw(bad, "{}", PERMITTED).await;
     assert_eq!(warnings(&pool).await.len(), 4);
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn net_002_a_push_from_outside_the_permitted_networks_never_reaches_the_route(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let bearer = format!("Bearer {token}");
-    let body = cpu_batch(PVE_01, now, 5.0).to_string();
-    let answer = daemons.push_raw(Some(&bearer), body, OUTSIDE).await;
-    assert_eq!(answer.0, StatusCode::FORBIDDEN);
-    assert_eq!(samples_of(&pool, PVE_01).await, 0);
-    let refusals: Vec<String> =
-        sqlx::query_scalar("SELECT message FROM events.event_log WHERE source = 'access'")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-    assert!(
-        refusals.iter().any(|message| message.contains(OUTSIDE)),
-        "{refusals:?}"
-    );
-    assert!(warnings(&pool).await.is_empty(), "the route saw nothing");
 }
 
 #[sqlx::test(

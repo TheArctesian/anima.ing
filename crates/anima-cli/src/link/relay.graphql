@@ -1,0 +1,18 @@
+# `anima link relay` and the `anima_link_relay` tool (HMD-083).
+fragment LinkRelayPlaceFields on LinkRelayPlace {
+  name
+  nodes
+  kind
+}
+
+query LinkRelay {
+  linkRelay {
+    relay {
+      ...LinkRelayPlaceFields
+    }
+    next {
+      ...LinkRelayPlaceFields
+    }
+    moveStartedAt
+  }
+}

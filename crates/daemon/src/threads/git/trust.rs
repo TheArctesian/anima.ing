@@ -9,14 +9,38 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use agent_threads::git::GitRefusal;
+use agent_threads::git::{GitOutcome, GitRefusal};
 use sha2::{Digest, Sha256};
 
 use super::place::{Home, Worktree};
 use super::run::hooks::Hooks;
 use super::run::settings::{self, Setting};
 use super::run::{Git, said};
-use super::status;
+use super::{Engine, status};
+
+impl Engine {
+    /// Writes down that the person accepts who a commit is from and where a push goes, as
+    /// they are now, when they are what the page showed (`shown`) and each could be shown.
+    pub(super) fn trust(
+        &self,
+        worktree: &Worktree,
+        seen: BTreeMap<String, String>,
+        shown: &str,
+    ) -> Result<GitOutcome, GitRefusal> {
+        let what = changed(worktree.record().trusted.as_ref(), &seen);
+        if what.len() > MOST_NAMES {
+            return Err(GitRefusal::Failed {
+                said: "too many settings changed to show them; nothing is accepted".to_owned(),
+            });
+        }
+        if digest(&seen) != shown {
+            return Err(GitRefusal::Changed { what: first(what) });
+        }
+        keep_baseline(&self.home, &worktree.record().project, &seen)?;
+        self.rewrite(worktree, |record| record.trusted = Some(seen))?;
+        Ok(GitOutcome::Trusted)
+    }
+}
 
 /// The most names the page gets. More changes than these cannot be shown, so they cannot be
 /// accepted.
@@ -52,8 +76,11 @@ pub fn now(listed: &[Setting], hooks: Option<&Hooks<'_>>) -> BTreeMap<String, St
         );
     }
     if let Some((remote, url)) = status::remote(listed) {
-        let place = said::without_credentials(&url);
-        seen.insert(shown(&format!("push to {remote}: {place}")), digest(&url));
+        let place = said::destination(&url);
+        seen.insert(
+            format!("push to {remote}: {place}"),
+            digest(&format!("pinned push\0{url}")),
+        );
     }
     seen
 }
@@ -162,13 +189,22 @@ fn baseline_file(home: &Home, project: &Path) -> std::path::PathBuf {
     home.records().join("projects").join(format!("{name}.json"))
 }
 
-/// What the person last accepted for the repository at `project`, in any thread. `None` when
-/// they accepted nothing yet: a new worktree then starts with nothing accepted, so that what
-/// an earlier agent left in the repository is shown before the first commit.
-#[must_use]
-pub fn baseline(home: &Home, project: &Path) -> Option<BTreeMap<String, String>> {
-    let text = std::fs::read(baseline_file(home, project)).ok()?;
-    serde_json::from_slice(&text).ok()
+/// What the person last accepted for the repository, when an acceptance exists.
+///
+/// # Errors
+/// [`GitRefusal::Failed`] when an existing record cannot be safely read or parsed.
+pub fn baseline(
+    home: &Home,
+    project: &Path,
+) -> Result<Option<BTreeMap<String, String>>, GitRefusal> {
+    let refused = |error: std::io::Error| GitRefusal::Failed {
+        said: format!("Could not read the accepted Git settings: {error}"),
+    };
+    let text = home
+        .read_state(&baseline_file(home, project))
+        .map_err(refused)?;
+    text.map(|bytes| serde_json::from_slice(&bytes).map_err(|error| refused(error.into())))
+        .transpose()
 }
 
 /// Writes what the person accepted for the repository at `project`.
@@ -184,10 +220,8 @@ pub fn keep_baseline(
         said: "what you accepted could not be written down".to_owned(),
     };
     let file = baseline_file(home, project);
-    let folder = file.parent().ok_or_else(failed)?;
-    super::place::private_folder(folder).map_err(|_| failed())?;
     let text = serde_json::to_vec_pretty(accepted).map_err(|_| failed())?;
-    std::fs::write(&file, text).map_err(|_| failed())
+    home.write_state(&file, &text).map_err(|_| failed())
 }
 
 #[cfg(test)]

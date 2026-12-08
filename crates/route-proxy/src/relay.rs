@@ -145,8 +145,7 @@ async fn status_line<A: AsyncRead + Unpin>(app: &mut A) -> io::Result<Vec<u8>> {
 }
 
 /// The status code of `HTTP/1.x NNN ...` at the start of `bytes`.
-#[must_use]
-pub fn status(bytes: &[u8]) -> Option<u16> {
+fn status(bytes: &[u8]) -> Option<u16> {
     let line = bytes.strip_prefix(b"HTTP/1.")?;
     let code = line.get(2..5)?;
     std::str::from_utf8(code).ok()?.parse().ok()

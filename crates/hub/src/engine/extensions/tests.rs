@@ -16,18 +16,6 @@ fn on(keys: &[&str]) -> HashSet<Key> {
 }
 
 #[test]
-fn ext_001_the_registry_lists_fifteen_and_only_projects_and_the_engine_are_built() {
-    assert_eq!(registry().len(), 15);
-    let built: Vec<_> = registry()
-        .iter()
-        .filter(|entry| entry.built)
-        .map(|entry| entry.key.as_str())
-        .collect();
-    assert_eq!(built, ["projects", "integrations"]);
-    assert_eq!(PROJECTS.as_str(), "projects");
-}
-
-#[test]
 fn ext_010_no_needed_entry_has_needs() {
     for entry in registry() {
         for need in entry.needs {

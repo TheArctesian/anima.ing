@@ -4,7 +4,9 @@ pub mod approval;
 pub mod arguments;
 pub mod catalogue;
 pub mod definition;
+pub mod doctor;
 pub mod install;
+pub mod key_permissions;
 pub mod outcome;
 pub mod permission_change;
 pub mod permission_commands;
@@ -39,6 +41,8 @@ pub struct McpArgs {
 
 #[derive(Debug, clap::Subcommand)]
 enum McpCommand {
+    /// Check MCP startup and tool discovery with the stored sign-in and a reduced environment.
+    Doctor,
     /// Show or save each tool's state: allow, ask or off.
     #[command(subcommand)]
     Permissions(PermissionsCommand),
@@ -77,6 +81,7 @@ impl McpArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self.command {
             None => start(self.start, invocation).await,
+            Some(McpCommand::Doctor) => doctor::run(invocation).await,
             Some(McpCommand::Permissions(command)) => command.run(invocation),
             Some(McpCommand::Agents(command)) => command.run(invocation),
             Some(McpCommand::Shortening(command)) => command.run(invocation),
@@ -91,11 +96,16 @@ async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure
     let hub = invocation.hub()?.declaring_agent();
     hub.run::<Me>(me::Variables).await?;
     let token = hub.token().map_or(TokenKind::Login, Token::kind);
+    let held = match token {
+        TokenKind::ApiKey => key_permissions::held(&hub).await?,
+        TokenKind::Login => Vec::new(),
+    };
     let no_shortening = flags.no_shortening;
     let flags = Flags {
         toolsets: flags.toolsets,
         allow_write: flags.allow_write,
         read_only: flags.read_only,
+        held,
     };
     let rows = select(tools::catalogue(), Some(token), &permissions, &flags);
     let picture = statement(&rows);
@@ -104,7 +114,7 @@ async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure
     if shortening.store().is_some() {
         remove_old_of_each_hub(invocation.config_dir()?, std::time::SystemTime::now());
     }
-    let server = Server::new(hub, token, rows).with_shortening(shortening);
+    let server = Server::new(hub, token, rows, &flags.held).with_shortening(shortening);
     invocation.output.note(&format!(
         "anima mcp: {} tools for {origin} on standard input and output. {picture}",
         server.tool_count(),

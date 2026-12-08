@@ -10,7 +10,7 @@
 #   ANIMA_RELEASE_BUILD   1 (release workflow only): the application has the updater; on macOS it needs SIGN_IDENTITY.
 #   SIGN_IDENTITY         macOS only. Unset or empty: an ad hoc signature; else the Developer ID identity (R-179).
 #
-# Needs what the gates need, the tools of database-tree/build.sh and, on macOS, both Rust targets.
+# Needs what the gates need, the tools of database-tree/build.sh, Docker on Linux, and both Rust targets on macOS.
 set -eu
 
 MARKS_ONLY=false
@@ -25,8 +25,13 @@ echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][
 TARGET_FOLDER=${CARGO_TARGET_DIR:-$ROOT/target}
 STAGE=$HERE/binaries
 RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon"
+# The programs of Manage applications are in the Linux bundle only, until OD-HOST-25 (H33).
+LINUX_PROGRAMS="anima-applications anima-hosting-settings"
 EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"'
-CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"}"
+carried() {
+    echo "\"externalBin\":[$EXTERNAL$1],\"resources\":{\"database\":\"database\"}"
+}
+CARRIED=$(carried "")
 export CI=true
 # A trial must not check the feed: the published version can be lower, and it would install it (DEF-001).
 # The shell checks only whether its mark is set, so the marks are unset, never emptied.
@@ -88,16 +93,31 @@ Darwin)
     echo "trial-bundle: $TARGET_FOLDER/universal-apple-darwin/release/bundle/macos and .../dmg"
     ;;
 Linux)
+    /bin/sh "$HERE/wayvnc-tree/build.sh" "$TARGET_FOLDER/wayvnc-tree" "$HERE/wayvnc"
+    # linuxdeploy relocates ELF dependencies under usr/lib. Keep WayVNC outside that scan.
+    WAYVNC='"linux":{"appimage":{"files":{"/usr/libexec/anima/wayvnc":"wayvnc"}}}'
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
+    runtime="$TARGET_FOLDER/appimage-runtime/runtime-$go_arch"
+    /bin/sh "$HERE/appimage-runtime/build.sh" "$go_arch" "$runtime"
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
     /bin/sh "$ROOT/link/build.sh"
-    cargo_build
-    for name in $RUST_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
+    cargo_build --package anima-applications --bin anima-applications --bin anima-hosting-settings
+    CARRIED=$(carried ',"binaries/anima-applications","binaries/anima-hosting-settings"')
+    for name in $RUST_PROGRAMS $LINUX_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
     cp "$ROOT/link/bin/anima-link-linux-$go_arch" "$STAGE/anima-link-$triple"
     tauri build --no-bundle --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
-    APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
-        --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$CARRIED}}"
+    LDAI_RUNTIME_FILE="$runtime" APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \
+        --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":false,$WAYVNC,$CARRIED}}"
+    set -- "$TARGET_FOLDER/release/bundle/appimage/"*"_$VERSION"_*.AppImage
+    [ "$#" -eq 1 ] && [ -f "$1" ]
+    # appimagetool fills this 16-byte digest slot, so compare around it.
+    digest_offset=$(objdump -h "$runtime" | awk '$2 == ".digest_md5" && $3 ~ /^0*10$/ { print $6 }')
+    test -n "$digest_offset"
+    digest_start=$((0x$digest_offset))
+    digest_end=$((digest_start + 16))
+    cmp -n "$digest_start" "$runtime" "$1"
+    cmp -i "$digest_end:$digest_end" -n "$(($(wc -c < "$runtime") - digest_end))" "$runtime" "$1"
     echo "trial-bundle: $TARGET_FOLDER/release/bundle/appimage"
     ;;
 *)

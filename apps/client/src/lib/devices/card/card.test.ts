@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { runs } from '../../motion/engine.fixture';
 import { duration } from '../../motion/tokens';
-import { hostLine, shortHost, statusLabel } from './card';
+import { hostLine, shortHost } from './card';
 import { shown } from './status.fixture.svelte';
 import StatusEdge from '../status/StatusEdge.svelte';
 import StatusBadge from '../status/StatusBadge.svelte';
@@ -31,11 +31,6 @@ afterEach(async () => {
   if (app) await unmount(app);
   app = undefined;
   document.body.innerHTML = '';
-});
-
-it('6.1 card: a status is text, not only colour', () => {
-  expect(statusLabel('MAINTENANCE')).toBe('Maintenance');
-  expect(statusLabel('UP')).toBe('Up');
 });
 
 it('a long IPv6 address keeps its first two and its last two groups; each other host is whole', () => {

@@ -4,6 +4,25 @@ import { usageLine, usedBy } from '$lib/containers/storage/rows';
 import { statusLabel } from '$lib/devices/card/card';
 import type { Machine } from '../api';
 import { MACHINE_TONES } from '../list';
+import { byGreatest, matches, type Choice, type Pill } from '../toolbar/toolbar';
+
+/** HSE-021: all volumes, or the volumes that no container uses. */
+export type VolumeShow = 'all' | 'not-used';
+
+export type VolumeSort = 'name' | 'size';
+
+export const VOLUME_SORTS: readonly Choice<VolumeSort>[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'size', label: 'Size' },
+];
+
+export interface VolumeNarrowing {
+  readonly search: string;
+  /** The identifier of one machine, or empty for all. */
+  readonly machine: string;
+  readonly show: VolumeShow;
+  readonly sort: VolumeSort;
+}
 
 /** What the hub has answered for the volumes of one machine, as the store keeps it. */
 export interface VolumePlace extends Machine {
@@ -45,9 +64,11 @@ export interface VolumeGroup {
 }
 
 /** HSE-015: the volumes of each machine, the machines by name, narrowed by a part of the name of a volume or of what uses it. */
-export function volumeGroups(places: readonly VolumePlace[], search: string): readonly VolumeGroup[] {
-  const words = search.trim().toLowerCase();
+export function volumeGroups(places: readonly VolumePlace[], narrowing: VolumeNarrowing): readonly VolumeGroup[] {
+  const words = narrowing.search.trim();
+  const kept = (row: VolumeRow): boolean => (narrowing.show === 'all' || row.unused) && matches(words, row.name, row.usedBy);
   return [...places]
+    .filter((place) => narrowing.machine === '' || place.id === narrowing.machine)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((place) => {
       const rows = place.volumes.map((volume) => volumeRow(place, volume));
@@ -59,11 +80,33 @@ export function volumeGroups(places: readonly VolumePlace[], search: string): re
         status: place.status,
         problem: place.problem,
         summary: place.status === 'ready' ? summary(rows, usageLine(place.usage, 'volumes')) : '',
-        rows: rows.filter((row) => words === '' || row.name.toLowerCase().includes(words) || row.usedBy.toLowerCase().includes(words)),
+        rows: sorted(rows.filter(kept), narrowing.sort),
         empty: place.status === 'ready' && rows.length === 0,
       };
     })
-    .filter((group) => group.rows.length > 0 || words === '');
+    .filter((group) => group.rows.length > 0 || (words === '' && narrowing.show === 'all'));
+}
+
+/** The pills of Storage, with the volumes of all machines. */
+export function volumePills(places: readonly VolumePlace[]): readonly Pill<VolumeShow>[] {
+  const volumes = places.flatMap((place) => place.volumes);
+  return [
+    { value: 'all', label: 'All', count: volumes.length },
+    { value: 'not-used', label: 'Not used', count: volumes.filter((volume) => volume.containerCount === 0).length },
+  ];
+}
+
+function sorted(rows: readonly VolumeRow[], sort: VolumeSort): readonly VolumeRow[] {
+  return sort === 'size' ? byGreatest(rows, (row) => sizeBytes(row.size), (row) => row.name) : rows.toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+const UNITS: Readonly<Record<string, number>> = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KIB: 1024, MIB: 1024 ** 2, GIB: 1024 ** 3, TIB: 1024 ** 4 };
+
+/** The bytes of a size as Docker writes it ("39.6GB", "512kB"), or null when it gives none ("N/A"). */
+function sizeBytes(size: string): number | null {
+  const match = /^([\d.]+)\s*([a-z]+)$/i.exec(size.trim());
+  const unit = match === null ? undefined : UNITS[(match[2] ?? '').toUpperCase()];
+  return match === null || unit === undefined ? null : Number(match[1]) * unit;
 }
 
 /** A container of a Compose project is named by its project, as the list of applications names it (HSE-002). */

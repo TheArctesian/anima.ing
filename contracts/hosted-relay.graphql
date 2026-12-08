@@ -1,0 +1,8 @@
+# HM-T43, the text of the read of the hub's own relay (HMD-083, HMD-087; hosted-mode.md Section 6.13).
+# Accepted as written (R-667); it changes only by a ruling (CON-001). HM-T48 moved its definitions (LinkRelayKind,
+# LinkRelayPlace, LinkRelay and the read linkRelay) into schema.graphql, which the hub serves; they are there only.
+# No value of the read is a hub address, a key or an invite (LNK-008).
+
+# Approved (HM-D34, R-672): OWN also names the relay of Anima.ing of a free hosted hub, and a hub owner who selects
+# the public relays needs a write, which this text does not have. That write is in hosted-relay-choice.md
+# (HMD-092), approved as written (HM-D40).

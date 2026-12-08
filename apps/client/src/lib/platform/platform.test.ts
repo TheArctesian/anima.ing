@@ -28,15 +28,11 @@ describe('shellCapabilities (WP-42 D-4)', () => {
     expect(shellCapabilities(computer(MAC))).toEqual(DESKTOP_MAC);
   });
 
-  it('R-059, R-079, NAV-007: on Linux the desktop app has no Sharing settings to open and keeps its own title bar', () => {
-    expect(shellCapabilities(computer(LINUX))).toEqual({ ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
-  });
-
-  it('WIN2: Windows exposes the native hub, device controls and release builder', () => {
-    expect(shellCapabilities(computer('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'))).toEqual({
-      ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false, framelessWindow: true,
-      builds: true, mcpPermissions: true, commandLine: true, stayAwake: true, localHub: true,
-    });
+  it.each([
+    ['R-059, R-079, NAV-007: on Linux', LINUX],
+    ['R-059, R-079, NAV-007, WIN2: on Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'],
+  ])('%s the desktop app has no Sharing settings to open, keeps its own title bar and has the native hub, device controls and release builder', (_name, agent) => {
+    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
   });
 
   it('RA-002: the shell has no pop-out window command, so pop-out is no on every desktop', () => {
@@ -52,11 +48,15 @@ describe('shellCapabilities (WP-42 D-4)', () => {
   it('MOB-004, MOB-031, M3-4: the mobile app keeps the access token, runs the device link and signs in to the account, and has no desktop-only feature, on an iPhone and on Android', () => {
     expect(shellCapabilities(touch(IPHONE))).toEqual(MOBILE_APPLE);
     expect(shellCapabilities(touch(ANDROID))).toEqual(MOBILE);
-    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true]]);
+    expect(Object.entries(MOBILE).filter(([, answer]) => answer)).toEqual([['keyStore', true], ['workspacePreviews', true], ['deviceLink', true], ['cloudAccount', true], ['runnerReport', true]]);
   });
 
   it('MOB-004: an iPad that asks for the desktop site still gets the mobile answers', () => {
     expect(shellCapabilities(touch(MAC))).toEqual(MOBILE_APPLE);
+  });
+
+  it('M4-4, MOT-050: only the app on an iPhone or an iPad plays haptics, not the Android app or a desktop app', () => {
+    expect([touch(IPHONE), touch(ANDROID), computer(MAC), computer(LINUX)].map((agent) => shellCapabilities(agent)?.haptics)).toEqual([true, false, false, false]);
   });
 });
 

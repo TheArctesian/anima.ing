@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import CatalogueView from './CatalogueView.svelte';
+import type { CatalogueMachine } from './runs';
 import { CatalogueStore } from './store.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
@@ -33,9 +34,9 @@ async function settle(): Promise<void> {
 
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === label);
 
-async function openCatalogue(): Promise<void> {
+async function openCatalogue(machines: readonly CatalogueMachine[] = []): Promise<void> {
   const store = new CatalogueStore(calls);
-  app = mount(CatalogueView, { target: document.body, props: { store } });
+  app = mount(CatalogueView, { target: document.body, props: { store, machines } });
   await store.open();
   await settle();
 }
@@ -105,20 +106,33 @@ it('H39: the arrow keys move the selection from row to row', async () => {
   expect(document.activeElement).toBe(row('OwnTracks Recorder'));
 });
 
-it('H38: the install button is present and refused with the reason of the hub; a click asks nothing', async () => {
+it('H38, H60: the install button of a database is refused with the reason of the hub; a click asks nothing', async () => {
   await openCatalogue();
   row('PostgreSQL')?.click();
   flushSync();
-  const install = button('Install on this device');
+  const install = button('Install');
   expect(install?.getAttribute('aria-disabled')).toBe('true');
   const reason = document.getElementById(install?.getAttribute('aria-describedby') ?? '');
   expect(reason?.textContent).toContain('task H6');
   install?.click();
   await settle();
   expect(calls.entriesAsked).toBe(1);
+  expect(calls.installsAsked).toEqual([]);
   const about = document.querySelector('section[aria-label="About PostgreSQL"]');
   expect(about?.textContent).toContain('SECRET_KEY, PORT');
   expect(about?.querySelector('pre')?.textContent).toContain('services:');
+});
+
+it('H60: with no machine chosen, Install is off and says where to choose the machine', async () => {
+  await openCatalogue();
+  row('OwnTracks Recorder')?.click();
+  flushSync();
+  const install = button('Install');
+  expect(install?.getAttribute('aria-disabled')).toBe('true');
+  expect(document.getElementById('install-reason')?.textContent).toContain('Install from the catalogue in Hosting');
+  install?.click();
+  await settle();
+  expect(calls.installsAsked).toEqual([]);
 });
 
 it('H38: a list that the hub does not give shows its reason and a retry', async () => {
@@ -134,8 +148,23 @@ it('H39: an empty catalogue says what the catalogue is and reads it again on Che
   };
   await openCatalogue();
   expect(document.body.textContent).toContain('No apps to install yet');
-  expect(document.body.textContent).toContain('The catalogue shows the apps that Anima can install on this device.');
+  expect(document.body.textContent).toContain('The catalogue shows the apps that Anima can install on a machine.');
   button('Check again')?.click();
   await settle();
   expect(calls.entriesAsked).toBe(2);
+});
+
+it('H56: the description says on which machine the entry can run and why not, and Install names the first that fits', async () => {
+  await openCatalogue([
+    { id: 'm-mini', name: 'mini', state: 'DOWN', status: 'failed', problem: 'Timed out.', containers: [] },
+    { id: 'm-pop', name: 'pop-os', state: 'UP', status: 'ready', problem: '', containers: [] },
+  ]);
+  row('PostgreSQL')?.click();
+  flushSync();
+  const lines = [...document.querySelectorAll('.fits li')].map((line) => [...line.children].map((part) => part.textContent));
+  expect(lines).toEqual([
+    ['pop-os', expect.stringContaining('Docker answered') as string, 'Can run'],
+    ['mini', 'The machine is offline, so the hub cannot read it.', 'Offline'],
+  ]);
+  expect(button('Install on pop-os')).toBeDefined();
 });

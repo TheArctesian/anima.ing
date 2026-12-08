@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { desktopUpdater, failureOf, UpdaterError } from './updater';
+import { desktopUpdater, UpdaterError } from './updater';
 
 const plugins = vi.hoisted(() => ({
   check: vi.fn(),
@@ -57,29 +57,28 @@ describe('desktopUpdater', () => {
 });
 
 describe('desktopUpdater failure reasons', () => {
-  it('UPD-002: the plugin refusing a signature, or the version it was signed for, is sorted as a signature failure', () => {
-    expect(failureOf('The signature verification failed')).toBe('signature');
-    expect(failureOf(new Error('The update was signed for version 1.0.0 but the update endpoint announced version 2.0.0.'))).toBe('signature');
-    expect(failureOf('The signature was created with a different key than the one provided')).toBe('signature');
-  });
-
-  it('BLD-068: a 404 feed and a feed with no entry for this platform are sorted as no feed; the network is other', () => {
-    expect(failureOf('Could not fetch a valid release JSON from the remote')).toBe('no-feed');
-    expect(failureOf('the platform `darwin-aarch64` was not found in the response `platforms` object')).toBe('no-feed');
-    expect(failureOf('error sending request for url (https://releases.anima.ing/linux-x86_64/latest.json)')).toBe('other');
-    expect(failureOf(undefined)).toBe('other');
-  });
-
-  it('UPD-002: a failed install through the shell carries the signature reason and still keeps no cause', async () => {
-    plugins.check.mockResolvedValue(update(() => Promise.reject('The signature verification failed')));
+  it.each([
+    'The signature verification failed',
+    new Error('The update was signed for version 1.0.0 but the update endpoint announced version 2.0.0.'),
+    'The signature was created with a different key than the one provided',
+  ])('UPD-002: a failed install through the shell on %s carries the signature reason and still keeps no cause', async (refusal) => {
+    plugins.check.mockResolvedValue(update(() => Promise.reject(refusal)));
     const failure = await (await desktopUpdater.check())?.install().catch((reason: unknown) => reason);
     expect(failure).toMatchObject({ step: 'install', reason: 'signature' });
     expect((failure as Error).cause).toBeUndefined();
   });
 
-  it('BLD-068: a failed check on a missing feed carries the no-feed reason', async () => {
-    plugins.check.mockRejectedValue('Could not fetch a valid release JSON from the remote');
-    await expect(desktopUpdater.check()).rejects.toMatchObject({ step: 'check', reason: 'no-feed' });
+  it.each([
+    ['Could not fetch a valid release JSON from the remote', 'no-feed'],
+    ['the platform `darwin-aarch64` was not found in the response `platforms` object', 'no-feed'],
+    ['None of the fallback platforms `["darwin-aarch64-app", "darwin-aarch64"]` were found in the response `platforms` object', 'no-feed'],
+    ['error sending request for url (https://releases.example.test/linux-x86_64/latest.json)', 'other'],
+    [undefined, 'other'],
+  ])('BLD-068: a failed check on %j carries the %s reason and keeps no cause', async (refusal, reason) => {
+    plugins.check.mockRejectedValue(refusal);
+    const failure = await desktopUpdater.check().catch((error: unknown) => error);
+    expect(failure).toMatchObject({ step: 'check', reason });
+    expect((failure as Error).cause).toBeUndefined();
   });
 
   it('UPD-003: restart calls relaunch; a failure is a typed error', async () => {

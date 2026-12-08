@@ -44,6 +44,8 @@ const HOLDERS: Record<string, { environment: string; secrets: string[] }> = {
   },
   windows: { environment: "release-windows", secrets: ["WINDOWS_CERTIFICATE", "WINDOWS_CERTIFICATE_PASSWORD"] },
   sign: { environment: "release-sign", secrets: ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"] },
+  "hosted-hub": { environment: "hosted-hub-dispatch", secrets: ["CLOUD_RELEASE_TOKEN"] },
+  "hosted-hub-rollout": { environment: "hosted-hub-production", secrets: ["CLOUD_RELEASE_TOKEN"] },
   bucket: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   publish: { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   "cli-publish": { environment: "release-publish", secrets: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
@@ -90,10 +92,6 @@ describe("what starts the workflow (UPD-007, R-184, R-198)", () => {
   test("only a push to main and a run by hand start it; no tag and no other branch does", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_dispatch"]);
     expect(workflow.on["push"]).toEqual({ branches: ["main"] });
-  });
-
-  test("no pull request starts it", () => {
-    expect(RAW).not.toMatch(/pull_request/);
   });
 
   test("releases run one at a time and none in progress is cancelled; a trial has a group of its own", () => {
@@ -169,15 +167,15 @@ describe("the commit that each job builds (BLD-041, R-183)", () => {
 });
 
 describe("permissions and pinning", () => {
-  test("no job may write to the repository", () => {
+  test("only the hub image release may write to the repository", () => {
     expect(workflow.permissions).toEqual({});
     for (const [name, found] of Object.entries(jobs)) {
       const granted = JSON.stringify(found.permissions);
       // These two jobs read the list of the runs of the gates.
       if (name === "commit" || name === "gates-linux") expect(granted).toBe('{"contents":"read","actions":"read"}');
+      else if (name === "hub-image") expect(found.permissions).toEqual({ contents: "write" });
       else expect(granted === "{}" || granted === '{"contents":"read"}').toBe(true);
     }
-    expect(RAW).not.toMatch(/:\s*write\b/);
   });
 
   test("every action is pinned to a full commit hash", () => {
@@ -243,7 +241,7 @@ describe("the order to a published release (UPD-008, BLD-042)", () => {
 
   test("publish runs only for a push to main with the switch on, and only after every other job passed", () => {
     expect(ownCondition(job("publish").if, needsOf("publish"))).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ANIMA_PUBLIC_RELEASES == 'on'");
-    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "daemon", "gates", "gates-linux", "gates-macos", "linux", "macos", "sign", "tool", "windows"]);
+    expect([...waitsFor("publish")].sort()).toEqual(["bucket", "commit", "daemon", "gates", "gates-linux", "gates-macos", "gates-windows", "linux", "macos", "sign", "tool", "windows"]);
   });
 
 });

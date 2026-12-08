@@ -1,5 +1,4 @@
-//! The queue of a thread (TH109): the prompts that wait for the turn to end, in the memory of the
-//! runner only, and how the last turn ended.
+//! The queue of a thread (TH109, THR-196) and how the last turn ended.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -16,6 +15,9 @@ pub const MOST_QUEUED_BYTES: usize = 64 * 1024;
 pub struct Queued {
     pub id: Uuid,
     pub text: String,
+    /// Restored after dispatch could not be confirmed. Only the person can resend it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub maybe_sent: bool,
 }
 
 /// How a turn ended, for the person (TH109).

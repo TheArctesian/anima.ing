@@ -54,22 +54,10 @@ describe('anima.ing public records', () => {
     for (const record of named) expect(record.proxied).toBe(false);
   });
 
-  test('DNS-004 hs.anima.ing points to the VPS_PUBLIC_IPV4 placeholder', () => {
-    expect(singleRecord('hs.anima.ing', 'A').content).toBe('${VPS_PUBLIC_IPV4}');
-  });
-
-  test('DNS-005 NET-005 hub.anima.ing content is the HUB_VPN_IPV4 placeholder, filled in after the VPS joins', () => {
-    expect(singleRecord('hub.anima.ing', 'A').content).toBe('${HUB_VPN_IPV4}');
-  });
-
   test('DNS-005 every A record content is a placeholder, never a literal address', () => {
     for (const record of zone.records.filter((r) => r.type === 'A')) {
       expect(record.content).toMatch(/^\$\{[A-Z0-9_]+\}$/);
     }
-  });
-
-  test('DNS-005 the README states HUB_VPN_IPV4 is a 100.64.0.0/10 address', () => {
-    expect(readme).toMatch(/`HUB_VPN_IPV4` is a 100\.64\.0\.0\/10 address/);
   });
 
   test('DNS-006 no record exists under net.anima.ing', () => {

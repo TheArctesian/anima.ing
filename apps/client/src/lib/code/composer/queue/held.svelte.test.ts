@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendAll, HeldQueue, heldQueue, NOT_WATCHED, QUEUE_MOST, type Went } from './held.svelte';
+import { HeldQueue, NOT_WATCHED, QUEUE_MOST, type Went } from './held.svelte';
 
 /** A chat that records what it was sent, and can be made to refuse. */
 function chat(): { sent: string[]; refuse: string | null; send: (prompt: string) => Promise<Went> } {
@@ -211,20 +211,5 @@ describe('the limits of a held queue', () => {
     await turn(queue, () => Promise.reject(new Error('socket closed')));
     expect(prompts(queue)).toEqual(['kept']);
     expect(queue.waits).toBe('The queue stopped: The message could not be sent.');
-  });
-});
-
-describe('the queues of every chat', () => {
-  it('sends to the chat of the queue only, and leaves a chat with no queue alone', async () => {
-    const sent: [string, string][] = [];
-    const send = (to: string, prompt: string): Promise<Went> => {
-      sent.push([to, prompt]);
-      return Promise.resolve({ ok: true });
-    };
-    heldQueue('all-a').add('for a');
-    attendAll([{ id: 'all-a', phase: 'running' }, { id: 'all-b', phase: 'running' }], send);
-    attendAll([{ id: 'all-a', phase: 'idle' }, { id: 'all-b', phase: 'idle' }], send);
-    await settled();
-    expect(sent).toEqual([['all-a', 'for a']]);
   });
 });

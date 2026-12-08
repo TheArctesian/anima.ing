@@ -199,3 +199,5 @@ async fn d_23_a_taken_name_is_a_conflict_on_the_name(pool: PgPool) {
         "the refused one left no entry"
     );
 }
+
+mod permissions;

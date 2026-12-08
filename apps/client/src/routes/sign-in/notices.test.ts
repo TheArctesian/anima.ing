@@ -101,7 +101,7 @@ it('UI-030: when the hub did not answer and the notice already says so, the atte
 });
 
 it('UI-030: when the hub did not answer but no notice shows yet, the attempt says so itself', async () => {
-  const target = open({ Login: failure('unreachable', 'The hub did not answer. Check the VPN client.') }, { connection: 'connected', lastContactAt: new Date() });
+  const target = open({ Login: failure('unreachable', 'hub text') }, { connection: 'connected', lastContactAt: new Date() });
   type(target, 'username', 'ann');
   type(target, 'password', 'pw');
   await submit(target, 0);

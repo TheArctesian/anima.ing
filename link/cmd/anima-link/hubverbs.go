@@ -80,12 +80,12 @@ func hubVerbs(link *hublink.Link, permitted *devices.Store) map[string]control.V
 			}
 			return listed, nil
 		},
-		"devices.permit": func(_ context.Context, args json.RawMessage) (any, error) {
+		"devices.permit": func(ctx context.Context, args json.RawMessage) (any, error) {
 			var request permitRequest
 			if err := control.Arguments(args, &request); err != nil {
 				return nil, err
 			}
-			_, err := permitted.Permit(devices.Device{Key: request.Key, Name: request.Name})
+			_, err := link.Permit(ctx, devices.Device{Key: request.Key, Name: request.Name})
 			return nil, refusalOf(err)
 		},
 		"devices.revoke": func(_ context.Context, args json.RawMessage) (any, error) {

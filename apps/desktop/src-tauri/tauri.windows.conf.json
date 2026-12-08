@@ -4,6 +4,7 @@
     "windows": [
       {
         "label": "main",
+        "dragDropEnabled": false,
         "title": "Anima.ing",
         "width": 1280,
         "height": 800,

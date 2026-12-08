@@ -43,11 +43,6 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(statSync(join(dest, "tls.pem")).mode & 0o777).toBe(0o400);
   });
 
-  test("DNS-002 leaves no temporary file behind", async () => {
-    const { dest } = await run();
-    expect(readdirSync(dest)).toEqual(["tls.pem"]);
-  });
-
   test("SEC-001 never prints the key", async () => {
     expect((await run()).output).not.toContain("KEY");
   });

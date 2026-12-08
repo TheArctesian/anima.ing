@@ -24,12 +24,12 @@ afterEach(() => {
 });
 
 /** A runner that answers `models` as this Mac's did, through the page's own reading of the answer; `silent` never answers. */
-function realRunner(calls: Action[], silent = false): LiveThreads {
+function realRunner(calls: Action[], silent = false, modelAnswer = (): unknown => REAL_MODELS_ANSWER): LiveThreads {
   return {
     call: (action: Action) => {
       calls.push(action);
       if (silent) return new Promise(() => undefined);
-      const outcome = action.call === 'models' ? outcomeFrom(REAL_MODELS_ANSWER) : { outcome: 'ok' as const };
+      const outcome = action.call === 'models' ? outcomeFrom(modelAnswer()) : { outcome: 'ok' as const };
       return Promise.resolve(outcome === null ? { ok: false, words: 'did not read' } : { ok: true, outcome });
     },
   } as unknown as LiveThreads;
@@ -55,7 +55,13 @@ it("lists this Mac's real models in the draft page's picker, Claude Code's own d
   const names = [...document.querySelectorAll('[role="option"] .name')].map((row) => row.firstChild?.textContent);
   expect(names).toContain('Opus 5.5');
   expect(names.filter((name) => name?.includes('Default') || name?.includes('default'))).toHaveLength(1);
-  expect(document.querySelector('.notice')).toBeNull();
+  expect(document.body.textContent).not.toContain('Grok listed no models.');
+  document.querySelector<HTMLButtonElement>('button[aria-label="Grok"]')?.click();
+  flushSync();
+  expect(document.body.textContent).toContain('Grok listed no models.');
+  document.querySelector<HTMLButtonElement>('button[aria-label="Codex"]')?.click();
+  flushSync();
+  expect(document.body.textContent).not.toContain('Grok listed no models.');
 });
 
 it('asks for the models again each time the picker opens, and keeps the list shown meanwhile', async () => {
@@ -66,6 +72,30 @@ it('asks for the models again each time the picker opens, and keeps the list sho
   togglePicker();
   expect(calls.filter((call) => call.call === 'models')).toHaveLength(3);
   expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(2);
+});
+
+it('shows the selected provider’s runner status and refreshes it on Retry', async () => {
+  const calls: Action[] = [];
+  const missing = { program: 'grok', state: 'missing' };
+  const failed = { program: 'grok', state: 'failed', reason: 'The program ended before it answered.' };
+  let program: { program: string; state: string; reason?: string } = failed;
+  await openPage(realRunner(calls, false, () => ({ ...REAL_MODELS_ANSWER, programs: [program] })));
+  togglePicker();
+  expect(document.body.textContent).not.toContain(failed.reason);
+
+  document.querySelector<HTMLButtonElement>('button[aria-label="Grok"]')?.click();
+  await tick();
+  expect(document.querySelector('.notice')?.textContent).toContain(failed.reason);
+  const retry = document.querySelector<HTMLButtonElement>('.notice button');
+  expect(retry?.textContent).toBe('Retry');
+  const asked = calls.filter((call) => call.call === 'models').length;
+
+  program = missing;
+  retry?.click();
+  await tick();
+  flushSync();
+  expect(calls.filter((call) => call.call === 'models')).toHaveLength(asked + 1);
+  expect(document.querySelector('.notice')?.textContent).toContain('The runner could not find Grok on this device.');
 });
 
 it('counts the seconds while the runner does not answer', async () => {
@@ -88,4 +118,29 @@ it('offers Ultra for a Codex model that lists it, and only there (the runner tak
   const levels = (id: string) => catalogue.models.find((model) => model.id === id)?.efforts.map((effort) => effort.label);
   expect(levels('gpt-6.2-sol')).toEqual(['Low', 'Medium', 'High', 'Extra High', 'Max', 'Ultra']);
   expect(catalogue.models.filter((model) => model.provider === 'claude_code').flatMap((model) => model.efforts.map((effort) => effort.id))).not.toContain('ultra');
+});
+
+it('groups models explicitly reported as legacy under Show more', async () => {
+  await openPage(realRunner([], false, () => ({ outcome: 'models', models: [{
+    program: 'codex',
+    models: [
+      { value: 'current', name: 'Current model', efforts: [] },
+      { value: 'legacy', name: 'Earlier model', efforts: [], legacy: true },
+      { value: 'unclassified', name: 'Unclassified model', efforts: [], legacy: 'true' },
+    ],
+  }] })));
+  togglePicker();
+  document.querySelector<HTMLButtonElement>('button[aria-label="Codex"]')?.click();
+  flushSync();
+  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  const option = (name: string) => options().find((row) => row.textContent?.trim().startsWith(name));
+  expect(option('Current model')).toBeDefined();
+  expect(option('Unclassified model')).toBeDefined();
+  expect(option('Earlier model')).toBeUndefined();
+  (option('Show more') ?? expect.fail('Missing Show more')).click();
+  flushSync();
+  expect(option('Earlier model')).toBeDefined();
+  (option('Show less') ?? expect.fail('Missing Show less')).click();
+  flushSync();
+  expect(option('Earlier model')).toBeUndefined();
 });

@@ -22,12 +22,15 @@ pub fn bundle(
     version: &Version,
     identity: Option<&str>,
 ) -> Vec<Command> {
-    let mut carried = carried::bundle_settings();
+    let mut carried = carried::bundle_settings(target);
     if let (Target::DarwinUniversal, Some(identity)) = (target, identity) {
         carried["macOS"] = serde_json::json!({ "signingIdentity": identity });
     }
     let mut bundled = carried.clone();
     bundled["createUpdaterArtifacts"] = false.into();
+    if target == Target::LinuxX86_64 {
+        bundled["linux"]["appimage"]["files"]["/usr/libexec/anima/wayvnc"] = "wayvnc".into();
+    }
     let compile_config = serde_json::json!({ "version": version.as_str(), "bundle": carried });
     let bundle_config = serde_json::json!({ "version": version.as_str(), "bundle": bundled });
     match target {

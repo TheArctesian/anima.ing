@@ -1,9 +1,11 @@
 mod command;
 mod disks;
+mod hold;
 mod install;
 mod persist;
-mod recovery;
+mod release;
 mod volumes;
+mod wipe;
 
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
@@ -24,8 +26,14 @@ enum Error {
     Io(#[from] std::io::Error),
     #[error("The installation request or disk inventory is invalid.")]
     Json(#[from] serde_json::Error),
+    #[error(transparent)]
+    Storage(#[from] anima_os_storage::Error),
     #[error("The installation command {0} failed. Check the local system journal.")]
     Command(&'static str),
+    #[error(
+        "The installation command {0} timed out. Check the installation media and target disk before retrying."
+    )]
+    CommandTimeout(&'static str),
 }
 type Result<T> = std::result::Result<T, Error>;
 
@@ -42,6 +50,7 @@ enum Operation {
         #[arg(long)]
         system: PathBuf,
     },
+    #[command(hide = true)]
     MountVolumes,
 }
 
@@ -74,7 +83,7 @@ impl Plan {
         }
         let plan: Self = serde_json::from_slice(&bytes)?;
         if plan.system != expected
-            || plan.data.len() > 16
+            || plan.data.len() > anima_os_storage::MAX_VOLUMES
             || plan.keymap.is_empty()
             || plan.keymap.len() > 1024 * 1024
             || plan.keymap.contains('\0')
@@ -109,7 +118,14 @@ pub fn main() -> ExitCode {
             let values: Vec<_> = disks
                 .into_iter()
                 .map(|mut disk| {
-                    disk.eligible = Some(disk.allowed());
+                    let (eligible, release, reason) = match disk.verdict() {
+                        release::Verdict::Ready => (true, false, None),
+                        release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
+                        release::Verdict::Excluded(why) => (false, false, Some(why)),
+                    };
+                    disk.eligible = Some(eligible);
+                    disk.release = Some(release);
+                    disk.reason = reason.map(str::to_owned);
                     disk
                 })
                 .collect();
@@ -117,7 +133,7 @@ pub fn main() -> ExitCode {
             Ok(())
         }),
         Operation::Install { system } => Plan::read(&system).and_then(|plan| install::run(&plan)),
-        Operation::MountVolumes => recovery::mount(),
+        Operation::MountVolumes => anima_os_storage::mount_recorded().map_err(Error::from),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

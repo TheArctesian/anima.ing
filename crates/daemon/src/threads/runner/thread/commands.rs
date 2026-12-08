@@ -29,7 +29,7 @@ impl Thread {
                 self.lists_asked = Some(now);
                 vec![Step::Write(codex.skills_again())]
             }
-            Driver::Codex(_) | Driver::Claude(_) => Vec::new(),
+            Driver::Codex(_) | Driver::Claude(_) | Driver::Grok(_) => Vec::new(),
         };
         let lists = self.lists.clone().map(|mut lists| {
             if matches!(self.driver, Driver::Codex(_)) {
@@ -80,6 +80,11 @@ impl Thread {
     /// [`Refusal::NotRunning`] when the program does not run, and [`Refusal::CannotChange`] for
     /// Claude Code (it takes `/compact` as a prompt) and for a Codex thread with no ID yet.
     pub fn compact(&mut self) -> Result<Vec<Step>, Refusal> {
+        if self.row.lineage.is_some() {
+            return Err(Refusal::CannotChange {
+                said: "This side chat keeps the context of its selected turn.".into(),
+            });
+        }
         self.can_take_a_prompt()?;
         let cannot = |said: &str| Refusal::CannotChange {
             said: said.to_owned(),
@@ -89,6 +94,7 @@ impl Thread {
                 .compact()
                 .map(|line| vec![Step::Write(line)])
                 .ok_or_else(|| cannot("Codex has not started its thread yet: try again soon.")),
+            Driver::Grok(_) => Err(cannot("Grok compacts with /compact: send it as a prompt.")),
             Driver::Claude(_) => Err(cannot(
                 "Claude Code compacts with the prompt /compact: send it as a prompt.",
             )),

@@ -36,9 +36,12 @@ async fn sf_revlsform_a_person_in_the_browser_passes_the_shell_gate_and_names_th
         refusal(&hub, &person, Value::Null).await,
         "GENERATED_NEEDS_DIGEST"
     );
+    // No refusal applies: the hub tries to queue the install, and the device is not known.
+    let variables = json!({ "entry": "code-server", "device": DEVICE, "digest": digest });
+    let answer = post(&hub, &person, INSTALL, variables).await.json();
     assert_eq!(
-        refusal(&hub, &person, digest.clone()).await,
-        "INSTALL_NOT_BUILT"
+        answer["errors"][0]["extensions"]["code"], "CONFLICT",
+        "{answer}"
     );
     let agent = [person[0], person[1], ("anima-actor", "agent")];
     assert_eq!(refusal(&hub, &agent, digest).await, "SHELL_NEEDS_PERSON");

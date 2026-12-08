@@ -11,6 +11,7 @@
   import CheckEditor from './CheckEditor.svelte';
   import CheckHistory from './CheckHistory.svelte';
   import CheckRow from './CheckRow.svelte';
+  import { checkRowText } from './rows';
 
   interface Props {
     checks: readonly DeviceCheck[];
@@ -31,6 +32,8 @@
   let editing = $state(false);
   let deleting = $state<DeviceCheck | null>(null);
   const opened = $derived(checks.find((check) => check.id === history?.checkId));
+  /** The Expires column shows only when a check of the list has an expiry to show. */
+  const expiries = $derived(checks.some((check) => checkRowText(check).expiry !== null));
   /** A check that is added or deleted fades where it stands; the rows after it slide to their places (5.7.3, Reorder). */
   const track = reorderMotion(() => checks.map((check) => check.id).join('\n'));
 
@@ -44,13 +47,13 @@
   }
 </script>
 
-<div class="checks">
+<div class="checks" class:expiries>
   <button type="button" class="add" onclick={() => { edit(null); }} {@attach press()}>
     <Icon name="carbon:add" size="sm" />Add check
   </button>
   {#if checks.length > 0}
     <!-- The heads of the columns, for the eye: each row already names its own values. Hidden where a row has three lines. -->
-    <div class="heads" aria-hidden="true"><span>Name</span><span>Type</span><span>Status</span><span>Response</span><span>Expires</span><span></span></div>
+    <div class="heads" aria-hidden="true"><span>Name</span><span>Type</span><span>Status</span><span>Response</span>{#if expiries}<span>Expires</span>{/if}<span></span></div>
   {/if}
   <ul class="rows" aria-label="Checks">
     {#each checks as check, index (check.id)}
@@ -107,7 +110,8 @@
 <style>
   .checks {
     /* The actions have a width of their own (Pause or Resume, Edit, Delete), so the heads stand over the values. */
-    --check-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) calc(var(--space-16) * 3);
+    --check-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--check-actions);
+    --check-actions: calc(var(--target-min-desktop) * 3 + var(--space-1) * 4 + var(--space-2) * 3);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -138,6 +142,15 @@
     }
   }
 
+  .expiries {
+    --check-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) var(--check-actions);
+  }
+
+  /* No check has an expiry: the column and its line in a narrow row go. */
+  .checks:not(.expiries) :global(.expiry) {
+    display: none;
+  }
+
   .rows {
     margin: 0;
     padding: 0;
@@ -154,18 +167,21 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
+    min-block-size: var(--control-md);
+    margin-inline-start: calc(var(--space-2) * -1);
+    padding: 0 var(--space-2);
+    border: 0;
     border-radius: var(--radius-md);
-    background: var(--surface-overlay);
-    color: var(--text);
+    background: none;
+    color: var(--text-secondary);
     font: inherit;
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
+  /* A quiet action, as the actions of the rows: no edge and no fill until the pointer is on it. */
   .add:hover {
     background: var(--surface-hover);
+    color: var(--text);
   }
 
   .add:focus-visible {

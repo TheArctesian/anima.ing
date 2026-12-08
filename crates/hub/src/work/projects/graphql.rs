@@ -4,6 +4,8 @@
 //! Every field is `CONFLICT` while Projects is off (EXT-002). Each mutation that changes
 //! something writes its change, one audit entry and one event in one transaction.
 
+mod builds;
+mod placement;
 mod trail;
 mod views;
 
@@ -14,7 +16,7 @@ use self::views::{ProjectConnection, ProjectView, ResourceView, Rows};
 use super::{
     Error,
     browse::ProjectBrowse,
-    code, groups, history, issues,
+    code, compose_source, groups, history, issues,
     model::ResourceKind,
     on,
     page::{After, decode_cursor, page_size},
@@ -41,6 +43,9 @@ pub struct Query(
     workflows::Query,
     history::Query,
     code::Query,
+    compose_source::Query,
+    builds::Query,
+    placement::Query,
 );
 
 /// K1's default for `first`.
@@ -229,6 +234,9 @@ pub struct Mutation(
     pull_requests::Mutation,
     workflows::Mutation,
     history::Mutation,
+    builds::Mutation,
+    placement::Mutation,
+    compose_source::Mutation,
 );
 
 #[derive(Default)]

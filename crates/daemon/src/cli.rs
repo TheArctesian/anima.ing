@@ -14,9 +14,15 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon install [--system]
        anima-daemon uninstall
        anima-daemon stop
+       anima-daemon work <on | off>
+       anima-daemon work repositories [<owner | owner/name>...]
+       anima-daemon jobs <on | off>
+       anima-daemon applications <on | off> [--dialog]
+       anima-daemon applications state
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
+       anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
 
@@ -44,15 +50,36 @@ pub enum Command {
     },
     Uninstall,
     Stop,
+    /// The switch at the machine (USE-004).
+    Work {
+        on: bool,
+    },
+    /// The list of repositories whose jobs this machine takes (R-185); no entry removes it.
+    WorkRepositories(Vec<String>),
+    /// The jobs program of the administrator (task W4 of the projects and builds plan).
+    Jobs {
+        on: bool,
+    },
+    /// The setting "Manage applications" of the administrator (task H32).
+    Applications(Applications),
     KeyRead {
         name: String,
     },
     KeyForget,
     Threads,
+    /// Internal transient login pipe, launched only inside a managed workspace.
+    #[cfg(target_os = "linux")]
+    WorkspaceAuthCodex,
+    #[cfg(target_os = "linux")]
+    SourceArtifact,
+    #[cfg(target_os = "linux")]
+    WorkspaceAuthClaude,
+    HolderPublicRoot(PathBuf),
     /// Started by the daemon, not the operator (THR-113).
     Holder {
         folder: std::path::PathBuf,
         limit: usize,
+        channel: bool,
     },
     /// Prints [`version_line`]: no home, no token and no network.
     Version,
@@ -83,11 +110,33 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         Some("run") => run(args),
         Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
         Some("stop") if args.next().is_none() => Ok(Command::Stop),
+        Some("work") => {
+            let mut args = args.peekable();
+            if args.next_if(|word| word == "repositories").is_some() {
+                Ok(Command::WorkRepositories(args.collect()))
+            } else {
+                work(args).map(|on| Command::Work { on })
+            }
+        }
+        Some("jobs") => work(args).map(|on| Command::Jobs { on }),
+        Some("applications") => applications(args).map(Command::Applications),
         Some("enrol") => enrol(args),
         Some("install") => install(args),
         Some("key") => key(args),
         Some("holder") => holder(args),
+        Some("holder-public-root") => match (args.next(), args.next()) {
+            (Some(dir), None) if std::path::Path::new(&dir).is_absolute() => {
+                Ok(Command::HolderPublicRoot(dir.into()))
+            }
+            _ => Err(CliError::Usage),
+        },
         Some("threads") if args.next().is_none() => Ok(Command::Threads),
+        #[cfg(target_os = "linux")]
+        Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
+        #[cfg(target_os = "linux")]
+        Some("source-artifact") if args.next().is_none() => Ok(Command::SourceArtifact),
+        #[cfg(target_os = "linux")]
+        Some("workspace-auth-codex") if args.next().is_none() => Ok(Command::WorkspaceAuthCodex),
         Some("--version") if args.next().is_none() => Ok(Command::Version),
         _ => Err(CliError::Usage),
     }
@@ -98,7 +147,10 @@ fn holder(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     let folder = args
         .next()
         .filter(|folder| std::path::Path::new(folder).is_absolute());
-    let limit = match args.next() {
+    let value = args.next();
+    let channel = value.as_deref() == Some("--channel");
+    let limit = match value {
+        _ if channel => Some(0),
         None => Some(0),
         Some(bytes) => bytes.parse().ok(),
     };
@@ -106,6 +158,7 @@ fn holder(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
         (Some(folder), Some(limit), None) => Ok(Command::Holder {
             folder: folder.into(),
             limit,
+            channel,
         }),
         _ => Err(CliError::Usage),
     }
@@ -123,6 +176,45 @@ fn run(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
         return Err(CliError::Usage);
     }
     Ok(Command::Run { hosted_hub })
+}
+
+/// `on` or `off`, and nothing after it.
+fn work(mut args: impl Iterator<Item = String>) -> Result<bool, CliError> {
+    let on = match args.next().as_deref() {
+        Some("on") => true,
+        Some("off") => false,
+        _ => return Err(CliError::Usage),
+    };
+    if args.next().is_some() {
+        return Err(CliError::Usage);
+    }
+    Ok(on)
+}
+
+/// What `anima-daemon applications` does (task H32).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Applications {
+    /// `on` or `off`. With `--dialog`, the window of the system asks for the password and one word
+    /// on standard output gives the result (the desktop application).
+    Turn { on: bool, dialog: bool },
+    /// `state`: `on` or `off` on standard output.
+    State,
+}
+
+fn applications(mut args: impl Iterator<Item = String>) -> Result<Applications, CliError> {
+    let first = args.next();
+    let rest = (args.next(), args.next());
+    let on = match first.as_deref() {
+        Some("state") if rest == (None, None) => return Ok(Applications::State),
+        Some("on") => true,
+        Some("off") => false,
+        _ => return Err(CliError::Usage),
+    };
+    match rest {
+        (None, None) => Ok(Applications::Turn { on, dialog: false }),
+        (Some(flag), None) if flag == "--dialog" => Ok(Applications::Turn { on, dialog: true }),
+        _ => Err(CliError::Usage),
+    }
 }
 
 fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {

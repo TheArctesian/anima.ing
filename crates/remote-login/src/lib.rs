@@ -1,9 +1,12 @@
-//! Owner-initiated SSH setup on this computer; never a hub-controlled operation.
+//! Owner-initiated SSH setup and credential-free remote protocol negotiation.
 
 pub mod desktop;
 mod elevation;
 mod probe;
 mod vnc;
+pub mod x224;
+
+pub use probe::{LocalProtocol, Observation, observe};
 
 use std::time::Duration;
 
@@ -25,6 +28,14 @@ pub enum Error {
         "VNC authentication could not be verified. Configure mandatory VNC password or Apple account authentication, then try again. Screen-login modes such as x11vnc unixpw cannot be verified automatically. No private port was opened."
     )]
     VncAuthentication,
+    #[error(
+        "No VNC server answered on local port 5900. Set up an authenticated screen-sharing server, then try again. No private port was opened."
+    )]
+    VncServerMissing,
+    #[error(
+        "Automatic Remote Desktop setup is not available on this Linux system. Configure an RDP server, then try again. No private port was opened."
+    )]
+    RdpSetupUnsupported,
     #[error(
         "Administrator authorization was cancelled or SSH setup failed. No private port was opened."
     )]

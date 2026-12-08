@@ -15,6 +15,15 @@ const WILL_DO: Readonly<Record<string, string>> = {
   model_gateway: 'It will give each of your computers one address for AI model requests. The keys stay on the hub.',
 };
 
+/** What a built extension does, so its row has a line as the others do (extensions-plan.md Section 4.2). */
+const DOES: Readonly<Record<string, string>> = {
+  projects: 'A page of your projects, with their repositories, deployments and builds.',
+};
+
+export function does(key: string): string {
+  return DOES[key] ?? '';
+}
+
 export function willDo(key: string): string {
   return WILL_DO[key] ?? '';
 }

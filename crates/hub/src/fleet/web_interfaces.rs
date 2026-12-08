@@ -104,6 +104,28 @@ pub async fn create(
     store::insert(conn, born(device, now), &new).await
 }
 
+/// An interface of a port that an installed application publishes (HOST-008, R-212); `None`
+/// when the device already has an interface with that URL.
+///
+/// # Errors
+/// `Validation` (`url`, `label`) when the input breaks a rule; `NotFound` when there is no such device.
+pub async fn add_published(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    input: &WebInterfaceInput,
+    now: DateTime<Utc>,
+) -> Result<Option<WebInterface>, Error> {
+    let new = rules::validate(input).map_err(Error::Validation)?;
+    let present = store::urls_of(&mut *conn, device).await?;
+    if present
+        .iter()
+        .any(|url| suggestion::same_url(url, &new.url))
+    {
+        return Ok(None);
+    }
+    store::insert(conn, born(device, now), &new).await.map(Some)
+}
+
 /// A new scheme, host or port drops the pin (D-6).
 ///
 /// # Errors

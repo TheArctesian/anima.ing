@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider terms warnings mockups</title>
+<style>
+/* Layout: a review board for provider terms warnings (agent-threads.md Section 4.19,
+   THR-225 to THR-237, tasks TH155 to TH163). Frame 1 is the Usage "By account" card with
+   the caution tooltip open (dark). Frame 2 is a thread's limit meters (light). Frame 3 is
+   the device agent list with the one-time confirmation (dark). Frame 4 is the sendAccounts
+   setting (light). Frame 5 is the not-built reset-credits action and the in-app Codex
+   sign-in (dark). Frame 6 is the managed Claude sign-in (light). Proposed, not approved.
+   No font, script or image comes from a third party. */
+:root {
+  color-scheme: dark;
+  --pg-bg: #101214; --pg-fg: #E6E7E9; --pg-muted: #A4A8B0; --pg-rule: #2C3036;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  color-scheme: light; --pg-bg: #E6E8EB; --pg-fg: #1D2024; --pg-muted: #5A5F68; --pg-rule: #C9CDD3;
+} }
+
+/* The app's own tokens, copied from design/tokens (Graphite palette, status roles, sizes, type).
+   A frame is dark (.gd) or light (.gl). */
+.gd {
+  --surface-base: #1B1D21; --surface-raised: #23262B; --surface-sunken: #141618; --surface-hover: #2A2D33;
+  --border-subtle: #34383E; --border-strong: #6C7076;
+  --text: #E6E7E9; --text-secondary: #A4A8B0; --accent: #88C0D0; --on-accent: #1B1D21;
+  --status-up: #A3BE8C; --status-down: #BF616A; --status-degraded: #EBCB8B; --status-unknown: #7B8089;
+  --status-warning: #EBCB8B; --status-warning-text: #EBCB8B;
+  --status-warning-tint: color-mix(in srgb, #EBCB8B 16%, #23262B);
+}
+.gl {
+  --surface-base: #F6F7F8; --surface-raised: #FFFFFF; --surface-sunken: #ECEEF0; --surface-hover: #ECEEF0;
+  --border-subtle: #D8DBDF; --border-strong: #86898E;
+  --text: #1D2024; --text-secondary: #5A5F68; --accent: #2E6E80; --on-accent: #FFFFFF;
+  --status-up: #4F7A3A; --status-down: #A8424C; --status-degraded: #9A7215; --status-unknown: #7B8089;
+  --status-warning: #9A7215; --status-warning-text: #9A7215;
+  --status-warning-tint: color-mix(in srgb, #9A7215 14%, #FFFFFF);
+}
+.gd, .gl {
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-6: 1.5rem; --space-8: 2rem;
+  --text-sm: 0.8125rem; --text-md: 0.875rem; --text-lg: 1rem; --text-display: 2.25rem;
+  --leading-tight: 1.2; --leading-normal: 1.5; --tracking-tight: -0.03em;
+  --weight-light: 200; --weight-medium: 500; --radius-md: 4px; --radius-pill: 999px; --border-thin: 1px;
+  --control-sm: 1.75rem; --control-md: 2rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font-ui); }
+h1.board { margin: 0 0 4px; font-weight: 200; font-size: 28px; letter-spacing: var(--tracking-tight); }
+p.about { margin: 0 0 24px; color: var(--pg-muted); font-size: 14px; max-width: 78ch; line-height: 1.5; }
+.frames { display: grid; gap: 32px; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--pg-muted); max-width: 90ch; line-height: 1.45; }
+.frame { max-inline-size: 1040px; border: var(--border-thin) solid var(--pg-rule); background: var(--surface-base); color: var(--text); font-size: var(--text-md); }
+.app { display: grid; grid-template-columns: 13rem 1fr; min-block-size: 28rem; }
+.side { border-inline-end: var(--border-thin) solid var(--border-subtle); padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
+.nav { color: var(--text-secondary); }
+.nav.on { color: var(--text); font-weight: var(--weight-medium); }
+.group { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin-block-start: var(--space-3); }
+.main { padding: var(--space-6); display: grid; gap: var(--space-4); align-content: start; }
+h2.page { margin: 0; font-weight: var(--weight-light); font-size: 1.35rem; letter-spacing: var(--tracking-tight); }
+.muted { color: var(--text-secondary); font-size: var(--text-sm); }
+.card { background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.title { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); }
+.quiet { color: var(--text-secondary); font-weight: normal; margin-inline-start: var(--space-2); }
+.limit { display: grid; gap: var(--space-1); }
+.line { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+.track { display: block; height: 0.4rem; background: var(--surface-sunken); border-radius: var(--radius-pill); overflow: hidden; }
+.track > i { display: block; height: 100%; background: var(--accent); }
+.track > i.warn { background: var(--status-warning); }
+.devices { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); }
+.caution {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.1rem; height: 1.1rem; padding: 0; border: 0; background: transparent;
+  color: var(--status-warning-text); cursor: default; vertical-align: middle;
+}
+.caution svg { width: 1rem; height: 1rem; display: block; }
+.tip {
+  max-width: 28rem; padding: var(--space-3); border-radius: var(--radius-md);
+  border: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-raised); box-shadow: 0 8px 24px color-mix(in srgb, #000 24%, transparent);
+  font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--text);
+}
+.tip a { color: var(--accent); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-block-end: var(--border-thin) solid var(--border-subtle); }
+.row:last-child { border: 0; }
+.btn { display: inline-flex; align-items: center; block-size: var(--control-sm); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); background: transparent; color: var(--text); }
+.btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.dialog {
+  margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md);
+  border: var(--border-thin) solid var(--border-subtle); background: var(--surface-raised);
+  display: grid; gap: var(--space-3); max-width: 32rem;
+}
+.dialog h3 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+.dialog ul { margin: 0; padding-inline-start: 1.1rem; }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.switch { width: 2.25rem; height: 1.25rem; border-radius: var(--radius-pill); background: var(--accent); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--on-accent); }
+.banner { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); background: var(--status-warning-tint); border: var(--border-thin) solid color-mix(in srgb, var(--status-warning) 40%, var(--border-subtle)); border-radius: var(--radius-md); }
+.sign { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); max-width: 28rem; }
+pre.wire { margin: 0; padding: var(--space-4); background: var(--surface-sunken); color: var(--text); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.45; white-space: pre; overflow: auto; }
+.label { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+  <h1 class="board">Provider terms warnings</h1>
+  <p class="about">Static mockups for <code>agent-threads.md</code> Section 4.19 (THR-225 to THR-237; tasks TH155 to TH163). Proposed, not approved. No R-nnn. The caution symbol is an outlined triangle in the warning status colour. Tooltips use the planned copy and end with a “Provider terms” link. The confirmation sits in the device’s agent list. Frames 5 and 6 include screens that are not built yet (reset credits, in-app Codex sign-in, managed Claude sign-in). No font, script or image is loaded from a third party.</p>
+
+  <div class="frames">
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+            <div class="nav">Settings</div>
+            <div class="nav">Devices</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Usage</h2>
+            <div class="label">By account</div>
+            <div class="card">
+              <div class="head">
+                <span class="title">
+                  Claude Code
+                  <button class="caution" type="button" aria-label="Provider terms" title="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                  <span class="quiet">Pro</span>
+                </span>
+                <span class="muted">account a1b2 · just now</span>
+              </div>
+              <div class="limit">
+                <div class="line"><span>5-hour</span><span class="muted">62% used · resets in 1h 12m</span></div>
+                <span class="track" role="meter" aria-label="5-hour used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><i style="inline-size:62%"></i></span>
+              </div>
+              <div class="limit">
+                <div class="line"><span>7-day</span><span class="muted">81% used</span></div>
+                <span class="track" role="meter" aria-label="7-day used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="81"><i class="warn" style="inline-size:81%"></i></span>
+              </div>
+              <div class="devices">MacBook · 40% &nbsp; Studio · 22%</div>
+              <div class="tip" role="tooltip">
+                These limits come from Claude Code on your device, as it reports them while it runs. Claude plans are meant for one person’s ordinary use.
+                <div><a href="#terms">Provider terms</a></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="head">
+                <span class="title">
+                  Codex
+                  <button class="caution" type="button" aria-label="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                  <span class="quiet">Plus</span>
+                </span>
+                <span class="muted">account c3d4 · 5 min ago</span>
+              </div>
+              <div class="limit">
+                <div class="line"><span>5-hour</span><span class="muted">28% used</span></div>
+                <span class="track" role="meter" aria-label="5-hour used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="28"><i style="inline-size:28%"></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 1. Usage, “By account” (THR-225). The caution sits beside the provider name. The Claude Code tooltip is open. Codex has the same symbol. Proposed; the cards exist today without the symbol.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl">
+        <div class="app">
+          <div class="side">
+            <div class="group">Code</div>
+            <div class="nav on">fix login timeout</div>
+            <div class="nav">earlier</div>
+          </div>
+          <div class="main">
+            <h2 class="page">fix login timeout</h2>
+            <p class="muted">Claude Code on Studio · Pro</p>
+            <div class="card">
+              <div class="limit">
+                <div class="line"><span>5-hour</span><span>38% left</span></div>
+                <span class="track" role="meter" aria-label="5-hour left" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><i style="inline-size:38%"></i></span>
+              </div>
+              <div class="tip" role="tooltip">
+                5-hour: 38% left<br>
+                On pace · 40% of the window left<br>
+                Resets in 1h 12m<br>
+                Reported by Claude Code on this device.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 2. Thread limit meters (THR-226). One line is added to the existing tip: “Reported by Claude Code on this device.” Light theme.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav">Usage</div>
+            <div class="nav on">Devices</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Studio</h2>
+            <p class="muted">Agents on this device</p>
+            <div class="card">
+              <div class="row">
+                <div><strong>Claude Code</strong><div class="muted">installed, signed in (subscription)</div></div>
+                <span class="muted">needs confirmation</span>
+              </div>
+              <div class="row">
+                <div><strong>Codex</strong><div class="muted">installed, signed in (subscription)</div></div>
+                <span class="muted">needs confirmation</span>
+              </div>
+              <div class="row">
+                <div><strong>Grok</strong><div class="muted">installed, signed in</div></div>
+                <span class="muted">needs confirmation</span>
+              </div>
+            </div>
+            <div class="dialog" role="dialog" aria-labelledby="confirm-title">
+              <h3 id="confirm-title">Use Claude Code on Studio?</h3>
+              <p>Anima.ing will start Claude Code on this device with the account signed in here. Please confirm that:</p>
+              <ul>
+                <li>this is your own Claude account, and only you use it through Anima.ing;</li>
+                <li>you’ll use it within Anthropic’s terms for your plan. Claude plans are meant for one person’s ordinary use; for heavy or unattended runs, Anthropic recommends an API key.</li>
+              </ul>
+              <p>Anima.ing shows the limits Claude Code reports. If you use reset credits, Anima.ing also reads Claude Code’s saved sign-in on this device to ask Anthropic for them; Anthropic’s terms restrict other apps from doing that. The sign-in stays on this device.</p>
+              <p><a href="#terms">Anthropic’s terms (checked 29 Nov 2026)</a></p>
+              <div class="actions">
+                <button class="btn" type="button">Not now</button>
+                <button class="btn pri" type="button">Confirm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 3. Device agent list and the one-time confirmation (THR-233, THR-234, BOT-024, BOT-038). Confirm and Not now each write an audit entry with no token and no email (LOG-007, THR-235). If the first thread starts with no confirmation, this same dialog opens. Proposed; OD-THR116 is open.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav">Usage</div>
+            <div class="nav on">Settings</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Settings</h2>
+            <div class="label">Accounts</div>
+            <div class="card">
+              <div class="row" style="border:0">
+                <div>
+                  <strong>Send account details to my hub</strong>
+                  <div class="muted">Email, plan and limit levels. Logins stay on the device.</div>
+                </div>
+                <span style="display:inline-flex;align-items:center;gap:0.5rem">
+                  <button class="caution" type="button" aria-label="Provider terms">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                      <path d="M8 6.4v3.2"/>
+                      <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </button>
+                  <span class="switch" role="switch" aria-checked="true" aria-label="Send account details to my hub"></span>
+                </span>
+              </div>
+              <div class="tip" role="tooltip">
+                When on, each device sends the account’s email address, plan and limit levels to your hub, so the Usage page can group devices. Logins and tokens never leave the device. On a hub hosted by Anima.ing, these details are stored there.
+                <div><a href="#terms">Provider terms</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 4. The <code>sendAccounts</code> setting (THR-228). The flag already exists and is on by default (R-368). This frame is the settings row, which is not built. Light theme.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <div class="app">
+          <div class="side">
+            <div class="group">Anima</div>
+            <div class="nav">Code</div>
+            <div class="nav on">Usage</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Usage</h2>
+            <div class="banner">
+              <button class="caution" type="button" aria-label="Provider terms">
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                  <path d="M8 6.4v3.2"/>
+                  <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                </svg>
+              </button>
+              <div>
+                <div><strong>2 reset credits</strong> on this Claude plan</div>
+                <div class="muted">Not macOS · not built (OD-THR64)</div>
+                <div style="margin-top:0.5rem"><button class="btn" type="button">Use a reset credit</button></div>
+              </div>
+            </div>
+            <div class="tip" role="tooltip">
+              To show and use reset credits, Anima.ing reads Claude Code’s saved sign-in on this device and uses it to ask Anthropic directly. Anthropic’s terms restrict other apps from using a Claude sign-in this way. The sign-in stays on this device and isn’t sent to your hub. To avoid this, use reset credits in Claude Code or on claude.ai instead.
+              <div><a href="#terms">Provider terms</a></div>
+            </div>
+            <div class="sign">
+              <div class="title">
+                Sign in with ChatGPT
+                <button class="caution" type="button" aria-label="Provider terms">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                    <path d="M8 6.4v3.2"/>
+                    <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="muted">Not built (OD-THR62). Tokens stay on this device (OD-THR117 recommended: no).</p>
+              <div class="tip" role="tooltip">
+                This signs Codex in to your ChatGPT account from inside Anima.ing. OpenAI documents this kind of sign-in as not meant for commercial or hosted services. Your tokens are saved only on this device. An API key set in Codex is the safer choice; running <code>codex login</code> on this machine also works.
+                <div><a href="#terms">Provider terms</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 5. Not built. Reset credits (THR-230, OD-THR64 / OD-THR114) and the in-app Codex sign-in (THR-231, OD-THR62 / OD-THR115), each with its tooltip. Drawn before those screens exist.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gl">
+        <div class="app">
+          <div class="side">
+            <div class="group">Code</div>
+            <div class="nav on">Studio · workspace</div>
+          </div>
+          <div class="main">
+            <h2 class="page">Sign in to Claude Code</h2>
+            <div class="sign">
+              <div class="title">
+                Finish on Anthropic’s page
+                <button class="caution" type="button" aria-label="Provider terms">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M8 2.2 14.2 13.5H1.8L8 2.2Z"/>
+                    <path d="M8 6.4v3.2"/>
+                    <circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="muted">Paste the one-time code. It travels through your hub and is not saved on the way.</p>
+              <label class="muted" for="code">Code</label>
+              <input id="code" value="" placeholder="Paste the code" style="height:var(--control-md);padding:0 var(--space-3);border:var(--border-thin) solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-sunken);color:var(--text);font:inherit;">
+              <div class="tip" role="tooltip">
+                You finish signing in on Anthropic’s own page. The one-time code you paste travels through your Anima.ing hub to Claude Code on this workspace and isn’t saved on the way. Anthropic asks that Claude sign-ins complete in its own flow, so an Anthropic API key set on the workspace is the safer choice.
+                <div><a href="#terms">Provider terms</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Frame 6. Managed Claude sign-in (THR-232). The flow is built; the caution and tooltip are not. The managed Codex device-code flow is information only and has no symbol (not drawn). Light theme.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame gd">
+        <pre class="wire">Usage, by account (THR-225)
++--------------------------------------------------------------+
+| By account                                                   |
+| +----------------------------------------------------------+ |
+| | Claude Code  [!]  Pro          account a1b2  ·  just now | |
+| |  5-hour   =========-----  62%   resets in 1h 12m         | |
+| |  7-day    ==============--  81%                          | |
+| |  MacBook · 40%   Studio · 22%                            | |
+| +----------------------------------------------------------+ |
+| [!] "These limits come from Claude Code on your device..."   |
+|     Provider terms                                           |
++--------------------------------------------------------------+
+
+Thread meters (THR-226)
+  5-hour  [========--]  38% left
+  tip: 5-hour: 38% left
+       Reported by Claude Code on this device.
+
+Device, agent list (THR-233, THR-234)
++--------------------------------------------------------------+
+| Studio                                                       |
+| Claude Code    installed, signed in (subscription)  Confirm  |
+| Codex          installed, signed in (subscription)  Confirm  |
+| Grok           installed, signed in                  Confirm |
++----------------------------+                                 |
+| Use Claude Code on Studio? |                                 |
+| This is your own account,  |                                 |
+| and only you use it.       |                                 |
+|            [Not now] [Confirm]                               |
++----------------------------+                                 |
++--------------------------------------------------------------+
+
+Settings (THR-228)
+  Send account details to my hub    [on]  [!]
+  [!] "When on, each device sends the account's email..."</pre>
+      </div>
+      <figcaption>ASCII wireframes, also in Section 4.19.7 of agent-threads.md.</figcaption>
+    </figure>
+
+  </div>
+</body>
+</html>

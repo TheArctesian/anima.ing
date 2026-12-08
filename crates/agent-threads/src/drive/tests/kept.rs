@@ -15,6 +15,7 @@ fn thr_041_a_codex_thread_in_the_folder_sandbox_keeps_the_folder_of_anima_read_o
     let place = CodexPlace {
         folder: &folder,
         kept: Some(&anima),
+        mcp: None,
     };
     let start: serde_json::Value =
         serde_json::from_str(&CodexInput::thread_start(1, place, Mode::Ask, None)).expect("JSON");

@@ -14,10 +14,14 @@ export function pathText(device: Pick<LinkDevice, 'path' | 'relay'>): string {
   }
 }
 
-export function expiryText(expiresAt: string | null, locale?: string): string {
-  if (expiresAt === null) return 'No expiry';
-  const at = new Date(expiresAt);
+/** A day and a time of day; a dash for a time the client cannot read. */
+export function timeText(time: string, locale?: string): string {
+  const at = new Date(time);
   return Number.isNaN(at.getTime()) ? '—' : at.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function expiryText(expiresAt: string | null, locale?: string): string {
+  return expiresAt === null ? 'No expiry' : timeText(expiresAt, locale);
 }
 
 /** 0 for a time the client cannot read (LNK-003). */
@@ -83,4 +87,9 @@ export function deviceLinkText(status: DeviceLinkStatus): string {
 export function deviceLinkAddress(port: number): HubAddress | null {
   const parsed = parseHubAddress(`http://127.0.0.1:${String(port)}`);
   return parsed.ok ? parsed.value : null;
+}
+
+export function activeLinkKey(origin: string, { joined, state, port, publicKey }: DeviceLinkStatus): string | undefined {
+  if (!joined || state !== 'up' || port === undefined || deviceLinkAddress(port)?.origin !== origin) return undefined;
+  return publicKey;
 }

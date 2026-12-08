@@ -85,7 +85,7 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
         .expect("signed in");
     assert_eq!(size, (800, 600));
     // The chosen type, ClientInit (shared), SetPixelFormat, SetEncodings.
-    let bytes = sent(&mut device, 2 + 20 + 24).await;
+    let bytes = sent(&mut device, 2 + 20 + 32).await;
     assert_eq!(&bytes[..2], [1, 1]);
     assert_eq!(
         &bytes[2..22],
@@ -93,7 +93,11 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
             0, 0, 0, 0, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0
         ]
     );
-    assert_eq!(&bytes[22..26], [2, 0, 0, 5]);
+    assert_eq!(&bytes[22..26], [2, 0, 0, 7]);
+    let encodings = bytes[26..].as_chunks::<4>().0;
+    assert!(encodings.contains(&(-308_i32).to_be_bytes()));
+    // The pointer shape: without it a device draws its pointer into the screen and leaves old pointers there.
+    assert!(encodings.contains(&(-239_i32).to_be_bytes()));
 }
 
 #[tokio::test]
@@ -178,7 +182,7 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
     let no_apple = offered(&mut gateway).await.expect("offered");
     assert!(matches!(
         no_apple.method(true, true),
-        Err(SignInError::NoMethod)
+        Err(SignInError::UserNameNotUsed)
     ));
     let (mut gateway, _device) = device(&[1]).await;
     let open = offered(&mut gateway).await.expect("offered");
@@ -186,17 +190,22 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
         open.method(false, true),
         Err(SignInError::NoMethod)
     ));
+    // LVS-008: only the user name stands in the way of the password-free method.
+    let with_name = (open.method(true, false), open.method(true, true));
     assert!(matches!(
-        open.method(true, false),
-        Err(SignInError::NoMethod)
+        with_name,
+        (
+            Err(SignInError::UserNameNotUsed),
+            Err(SignInError::NoMethod)
+        )
     ));
     assert_eq!(open.method(false, false).expect("a method"), Method::None);
     let (mut gateway, _device) = device(&[19, 33]).await;
     let unknown = offered(&mut gateway).await.expect("offered");
-    assert!(matches!(
-        unknown.method(false, false),
-        Err(SignInError::NoMethod)
-    ));
+    for (has_username, has_password) in [(false, false), (true, true)] {
+        let method = unknown.method(has_username, has_password);
+        assert!(matches!(method, Err(SignInError::NoMethod)));
+    }
 }
 
 #[tokio::test]

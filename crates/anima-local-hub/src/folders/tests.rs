@@ -46,30 +46,6 @@ fn linux_keeps_the_hub_in_the_users_share_folder() {
 }
 
 #[test]
-fn a_given_root_holds_everything_but_the_socket() {
-    let folders = Folders::new(PathBuf::from("/srv/trial"), PathBuf::from("/srv/s")).unwrap();
-
-    for path in [
-        folders.programs(),
-        folders.programs_being_copied(),
-        folders.programs_replaced(),
-        folders.vault_key(),
-        folders.data_keys(),
-        folders.files(),
-        folders.logs(),
-        folders.lock_file(),
-        folders.state_file(),
-        folders.link(),
-        folders.link_control(),
-        folders.database().root().to_path_buf(),
-    ] {
-        assert!(path.starts_with("/srv/trial"), "{}", path.display());
-    }
-    // S5: the link socket shares the database's short socket folder.
-    assert_eq!(folders.link_socket(), PathBuf::from("/srv/s/link.sock"));
-}
-
-#[test]
 fn a_macs_link_sockets_fit_the_socket_path_limit_for_a_usual_home() {
     let home = "/Users/a-longer-user-name";
     let folders = Folders::for_user(Platform::MacOs, &user(home)).unwrap();
@@ -95,14 +71,22 @@ fn rol_053_each_file_of_the_state_of_a_hub_is_below_its_root() {
         folders.database().root().to_path_buf(),
         folders.database().cluster(),
         folders.database().urls_folder(),
+        folders.programs(),
+        folders.programs_being_copied(),
+        folders.programs_replaced(),
         folders.vault_key(),
         folders.data_keys(),
         folders.files(),
         folders.link(),
+        folders.link_control(),
         folders.logs(),
+        folders.lock_file(),
         folders.state_file(),
     ];
     for path in kept {
         assert!(path.starts_with(folders.root()), "{}", path.display());
     }
+    // S5: the link socket shares the database's short socket folder, not the root.
+    assert_eq!(folders.link_socket(), PathBuf::from("/run/anima/link.sock"));
+    assert!(!folders.link_socket().starts_with(folders.root()));
 }

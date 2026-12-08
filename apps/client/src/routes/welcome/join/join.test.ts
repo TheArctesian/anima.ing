@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LinkResult, Joined } from '$lib/desktop/link/shell';
 import type { HubAddress } from '$lib/hub/hub';
-import { deviceLinkAddress } from '$lib/link/devices';
 import { finishJoin, joinHub } from './join';
 
 const INVITE = 'anima-invite.1.c2VjcmV0';
@@ -25,10 +24,6 @@ function parts(answer: LinkResult<Joined>, clear: () => Promise<void> = () => Pr
 }
 
 describe('joinHub (FRN-005)', () => {
-  it('F-1, F-2: the device link address is 127.0.0.1 and the port', () => {
-    expect(deviceLinkAddress(41_000)?.origin).toBe('http://127.0.0.1:41000');
-  });
-
   it('FRN-005, S3: on success the old token of the address goes first, then the address is saved', async () => {
     const join = parts({ ok: true, value: { fingerprint: 'ab12-cd34', port: 41_000 } });
     expect(await joinHub(`  ${INVITE}\n`, join)).toEqual({

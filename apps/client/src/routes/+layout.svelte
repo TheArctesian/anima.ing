@@ -1,21 +1,24 @@
 <script lang="ts">
+  import { keepFileDropInApp } from '$lib/platform/file-drop';
   import { page } from '$app/state';
   import { tick, untrack, type Snippet } from 'svelte';
   import '../styles/global.css';
-  import { forgetListener, tokenFor } from '$lib/access/listener/check';
+  import { tokenFor } from '$lib/access/listener/check';
+  import { watchAccessConnection } from '$lib/access/listener/lifecycle.svelte';
   import { guardStart, showsSignedOutPage, startAt } from '$lib/access/navigation';
   import { provideDesktopBuilder } from '$lib/builds/desktop.svelte';
   import { providePublishing, ReleasePublishing } from '$lib/builds/publishing.svelte';
   import { extensionsApi } from '$lib/extensions/api';
   import { ExtensionsStore, provideExtensions } from '$lib/extensions/store.svelte';
+  import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
+  import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { installDaemonOnThisComputer } from '$lib/desktop/daemon/here';
+  import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
-  import { daemonHere, stateAfter } from '$lib/desktop/daemon/state.svelte';
-  import { hubIsHosted } from '$lib/hosted/mark';
+  import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchMobileMetrics } from '$lib/metrics/mobile/report';
-  import { crossFade } from '$lib/motion/roles/transitions';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
@@ -108,18 +111,11 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
-    // On a hosted hub the daemon of this computer is installed with no question (HMD-053).
-    if (capabilities().thisMachine && hubIsHosted(address.origin)) {
-      void installDaemonOnThisComputer(hub, (did) => {
-        daemonHere.current = did === 'installing' ? { kind: 'installing' } : stateAfter(did);
-      });
-    }
+    // On each hub the app installs the daemon of this computer with no question (R-382, HMD-053).
+    if (capabilities().thisMachine) void installDaemonOnThisComputer(hub, showDaemonHere);
     // The daemon has no token while it waits in the Keychain, so the app tells each hub (R-322).
     if (capabilities().thisMachine) $effect(() => watchDaemonNeedHere(hub, () => !showsSignedOutPage(page.url)));
-    // A hub that stops answering may come back as another program on the same port (M-C, MF-1).
-    $effect(() => {
-      if (hub.status.current.connection !== 'connected') untrack(() => forgetListener(address.origin));
-    });
+    watchAccessConnection(hub);
     return hub;
   }
 
@@ -134,6 +130,7 @@
     });
     const clock = createClock(DATA_AGE_REFRESH_MS);
     provideDesktopUpdates();
+    provideCommandLineAdoption();
     // A computer enrolled as a builder builds while the app runs (BLD-026).
     provideDesktopBuilder(hub);
     // Builds show only for a hub that can publish a release (PRO-038).
@@ -182,17 +179,13 @@
       sessions.deselect();
     }
 
-    $effect(() => () => {
-      // close() rejects only when a pending connect failed; the status already shows that.
-      hub.close().catch((reason: unknown) => {
-        // Fixed text and the error name only: the message is decided by the transport (LOG-007).
-        console.warn('Hub connection attempt failed while closing:', reason instanceof Error ? reason.name : 'unknown');
-      });
-    });
+
 
     return { hub, api, clock, sessions, navigate, extensions, publishing };
   }
 </script>
+
+<svelte:window ondragover={keepFileDropInApp} ondrop={keepFileDropInApp} />
 
 {#if shell !== null && showsSignedOutPage(page.url)}
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
@@ -203,6 +196,7 @@
   </div>
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
+  <CommandLineSync />
   <div class="shell">
     <Nav
       pathname={page.url.pathname}
@@ -228,7 +222,8 @@
         <div class="pages" class:covered={sessions.active !== null} inert={sessions.active !== null}>
           <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
           {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
-            <div class="page" transition:crossFade>
+            <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
+            <div class="page">
               {@render children()}
             </div>
           {/key}
@@ -237,6 +232,7 @@
       </div>
     </main>
     <UpdateBanner />
+    <InstalledLine />
   </div>
 {:else if start.kind === 'refused'}
   <p class="refused" role="alert">{start.message}</p>

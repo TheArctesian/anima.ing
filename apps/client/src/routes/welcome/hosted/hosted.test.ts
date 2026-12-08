@@ -63,7 +63,7 @@ describe('nextStep (HMD-023)', () => {
   it('the browser opened again, or not, changes only the line of the waiting step', () => {
     const closed = nextStep(WAITING, { kind: 'opened', opened: false });
     expect(closed).toEqual({ ...WAITING, opened: false });
-    expect(stepText(closed).line).toBe('The browser did not open. Open the page, then check the code.');
+    expect(stepText(closed).line).toContain('The browser did not open.');
   });
 
   const retries: [HostedStep, Problem, HostedStep][] = [

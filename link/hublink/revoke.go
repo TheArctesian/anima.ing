@@ -17,6 +17,7 @@ func (l *Link) Revoke(device tunnel.DeviceKey) (closed int, err error) {
 	if !revoked.NextKey.IsZero() {
 		closed += l.disconnect(revoked.NextKey)
 	}
+	l.keys.Changed()
 	l.log.Info("a device was revoked", "device", revoked.Key, "name", revoked.Name, "streams", closed)
 	return closed, nil
 }

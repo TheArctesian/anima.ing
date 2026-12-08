@@ -30,6 +30,7 @@ import {
   type StoredCredential,
 } from './api';
 import { readHosts } from './address/api';
+import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
 
 /** The hub refuses a subnet that overlaps another site's (VPN-001). */
 async function createSite(hub: Hub, name: string, subnet: string): Promise<HubResult<Site>> {
@@ -55,6 +56,21 @@ function credentialCalls(hub: Hub) {
     clearVncCredential: async (deviceId: string): Promise<HubResult<ClearVncCredentialMutation['clearVncCredential']>> => {
       const result = await hub.request(ClearVncCredential, { deviceId });
       return result.ok ? { ok: true, value: result.value.clearVncCredential } : result;
+    },
+  };
+}
+
+/** The daemon of a Linux device sets its VNC password; the client never sees it (LVS-001, LVS-006). */
+function sharingCalls(hub: Hub) {
+  return {
+    setUpScreenSharing: async (deviceId: string): Promise<HubResult<ScreenSharingSetup>> => {
+      const result = await hub.request(SetUpScreenSharing, { deviceId });
+      return result.ok ? { ok: true, value: result.value.setUpScreenSharing } : result;
+    },
+    /** `null` when the device is gone or no setup was asked for. */
+    screenSharingSetup: async (id: string): Promise<HubResult<ScreenSharingSetup | null>> => {
+      const result = await hub.request(ScreenSharingSetupOf, { id });
+      return result.ok ? { ok: true, value: result.value.device?.screenSharingSetup ?? null } : result;
     },
   };
 }
@@ -120,6 +136,7 @@ export function devicesApi(hub: Hub) {
       return result.ok ? { ok: true, value: result.value.deleteDevice } : result;
     },
     ...credentialCalls(hub),
+    ...sharingCalls(hub),
     ...liveCalls(hub),
   };
 }

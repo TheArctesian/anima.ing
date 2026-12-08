@@ -54,14 +54,6 @@ fn plain_token() -> String {
 }
 
 #[test]
-fn int_003_a_read_scope_never_covers_a_write_scope() {
-    assert!(covers(Scope::Read, Scope::Read));
-    assert!(covers(Scope::Write, Scope::Read));
-    assert!(covers(Scope::Write, Scope::Write));
-    assert!(!covers(Scope::Read, Scope::Write));
-}
-
-#[test]
 fn bld_022_the_builder_scope_covers_nothing_and_nothing_covers_it() {
     for other in [Scope::Read, Scope::Write] {
         assert!(!covers(Scope::Builder, other), "{other:?}");

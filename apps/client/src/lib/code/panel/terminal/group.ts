@@ -24,10 +24,6 @@ export const NO_TERMINALS: TerminalGroup = { terminals: [], active: null };
 /** The most terminals in one group. */
 export const MAX_TERMINALS = 4;
 
-export function canSplit(group: TerminalGroup): boolean {
-  return group.terminals.length > 0 && group.terminals.length < MAX_TERMINALS;
-}
-
 /** With `terminal` added and active. The first split sets the direction; a full group does not change. */
 export function added(group: TerminalGroup, terminal: TerminalPane, direction: SplitDirection): TerminalGroup {
   if (group.terminals.length >= MAX_TERMINALS || group.terminals.some((each) => each.id === terminal.id)) return group;

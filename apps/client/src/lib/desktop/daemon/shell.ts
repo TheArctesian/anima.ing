@@ -1,7 +1,11 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { Hub } from '$lib/hub/hub';
 import { capabilities } from '$lib/platform/platform';
-import { readThisMachine, type ThisMachine } from '../this-machine';
+import { isThisComputer } from '$lib/devices/screen-sharing/setup';
+import { comparable } from '$lib/hosted/this-computer';
+import { isOnThisComputer } from '$lib/hub/hub';
+import { thisLinkAddress } from '../link/identity';
+import { readThisMachine } from '../this-machine';
 
 /** The shell's error codes (MET-019, D-10 d, HMD-056); any other answer is `failed`. */
 export type DaemonShellProblem =
@@ -100,6 +104,23 @@ export async function installDaemon(code: string, origin: string): Promise<Daemo
   }
 }
 
+/**
+ * What this app does with the daemon that each channel of the app shares (R-764): `leave` it to the app
+ * of a channel that comes first, `take` it from the link of a different channel, or let the device of the hub decide.
+ */
+export type DaemonPrecedence = 'leave' | 'take' | 'as-before';
+
+/** An answer that the shell could not give lets the device of the hub decide, as before. */
+export async function daemonPrecedence(): Promise<DaemonPrecedence> {
+  if (!isTauri()) return 'as-before';
+  try {
+    const answer = await invoke('daemon_precedence');
+    return answer === 'leave' || answer === 'take' ? answer : 'as-before';
+  } catch {
+    return 'as-before';
+  }
+}
+
 export type DaemonRemoval = { readonly ok: true; readonly wasHere: boolean } | { readonly ok: false; readonly problem: DaemonShellProblem; readonly message: string };
 
 /** Removes the daemon's unit, token and copy (HMD-056). */
@@ -114,7 +135,7 @@ export async function removeDaemon(): Promise<DaemonRemoval> {
 }
 
 export interface ThisComputerShell {
-  readonly thisMachine: () => Promise<ThisMachine | null>;
+  readonly ownsHost: (host: string) => Promise<boolean>;
   readonly bundled: () => Promise<boolean>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
 }
@@ -122,5 +143,11 @@ export interface ThisComputerShell {
 /** `null` outside the desktop app (WP-42 D-4). */
 export function thisComputerShell(hub: Hub): ThisComputerShell | null {
   if (!capabilities().thisMachine) return null;
-  return { thisMachine: () => readThisMachine(hub), bundled: daemonBundled, install: installDaemon };
+  return { ownsHost: (host) => ownsHost(hub, host), bundled: daemonBundled, install: installDaemon };
+}
+
+async function ownsHost(hub: Hub, host: string): Promise<boolean> {
+  if (!isOnThisComputer(hub.address)) return isThisComputer({ host }, await readThisMachine(hub));
+  const link = await thisLinkAddress(hub);
+  return typeof link !== 'string' && comparable(link.address) === comparable(host);
 }

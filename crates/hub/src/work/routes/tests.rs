@@ -14,11 +14,14 @@ macro_rules! db_test {
 }
 
 mod caa;
+mod certificates;
 #[cfg(unix)]
 mod door;
 mod kinds;
 mod names;
 mod proof;
+#[cfg(unix)]
+mod serving;
 #[cfg(unix)]
 mod socket;
 mod store;

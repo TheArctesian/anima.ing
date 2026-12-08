@@ -1,5 +1,5 @@
 import type { Extension } from './api';
-import { willDo } from './coming';
+import { does, willDo } from './coming';
 
 export type SwitchKind = 'switch' | 'unbuilt' | 'fixed' | 'needed';
 
@@ -35,8 +35,10 @@ function hintOf(extension: Extension, kind: SwitchKind, all: readonly Extension[
       const dependants = list(names(extension.neededBy, all));
       return `${dependants} needs it. Set ${dependants} off first.`;
     }
-    case 'switch':
-      return extension.needs.length > 0 ? `Needs ${list(names(extension.needs, all))}` : '';
+    case 'switch': {
+      const needs = extension.needs.length > 0 ? `Needs ${list(names(extension.needs, all))}.` : '';
+      return [does(extension.key), needs].filter((part) => part !== '').join(' ');
+    }
   }
 }
 

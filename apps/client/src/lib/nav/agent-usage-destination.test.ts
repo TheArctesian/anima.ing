@@ -28,15 +28,11 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-function show(iconOnly = false): HTMLElement {
-  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), iconOnly } });
+function show(): HTMLElement {
+  app = mount(Nav, { target: document.body, props: { pathname: '/devices', now: new Date('2026-11-12T12:00:00Z'), iconOnly: true } });
   flushSync();
   return document.querySelector('nav') ?? expect.fail('no nav');
 }
-
-it('AIS-020: a wide window has Agent usage between Devices and Settings', () => {
-  expect([...show().querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
-});
 
 it('UI-015, AIS-020, MOB-010: phone destinations include Code and show their names as tooltips', () => {
   Object.defineProperty(window, 'matchMedia', {
@@ -47,7 +43,7 @@ it('UI-015, AIS-020, MOB-010: phone destinations include Code and show their nam
     Reflect.deleteProperty(window, 'matchMedia');
     document.documentElement.removeAttribute('data-nav');
   });
-  const nav = show(true);
+  const nav = show();
   expect([...nav.querySelectorAll('a')].map((link) => [link.getAttribute('href'), link.textContent?.trim(), link.title])).toEqual([
     ['/devices', 'Devices', 'Devices'],
     ['/code', 'Code', 'Code'],

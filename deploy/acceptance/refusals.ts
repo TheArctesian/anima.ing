@@ -1,7 +1,7 @@
 // Verdicts on hub refusals (SEC-002, API-003, D-3, D-4, D-23, D-24, R-100): `undefined` when refused as it should.
 // A reason names a status or a K7 error code, never a value or body the hub sent (A-2).
 
-/** A copy of `CLIENT_ORIGINS` in `crates/hub/src/lib.rs`. */
+/** A copy of `CLIENT_ORIGINS` in `crates/hub/src/fleet/access/origin.rs`. */
 export const CLIENT_ORIGINS: readonly string[] = ["tauri://localhost", "http://tauri.localhost"];
 
 export const FOREIGN_ORIGIN = "https://evil.example";
@@ -16,6 +16,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "apiKeys",
   "signInBrowser",
   "logout",
+  "issueCommandLineToken",
   "startSession",
   "openFiles",
   "setSshCredential",
@@ -28,6 +29,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "revokeDaemonToken",
   "acceptHostKey",
   "acceptServerCertificate",
+  "acceptVncServerCertificate",
   "acceptWebCertificate",
   "updateDevice",
   "deleteDevice",
@@ -53,6 +55,10 @@ export const REFUSED_ROOTS: readonly string[] = [
   "cancelWorkflowRun",
   "dispatchWorkflow",
   "setCommitStatus",
+  "queueSourceBuild",
+  "sourceBuild",
+  "projectBuildPlacement",
+  "setProjectBuildPin",
   "mergePullRequest",
   "mergePullRequests",
   "createLinkInvite",
@@ -65,8 +71,20 @@ export const REFUSED_ROOTS: readonly string[] = [
   "revokeOperationalKey",
   "grantOperationalKey",
   "ungrantOperationalKey",
+  "revealModelKey",
+  "rotateModelKey",
+  "issueModelAddressCredential",
+  "revokeModelAddressCredential",
+  "revokeModelKey",
   "containerLog",
   "containerDetail",
+  "queueApplicationApply",
+  "queueApplicationApplyFromRepository",
+  "setApplicationFollow",
+  "applyPendingSource",
+  "queueApplicationRemove",
+  "queueDockerPrune",
+  "applicationWork",
   "createLocationIngestToken",
   "connectDawarich",
   "addApplicationRoute",
@@ -74,11 +92,34 @@ export const REFUSED_ROOTS: readonly string[] = [
   "removeApplicationRoute",
   "addApprovedModelSource",
   "setModelPublisherApproval",
-  "setDevicePolicy",
+  "setModelHubCommunitySearch",
   "setDaemonNeed",
+  "agentThreadStartTargets",
+  "agentThreadLaunch",
+  "agentThreadControl",
+  "agentThreadCommand",
+  "startAgentThread",
+  "sendAgentThreadPrompt",
+  "answerAgentThreadRequest",
+  "stopAgentThread",
+  "stopJob",
+  "setDeviceWork",
+  "setProjectWorkDevices",
+  "setProjectWorkMachine",
+  "setDeviceWorkExcluded",
 ];
 
-export const QUERY_ROOTS: readonly string[] = ["apiKeys", "codeFile", "containerLog", "containerDetail"];
+/**
+ * The roots that the hub refuses to an API key that does not hold the permission they need (R-335,
+ * `Permission::gating` in `crates/hub/src/fleet/access/keys/permission.rs`). The probe's key holds none.
+ */
+export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
+
+export const QUERY_ROOTS: readonly string[] = [
+  "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
+  "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
+  "applicationWork",
+];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */
 const NO_SUCH_ARGUMENT = "animaProbeOnly: true";

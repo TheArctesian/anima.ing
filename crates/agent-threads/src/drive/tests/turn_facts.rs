@@ -108,12 +108,14 @@ fn th104_thr_051_the_claude_models_come_from_initialize_and_its_account_is_dropp
     let line = r#"{"type":"control_response","response":{"subtype":"success","request_id":"anima-initialize","response":{"models":[{"value":"opus","displayName":"Opus","supportsEffort":true,"supportedEffortLevels":["low","max"]},{"value":"haiku","displayName":"Haiku","supportsEffort":false,"supportedEffortLevels":["low"]}],"account":{"email":"someone@example.com"}}}}"#;
     let events = claude(line);
     let [
-        DriveEvent::Reply { result, .. },
+        DriveEvent::Reply { id, ok, result },
         DriveEvent::Models { models },
     ] = events.as_slice()
     else {
         panic!("a reply and the models: {events:?}");
     };
+    assert_eq!(*id, ProgramRequestId::Text("anima-initialize".into()));
+    assert!(*ok, "a success answer stays ok");
     assert_eq!(*result, Value::Null, "nothing else of the answer is kept");
     assert!(!format!("{events:?}").contains("someone@example.com"));
     assert_eq!(models[0].efforts, ["low", "max"]);

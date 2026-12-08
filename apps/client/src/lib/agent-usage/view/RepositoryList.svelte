@@ -30,14 +30,14 @@
 <nav class="repositories" aria-label="Repositories">
   <span class="label">Repositories, newest use first</span>
   <button type="button" class="line" aria-current={chosen === null ? 'true' : undefined} onclick={() => { onChoose(null); }}>
-    <span class="what"><span class="name words">All repositories</span><span class="when">{days} days</span></span>
+    <span class="what"><span class="name">All repositories</span><span class="when">{days} days</span></span>
     <span class="counts"><span>{whole(everything.sessions)}</span><span class="cost">{costText(everything)}</span></span>
   </button>
   {#each lines as line (line.repository ?? '')}
     {@const when = lastUseWords(line.lastDay, today)}
     {#if line.repository === null}
       <div class="line">
-        <span class="what"><span class="name words">No repository</span><span class="when">{when}</span></span>
+        <span class="what"><span class="name">No repository</span><span class="when">{when}</span></span>
         <span class="counts"><span>{whole(line.sessions)}</span><span class="cost">{costText(line)}</span></span>
       </div>
     {:else}
@@ -110,14 +110,8 @@
 
   .name {
     overflow: hidden;
-    font-family: var(--font-mono);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  /* A line that is words, not a repository path, is in the face of the page. */
-  .name.words {
-    font-family: inherit;
   }
 
   .when,
@@ -131,12 +125,61 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
   .more {
     padding: var(--space-2);
     line-height: var(--leading-normal);
+  }
+
+  /* A narrow window: one row of chips that scrolls sideways, so the list takes one line above the figures. */
+  @media (width <= 60rem) {
+    .repositories {
+      display: flex;
+      flex-direction: row;
+      gap: var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .label,
+    .when,
+    .more {
+      position: absolute;
+      inline-size: var(--border-thin);
+      block-size: var(--border-thin);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .line {
+      flex: none;
+      display: inline-flex;
+      gap: var(--space-2);
+      align-items: center;
+      inline-size: auto;
+      padding: var(--space-1) var(--space-3);
+      border: var(--border-thin) solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+    }
+
+    .line[aria-current='true'] {
+      border-color: var(--accent);
+    }
+
+    .what,
+    .counts {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    .line {
+      block-size: auto;
+      min-block-size: var(--control-md);
+    }
   }
 </style>

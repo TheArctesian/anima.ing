@@ -52,10 +52,10 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: var(--text-2xl);
+  /* The compact title of every page (operator, 2026-12-04). */
+  font-size: var(--text-xl);
   font-weight: var(--weight-medium);
   line-height: 1.25;
-  letter-spacing: var(--tracking-small);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

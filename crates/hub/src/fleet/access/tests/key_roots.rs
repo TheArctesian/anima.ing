@@ -3,17 +3,15 @@
 //! mutation. Each refusal is one FORBIDDEN in `parse_query`, before validation and before any
 //! resolver (D-23, WP-43 A-6, R-084, CR-8, R-100).
 
-mod d_23;
-
 use async_graphql::{EmptySubscription, Request, Response, Schema, Value, value};
 use chrono::TimeDelta;
 
-use self::d_23::D_23;
-use super::{backstopped, clock, identity_of, now};
+use super::{backstopped, clock, identity_of, now, operator};
 use crate::fleet::access::{
-    Scope, TokenKind,
+    Identity, MadeFor, Permission, Scope, TokenKind,
     graphql::{Mutation, Query},
     guard::{API_KEY_REFUSED_ROOTS, BUILDER_FIELDS, kind_may_select},
+    identity::Grant,
 };
 
 const KIND_REFUSED: &str = "This token cannot do that. Sign in to the hub to do it.";
@@ -43,7 +41,7 @@ fn assert_refused(response: &Response, message: &str, document: &str) {
 
 #[test]
 fn d_23_only_an_api_key_is_kept_from_the_listed_roots() {
-    for name in D_23 {
+    for name in API_KEY_REFUSED_ROOTS {
         assert!(!kind_may_select(TokenKind::ApiKey, name), "{name}");
         assert!(kind_may_select(TokenKind::Login, name), "{name}");
         assert!(kind_may_select(TokenKind::Browser, name), "{name}");
@@ -82,7 +80,7 @@ fn r_102_a_builder_token_may_select_only_the_builder_mutations() {
 
 #[tokio::test]
 async fn d_23_an_api_key_is_refused_each_listed_root_in_any_spelling() {
-    for name in D_23 {
+    for name in API_KEY_REFUSED_ROOTS {
         let documents = [
             (format!("mutation {{ {name} }}"), None),
             (format!("{{ {name} }}"), None),
@@ -217,7 +215,6 @@ fn d_23_every_refused_name_is_a_root_field_of_k1() {
             "{name} is not a K1 root field"
         );
     }
-    assert_eq!(D_23, API_KEY_REFUSED_ROOTS);
 }
 
 /// The other direction: a K1 root documented as closed to API keys is on the list, so the
@@ -278,4 +275,48 @@ async fn d_23_the_key_resolvers_refuse_an_api_key_without_the_backstop() {
             "a login token passes: {document}"
         );
     }
+}
+
+/// A write API key that holds `permissions`.
+fn key_with(permissions: Vec<Permission>) -> Identity {
+    let grant = Grant {
+        permissions,
+        made_for: Some(MadeFor::User),
+        key_name: Some("tests".to_owned()),
+        ..Grant::plain(TokenKind::ApiKey, Scope::Write, now() + TimeDelta::days(1))
+    };
+    Identity::new(operator(), grant)
+}
+
+/// R-335: `setDevicePolicy` is closed to a key until the key holds `DEVICE_POLICY`. The
+/// permission opens that field and no other field of the D-23 list.
+#[tokio::test]
+async fn r_335_only_a_key_with_the_permission_may_select_set_device_policy() {
+    let document = "mutation { setDevicePolicy }";
+    let without = key_with(Vec::new());
+    let refused = backstopped()
+        .execute(without.attach(Request::new(document)))
+        .await;
+    assert_refused(&refused, KIND_REFUSED, document);
+
+    let with = key_with(vec![Permission::DevicePolicy]);
+    let passed = backstopped()
+        .execute(with.attach(Request::new(document)))
+        .await;
+    assert!(
+        passed
+            .errors
+            .iter()
+            .all(|error| error.message != KIND_REFUSED),
+        "{:?}",
+        passed.errors
+    );
+
+    let other = "mutation { setRetention }";
+    let with = key_with(vec![Permission::DevicePolicy]);
+    let refused = backstopped()
+        .execute(with.attach(Request::new(other)))
+        .await;
+    assert_refused(&refused, KIND_REFUSED, other);
+    assert!(!kind_may_select(TokenKind::ApiKey, "setDevicePolicy"));
 }

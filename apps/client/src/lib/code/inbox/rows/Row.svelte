@@ -7,7 +7,8 @@
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
-  import Tooltip from '../../kit/Tooltip.svelte';
+  import RowPin from './RowPin.svelte';
+  import BranchToggle from './BranchToggle.svelte';
   import RowActions from './RowActions.svelte';
   import RowTitle from './RowTitle.svelte';
 
@@ -30,19 +31,24 @@
     onRename: (title: string | null) => void;
     /** The person saw the wake: Woke goes (T3's "Dismiss Woke notification"). */
     onDismiss: () => void;
+    onToggleBranch?: () => void;
+    /** Line two names the node first; the list grouped by node says it in the head of the section (TH183). */
+    showNode?: boolean;
   }
 
-  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss }: Props = $props();
-  const { row } = $derived(item);
+  const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss, onToggleBranch, showNode = true }: Props = $props();
+  let actionsWidth = $state(0);
+  const { row, lineage } = $derived(item);
+  const indent = $derived(lineage === undefined ? 0 : Math.min(lineage.depth, 3) + 1);
+  const waiting = $derived(lineage?.waiting ?? 0);
   const title = $derived(shownTitle(row));
   const age = $derived(item.since === null ? '' : shortAge(item.since.getTime(), now.getTime()));
   /** The time left until a snoozed thread wakes, as T3 Code writes it: "now", "45m", "3h", "2d" (08 inbox 7). */
   const wakes = $derived(item.wakes === null ? '' : shortAge(now.getTime(), item.wakes.getTime()));
   /** A branch by its name; "HEAD", a checkout on no branch, says nothing and is not shown. */
   const branch = $derived(row.branch === null || row.branch === 'HEAD' ? null : row.branch);
-  const meta = $derived(kind === 'card' && branch !== null);
   /** What the slot shows, in words: the slot itself is hidden while the row has focus, so the name keeps this copy (09 finding 5). */
-  const said = $derived(kind === 'slim' && shelf === 'snoozed' ? (wakes === 'now' ? 'Wakes now' : `Wakes in ${wakes}`) : item.status !== null && (kind === 'card' || item.status === 'woke') ? STATUS_LOOKS[item.status].label : age);
+  const said = $derived(kind === 'slim' && shelf === 'snoozed' ? (wakes === 'now' ? 'Wakes now' : `Wakes in ${wakes}`) : item.status !== null && (kind === 'card' || item.status === 'woke' || item.status === 'ready') ? STATUS_LOOKS[item.status].label : age);
 
   function oncontextmenu(event: MouseEvent): void {
     event.preventDefault();
@@ -70,7 +76,10 @@
 </script>
 
 <!-- One thread of the inbox (02 sections 5.5 and 5.7). The row is one button; its hover actions sit beside it, not in it. -->
-<li class="row {kind}" class:meta class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} {oncontextmenu}>
+<li class="row {kind}" class:open class:selected class:recedes={item.recedes && !open && !selected} class:busy={item.status === 'working' || item.status === 'preparing'} class:woke={item.status === 'woke'} class:settled={shelf === 'settled'} data-thread={row.id} style:--lineage-indent={indent} style:--row-actions-width="{renaming ? 0 : actionsWidth}px" {oncontextmenu}>
+  {#if lineage?.expanded !== undefined}
+    <BranchToggle {title} expanded={lineage.expanded} onclick={onToggleBranch} />
+  {/if}
   <svelte:element
     this={renaming ? 'div' : 'button'}
     class="main"
@@ -83,49 +92,61 @@
     role={renaming ? 'group' : undefined}
     aria-label={renaming ? 'Rename thread' : undefined}
   >
+    {#if lineage?.parentTitle !== undefined}<span class="hidden">Child of {lineage.parentTitle}.</span>{/if}
     {#if kind === 'card'}
+      <!-- The program leads, in grey; the title and its status, then where the thread works (TH181, mockup code-bots). -->
+      <span class="program">{@render mark()}</span>
       <span class="line one">
-        <CodeIcon name="folder" />
         <!-- The room of the pin: its button sits over it, beside the row's button, not in it (08 inbox 8). -->
         {#if row.pinned}<span class="pin-room" aria-hidden="true"></span><span class="hidden">Pinned.</span>{/if}
-        <span class="project">{item.project}</span>
-        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} />{:else}<span class="age">{age}</span>{/if}</span>
+        <RowTitle {title} {renaming} {onRename} />
+        {@render waitCount()}
+        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} text={age === '' ? undefined : age} />{:else}<span class="age">{age}</span>{/if}</span>
         {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       </span>
       <span class="line two">
-        <RowTitle {title} {renaming} {onRename} />
-        {#if !meta}<span class="program"><ProgramMark program={row.program} /></span>{/if}
+        <span class="where">{#if showNode && item.node !== undefined}<span class="node">{item.node.name}</span>{#if item.project !== ''}<span class="sep" aria-hidden="true">·</span><span class="hidden">, </span>{/if}{/if}{item.project}{#if branch !== null}<span class="sep" aria-hidden="true">·</span><span class="hidden">, branch </span><span class="branch">{branch}</span>{/if}</span>
       </span>
-      {#if meta}
-        <span class="line three">
-          <CodeIcon name="git-branch" /><span class="branch">{branch}</span>
-          <span class="program"><ProgramMark program={row.program} /></span>
-        </span>
-      {/if}
     {:else}
-      <CodeIcon name="folder" />
+      <span class="program">{@render mark()}</span>
       <RowTitle {title} {renaming} {onRename} />
-      <span class="hidden">{item.project}.</span>
+      {@render waitCount()}
+      <span class="hidden">{#if showNode && item.node !== undefined}{item.node.name}, {/if}{item.project}.</span>
       {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       <span class="slot" aria-hidden="true">
         {#if shelf === 'snoozed'}<span class="wakes"><CodeIcon name="alarm-clock" />{wakes}</span>
-        {:else if item.status === 'woke'}<StatusMark status="woke" />
+        {:else if item.status === 'woke' || item.status === 'ready'}<StatusMark status={item.status} />
         {:else}<span class="age">{age}</span>{/if}
       </span>
     {/if}
   </svelte:element>
   {#if !renaming}
     {#if kind === 'card' && row.pinned}
-      <span class="pin"><Tooltip text="Unpin thread"><button type="button" aria-label="Unpin thread" onclick={() => onAct('unpin')}><CodeIcon name="pin" /><CodeIcon name="pin-off" /></button></Tooltip></span>
+      <RowPin onclick={() => onAct('unpin')} />
     {/if}
-    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} />
+    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 
+{#snippet mark()}<ProgramMark program={row.program} />{/snippet}
+
+{#snippet waitCount()}
+  {#if waiting > 0}
+    <span class="waiting"><span aria-hidden="true">{waiting} waiting</span><span class="hidden">{`${String(waiting)} ${waiting === 1 ? 'child needs you' : 'children need you'}`}.</span></span>
+  {/if}
+{/snippet}
+
 <style>
+  .waiting {
+    flex: none;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
   .row {
     position: relative;
     padding-block: var(--border-focus);
+    padding-inline-start: calc(var(--lineage-indent) * var(--space-6));
     /* No content-visibility as in T3: its paint containment would clip the hover tips of the row. */
     list-style: none;
   }
@@ -149,15 +170,19 @@
     user-select: none;
   }
 
+  /* The mark spans both lines; the pin's room keeps its place after the mark (RowPin.svelte). */
   .card .main {
-    flex-direction: column;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: var(--icon-sm) minmax(0, 1fr);
+    column-gap: calc(var(--space-1) * 1.5);
+    align-items: center;
     padding: var(--code-card-pad-block) var(--code-row-pad-inline);
   }
 
-  /* 78 px with the meta line; with no third line the card is as tall as its two lines (02 section 5.5). */
-  .meta .main {
-    min-block-size: var(--code-card);
+  .card .program {
+    grid-row: 1 / 3;
+    align-self: start;
+    block-size: var(--space-5);
   }
 
   .slim .main {
@@ -195,28 +220,14 @@
 
   .one {
     block-size: var(--space-5);
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
-  }
-
-  .two {
-    margin-block-start: var(--space-1);
     font-size: var(--code-text-body);
   }
 
-  .three {
-    margin-block-start: var(--border-focus);
+  .two {
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
   }
 
-  .one :global(.code-icon),
-  .slim .main > :global(.code-icon) {
-    color: var(--code-quiet-text);
-  }
-
-  .three :global(.code-icon),
-  .pin :global(.code-icon),
   .wakes :global(.code-icon) {
     inline-size: var(--text-xs);
     block-size: var(--text-xs);
@@ -227,48 +238,7 @@
     inline-size: var(--text-xs);
   }
 
-  /* The 12 px pin is a button over its room in line one: Pin at rest, Pin off on hover or focus (T3 Code). */
-  .pin {
-    position: absolute;
-    inset-block-start: calc(var(--border-focus) + var(--code-card-pad-block));
-    inset-inline-start: calc(var(--code-row-pad-inline) + var(--icon-sm) + var(--space-1) * 1.5);
-    display: flex;
-    align-items: center;
-    block-size: var(--space-5);
-  }
-
-  .pin button {
-    display: inline-flex;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--code-quiet-text);
-    cursor: pointer;
-  }
-
-  .pin button:hover,
-  .pin button:focus-visible {
-    color: var(--text);
-  }
-
-  .pin button:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .pin button > :global(.code-icon:last-child),
-  .pin button:hover > :global(.code-icon:first-child),
-  .pin button:focus-visible > :global(.code-icon:first-child) {
-    display: none;
-  }
-
-  .pin button:hover > :global(.code-icon:last-child),
-  .pin button:focus-visible > :global(.code-icon:last-child) {
-    display: inline-flex;
-  }
-
-  .project,
-  .branch {
+  .where {
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
@@ -276,11 +246,14 @@
     white-space: nowrap;
   }
 
+  /* The mark of the program is grey and faded unless the row is open, hovered or focused (TH181). */
   .program {
+    display: inline-flex;
     flex: none;
-    margin-inline-start: auto;
+    align-items: center;
     color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
+    opacity: var(--code-faded);
+    filter: grayscale(1);
   }
 
   /* The status or the age fades as the hover actions take its place, as T3's time label does. */
@@ -296,8 +269,18 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The hover actions sit over the end of the first line: its slot makes room for them only while they show. */
+  .row:hover .slot,
+  .row:has(:focus-visible) .slot {
+    min-inline-size: max(var(--space-8), var(--row-actions-width));
+  }
+
   .age {
     color: var(--code-quiet-text);
+  }
+
+  .sep {
+    margin-inline: var(--space-1);
   }
 
   .wakes {
@@ -320,23 +303,28 @@
     opacity: var(--code-working-dim);
   }
 
-  /* A one-liner's project icon is faded and grey unless the row is open; always in Settled (08 inbox 20). */
-  .slim .main > :global(.code-icon) {
-    opacity: var(--code-faded);
-    filter: grayscale(1);
+  /* The tile of a colour mark (UI-014) gives contrast to the colour only: a grey mark has none. */
+  .program :global(.tile) {
+    opacity: 0;
   }
 
-  .slim.open:not(.settled) .main > :global(.code-icon) {
+  /* In Settled the mark stays grey even when the row is open (08 inbox 20). */
+  .open:not(.settled) .program,
+  .row:hover .program,
+  .row:has(:focus-visible) .program {
     opacity: 1;
     filter: none;
+  }
+
+  .open:not(.settled) .program :global(.tile),
+  .row:hover .program :global(.tile),
+  .row:has(:focus-visible) .program :global(.tile) {
+    opacity: var(--tile-shown);
   }
 
   .row:hover .main,
-  .row:has(:focus-visible) .main,
-  .row:hover .main > :global(.code-icon),
-  .row:has(:focus-visible) .main > :global(.code-icon) {
+  .row:has(:focus-visible) .main {
     opacity: 1;
-    filter: none;
   }
 
   .recedes .main,

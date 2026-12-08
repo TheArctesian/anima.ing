@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"time"
 
@@ -34,12 +33,12 @@ type cancelRequest struct {
 
 func inviteVerbs(link *hublink.Link, open *invites.Store, now func() time.Time) map[string]control.Verb {
 	return map[string]control.Verb{
-		"invites.make": func(_ context.Context, args json.RawMessage) (any, error) {
+		"invites.make": func(ctx context.Context, args json.RawMessage) (any, error) {
 			var request inviteRequest
 			if err := control.Arguments(args, &request); err != nil {
 				return nil, err
 			}
-			invite, record, err := open.Make(link.Address(), request.Name, now(), rand.Reader)
+			invite, record, err := link.Invite(ctx, request.Name)
 			if err != nil {
 				return nil, refusalOf(err)
 			}
@@ -57,7 +56,7 @@ func inviteVerbs(link *hublink.Link, open *invites.Store, now func() time.Time) 
 			if err := control.Arguments(args, &request); err != nil {
 				return nil, err
 			}
-			return nil, refusalOf(open.Cancel(request.ID, now()))
+			return nil, refusalOf(link.CancelInvite(request.ID))
 		},
 	}
 }

@@ -2,6 +2,7 @@
 package tunnel
 
 import (
+	"crypto/hkdf"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -53,6 +54,19 @@ func (k PrivateKey) Reveal() string {
 
 // IsZero reports whether the key was never set.
 func (k PrivateKey) IsZero() bool { return k.node.IsZero() }
+
+// checkKeyLabel separates the check key from each other use of the secret of a hub.
+const checkKeyLabel = "anima link relay check key v1"
+
+// CheckKey is the key that a hub uses for the start check of its relay. It follows one way from the private
+// key, so it is the same at each start and a relay can know it before the check connects (HMD-095).
+func (k PrivateKey) CheckKey() PrivateKey {
+	seed, err := hkdf.Key(sha256.New, []byte(k.Reveal()), nil, checkKeyLabel, 32)
+	if err != nil {
+		panic("tunnel: HKDF with SHA-256 gives 32 bytes")
+	}
+	return PrivateKeyFromSeed([32]byte(seed))
+}
 
 // Public returns the key that a hub puts in its list of permitted devices.
 func (k PrivateKey) Public() DeviceKey { return DeviceKey{k.node.Public()} }
@@ -134,6 +148,17 @@ func (a Address) Reveal() string { return string(a.text) }
 
 // IsZero reports whether the address was never set.
 func (a Address) IsZero() bool { return a.text == "" }
+
+// HubFingerprint identifies the authenticated hub across relay changes.
+// It uses the full public-key digest and contains no part of the pre-shared key.
+func (a Address) HubFingerprint() string {
+	address, err := tailcat.ParseAddr(a.text)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(address.ServerPublic.AppendTo(nil))
+	return hex.EncodeToString(sum[:])
+}
 
 // SameHub reports whether two addresses differ only in relay. A device moves only to such an address,
 // because a new address can come from DNS, which anybody can answer (LNK-007).

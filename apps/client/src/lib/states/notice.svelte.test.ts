@@ -2,7 +2,7 @@
 import { mount, unmount } from 'svelte';
 import { afterEach, expect, it } from 'vitest';
 import Notice from './Notice.svelte';
-import { noticeRole, type NoticeTone } from './notice';
+import type { NoticeTone } from './notice';
 
 let app: ReturnType<typeof mount> | undefined;
 
@@ -18,7 +18,6 @@ it.each<[NoticeTone, string]>([
   ['warning', 'status'],
   ['error', 'alert'],
 ])('SET-005: a %s notice has the role %s', (tone, role) => {
-  expect(noticeRole(tone)).toBe(role);
   app = mount(Notice, { target: document.body, props: { tone, title: 'Result', line: 'What it means.' } });
   const notice = document.querySelector(`[role="${role}"]`);
   expect(notice?.querySelector('.title')?.textContent).toBe('Result');

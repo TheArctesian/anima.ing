@@ -12,6 +12,7 @@ use crate::builder::{
     child::Running,
     environment::Environment,
     error::BuilderError,
+    job::Target,
     plan::Repository,
     steps::Workshop,
 };
@@ -177,7 +178,9 @@ async fn upd_011_a_valid_ad_hoc_app_passes_the_deep_check_and_fails_the_file_che
     let bench = bench();
     let running = Running::default();
     let workshop = workshop(&bench, &running);
-    let mut files: Vec<(&str, &str)> = programs().map(|name| (name, "universal")).collect();
+    let mut files: Vec<(&str, &str)> = programs(Target::DarwinUniversal)
+        .map(|name| (name, "universal"))
+        .collect();
     files.push(("anima-desktop", "universal"));
     let app = app(&bench, "Anima.app", &files);
     fs::write(

@@ -3,8 +3,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use super::{
-    ACCESS_RULES, ClusterError, Fit, create, fit, initdb_reason, is_plain_user_name, major_version,
-    user_map, was_stopped_cleanly,
+    ClusterError, create, initdb_reason, is_plain_user_name, major_version, user_map,
+    was_stopped_cleanly,
 };
 use crate::scratch::local_tree;
 use crate::{Layout, Program, Tree, lock};
@@ -31,25 +31,6 @@ fn control_value(layout: &Layout, label: &str) -> String {
         .trim_start_matches(':')
         .trim()
         .to_owned()
-}
-
-#[test]
-fn a_tree_runs_a_cluster_of_its_own_major_version_only() {
-    assert_eq!(fit(17, 17), Fit::Same);
-    assert_eq!(
-        fit(16, 17),
-        Fit::ClusterOlder {
-            cluster: 16,
-            tree: 17
-        }
-    );
-    assert_eq!(
-        fit(18, 17),
-        Fit::ClusterNewer {
-            cluster: 18,
-            tree: 17
-        }
-    );
 }
 
 #[test]
@@ -114,13 +95,6 @@ fn db_003_only_this_user_is_the_superuser_and_every_other_login_needs_scram() {
     let map: Vec<&str> = map.lines().filter(|line| !line.starts_with('#')).collect();
     assert_eq!(map, [format!("anima \"{me}\" anima_super")]);
     assert_eq!(mode_of(&layout.cluster().join("pg_hba.conf")), 0o600);
-}
-
-#[test]
-fn the_rules_have_no_line_for_a_network_connection() {
-    for line in ACCESS_RULES.lines().filter(|line| !line.starts_with('#')) {
-        assert!(line.starts_with("local "), "{line}");
-    }
 }
 
 #[test]

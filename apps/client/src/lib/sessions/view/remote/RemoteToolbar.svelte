@@ -1,10 +1,18 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import { KEY_COMBINATIONS, type KeyCombination } from '../guacamole/keys';
   import KeysMenu from '../menu/KeysMenu.svelte';
+  import type { DisplayChoices, SessionTunnel } from '../../tunnel/guacamole/tunnel';
   import Notice from '../pane/Notice.svelte';
+  import TouchText from './touch/TouchText.svelte';
 
   interface Props {
     deviceName: string;
+    onback?: (() => void) | undefined;
+    /** One slim bar under the display on a touch screen: no device name or policy line, so the display keeps the height. */
+    docked?: boolean;
+    /** The client that the bar's text field types to, on a touch screen; no field without it. */
+    typing?: SessionTunnel['client'] | undefined;
     /** The session is connected, so the Keys menu may send. */
     ready: boolean;
     /** The clipboard policy notice (RA-033), shown while connected. */
@@ -15,19 +23,54 @@
     notice: string | undefined;
     fit?: (() => void) | undefined;
     canFit?: boolean;
-    onkeys: (combination: KeyCombination) => void;
+    vnc: boolean;
+    displays?: DisplayChoices | undefined;
+    switching?: boolean;
+    selectDisplay: (id: string) => void;
+    onkeys: ((combination: KeyCombination) => void) | undefined;
+    onopenviewer?: ((button: HTMLElement) => void) | undefined;
     onpaste: () => void;
     ondismiss: () => void;
   }
 
-  const { deviceName, ready, policy, pasteOff, notice, fit, canFit = false, onkeys, onpaste, ondismiss }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, canFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
 </script>
 
-<div class="toolbar">
-  <KeysMenu disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />
+<div class="toolbar" class:docked>
+  {#if onback !== undefined}
+    <button type="button" aria-label="Back to app" onclick={onback}><Icon name="carbon:chevron-left" /></button>
+  {/if}
+  {#if onkeys !== undefined}<KeysMenu disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />{/if}
+  {#if onopenviewer !== undefined}
+    <button type="button" aria-label="Open view-only session" title="Open view-only session" onclick={(event) => onopenviewer?.(event.currentTarget)}>
+      <Icon name="carbon:screen" />
+    </button>
+  {/if}
   {#if ready && fit !== undefined}<button type="button" onclick={fit} disabled={!canFit}>Fit</button>{/if}
-  <span class="device">{deviceName}</span>
-  {#if ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
+  {#if ready && displays !== undefined && displays.monitors.length > 1}
+    {#if docked}
+      <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
+        <option value="all">All displays</option>
+        {#each displays.monitors as id, index (id)}
+          <option value={id}>Display {index + 1}</option>
+        {/each}
+      </select>
+    {:else}
+      <div class="displays" role="group" aria-label="Displays">
+        <button type="button" aria-label="All displays" aria-pressed={displays.active === 'all'} disabled={switching} onclick={() => selectDisplay('all')}>All</button>
+        {#each displays.monitors as id, index (id)}
+          <button type="button" class="monitor" aria-label="Display {index + 1}" aria-pressed={displays.active === id} disabled={switching} onclick={() => selectDisplay(id)}>
+            <span aria-hidden="true">{index + 1}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  {:else if ready && vnc && !docked && !displays?.monitors.length}
+    <span class="display-status" title="The remote session did not report its monitor layout.">Display layout unavailable</span>
+  {/if}
+  {#if typing !== undefined}<TouchText client={typing} />{/if}
+  {#if !docked}<span class="device">{deviceName}</span>{/if}
+  {#if !docked && ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
   <!-- Notices lie over the toolbar row, which has a fixed height, so the display never moves for them (MOT-007). -->
   {#if notice !== undefined}
     <div class="cover">
@@ -53,17 +96,89 @@
     background: var(--surface-raised);
   }
 
-  button {
+  .toolbar.docked {
+    block-size: var(--space-12);
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    border-block-end: 0;
+  }
+
+  button,
+  select {
     min-block-size: var(--target-min-touch);
     min-inline-size: var(--target-min-touch);
     padding-inline: var(--space-2);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
-    background: var(--surface-base);
+    background-color: var(--surface-base);
     color: var(--text);
   }
 
-  button:disabled { opacity: var(--opacity-disabled); }
+  select { padding-inline-end: calc(var(--select-chevron-room) + var(--space-1)); }
+
+  button:disabled,
+  select:disabled { opacity: var(--opacity-disabled); }
+
+  .displays {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    max-inline-size: 50%;
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: var(--radius-md);
+    background: var(--surface-base);
+    font-family: var(--font-mono);
+  }
+
+  .displays button {
+    flex: none;
+    min-block-size: var(--target-min-desktop);
+    min-inline-size: var(--target-min-desktop);
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .displays button:hover,
+  .displays button[aria-pressed="true"] {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .displays button:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  .monitor {
+    position: relative;
+  }
+
+  .monitor[aria-pressed="true"] span { visibility: hidden; }
+
+  .monitor[aria-pressed="true"]::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+
+  .display-status {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .cover {
     position: absolute;

@@ -6,9 +6,10 @@
     /** May be a secret: never logged, put in an attribute or announced (LOG-007). */
     text: string;
     shown?: string;
+    buttonLabel?: string;
   }
 
-  const { label, text, shown = text }: Props = $props();
+  const { label, text, shown = text, buttonLabel = 'Copy' }: Props = $props();
   const id = $props.id();
   let copy = $state<'idle' | 'copied' | 'failed'>('idle');
 
@@ -28,7 +29,7 @@
   <div class="row">
     <!-- Plain text, not a live region: a screen reader reads it only when the operator moves to it (LOG-007). -->
     <code class="text">{shown}</code>
-    <FormButton tabindex={0} size="sm" onclick={copyText}>Copy</FormButton>
+    <FormButton tabindex={0} size="sm" onclick={copyText}>{buttonLabel}</FormButton>
   </div>
   <!-- The live region holds only the outcome of Copy, never the text. -->
   <p class="outcome" role="status">{copy === 'copied' ? 'Copied.' : copy === 'failed' ? 'Could not copy. Select the text and copy it.' : ''}</p>

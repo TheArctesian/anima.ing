@@ -70,7 +70,7 @@ impl Runner {
             .iter()
             .map(|row| row.program)
             .collect();
-        for program in [Program::ClaudeCode, Program::Codex] {
+        for program in [Program::ClaudeCode, Program::Codex, Program::Grok] {
             let failed = self
                 .model_asks
                 .failed
@@ -136,7 +136,7 @@ impl Runner {
     fn models_outcome(&self) -> Outcome {
         let models = self.said.models.rows();
         let asks = &self.model_asks;
-        let programs = [Program::ClaudeCode, Program::Codex]
+        let programs = [Program::ClaudeCode, Program::Codex, Program::Grok]
             .into_iter()
             .map(|program| {
                 let state = if models.iter().any(|row| row.program == program) {
@@ -194,23 +194,28 @@ pub(super) fn environment(
     env
 }
 
-/// Asks the program for its list of models: `None` when it gives none.
+/// Asks for a usable model catalogue. An empty answer can be requested again after the cooldown.
 async fn ask(program: Program, path: PathBuf, env: Vec<(String, String)>) -> Listed {
     let first = match program {
         Program::ClaudeCode => ClaudeInput::initialize("models"),
         Program::Codex => CodexInput::initialize(1),
+        Program::Grok => agent_threads::drive::grok::initialize(),
     };
     let asked = asking::Asked { program, path, env };
     asking::ask(asked, first, |value| {
         match (program, list_in(program, value)) {
-            (_, Some(models)) => Heard::Done(models),
+            (_, Some(models)) if !models.is_empty() => Heard::Done(Ok(models)),
+            (_, Some(_)) => Heard::Done(Err(Fault::NoModels)),
+            (Program::Grok, None) if value["id"] == "grok-initialize" => {
+                Heard::Done(Err(Fault::NoModels))
+            }
             (Program::Codex, None) if asking::initialized(value) => {
                 Heard::Write(vec![CodexInput::initialized(), CodexInput::model_list(2)])
             }
             _ => Heard::Nothing,
         }
     })
-    .await
+    .await?
 }
 
 /// The list in one line of the program, when the line is the answer that holds it.
@@ -223,6 +228,9 @@ fn list_in(program: Program, value: &Value) -> Option<Vec<ModelChoice>> {
             claude_models(&value["response"]["response"])
         }
         Program::Codex if value["id"] == 2 => codex_models(&value["result"]),
+        Program::Grok if value["id"] == "grok-initialize" => {
+            agent_threads::drive::grok::models(&value["result"]["_meta"]["modelState"])
+        }
         _ => None,
     };
     match event {

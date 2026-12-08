@@ -1,7 +1,9 @@
 //! The pure rules of a job (K10 Sections 4, 5 and 7).
 
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::wire::{MAX_LOG_PART_BYTES, StopReason, WorkReport, WorkState, WorkType};
+use daemon_core::wire::{
+    MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult, WorkState, WorkType,
+};
 
 use super::{
     model::{Job, State},
@@ -44,20 +46,14 @@ pub(super) fn claimed(job: &Job, device: DeviceId, now: DateTime<Utc>) -> Job {
 
 /// The diagram of K10 Section 7. The same state is a report that only holds the lease.
 const fn permitted(from: State, to: WorkState) -> bool {
-    use State::{Claimed, Finishing, Preparing, Running};
-    matches!(
-        (from, to),
-        (
-            Claimed,
-            WorkState::Claimed | WorkState::Preparing | WorkState::Refused
-        ) | (Preparing, WorkState::Preparing | WorkState::Running)
-            | (Running, WorkState::Running | WorkState::Finishing)
-            | (Finishing, WorkState::Finishing | WorkState::Done)
-            | (
-                Preparing | Running | Finishing,
-                WorkState::Failed | WorkState::Stopped
-            )
-    )
+    let from = match from {
+        State::Claimed => WorkState::Claimed,
+        State::Preparing => WorkState::Preparing,
+        State::Running => WorkState::Running,
+        State::Finishing => WorkState::Finishing,
+        State::Queued | State::Done | State::Failed | State::Stopped => return false,
+    };
+    from.may_become(to)
 }
 
 /// The log part is not applied here: see [`log_fits`].
@@ -67,23 +63,34 @@ pub(super) fn reported(
     report: &WorkReport,
     now: DateTime<Utc>,
 ) -> Result<Job, Refusal> {
+    let host = job.asked.kind == WorkKind::Host;
     let holds = job.holder == Some(device)
         && job.attempt == report.attempt
         && job.state.is_held()
-        && !lease::ended(job.lease_ends_at, now);
+        && if host {
+            !overdue(job, now)
+        } else {
+            !lease::ended(job.lease_ends_at, now)
+        };
     if !holds || !permitted(job.state, report.state) {
         return Err(Refusal::NotHolder);
     }
-    if report.state.is_final() != report.result.is_some() {
+    if report.state.is_final() != report.result.is_some()
+        || !progress_fits(job, report)
+        || (host && report.log.is_some())
+    {
         return Err(Refusal::Malformed);
     }
     // Only codes of the fixed lists are kept: a result is never text of the machine.
     let result = match &report.result {
-        Some(sent) => Some(results::checked(sent).ok_or(Refusal::Malformed)?),
+        Some(sent) if host => {
+            Some(results::host(sent, report.state, job.asked.work_type).ok_or(Refusal::Malformed)?)
+        }
+        Some(sent) => Some(results::checked(sent, job.asked.kind).ok_or(Refusal::Malformed)?),
         None => None,
     };
-    let Some(state) = State::reported(report.state) else {
-        return Ok(refused(job, device, now));
+    let Some(state) = reported_state(report.state, host) else {
+        return Ok(refused(job, device, result.as_ref(), now));
     };
     let mut next = Job {
         state,
@@ -97,8 +104,30 @@ pub(super) fn reported(
         next.ended_at = Some(now);
     } else {
         next.lease_ends_at = Some(lease::end(now));
+        next.progress = report.progress.or(job.progress);
+        if host && next.stop.is_none() && past_limit(job, now, 0) {
+            next.stop = Some(StopReason::Expired);
+        }
     }
     Ok(next)
+}
+
+/// Whether the `progress` of a report is absent, or is that of a running `model_pull` with no
+/// more bytes than its total (K11 Section 3).
+fn progress_fits(job: &Job, report: &WorkReport) -> bool {
+    report.progress.is_none_or(|progress| {
+        job.asked.work_type == WorkType::ModelPull
+            && report.state == WorkState::Running
+            && progress.bytes <= progress.total_bytes
+    })
+}
+
+pub(super) fn reported_state(state: WorkState, host: bool) -> Option<State> {
+    if host && state == WorkState::Refused {
+        Some(State::Failed)
+    } else {
+        State::reported(state)
+    }
 }
 
 fn release(job: &mut Job) {
@@ -107,8 +136,22 @@ fn release(job: &mut Job) {
     job.stop = None;
 }
 
-/// A refusal is not an attempt that was lost (K10 Section 5).
-fn refused(job: &Job, device: DeviceId, now: DateTime<Utc>) -> Job {
+/// The job that `device` refused: back in the queue, and not for that machine again. A refusal
+/// is not an attempt that was lost (K10 Section 5).
+///
+/// A model item is for one machine, as a container item is (K10 Section 5): it ends, failed,
+/// with the cause as its reason. Only `policy` and `switch_off`, which change with the time,
+/// put it back in the queue for the same machine.
+fn refused(job: &Job, device: DeviceId, result: Option<&WorkResult>, now: DateTime<Utc>) -> Job {
+    if job.asked.kind == WorkKind::Model {
+        let cause = result.and_then(|result| result.cause.as_deref());
+        if matches!(cause, Some("policy" | "switch_off")) {
+            return queued_again(job, now);
+        }
+        let mut next = failed(job, cause.unwrap_or(results::UNKNOWN_CAUSE), now);
+        next.result = result.cloned();
+        return next;
+    }
     let mut next = queued_again(job, now);
     if !next.refused_by.contains(&device) {
         next.refused_by.push(device);
@@ -158,16 +201,26 @@ pub(super) fn lease_lost(job: &Job, now: DateTime<Utc>) -> Job {
 
 /// The answer to its claim was lost, so no lease counts as lost (SF-011).
 pub(super) fn answer_lost(job: &Job, now: DateTime<Utc>) -> Job {
-    queued_again(job, now)
+    if job.asked.kind == WorkKind::Host {
+        orphan(job, now)
+    } else {
+        queued_again(job, now)
+    }
+}
+
+pub(super) fn orphan(job: &Job, now: DateTime<Utc>) -> Job {
+    failed(job, "orphan", now)
 }
 
 pub(super) fn overdue(job: &Job, now: DateTime<Utc>) -> bool {
+    job.state.is_held() && past_limit(job, now, OVERTIME.num_seconds())
+}
+
+fn past_limit(job: &Job, now: DateTime<Utc>, grace: i64) -> bool {
     let limit = i64::try_from(job.asked.limits.seconds).unwrap_or(i64::MAX);
-    let most = limit.saturating_add(OVERTIME.num_seconds());
-    job.state.is_held()
-        && job
-            .claimed_at
-            .is_some_and(|since| now.signed_duration_since(since).num_seconds() >= most)
+    let most = limit.saturating_add(grace);
+    job.claimed_at
+        .is_some_and(|since| now.signed_duration_since(since).num_seconds() >= most)
 }
 
 pub(super) fn expired(job: &Job, now: DateTime<Utc>) -> Job {

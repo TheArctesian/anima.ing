@@ -11,31 +11,40 @@ mod accounts;
 mod attachments;
 mod calls;
 pub mod codex;
+mod completed;
 mod git;
+mod git_reads;
+mod grok;
 mod holder_events;
 pub mod launcher;
 mod listings;
 pub mod log;
 pub mod login;
 mod models;
+mod outstanding;
+use outstanding::Outstanding;
 pub mod peer;
+mod projects;
 pub mod record;
+mod remote_code;
+mod serving;
 mod silence;
 pub mod socket;
 mod start;
 #[cfg(test)]
 mod tests;
 pub mod thread;
+mod tree_tools;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use agent_threads::control::{Change, Limits, Reply};
-use tokio::sync::mpsc;
+use agent_threads::control::{Change, Limits};
+use agent_threads::drive::Program;
 use uuid::Uuid;
 
 use super::link::{self, HolderLink, LinkError};
+use super::thread_mcp;
 use super::wire::{Action, Command};
 use log::Kind;
 use socket::{Caller, Client};
@@ -105,16 +114,18 @@ pub struct Runner {
     /// When the login shell was last asked again after a program was not found.
     asked_again: Option<std::time::Instant>,
     threads: BTreeMap<Uuid, Thread>,
+    opening_side_chats: BTreeMap<Uuid, (std::time::Instant, Caller)>,
+    terminals: super::local_terminal::Terminals,
     limits: Limits,
     /// How the person lists each thread (TH46).
     listings: BTreeMap<Uuid, agent_threads::control::Listing>,
     /// The projects of this computer, in the order the person added them (TH107).
     projects: Vec<agent_threads::control::Project>,
     watchers: Vec<Client>,
-    waits: BTreeMap<u64, Waits>,
+    waits: Outstanding<Waits>,
     /// The commands that change a program and that the holder did not answer yet: a new link
     /// sends them again with their own IDs, and the holder does each one time (H10).
-    unanswered: BTreeMap<u64, Command>,
+    unanswered: Outstanding<Command>,
     /// The last line of each thread that the runner read, so that a line the holder gives
     /// again is not read twice.
     read_up_to: BTreeMap<Uuid, u64>,
@@ -132,6 +143,7 @@ pub struct Runner {
     /// only.
     said: accounts::Said,
     model_asks: models::Asks,
+    project_creations: projects::Creations,
     /// The skills of Codex in the folders of new threads (TH117): in memory only.
     folder_skills: calls::FolderSkills,
     /// The last walk of the folder of each thread, for the `@` list (TH108): in memory only.
@@ -142,6 +154,9 @@ pub struct Runner {
     rights: launcher::SharedRights,
     /// The Git engine of the threads (TH116).
     git: git::Gits,
+    git_reads: git_reads::Reads,
+    tree_mcp: Option<thread_mcp::Broker>,
+    remote: remote_code::Remote,
 }
 
 /// Whether the daemon in `daemon_dir` serves a person, so that it may run agents in the login
@@ -165,14 +180,9 @@ pub async fn run(
     daemon_env: Vec<(String, String)>,
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
-    let dir = link::folder(daemon_dir);
-    // A socket path has a limit of about 100 bytes (104 on a Mac, 108 on Linux).
-    if dir.join(agent_threads::control::SOCKET).as_os_str().len() > 100 {
-        return Err(RunnerError::Io(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "the folder of the daemon is too long for a socket path (more than 100 bytes)",
-        )));
-    }
+    // Before the holder or any agent of this uid exists, so none can hold the name first.
+    let owner = socket::bind_owner()?;
+    let dir = link::control_folder(daemon_dir)?;
     record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
     let saved = record::read(&dir)?;
@@ -192,6 +202,8 @@ pub async fn run(
         daemon_env,
         asked_again: None,
         threads: BTreeMap::new(),
+        opening_side_chats: BTreeMap::new(),
+        terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
         listings: saved
             .listings
@@ -200,8 +212,8 @@ pub async fn run(
             .collect(),
         projects: saved.projects,
         watchers: Vec::new(),
-        waits: BTreeMap::new(),
-        unanswered: BTreeMap::new(),
+        waits: Outstanding::new(),
+        unanswered: Outstanding::new(),
         read_up_to: BTreeMap::new(),
         log: log::RunnerLog::at(&dir),
         refusal_lines: calls::RefusalLines::default(),
@@ -211,66 +223,22 @@ pub async fn run(
         walked: calls::Walked::default(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        project_creations: projects::Creations::default(),
         folder_skills: calls::FolderSkills::default(),
         attached: attachments::Attachments::at(&dir),
         rights,
         git: gits,
+        git_reads: git_reads::Reads::default(),
+        tree_mcp: None,
+        remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
-    let listener = socket::bind(&dir)?;
-    runner.serve(listener, &mut stop).await;
-    if let Err(error) = std::fs::remove_file(dir.join(agent_threads::control::SOCKET)) {
-        tracing::warn!(%error, "the socket of the runner was not removed");
-    }
-    runner.save();
-    Ok(())
+    let outcome = runner.listen(owner, &mut stop).await;
+    runner.terminals.shutdown().await;
+    outcome
 }
 
 impl Runner {
-    /// The loop of the runner: the holder, the clients, and the stop.
-    async fn serve(&mut self, listener: tokio::net::UnixListener, stop: impl Future<Output = ()>) {
-        let (sender, mut incoming) = mpsc::channel(256);
-        let accepting = tokio::spawn(socket::accept(listener, sender, self.dir.clone()));
-        tokio::pin!(stop);
-        let mut look = tokio::time::interval(Duration::from_secs(10));
-        let (Some(mut asked), Some(mut listed), Some(mut made)) = (
-            self.asks.receiver.take(),
-            self.model_asks.receiver.take(),
-            self.asks.made.take(),
-        ) else {
-            return;
-        };
-        loop {
-            tokio::select! {
-                event = self.link.events.recv() => self.heard_holder(event).await,
-                Some(call) = incoming.recv() => self.call(call).await,
-                Some((id, answers)) = asked.recv() => self.asked(id, answers).await,
-                Some((program, models)) = listed.recv() => self.models_asked(program, models),
-                Some(worktree) = made.recv() => self.worktree_made(worktree).await,
-                _ = look.tick() => self.look_around().await,
-                () = &mut stop => break,
-            }
-        }
-        accepting.abort();
-    }
-
-    /// An event of the holder, or a new link when the old one closed.
-    async fn heard_holder(&mut self, event: Option<crate::threads::wire::Event>) {
-        match event {
-            Some(event) => self.holder_event(event).await,
-            None => self.reconnect().await,
-        }
-    }
-
-    /// What the runner looks at every ten seconds: the silent starts, the old files of prompts,
-    /// an older holder, and the records of the Git engine.
-    async fn look_around(&mut self) {
-        self.end_the_silent().await;
-        self.attached.expire(std::time::Instant::now());
-        self.replace_older_holder().await;
-        self.git_touch();
-    }
-
     /// Does a step of a thread that is not a command to the holder.
     fn own_step(&mut self, id: Uuid, step: Step, last_write: Option<u64>) {
         let program = self.threads.get(&id).map(|thread| thread.row.program);
@@ -289,10 +257,13 @@ impl Runner {
             (Step::Account(_) | Step::Models(_), None)
             | (
                 Step::Write(_)
+                | Step::SaveQueueDispatch(_)
                 | Step::Mark
                 | Step::EndChildren
                 | Step::EndProgram
-                | Step::Workspace,
+                | Step::Workspace
+                | Step::Checkpoint
+                | Step::SideChatReady,
                 _,
             ) => {}
         }
@@ -303,9 +274,22 @@ impl Runner {
     /// [`NotSent::Held`] when a line was held back.
     async fn apply(&mut self, id: Uuid, steps: Vec<Step>) -> Result<Option<u64>, NotSent> {
         let key = id.to_string();
+        let grok = self.threads.get(&id).map(Thread::program) == Some(Program::Grok);
         let mut last_write = None;
         let (mut held, mut put_back) = (false, false);
-        for step in steps {
+        let mut queue_save_failed = false;
+        let mut queued_write = None;
+        for mut step in steps {
+            if let Step::SaveQueueDispatch(queued) = step {
+                queued_write = Some(queued);
+                queue_save_failed = !self.written();
+                held |= queue_save_failed;
+                continue;
+            }
+            if queue_save_failed && let Step::Write(line) = &step {
+                self.queue_dispatch_blocked(id, line);
+                continue;
+            }
             if let Step::Write(line) = &step
                 && self.held_back(id, line)
             {
@@ -314,19 +298,21 @@ impl Runner {
             }
             if let (true, Step::Queued(queued)) = (held, &step) {
                 put_back |= self.waits_first(id, queued);
+                self.save();
                 continue;
             }
-            // The row of the queue after the prompt left it is not true now: the row of the
-            // put back is.
-            if put_back && matches!(step, Step::Change(Change::State { .. })) {
+            // A refused dispatch has already published the corrected state.
+            if (put_back || (held && grok)) && matches!(step, Step::Change(Change::State { .. })) {
                 continue;
+            }
+            if let Step::Write(line) = &mut step
+                && let Some(queued) = queued_write.take()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.expect_queue_receipt(queued, line);
             }
             let Some(action) = step.command(&key) else {
-                if step == Step::Workspace {
-                    self.look_at_workspace(id).await;
-                    self.git_turn_ended(id);
-                }
-                self.own_step(id, step, last_write);
+                self.apply_own_step(id, step, last_write).await?;
                 continue;
             };
             let write = matches!(action, Action::Write { .. });
@@ -341,24 +327,21 @@ impl Runner {
         Ok(last_write)
     }
 
-    /// Gives a change of a thread its number and sends it to each watcher; a watcher that does
-    /// not read is let go (THR-045).
-    fn publish(&mut self, id: Uuid, change: agent_threads::control::Change) {
-        let Some(thread) = self.threads.get_mut(&id) else {
-            return;
-        };
-        // A row that changed can change the rights of the launcher: a mode, a stop.
-        let row = matches!(change, agent_threads::control::Change::State { .. });
-        let reply = Reply::Update(Box::new(thread.note(change)));
-        self.rights_if(row);
-        self.watchers
-            .retain(|watcher| socket::tell(watcher, &reply));
-    }
-
     /// Sends a command to the holder; a closed link is found by the loop and connected again.
     /// A command that changes a program is kept until the holder answers it, and goes again on
     /// the new link; any other is lost with the link (`None`).
     async fn command(&mut self, action: Action) -> Option<u64> {
+        if let Action::Stop { thread } = &action {
+            if let Ok(thread) = Uuid::parse_str(thread) {
+                self.revoke_tree_mcp(thread);
+            }
+            self.link.suppress_git_root(thread);
+        }
+        if let Action::Write { thread, .. } = &action
+            && let Ok(thread) = Uuid::parse_str(thread)
+        {
+            self.interrupt_review_checkpoint(thread);
+        }
         let kept = matches!(
             action,
             Action::Write { .. }
@@ -370,7 +353,7 @@ impl Runner {
         let id = command.id;
         let sent = self.link.resend(&command).await;
         if kept {
-            self.unanswered.insert(id, command);
+            self.unanswered.insert(id, self.link.origin(), command);
         }
         match sent {
             Ok(()) => Some(id),

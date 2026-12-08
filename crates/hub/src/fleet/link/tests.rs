@@ -91,6 +91,7 @@ fn frn_009_a_refusal_is_typed_by_its_code_and_keeps_no_message() {
         ("device_unknown", Refusal::DeviceUnknown),
         ("bad_name", Refusal::BadName),
         ("bad_request", Refusal::BadRequest),
+        ("relay_keys", Refusal::RelayKeys),
         ("failed", Refusal::Other),
     ] {
         let line = format!(r#"{{"ok":false,"error":{{"code":"{code}","message":"{INVITE}"}}}}"#);
@@ -132,15 +133,6 @@ proptest! {
             let said = format!("{error} {error:?}");
             prop_assert!(text.len() < 8 || !said.contains(text.as_ref()));
         }
-    }
-
-    #[test]
-    fn frn_009_a_device_list_reply_round_trips_its_counts(streams in 0_i64..1_000_000, count in 0_usize..20) {
-        let device = DEVICE.replace("\"streams\":2", &format!("\"streams\":{streams}"));
-        let line = format!(r#"{{"ok":true,"result":[{}]}}"#, vec![device; count].join(","));
-        let devices: Vec<ListedDevice> = parse_reply(line.as_bytes()).unwrap();
-        prop_assert_eq!(devices.len(), count);
-        prop_assert!(devices.iter().all(|device| device.streams == streams));
     }
 }
 

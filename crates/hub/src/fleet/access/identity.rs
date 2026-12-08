@@ -13,7 +13,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
-    ClientAddr, Error, Operator,
+    ClientAddr, Error, Operator, Permission,
     actor::{self, Declaration, MadeFor, Signals},
     browser::{self, SameOrigin},
     store,
@@ -28,9 +28,11 @@ pub(super) struct Grant {
     pub token: Uuid,
     pub kind: TokenKind,
     pub scope: Scope,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Option<DateTime<Utc>>,
     pub made_for: Option<MadeFor>,
     pub key_name: Option<String>,
+    /// What an API key may do beyond its scope (R-335); empty for any other token.
+    pub permissions: Vec<Permission>,
 }
 
 impl Grant {
@@ -41,9 +43,10 @@ impl Grant {
             token: Uuid::nil(),
             kind,
             scope,
-            expires_at,
+            expires_at: Some(expires_at),
             made_for: None,
             key_name: None,
+            permissions: Vec::new(),
         }
     }
 }
@@ -130,6 +133,12 @@ impl Identity {
         self.grant.scope
     }
 
+    /// The permissions of an API key identity; none for any other token (R-335).
+    #[must_use]
+    pub fn permissions(&self) -> &[Permission] {
+        &self.grant.permissions
+    }
+
     /// The kind of token the request signed in with.
     #[must_use]
     pub const fn kind(&self) -> TokenKind {
@@ -138,7 +147,7 @@ impl Identity {
 
     /// When the token stops working. A long-lived connection must stop serving at this time.
     #[must_use]
-    pub const fn expires_at(&self) -> DateTime<Utc> {
+    pub const fn expires_at(&self) -> Option<DateTime<Utc>> {
         self.grant.expires_at
     }
 
@@ -177,7 +186,9 @@ impl Identity {
 
     /// Whether the identity still holds at `now`.
     pub(super) fn valid_at(&self, now: DateTime<Utc>) -> bool {
-        tokens::usable(self.grant.expires_at, now)
+        self.grant
+            .expires_at
+            .is_none_or(|expiry| tokens::usable(expiry, now))
     }
 
     /// Adds the identity and, for an operator token, its `Operator` to one HTTP request's data.
@@ -298,7 +309,9 @@ pub(super) async fn resolve(
     };
     if !tokens::consistent(kind, scope)
         || !tokens::admitted(kind, spelling, transport)
-        || !tokens::usable(row.expires_at, now)
+        || row
+            .expires_at
+            .is_some_and(|expiry| !tokens::usable(expiry, now))
         || tokens::idled_out(row.idle_seconds, row.last_used_at, now)
     {
         return Ok(None);
@@ -322,6 +335,11 @@ pub(super) async fn resolve(
         expires_at: row.expires_at,
         made_for,
         key_name: row.name,
+        permissions: row
+            .permissions
+            .iter()
+            .filter_map(|text| Permission::from_stored(text))
+            .collect(),
     };
     Ok(Some(Identity::new(operator, grant)))
 }
@@ -341,7 +359,7 @@ pub async fn operator_for_token(
 ) -> Result<Operator, Error> {
     let identity = resolve(db, token, Transport::Bearer, now)
         .await?
-        .filter(|identity| identity.kind() == TokenKind::Login)
+        .filter(|identity| matches!(identity.kind(), TokenKind::Login | TokenKind::CommandLine))
         .ok_or(Error::Unauthenticated)?;
     identity.operator().cloned().ok_or(Error::Unauthenticated)
 }

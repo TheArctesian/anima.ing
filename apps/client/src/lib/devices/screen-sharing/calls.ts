@@ -8,9 +8,13 @@ import { RETEST_INTERVAL_MS, type ScreenSharingCalls } from './setup';
 
 /** The calls of the screen sharing flow (R-079). */
 export function screenSharingCalls(hub: Hub): ScreenSharingCalls {
+  const devices = devicesApi(hub);
   return {
     test: sessionsApi(hub).testConnection,
-    update: devicesApi(hub).update,
+    update: devices.update,
+    setUp: devices.setUpScreenSharing,
+    setupOf: devices.screenSharingSetup,
+    device: devices.get,
     thisMachine: () => (capabilities().thisMachine ? readThisMachine(hub) : Promise.resolve(null)),
     sharingAvailable: () => capabilities().systemSettings,
     openSharing: openSharingSettings,

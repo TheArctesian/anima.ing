@@ -174,6 +174,8 @@ mod tests {
                     input: 5,
                     output: 6,
                     cost_usd: None,
+                    session_total: false,
+                    provider_session: None,
                 },
             },
         };

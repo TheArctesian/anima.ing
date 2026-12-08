@@ -22,7 +22,7 @@
 
   let { values = $bindable(), errors, sites, siteId = $bindable(), newSite = $bindable(), onHostBlur }: Props = $props();
 
-  const SYSTEMS: readonly OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'OTHER'];
+  const SYSTEMS: readonly OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'IPADOS', 'OTHER'];
   const METRICS: readonly { value: MetricsSource; label: string }[] = [
     { value: 'NONE', label: 'None' },
     { value: 'SSH', label: 'SSH' },

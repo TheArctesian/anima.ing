@@ -6,7 +6,10 @@ const THREAD: Uuid = Uuid::from_u128(0x1234_5678_9abc_def0_1234_5678_9abc_def0);
 
 #[test]
 fn the_branch_of_a_thread_has_only_the_prefix_and_hex_digits() {
-    assert_eq!(thread_branch(THREAD), "anima/12345678");
+    assert_eq!(
+        thread_branch(THREAD),
+        "anima/123456789abcdef0123456789abcdef0"
+    );
 }
 
 #[test]

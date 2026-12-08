@@ -43,19 +43,4 @@ impl OverheadTable {
             .find(|e| e.runtime == runtime && e.backend == backend)
             .map_or(self.fallback_bytes, |e| e.bytes)
     }
-
-    pub fn record_measurement(&mut self, runtime: &str, backend: &str, bytes: u64) {
-        match self
-            .entries
-            .iter_mut()
-            .find(|e| e.runtime == runtime && e.backend == backend)
-        {
-            Some(e) => e.bytes = bytes,
-            None => self.entries.push(OverheadEntry {
-                runtime: runtime.to_owned(),
-                backend: backend.to_owned(),
-                bytes,
-            }),
-        }
-    }
 }

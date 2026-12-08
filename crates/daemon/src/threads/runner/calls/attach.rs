@@ -148,35 +148,3 @@ impl Runner {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use agent_threads::control::Action;
-    use uuid::Uuid;
-
-    #[test]
-    fn th111_only_the_person_attaches_a_file() {
-        let thread = Uuid::nil();
-        for action in [
-            Action::Attach {
-                thread,
-                name: "a".to_owned(),
-                mime: "text/plain".to_owned(),
-                size: 1,
-                bytes: "YQ==".to_owned(),
-                draft: false,
-            },
-            Action::AttachMore {
-                thread,
-                attachment: thread,
-                bytes: String::new(),
-            },
-            Action::Unattach {
-                thread,
-                attachment: thread,
-            },
-        ] {
-            assert!(super::super::for_the_person(&action), "{action:?}");
-        }
-    }
-}

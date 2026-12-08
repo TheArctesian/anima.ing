@@ -52,6 +52,7 @@
   --cam-1: #3b3f46; --cam-2: #1a1c1f;
 }
 .gd, .gl {
+  --mark-tile-light: #F6F7F8; --mark-tile-dark: #16181B; /* Tux sits on the light tile in both appearances (UI-014) */
   --accent-tint: color-mix(in srgb, var(--accent) var(--mix), var(--surface-raised));
   --down-tint: color-mix(in srgb, var(--status-down) var(--mix), var(--surface-raised));
   --degraded-tint: color-mix(in srgb, var(--status-degraded) var(--mix), var(--surface-raised));
@@ -105,6 +106,7 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .android .homebar { inline-size: 108px; block-size: 4px; opacity: .6; }
 .body { flex: 1; min-block-size: 0; display: flex; flex-direction: column; padding: var(--sat) 20px var(--sab); }
 .body.tabsroom { padding-bottom: 0; }
+.screen:has(.tabs) { background: var(--surface-sunken); }
 .body.enrollment { padding-block-start: calc(var(--sat) + 16px); }
 .safe-on .screen::before, .safe-on .screen::after { content: ""; position: absolute; inset-inline: 0; z-index: 20; pointer-events: none; background: repeating-linear-gradient(135deg, rgb(208 135 112 / .42) 0 6px, rgb(208 135 112 / .14) 6px 12px); }
 .safe-on .screen::before { top: 0; block-size: var(--sat); }
@@ -153,7 +155,7 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .hubslot .act { flex: none; min-block-size: 44px; padding: 0 10px; border: 0; background: none; color: var(--text); font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* bottom navigation (MOB-010) */
-.tabs { position: absolute; inset: auto 0 0; z-index: 7; display: flex; block-size: calc(var(--tabs) + var(--sab)); padding: 0 6px var(--sab); background: var(--chrome); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%); border-top: 1px solid var(--border-subtle); }
+.tabs { position: absolute; inset: auto 0 0; z-index: 7; display: flex; block-size: calc(var(--tabs) + var(--sab)); padding: 0 6px var(--sab); background: var(--surface-base); border-top: 1px solid var(--border-subtle); }
 .tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-tertiary); font-size: 12px; line-height: 1.2; white-space: nowrap; }
 .tab .i { inline-size: 22px; block-size: 22px; }
 .tab.on { color: var(--text); }
@@ -162,22 +164,14 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .tab .pip { position: absolute; top: 6px; left: calc(50% + 6px); min-inline-size: 16px; block-size: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 500; line-height: 16px; text-align: center; }
 .scroll { flex: 1; min-block-size: 0; overflow: hidden; margin-inline: -20px; padding-inline: 20px; }
 
-/* 1 first run */
-.first { padding-inline: 24px; }
-.first .brand { margin-top: 14px; position: relative; z-index: 1; }
-.first .say { display: grid; gap: 12px; margin-top: auto; position: relative; z-index: 1; }
-.first .wordmark { display: inline-block; }
-.first .wordmark span { background: linear-gradient(90deg, #5e81ac, #88c0d0, #8fbcbb); background-clip: text; color: transparent; }
-.gl .first .wordmark span { background-image: linear-gradient(90deg, #5e81ac, #2e6e80 50%); }
-.first .acts { display: grid; gap: 8px; inline-size: min(100%, 288px); margin-top: 16px; padding-bottom: 10px; position: relative; z-index: 1; }
-.first .acts .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.first .acts .btn { min-block-size: 48px; border-radius: 12px; }
-.first .acts .pri { background: var(--accent); color: var(--on-accent); }
-.first .acts .secondary { border: 1px solid var(--border-strong); background: none; }
-.first .acts .join { justify-content: space-between; padding-inline: 0 4px; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; color: var(--text-secondary); font-weight: 400; }
-.first .how { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0 6px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 14px; }
-.first .how .i { margin-top: 2px; color: var(--text-tertiary); }
-.first .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 1 first run: one column centred both ways, the mark, a compact heading, one filled button (R-687). */
+.first { padding-inline: 24px; justify-content: center; }
+.first .col { display: grid; gap: 12px; text-align: center; }
+.first .mark { justify-self: center; inline-size: 32px; block-size: 32px; margin-bottom: 4px; }
+.first h3 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.2; }
+.first .lead { margin: 0 0 8px; color: var(--text-secondary); font-size: 16px; }
+.first .foot { margin: 4px 0 0; color: var(--text-tertiary); font-size: 14px; }
+.first .foot a { color: var(--accent); }
 /* The doors mark in points, as on the sign-in page and the website (UR-7 D13): same geometry, shades, strength and drift. */
 .doorfield { position: absolute; inset: calc(var(--sat) + 40px) 0 auto; inline-size: 100%; block-size: 470px; pointer-events: none; }
 
@@ -207,6 +201,10 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .area { display: flex; flex-direction: column; block-size: 148px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 2px; font: 400 16px/1.45 var(--font-mono); color: var(--text); word-break: break-all; }
 .area .fade { color: var(--text-tertiary); }
 .stack { display: grid; gap: 16px; }
+.invite-field { position: relative; }
+.invite-field .area { block-size: 96px; padding-inline-end: 84px; }
+.paste-in { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 14px; }
+.paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
 .steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; }
@@ -241,6 +239,7 @@ code { font-family: var(--font-mono); font-size: .92em; }
 
 /* 4 devices */
 .pagehead { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.body.tabsroom > .pagehead .display { font-size: 24px; font-weight: 500; }
 .tally { display: flex; gap: 20px; margin-top: 2px; }
 .tally span { display: inline-flex; align-items: center; gap: 8px; block-size: 44px; color: var(--text-tertiary); font-size: 16px; }
 .tally b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -252,9 +251,11 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .dev .w { flex: 1; min-inline-size: 0; display: grid; gap: 3px; }
 .dev .nm { font-size: 16px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dev .l2 { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; min-inline-size: 0; }
-.dev .os-name { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
-.dev .os-name svg { inline-size: 20px; block-size: 20px; flex: none; fill: var(--text-secondary); }
-.dev .usage { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dev > svg { inline-size: 18px; block-size: 18px; flex: none; fill: var(--text-secondary); }
+.dev .usage { display: flex; gap: 8px; color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.usage .reading { display: grid; flex: 0 1 58px; grid-template-columns: auto 1fr; align-items: center; gap: 4px; }
+.usage .reading::after { content: ""; grid-column: 1 / -1; block-size: 2px; background: linear-gradient(to right, var(--accent) var(--read), var(--border-subtle) var(--read)); }
+.usage .reading .i { inline-size: 14px; block-size: 14px; }
 .dev .why { color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .go { display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; inline-size: 76px; block-size: 44px; border: 0; border-radius: 4px; background: var(--surface-raised); color: var(--text); font-size: 14px; font-weight: 500; }
 .go .i { color: var(--accent); }
@@ -287,7 +288,9 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .connect .btn { flex: 1; padding: 0 8px; }
 .connect .btn.pri { flex: 1.5; }
 
-/* 6 logs */
+/* 6 logs: no visible title (the h1 stays for screen readers); the chips scroll on the left of one row, the search button ends it. */
+.logs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.logs-top .chips { margin-inline-end: 0; padding-inline-end: 0; }
 .chips { display: flex; gap: 8px; margin: 6px -20px 6px; padding-inline: 20px; overflow: hidden; }
 .chips span { display: inline-flex; align-items: center; gap: 8px; flex: none; block-size: 44px; padding: 0 14px; border-radius: 4px; background: var(--surface-raised); color: var(--text-secondary); font-size: 15px; }
 .chips span.on { background: var(--accent-tint); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -323,9 +326,25 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .ssh { background: var(--surface-sunken); }
 .ssh .body { padding-inline: 0; padding-bottom: 0; }
 .sesbar { display: flex; align-items: center; gap: 4px; block-size: 48px; padding: 0 6px; border-bottom: 1px solid var(--border-subtle); background: var(--surface-base); }
+.sesbar select { min-block-size: 44px; padding-inline: 6px; background-color: var(--surface-raised); color: var(--text); }
 .sesbar .t { flex: 1; min-inline-size: 0; line-height: 1.25; }
 .sesbar .t b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sesbar .t small { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+/* 8: one bar under the remote display; the text field is part of it. The pointer keeps its size at each zoom. */
+.remote-bar { gap: 8px; margin-bottom: var(--sab); padding: 0 8px; border-bottom: 0; border-top: 1px solid var(--border-subtle); background: var(--surface-raised); }
+.remote-bar .btn { inline-size: auto; min-block-size: 44px; padding: 0 10px; }
+.remote-bar .entry { flex: 1; min-inline-size: 0; block-size: 32px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-base); color: var(--text); font: inherit; font-size: 16px; }
+.remote-sample { position: relative; }
+.remote-sample.fitted { overflow: hidden; }
+.remote-sample.fitted .code-note { inline-size: 140%; }
+.remote-pad { flex: none; box-sizing: border-box; block-size: 160px; padding: 12px; }
+.remote-pad > div { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; block-size: 100%; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; text-align: center; }
+.remote-pad section { display: flex; flex-direction: column; align-items: center; gap: 8px; min-inline-size: 0; }
+.remote-pad .wheel { justify-self: center; box-sizing: border-box; inline-size: 40px; block-size: 96px; border: 1px solid var(--border-strong); border-radius: 999px; background: linear-gradient(to bottom, var(--surface-sunken), transparent 35%, transparent 65%, var(--surface-sunken)), repeating-linear-gradient(to bottom, var(--border-strong) 0 1px, transparent 1px 7px) 8px 0 / 22px 100% no-repeat, var(--surface-sunken); }
+.remote-pad b { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; font-size: 15px; }
+.remote-pad .cursor { inline-size: 24px; block-size: 24px; fill: currentColor; }
+.remote-pad p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; }
+.remote-sample .pointer { position: absolute; inset-block-start: 58%; inset-inline-start: 62%; inline-size: 16px; block-size: 24px; overflow: visible; fill: #fff; stroke: #000; stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 1px 1px var(--shadow)); }
 .term { flex: 1; min-block-size: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 12px; font: 400 13px/1.45 var(--font-mono); font-variant-ligatures: none; white-space: pre-wrap; word-break: break-all; color: var(--text); }
 .term .p { color: var(--status-up); } .term .r { color: var(--status-down-text); } .term .q { color: var(--text-tertiary); } .term .a { color: var(--accent); }
 .term .cur { display: inline-block; inline-size: 8px; block-size: 16px; background: var(--text); vertical-align: -3px; }
@@ -337,6 +356,41 @@ code { font-family: var(--font-mono); font-size: .92em; }
 
 a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
 @media (max-width: 480px) { .top h1 { font-size: 34px; } .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } .band header p { display: none; } }
+  .code-welcome { padding: 24px 0; }
+  .code-welcome h3 { font-size: 24px; font-weight: 500; margin: 0 0 8px; }
+  .code-welcome p { font-size: 14px; margin: 0 0 16px; color: var(--text-secondary); }
+  .code-user { margin-left: 24px; }
+  .code-reply { padding: 16px 0; font-size: 16px; line-height: 1.7; }
+  .code-chat { background: var(--surface-sunken); gap: 12px; }
+  .chat-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .chat-top button, .chat-chip { border: 0; background: transparent; color: var(--text); min-height: 44px; min-width: 44px; font: inherit; }
+  .chat-top b { min-width: 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.chat-top span { color: var(--text-secondary); font-weight: 400; }
+  .chat-welcome { flex: 1; display: grid; place-items: center; }.chat-welcome h3 { font-size: 24px; font-weight: 500; }
+  .chat-composer { padding: 12px; background: var(--surface-raised); border-radius: 24px; }
+  .chat-composer textarea { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; padding: 4px; min-height: 44px; resize: none; }
+  .chat-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .chat-send { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--text); color: var(--surface-sunken); font-size: 22px; }
+  .chat-context { display: flex; gap: 8px; }.chat-context .chat-chip, .chat-top button { border-radius: 24px; background: var(--surface-raised); padding-inline: 12px; }
+  .chat-composer.compact { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 32px; }.chat-composer.compact textarea { min-width: 0; flex: 1; }.chat-composer.compact button { flex: none; }
+  .chat-sheet { padding: 20px; border-radius: 24px; background: var(--surface-base); }
+  .chat-user { margin: 20px 0 20px 32px; padding: 16px; border-radius: 24px; background: var(--surface-base); }
+  .code-chat .btn, .code-chat input, .code-chat select { border-radius: 24px; }
+[data-tabs="settings"] .set[hidden], .settings-menu [hidden] { display: none; }
+.settings-menu { max-height: 34vh; overflow: auto; }
+.settings-menu label { display: grid; gap: 8px; }
+.settings-menu input { padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
+.settings-menu summary { padding: 8px 0; }
+/* Review round (operator, 2026-12-04): the add button is a quiet icon, the search field has an edge and no fill, the
+   row's connect button and the dock's second button are outlined; the device page title is one compact line. */
+.pagehead .iconbtn.fill { background: none; color: var(--text-secondary); }
+.search { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.go { background: none; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.devname { font-size: 20px; }
+.connect .btn:not(.pri) { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+/* Sign-in after the review round (operator, 2026-12-04): the logo centred over a compact centred heading, no label. */
+.signin .head.centred { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.signin .head.centred .logo { inline-size: 32px; block-size: 32px; background-size: contain; }
+.signin .head.centred .display { font-size: 24px; font-weight: 500; letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -357,6 +411,8 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/><rect x="9" y="9" width="6" height="6"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10"/><path d="M7 10v4m5-4v4m5-4v4M6 17v3m12-3v3"/></symbol>
     <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></symbol>
     <symbol id="i-os-linux" viewBox="0 0 24 24"><path d="M12.504 0q-.232 0-.48.021c-4.226.333-3.105 4.807-3.17 6.298c-.076 1.092-.3 1.953-1.05 3.02c-.885 1.051-2.127 2.75-2.716 4.521c-.278.832-.41 1.684-.287 2.489a.4.4 0 0 0-.11.135c-.26.268-.45.6-.663.839c-.199.199-.485.267-.797.4c-.313.136-.658.269-.864.68c-.09.189-.136.394-.132.602c0 .199.027.4.055.536c.058.399.116.728.04.97c-.249.68-.28 1.145-.106 1.484c.174.334.535.47.94.601c.81.2 1.91.135 2.774.6c.926.466 1.866.67 2.616.47c.526-.116.97-.464 1.208-.946c.587-.003 1.23-.269 2.26-.334c.699-.058 1.574.267 2.577.2c.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071s1.592-.536 2.257-1.306c.631-.765 1.683-1.084 2.378-1.503c.348-.199.629-.469.649-.853c.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926c-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.36.36 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694c-.533-1.41-1.465-2.638-2.175-3.483c-.796-1.005-1.576-1.957-1.56-3.368c.026-2.152.236-6.133-3.544-6.139m.529 3.405h.013c.213 0 .396.062.584.198c.19.135.33.332.438.533c.105.259.158.459.166.724c0-.02.006-.04.006-.06v.105l-.004-.021l-.004-.024a1.8 1.8 0 0 1-.15.706a.95.95 0 0 1-.213.335a1 1 0 0 0-.088-.042c-.104-.045-.198-.064-.284-.133a1.3 1.3 0 0 0-.22-.066c.05-.06.146-.133.183-.198q.08-.193.088-.402v-.02a1.2 1.2 0 0 0-.061-.4c-.045-.134-.101-.2-.183-.333c-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 0 0-.205.334a1.2 1.2 0 0 0-.09.4v.019q.002.134.02.267c-.193-.067-.438-.135-.607-.202a2 2 0 0 1-.018-.2v-.02a1.8 1.8 0 0 1 .15-.768a1.08 1.08 0 0 1 .43-.533a1 1 0 0 1 .594-.2zm-2.962.059h.036c.142 0 .27.048.399.135c.146.129.264.288.344.465c.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024c-.152.055-.274.135-.393.2q.018-.136.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.6.6 0 0 0-.166-.267a.25.25 0 0 0-.183-.064h-.021c-.071.006-.13.04-.186.132a.55.55 0 0 0-.12.27a1 1 0 0 0-.023.33v.015c.012.135.037.2.08.334c.046.134.098.2.166.268q.014.014.034.024c-.07.057-.117.07-.176.136a.3.3 0 0 1-.131.068a2.6 2.6 0 0 1-.275-.402a1.8 1.8 0 0 1-.155-.667a1.8 1.8 0 0 1 .08-.668a1.4 1.4 0 0 1 .283-.535c.128-.133.26-.2.418-.2m1.37 1.706c.332 0 .733.065 1.216.399c.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.57.57 0 0 1 .016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465c-.276.135-.588.292-1.012.267a1.1 1.1 0 0 1-.448-.067a4 4 0 0 1-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71q-.104-.403.193-.6c.224-.135.38-.271.483-.336c.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601c.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473c.286.534.855 1.659 1.102 3.024c.156-.005.33.018.513.064c.646-1.671-.546-3.467-1.089-3.966c-.22-.2-.232-.335-.123-.335c.59.534 1.365 1.572 1.646 2.757c.13.535.16 1.104.021 1.67c.067.028.135.06.205.067c1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224c-.915-.4-1.646-.336-1.77.465c-.008.043-.013.066-.018.135c-.068.023-.139.053-.209.064c-.43.268-.662.669-.793 1.187c-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35c-1.5 1.072-3.58 1.538-5.348.334a2.7 2.7 0 0 0-.402-.533a1.5 1.5 0 0 0-.275-.333c.182 0 .338-.03.465-.067a.62.62 0 0 0 .314-.334c.108-.267 0-.697-.345-1.163s-.931-.995-1.788-1.521c-.63-.4-.986-.87-1.15-1.396c-.165-.534-.143-1.085-.015-1.645c.245-1.07.873-2.11 1.274-2.763c.107-.065.037.135-.408.974c-.396.751-1.14 2.497-.122 3.854a8.1 8.1 0 0 1 .647-2.876c.564-1.278 1.743-3.504 1.836-5.268c.048.036.217.135.289.202c.218.133.38.333.59.465c.21.201.477.335.876.335q.058.005.11.006c.412 0 .73-.134.997-.268c.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377c.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876c.085.4.154.78.409 1.066c.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595c-.63.401-1.746.712-2.457 1.57c-.618.737-1.37 1.14-2.036 1.191c-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69c.176-.668.428-1.344.463-1.897c.037-.714.076-1.335.195-1.814c.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01q.08 0 .157.014c.376.055.706.333 1.023.752l.91 1.664l.003.003c.243.533.754 1.064 1.189 1.637c.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294c-.645.135-1.52.002-2.395-.464c-.968-.536-2.118-.469-2.857-.602q-.553-.1-.723-.4c-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118c-.055-.401-.083-.71.043-.94c.16-.334.396-.4.69-.533c.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838c.19-.201.38-.336.663-.336m7.159-9.074c-.435.201-.945.535-1.488.535c-.542 0-.97-.267-1.28-.466c-.154-.134-.28-.268-.373-.335c-.164-.134-.144-.333-.074-.333c.109.016.129.134.199.2c.096.066.215.2.36.333c.292.2.68.467 1.167.467c.485 0 1.053-.267 1.398-.466c.195-.135.445-.334.648-.467c.156-.136.149-.267.279-.267c.128.016.034.134-.147.332a8 8 0 0 1-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05c.074-.043.18-.027.26.004c.063 0 .16.067.15.135c-.006.049-.085.066-.135.066c-.055 0-.092-.043-.141-.068c-.052-.018-.146-.008-.163-.065m-.551 0c-.02.058-.113.049-.166.066c-.047.025-.086.068-.14.068c-.05 0-.13-.02-.136-.068c-.01-.066.088-.133.15-.133c.08-.031.184-.047.259-.005c.019.009.036.03.03.05v.02h.003z"/></symbol>
     <symbol id="i-os-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04c-2.04.027-3.91 1.183-4.961 3.014c-2.117 3.675-.546 9.103 1.519 12.09c1.013 1.454 2.208 3.09 3.792 3.039c1.52-.065 2.09-.987 3.935-.987c1.831 0 2.35.987 3.96.948c1.637-.026 2.676-1.48 3.676-2.948c1.156-1.688 1.636-3.325 1.662-3.415c-.039-.013-3.182-1.221-3.22-4.857c-.026-3.04 2.48-4.494 2.597-4.559c-1.429-2.09-3.623-2.324-4.39-2.376c-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83c-1.207.052-2.662.805-3.532 1.818c-.78.896-1.454 2.338-1.273 3.714c1.338.104 2.715-.688 3.559-1.701"/></symbol>
@@ -380,16 +436,15 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 </svg>
 
 <template id="t-first">
-  <canvas class="doorfield" aria-hidden="true"></canvas>
   <div class="body first">
-    <div class="say">
-      <h3 class="display">Welcome to <span class="wordmark"><span>Anima</span>.ing</span></h3>
-    </div>
-    <div class="acts">
-      <div class="pair"><button class="btn pri">Sign in</button><button class="btn secondary">Sign up</button></div>
-      <button class="btn join">Join a hub <svg class="i sm" aria-hidden="true"><use href="#i-right"/></svg></button>
-      <p class="fine">Connect to a hub your team already runs.</p>
-      <button class="btn join">Scan enrollment QR</button>
+    <div class="col">
+      <img class="mark" src="../../../apps/client/static/logo.png" width="32" height="32" alt="">
+      <h3>Sign in to Anima.ing</h3>
+      <p class="lead">Choose how this device reaches your hub.</p>
+      <button class="btn pri">Continue with Anima.ing account</button>
+      <button class="btn line">Continue with an invite</button>
+      <button class="btn line">Continue with a hub address</button>
+      <p class="foot">No account? <a>Sign up</a></p>
     </div>
   </div>
 </template>
@@ -401,14 +456,14 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <div class="search"><svg class="i"><use href="#i-search"/></svg>Search</div>
     <div class="scroll">
       <div class="group"><span class="cap">Needs a look<span class="ct">2</span></span></div>
-      <div class="dev" data-edge="down"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">nas-synology-ds920</span></span><span class="l2"><span class="badge down">Down</span><span>Uptime 98.50 % · 24 h</span></span><span class="why">Ping failed</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev" data-edge="degraded"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">proxmox-ve-cluster-node-03.lab.okita.internal</span></span><span class="l2"><span class="badge degraded">Degraded</span><span>Uptime 99.72 % · 24 h</span></span><span class="why">CPU 93%</span><span class="usage">CPU 93% · Memory 67%</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev" data-edge="down"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">nas-synology-ds920</span><span class="l2"><span class="badge down">Down</span><span>Uptime 98.50 %</span></span><span class="why">Ping failed</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev" data-edge="degraded"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">proxmox-ve-cluster-node-03.lab.okita.internal</span><span class="l2"><span class="badge degraded">Degraded</span><span>Uptime 99.72 %</span></span><span class="why">CPU 93%</span><span class="usage"><span class="reading" style="--read:93%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>93%</span><span class="reading" style="--read:67%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>67%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
       <div class="group"><span class="cap">Up<span class="ct">5</span></span></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">home-assistant</span></span><span class="l2"><i class="dot up"></i>Up<span>Uptime 100.00 % · 24 h</span></span><span class="usage">CPU 8% · Memory 21%</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-apple"/></svg><span class="nm">studio-mac-mini</span></span><span class="l2"><i class="dot up"></i>Up<span>Uptime 100.00 % · 24 h</span></span><span class="usage">CPU 14% · Memory 48%</span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>VNC</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-windows"/></svg><span class="nm">win11-workstation</span></span><span class="l2"><i class="dot up"></i>Up<span>Uptime 99.92 % · 24 h</span></span><span class="usage">CPU 26% · Memory 56%</span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>RDP</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">edge-router</span></span><span class="l2"><i class="dot up"></i>Up<span>Uptime 100.00 % · 24 h</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
-      <div class="dev"><div class="w"><span class="os-name"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><span class="nm">backup-pi</span></span><span class="l2"><i class="dot up"></i>Up<span>Uptime 100.00 % · 24 h</span></span><span class="usage">Memory 38%</span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">home-assistant</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:8%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>8%</span><span class="reading" style="--read:21%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>21%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-apple"/></svg><div class="w"><span class="nm">studio-mac-mini</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:14%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>14%</span><span class="reading" style="--read:48%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>48%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>VNC</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-windows"/></svg><div class="w"><span class="nm">win11-workstation</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 99.92 %</span></span><span class="usage"><span class="reading" style="--read:26%"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>26%</span><span class="reading" style="--read:56%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>56%</span></span></div><button class="go"><svg class="i sm"><use href="#i-screen"/></svg>RDP</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">edge-router</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
+      <div class="dev"><svg aria-hidden="true"><use href="#i-os-linux"/></svg><div class="w"><span class="nm">backup-pi</span><span class="l2"><i class="dot up" aria-label="Up"></i><span>24 h uptime 100.00 %</span></span><span class="usage"><span class="reading" style="--read:38%"><svg class="i" aria-hidden="true"><use href="#i-memory"/></svg>38%</span></span></div><button class="go"><svg class="i sm"><use href="#i-term"/></svg>SSH</button></div>
     </div>
   </div>
 </template>
@@ -425,7 +480,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">1</span><h2>First run</h2><p>MOB-017, MOB-033, MOB-038</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tpl="t-first"></div></div>
-        <figcaption><b>Welcome</b><span class="tag">dark, iOS</span><p>Sign in and Sign up share a row. Join a hub describes how to connect to an existing team.</p></figcaption></figure>
+        <figcaption><b>Welcome</b><span class="tag">dark, iOS</span><p>Every way to a hub in one centred column: the account is the one filled button, an invite and a hub address are outlined. A phone runs no hub, so "Create a hub on this computer" is not offered. There is no "Join a hub" page.</p></figcaption></figure>
       <figure class="shot"><div class="phone gl ios"><div class="screen" data-tpl="t-first"></div></div>
         <figcaption><b>Welcome</b><span class="tag">light, iOS</span><p>Light appearance.</p></figcaption></figure>
     </div>
@@ -449,18 +504,19 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body paste flush">
         <div style="padding-inline:20px;display:flex;flex-direction:column;flex:1;min-height:0">
-          <div class="navrow"><button class="back"><svg class="i"><use href="#i-left"/></svg>Back</button></div>
           <h2>Join with an invite</h2>
-          <button class="btn line">Scan enrollment QR</button>
           <div class="stack">
-            <div class="field"><div class="invite-label"><label>Invite</label><button class="btn line"><svg class="i"><use href="#i-paste"/></svg>Paste</button></div><p class="fine">Scan the enrollment QR or paste the full invite. Then sign in to the hub.</p><div class="area mono"><span>anima-invite:hub.okita.example:<span class="fade">kQ7x2mVd9TzR4LwEj8HnB3sYcF6uA1pG</span><span class="caret"></span></span></div></div>
+            <p class="fine">Paste the invite from your hub, then sign in to it. Each invite works once and is not kept.</p>
+            <p class="fine">The hub will list this phone as <b>iPhone 17e</b>.</p>
+            <div class="field invite-field"><div class="area mono"><span>anima-invite:hub.okita.example:<span class="fade">kQ7x2mVd9TzR4LwEj8HnB3sYcF6uA1pG</span><span class="caret"></span></span></div><span class="paste-in"><svg class="i sm"><use href="#i-paste"/></svg>Paste</span></div>
             <button class="btn pri">Join hub</button>
-            <p class="fine">Works once. Not kept.</p>
+            <button class="btn line">Scan QR code</button>
+            <button class="back"><svg class="i sm"><use href="#i-left"/></svg>Back</button>
           </div>
         </div>
         <div class="kb flush" data-kb="qwerty"></div>
       </div></div></div>
-        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. "Join hub" stays above the keyboard.</p></figcaption></figure>
+        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. A fine line under the help names the phone as the hub will list it; iOS gives the model name (iPhone 17e). Paste sits inside the field; "Join hub" is the one filled button and "Scan QR code" the outlined one; Back is last.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join">
         <div class="navrow"><span></span></div>
@@ -482,16 +538,16 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">3</span><h2>Sign in</h2><p>NAV-009, MOB-012, MOB-014, MOB-018, MOB-037</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body signin">
-        <div class="head"><p class="brand"><span class="logo"></span><i></i>Anima.ing</p><h3 class="display">Sign in</h3></div>
+        <div class="head centred"><span class="logo"></span><h3 class="display">Sign in</h3></div>
         <div class="field"><label>User name</label><div class="box"><svg class="i"><use href="#i-user"/></svg><span class="val">okita</span></div></div>
         <div class="field"><label>Password</label><div class="box"><svg class="i"><use href="#i-lock"/></svg><span class="val">••••••••••••</span></div></div>
         <button class="btn pri">Continue<svg class="i"><use href="#i-arrow"/></svg></button>
         <div class="hubslot bad"><svg class="i"><use href="#i-unlink"/></svg><div class="t"><b>Can't reach home-hub</b>Check this device's network.</div><div><button class="act">Change hub address</button><button class="act">Retry</button></div></div>
       </div></div></div>
-        <figcaption><b>User name and password</b><span class="tag">dark, iOS</span><p>The row under the button is the hub slot. Change hub address remains available if the hub does not answer.</p></figcaption></figure>
+        <figcaption><b>User name and password</b><span class="tag">dark, iOS</span><p>The row under the button is the hub slot. Change hub address remains available if the hub does not answer. The logo stands centred over a compact centred heading, with no "Anima.ing" label (operator, 2026-12-04).</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body signin flush" style="padding-bottom:0">
-        <div class="head"><p class="brand"><span class="logo"></span><i></i>Anima.ing</p><h3 class="display">Enter code</h3></div>
+        <div class="head centred"><span class="logo"></span><h3 class="display">Enter code</h3></div>
         <p class="fine">From your authenticator app.</p>
         <div class="codes mono"><span>4</span><span>0</span><span>7</span><span class="cur"><i class="caret"></i></span><span></span><span></span></div>
         <div class="links"><button>Back</button><button>No code</button></div>
@@ -507,13 +563,13 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
     <header><span class="n">4</span><h2>Devices</h2><p>MOB-013, MOB-015, MOB-019</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
-        <figcaption><b>Device list</b><span class="tag">dark, iOS</span><p>Problems first. The button opens the most used protocol; the row opens the device. OS, uptime and available resource readings appear in each row. Long names end with an ellipsis.</p></figcaption></figure>
+        <figcaption><b>Device list</b><span class="tag">dark, iOS</span><p>Problems first. The button opens the most used protocol; the row opens the device. OS, uptime and available resource readings appear in each row. Long names end with an ellipsis. Since the review round (operator, 2026-12-04; R-687) the add button is a quiet icon, the search has an edge and no fill, and the connect buttons are outlined.</p></figcaption></figure>
       <figure class="shot"><div class="phone gl android"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
         <figcaption><b>Device list</b><span class="tag">light, Android</span><p>Same client on Android. Only the system bars differ.</p></figcaption></figure>
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join enrollment">
         <h2>Add device</h2>
-        <div class="stack"><button class="btn pri">Enroll this iPhone</button><button class="btn line">Enroll another device</button></div>
-        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>The plus button opens these choices. Enroll another device makes a QR code and a key. Enrolling this device on Android also starts memory and storage reporting while Anima is open.</p></figcaption></figure>
+        <div class="stack"><button class="btn pri">Scan enrollment QR</button><button class="btn line">Enroll this iPhone</button><button class="btn line">Create an invite</button></div>
+        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>Scan opens the Join with an invite screen for review before the link changes. Enrolling this Android device starts memory and storage reporting while Anima is open. The name field on a new invite is optional.</p></figcaption></figure>
     </div>
   </section>
 
@@ -544,11 +600,10 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         </div>
         <div class="connect"><button class="btn pri"><svg class="i"><use href="#i-term"/></svg>SSH</button><button class="btn"><svg class="i"><use href="#i-screen"/></svg>VNC</button></div>
       </div></div>
-        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines. Tabs scroll and Metrics leads the Overview.</p></figcaption></figure>
+        <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines, at 20 px. Tabs scroll and Metrics leads the Overview. The first way in is filled; the others in the dock are outlined (operator, 2026-12-04).</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="logs"><div class="body tabsroom">
-        <div class="pagehead"><h3 class="display">Logs</h3><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
-        <div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div>
+        <div class="logs-top"><div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>
         <div class="scroll">
           <div class="log"><time>08:52:14</time><span class="sev e"><svg class="i sm"><use href="#i-warn"/></svg><b>Error</b><em>nas-synology-ds920</em></span><p>check icmp failed 3 of 3: no reply from 10.0.20.14</p></div>
           <div class="log"><time>08:51:40</time><span class="sev w"><svg class="i sm"><use href="#i-warn"/></svg><b>Warning</b><em>proxmox-ve-cluster-node-03.lab.okita.internal</em></span><p>metric cpu 93% over threshold 90% for 12 min</p></div>
@@ -560,68 +615,57 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           <div class="log"><time>03:12:48</time><span class="sev"><svg class="i sm"><use href="#i-info"/></svg><b>Info</b><em>win11-workstation</em></span><p>check rdp up again after 2 failures</p></div>
         </div>
       </div></div></div>
-        <figcaption><b>6 · Navigation bar, with Logs as a page</b><span class="tag">dark, iOS</span><p>Four places. Logs is a page, not a panel. Toggle "Show safe areas" to see the insets.</p></figcaption></figure>
+        <figcaption><b>6 · Navigation bar, with Logs as a page</b><span class="tag">dark, iOS</span><p>Four places. Logs is a page, not a panel, with no visible title: the bar already names it, and the h1 stays for screen readers. The filter chips scroll on the left and the 44 px search button ends their row; open, the search field takes the line under them. Toggle "Show safe areas" to see the insets.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Settings</h3></div>
-        <button class="btn">Jump to section</button>
+        <nav class="settings-menu" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label>
+        <details><summary>Hub and account</summary><button class="btn" data-choice="Account">Account</button><button class="btn" data-choice="Hub">Hub</button></details>
+        <details><summary>This computer</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
+        <details><summary>Connections</summary><button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button></details></nav>
         <div class="scroll">
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
             <div class="kv"><span>Two-factor</span><span class="v"><i class="dot up"></i><span>On</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
+            <div class="kv"><span>Command-line sign-in</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Hub</span>
+          <div class="set" hidden><span class="cap">Hub</span>
             <div class="kv"><span>Hub</span><span class="v"><i class="dot up"></i><span>home-hub</span></span></div>
             <div class="kv"><span>Link</span><span class="v"><span>2 s ago</span></span></div>
             <div class="kv"><span>This device</span><span class="v"><span>okita-iphone</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Appearance</span>
+          <div class="set" hidden><span class="cap">Appearance</span>
             <div class="setrow">Theme</div>
             <div class="seg"><span>System</span><span class="on">Dark</span><span>Light</span></div>
             <div class="kv"><span>Palette</span><span class="v"><span>Graphite</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
             <div class="kv"><span>Font</span><span class="v"><span>IBM Plex Sans</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
-          <div class="set"><span class="cap">Runner capabilities</span>
+          <div class="set" hidden><span class="cap">Runner capabilities</span>
             <p class="fine">Memory, storage, power, and thermal state.</p>
             <div class="kv"><span>Last checked <time datetime="2026-11-20T10:21:00Z">2:21 AM</time></span><button class="btn">Refresh</button></div>
           </div>
-          <div class="set"><span class="cap">Integrations</span>
+          <div class="set" hidden><span class="cap">Integrations</span>
             <div>GitHub</div>
             <p class="fine">Makes a GitHub App in your account. The hub keeps its key.</p>
             <div class="btnrow"><button class="btn">Connect GitHub</button><button class="btn">Use key file</button></div>
           </div>
-          <div class="set"><span class="cap">Leave</span>
+          <div class="set" hidden><span class="cap">Leave</span>
             <button class="btn danger" style="margin-top:12px">Leave hub</button>
           </div>
         </div>
       </div></div></div>
-        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Account, Hub, Appearance, and Runner capabilities. The report uses native readings on both mobile platforms. "Leave hub" sits apart, below the bar until you scroll.</p></figcaption></figure>
+        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
     </div>
   </section>
 
   <section class="band">
-    <header><span class="n">6</span><h2>Code handoff</h2><p>MOB-010, TH50, TH51</p></header>
-    <div class="row">
-      <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom">
-        <div class="pagehead"><h3 class="display">Code</h3><button class="iconbtn fill" aria-label="Refresh threads">↻</button></div>
-        <div class="scroll">
-          <div class="code-row"><svg class="i sm"><use href="#i-code"/></svg><b>Fix checkout validation</b><span class="badge degraded">Needs you</span><small>Studio Mac · storefront · Codex</small><time>2 min</time></div>
-          <div class="code-row"><svg class="i sm"><use href="#i-code"/></svg><b>Review invoice retry</b><span class="badge up">Working</span><small>Build laptop · billing · Claude Code</small><time>14 min</time></div>
-        </div>
-      </div></div></div>
-      <figcaption><b>Thread inbox</b><span class="tag">dark, iOS</span><p>Open a thread by title. Each row shows the source computer and the latest state.</p></figcaption></figure>
-      <figure class="shot"><div class="phone gl android"><div class="screen" data-tabs="code"><div class="body tabsroom">
-        <div class="navrow"><button class="back"><svg class="i"><use href="#i-left"/></svg>Threads</button><button class="iconbtn fill" aria-label="Jump to latest message">↓</button></div>
-        <h3 class="devname">Fix checkout validation</h3>
-        <div class="statline"><span>Studio Mac · storefront · Codex</span><span class="badge degraded">Needs you</span></div>
-        <div class="scroll">
-          <div class="code-note approval"><b>Needs you</b><p>Command approval</p><p class="mono">bun test checkout</p><p>Open the thread on its computer to respond.</p></div>
-          <div class="code-note"><b>You</b><p>Check the required fields at checkout.</p></div>
-          <div class="code-note"><b>Codex</b><p>I updated the validation and am ready to run the checkout tests.</p></div>
-        </div>
-      </div></div></div>
-      <figcaption><b>Conversation</b><span class="tag">light, Android</span><p>Recent messages and the current request follow the thread as it runs on the computer.</p></figcaption></figure>
+    <header><span class="n">6</span><h2>Code conversations</h2><p>MOB-010, M2-8, TH50 to TH52</p></header><div class="row">
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Anima <span>Code</span></b><button aria-label="New thread">↗</button></div><div class="chat-welcome"><h3>What can I help with?</h3></div><div class="chat-context"><button class="chat-chip">Computer</button><button class="chat-chip">Choose project</button></div><div class="chat-composer"><textarea aria-label="Message" rows="1" placeholder="Describe a task or ask a question"></textarea><div class="chat-tools"><button class="chat-chip">Choose agent⌄</button><button class="chat-send" aria-label="Send">↑</button></div></div></div></div></div><figcaption><b>New conversation</b><span class="tag">dark, iOS</span><p>The conversation canvas opens first. The Project control opens setup; access must be chosen explicitly before sending.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><b>History</b><button aria-label="Close history">×</button></div><button class="btn">New thread</button><input placeholder="Find a conversation" aria-label="Search loaded conversations"><p class="fine">Recent conversations</p><div class="code-row"><b>Fix checkout validation</b><span class="badge degraded">Needs you</span><small>Studio Mac · storefront · Codex</small></div><div class="code-row"><b>Review invoice retry</b><span class="badge up">Working</span><small>Build laptop · billing · Claude Code</small></div></div></div></div><figcaption><b>History</b><span class="tag">dark, iOS</span><p>History is a dismissible drawer. Pending launches offer Check previous start, preserving the original request identity.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-welcome"><h3>What can I help with?</h3></div><div class="chat-sheet"><div class="chat-top"><b>Project &amp; agent</b><button aria-label="Close">×</button></div><p><label>Computer, project folder and program<select><option>Studio Mac · /work/storefront · Codex</option></select></label></p><p><label>Requested access<select><option>Supervised</option></select></label></p><div class="btnrow"><button class="btn">Done</button><button class="btn ghost">Refresh targets</button></div></div></div></div></div><figcaption><b>Project sheet</b><span class="tag">dark, iOS</span><p>The bottom sheet uses the actual advertised computer, folder and program. Closing it keeps the draft. Full access remains an explicit choice with its warning.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Fix checkout validation</b><button aria-label="New thread">↗</button><button aria-label="Jump to latest message">↓</button></div><details><summary>Codex · Needs you</summary><p>Studio Mac · storefront</p></details><div class="scroll"><p class="fine">63 earlier entries are not shown.</p><div class="chat-user">Check the required fields at checkout.</div><div class="code-reply"><b>Codex</b><p>The validation is ready. May I run the checkout tests?</p></div><div class="chat-sheet"><b>Needs you</b><p class="mono">bun test checkout</p><div class="btnrow"><button class="btn">Allow once</button><button class="btn">Decline</button></div></div></div><button class="btn">Review request</button><div class="chat-composer compact"><button class="chat-chip" aria-label="Session controls">···</button><textarea aria-label="Message" rows="1" placeholder="Message"></textarea><button class="chat-send" aria-label="Send">↑</button></div></div></div></div><figcaption><b>Conversation</b><span class="tag">dark, iOS</span><p>Messages and approvals scroll independently above the composer. Review request reveals an offered approval. Stop the turn stays directly available when offered. Session controls appears when the computer offers to end the session and asks for confirmation.</p></figcaption></figure>
+<figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="code"><div class="body tabsroom code-chat"><div class="chat-top"><button aria-label="History">☰</button><b>Fix checkout validation</b></div><p class="fine">Couldn’t refresh this thread. Showing the last known state.</p><div class="scroll"><div class="chat-user">Check the required fields.</div><div class="code-reply">The validation is ready.</div></div><div class="chat-composer compact"><textarea aria-label="Follow-up" rows="1">Keep the changes small.</textarea><div class="chat-tools"><small>Reconnecting · your draft stays here</small><button class="chat-send" disabled aria-label="Send">↑</button></div></div></div></div></div><figcaption><b>Connection recovery</b><span class="tag">dark, iOS</span><p>A dropped connection does not clear a draft or turn the agent state into a connection error. Pending writes use the same request recovery. A missing thread clears its transcript; desk threads without offers remain read-only.</p></figcaption></figure>
     </div>
   </section>
 
@@ -661,11 +705,11 @@ Failed with result 'exit-code'.
     <header><span class="n">8</span><h2>Remote desktop</h2><p>MOB-021, RA-050</p></header>
     <div class="row">
       <figure class="shot"><div class="phone gd ios"><div class="screen ssh"><div class="body">
-        <div class="sesbar"><button class="btn">Keys</button><button class="btn">Fit</button><div class="t"><b>Test desktop</b><small>RDP</small></div></div>
-        <input class="entry" aria-label="Type on remote computer" placeholder="Type on remote computer">
-        <div class="remote-sample"><div class="code-note"><b>Desktop files</b><p>Documents</p><p>Downloads</p></div></div>
+        <div class="remote-sample fitted"><div class="code-note"><b>Desktop files</b><p>Documents</p><p>Downloads</p></div><svg class="pointer" viewBox="0 0 12 18" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0V15.5L3.9 11.8L6.6 17.9L8.9 16.9L6.3 10.9H11.6Z"/></svg></div>
+        <div class="remote-pad" aria-hidden="true"><div><section><b><svg class="cursor" viewBox="0 0 32 32"><path d="M23 28a1 1 0 0 1-.71-.29l-6.13-6.14l-3.33 5a1 1 0 0 1-1 .44a1 1 0 0 1-.81-.7l-6-20A1 1 0 0 1 6.29 5l20 6a1 1 0 0 1 .7.81a1 1 0 0 1-.44 1l-5 3.33l6.14 6.13a1 1 0 0 1 0 1.42l-4 4A1 1 0 0 1 23 28m0-2.41L25.59 23l-7.16-7.15l5.25-3.5L7.49 7.49l4.86 16.19l3.5-5.25Z"/></svg>Trackpad</b><p><span>Slide to move</span><span>Tap to click</span><span>Two-finger tap to right-click</span></p></section><i class="wheel"></i><section><b>Wheel</b><p><span>Roll to scroll</span></p></section></div></div>
+        <div class="sesbar remote-bar"><button class="iconbtn" aria-label="Back to app"><svg class="i"><use href="#i-left"/></svg></button><button class="btn">Keys</button><button class="btn">Fit</button><select aria-label="Displays"><option>All displays</option><option>Display 1</option><option>Display 2</option><option>Display 3</option></select><input class="entry" aria-label="Type on remote computer" placeholder="Type"></div>
       </div></div></div>
-      <figcaption><b>Remote desktop with touch</b><span class="tag">dark, iOS</span><p>Move the pointer with one finger. Pinch on the display, or use Fit to return to the original view. Tap the text field to open the keyboard.</p></figcaption></figure>
+      <figcaption><b>Remote desktop with touch</b><span class="tag">dark, iOS</span><p>On a phone, VNC and RDP use the whole screen inside the safe area, in portrait and in landscape; on iPad they keep a small margin. The app's navigation is hidden. One bar under the display holds Back, Keys, Fit, Displays and the text field, so the display keeps the height and the bar sits on the keyboard. A pointer of a fixed size shows where a tap clicks. Move it with one finger, anywhere: the room that the display leaves, under it in portrait and beside it in landscape, shows as a trackpad, so the thumb does not cover the screen. A wheel in the middle of the trackpad scrolls: roll it up or down with one finger, and the content follows the finger; a flick lets it coast. The display keeps the whole height of a landscape screen and the whole width of a portrait one, and grows until the trackpad is 160 px; the view follows the pointer to the parts at the sides. The screen is always bigger than the trackpad. Pinch to zoom and use Fit to reset the selected view. Tap the text field to open the keyboard.</p><p>View-only sessions keep Fit and the display controls. The trackpad, typing, clipboard, and remote Keys controls are unavailable.</p></figcaption></figure>
     </div>
   </section>
 
@@ -797,5 +841,16 @@ Failed with result 'exit-code'.
 })();
 </script>
 
+<script>
+const settingsFrame = document.querySelector('[data-tabs="settings"]');
+settingsFrame.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
+  settingsFrame.querySelectorAll('.set').forEach(panel => panel.hidden = panel.querySelector('.cap').textContent !== button.dataset.choice);
+}));
+settingsFrame.querySelector('input[type="search"]').addEventListener('input', event => {
+  const query = event.target.value.toLowerCase();
+  settingsFrame.querySelectorAll('[data-choice]').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
+  settingsFrame.querySelectorAll('.settings-menu details').forEach(group => { if (query) group.open = true; });
+});
+</script>
 </body>
 </html>

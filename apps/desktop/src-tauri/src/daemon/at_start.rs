@@ -82,19 +82,7 @@ pub fn update_at_start<R: Runtime>(app: &AppHandle<R>) {
             .then(|| read(&copy))
             .flatten();
         let offered = read(&carried);
-        if signature::of_program(&carried) == signature::Identity::NewEachBuild {
-            log::info!(
-                "this build has no Developer ID signature: after an update, the Keychain asks the person once for the new daemon"
-            );
-        }
-        // The signer comes from the running process, so a program put in the bundle later does
-        // not pass; a signer that cannot be read lets nothing pass.
-        let this_app = signature::of_this_app();
-        if this_app == signature::Signer::Unknown {
-            log::warn!(
-                "the signature of this app could not be read and verified: the daemon is not updated at this start"
-            );
-        }
+        let this_app = signature::checked_signer(&carried);
         let signed = |part: &Path| signature::sealed_by(part, &this_app);
         let sealed = bundle_of(&carried).as_deref().is_some_and(signed);
         let swap = update::Swap {
@@ -110,6 +98,10 @@ pub fn update_at_start<R: Runtime>(app: &AppHandle<R>) {
         };
         let result = update::update_here(&swap);
         log_result(result);
+        #[cfg(target_os = "linux")]
+        if sealed && result.is_ok() {
+            super::applications::place_beside(&carried, &copy, user);
+        }
         let Some(offered) = offered else {
             return;
         };
@@ -218,7 +210,7 @@ async fn runner_version() -> Option<Version> {
     let asked = async {
         let mut link = RunnerLink::connect().await.ok()?;
         match link.call(Action::Version).await.ok()? {
-            Outcome::Version { version } => {
+            Outcome::Version { version, .. } => {
                 version::parse(format!("anima-daemon {version}").as_bytes())
             }
             _ => None,

@@ -11,8 +11,8 @@ use std::{
 use tempfile::TempDir;
 
 use crate::command_line::{
-    CommandLineError, Here, carrier::Carrier, error::Occupant, install_in, launcher, remove_all,
-    state::Status,
+    CommandLineError, Here, carrier::Carrier, error::Occupant, install_in, launcher,
+    refresh_launchers, remove_all, state::Status,
 };
 
 struct Rig {
@@ -163,10 +163,11 @@ fn ins_004_only_the_proposed_folder_or_an_anima_entrys_folder_is_written() {
     let rig = Rig::new();
     fs::create_dir_all(rig.local_bin()).unwrap();
     let here = rig.here(rig.bundle("Anima.app"), true);
+    let outside = tempfile::tempdir().unwrap();
     for folder in [
         rig.home.join("bin"),
         rig.root.clone(),
-        PathBuf::from("/etc"),
+        outside.path().canonicalize().unwrap(),
     ] {
         assert_eq!(
             install_in(&here, &folder),
@@ -199,4 +200,49 @@ fn ins_005_install_writes_a_0755_launcher_for_the_appimage_and_remove_deletes_it
     assert!(fs::symlink_metadata(&path).is_err());
     let leftovers: Vec<_> = fs::read_dir(rig.local_bin()).unwrap().collect();
     assert!(leftovers.is_empty(), "no part file is left");
+}
+
+#[test]
+fn ins_007_start_refreshes_the_installed_launcher_for_the_updated_appimage() {
+    let rig = Rig::new();
+    fs::create_dir_all(rig.local_bin()).unwrap();
+    let file = rig.root.join("Anima.AppImage");
+    fs::write(
+        &file,
+        "#!/bin/sh\nprintf '%s\\n' \"${APPIMAGE_EXTRACT_AND_RUN-unset}\"\n",
+    )
+    .unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    let here = rig.here(Carrier::AppImage { file: file.clone() }, true);
+    let path = rig.local_bin().join("anima");
+    let old_script = |file: &Path| {
+        format!(
+            "#!/bin/sh\n# anima launcher, written by the Anima desktop application (INS-005).\nappimage='{}'\nexec \"$appimage\" --anima-cli \"$@\"\n",
+            file.display()
+        )
+    };
+    let old = old_script(&file);
+    fs::write(&path, &old).unwrap();
+    let another_folder = rig.home.join("bin");
+    fs::create_dir(&another_folder).unwrap();
+    let another_launcher = another_folder.join("anima");
+    let another = old_script(&rig.root.join("Another.AppImage"));
+    fs::write(&another_launcher, &another).unwrap();
+    let run = || {
+        let output = Command::new("/bin/sh")
+            .arg(&path)
+            .env_clear()
+            .env("PATH", "")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(run(), "unset\n");
+    refresh_launchers(&here.home, &here.carrier).unwrap();
+    assert_eq!(run(), "1\n");
+    assert_eq!(fs::read_to_string(&another_launcher).unwrap(), another);
+    fs::write(&path, old).unwrap();
+    install_in(&here, &rig.local_bin()).unwrap();
+    assert_eq!(run(), "1\n");
 }

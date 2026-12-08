@@ -23,7 +23,6 @@ fn page(points: &Value, state: &Value) -> Normalised<Point> {
 fn src_001_the_declaration_is_read_only_and_has_a_key_of_the_account() {
     assert_eq!(DECLARATION.key, "dawarich");
     assert!(DECLARATION.write_reason.is_none() && DECLARATION.changes.is_none());
-    assert!(DECLARATION.poll_interval_is_allowed());
     let Acquisition::AccountKey(key) = DECLARATION.acquisition else {
         panic!("Dawarich connects with a key of the account");
     };

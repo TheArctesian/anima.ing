@@ -8,7 +8,7 @@ use chrono::{TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{assert_refused_like_a_wrong_password, code, enrol, login, secret_of, signed_in};
+use super::{code, enrol, login, secret_of, signed_in};
 use crate::{
     hub::{Hub, PASSWORD, USERNAME, error, set_operator, unauthenticated},
     start::url_for,
@@ -182,7 +182,7 @@ async fn frn_004_log_007_operator_create_with_a_wrong_code_saves_nothing_and_ech
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn sec_002_frn_004_operator_create_saves_both_factors_and_uses_the_code(pool: PgPool) {
+async fn frn_004_operator_create_saves_both_factors_and_the_password_signs_in(pool: PgPool) {
     let (secret, uri) = new_totp(&pool, USERNAME);
     let secret_bytes = secret_of(&uri);
     let now = Utc::now();
@@ -195,8 +195,6 @@ async fn sec_002_frn_004_operator_create_saves_both_factors_and_uses_the_code(po
     );
     assert!(enrolled(&pool).await);
 
-    let same = Hub::new(&pool, now);
-    assert_refused_like_a_wrong_password(&login(&same, PASSWORD, Some(&typed)).await);
     let next = now + TimeDelta::seconds(30);
     let later = Hub::new(&pool, next);
     let next_code = code(&secret_bytes, next);

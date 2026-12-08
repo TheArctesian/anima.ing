@@ -289,14 +289,6 @@ fn device_down() -> Signal {
 }
 
 #[test]
-fn bus_publish_without_subscribers_is_not_an_error() {
-    let bus = Bus::new(1);
-    bus.publish(device_down());
-    let mut late = bus.subscribe();
-    assert_eq!(late.try_recv(), Err(TryRecvError::Empty));
-}
-
-#[test]
 fn log_010_r_028_a_subscriber_receives_the_status_change_with_its_time() {
     let bus = Bus::new(1);
     let mut live = bus.subscribe();

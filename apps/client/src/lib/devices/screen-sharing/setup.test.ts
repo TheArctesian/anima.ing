@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SystemSettingsError } from '$lib/desktop/system-settings';
 import type { DeviceDetail } from '$lib/devices/api';
-import { fakeCalls, answer, MAC, NAS, settle, STUDIO, UPDATED } from './calls.fixture';
+import { fakeCalls, answer, DESK, MAC, NAS, settle, STUDIO, UPDATED } from './calls.fixture';
 import { SetupFlow } from './flow';
-import { isThisComputer, NO_ANSWER_TEXT, offersScreenSharing, type SetupState } from './setup';
+import { NO_DAEMON_ANSWER } from './daemon';
+import { isThisComputer, liveText, NO_ANSWER_TEXT, offersScreenSharing, setupLabel, type SetupState } from './setup';
 
 function run() {
   const fake = fakeCalls();
@@ -54,11 +55,18 @@ describe('SetupFlow (R-079)', () => {
     expect(t.calls.openSharing).not.toHaveBeenCalled();
   });
 
-  it('R-079: another device keeps its stored VNC username through the setup', async () => {
+  it('R-079: another Mac keeps its stored VNC username through the setup', async () => {
+    const t = run();
+    t.calls.test.mockResolvedValue(answer(true));
+    await t.flow.start({ ...NAS, os: 'MACOS', vnc: { enabled: false, username: 'root' } });
+    expect(t.calls.update).toHaveBeenCalledWith('d2', { vnc: { enabled: true, port: 5900, username: 'root' } });
+  });
+
+  it('LVS-001: a Linux device loses its stored VNC username, since a Linux VNC server uses none', async () => {
     const t = run();
     t.calls.test.mockResolvedValue(answer(true));
     await t.flow.start({ ...NAS, vnc: { enabled: false, username: 'root' } });
-    expect(t.calls.update).toHaveBeenCalledWith('d2', { vnc: { enabled: true, port: 5900, username: 'root' } });
+    expect(t.calls.update).toHaveBeenCalledWith('d2', { vnc: { enabled: true, port: 5900, username: null } });
   });
 
   it('GH-53: this computer on Linux has VNC turned on with no username, so a server that expects none accepts the sign-in', async () => {
@@ -216,5 +224,88 @@ describe('SetupFlow failures (R-079)', () => {
     await settle();
     expect(t.last()).toEqual({ kind: 'failed', message: 'The hub did not answer. Check the VPN client.' });
     expect(t.clock.waiting()).toBe(0);
+  });
+});
+
+describe('SetupFlow with the daemon of a Linux device (LVS-001)', () => {
+  it('LVS-001: the action is "Turn on screen sharing" only where a daemon sets the password', () => {
+    expect(setupLabel(DESK)).toBe('Turn on screen sharing');
+    expect(setupLabel(NAS)).toBe('Set up screen sharing');
+    expect(setupLabel(STUDIO)).toBe('Set up screen sharing');
+  });
+
+  it('LVS-001: the hub asks the daemon, the flow shows PENDING, and SET hands over the stored device with no port test or update', async () => {
+    const t = run();
+    t.calls.setUp.mockResolvedValue({ ok: true, value: { state: 'PENDING', message: 'Waiting for desk.' } });
+    void t.flow.start(DESK);
+    await settle();
+    expect(t.calls.setUp).toHaveBeenCalledWith('d3');
+    expect(t.last()).toEqual({ kind: 'asking', text: 'Waiting for desk.' });
+    expect(liveText({ kind: 'asking', text: 'Waiting for desk.' })).toBe('Waiting for desk.');
+    t.clock.tick();
+    await settle();
+    expect(t.calls.setupOf).toHaveBeenCalledWith('d3');
+    expect(t.calls.device).toHaveBeenCalledWith('d3');
+    expect(t.ready).toHaveBeenCalledWith(UPDATED);
+    expect(t.last()).toEqual({ kind: 'idle' });
+    expect(t.calls.test).not.toHaveBeenCalled();
+    expect(t.calls.update).not.toHaveBeenCalled();
+    expect(t.calls.openSharing).not.toHaveBeenCalled();
+  });
+
+});
+
+describe('SetupFlow failures with the daemon of a Linux device (LVS-001, LVS-002)', () => {
+  it('LVS-002: NO_SERVER shows the hub sentence and opens no session', async () => {
+    const t = run();
+    t.calls.setupOf.mockResolvedValue({ ok: true, value: { state: 'NO_SERVER', message: 'Install the krfb package on desk.' } });
+    void t.flow.start(DESK);
+    await settle();
+    t.clock.tick();
+    await settle();
+    expect(t.last()).toEqual({ kind: 'failed', message: 'Install the krfb package on desk.' });
+    expect(t.ready).not.toHaveBeenCalled();
+  });
+
+  it('LVS-001: FAILED with no sentence of the hub gets a fixed text', async () => {
+    const t = run();
+    t.calls.setUp.mockResolvedValue({ ok: true, value: { state: 'FAILED', message: null } });
+    void t.flow.start(DESK);
+    await settle();
+    expect(t.last()).toEqual({ kind: 'failed', message: 'The computer could not turn on screen sharing.' });
+    expect(t.calls.setupOf).not.toHaveBeenCalled();
+  });
+
+  it('LVS-001: a refused request shows the hub message', async () => {
+    const t = run();
+    t.calls.setUp.mockResolvedValue({ ok: false, error: { code: 'VALIDATION', message: 'The device has no daemon.', fields: [] } });
+    void t.flow.start(DESK);
+    await settle();
+    expect(t.last()).toEqual({ kind: 'failed', message: 'The device has no daemon.' });
+  });
+
+  it('LVS-001: a daemon that never answers ends the wait after 2 minutes', async () => {
+    const t = run();
+    t.calls.setupOf.mockResolvedValue({ ok: true, value: { state: 'PENDING', message: null } });
+    void t.flow.start(DESK);
+    await settle();
+    for (let turn = 0; turn < 40; turn += 1) {
+      t.clock.tick();
+      await settle();
+    }
+    expect(t.last()).toEqual({ kind: 'failed', message: NO_DAEMON_ANSWER });
+    expect(t.clock.waiting()).toBe(0);
+  });
+
+  it('LVS-001: Cancel while the daemon works drops its later answer', async () => {
+    const t = run();
+    void t.flow.start(DESK);
+    await settle();
+    t.flow.cancel();
+    t.clock.tick();
+    await settle();
+    expect(t.last()).toEqual({ kind: 'idle' });
+    expect(t.calls.setupOf).not.toHaveBeenCalled();
+    expect(t.ready).not.toHaveBeenCalled();
   });
 });

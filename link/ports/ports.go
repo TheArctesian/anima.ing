@@ -2,11 +2,13 @@
 package ports
 
 import (
+	"context"
 	"errors"
 	"runtime"
 	"slices"
 	"time"
 
+	"github.com/TheArctesian/anima/link/rdppeer"
 	"github.com/TheArctesian/anima/link/statedir"
 )
 
@@ -14,9 +16,6 @@ import (
 var ErrNotAllowed = errors.New("ports: only 22 (SSH), 5900 (screen sharing) and 3389 (remote desktop) on supported systems can be open")
 
 const fileName = "open-ports"
-
-// RDPSocket is the endpoint of the bundled macOS host in the private device state.
-const RDPSocket = "rdp.sock"
 
 // ErrHostNotReady means that the owner-only macOS RDP listener is absent.
 var ErrHostNotReady = errors.New("ports: the bundled macOS RDP host is not ready")
@@ -27,7 +26,7 @@ func Allowed(port uint16, goos string) bool {
 	case 22, 5900:
 		return true
 	case 3389:
-		return goos == "windows" || goos == "linux" || (goos == "darwin" && runtime.GOARCH == "arm64")
+		return goos == "windows" || goos == "linux" || (goos == "darwin" && rdppeer.Supported)
 	default:
 		return false
 	}
@@ -64,7 +63,9 @@ func Turn(dir *statedir.Dir, port uint16, on bool) error {
 		return ErrNotAllowed
 	}
 	if on && runtime.GOOS == "darwin" && port == 3389 {
-		connection, err := dir.DialOwned(RDPSocket, time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		connection, err := rdppeer.Connect(ctx, dir)
 		if err != nil {
 			return ErrHostNotReady
 		}

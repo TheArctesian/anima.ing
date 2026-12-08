@@ -9,6 +9,7 @@
 
 pub mod files;
 mod removal;
+mod retirement;
 mod undo;
 
 pub use removal::{remove, remove_broken};
@@ -25,7 +26,7 @@ use super::place::{self, Home, Record, Worktree, own, shared};
 use super::project::refs::{self, Was};
 use super::project::{self, Layout, linked};
 use super::run::folder::FolderId;
-use super::run::{Git, Run};
+use super::run::{Git, GitError, Run};
 use super::{checkpoint, trust};
 
 /// A worktree that is ready for a thread.
@@ -101,21 +102,10 @@ pub(super) async fn undoable(
     let (project, layout) = repository(home, plan.project)?;
     let name = project.file_name().map(|name| name.to_string_lossy());
     let repository = place::folder_name(name.as_deref().unwrap_or_default());
-    let branch = place::thread_branch(plan.thread);
-    let made = |worktree, reused| Made {
-        worktree,
-        repository: repository.clone(),
-        branch: branch.clone(),
-        reused,
-    };
-    if let Ok(worktree) = home.worktree(plan.thread, &repository) {
-        // A worktree of the same name from a different repository is not this one.
-        return if worktree.record().project == project {
-            Ok((made(worktree, true), None))
-        } else {
-            Err(GitRefusal::BadPath)
-        };
+    if let Some(worktree) = reopen(home, plan.thread, &repository, &project)? {
+        return Ok((worktree, None));
     }
+    let branch = place::thread_branch(plan.thread);
     let folder = free_place(home, plan.thread, &repository)?;
     let common = layout.common_dir.as_path();
     let full = format!("refs/heads/{branch}");
@@ -124,7 +114,7 @@ pub(super) async fn undoable(
     let own = home.own(plan.thread, &repository)?;
     // A Git folder of the runner that is there with no record (a record that the system
     // removed) holds checkpoints of an earlier worktree: an undo never removes it.
-    let own_made = own.symlink_metadata().is_err();
+    let own_made = !home.private_git_exists(&own).map_err(GitError::Files)?;
     let shared = home.shared(&project);
     let new = New {
         project: &project,
@@ -145,18 +135,51 @@ pub(super) async fn undoable(
         at: at.clone(),
         kept: false,
     };
+    home.state_parent(&own, true).map_err(GitError::Files)?;
+    home.state_parent(&shared, true).map_err(GitError::Files)?;
+    home.private_git_exists(&shared).map_err(GitError::Files)?;
     shared::ensure(git, (&shared, &project), at.len() == 64).await?;
     own::make(git, &own, &shared, at.len() == 64).await?;
     if existing.is_none() {
         refs::put(common, &full, &at, Was::Absent)?;
         undo.branch = Some((common.to_owned(), full.clone()));
     }
-    let entry = format!("anima-{}", plan.thread.as_simple());
+    let entry = format!("anima-{}", Uuid::now_v7().as_simple());
     let layout = linked::add(common, &entry, &folder, &branch)?;
     undo.entry = Some(layout.clone());
     let target = (plan.thread, repository.as_str());
     let worktree = filled((git, home), target, (&layout, new), shown).await?;
-    Ok((made(worktree, false), Some(undo)))
+    let made = Made {
+        worktree,
+        repository,
+        branch,
+        reused: false,
+    };
+    Ok((made, Some(undo)))
+}
+
+fn reopen(
+    home: &Home,
+    thread: Uuid,
+    repository: &str,
+    project: &Path,
+) -> Result<Option<Made>, GitRefusal> {
+    let Ok(worktree) = home.worktree(thread, repository) else {
+        return Ok(None);
+    };
+    // A worktree of the same name from a different repository is not this one.
+    let record = worktree.record();
+    if record.project != project {
+        return Err(GitRefusal::BadPath);
+    }
+    let branch = record.branches.first().ok_or(GitRefusal::BadPath)?;
+    let branch = place::branch_name(branch)?.to_owned();
+    Ok(Some(Made {
+        worktree,
+        repository: repository.to_owned(),
+        branch,
+        reused: true,
+    }))
 }
 
 impl super::Engine {
@@ -207,6 +230,7 @@ impl super::Engine {
         // next one finds the copy.
         let project = real.as_deref().unwrap_or(plan.project).to_string_lossy();
         let _copy = self.alone(Uuid::nil(), &project).await;
+        self.closed()?;
         let (made, undo) = undoable(&self.git, &self.home, plan, shown).await?;
         Ok(Pending::new(made, undo, alone))
     }
@@ -215,7 +239,13 @@ impl super::Engine {
 /// Where the worktree of `repository` of `thread` will be, when nothing is there and the
 /// runner made none before.
 fn free_place(home: &Home, thread: Uuid, repository: &str) -> Result<PathBuf, GitRefusal> {
-    if home.recorded(thread, repository).is_ok() {
+    if home
+        .active(thread, repository)
+        .map_err(|error| GitRefusal::Failed {
+            said: format!("Could not check for an existing worktree record: {error}"),
+        })?
+        .is_some()
+    {
         // The runner made this worktree before and it is not whole now (its folder is gone or
         // was replaced). Its checkpoints are in the folder of the runner: nothing is made
         // new over them.
@@ -283,6 +313,7 @@ async fn filled(
         project: new.project.to_owned(),
         home: home.folder().to_owned(),
         folder_id: FolderId::of(&folder),
+        orphan_removal: None,
         folder,
         git_dir: layout.git_dir.clone(),
         common_dir: layout.common_dir.clone(),
@@ -292,7 +323,7 @@ async fn filled(
         // Only what the person accepted for this repository before counts as accepted: an
         // earlier agent can have changed the remote of the repository, which each worktree
         // shares.
-        trusted: trust::baseline(home, new.project),
+        trusted: trust::baseline(home, new.project)?,
     };
     home.keep(thread, repository, &record)?;
     let worktree = home.worktree(thread, repository)?;
@@ -303,7 +334,7 @@ async fn filled(
     let files = ["reset", "--hard", "--quiet", new.at, "--"];
     git.output(Run::new(worktree.folder(), files)).await?;
     own::follow(git, &worktree, new.at).await?;
-    checkpoint::capture(git, &worktree, 0).await?;
+    checkpoint::capture(git, &worktree, 0, None).await?;
     Ok(worktree)
 }
 

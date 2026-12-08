@@ -95,6 +95,7 @@ impl Failure {
     pub const fn code(&self) -> &'static str {
         match self {
             Self::Hub(error) => error.code().as_str(),
+            Self::Store(StoreError::KeyStore(_)) => Code::Unavailable.as_str(),
             Self::Usage { .. } => "USAGE",
             Self::Declined | Self::Cancelled => "DECLINED",
             Self::Forbidden { .. } => Code::Forbidden.as_str(),
@@ -135,6 +136,7 @@ impl Failure {
             Self::Conflict { .. } => exit::CONFLICT,
             Self::Ended { status, .. } => *status,
             Self::SignedOut { .. } => exit::SIGN_IN,
+            Self::Store(StoreError::KeyStore(_)) => exit::UNAVAILABLE,
             Self::Declined
             | Self::Cancelled
             | Self::Config(_)
@@ -153,6 +155,9 @@ impl Failure {
             | Self::NotFound { hint, .. }
             | Self::Forbidden { hint, .. } => hint.clone(),
             Self::SignedOut { .. } => Some(Hint::run(SIGN_IN)),
+            Self::Store(StoreError::KeyStore(_)) => Some(Hint::say(
+                "Unlock the desktop key store and restart the agent from that desktop session. On a headless computer, run anima auth login there to use its private file store.",
+            )),
             Self::Hub(error) => match error.code() {
                 Code::Unauthenticated => Some(Hint::run(SIGN_IN)),
                 Code::Forbidden => Some(Hint::say(

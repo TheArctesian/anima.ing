@@ -37,7 +37,7 @@ fn refused(error: Error) -> GraphQlError {
                 .map(|problem| FieldError::new(problem.field, problem.message))
                 .collect::<Vec<_>>(),
         ),
-        Error::NameTaken => coded(
+        Error::NameTaken | Error::ModelKeyNameTaken => coded(
             "An operational key has this name already. A removed key keeps its name.",
             ErrorCode::Conflict,
         ),

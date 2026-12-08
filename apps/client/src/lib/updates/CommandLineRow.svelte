@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { adoptionMessage, useCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { press } from '$lib/motion/roles/press';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import { canRemove, describeCommandLine, installTarget, profileAdvice } from './command-line';
@@ -17,6 +18,7 @@
     void tool.load();
   });
 
+  const adoption = useCommandLineAdoption();
   const windows = /Windows NT/.test(navigator.userAgent);
 
   const target = $derived(installTarget(tool.status));
@@ -43,6 +45,7 @@
         {:else}Install anima at <strong>{tool.confirming.path}</strong>?{/if}
       {:else}
         {describeCommandLine(tool.status)}
+        {#if adoption !== undefined}<br />{adoptionMessage[adoption.phase]}{/if}
       {/if}
     </p>
     {#if windows}
@@ -61,6 +64,11 @@
     </button>
     <button type="button" onclick={() => void cancel()} {@attach press()}>Cancel</button>
   {:else}
+    {#if adoption?.phase === 'failed'}
+      <button type="button" onclick={() => { adoption.retry += 1; }} {@attach press()}>
+        Retry sign-in
+      </button>
+    {/if}
     <button type="button" bind:this={installButton} disabled={target === null || tool.busy} onclick={() => void ask()} {@attach press()}>
       Install
     </button>

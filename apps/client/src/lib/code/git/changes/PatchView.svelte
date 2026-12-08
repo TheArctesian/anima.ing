@@ -1,6 +1,9 @@
 <script lang="ts">
   import '../git.css';
+  import type { Side } from '$lib/agent-threads/workspace/comments';
+  import type { PatchMatch } from './find';
   import { readPatch } from './patch';
+  import { hunkContexts } from './hunk-context';
 
   interface Props {
     /** The path of the file, for the name of the region. */
@@ -9,11 +12,40 @@
     patch: string | undefined;
     /** Long lines wrap, or the view scrolls sideways. */
     wrap?: boolean;
+    match?: PatchMatch | undefined;
+    onHunk?: ((hunk: string, text: string) => void) | undefined;
+    onComment?: ((side: Side, line: number) => void) | undefined;
   }
 
-  const { path, patch, wrap = false }: Props = $props();
+  const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
+  const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
+  const hunkCount = $derived(view?.lines.filter((line) => line.kind === 'hunk').length ?? 0);
+  let region = $state<HTMLDivElement>();
+  let selected = $state<{ path: string; patch: string | undefined; index: number }>();
+  const current = $derived(selected?.path === path && selected.patch === patch ? selected.index : 0);
+
+  function stepHunk(direction: -1 | 1): void {
+    const next = current + direction;
+    if (next < 0 || next >= hunkCount) return;
+    const hunk = region?.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
+    if (hunk === undefined) return;
+    selected = { path, patch, index: next };
+    hunk.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
 </script>
+
+{#snippet textOf(text: string, row: number)}
+  {#if match?.row === row}{text.slice(0, match.start)}<mark data-patch-match>{text.slice(match.start, match.end)}</mark>{text.slice(match.end)}{:else}{text}{/if}
+{/snippet}
+
+{#snippet coordinate(side: Side, number: number | undefined)}
+  {#if number !== undefined && onComment !== undefined}
+    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={() => onComment(side, number)}>{number}</button>
+  {:else}
+    {number ?? ''}
+  {/if}
+{/snippet}
 
 <!--
   The stacked diff of one file (T3 Code `DiffPanel.tsx:1579-1822`, `diffs/DiffFileStatus.tsx`): old and new line numbers,
@@ -22,20 +54,31 @@
 {#if view === undefined}
   <p class="note">No patch available for this selection.</p>
 {:else}
+  {#if hunkCount > 1}
+    <div class="hunk-navigation" role="group" aria-label={`Hunk navigation for ${path}`}>
+      <button type="button" aria-disabled={current === 0} onclick={() => stepHunk(-1)}>Previous hunk</button>
+      <button type="button" aria-disabled={current === hunkCount - 1} onclick={() => stepHunk(1)}>Next hunk</button>
+      <span role="status">Hunk {current + 1} of {hunkCount}</span>
+    </div>
+  {/if}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0">
+  <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
     <table>
       <tbody>
         {#each view.lines as line, index (index)}
           {#if line.kind === 'hunk' || line.kind === 'note'}
-            <tr class={line.kind}><td colspan="4">{line.text}</td></tr>
+            {@const excerpt = hunks?.get(index)}
+            <tr class={line.kind}><td colspan="4">
+              {@render textOf(line.text, index)}
+              {#if excerpt !== undefined}<button class="add-hunk" type="button" onclick={() => onHunk?.(line.text, excerpt)}>Add hunk to draft</button>{/if}
+            </td></tr>
           {:else}
             <tr class={line.kind}>
-              <td class="number">{line.old ?? ''}</td>
-              <td class="number">{line.new ?? ''}</td>
+              <td class="number">{@render coordinate('old', line.old)}</td>
+              <td class="number">{@render coordinate('new', line.new)}</td>
               <td class="sign">{line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ''}<span class="said">{line.kind === 'added' ? 'added' : line.kind === 'removed' ? 'removed' : ''}</span></td>
-              <td class="text">{line.text}</td>
+              <td class="text">{@render textOf(line.text, index)}</td>
             </tr>
           {/if}
         {/each}
@@ -48,6 +91,33 @@
 {/if}
 
 <style>
+  .hunk-navigation {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--layer-sticky);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface-base);
+    font-size: var(--git-meta);
+  }
+
+  .hunk-navigation button {
+    min-block-size: var(--control-sm);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: inherit;
+    font: inherit;
+  }
+
+  .hunk-navigation button[aria-disabled='true'] { opacity: var(--opacity-disabled); }
+  .hunk-navigation button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .hunk-navigation span { color: var(--git-quiet); }
+
   .patch {
     overflow-x: auto;
     font-family: var(--font-mono);
@@ -85,6 +155,32 @@
     user-select: none;
   }
 
+  .coordinate {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .add-hunk {
+    display: block;
+    min-block-size: var(--control-sm);
+    margin-block-start: var(--space-1);
+    padding-inline: var(--space-2);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .coordinate:hover { text-decoration: underline; }
+
+  .coordinate:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+  }
+
   .sign {
     inline-size: 1%;
     padding-inline: 0;
@@ -93,6 +189,11 @@
 
   .text {
     user-select: text;
+  }
+
+  mark {
+    color: var(--surface-base);
+    background: var(--status-warning);
   }
 
   .added {

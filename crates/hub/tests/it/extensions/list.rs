@@ -17,6 +17,16 @@ async fn ext_001_a_new_database_lists_fifteen_and_only_the_fixed_one_is_on(pool:
         .map(|e| e["key"].as_str().unwrap())
         .collect();
     assert_eq!(on, ["integrations"]);
+    let built: Vec<_> = listed
+        .iter()
+        .filter(|e| e["built"] == true)
+        .map(|e| e["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        built,
+        ["projects", "integrations"],
+        "update when an extension ships"
+    );
     let projects = listed.iter().find(|e| e["key"] == "projects").unwrap();
     assert_eq!(projects["built"], true);
     assert_eq!(projects["navigation"]["route"], "/projects");

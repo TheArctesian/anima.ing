@@ -1,4 +1,5 @@
-//! `anima catalogue install`: asks the hub to install one entry on a device (R-234).
+//! `anima catalogue install`: asks the hub to install one entry on a device (R-234). When no
+//! refusal applies, the hub queues it as a managed apply (task H60).
 
 use super::documents::{CatalogueInstallAsk, catalogue_install_ask};
 use crate::devices::get::resolve;
@@ -66,7 +67,14 @@ impl InstallArgs {
                 message: reason.unwrap_or_else(|| enum_name(&refusal)),
                 status: exit::FAILURE,
             }),
-            (None, _) => invocation.output.line("The hub accepted the install."),
+            (None, _) => match answer.apply {
+                Some(apply) => invocation.output.line(&format!(
+                    "Queued the install as apply {} of application {} ({}). Follow it with \
+                     `anima containers apply-status {}`.",
+                    apply.id, apply.application_id, apply.state, apply.id
+                )),
+                None => invocation.output.line("The hub accepted the install."),
+            },
         }
     }
 }

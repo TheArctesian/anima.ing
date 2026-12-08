@@ -4,7 +4,7 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _, duplex};
 
 use crate::{
     head::Rewritten,
-    relay::{Body, Idle, relay, status},
+    relay::{Body, Idle, relay},
 };
 
 fn body(early: &[u8]) -> Body<'_> {
@@ -64,12 +64,6 @@ async fn the_body_goes_as_its_length_says_and_no_byte_more() {
     assert_eq!(answer, "HTTP/1.1 201 Created\r\n\r\nok");
 }
 
-#[test]
-fn the_status_is_read_only_from_a_status_line() {
-    assert_eq!(status(b"HTTP/1.1 404 Not Found\r\n"), Some(404));
-    assert_eq!(status(b"garbage"), None);
-}
-
 #[tokio::test]
 async fn an_upgrade_goes_both_ways_only_after_a_101() {
     let (mut client, mut client_side) = duplex(4096);
@@ -105,39 +99,44 @@ async fn an_upgrade_goes_both_ways_only_after_a_101() {
 
 #[tokio::test]
 async fn an_upgrade_that_the_application_refuses_is_a_plain_answer() {
-    let (mut client, mut client_side) = duplex(4096);
-    let (mut app, mut app_side) = duplex(4096);
-    let length = upgrade().head.len();
-    let application = tokio::spawn(async move {
-        let mut head = vec![0_u8; length];
-        app_side.read_exact(&mut head).await.unwrap();
-        app_side
-            .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nno")
+    for (answer, expected) in [
+        (
+            &b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nno"[..],
+            Some(200),
+        ),
+        (&b"garbage\r\n\r\nno"[..], None),
+    ] {
+        let (mut client, mut client_side) = duplex(4096);
+        let (mut app, mut app_side) = duplex(4096);
+        let length = upgrade().head.len();
+        let application = tokio::spawn(async move {
+            let mut head = vec![0_u8; length];
+            app_side.read_exact(&mut head).await.unwrap();
+            app_side.write_all(answer).await.unwrap();
+            app_side.shutdown().await.unwrap();
+            let mut left = Vec::new();
+            app_side.read_to_end(&mut left).await.unwrap();
+            left
+        });
+        client
+            .write_all(b"GET /secret HTTP/1.1\r\nhost: a\r\n\r\n")
             .await
             .unwrap();
-        app_side.shutdown().await.unwrap();
-        let mut left = Vec::new();
-        app_side.read_to_end(&mut left).await.unwrap();
-        left
-    });
-    client
-        .write_all(b"GET /secret HTTP/1.1\r\nhost: a\r\n\r\n")
-        .await
-        .unwrap();
-    let relayed = relay(&mut client_side, body(b""), &mut app, &upgrade())
-        .await
-        .unwrap();
-    assert_eq!(relayed.status, Some(200));
-    drop(client_side);
-    let mut answer = String::new();
-    client.read_to_string(&mut answer).await.unwrap();
-    assert!(answer.ends_with("\r\n\r\nno"));
-    drop(app);
-    let left = application.await.unwrap();
-    assert!(
-        left.is_empty(),
-        "the bytes of the client never reach the application"
-    );
+        let relayed = relay(&mut client_side, body(b""), &mut app, &upgrade())
+            .await
+            .unwrap();
+        assert_eq!(relayed.status, expected);
+        drop(client_side);
+        let mut received = Vec::new();
+        client.read_to_end(&mut received).await.unwrap();
+        assert_eq!(received, answer);
+        drop(app);
+        let left = application.await.unwrap();
+        assert!(
+            left.is_empty(),
+            "the bytes of the client never reach the application"
+        );
+    }
 }
 
 #[tokio::test]

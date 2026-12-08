@@ -1,10 +1,14 @@
 //! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3).
 
+mod device_removal;
+
 use std::{sync::Arc, time::Duration};
 
 use async_graphql::{MergedObject, MergedSubscription, Schema, SchemaBuilder};
 use axum::Router;
 use sqlx::PgPool;
+
+pub use device_removal::DeviceRemoval;
 
 use crate::{
     clock::Clock,
@@ -20,37 +24,48 @@ use crate::{
             self, Bus,
             process_log::{InternalErrors, RequestSpan},
         },
-        link, maintenance, metrics, notifications, retention,
+        link, maintenance, metrics, notifications, os_updates, retention,
         sessions::{self, Live},
         targets::AddressPolicy,
         trust, vpn, web_interfaces,
     },
-    work::{catalogue, containers, projects, routes},
+    work::{catalogue, containers, jobs, projects, routes},
 };
 
 #[derive(MergedObject, Default)]
 pub struct Query(
+    os_updates::graphql::Query,
     access::graphql::Query,
     agent_threads::graphql::Query,
+    agent_threads::managed::graphql::Query,
+    agent_threads::provisioning::graphql::Query,
+    agent_threads::graphql::RemoteQuery,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
+    compute::model_search::graphql::Query,
+    compute::copies::graphql::Query,
+    compute::copies::graphql::ValidationQuery,
     checks::graphql::Query,
     compute::graphql::Query,
+    compute::model_key::graphql::Query,
+    compute::model_address::operator::Query,
     containers::graphql::Query,
     credentials::graphql::Query,
     devices::graphql::Query,
     events::graphql::Query,
     extensions::graphql::Query,
     link::graphql::Query,
+    link::graphql::RelayQuery,
     links::graphql::Query,
     maintenance::graphql::Query,
     metrics::graphql::Query,
     notifications::graphql::Query,
     places::graphql::Query,
     projects::graphql::Query,
+    jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
     sessions::graphql::Query,
@@ -67,15 +82,28 @@ pub struct Query(
 
 #[derive(MergedObject, Default)]
 pub struct Mutation(
+    agent_threads::managed::provider_login::Mutation,
+    agent_threads::managed::graphql::Mutation,
+    agent_threads::provisioning::graphql::Mutation,
+    os_updates::graphql::Mutation,
     access::graphql::Mutation,
+    agent_threads::graphql::RemoteMutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
     checks::graphql::Mutation,
     compute::graphql::Mutation,
+    compute::model_key::graphql::Mutation,
+    compute::model_address::operator::Mutation,
     compute::library::graphql::Mutation,
+    compute::model_search::graphql::Mutation,
+    compute::copies::graphql::Mutation,
+    compute::copies::graphql::ValidationMutation,
+    containers::graphql::Mutation,
     credentials::graphql::Mutation,
     devices::graphql::Mutation,
+    devices::graphql::screen_sharing::ScreenSharingMutation,
+    DeviceRemoval,
     extensions::graphql::Mutation,
     link::graphql::Mutation,
     link::graphql::HostedMutation,
@@ -86,6 +114,7 @@ pub struct Mutation(
     notifications::graphql::Mutation,
     places::graphql::Mutation,
     projects::graphql::Mutation,
+    jobs::graphql::Mutation,
     routes::graphql::Mutation,
     retention::graphql::Mutation,
     sessions::graphql::Mutation,
@@ -106,6 +135,7 @@ pub struct Mutation(
 
 #[derive(MergedSubscription, Default)]
 pub struct Subscription(
+    agent_threads::managed::provider_login::Subscription,
     agent_threads::graphql::Subscription,
     builds::graphql::Subscription,
     checks::graphql::Subscription,
@@ -202,9 +232,12 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(pool.clone())
     .data(bus)
     .data(vault)
+    .data(agent_threads::managed::provider_login::Replies::default())
     .data(link::Claims::default())
     .data(link::ComputerClaims::default())
-    .data(access::BrowserTickets::default());
+    .data(link::CommandLineClaims::default())
+    .data(access::BrowserTickets::default())
+    .data(agent_threads::MutationPace::default());
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -264,6 +297,14 @@ fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>)
         .data(devices::graphql::credential_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::rdp_credential_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::vnc_credential_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(
+            devices::graphql::screen_sharing::vnc_credential_source_loader(pool.clone())
+                .delay(BATCH_WINDOW),
+        )
+        .data(
+            devices::graphql::screen_sharing::screen_sharing_setup_loader(pool.clone())
+                .delay(BATCH_WINDOW),
+        )
         .data(devices::graphql::device_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interfaces_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interface_suggestions_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -277,6 +318,13 @@ fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>)
         .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(
+            devices::graphql::work_loader(Arc::new(jobs::MachineWork::new(
+                pool.clone(),
+                clock.clone(),
+            )))
+            .delay(BATCH_WINDOW),
+        )
 }
 
 /// API-007: release builds are production builds; debug builds keep introspection for tooling.

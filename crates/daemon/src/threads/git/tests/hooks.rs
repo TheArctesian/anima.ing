@@ -225,7 +225,9 @@ async fn the_hooks_of_a_commit_and_a_push_run_in_their_order_and_no_other_hook_d
     assert!(matches!(pushed, GitOutcome::Pushed { .. }), "{pushed:?}");
     let line = std::fs::read_to_string(&lines).expect("the hook of the push ran");
     assert!(
-        line.starts_with(&format!("refs/heads/anima/12345678 {made} ")),
+        line.starts_with(&format!(
+            "refs/heads/anima/123456789abcdef0123456789abcdef0 {made} "
+        )),
         "{line}"
     );
     assert!(

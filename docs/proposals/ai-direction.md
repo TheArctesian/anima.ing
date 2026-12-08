@@ -64,8 +64,10 @@ for an AI agent to each function. They are built.
   parked. This is direction, not a ruling.
 - The beachhead is the person who runs AI coding agents on more than one machine (operator,
   2026-11-16, business vault).
-- Anima does not sell tokens. The operator uses the subscriptions and the keys that the operator
-  already has.
+- Hosted plans include model access through the Anima.ing gateway (R-676, OD-OFR3 of
+  [hosted-offering.md](../plans/hosted-offering-plan.md), 2026-12-03). On a self-hosted hub, the person's own
+  subscriptions and keys stay the default. Before this line, Anima did not sell tokens. Hosted AI
+  waits for the provider's permission (OFR-076).
 - Anima must not read, keep or move the login of a vendor program ([bots.md](bots.md)), and must
   not read the usage limit of an account ([agent-runs.md](agent-runs.md); CAP-025).
 - The operator installs Anima and no second program.
@@ -99,7 +101,7 @@ Each step gives a function that the operator can use. No step is approved.
 
 | Number | Question | Recommendation |
 | --- | --- | --- |
-| OD-AI1 | Does one document own the model address, the list of models and the record of use? | Yes. The model gateway owns the address on each computer, the list and the record. The compute plan owns the machines: runtimes, pulls, placement. The router of the compute plan and the hub routes of the model gateway are removed. |
+| OD-AI1 | Does one document own the model address, the list of models and the record of use? | Decided (R-465, operator, 2026-11-23): yes, as proposed. |
 | OD-AI2 | Does the first usage function send counts only, read by `anima-daemon`, before the vault exists? | Decided (R-133, operator, 2026-11-17: "Yes, counts only"). The requirements are AIS-018 to AIS-024 in Section 4.12.0 of the extensions plan. The text of sessions (AIS-004, AIS-005) waits for the vault and the collector. |
 | OD-AI3 | Does the usage page show the quota that is left on an account? | Decided: no (R-135 approves AIS-022). It shows tokens and an estimate of the cost at the public price of the model. |
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in [agent-runs.md](agent-runs.md) and comes later. The daemon gets one new function, the session server, with its own ruling. |

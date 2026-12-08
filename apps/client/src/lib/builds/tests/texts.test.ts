@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseHubAddress, type HubAddress } from '$lib/hub/hub';
-import { builderIdKey, builderIdStore } from '../desktop.svelte';
+import { builderIdStore } from '../desktop.svelte';
 import { builderText, statusText, thisPlatformText, TOOL_NAMES } from '../row';
 import { JOB } from './builds.fixture';
 
@@ -25,7 +25,7 @@ describe('the builder ID store (BLD-025)', () => {
     a.write('b-1');
     expect(a.read()).toBe('b-1');
     expect(b.read()).toBeNull();
-    expect([...storage.entries.keys()]).toEqual([builderIdKey(address('hub-a.example'))]);
+    expect([...storage.entries.keys()]).toEqual(['anima.builderId.https://hub-a.example']);
     a.clear();
     expect(a.read()).toBeNull();
   });

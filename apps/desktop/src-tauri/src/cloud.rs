@@ -253,6 +253,9 @@ pub async fn cloud_hub_access(
             #[cfg(desktop)]
             if let Ok(access) = &answered {
                 crate::link::hosted_hub_opened(&webview, access.is_joined());
+                if let Some(address) = access.address_to_offer() {
+                    crate::link::offer_address(address);
+                }
             }
             return answered;
         }

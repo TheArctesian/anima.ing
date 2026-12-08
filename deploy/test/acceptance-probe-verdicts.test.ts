@@ -12,8 +12,8 @@ const source = (path: string) => readFileSync(join(import.meta.dir, "../..", pat
 const quoted = (text: string) => [...text.matchAll(/"([^"]+)"/g)].map((match) => String(match[1]));
 
 describe("the probe's copies of the hub's lists", () => {
-  test("SEC-002 G-4: the client origins are CLIENT_ORIGINS of lib.rs", () => {
-    const list = /pub const CLIENT_ORIGINS: \[&str; \d+\] = \[([^\]]*)\]/.exec(source("crates/hub/src/lib.rs"))?.[1];
+  test("SEC-002 G-4: the client origins are CLIENT_ORIGINS of access/origin.rs", () => {
+    const list = /pub const CLIENT_ORIGINS: \[&str; \d+\] = \[([^\]]*)\]/.exec(source("crates/hub/src/fleet/access/origin.rs"))?.[1];
     expect(quoted(list ?? "")).toEqual([...refusals.CLIENT_ORIGINS]);
   });
 
@@ -22,6 +22,14 @@ describe("the probe's copies of the hub's lists", () => {
     const list = quoted(/const API_KEY_REFUSED_ROOTS: \[&str; \d+\] = \[([^\]]*)\]/.exec(guard)?.[1] ?? "");
     expect(list.length).toBeGreaterThan(20);
     expect(list).toEqual([...refusals.REFUSED_ROOTS]);
+  });
+
+  test("R-335: the permission-gated roots are those that Permission::gating names", () => {
+    const permission = source("crates/hub/src/fleet/access/keys/permission.rs");
+    const list = quoted(/const GATED_ROOTS: \[\(&str, Permission\); \d+\] = \[([^;]*)\];/.exec(permission)?.[1] ?? "");
+    expect(list).toEqual(["setDevicePolicy"]);
+    expect(list).toEqual([...refusals.PERMISSION_GATED_ROOTS]);
+    for (const root of list) expect(refusals.REFUSED_ROOTS).not.toContain(root);
   });
 
   test("D-23: each refused root is a field of the root type its document selects it from", () => {

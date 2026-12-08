@@ -43,7 +43,7 @@ Anima is for the operator first. Nothing in this file moves work in the priority
 A service that runs a hub for a person can read what that hub can read: the device credentials
 (SEC-003, SEC-004) and Class B and Class C data. It cannot read Class A data, which is sealed on
 the client (VLT-001), or bulk data that the client sealed
-([bulk-data-placement.md](bulk-data-placement.md)).
+([bulk-data-placement.md](../plans/bulk-data-placement-plan.md)).
 
 This is a cost against the purpose line "in one place that you own". The hosted option must say
 it to the person in plain words. A later design can decrease it, for example with a key that

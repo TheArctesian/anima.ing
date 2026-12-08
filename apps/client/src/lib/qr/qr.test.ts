@@ -10,15 +10,6 @@ function drawn(text: string): QrDrawing {
 }
 
 describe("QR drawing", () => {
-  it("draws the same path for the same text and another for other text", () => {
-    expect(qrDrawing("anima://invite/abc")?.path).toBe(
-      qrDrawing("anima://invite/abc")?.path,
-    );
-    expect(qrDrawing("anima://invite/abc")?.path).not.toBe(
-      qrDrawing("anima://invite/abd")?.path,
-    );
-  });
-
   it("is as wide as the matrix plus a quiet zone of 4 modules on each side", () => {
     const matrix = qrMatrix(TOTP);
     expect(matrix.every((row) => row.length === matrix.length)).toBe(true);

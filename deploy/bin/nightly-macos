@@ -1,0 +1,51 @@
+#!/bin/sh
+# Sign and notarize a nightly in a clean macOS runner keychain (B8l).
+set -eu
+umask 077
+version=${1:?Give the nightly version.}
+: "${APPLE_CERTIFICATE:?Set the Apple signing certificate.}"
+: "${APPLE_CERTIFICATE_PASSWORD:?Set the Apple signing certificate password.}"
+: "${APPLE_ID:?Set the Apple notary account.}"
+: "${APPLE_PASSWORD:?Set the Apple notary password.}"
+: "${APPLE_TEAM_ID:?Set the Apple team ID.}"
+keychain="$RUNNER_TEMP/nightly.keychain-db"
+certificate="$RUNNER_TEMP/nightly.p12"
+cleanup() {
+    rm -f "$certificate"
+    security delete-keychain "$keychain" || true
+}
+trap cleanup EXIT
+identity=$(jq -er '.bundle.macOS.signingIdentity' apps/desktop/src-tauri/tauri.conf.json)
+team=$(printf '%s' "$identity" | sed -n 's/.*(\([A-Z0-9]\{10\}\))$/\1/p')
+[ -n "$team" ] && [ "$team" = "$APPLE_TEAM_ID" ] || exit 1
+password=$(openssl rand -hex 24)
+security create-keychain -p "$password" "$keychain"
+security set-keychain-settings -lut 21600 "$keychain"
+security unlock-keychain -p "$password" "$keychain"
+printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$certificate"
+security import "$certificate" -f pkcs12 -P "$APPLE_CERTIFICATE_PASSWORD" -k "$keychain" -T /usr/bin/codesign >/dev/null
+rm -f "$certificate"
+security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+security list-keychains -d user -s "$keychain" login.keychain-db
+unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD password
+
+xcrun notarytool store-credentials anima-nightly --apple-id "$APPLE_ID" \
+    --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD" --keychain "$keychain" >/dev/null
+unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+SIGN_IDENTITY=$identity ANIMA_RELEASE_BUILD=1 sh apps/desktop/src-tauri/trial-bundle.sh "$version"
+bundle=target/universal-apple-darwin/release/bundle
+app='Anima.ing Nightly.app'
+dmg="out/Anima_${version}_universal.dmg"
+sh apps/desktop/src-tauri/check-mach-o.sh "$bundle/macos/$app" "$team"
+mkdir out
+set -- "$bundle/dmg/"*"_${version}_universal.dmg"
+[ "$#" -eq 1 ] && [ -f "$1" ] || exit 1
+mv "$1" "$dmg"
+xcrun notarytool submit "$dmg" --keychain-profile anima-nightly --keychain "$keychain" --wait > "$RUNNER_TEMP/nightly-notary.log"
+grep -Eq '^[[:space:]]*status: Accepted[[:space:]]*$' "$RUNNER_TEMP/nightly-notary.log"
+for signed in "$dmg" "$bundle/macos/$app"; do
+    xcrun stapler staple "$signed"
+    xcrun stapler validate "$signed"
+done
+COPYFILE_DISABLE=1 tar -czf out/Anima.app.tar.gz -C "$bundle/macos" "$app"
+(cd out && shasum -a 256 Anima.app.tar.gz "Anima_${version}_universal.dmg" > SHA256SUMS)

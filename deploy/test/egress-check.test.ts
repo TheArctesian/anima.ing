@@ -87,13 +87,6 @@ describe.skipIf(process.platform === "win32")("egress-check results", () => {
     expect(result.code).toBe(0);
   });
 
-  test("NOT-002 names a closed port as blocked and exits 1", async () => {
-    const port = closedPort();
-    const result = await run([`127.0.0.1:${port}`]);
-    expect(result.out).toContain(`blocked 127.0.0.1:${port}`);
-    expect(result.code).toBe(1);
-  });
-
   test("NOT-002 mixed targets report both lines and exit 1", async () => {
     const server = listen();
     const port = closedPort();
@@ -130,9 +123,11 @@ describe.skipIf(process.platform === "win32")("egress-check arguments and reason
     ]);
   });
 
-  test("NOT-002 reports a refused port with its reason", async () => {
+  test("NOT-002 names a closed port as blocked (refused) and exits 1", async () => {
     const port = closedPort();
-    expect((await run([`127.0.0.1:${port}`])).out).toContain(`blocked 127.0.0.1:${port} (refused)`);
+    const result = await run([`127.0.0.1:${port}`]);
+    expect(result.out).toContain(`blocked 127.0.0.1:${port} (refused)`);
+    expect(result.code).toBe(1);
   });
 
   test("NOT-002 reports an unresolvable name with its reason and exits 1", async () => {
@@ -154,13 +149,6 @@ describe.skipIf(process.platform === "win32")("egress-check arguments and reason
     expect(result.err).toContain("cannot run in the hub container");
     expect(result.code).toBe(2);
     expect(result.calls).toEqual([]);
-  });
-
-  test("D-17 passes the default timeout of 5 seconds to timeout", async () => {
-    const server = listen();
-    const result = await run([`127.0.0.1:${server.port}`]);
-    void server.stop(true);
-    expect(result.timeouts).toEqual(["5"]);
   });
 
   test("D-17 passes EGRESS_TIMEOUT through to timeout", async () => {

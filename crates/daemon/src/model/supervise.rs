@@ -8,6 +8,7 @@ use daemon_core::model_work::loopback::{self, Verdict};
 use daemon_core::model_work::supervision::{Next, Supervision};
 use uuid::Uuid;
 
+use super::address::{self, Publication};
 use super::server::{self, Launch, Running};
 use super::{folders, sockets};
 
@@ -50,6 +51,7 @@ pub struct Server {
 #[derive(Default)]
 pub struct Servers {
     pub map: BTreeMap<Uuid, Server>,
+    publication: Option<Publication>,
 }
 
 /// A tree or a table that does not read counts as exposed.
@@ -58,10 +60,12 @@ async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
         Ok(members) => sockets::table(&members).await,
         Err(error) => Err(error),
     };
-    match table {
+    let answer = match table {
         Ok(table) => (loopback::verdict(&table), loopback::listens(&table, port)),
         Err(_) => (Verdict::Exposed(unreadable()), false),
-    }
+    };
+    running.listener_verified = answer == (Verdict::Loopback, true);
+    answer
 }
 
 fn unreadable() -> loopback::Socket {
@@ -99,8 +103,8 @@ impl Server {
             if let Some((mut running, _)) = self.running.take() {
                 server::kill(&mut running).await;
             }
-            if let Some(step) = failure {
-                self.state = ServerState::Failed(Cause::ContainmentFailed(step));
+            if let Some(cause) = failure {
+                self.state = ServerState::Failed(cause);
                 return None;
             }
             return Some(());
@@ -144,16 +148,36 @@ impl Server {
     }
 }
 
+/// The servers of the node, shared by the claims and the 15-second check (SF-259).
+pub type Shared = std::sync::Arc<tokio::sync::Mutex<Servers>>;
+
 impl Servers {
+    pub(crate) fn publishing(publication: Option<Publication>) -> Self {
+        Self {
+            publication,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn clear_publication(&self) {
+        if let Some(publication) = &self.publication {
+            publication.clear();
+        }
+    }
+
+    pub(super) fn ready_server(&mut self, id: Uuid, server: Server) {
+        if let Some(publication) = &self.publication {
+            publication.server(id, address_server(id, &server));
+        }
+        self.map.insert(id, server);
+    }
+
+    /// Starts `server` and waits until it listens; the caller holds no lock meanwhile, so the
+    /// check of the other servers goes on.
+    ///
     /// # Errors
     /// `listener`, `start_failed` or `limit_disk`.
-    pub async fn start(
-        &mut self,
-        id: Uuid,
-        mut server: Server,
-        clock: impl Fn() -> u64,
-    ) -> Result<(), Cause> {
-        self.stop(id).await;
+    pub async fn ready(mut server: Server, clock: impl Fn() -> u64) -> Result<Server, Cause> {
         server.record.started();
         server.launch_now(clock()).await?;
         loop {
@@ -162,7 +186,7 @@ impl Servers {
                 server.state = ServerState::Failed(Cause::StartFailed);
             }
             match server.state {
-                ServerState::Ready => break,
+                ServerState::Ready => return Ok(server),
                 ServerState::Failed(cause) => return Err(cause),
                 _ if now.saturating_sub(server.since) > READY_SECONDS => {
                     server.end(ServerState::Failed(Cause::StartFailed)).await;
@@ -171,8 +195,6 @@ impl Servers {
                 _ => tokio::time::sleep(Duration::from_millis(200)).await,
             }
         }
-        self.map.insert(id, server);
-        Ok(())
     }
 
     /// `false` when no such server is on this node.
@@ -180,6 +202,9 @@ impl Servers {
         let Some(mut server) = self.map.remove(&id) else {
             return false;
         };
+        if let Some(publication) = &self.publication {
+            publication.server(id, None);
+        }
         if let Some((mut running, _)) = server.running.take() {
             server::stop(&mut running).await;
         }
@@ -187,10 +212,31 @@ impl Servers {
     }
 
     pub async fn cycle(&mut self, now: u64, temporary: impl Fn(Uuid) -> std::path::PathBuf) {
+        if self.map.is_empty()
+            && let Some(publication) = &self.publication
+        {
+            publication.retry();
+        }
         for (id, server) in &mut self.map {
             let bytes = folders::bytes_below(&temporary(*id));
             server.cycle(now, bytes).await;
+            if let Some(publication) = &self.publication {
+                publication.server(*id, address_server(*id, server));
+            }
         }
+    }
+
+    /// The port of server `id` when its tree listens on that port and on loopback only (Section 9): the check of
+    /// the listener right before a probe sends the server key.
+    pub async fn owned_port(&mut self, id: Uuid) -> Option<u16> {
+        let server = self.map.get_mut(&id)?;
+        let (running, port) = server.running.as_mut()?;
+        let port = *port;
+        let (verdict, listens) = verdict_of(running, port).await;
+        if let Some(publication) = &self.publication {
+            publication.server(id, address_server(id, server));
+        }
+        (verdict == Verdict::Loopback && listens).then_some(port)
     }
 
     pub async fn stop_all(&mut self) {
@@ -198,5 +244,14 @@ impl Servers {
         for id in ids {
             self.stop(id).await;
         }
+        self.clear_publication();
     }
+}
+
+fn address_server(id: Uuid, server: &Server) -> Option<address::Server> {
+    if server.state != ServerState::Ready {
+        return None;
+    }
+    let (running, port) = server.running.as_ref()?;
+    address::Server::verified(id, server.runtime, *port, running)
 }

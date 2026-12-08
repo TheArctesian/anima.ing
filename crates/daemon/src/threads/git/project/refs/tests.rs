@@ -23,10 +23,12 @@ fn a_name_that_is_no_ref_or_leaves_the_refs_is_refused() {
     ] {
         assert_eq!(name(bad), None, "{bad}");
     }
-    assert_eq!(
-        name("refs/heads/anima/12345678"),
-        Some("refs/heads/anima/12345678")
-    );
+    for branch in [
+        "refs/heads/anima/12345678",
+        "refs/heads/anima/123456789abcdef0123456789abcdef0",
+    ] {
+        assert_eq!(name(branch), Some(branch));
+    }
     assert_eq!(id(A), Some(A));
     assert_eq!(id("HEAD"), None);
     assert_eq!(id(&A.to_uppercase().replace('1', "A")), None);
@@ -93,4 +95,39 @@ fn a_link_in_the_refs_does_not_send_a_write_out_of_them() {
         std::fs::read_dir(outside.path()).expect("a folder").count(),
         0
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_ref_directory_sync_does_not_remove_the_next_writers_lock() {
+    let folder = common();
+    let heads = folder.path().join("refs/heads");
+    let lock = heads.join("x.lock");
+    let next = lock.clone();
+    let fault = walk::sync_probe::fail_for(&heads, move || {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&next)
+            .expect("rename released the lock")
+            .write_all(B.as_bytes())
+            .expect("the next writer");
+    });
+    let result = put(folder.path(), "refs/heads/x", A, Was::Absent);
+    drop(fault);
+    assert!(
+        matches!(result, Err(ProjectError::Io(error)) if error.to_string().contains("injected directory sync failure"))
+    );
+    assert_eq!(
+        resolve(folder.path(), "refs/heads/x").unwrap().as_deref(),
+        Some(A)
+    );
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("next writer owns the lock"),
+        B
+    );
+    assert!(matches!(
+        put(folder.path(), "refs/heads/x", B, Was::At(A)),
+        Err(ProjectError::Locked(_))
+    ));
 }

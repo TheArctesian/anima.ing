@@ -477,6 +477,26 @@
             }
           }
         },
+        "mark-tile-light": {
+          "$type": "color",
+          "$value": "{color.nord.6}",
+          "$description": "The light tile behind a brand mark that is too faint on the surface: a dark mark in the dark appearance (UI-014).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.6}"
+            }
+          }
+        },
+        "mark-tile-dark": {
+          "$type": "color",
+          "$value": "{color.nord.0-sunken}",
+          "$description": "The dark tile behind a brand mark that is too faint on the surface: a light or middle mark (UI-014).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.0-sunken}"
+            }
+          }
+        },
         "scrim": {
           "$type": "color",
           "$value": {
@@ -1106,6 +1126,26 @@
           "$extensions": {
             "anima": {
               "light": "{color.graphite.white}"
+            }
+          }
+        },
+        "mark-tile-light": {
+          "$type": "color",
+          "$value": "{color.graphite.light-base}",
+          "$description": "The light tile behind a brand mark that is too faint on the surface: a dark mark in the dark appearance (UI-014).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.light-base}"
+            }
+          }
+        },
+        "mark-tile-dark": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-sunken}",
+          "$description": "The dark tile behind a brand mark that is too faint on the surface: a light or middle mark (UI-014).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.dark-sunken}"
             }
           }
         },

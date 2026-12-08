@@ -1,5 +1,4 @@
 import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
-import { isThisComputer } from '$lib/devices/screen-sharing/setup';
 import type { DaemonCalls } from './install.svelte';
 
 export interface PanelDevice {
@@ -27,8 +26,8 @@ export class ThisComputerInstall {
   async check(): Promise<void> {
     if (this.shell === null) return;
     const epoch = this.epoch;
-    const machine = await this.shell.thisMachine();
-    if (epoch !== this.epoch || !isThisComputer(this.device, machine)) return;
+    const mine = await this.shell.ownsHost(this.device.host);
+    if (epoch !== this.epoch || !mine) return;
     const bundled = await this.shell.bundled();
     if (epoch === this.epoch) this.offered = bundled;
   }

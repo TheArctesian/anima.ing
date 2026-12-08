@@ -1,7 +1,7 @@
 import type { CodeIconName } from '../icons/icons';
 
 /** The states a chat shows in the inbox, as T3 Code names them (t3-ui-copy-2026-11-21/02 section 5.5). */
-export type ChatStatus = 'preparing' | 'working' | 'waiting' | 'approval' | 'input' | 'request' | 'limited' | 'failed' | 'woke' | 'done';
+export type ChatStatus = 'preparing' | 'working' | 'waiting' | 'approval' | 'input' | 'request' | 'limited' | 'failed' | 'woke' | 'done' | 'ready';
 
 /** The status token a state takes: decision D11 maps T3's colours to Anima's status tokens. */
 export type StatusTone = 'accent' | 'degraded' | 'down' | 'up' | 'secondary';
@@ -24,6 +24,7 @@ export const STATUS_LOOKS: Readonly<Record<ChatStatus, StatusLook>> = {
   failed: { label: 'Failed', icon: 'circle-alert', tone: 'down' },
   woke: { label: 'Woke', icon: 'alarm-clock', tone: 'degraded' },
   done: { label: 'Done', icon: 'circle-check', tone: 'up' },
+  ready: { label: 'Ready', icon: 'circle-dashed', tone: 'secondary' },
 };
 
 const MINUTE = 60_000;

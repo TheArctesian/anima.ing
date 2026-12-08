@@ -1,16 +1,53 @@
-//! The K1 roots of the catalogue (HOST-047, task H38).
+//! The K1 roots of the catalogue (HOST-047, tasks H38 and H60).
 //! An API key may ask for the install of a tested entry (R-234), but not of a shell (OD-HOST-54) or of a generated entry with no passed test on a machine.
+//! An install that no refusal stops queues a managed apply, which needs an operator session.
 
 use async_graphql::{Context, ID, Object, Result};
 
+use super::environment::environment_file;
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{GeneratedFrom, NetworkPort, OptionalPart, Port, Stream};
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
-    api_errors::{FieldError, invalid},
+    api_errors::{FieldError, internal, invalid},
     fleet::access::{Authenticated, Identity},
     ids::DeviceId,
+    work::containers::graphql::{ApplicationApplyRequest, queue_new},
 };
+
+/// The answer to an install: the refusal, or the apply that the hub queued (K1
+/// `CatalogueInstall`).
+pub struct Installed {
+    install: Install,
+    apply: Option<ApplicationApplyRequest>,
+}
+
+/// A new random value for a generated variable: 32 bytes as hexadecimal digits.
+fn generated_value() -> Result<String, getrandom::Error> {
+    use std::fmt::Write as _;
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes)?;
+    let mut text = String::with_capacity(64);
+    for byte in bytes {
+        let _ = write!(text, "{byte:02x}");
+    }
+    Ok(text)
+}
+
+/// The Compose file and the environment file of an install of `listed`.
+fn files_of(listed: &Listed) -> Result<(String, String)> {
+    let mut failed = None;
+    let environment = environment_file(&listed.environment, &listed.entry.anima.generated, || {
+        generated_value().unwrap_or_else(|error| {
+            failed = Some(error);
+            String::new()
+        })
+    });
+    if let Some(error) = failed {
+        return Err(internal(error));
+    }
+    Ok((listed.compose.clone(), environment))
+}
 
 /// True when the request is a person signed in to the Anima app in a browser (OD-HOST-54).
 fn in_browser(ctx: &Context<'_>) -> bool {
@@ -44,17 +81,13 @@ impl Query {
 /// Merged into the root `Mutation`.
 #[Object(name = "CatalogueMutation")]
 impl Mutation {
-    /// Asks for the install of an entry on a device. Refused today with a fixed reason: the
-    /// install needs task H6. Before it, a shell needs a person in the Anima app in a browser,
-    /// and a generated entry needs `digest`, the digest of its image, and, from anything but
-    /// that app, a passed test on a machine with that image. No machine is reached and nothing
-    /// is kept.
+    /// Asks for the install of an entry on a device. A shell needs a person in the Anima app in
+    /// a browser, a generated entry needs `digest`, the digest of its image, and, from anything
+    /// but that app, a passed test on a machine with that image, and an entry with a database
+    /// waits for task H6. An install that none of these stops queues the Compose file of the
+    /// entry as a new managed application of the device, with a new value for each generated
+    /// variable (task H60).
     #[graphql(guard = "Authenticated")]
-    #[expect(
-        clippy::unused_async,
-        clippy::unused_async_trait_impl,
-        reason = "async-graphql resolvers must be async; this one can fail"
-    )]
     #[expect(
         clippy::too_many_arguments,
         reason = "K1 fixes the argument list of Mutation.installCatalogueEntry"
@@ -65,33 +98,50 @@ impl Mutation {
         entry_id: String,
         device_id: ID,
         digest: Option<String>,
-    ) -> Result<Install> {
-        device_id
+    ) -> Result<Installed> {
+        let device = device_id
             .parse::<DeviceId>()
             .map_err(|_| invalid(&[FieldError::new("deviceId", "That device id is not valid.")]))?;
         let ask = Ask {
             in_browser: in_browser(ctx),
             digest: digest.as_deref(),
         };
-        Ok(install(entry(&entry_id), ask))
+        let listed = entry(&entry_id);
+        let answer = install(listed, ask);
+        let apply = match (listed, answer.refusal) {
+            (Some(listed), None) => {
+                let files = files_of(listed)?;
+                Some(queue_new(ctx, "installCatalogueEntry", device, files).await?)
+            }
+            _ => None,
+        };
+        Ok(Installed {
+            install: answer,
+            apply,
+        })
     }
 }
 
 #[Object(name = "CatalogueInstall")]
-impl Install {
-    /// Why the hub does not install the entry; null when it would.
+impl Installed {
+    /// Why the hub does not install the entry; null when it queued the install.
     async fn refusal(&self) -> Option<Refusal> {
-        self.refusal
+        self.install.refusal
     }
 
     /// The fixed text of the refusal, for a person.
     async fn reason(&self) -> Option<&'static str> {
-        self.refusal.map(Refusal::reason)
+        self.install.refusal.map(Refusal::reason)
     }
 
     /// The entry publishes a port on the network: the machine needs "Open to the network".
     async fn needs_open_to_network(&self) -> bool {
-        self.needs_open_to_network
+        self.install.needs_open_to_network
+    }
+
+    /// The managed apply that the hub queued; null with a refusal.
+    async fn apply(&self) -> Option<&ApplicationApplyRequest> {
+        self.apply.as_ref()
     }
 }
 
@@ -213,12 +263,15 @@ impl Listed {
     }
 
     /// What the hub answers to an install of this entry by this request, with no digest.
-    async fn install(&self, ctx: &Context<'_>) -> Install {
+    async fn install(&self, ctx: &Context<'_>) -> Installed {
         let ask = Ask {
             in_browser: in_browser(ctx),
             digest: None,
         };
-        install(Some(self), ask)
+        Installed {
+            install: install(Some(self), ask),
+            apply: None,
+        }
     }
 
     /// The text of the Compose file. It holds no secret.

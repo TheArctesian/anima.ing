@@ -1,22 +1,54 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import EmptyState from '$lib/states/EmptyState.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import MobileCode from '$lib/code/mobile/MobileCode.svelte';
   import { isMobile } from '$lib/platform/mobile';
   import CodePage from '$lib/code/chat/CodePage.svelte';
+  import DesktopModes from '$lib/code/mode/DesktopModes.svelte';
+  import { chatModeEnabled } from '$lib/code/mode/preference';
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
-  import EmptyState from '$lib/states/EmptyState.svelte';
+  import NodeCode from '$lib/code/nodes/NodeCode.svelte';
+  import { readLimits } from '$lib/code/limits/api';
+  import { provideLimits } from '$lib/code/limits/context';
+  import { readNodes } from '$lib/code/node-choice/api';
+  import { provideNodeChoice } from '$lib/code/node-choice/context';
+  import { nodesRead } from '$lib/code/inbox/nodes/api';
+  import { provideNodes } from '$lib/code/inbox/nodes/context';
+  import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
+  import { useHub } from '$lib/hub/context';
 
   const client = capabilities();
   const here = client.agentThreads;
-  const remote = client.deviceLink && isMobile(navigator);
+  const mobile = isMobile(navigator);
+  const phone = client.deviceLink && mobile;
   const store = threadsStore();
+  const hub = useHub();
+  provideLimits(() => readLimits(hub));
+  provideNodes(nodesRead(hub, () => thisComputerDevice.id));
+  let remote = $state(!here && !mobile);
+  /** The node that the start question chose; the node view opens on it (TH182). */
+  let startOn = $state('');
+  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; remote = true; } });
+  let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
 
-{#if here}
-  <CodePage {store} />
-{:else if remote}
-  <MobileCode />
+<svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
+
+{#if remote && !(phone && page.url.searchParams.has('thread'))}
+  <NodeCode {startOn} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
+{:else if here}
+  {#if chatEnabled}
+    <DesktopModes {store} onnodes={() => (remote = true)} />
+  {:else}
+    <CodePage {store} onnodes={() => (remote = true)} />
+  {/if}
+{:else if phone}
+  <MobileCode onnodes={() => (remote = true)} />
 {:else}
-  <EmptyState title="Open Code in Anima" line="Use the Anima app on your computer or phone to view Code threads." />
+  <EmptyState title="Open Code in Anima" line="Code currently shows threads started by Anima on this computer. Open the desktop app on that computer.">
+    {#snippet action()}<FormButton onclick={() => (remote = true)}>Code on a node</FormButton>{/snippet}
+  </EmptyState>
 {/if}

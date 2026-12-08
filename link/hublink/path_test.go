@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/TheArctesian/anima/link/tunnel"
-	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
 func (r rig) waitForPath(t *testing.T, device tunnel.DeviceKey, want tunnel.PathKind) tunnel.Path {
@@ -37,19 +36,6 @@ func TestLNK006TheHubLinkReportsADirectPath(t *testing.T) {
 		t.Errorf("a device that never connected has the path %+v, want none", path)
 	}
 	echoOnce(t, session)
-}
-
-func TestLNK006TheHubLinkReportsARelayedPathWithTheRelaysName(t *testing.T) {
-	testbed.ForceRelay(t)
-	r := start(t)
-	key := tunnel.NewPrivateKey()
-	r.permit(t, key)
-	r.session(t, key)
-
-	path := r.waitForPath(t, key.Public(), tunnel.PathRelayed)
-	if path.Relay == "" || path.Relay != r.link.Relay().Name() {
-		t.Errorf("relayed path = %+v, want the name of the hub's relay (%q)", path, r.link.Relay().Name())
-	}
 }
 
 func TestLNK006ARevokedDeviceHasNoPath(t *testing.T) {

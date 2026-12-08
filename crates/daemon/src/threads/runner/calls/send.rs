@@ -18,7 +18,7 @@ const MOST_LINE_BYTES: usize = 24 * 1024 * 1024;
 
 /// Who sends a prompt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Sender {
+pub(in crate::threads::runner) enum Sender {
     /// The person, from a client.
     Person,
     /// A process of an agent: its prompt does not start a stopped queue (TH109), and it cannot
@@ -63,7 +63,7 @@ impl SentPrompt {
 
 impl Runner {
     /// A prompt. The client gets its answer when the holder took the line.
-    pub(super) async fn send(
+    pub(in crate::threads::runner) async fn send(
         &mut self,
         action: Action,
         back: Caller,
@@ -89,7 +89,7 @@ impl Runner {
             .takes(&skills)?;
         let mut prompt = self.prompt_of(id, text, &attachments)?;
         prompt.skills = skills;
-        let (lines, counted) = match self.lines_for(id, &prompt, person) {
+        let (lines, counted) = match self.lines_for(id, &prompt, sender) {
             Ok(went) => went,
             Err(why) => {
                 self.attached.restore(id, &attachments);
@@ -115,7 +115,7 @@ impl Runner {
                     },
                     counted,
                 });
-                self.waits.insert(command, waits);
+                self.waits.insert(command, self.link.origin(), waits);
                 Ok(())
             }
             // A Codex prompt that waits in the thread for its ID: it is the thread's now.
@@ -134,6 +134,11 @@ impl Runner {
     fn prompt_of(&mut self, id: Uuid, text: String, files: &[Uuid]) -> Result<Prompt, Refusal> {
         let thread = self.threads.get(&id).ok_or(Refusal::UnknownThread)?;
         thread.can_take_a_prompt()?;
+        if self.git.restoring(id) {
+            return Err(Refusal::CannotChange {
+                said: "Wait for this worktree’s file restore to finish before sending.".into(),
+            });
+        }
         let program = thread.program();
         let attachments = self.attached.take(id, files, program)?;
         let prompt = Prompt {
@@ -162,11 +167,19 @@ impl Runner {
         &mut self,
         id: Uuid,
         prompt: &Prompt,
-        person: bool,
+        sender: Sender,
     ) -> Result<(Vec<String>, bool), Refusal> {
         let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
+        if sender == Sender::Agent && thread.row.lineage.is_some() {
+            return Err(Refusal::FromAnAgent);
+        }
         let before = thread.turns_waiting();
-        let lines = thread.send(prompt, person)?;
+        let mut lines = thread.send(prompt, sender != Sender::Agent)?;
+        if let Sender::Queue(queued) = sender
+            && let Some(line) = lines.last_mut()
+        {
+            thread.expect_queue_receipt(queued, line);
+        }
         Ok((lines, thread.turns_waiting() > before))
     }
 
@@ -178,7 +191,7 @@ impl Runner {
         outcome: &HolderOutcome,
     ) -> (Uuid, Outcome) {
         let thread = prompt.thread;
-        let result = self.sent(thread, &prompt.shown, outcome).await;
+        let result = self.sent(prompt, outcome).await;
         self.files_went(thread, &prompt.files, &result);
         if matches!(result, Outcome::Refused { .. }) {
             // A prompt that did not go leaves no turn to wait for: the queue may go on, but not
@@ -193,20 +206,24 @@ impl Runner {
             });
             let _ = self.apply(thread, next.unwrap_or_default()).await;
             if let Some(queued) = prompt.queued {
-                self.queued_back(thread, queued, prompt.shown.text.clone())
-                    .await;
+                self.queued_back(thread, queued).await;
             }
         }
         (thread, result)
     }
 
     /// The holder answered a prompt: it is shown as sent, or refused.
-    async fn sent(&mut self, id: Uuid, shown: &Shown, outcome: &HolderOutcome) -> Outcome {
+    async fn sent(&mut self, prompt: &SentPrompt, outcome: &HolderOutcome) -> Outcome {
+        let id = prompt.thread;
         if let Some(why) = taken(outcome) {
             return Outcome::Refused { why };
         }
         self.note(Kind::Prompt, Some(id), "sent");
-        let _ = self.apply(id, Thread::sent(shown)).await;
+        let steps = self.threads.get_mut(&id).map_or_else(Vec::new, |thread| {
+            thread.sent_to(&prompt.shown, prompt.queued)
+        });
+        let _ = self.apply(id, steps).await;
+        self.save();
         Outcome::Ok
     }
 

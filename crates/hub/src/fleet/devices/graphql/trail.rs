@@ -4,6 +4,7 @@
 use std::num::NonZeroU8;
 
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use super::credential_input::CredentialKind;
 use crate::fleet::{
@@ -11,6 +12,7 @@ use crate::fleet::{
     devices::{
         RdpSettings, TransferPolicy, VncSettings,
         model::{Device, DeviceChange, NewDevice, Site, SshSettings},
+        screen_sharing::{Finish, SCREEN_SHARING_PORT},
     },
     events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
 };
@@ -254,5 +256,50 @@ pub(super) fn wake_relay_changed(site: &Site, relay: Option<&Device>) -> TrailEn
         action: AuditAction::Update,
         target: AuditTarget::Site(site.id),
         change: json!({ "wakeRelay": change }),
+    }
+}
+
+/// The operator asked the device's daemon to set up screen sharing (LVS-001, LVS-006).
+pub(super) fn screen_sharing_requested(device: &Device, request: Uuid) -> TrailEntry {
+    TrailEntry {
+        source: Source::Device,
+        severity: Severity::Info,
+        device: Some((device.id, device.name.clone())),
+        message: format!("Device {} screen sharing setup requested.", device.name),
+        action: AuditAction::Update,
+        target: AuditTarget::Device(device.id),
+        change: json!({
+            "screenSharing": { "request": request.to_string(), "state": "pending" },
+            "vnc": { "enabled": true, "port": SCREEN_SHARING_PORT, "username": null },
+        }),
+    }
+}
+
+/// The daemon's report of a setup (K8 Section 11): the state only, never the password (LOG-007).
+pub(in crate::fleet::devices) fn screen_sharing_reported(
+    device: &Device,
+    (request, finish): (Option<Uuid>, Finish),
+) -> TrailEntry {
+    let (severity, target) = if finish.stores_password {
+        (Severity::Info, AuditTarget::Credential(device.id))
+    } else {
+        (Severity::Warning, AuditTarget::Device(device.id))
+    };
+    TrailEntry {
+        source: Source::Device,
+        severity,
+        device: Some((device.id, device.name.clone())),
+        message: format!("Device {}: {}", device.name, finish.message),
+        action: AuditAction::Update,
+        target,
+        change: json!({
+            "screenSharing": {
+                "request": request.map(|request| request.to_string()),
+                "state": finish.state.as_str(),
+            },
+            "protocol": "vnc",
+            "kind": if finish.stores_password { Some("password") } else { None },
+            "source": "daemon",
+        }),
     }
 }

@@ -43,10 +43,3 @@ fn src_002_an_unreadable_mint_reply_never_quotes_the_reply() {
     assert!(!problem.message.contains("ghs_secret_value"));
     assert!(!problem.subject.contains("ghs_secret_value"));
 }
-
-#[test]
-fn src_021_and_src_010_the_declaration_polls_slowly_and_says_why_it_may_write() {
-    assert!(DECLARATION.poll_interval_is_allowed());
-    assert_eq!(DECLARATION.key, "github");
-    assert!(DECLARATION.write_reason.unwrap().contains("PRJ-017"));
-}

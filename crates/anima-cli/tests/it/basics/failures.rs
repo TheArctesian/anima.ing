@@ -112,17 +112,9 @@ async fn cmd_021_a_hub_that_does_not_answer_is_exit_7() {
 #[tokio::test]
 async fn cmd_023_no_input_fails_with_exit_2_and_names_the_flag() {
     let anima = Anima::new();
-    let run = anima
-        .run(&[
-            "auth",
-            "login",
-            "--no-input",
-            "--hub",
-            "https://hub.example",
-        ])
-        .await;
+    let run = anima.run(&["auth", "login", "--no-input"]).await;
     assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("--with-token"), "{}", run.stderr);
+    assert!(run.stderr.contains("--hosted"), "{}", run.stderr);
 
     let added = anima
         .run(&["context", "add", "home", "https://home.example"])
@@ -168,23 +160,29 @@ async fn cmd_014_the_token_never_appears_in_any_output() {
             "Me",
             data(json!({ "me": { "id": "op-1", "username": "operator", "totpEnabled": true } })),
         );
-    let refusing = FakeHub::start().await;
-    for code in ["UNAUTHENTICATED", "FORBIDDEN", "INTERNAL"] {
-        refusing.answer("DeviceList", refusal(code, "No."));
-    }
     let anima = Anima::new().with("ANIMA_TOKEN", TOKEN);
-    for origin in [&hub.origin, &refusing.origin] {
-        for args in [
-            vec!["device", "list"],
-            vec!["device", "list", "--json"],
-            vec!["auth", "status"],
-            vec!["auth", "status", "--json"],
-        ] {
-            let mut args = args;
-            args.extend(["--hub", origin]);
-            for _ in 0..3 {
-                anima.run(&args).await.assert_never_shows(TOKEN);
-            }
+    let commands = [
+        vec!["device", "list"],
+        vec!["device", "list", "--json"],
+        vec!["auth", "status"],
+        vec!["auth", "status", "--json"],
+    ];
+    for args in &commands {
+        let mut args = args.clone();
+        args.extend(["--hub", &hub.origin]);
+        anima.run(&args).await.assert_never_shows(TOKEN);
+    }
+    for code in ["UNAUTHENTICATED", "FORBIDDEN", "INTERNAL"] {
+        let refusing = FakeHub::start().await;
+        refusing
+            .answer("DeviceList", refusal(code, "No."))
+            .answer("Me", refusal(code, "No."));
+        for args in &commands {
+            let mut args = args.clone();
+            args.extend(["--hub", &refusing.origin]);
+            let run = anima.run(&args).await;
+            assert_ne!(run.code, 0, "{code} {args:?}: {run:?}");
+            run.assert_never_shows(TOKEN);
         }
     }
     let stored = Anima::new();

@@ -27,6 +27,9 @@ pub enum SignInError {
     Turned,
     #[error("the device offers no sign-in method the gateway has")]
     NoMethod,
+    /// A method without the user name would do; the hub sent one (LVS-008).
+    #[error("the device offers no sign-in method that uses a user name")]
+    UserNameNotUsed,
     #[error("the device refused the sign-in")]
     Refused,
     #[error("the account name or password is too long for the device's method")]
@@ -65,11 +68,16 @@ impl Method {
 pub struct Offered(Vec<u8>);
 
 impl Offered {
+    pub(crate) fn supports_vencrypt(&self) -> bool {
+        self.0.contains(&19)
+    }
+
     /// The method to use for what the hub has. An account's password never goes by the weaker VNC
     /// method, and a device that asks for no sign-in while the hub holds a password is not the one meant.
     ///
     /// # Errors
-    /// [`SignInError::NoMethod`] when the device offers no method that may be used.
+    /// [`SignInError::UserNameNotUsed`] when only the user name stops a method the device offers
+    /// (LVS-008); else [`SignInError::NoMethod`] when the device offers no method that may be used.
     pub fn method(&self, has_username: bool, has_password: bool) -> Result<Method, SignInError> {
         let has = |method: Method| self.0.contains(&method.number());
         let order: &[Method] = match (has_username, has_password) {
@@ -81,7 +89,13 @@ impl Offered {
             .iter()
             .copied()
             .find(|method| has(*method))
-            .ok_or(SignInError::NoMethod)
+            .ok_or_else(|| {
+                if has_username && self.method(false, has_password).is_ok() {
+                    SignInError::UserNameNotUsed
+                } else {
+                    SignInError::NoMethod
+                }
+            })
     }
 }
 
@@ -144,6 +158,13 @@ where
         }
         Method::Apple => apple(device, account, random).await?,
     }
+    finish(device, method == Method::Apple).await
+}
+
+pub(super) async fn finish<S>(device: &mut S, apple: bool) -> Result<(usize, usize), SignInError>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     if device.read_u32().await? != 0 {
         // Version 3.8 sends a reason; Apple's server closes without one.
         let _ = skip(device, LONGEST_REASON).await;
@@ -160,7 +181,7 @@ where
         return Err(SignInError::BadNumbers);
     }
     device.write_all(&requests::pixel_format()).await?;
-    device.write_all(&requests::encodings()).await?;
+    device.write_all(&requests::encodings(apple)).await?;
     Ok(size)
 }
 

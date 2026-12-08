@@ -1,0 +1,29 @@
+import { vi } from 'vitest';
+
+export function button(text: string): HTMLButtonElement {
+  const target = [...document.querySelectorAll('button')].find((element) => element.getAttribute('aria-label') === text || element.textContent?.trim() === text);
+  if (target === undefined) throw new Error(`Missing button: ${text}`);
+  return target;
+}
+
+export function select(index: number, option: number): void {
+  const field = document.querySelectorAll('select')[index];
+  if (field === undefined) throw new Error('Missing selection');
+  field.selectedIndex = option;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+export function fill(text: string): void {
+  const field = document.querySelector('textarea');
+  if (field === null) throw new Error('Missing text field');
+  field.value = text;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+
+export async function resumeStart(): Promise<void> {
+  await vi.waitFor(() => { button('History'); });
+  button('History').click();
+  await vi.waitFor(() => { button('Check previous start'); });
+  button('Check previous start').click();
+}

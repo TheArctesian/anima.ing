@@ -93,17 +93,6 @@ async fn api_007_a_signed_in_typo_gets_no_field_suggestion(pool: PgPool) {
     assert!(!message.contains("Did you mean"), "{response}");
 }
 
-#[tokio::test]
-async fn graphql_endpoint_answers_post_over_http() {
-    let request = Request::post("/graphql")
-        .header("content-type", "application/json")
-        .body(Body::from(r#"{"query":"{ __typename }"}"#))
-        .unwrap();
-    let (status, body) = send(request).await;
-    assert!(status.is_success());
-    assert_eq!(body, r#"{"data":{"__typename":"Query"}}"#);
-}
-
 /// A CORS preflight for `POST /graphql` from `origin`, as a web view sends it.
 fn preflight(origin: &str) -> Request<Body> {
     Request::options("/graphql")

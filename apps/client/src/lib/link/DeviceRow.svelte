@@ -7,8 +7,9 @@
 </script>
 
 <li aria-label={device.name}>
+  <details>
+  <summary><strong>{device.name}</strong><span>{pathText(device)}</span></summary>
   <div class="head">
-    <strong>{device.name}</strong>
     <FormButton tabindex={0} size="sm" tone="danger" aria-label="Revoke {device.name}" onclick={onrevoke}>Revoke</FormButton>
   </div>
   <dl>
@@ -16,6 +17,7 @@
     <div><dt>Path</dt><dd>{pathText(device)}</dd></div>
     <div><dt>Key expires</dt><dd>{#if device.expiresAt === null}No expiry{:else}<time datetime={device.expiresAt}>{expiryText(device.expiresAt)}</time>{/if}</dd></div>
   </dl>
+  </details>
 </li>
 
 <style>
@@ -28,6 +30,9 @@
     background: var(--surface-raised);
   }
 
+  summary { cursor: pointer; padding-block: var(--space-1); }
+  summary span { margin-inline-start: var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); }
+  summary:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
   .head {
     display: flex;
     align-items: center;

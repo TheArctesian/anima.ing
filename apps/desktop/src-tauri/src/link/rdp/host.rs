@@ -241,9 +241,13 @@ pub fn restore(changing: &Changing) {
             return;
         };
         if open.open.contains(&PORT)
+            && access::saved(&folder)
+                .is_ok_and(|saved| saved.is_some_and(|ports| ports.contains(&PORT)))
             && let Ok(Some(record)) = Record::read()
+            && run(&folder, &record).is_ok()
+            && open_ports::ask(&program, &folder, Some((PORT, true))).is_err()
         {
-            let _ = run(&folder, &record);
+            close();
         }
     }));
 }
@@ -253,6 +257,7 @@ pub fn stop(changing: &Changing) -> Result<(), LinkError> {
     close();
     let folder = folders()?.device;
     let program = crate::carried::program(PROGRAM).ok_or(LinkError::NotCarried)?;
+    access::remember(&folder, PORT, false)?;
     open_ports::ask(&program, &folder, Some((PORT, false)))?;
-    access::remember(&folder, PORT, false)
+    Ok(())
 }

@@ -2,7 +2,7 @@
   import './attachments.css';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
-  import { readingWords, type Attachment } from './attach';
+  import { attachmentSourceLabel, readingWords, type Attachment } from './attach';
 
   interface Props {
     /** The images and the videos of the draft, in the order they were attached. */
@@ -18,6 +18,7 @@
    * reason in its name and its tip. The remove button always shows, as on T3's image tiles.
    */
   const { attachments, onRemove, onOpen }: Props = $props();
+  const sourceId = $props.id();
   /** The previews the web view could not draw: their tiles show the icon. */
   let broken = $state<readonly string[]>([]);
 
@@ -38,6 +39,8 @@
       class="face"
       class:ready
       aria-label={label(attachment)}
+      title={attachment.reply?.label}
+      aria-describedby={attachment.source === undefined || attachment.state.state !== 'ready' ? undefined : `${sourceId}-${attachment.id}`}
       aria-disabled={!ready}
       onclick={() => {
         if (ready) onOpen(attachment.id);
@@ -59,6 +62,8 @@
       <span class="strip">{readingWords(attachment)}</span>
     {:else if attachment.state.state === 'failed'}
       <span class="strip failed">Failed</span>
+    {:else if attachment.source !== undefined}
+      <span id={`${sourceId}-${attachment.id}`} class="strip">{attachmentSourceLabel(attachment.source)}</span>
     {/if}
     <button
       type="button"

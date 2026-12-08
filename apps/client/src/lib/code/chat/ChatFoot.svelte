@@ -3,10 +3,17 @@
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ModelLists } from '$lib/agent-threads/live/models';
+  import { scopedSkills, type ChosenSkill } from '$lib/agent-threads/live/wire/commands';
   import type { LiveThread } from '$lib/agent-threads/live/timeline';
   import { folderName, programName } from '$lib/agent-threads/thread';
   import AskCard from '$lib/agent-threads/view/AskCard.svelte';
   import Composer from '../composer/Composer.svelte';
+  import type { DraftContext } from '../composer/context/context';
+  import { replyChartContext } from '../composer/context/reply-context';
+  import type { VisualDraftSelection } from './side/visual-destination';
+  import SourceTurn from './side/SourceTurn.svelte';
+  import type { ContextSources } from '../composer/context/sources';
+  import type { CommandSearch } from '../composer/mentions/sources';
 
   interface Props {
     /** The thread the runner drives; `null` for a thread that is only read from its file. */
@@ -14,19 +21,74 @@
     live: LiveThreads | null;
     /** The id of the open thread: the key of its unsent text. */
     id: string;
+    sources?: ContextSources | undefined;
   }
 
-  const { thread, live, id }: Props = $props();
+  const { thread, live, id, sources }: Props = $props();
   const questions = $derived(thread?.asks.filter((open) => open.ask.kind === 'question') ?? []);
   const NO_RUNNER = { ok: false, words: 'The thread runner is not running.' } as const;
   let lists = $state<ModelLists>({});
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
+  const lineage = $derived(thread?.row.lineage);
+  const commandsThread = $derived(thread?.row.id === id && program === 'claude_code' && runState === 'idle' && lineage == null ? id : null);
+  const onCommands = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const owner = commandsThread;
+    if (runner?.linked !== true || owner === null) return undefined;
+    return async () => {
+      if (runner.linked !== true || commandsThread !== owner) return null;
+      const answer = await runner.call({ call: 'commands', thread: owner });
+      return answer.ok && answer.outcome.outcome === 'commands' ? answer.outcome : null;
+    };
+  });
+  const skillRoot = $derived(thread?.row.id === id && program === 'codex' && runState === 'idle' && lineage == null &&
+    thread.row.localTerminalCapable === true && thread.row.workspace?.kind === 'worktree' &&
+    thread.row.workspace.top === thread.row.folder ? thread.row.folder : null);
+  const onSkills = $derived.by((): CommandSearch | undefined => {
+    const runner = live;
+    const owner = id;
+    const root = skillRoot;
+    if (runner?.linked !== true || root === null) return undefined;
+    return async () => {
+      const answer = await runner.call({ call: 'commands', thread: owner });
+      if (runner !== live || runner.linked !== true || owner !== id || root !== skillRoot || !answer.ok || answer.outcome.outcome !== 'commands') return null;
+      return { ...answer.outcome, skills: scopedSkills(answer.outcome, root) };
+    };
+  });
+
+  async function send(text: string, files?: readonly string[], skills?: readonly ChosenSkill[]) {
+    const runner = live;
+    const owner = id;
+    if (runner === null) return NO_RUNNER;
+    if (skills !== undefined && skills.length > 0) {
+      const root = skillRoot;
+      const catalog = await onSkills?.();
+      if (runner !== live || runner.linked !== true || owner !== id || root !== skillRoot ||
+          catalog === undefined || catalog === null || catalog.pending || skills.some((chosen) =>
+        !catalog.skills?.some((entry) => entry.name === chosen.name && entry.path === chosen.path),
+      )) return { ok: false, words: 'The selected skills are unavailable. Open the skill picker to select them again.' } as const;
+    }
+    return runner.call({ call: 'send', thread: owner, text, ...(files === undefined ? {} : { attachments: files }), ...(skills === undefined ? {} : { skills }) });
+  }
+
+  let composer = $state<Composer>();
+
+  export function addContext(thread: string, context: DraftContext): boolean {
+    return thread === id && composer?.addContext(thread, context) === true;
+  }
+
+  export function addReply(selection: VisualDraftSelection, source = id): boolean {
+    if (thread?.row.id !== id || selection.source.thread !== source || live?.linked !== true) return false;
+    return selection.kind === 'reply-image'
+      ? composer?.addReplyImage(id, selection) === true
+      : addContext(id, replyChartContext(selection));
+  }
 
   // The runner's model lists (TH104): asked when the foot opens, and again at each change of the run's state while
   // its program has no list, because a program has a list only after its first thread started.
   $effect(() => {
-    if (live === null) return;
+    if (live === null || lineage != null) return;
     void runState;
     const known = program !== undefined && untrack(() => lists[program]) !== undefined;
     if (known) return;
@@ -47,10 +109,17 @@
       <AskCard {open} program={programName(thread.row.program)} folder={folderName(thread.row.folder)} onAnswer={(request, answer) => live.call({ call: 'answer', thread: id, request, answer })} />
     {/each}
   {/if}
-  <Composer
+  {#if lineage != null}
+    <p class="side">Read-only Side Chat</p>
+    {#key id}<SourceTurn {lineage} {live} />{/key}
+  {/if}
+  <Composer bind:this={composer}
     row={thread?.row ?? null}
+    {sources}
+    {onCommands}
     draft={id}
-    onSend={(text, files) => live?.call({ call: 'send', thread: id, text, ...(files === undefined ? {} : { attachments: files }) }) ?? Promise.resolve(NO_RUNNER)}
+    {onSkills}
+    onSend={send}
     onAttach={(act, thread) => live?.call({ ...act, thread }) ?? Promise.resolve(NO_RUNNER)}
     onInterrupt={() => live?.call({ call: 'interrupt', thread: id }) ?? Promise.resolve(NO_RUNNER)}
     onStop={() => live?.call({ call: 'stop', thread: id }) ?? Promise.resolve(NO_RUNNER)}
@@ -62,6 +131,12 @@
 </div></div>
 
 <style>
+  .side {
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+  }
+
   /* T3 Code `ChatView.tsx:3705, 4008-4011`: 6 px over the composer and 1rem under it, 8 px and 1.25rem from 640 px, over the safe area. */
   .lane {
     padding: calc(var(--space-3) / 2) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));

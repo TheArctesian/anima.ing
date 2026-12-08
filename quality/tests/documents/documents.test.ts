@@ -311,3 +311,28 @@ describe("PLN-019 PLN-021 no number placeholder in a screen that a mockup watche
     expect(found(["apps/client/src/routes/devices/list.ts", "apps/client/src/routes/settings/Page.svelte"])).toEqual([]);
   });
 });
+
+describe("PLN-024 vault paths", () => {
+  test("a vault note named by its title passes, and so does the vault's own link form into this repository", () => {
+    expect(
+      check([
+        {
+          path: "docs/work-plan.md",
+          text: 'the note "Ideas from Mesh VPN" of the business vault; the vault links in the form `[[Product/anima/docs/ideas/x/idea|X]]`',
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  test("a folder path of the vault or the name of its repository fails, with the line", () => {
+    expect(
+      check([
+        { path: "AGENTS.md", text: "one\n(`Market/Competitors/Analysis/Ideas from Mesh VPN.md`) and `Product/Ideas/` in the anima-bis vault" },
+      ]),
+    ).toEqual([
+      "AGENTS.md: vault-path line 2: Market/ (name the vault note by its title)",
+      "AGENTS.md: vault-path line 2: Product/I (name the vault note by its title)",
+      "AGENTS.md: vault-path line 2: anima-bis (name the vault note by its title)",
+    ]);
+  });
+});

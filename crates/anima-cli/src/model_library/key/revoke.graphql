@@ -1,0 +1,8 @@
+# `anima model key revoke`: a new value; the old one stops at once.
+mutation RevokeModelKey {
+  revokeModelKey {
+    version
+    createdAt
+    previousEndsAt
+  }
+}

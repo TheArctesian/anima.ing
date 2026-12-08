@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Dispatch the private deployment, or hand its exact coordinates to the operator.
+set -euo pipefail
+
+stage=${1:?give canary or rollout}
+version=${2:?give the main release version}
+sha=${3:?give the main release commit}
+source_run=${4:?give the public release run ID}
+case "$stage" in canary | rollout) ;; *) exit 2 ;; esac
+if ! [[ "$version" =~ ^0\.[0-9]+\.[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ && "$source_run" =~ ^[1-9][0-9]*$ ]]; then
+    printf "%s\n" "Invalid release version, commit or run ID." >&2
+    exit 2
+fi
+repo=TheArctesian/anima-cloud
+manual_handoff() {
+    printf 'Manual hosted %s dispatch required. The hosted workflow has yet to run.\n\n' "$stage"
+    printf '```sh\n'
+    printf 'gh workflow run hosted-hub-release.yml --repo %s --ref main -f stage=%s -f version=%s -f commit=%s -f source_run=%s\n' \
+        "$repo" "$stage" "$version" "$sha" "$source_run"
+    printf '```\n'
+    if [ "$stage" = canary ]; then
+        printf '\nVerify the private canary run before approving the hosted-hub-production review.\n'
+    fi
+}
+if [ -z "${GH_TOKEN:-}" ]; then
+    manual_handoff
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        manual_handoff >> "$GITHUB_STEP_SUMMARY"
+    fi
+    exit 0
+fi
+
+api_version="X-GitHub-Api-Version: 2026-03-10"
+
+receipt=$(jq -n --arg stage "$stage" --arg version "$version" --arg sha "$sha" --arg source "$source_run" \
+    '{ref:"main",inputs:{stage:$stage,version:$version,commit:$sha,source_run:$source}}' |
+    gh api -H "$api_version" --method POST --input - \
+        "repos/$repo/actions/workflows/hosted-hub-release.yml/dispatches")
+run=$(jq -er '.workflow_run_id | select(type == "number" and . > 0 and floor == .)' <<< "$receipt")
+echo "Hosted $stage run $run for Anima $version."
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf '[Hosted hub deployment](https://github.com/%s/actions/runs/%s) for %s.\n' \
+        "$repo" "$run" "$version" >> "$GITHUB_STEP_SUMMARY"
+fi
+
+while true; do
+    state=$(gh api -H "$api_version" "repos/$repo/actions/runs/$run" \
+        --jq '[.status, (.conclusion // "")] | join(":")')
+    case "$state" in
+        completed:success) exit 0 ;;
+        completed:*) echo "Hosted deployment $run ended with ${state#*:}." >&2; exit 1 ;;
+    esac
+    sleep 45
+done

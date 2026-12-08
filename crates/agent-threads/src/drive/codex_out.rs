@@ -10,6 +10,11 @@ use super::{DriveEvent, MAX_LINE, ProgramState, TurnOutcome, text_of};
 use super::{account, turn_facts};
 use crate::{MAX_OUTPUT, MAX_TEXT, held};
 
+mod receipt;
+mod side_chat;
+
+use receipt::reply;
+
 /// Notifications that are known and say nothing the view needs.
 const QUIET: [&str; 6] = [
     "mcpServer/startupStatus/updated",
@@ -139,12 +144,14 @@ impl CodexDecoder {
                 self.open.remove(&id);
                 self.changes.remove(&id);
                 let status = item["status"].as_str().unwrap_or_default();
+                let failed = status != "completed"
+                    || item["exitCode"].as_i64().is_some_and(|code| code != 0);
                 Some(DriveEvent::ToolOutput {
                     id,
                     output: held(&text_of(&item["aggregatedOutput"]), MAX_OUTPUT),
-                    failed: status != "completed"
-                        || item["exitCode"].as_i64().is_some_and(|code| code != 0),
+                    failed,
                     decided_by: (status == "declined").then(|| "user_reject".to_owned()),
+                    changed_paths: changed_paths(item, failed),
                 })
             }
             _ => None,
@@ -159,6 +166,7 @@ impl CodexDecoder {
                 output: "The turn ended before this call ended.".to_owned(),
                 failed: true,
                 decided_by: None,
+                changed_paths: Vec::new(),
             })
             .collect();
         self.changes.clear();
@@ -170,8 +178,13 @@ impl CodexDecoder {
         let detail = turn["error"]["message"]
             .as_str()
             .map(|text| held(text, MAX_TEXT));
+        let source_turn = (outcome == TurnOutcome::Completed)
+            .then(|| turn["id"].as_str().filter(|id| side_chat::turn_id(id)))
+            .flatten()
+            .map(str::to_owned);
         events.push(DriveEvent::TurnEnded {
             outcome,
+            source_turn,
             detail,
             refused: 0,
         });
@@ -247,6 +260,24 @@ fn status(status: &Value) -> DriveEvent {
     DriveEvent::State { state }
 }
 
+fn changed_paths(item: &Value, failed: bool) -> Vec<String> {
+    if failed || item["type"] != "fileChange" {
+        return Vec::new();
+    }
+    item["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(32)
+        .filter(|change| matches!(change["kind"]["type"].as_str(), Some("add" | "update")))
+        .filter_map(|change| change["path"].as_str())
+        .filter(|path| {
+            path.starts_with('/') && path.len() <= 4096 && !path.chars().any(char::is_control)
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The paths and diffs of a file change item, as one text.
 fn changes(list: &Value) -> String {
     let list = list.as_array().map_or(&[][..], Vec::as_slice);
@@ -299,26 +330,4 @@ fn replied(id: ProgramRequestId, value: &Value) -> Vec<DriveEvent> {
     };
     events.insert(0, reply(id, value));
     events
-}
-
-/// The answer to a call of the runner. Only the IDs of the thread and of the turn are kept, and
-/// of an error its code and message: the answer to `initialize` names the home folder, and the
-/// account facts of `account/read` go only into [`DriveEvent::Account`] (THR-051).
-fn reply(id: ProgramRequestId, value: &Value) -> DriveEvent {
-    let ok = value.get("error").is_none();
-    let result = if ok {
-        let mut kept = serde_json::Map::new();
-        for key in ["thread", "turn"] {
-            if let Some(given) = value["result"][key]["id"].as_str() {
-                kept.insert(key.to_owned(), serde_json::json!({"id": given}));
-            }
-        }
-        Value::Object(kept)
-    } else {
-        serde_json::json!({
-            "code": value["error"]["code"],
-            "message": held(&text_of(&value["error"]["message"]), 1024),
-        })
-    };
-    DriveEvent::Reply { id, ok, result }
 }

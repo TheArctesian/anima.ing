@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hub } from '$lib/hub/hub';
@@ -242,15 +241,6 @@ it('closing the last tab while its pane has the focus tears the view down withou
   expect(document.querySelector('[role="group"][aria-label^="Terminal"]')).toBeNull();
 });
 
-it('no temporary adapter or placeholder pane remains', async () => {
-  const layout = readFileSync(`${import.meta.dirname}/../../../routes/+layout.svelte`, 'utf8');
-  expect(layout).not.toMatch(/not wired|TEMPORARY|notWired/);
-  const sessions = show();
-  await openStarted(sessions);
-  expect(document.querySelector('[data-placeholder]')).toBeNull();
-  expect(document.body.textContent).not.toContain('not available yet');
-});
-
 describe('covered pages keep their scroll (WP-14 E-2)', () => {
   /** jsdom has no `scrollTo`, so it is spied on. */
   function scrolledTo(y: number) {
@@ -300,7 +290,7 @@ describe('covered pages keep their scroll (WP-14 E-2)', () => {
 });
 
 
-it('RA-001: RDP and VNC tabs show the remote view, named for their protocol, beside an SSH tab', () => {
+it('RA-001: graphical tabs name the protocol and can open a separate viewer', () => {
   const sessions = show();
   sessions.openSession({ ...request, origin: null });
   sessions.openSession({ ...request, deviceName: 'desk', protocol: 'RDP', origin: null });
@@ -309,6 +299,10 @@ it('RA-001: RDP and VNC tabs show the remote view, named for their protocol, bes
   const labels = [...document.querySelectorAll('[role="tabpanel"] section')].map((section) => section.getAttribute('aria-label'));
   expect(labels).toEqual(['SSH session on web-1', 'RDP session on desk', 'VNC session on nas']);
   expect(document.querySelectorAll('[role="tabpanel"] [role="application"]')).toHaveLength(2);
+  document.querySelector<HTMLButtonElement>('[role="tabpanel"]:not([hidden]) [aria-label="Open view-only session"]')?.click();
+  flushSync();
+  expect(sessions.active).toMatchObject({ deviceName: 'nas', protocol: 'VNC', viewOnly: true });
+  expect(sessions.tabs).toHaveLength(4);
 });
 
 describe('web tab pane (WEB-003, MOT-005)', () => {

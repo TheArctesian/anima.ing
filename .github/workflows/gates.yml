@@ -19,8 +19,8 @@
 # macOS; the Keychain store of the daemon and its LaunchAgent; the access-control tests of
 # `link/statedir`; the macOS parts of the desktop shell, with the trust hook that `pinning`
 # proves. The job `macos` runs them (deploy/bin/macos-tests) for `dev`, a train and a run that
-# a person starts, as the job `windows` does; the push of any other branch does not run it, so
-# a change of that code still needs `bun run gates:fast` on a Mac before the push.
+# a person starts. A change of that code still needs `bun run gates:fast` on a Mac before the
+# push. Windows qualification runs in windows-trial.yml (WIN3).
 #
 name: gates
 
@@ -28,12 +28,14 @@ on:
   push:
     branches-ignore:
       - main
+      - staging
       # The conductor starts the gates of a train itself (`workflow_dispatch`). A train that a
       # person pushed from a checkout must not start a second run, which stops the first.
       - "train/**"
       # A branch that only starts the build of the hub image (hub-image.yml) points at a
       # commit of `dev`, which passed its gates already.
       - "image/**"
+      - platform/windows-desktop
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -42,8 +44,12 @@ on:
         required: false
         type: string
         default: ""
+      native_macos:
+        description: "Run the native macOS suite in a full qualification call."
+        type: boolean
+        default: false
       base_ref:
-        description: "The ref that the baseline gate compares with. The default is origin/phase-2."
+        description: "The ref that the baseline gate compares with. The default is origin/dev."
         required: false
         type: string
         default: ""
@@ -63,7 +69,7 @@ env:
   BUN_VERSION: "1.3.14"
   CI: "true"
   # The baseline gate compares with this ref (CQ-011); the checkout has the whole history.
-  BASE_REF: ${{ inputs.base_ref || 'origin/phase-2' }}
+  BASE_REF: ${{ inputs.base_ref || 'origin/dev' }}
 
 jobs:
   # The commit of `dev` that a push of a branch is tested with; empty for `dev` and for a call.
@@ -76,11 +82,13 @@ jobs:
       actions: read
     outputs:
       dev_sha: ${{ steps.dev.outputs.dev_sha }}
+      baseline_sha: ${{ steps.dev.outputs.baseline_sha }}
       rust: ${{ steps.jobs.outputs.rust }}
       go: ${{ steps.jobs.outputs.go }}
       documents_only: ${{ steps.jobs.outputs.documents_only }}
       rust_crates: ${{ steps.jobs.outputs.rust_crates }}
       proved: ${{ steps.jobs.outputs.proved }}
+      macos_required: ${{ steps.native.outputs.required }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,12 +106,18 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           CALLED_REF: ${{ inputs.ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -eu
           dev_sha=""
           if [ "$EVENT" = "push" ] && [ "$REF_NAME" != "dev" ] && [ -z "$CALLED_REF" ]; then
             dev_sha="$(git ls-remote origin refs/heads/dev | cut -f1)"
           fi
+          baseline_sha="${dev_sha:-$(git rev-parse origin/dev)}"
+          if [ "$EVENT" = "push" ] && [ "$REF_NAME" = "dev" ] && [ -z "$CALLED_REF" ]; then
+            baseline_sha="$BEFORE"
+          fi
+          echo "baseline_sha=$baseline_sha" >> "$GITHUB_OUTPUT"
           echo "dev_sha=$dev_sha" >> "$GITHUB_OUTPUT"
           # Outside the checkout: the next step counts each untracked file as a change of the branch,
           # and a file here made each branch need each job.
@@ -141,28 +155,38 @@ jobs:
             printf 'rust=true\ngo=true\ndocuments_only=false\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
-  windows:
-    needs: base
-    # dev, a train, or a run that a person started by hand (`gh workflow run gates.yml --ref <branch>`),
-    # the only way to run the Windows gates for a branch before it reaches dev. Never in a call
-    # (`ref` is set): a called run has the event of its caller, so a trial of the release, a
-    # `workflow_dispatch`, would run it beside the Windows and Mac jobs of the release.
-    if: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}
-    permissions:
-      contents: read
-    uses: ./.github/workflows/windows-trial.yml
-    with:
-      ref: ${{ inputs.ref }}
-      dev_sha: ${{ needs.base.outputs.dev_sha }}
-      base_ref: ${{ inputs.base_ref || 'origin/phase-2' }}
+      - id: native
+        name: Record native coverage and shadow the targeted train
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          AUTO_NATIVE: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') }}
+          FULL_NATIVE: ${{ inputs.native_macos || false }}
+          DOCUMENTS_ONLY: ${{ steps.jobs.outputs.documents_only }}
+          TARGETED_TRAIN: ${{ vars.ANIMA_TARGETED_DEV_TRAIN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          required=false
+          if [ "$FULL_NATIVE" = true ] || { [ "$AUTO_NATIVE" = true ] && [ "$DOCUMENTS_ONLY" != true ]; }; then
+            required=true
+          fi
+          case "$REF_NAME" in
+            train/*)
+              proposal=$(bun quality/bin/gates.ts --train-macos "$REF_NAME")
+              echo "macOS train proposal: $proposal" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$TARGETED_TRAIN" = on ] && [ "$proposal" = optional ] && [ "$FULL_NATIVE" != true ] &&
+                  staging=$(git rev-parse --verify 'origin/staging^{commit}') &&
+                  proof=$(sh deploy/bin/staging-proof "$GITHUB_REPOSITORY" "$staging") && [ -n "$proof" ]; then
+                required=false
+              fi
+              ;;
+          esac
+          echo "required=$required" >> "$GITHUB_OUTPUT"
 
-  # The tests that only a Mac runs (deploy/bin/macos-tests, the same file as the job gates-macos of
-  # the release): for the same runs as the job windows. It reads no cache: the one macOS cache, the
-  # sccache of the release under `main`, was not found by the last release, and a dependency cache
-  # would save the 8 of 42 minutes that the dependencies take (quality/README.md, "The gates on GitHub").
+  # The tests that only a Mac runs (deploy/bin/macos-tests, also used by gates-macos of the release).
   macos:
     needs: base
-    if: ${{ !inputs.ref && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/train/') || github.event_name == 'workflow_dispatch') && needs.base.outputs.documents_only != 'true' }}
+    if: needs.base.outputs.macos_required == 'true'
     runs-on: macos-15
     timeout-minutes: 90
     permissions:
@@ -194,6 +218,11 @@ jobs:
         env:
           CARGO_INCREMENTAL: "0"
         run: sh deploy/bin/macos-tests
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   rust-lint:
     needs: base
@@ -236,44 +265,17 @@ jobs:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
         run: bun quality/bin/gates.ts --alone
 
-  # Clippy of the workspace for Windows, on Linux (quality/src/gates/windows-lint.ts): the code behind
-  # cfg(windows) that the other Linux jobs never compile. The job windows still builds it with MSVC
-  # and runs its tests, but only for dev, a train or a call.
-  windows-lint:
-    needs: base
-    if: needs.base.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-          no-cache: true
-      - name: Merge the dev of this run into the checkout
-        env:
-          DEV_SHA: ${{ needs.base.outputs.dev_sha }}
-        run: /bin/sh .github/workflows/gates-merge.sh
-      - name: Install the Windows GNU target and its C compiler
-        run: |
-          set -eu
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends mingw-w64
-          rustup target add x86_64-pc-windows-gnu
-      - name: Run Clippy for Windows
-        run: bun quality/bin/gates.ts --windows-lint
-
   rust-test:
     needs: base
     if: needs.base.outputs.rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      # The hub unit and integration test binaries can exceed the hosted runner memory limit when compiled together.
+      CARGO_BUILD_JOBS: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
     permissions:
       contents: read
     steps:
@@ -305,10 +307,18 @@ jobs:
       - name: Run the gates rust-test, doctest and pinning
         env:
           GATES_RUST_CRATES: ${{ needs.base.outputs.rust_crates }}
+          NEXTEST_TEST_THREADS: "2"
         run: |
           set -eu
           unset DATABASE_URL
+          # The protected TH32 fixtures serve HTTPS on distinct loopback addresses in this disposable runner.
+          sudo -n sysctl -qw fs.suid_dumpable=0 net.ipv4.ip_unprivileged_port_start=0
           xvfb-run --auto-servernum bun quality/bin/gates.ts --group rust --gate rust-test,doctest,pinning
+      - name: Test mobile inventory with synthetic tools only
+        run: |
+          set -eu
+          cargo test --locked -p anima-daemon --features mobile-inventory --lib readers::mobile::
+          cargo test --locked -p anima-daemon --features mobile-inventory --test it mobile_inventory::
 
   go:
     needs: base
@@ -374,13 +384,14 @@ jobs:
           save-if: false
       - name: Run the bun gates and the quality gates
         env:
+          BASE_REF: ${{ inputs.base_ref || needs.base.outputs.baseline_sha }}
           GATES_DOCUMENTS_ONLY: ${{ needs.base.outputs.documents_only }}
         run: bun quality/bin/gates.ts --group bun,quality
 
   # One name for a rule of the repository: it passes when each job above passed.
   passed:
     if: always()
-    needs: [base, rust-lint, windows-lint, rust-test, go, bun, windows, macos]
+    needs: [base, rust-lint, rust-test, go, bun, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -390,10 +401,14 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           RUST_NEEDED: ${{ needs.base.outputs.rust }}
           GO_NEEDED: ${{ needs.base.outputs.go }}
+          MACOS_NEEDED: ${{ needs.base.outputs.macos_required }}
         run: |
           set -eu
           echo "results: $RESULTS"
-          # windows and macos run only for dev, trains and runs started by hand. A Rust or Go job may
-          # be skipped only when the job base said that the changes do not need it (`--jobs`); any
-          # other skip fails.
-          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "windows" or .key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "windows-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null
+          # The base job declares the expected coverage before the other jobs start.
+          case "${MACOS_NEEDED:-}" in
+            true) echo "$RESULTS" | jq -e '.macos.result == "success"' > /dev/null ;;
+            false) ;;
+            *) echo 'The base job did not declare macOS coverage.' >&2; exit 1 ;;
+          esac
+          echo "$RESULTS" | jq -e --arg rust "${RUST_NEEDED:-}" --arg go "${GO_NEEDED:-}" 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and (.key == "macos" or ($rust == "false" and (.key == "rust-lint" or .key == "rust-test")) or ($go == "false" and .key == "go"))))' > /dev/null

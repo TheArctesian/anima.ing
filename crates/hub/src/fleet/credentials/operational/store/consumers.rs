@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
+use super::super::identity::model_id;
 use super::Made;
 use crate::ids::{DeviceId, OperationalKeyId};
 
@@ -113,10 +114,11 @@ pub(in crate::fleet::credentials::operational) async fn current_for(
          JOIN credentials.operational_keys k ON k.id = c.key_id \
          JOIN credentials.operational_key_versions v ON v.key_id = k.id AND v.state = 'active' \
          WHERE c.device_id = $1 AND k.removed_at IS NULL \
-         AND (k.expires_at IS NULL OR k.expires_at > $2) ORDER BY k.name",
+         AND (k.expires_at IS NULL OR k.expires_at > $2) AND k.id <> $3 ORDER BY k.name",
     )
     .bind(device)
     .bind(now)
+    .bind(model_id())
     .fetch_all(conn)
     .await
 }

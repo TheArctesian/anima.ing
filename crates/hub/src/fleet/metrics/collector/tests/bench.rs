@@ -29,8 +29,8 @@ use crate::{
     ids::DeviceId,
 };
 use daemon_core::readings::captures::{
-    DF_LINUX, LSBLK_POP_OS, PROC_DISKSTATS, PROC_LOADAVG, PROC_MEMINFO, PROC_NET_DEV, PROC_STAT,
-    PROC_UPTIME,
+    DF_LINUX, LSBLK_POP_OS, PROC_DISKSTATS, PROC_LOADAVG, PROC_MEMINFO, PROC_MOUNTS_POP_OS,
+    PROC_NET_DEV, PROC_STAT, PROC_UPTIME,
 };
 
 pub(super) const DOCKER_HOST: &str = "0190a000-0000-7000-8002-000000000002";
@@ -40,12 +40,13 @@ pub(super) const WIN_DESKTOP: &str = "0190a000-0000-7000-8002-00000000000d";
 pub(super) const OPERATOR: &str = "0190a000-0000-7000-8000-000000000001";
 
 /// The command lines of a Linux collection whose `lsblk` knows `MOUNTPOINTS`, in order (D-3).
-pub(super) const LINUX_LINES: [&str; 9] = [
+pub(super) const LINUX_LINES: [&str; 10] = [
     "cat /proc/stat",
     "cat /proc/meminfo",
     "cat /proc/net/dev",
     "cat /proc/uptime",
     "cat /proc/loadavg",
+    "cat /proc/mounts",
     "df -P -B1",
     "cat /proc/diskstats",
     LSBLK_LINE,
@@ -131,6 +132,7 @@ pub(super) async fn bench_with(
         PROC_NET_DEV,
         PROC_UPTIME,
         PROC_LOADAVG,
+        PROC_MOUNTS_POP_OS,
         DF_LINUX,
         PROC_DISKSTATS,
         LSBLK_POP_OS,

@@ -18,8 +18,11 @@ import (
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/invites"
 	"github.com/TheArctesian/anima/link/presence"
+	"github.com/TheArctesian/anima/link/relaykeys"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
+	"github.com/TheArctesian/anima/link/workspaceauth"
+	"github.com/TheArctesian/anima/link/workspacepreview"
 )
 
 const (
@@ -39,9 +42,11 @@ type Config struct {
 	Devices *devices.Store
 	// Invites lets devices join with an invite (LNK-003). Nil means that no device can join.
 	Invites *invites.Store
+	// Controller is where the keys go when the relay admits only known keys (HMD-094). Zero means no report.
+	Controller relaykeys.Controller
 	// Now is the clock. Nil means the system clock.
 	Now func() time.Time
-	// RelayMapURL is the relay map at the first start; empty means Tailscale's map of shared relays.
+	// RelayMapURL is the relay map at the first start; empty means Tailcat's default map of shared relays.
 	RelayMapURL string
 	// Sweep is how often devices that are no longer permitted are disconnected. Zero means DefaultSweep.
 	Sweep time.Duration
@@ -70,6 +75,10 @@ type Link struct {
 	identity identity.Hub
 	next     atomic.Pointer[tunnel.Address]
 
+	// keys reports to the relay controller; nil when none is given. reporting waits for its watch.
+	keys      *relaykeys.Reporter
+	reporting sync.WaitGroup
+
 	listeners []net.Listener
 	closeOnce sync.Once
 	stopped   chan struct{}
@@ -83,6 +92,9 @@ func Start(ctx context.Context, cfg Config) (*Link, error) {
 		return nil, err
 	}
 	link := newLink(cfg, to)
+	// A relay that checks keys must hold them before the hub connects. A report that is not taken leaves
+	// the answer to the relay: it refuses a key that it does not know (ErrRelay).
+	_ = link.keys.Report(ctx)
 	link.hub, err = tunnel.StartHub(ctx, tunnel.HubConfig{
 		Key:          cfg.Identity.Key,
 		PresharedKey: cfg.Identity.PresharedKey,
@@ -112,6 +124,7 @@ func Start(ctx context.Context, cfg Config) (*Link, error) {
 		sweep = DefaultSweep
 	}
 	go link.sweep(sweep)
+	link.reporting.Go(func() { link.keys.Watch(link.stopped, sweep) })
 	return link, nil
 }
 
@@ -130,6 +143,10 @@ func newLink(cfg Config, to target) *Link {
 	if !cfg.Identity.NextRelay.IsZero() {
 		link.Announce(cfg.Identity.NextRelay)
 	}
+	link.keys = relaykeys.New(cfg.Controller, relaykeys.Hub{
+		Key: link.ownKey, Check: cfg.Identity.Key.CheckKey().Public(),
+		Devices: cfg.Devices, Invites: cfg.Invites, Now: link.now,
+	}, link.log)
 	return link
 }
 
@@ -164,6 +181,7 @@ func (l *Link) Close() error {
 		}
 		l.streams.closeAll()
 		l.enrolments.Wait()
+		l.reporting.Wait()
 		err = l.hub.Close()
 	})
 	return err
@@ -179,7 +197,10 @@ func (l *Link) accept(listener net.Listener, handle func(net.Conn)) {
 			}
 			return
 		}
-		go handle(stream)
+		go func() {
+			l.saw(stream)
+			handle(stream)
+		}()
 	}
 }
 
@@ -273,4 +294,14 @@ func dialFault(err error) string {
 		return "the hub's socket is not there; the hub makes it when it starts"
 	}
 	return "no answer"
+}
+
+// OpenPreview asks the enrolled node to connect a leased workspace endpoint.
+func (l *Link) OpenPreview(ctx context.Context, device netip.Addr, preview workspacepreview.Open) (net.Conn, func(), error) {
+	return l.asked.OpenPreview(ctx, device, preview, func(line string) error { return l.present.Write(device, line) })
+}
+
+// OpenProvider asks the enrolled node to open a transient workspace sign-in stream.
+func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login workspaceauth.Login) (net.Conn, func(), error) {
+	return l.asked.OpenProvider(ctx, device, login, func(line string) error { return l.present.Write(device, line) })
 }

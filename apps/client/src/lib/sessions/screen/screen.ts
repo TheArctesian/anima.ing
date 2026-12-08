@@ -20,6 +20,7 @@ export interface ScreenHooks extends EscapeHooks {
   readonly onresize: (size: CellSize) => void;
   readonly oncopy: (text: string) => void;
   readonly onfind: () => void;
+  readonly onselectionchange?: (selected: boolean) => void;
   /** Output arrived faster than it could be drawn, so some is skipped (once per episode). */
   readonly onoverflow: () => void;
   /** Whether the session lets text be copied out and pasted in now (RA-033); asked at each copy and paste. */
@@ -38,6 +39,7 @@ export interface TerminalScreen {
   paste(text: string): void;
   find(text: string, backwards: boolean, incremental: boolean): boolean;
   clearFind(): void;
+  selection(): string;
   dispose(): void;
 }
 
@@ -77,6 +79,9 @@ function acts(terminal: Terminal, action: ShortcutAction, hooks: ScreenHooks): v
 }
 
 function wireEvents(terminal: Terminal, hooks: ScreenHooks): void {
+  if (hooks.onselectionchange !== undefined) {
+    terminal.onSelectionChange(() => hooks.onselectionchange?.(terminal.hasSelection()));
+  }
   const encoder = new TextEncoder();
   terminal.onData((text) => {
     hooks.oninput(encoder.encode(text));
@@ -171,6 +176,7 @@ function screenOf(terminal: Terminal, fit: FitAddon, search: SearchAddon, hooks:
       search.clearDecorations();
       terminal.clearSelection();
     },
+    selection: () => terminal.getSelection(),
     dispose: () => {
       terminal.dispose();
     },

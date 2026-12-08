@@ -75,7 +75,7 @@ const SPEC_VALUES: Record<string, string> = {
   'weight-light': '200', 'weight-regular': '400', 'weight-medium': '500',
   'leading-tight': '1.2', 'leading-normal': '1.5', 'leading-relaxed': '1.7',
   'text-xs': '0.75rem', 'text-sm': '0.8125rem', 'text-md': '0.875rem', 'text-lg': '1rem', 'text-xl': '1.25rem', 'text-2xl': '1.5rem', 'text-display': '2.25rem',
-  'tracking-display': '-0.01em', 'tracking-small': '0.01em', 'tracking-tight': '-0.03em', 'tracking-label': '0.14em',
+  'tracking-display': '-0.01em', 'tracking-body': '0em', 'tracking-small': '0.01em', 'tracking-tight': '-0.03em', 'tracking-label': '0.14em',
   'space-0': '0', 'space-1': '0.25rem', 'space-2': '0.5rem', 'space-3': '0.75rem', 'space-4': '1rem', 'space-5': '1.25rem',
   'space-6': '1.5rem', 'space-8': '2rem', 'space-10': '2.5rem', 'space-12': '3rem', 'space-16': '4rem',
   'elevation-0': 'none', 'elevation-1': 'none',

@@ -47,6 +47,7 @@ pub enum OperatingSystem {
     Linux,
     Macos,
     Windows,
+    Ipados,
     Other,
 }
 
@@ -57,6 +58,7 @@ impl OperatingSystem {
             Self::Linux => "linux",
             Self::Macos => "macos",
             Self::Windows => "windows",
+            Self::Ipados => "ipados",
             Self::Other => "other",
         }
     }
@@ -70,6 +72,7 @@ impl FromStr for OperatingSystem {
             "linux" => Ok(Self::Linux),
             "macos" => Ok(Self::Macos),
             "windows" => Ok(Self::Windows),
+            "ipados" => Ok(Self::Ipados),
             "other" => Ok(Self::Other),
             _ => Err(UnknownValue {
                 kind: "operating system",
@@ -79,8 +82,8 @@ impl FromStr for OperatingSystem {
     }
 }
 
-/// The Linux distribution a device runs: the `ID` of its os-release, 1 to 32 characters of
-/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016). Text from the device, so nothing else is kept.
+/// The detected Linux distribution or appliance: 1 to 32 characters of
+/// `a-z`, `0-9`, `.`, `_` and `-` (DEV-016).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Distribution(String);
 
@@ -88,11 +91,7 @@ impl Distribution {
     /// `text` when it is a valid distribution id; `None` for anything else.
     #[must_use]
     pub fn new(text: &str) -> Option<Self> {
-        let allowed = |byte: u8| {
-            byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'.' | b'_' | b'-')
-        };
-        let valid = (1..=32).contains(&text.len()) && text.bytes().all(allowed);
-        valid.then(|| Self(text.to_owned()))
+        daemon_core::inventory::is_distribution(text).then(|| Self(text.to_owned()))
     }
 
     #[must_use]

@@ -2,7 +2,7 @@ import type { DeviceLinkStatus, LinkResult } from '$lib/desktop/link/shell';
 import { LINK_SITE } from '$lib/devices/form/site';
 import type { OperatingSystem } from '$lib/hub/generated/graphql';
 import type { HubResult } from '$lib/hub/hub';
-import { deviceLinkAddress } from '$lib/link/devices';
+import { activeLinkKey } from '$lib/link/devices';
 import { enrolAtAddress, type DeviceEnrolment, type ThisComputerParts } from '$lib/hosted/this-computer';
 
 export interface LinkedDeviceParts extends Omit<ThisComputerParts, 'device' | 'linkDevices'> {
@@ -16,11 +16,6 @@ interface DeviceIdentity {
   readonly kind: string;
   readonly os?: OperatingSystem;
   readonly invitedKey?: string;
-}
-
-export function activeLinkKey(origin: string, { joined, state, port, publicKey }: DeviceLinkStatus): string | undefined {
-  if (!joined || state !== 'up' || port === undefined || deviceLinkAddress(port)?.origin !== origin) return undefined;
-  return publicKey;
 }
 
 async function add(origin: string, parts: LinkedDeviceParts, device: DeviceIdentity): Promise<DeviceEnrolment> {

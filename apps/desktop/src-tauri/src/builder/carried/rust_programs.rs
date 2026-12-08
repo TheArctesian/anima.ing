@@ -17,6 +17,11 @@ pub const PROGRAMS: [(&str, &str); 6] = [
     ("anima-gateway", "anima-gateway"),
     ("anima-daemon", "anima-daemon"),
 ];
+/// The programs of Manage applications run only on Linux until OD-HOST-25 (H33, HOST-028).
+pub const LINUX_ONLY: [(&str, &str); 2] = [
+    ("anima-applications", "anima-applications"),
+    ("anima-applications", "anima-hosting-settings"),
+];
 /// The variable `crates/anima-cli/build.rs` reads the release version from.
 const VERSION_VARIABLE: &str = "ANIMA_VERSION";
 
@@ -33,10 +38,20 @@ fn built(clone: &Path, target: Target, triple: &str, binary: &str) -> PathBuf {
     }
 }
 
+/// The `(package, binary)` pairs that a bundle for `target` carries.
+pub fn of(target: Target) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let linux: &[(&str, &str)] = if target == Target::LinuxX86_64 {
+        &LINUX_ONLY
+    } else {
+        &[]
+    };
+    PROGRAMS.into_iter().chain(linux.iter().copied())
+}
+
 /// One `cargo build` for every triple of `target` (OD-17).
 pub fn build(clone: &Path, target: Target, version: &Version) -> Command {
     let mut args = vec!["build", "--release", "--locked"];
-    for (package, binary) in PROGRAMS {
+    for (package, binary) in of(target) {
         args.extend(["--package", package, "--bin", binary]);
     }
     if target != Target::LinuxX86_64 {
@@ -57,8 +72,7 @@ pub fn build(clone: &Path, target: Target, version: &Version) -> Command {
 }
 
 pub fn copies(clone: &Path, target: Target) -> Vec<(PathBuf, PathBuf)> {
-    PROGRAMS
-        .iter()
+    of(target)
         .flat_map(|(_, binary)| {
             triples(target).iter().map(move |triple| {
                 (

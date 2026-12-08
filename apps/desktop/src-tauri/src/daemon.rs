@@ -3,12 +3,16 @@
 //! daemon on standard input only; no log line, error or argument holds it (LOG-007).
 //! Only the shell's own copy of the code is wiped (`Zeroizing`); the IPC message and the web view keep theirs.
 
+#[cfg(target_os = "linux")]
+mod applications;
 #[cfg(unix)]
 pub(crate) mod at_start;
 mod error;
 mod installing;
 #[cfg(unix)]
 pub(crate) mod keychain;
+#[cfg(unix)]
+pub(crate) mod manage_applications;
 #[cfg_attr(windows, path = "daemon/placement/windows.rs")]
 pub(crate) mod placement;
 mod removal;
@@ -37,6 +41,7 @@ use tauri::{Runtime, State, Webview};
 use tauri_plugin_log::log;
 use zeroize::Zeroizing;
 
+use crate::user_folders::Channel;
 #[cfg(unix)]
 pub use at_start::{Notices, update_at_start};
 pub use error::DaemonError;
@@ -88,6 +93,8 @@ fn install_here(
     #[cfg(windows)]
     let placed = placement::place(&here.source, &destination);
     let installed = placed.map_err(DaemonError::of_placement)?;
+    #[cfg(target_os = "linux")]
+    applications::place_beside(&here.source, &installed, here.user);
     let input = code.input_line();
     let enrol = Run {
         program: &installed,
@@ -222,6 +229,72 @@ fn hub_origin(origin: &str) -> Option<HubOrigin> {
         let socket = crate::link::daemon_socket(request::link_port(origin)?)?;
         HubOrigin::link(&socket)
     })
+}
+
+/// What this app does with the daemon that each channel of the app shares (R-764).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Precedence {
+    /// The link of a channel that comes first serves the daemon: this app leaves the daemon to it.
+    Leave,
+    /// The daemon was enrolled through the link of a different channel, and no channel that comes
+    /// first serves it: this app enrols it again.
+    Take,
+    /// The device of the hub decides, as before (HMD-053).
+    AsBefore,
+}
+
+/// `enrolled` is the hub of the daemon's configuration; `socket_of` names where each channel's link
+/// makes its daemon socket and `served` whether a link serves a socket now.
+fn precedence(
+    this: Channel,
+    enrolled: Option<&str>,
+    socket_of: impl Fn(Channel) -> Option<PathBuf>,
+    served: impl Fn(&Path) -> bool,
+) -> Precedence {
+    let first = Channel::BY_PRECEDENCE
+        .into_iter()
+        .take_while(|channel| *channel != this);
+    if first.filter_map(&socket_of).any(|socket| served(&socket)) {
+        return Precedence::Leave;
+    }
+    let through_other = Channel::BY_PRECEDENCE
+        .into_iter()
+        .filter(|channel| *channel != this)
+        .filter_map(&socket_of)
+        .filter_map(|socket| HubOrigin::link(&socket))
+        .any(|origin| Some(origin.as_str()) == enrolled);
+    if through_other {
+        Precedence::Take
+    } else {
+        Precedence::AsBefore
+    }
+}
+
+/// The hub of the daemon's configuration (MET-002), which holds no token (MET-013).
+fn enrolled_hub(folder: &Path) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Stored {
+        hub: String,
+    }
+    let bytes = std::fs::read(folder.join("daemon.json")).ok()?;
+    serde_json::from_slice::<Stored>(&bytes)
+        .ok()
+        .map(|stored| stored.hub)
+}
+
+/// Whether this app enrols the daemon again, leaves it to the app of a different channel, or lets
+/// the device of the hub decide (R-764).
+#[tauri::command]
+pub async fn daemon_precedence<R: Runtime>(webview: Webview<R>) -> Result<Precedence, DaemonError> {
+    from_main(webview.label())?;
+    let enrolled = crate::link::daemon_home().and_then(|folder| enrolled_hub(&folder));
+    Ok(precedence(
+        crate::user_folders::channel(),
+        enrolled.as_deref(),
+        crate::link::daemon_socket_of,
+        crate::link::serves_daemon,
+    ))
 }
 
 #[tauri::command]

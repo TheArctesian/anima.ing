@@ -184,3 +184,21 @@ fn m3_5_the_trade_of_a_code_sends_the_verifier_and_no_secret() {
         ]
     );
 }
+
+#[cfg(desktop)]
+#[test]
+fn hmd_082_only_a_joined_device_gets_the_address_to_offer_and_the_web_view_never_does() {
+    let read = |body: &str| serde_json::from_str::<api::HubAccess>(body).unwrap();
+    let joined = read(r#"{"invite":null,"claim":"c","address":"hub-address-secret"}"#);
+    assert_eq!(joined.address_to_offer(), Some("hub-address-secret"));
+    assert_eq!(
+        serde_json::to_string(&joined).unwrap(),
+        r#"{"invite":null,"claim":"c"}"#
+    );
+    let joining = read(r#"{"invite":"i","claim":"c","address":"hub-address-secret"}"#);
+    assert_eq!(joining.address_to_offer(), None);
+    assert_eq!(
+        read(r#"{"invite":null,"claim":"c"}"#).address_to_offer(),
+        None
+    );
+}

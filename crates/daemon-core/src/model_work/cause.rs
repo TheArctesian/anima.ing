@@ -21,6 +21,8 @@ pub enum Cause {
     FileRejected,
     DiskShare,
     MemoryShare,
+    /// The load fits the share, but copies that cannot unload now fill it (Section 11.1); retryable.
+    MemoryBusy,
     FileType,
     GpuUnknown,
     RuntimeTooOld,
@@ -44,6 +46,15 @@ pub enum Cause {
     ArchiveRejected,
     /// Linux: there is no start with less containment (R-331, R-330).
     ContainmentFailed(Containment),
+    /// Linux, only where the model launcher is used: the SHA-256 of the runtime program is on no
+    /// valid signed list of runtimes (R-347; the launcher exit code 125).
+    RuntimeNotSigned,
+    /// `copy_adopt` names a key that the walk does not find now (Section 2.3).
+    FoundUnknown,
+    /// A file of a found copy differs from its record at a load (Section 2.3).
+    CopyChanged,
+    /// A file of a found copy is not there, or is not a regular file (Section 2.3).
+    CopyMissing,
 }
 
 /// Each launcher step has its own exit code, so a refusal of the user namespace reads as such.
@@ -61,6 +72,10 @@ pub enum Containment {
     /// The system refused the user and cgroup namespaces (`AppArmor` or a sysctl).
     UsernsDenied,
     ExecFailed,
+    /// The model launcher is used, and it or its profile is not installed (L1-6c).
+    LauncherMissing,
+    /// The model launcher gives a different protocol number (L1-6c).
+    LauncherOutdated,
 }
 
 impl Containment {
@@ -82,6 +97,8 @@ impl Containment {
             Self::ParentGone => "parent_gone",
             Self::UsernsDenied => "userns_denied",
             Self::ExecFailed => "exec_failed",
+            Self::LauncherMissing => "launcher_missing",
+            Self::LauncherOutdated => "launcher_outdated",
         }
     }
 
@@ -89,7 +106,10 @@ impl Containment {
     #[must_use]
     pub const fn exit_code(self) -> Option<i32> {
         match self {
-            Self::NoDelegation | Self::NoNsdelegate => None,
+            Self::NoDelegation
+            | Self::NoNsdelegate
+            | Self::LauncherMissing
+            | Self::LauncherOutdated => None,
             Self::CgroupJoinFailed => Some(120),
             Self::BackstopFailed => Some(121),
             Self::ParentGone => Some(122),
@@ -98,6 +118,11 @@ impl Containment {
         }
     }
 
+    /// The exit code of the launcher for a runtime that is not on the signed list
+    /// ([`Cause::RuntimeNotSigned`]).
+    pub const NOT_SIGNED_EXIT_CODE: i32 = 125;
+
+    /// The step of a launcher exit code.
     #[must_use]
     pub fn of_exit_code(code: i32) -> Option<Self> {
         Self::ALL
@@ -127,6 +152,7 @@ impl Cause {
             Self::FileRejected => "file_rejected",
             Self::DiskShare => "disk_share",
             Self::MemoryShare => "memory_share",
+            Self::MemoryBusy => "memory_busy",
             Self::FileType => "file_type",
             Self::GpuUnknown => "gpu_unknown",
             Self::RuntimeTooOld => "runtime_too_old",
@@ -147,6 +173,10 @@ impl Cause {
             Self::ProgramMismatch => "program_mismatch",
             Self::ArchiveRejected => "archive_rejected",
             Self::ContainmentFailed(_) => "containment_failed",
+            Self::RuntimeNotSigned => "runtime_not_signed",
+            Self::FoundUnknown => "found_unknown",
+            Self::CopyChanged => "copy_changed",
+            Self::CopyMissing => "copy_missing",
         }
     }
 
@@ -158,26 +188,55 @@ impl Cause {
         }
     }
 
-    /// Whether the machine reports the cause as `refused` (before `preparing`), not `failed`.
+    /// Each cause once, for the reader of a code; `containment_failed` with any one step.
+    const ALL: [Self; 42] = [
+        Self::TypeUnknown,
+        Self::KindNotPermitted,
+        Self::MemberUnknown,
+        Self::SecretUnknown,
+        Self::SwitchOff,
+        Self::Policy,
+        Self::FlagOwned,
+        Self::RuntimeNotConfigured,
+        Self::RuntimeNotInstalled,
+        Self::RuntimeAdvisory,
+        Self::SourceNotPermitted,
+        Self::CopyUnknown,
+        Self::CopyNotReady,
+        Self::RemoteCode,
+        Self::FileRejected,
+        Self::DiskShare,
+        Self::MemoryShare,
+        Self::MemoryBusy,
+        Self::FileType,
+        Self::GpuUnknown,
+        Self::RuntimeTooOld,
+        Self::ActorNotPermitted,
+        Self::RevisionTooNew,
+        Self::Checksum,
+        Self::Size,
+        Self::SourceFailed,
+        Self::FetchFailed,
+        Self::Listener,
+        Self::IsolationFailed,
+        Self::LimitMemory,
+        Self::LoadCrash,
+        Self::HashMismatch,
+        Self::StartFailed,
+        Self::ProbeFailed,
+        Self::LimitDisk,
+        Self::ProgramMismatch,
+        Self::ArchiveRejected,
+        Self::ContainmentFailed(Containment::NoDelegation),
+        Self::RuntimeNotSigned,
+        Self::FoundUnknown,
+        Self::CopyChanged,
+        Self::CopyMissing,
+    ];
+
+    /// Whether `code` is the code of a cause, as a report spells it.
     #[must_use]
-    pub const fn is_refusal(self) -> bool {
-        !matches!(
-            self,
-            Self::Checksum
-                | Self::Size
-                | Self::SourceFailed
-                | Self::FetchFailed
-                | Self::Listener
-                | Self::IsolationFailed
-                | Self::LimitMemory
-                | Self::LoadCrash
-                | Self::HashMismatch
-                | Self::StartFailed
-                | Self::ProbeFailed
-                | Self::LimitDisk
-                | Self::ProgramMismatch
-                | Self::ArchiveRejected
-                | Self::ContainmentFailed(_)
-        )
+    pub fn is_code(code: &str) -> bool {
+        Self::ALL.iter().any(|cause| cause.as_str() == code)
     }
 }

@@ -6,7 +6,7 @@ umask 077
 : "${ASC_API_ISSUER_ID:?Set the App Store Connect issuer ID in the release environment}"
 
 case "$GITHUB_REF_NAME" in
-    dev) internal=true ;;
+    staging) internal=true ;;
     main) internal=false ;;
     *) exit 1 ;;
 esac

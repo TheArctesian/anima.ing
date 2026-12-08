@@ -86,6 +86,21 @@ fn a_join_the_hub_does_not_answer_leaves_the_old_link_alone() {
 }
 
 #[test]
+fn hmd_082_the_address_of_the_account_goes_to_the_link_on_standard_input_only() {
+    let folder = tempfile::tempdir().unwrap();
+    let program = stand_in(
+        folder.path(),
+        r#"[ "$#" = 3 ] && [ "$1 $2" = "hub-address -state" ] || exit 9
+cat > "$3/offered""#,
+    );
+
+    joining::offer(&program, folder.path(), "hub-address-secret\n", &[]).unwrap();
+
+    let offered = fs::read_to_string(folder.path().join("offered")).unwrap();
+    assert_eq!(offered, "hub-address-secret\n");
+}
+
+#[test]
 fn a_swap_that_fails_half_way_puts_the_old_folder_back() {
     let folder = tempfile::tempdir().unwrap();
     let folders = LinkFolders::below(folder.path());

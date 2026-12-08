@@ -28,6 +28,11 @@ The first wait after a failure in Section 7 was changed from 10 to 2 seconds by 
 made overnight, not yet confirmed; CON-001). It changes no message, so it needs no new version of this contract.
 The clear of the need of a daemon in Section 4 was added by R-364 (made overnight, not yet confirmed; CON-001).
 It changes no message, so it needs no new version of this contract.
+Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
+renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
+on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
+CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
+has a key, so it needs no new version of this contract. Nothing of it is built yet.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -49,8 +54,9 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
     daemon's own folder (Section 2) and the path is `<folder>/link.sock`. For a system installation on Linux
     the link for the daemon runs as the account of the daemon (`anima-daemon`) and the path is
     `/var/lib/anima-daemon/link.sock`, in the state folder of the unit, which the sandbox of the unit does
-    not hide. No installation starts that link today: who starts the link of a computer whose desktop
-    application does not run is HM-D16 of [hosted-mode.md](../docs/proposals/hosted-mode.md).
+    not hide. The one-line installation for a computer without the app installs the link as a user unit.
+    It uses `link.sock` in the user daemon folder. See HM-T33 and Section 8.1 of [hosted-mode.md](../docs/proposals/hosted-mode.md)
+    (R-240, R-360, R-361, R-673).
   - How the daemon knows that the other end is the link. Before it makes its client, the daemon checks the
     folder of the socket by the rule of its own folder (Section 2): a real folder, owned by the user that
     runs the daemon, with no access for the group or for others, below no folder that others can write to
@@ -111,11 +117,16 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
 | `POST /daemon/v1/update/record` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `ReleaseRecord` (Section 8) |
 | `POST /daemon/v1/update/file` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, the bytes of the file (Section 8) |
 | `POST /daemon/v1/keys/fetch` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `FetchedKey` (Section 9) |
+| `POST /daemon/v1/device-key` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `DeviceKeyState` (Section 12) |
+
+After the enrolment, each request also carries the header `Anima-Signature` (Section 12).
 
 The hub reads at most the limit and answers 413 without reading further. A body that has not arrived within
 5 seconds is answered 503 `UNAVAILABLE` and written to the event log like a refusal (Section 6).
 
 ## 2. Secrets
+
+R-460 permits the authenticated claims, reports, dispatch authorization, late evidence, control snapshot, command poll and result requests of [K10 Section 6.5](work-route.md#65-agent-threads-th30). Its device binding, link transport limits and pre-W7 restriction apply to all of them.
 
 | Value | Format | Hub keeps | Lifetime |
 | --- | --- | --- | --- |
@@ -167,6 +178,8 @@ Request:
 - A successful enrolment replaces any daemon token the device had, sets the device's metrics source to `daemon`
   (MET-011, which stops SSH collection), and writes one event (source `metrics`, severity info) naming the
   device.
+- The request also carries the member `key`, and `Enrolled` the member `hub` (Section 12). A wrong proof of the key
+  is the same `401 ENROLMENT_REFUSED` as a wrong code.
 - Every refusal (unknown, expired or used code, or a malformed body) is the same `401 ENROLMENT_REFUSED`, so
   the answer says nothing about which codes exist. Each is written to the event log like a push refusal
   (Section 6), never with the code, at most once a minute per client address (CR-15).
@@ -266,12 +279,33 @@ Request:
   `load_15`, `uptime_seconds`, network kind, drive kind or GPU kind, `gpus` as `[]`, and no `drives`.
 - `inventory.remoteAccess` (OS3-R11): optional `{ "sshUser": "admin", "rdpUser": "admin" }`;
   either user may be null. Each supplied user is 1–64 ASCII letters, digits, underscores, dots or hyphens.
-  The daemon reads the root-installed `/etc/anima/remote-access.json` and announces only services accepting
-  a loopback connection on standard ports 22/3389. Missing configuration advertises nothing. Older hubs
-  ignore this member. The authenticated batch can initialize only its own device, whose host must be an
+  The daemon reads the root-installed `/etc/anima/remote-access.json` and the owner's private-link
+  port list, `/var/lib/anima-link/open-ports`. It suggests a user only when the port is enabled and
+  loopback negotiation sees an SSH banner on 22 or TLS-capable RDP on 3389. A missing or unreadable
+  port list yields no user suggestions. The list must have the link's private ownership and
+  permissions. During startup the daemon retries the access observations
+  six times at ten-second intervals without rerunning the tool probes. Older hubs ignore this
+  member. The authenticated batch can initialize only its own device, whose host must be an
   Anima private-link IPv6 address. The hub initializes untouched settings once; existing settings and later
   owner changes win. No credential, host-key acceptance or certificate bypass is supplied by this member.
   This is shared by CLI and GUI device connections; no new GraphQL operation or MCP secret tool is added.
+
+- `inventory.remoteVncUser` (AnimaOS P3b, operator-authorized redesign, 2026-11-24): optional
+  suggested username for a loopback VNC service on port 5900, with the same username bounds and
+  private-port requirement as `remoteAccess`. The listener must offer VeNCrypt X509Plain as its
+  only security path. It is a sibling field so older hubs ignore it without rejecting `remoteAccess`.
+  The new hub initializes only unconfigured VNC settings on the authenticated private-link daemon
+  device. All VNC rows predating the provenance migration are preserved, including disabled defaults
+  with ambiguous history. Explicit edits always mark the choice configured, even if values do not
+  change. The session establishes certificate trust, verifies credentials, and confirms that
+  the private route works. The private-link owner controls port exposure.
+
+- `distribution`: optional Linux distribution ID (DEV-016, R-758). The daemon reads
+  `ID` from `/etc/os-release` (or `/usr/lib/os-release` when the first file is unavailable) at start
+  and during its regular inventory probe. Known Fedora editions use `VARIANT_ID` as in DEV-016.
+  It announces a changed ID and repeats it after 24 hours. The hub stores a valid ID only on the
+  authenticated Linux device that uses daemon metrics. An absent or invalid ID keeps the stored
+  value. Older hubs ignore the member.
 
 - `inventory`: optional; the tool inventory (operator, 2026-11-15, CAP-020 to CAP-031; ruling number to be
   assigned). The daemon probes its tools at start and every 15 minutes and sends the whole inventory in its
@@ -490,6 +524,8 @@ The hub:
 
 ### 4.1 Agent thread summaries (TH20, R-431)
 
+For TH30, record the first accepted summary observation in this transaction under the device/runner lock, as specified in [K10 Section 6.5](work-route.md#65-agent-threads-th30). Both ingestion paths share the same immutable observation. A row from either path still requires matching authenticated holder creation evidence before remote commands are eligible.
+
 `agentThreads` is optional. An absent member leaves stored thread data unchanged. The member has
 `count` (zero or more, at most 2³² − 1), `countRevision` and `summaries` (zero to 256 rows).
 `count` gives the device's total after the exclusions of AIS-008. The device persists revisions
@@ -522,6 +558,8 @@ An approval or transcript entry does not go in `agentThreads`.
 
 ### 4.2 Agent thread entries (TH21, R-431)
 
+For TH30, record the first accepted summary observation in this transaction under the device/runner lock, as specified in [K10 Section 6.5](work-route.md#65-agent-threads-th30). Both ingestion paths share the same immutable observation. A row from either path still requires matching authenticated holder creation evidence before remote commands are eligible.
+
 `POST /daemon/v1/threads/entries` takes `device`, `summary` (as in Section 4.1), and
 `entries`, with 1 to 12 entries in sequence order. Each entry has a `sequence` from 1 to
 2⁵³ − 1 and a normalized `content` object, at most 32 KiB as JSON. The daemon assigns
@@ -553,6 +591,7 @@ The daemon calls renew with its current token when fewer than 30 days remain, at
 - A renewal with the current token while an unused new token exists replaces that new token, so a lost response
   costs nothing.
 - The daemon stores the new token (Section 2) before it uses it. If it cannot store it, it keeps the current one.
+- The body of a renewal also carries a new key of the device, and the new key waits beside the new token (Section 12).
 
 ## 6. Refusals
 
@@ -562,8 +601,10 @@ The body of every refusal is `{ "error": "<CODE>" }` and nothing else. It never 
 | --- | --- | --- | --- |
 | 400 | `MALFORMED` | The body is not a valid `Batch` or `{}` by Section 4 or 5 | Drops that batch; logs the code |
 | 401 | `TOKEN_REFUSED` | The token is missing, malformed, unknown, expired or revoked, or the device's metrics source is no longer `daemon` (CR-18) | Stops pushing; keeps sampling and buffering; logs once; tries again every 10 minutes and after the token store changes |
+| 401 | `SIGNATURE_REFUSED` | The header `Anima-Signature` is missing or not valid, or the device has no `confirmed` key (Section 12; K10 Section 15.6) | As K10 Section 15.6 |
 | 401 | `ENROLMENT_REFUSED` | Section 3 | `anima-daemon enrol` exits 1 with a fixed sentence |
 | 403 | `WRONG_DEVICE` | `device` is not the token's device | As `TOKEN_REFUSED` |
+| 409 | `STALE` | A screen-sharing report (Section 11) names a request that is not the device's open one, or has `request: null` without `set` | Drops that report |
 | 413 | `TOO_LARGE` | The body exceeds its limit | Drops that batch; sends smaller batches |
 | 404 | `NO_KEY` | A fetch (Section 9) names a key that does not exist, has no active version, or is not granted to the token's device: one answer for the three | Drops that fetch; asks again at the next answer that names the key |
 | 422 | `OUT_OF_RANGE` | A point's `at` is more than 1 hour before or more than 60 seconds after the hub's clock | Drops that batch |
@@ -791,3 +832,332 @@ their grants; this section is the wire.
 - No log line, event, error text or `Debug` output of either side holds a value (LOG-007). The Rust type of a value
   is `daemon_core::wire::KeyValue`: no `Debug`, `Display` or `Clone`, wiped on drop.
 
+## 10. Proposed amendment: installed mobile tools (TH135)
+
+Status: **Accepted by the programme orchestrator; implementation on this branch awaits review**,
+version 2, 2026-11-24 (R-455, CON-001). Sections 1 to 9 remain
+unchanged. Acceptance becomes part of the shared baseline when this branch lands in `dev`. Owner: TH135 and
+THR-172 in [agent-threads.md](../docs/proposals/agent-threads.md), Section 6.11;
+CAP-020 to CAP-031 in [compute-plan.md](../docs/plans/compute-plan.md).
+**R-455 (programme orchestrator, 2026-11-24; CON-001).**
+Accept the K8 reporting amendment reviewed at `e2e07dce2`, after independent re-review
+found no remaining blocking findings. This implements the already approved TH135/THR-172
+inventory scope; it adds no lease authority, provisioning, download, wipe or freshness policy.
+The separate K1 proposal in Section 10.3 is not accepted by this ruling. Real probe enablement
+still requires implementation review; synthetic implementation and tests may proceed. (The log holds this ruling, copied on 2026-11-28: [rulings.md](../docs/rulings.md).)
+
+### 10.1 Wire addition
+
+Add one optional member, `inventory.mobileTools`, to Section 4. No endpoint, token,
+work type or protocol version changes. Its members are `apple` and `android`, both
+required. Apple contains `simulatorRuntimes` and `deviceTypes`. Android contains
+`sdkPackages` and `emulator`. Each of these four members is a probe result:
+
+- Success: `{ "state": "read", "entries": [...] }` for a list, or
+  `{ "state": "read", "version": "..." }` for the emulator.
+- Failure: `{ "state": "missing" }`, `unsupported`, `timed_out`, `exited`,
+  `invalid_output` or `too_large`, with no `entries` or `version`.
+- `missing` means the required program or SDK root was not found in the daemon's
+  permitted search scope. `unsupported` means this reader does not support the host
+  platform. Neither means that the computer has no installation outside that scope.
+- `read` with an empty list means the complete successful probe found no installed
+  entries. Failure never becomes an empty successful list. `exited` includes denied
+  access and failure to start. No error message from a program is transmitted.
+- An unknown state is retained as unavailable, with no usable entries, by a newer
+  receiver that knows this member. Null is not an omitted member or a result.
+
+Reuse `tools[name=xcodebuild]` for the Xcode version and its existing verdict. Do not
+add a second Xcode version. A missing Xcode tool has the existing omitted-tool meaning.
+No Android package is encoded as a Rust `buildTarget` or an invented tool name.
+
+| Successful result | Entry fields (all required unless marked optional) | Bound and uniqueness |
+| --- | --- | --- |
+| `apple.simulatorRuntimes.entries` | `identifier`: vendor runtime identifier; `version`: runtime version; `available`: boolean reported by the platform tool | At most 128, unique by `identifier` |
+| `apple.deviceTypes.entries` | `identifier`: vendor model-type identifier | At most 256, unique by `identifier` |
+| `android.sdkPackages.entries` | `path`: SDK package identifier, not a filesystem path; `revision`: installed revision | At most 512, unique by `path` |
+| `android.emulator` | `version`: emulator program version | One version |
+
+Identifiers are 1 to 192 ASCII bytes of `[A-Za-z0-9._-]`. Versions and revisions are
+1 to 64 ASCII bytes of `[0-9A-Za-z.+_-]`, as for existing versions. An SDK package
+identifier has 1 to 192 ASCII bytes of `[A-Za-z0-9._;-]`, with nonempty semicolon-separated
+segments. Only installed `platforms;...`, `system-images;...`, `build-tools;...`,
+`cmdline-tools;...`, `platform-tools` and `emulator` packages are included. These are
+package identifiers, not device identifiers. Lists are sorted by identifier or path
+in byte order. Duplicate keys or invalid fields fail that probe as `invalid_output`.
+A result over a list bound fails as `too_large`; it is not silently truncated.
+
+The complete encoded `mobileTools` member is at most 256 KiB. The existing batch
+body limit still applies. A sender checks both before enqueueing a batch; it must
+not drop existing metrics to fit this member. If the combined batch exceeds 512 KiB,
+send the metrics without the whole inventory, retain the complete pending inventory,
+and send it in the next fitting batch with fewer or no metric entries. Do not mark
+inventory announced until its delivery succeeds; retries retain the complete snapshot.
+Never omit only `mobileTools` from a present inventory to make space, since that clears
+stored mobile state. Keep at most one pending complete inventory snapshot, replacing it
+only with a newer complete snapshot under the announcement rules. If the complete
+inventory cannot fit even alone, report a bounded local delivery failure, keep metrics
+flowing and do not announce it; do not truncate fields or send an invalid oversized body. If this member exceeds its own bound,
+it sends all four results as `too_large`. A receiver rejects a malformed known
+member with `MALFORMED`, using Section 4's existing retry behaviour.
+
+### 10.2 Collection, absence and compatibility
+
+The proposed collector uses the existing CAP-027 schedule and inventory announcement
+rules. A present `mobileTools` replaces the complete previous mobile-tools snapshot
+in the inventory transaction, including failures. It never merges old successful
+entries into a failed result. An absent whole `inventory` still means unchanged.
+A present `inventory` without `mobileTools` clears a previously stored mobile-tools
+snapshot to unknown: an older daemon must not leave stale positive capabilities
+behind after a downgrade. The hub records receipt time with the snapshot; it does
+not trust a device-supplied observation time.
+
+An older hub ignores the optional member under Section 1. An older daemon sends none;
+a newer hub treats its mobile inventory as unknown. No acknowledgement of this member
+is needed. Its presence signals inventory-reader support only, not permission or
+ability to execute device work. TH133 still owns the K10 execution capability and
+its refusal rules; inventory must never stand in for that capability.
+
+Apple probes use fixed read-only arguments for simulator runtimes and device types,
+for example `xcrun simctl list runtimes -j` and `xcrun simctl list devicetypes -j`.
+They must not list simulator instances. They use the existing developer-tools check
+before invoking Apple's placeholder programs. A non-macOS host reports `unsupported`
+for both Apple results. Recorded aggregate `simctl list -j` fixtures may be parsed
+in tests, but their `devices` member must never enter the inventory.
+
+Android collection reads installed package metadata only, with a bounded reader of
+SDK package manifests, or a fixed installed-only tool command proven not to contact
+the network or change the SDK. It does not read personal SDK preferences or accounts.
+SDK root discovery and the exact offline adapter must be reviewed with implementation;
+no arbitrary path, command or probe is supplied by the hub. An unimplemented platform
+reports `unsupported`, not an empty inventory. The emulator version uses fixed version
+arguments. Each complete probe result has a 5-second wall-clock deadline covering
+root discovery, traversal, file opens, reads, parsing and child processes; each child
+also retains the existing process-group cleanup. Bound discovery to 4,096 directory
+entries and 512 regular manifest files, with a maximum depth of 8 below the reviewed
+SDK root. Do not follow symlinks or accept nonregular files; open/read operations must
+remain confined to that root despite concurrent path replacement. The implementation
+review must prove cancellation or bounded isolation of blocked filesystem operations,
+not only a timer around a still-running worker. Collection input is capped at 1 MiB
+per result, including all package manifests for that result. Exhausting discovery,
+file-count, depth or byte bounds maps to `too_large`; the whole-result deadline maps
+to `timed_out`; enumeration, open or read failures map to `exited`. A failure anywhere
+in a probe invalidates that entire result, never a successful partial list; sibling
+probe results remain independent. A deadline, oversized input or malformed output yields its fixed failure
+state. A process environment must not allow installation, licence acceptance or
+credential access. These bounds apply only to the added probes, not to existing probes.
+
+No downloads, SDK installation, network catalogue query, simulator creation or boot,
+AVD listing, phone discovery, enrolment, lease action or service change is part of
+collection. No local probe was run to prepare this proposal.
+
+### 10.3 Consumers and placement
+
+The implementation path is the daemon-core typed parser and wire, the bounded daemon
+reader, then the hub inventory validation and store. CAP-030 owns the read surface:
+any schema addition needs its own CON-001 approval, followed by `anima capability list`
+and `anima_capability_list` before a client surface (CMD-030). The K8 ruling alone does not
+approve a K1 change; Section 10.4 records its separate acceptance. TH133 owns that read surface alongside its lease
+contracts. Its explicit read deliverable is an optional typed mobile snapshot
+on existing `DeviceCapabilities`: the four probe states and bounded result fields above,
+plus hub receipt time. Extend the existing capability query, `anima capability list`
+and `anima_capability_list`; no new root operation or selector is required. TH135 cannot
+claim a complete production consumer until this K1 amendment and those callers exist.
+
+Placement can use an available installed Apple runtime identifier/version and an
+installed device-type identifier as candidate facts. It cannot infer that every
+runtime supports every type: compatibility and execution capability are separate
+checks owned by the device preparation work. For Android, an installed
+`system-images;<platform>;<tag>;<abi>` package identifies a candidate image; the platform,
+tag and ABI must match the request and the host's supported execution path. An
+installed SDK platform alone is not an installed emulator image. An emulator version
+alone does not prove hardware acceleration or a successful boot. Missing, unsupported
+or failed probes supply no positive eligibility evidence. Existing online, capacity,
+permission and K10 capability checks remain necessary; this proposal adds no lease,
+queue, freshness threshold or download policy.
+
+This is last reported installed inventory, not verified-current readiness or a catalogue of models or images that could
+be downloaded. Receipt time is not observation time: buffering and retries may delay
+a snapshot. No numerical freshness policy is added here. An unavailable installed Apple runtime remains visible with
+`available: false` and is not positive placement evidence. The device-type list is
+a vendor type catalogue shipped with the installed tools, not proof that a compatible
+runtime is installed. No consumer may label either list as devices ready to lease.
+
+Only the fields above leave the machine. No filesystem paths, UDIDs, serial numbers,
+AVD names, running-device state, personal simulator names, sessions, accounts, licences,
+tokens, raw stdout or stderr are retained or logged (LOG-007). Unrecognised source
+fields are discarded. Tests use synthetic or sanitised recorded outputs and prove
+missing tools, empty success, unavailable runtime, failure replacement, bounds and
+old/new peer compatibility. Real-platform checks remain human checks; fixtures do
+not prove a local SDK installation, offline tool behaviour or device readiness.
+
+### 10.4 Accepted K1 read surface (implementation awaits review)
+
+**R-456 (programme orchestrator, 2026-11-24; CON-001).**
+Accept the additive K1 read contract reviewed at
+`2e49e0a8d0568a2a5b0b01ed3d2dc3bd59b448a7`, after independent re-review closed the
+older-hub compatibility finding with no remaining actionable contract findings.
+This ruling implements the existing TH135/THR-172 inventory scope through TH133's
+read-surface ownership. It adds no lease, provisioning, download, wipe, authority or
+freshness policy. The shared baseline changes when this branch lands in `dev`.
+Implementation may proceed in hub API, CLI and MCP order; the schema and callers
+are not implemented by this documentation ruling. Implementation review must verify
+all GraphQL errors before the existing error reader selects its first error, so mixed
+failures cannot trigger the compatibility retry. (The log holds this ruling, copied on 2026-11-28: [rulings.md](../docs/rulings.md).)
+
+The following additive SDL belongs in `contracts/schema.graphql` under TH133.
+
+```graphql
+extend type DeviceCapabilities {
+  mobileTools: MobileTools
+}
+type MobileTools {
+  receivedAt: DateTime!
+  apple: AppleMobileTools!
+  android: AndroidMobileTools!
+}
+type AppleMobileTools {
+  simulatorRuntimes: SimulatorRuntimeInventory!
+  deviceTypes: SimulatorDeviceTypeInventory!
+}
+type AndroidMobileTools {
+  sdkPackages: AndroidSdkInventory!
+  emulator: AndroidEmulatorInventory!
+}
+enum MobileInventoryState {
+  READ
+  MISSING
+  UNSUPPORTED
+  TIMED_OUT
+  EXITED
+  INVALID_OUTPUT
+  TOO_LARGE
+  UNKNOWN
+}
+type SimulatorRuntimeInventory {
+  state: MobileInventoryState!
+  entries: [SimulatorRuntime!]
+}
+type SimulatorRuntime {
+  identifier: String!
+  version: String!
+  available: Boolean!
+}
+type SimulatorDeviceTypeInventory {
+  state: MobileInventoryState!
+  entries: [SimulatorDeviceType!]
+}
+type SimulatorDeviceType {
+  identifier: String!
+}
+type AndroidSdkInventory {
+  state: MobileInventoryState!
+  entries: [AndroidSdkPackage!]
+}
+type AndroidSdkPackage {
+  path: String!
+  revision: String!
+}
+type AndroidEmulatorInventory {
+  state: MobileInventoryState!
+  version: String
+}
+```
+
+`mobileTools` is null when no mobile snapshot is stored. `receivedAt` is the hub's
+receipt time of that snapshot, not a device observation time. It must not use the
+batch's metric time. A `READ` list has non-null `entries`, including `[]` for an empty
+success; every other state has null `entries`. The same rule applies to the emulator's
+`version`. Unknown wire states become `UNKNOWN`. Bounds, order and meaning are exactly
+Section 10.1; this proposal adds no model names, identifiers of instances or raw text.
+
+The existing `capabilities(tool: String, buildTarget: String)` query selects the new
+field and every nested field above. Its arguments, authorization and filters do not
+change. `anima capability list --json` includes `mobileTools` as returned by that query.
+The table adds a `MOBILE TOOLS` column: the four named states, successful list counts
+and the emulator version, followed by the receipt time. It says "last reported";
+it never says "ready" or equates `READ` with permission to run device work.
+`anima_capability_list` keeps its existing inputs and `{ devices, count }` response;
+each device includes the same typed `mobileTools` value, without stringifying it or
+adding a new operation. Failure states are fixed codes, with no speculative install
+or repair command. The existing Xcode tool entry is unchanged.
+
+Old queries keep their current result. CLI and MCP must retain capability listing on
+older hubs. Their shared fetch path uses two fixed selections: the new complete selection
+and the existing legacy selection with no `mobileTools`. Negotiate support by first trying
+the new read query. Only a response consisting entirely of uncoded GraphQL validation
+errors that identify the unknown field `mobileTools` on `DeviceCapabilities`, with no
+returned data, permits one retry using the legacy selection. Match the field and type
+exactly, not a generic unknown-field error. Explicit authorization/error codes, transport
+failures, malformed responses and unrelated or mixed GraphQL errors remain failures;
+they never trigger fallback. A failed legacy read remains an error too. Do not cache this
+result across hubs, account changes or later independent calls; a later call can discover
+an upgraded hub. Neither query changes authorization, filters or paging behavior.
+
+On the legacy path, normalize each device to `mobileTools: null` in CLI JSON and MCP,
+while preserving every other existing field and the existing response envelope. The
+human table says "Not reported" for mobile tools; it must not say missing, unsupported,
+empty, or ready. This means the hub cannot report the snapshot, not that the device lacks
+SDKs. New-query null has the same output. Regression tests must cover exact unsupported
+field fallback, new-hub populated/null snapshots, unchanged filters, and no fallback for
+auth, transport, unrelated or mixed failures. No upgrade requirement or broad retry is
+introduced.
+
+## 11. Screen sharing on Linux (LVS, R-475)
+
+Accepted by R-475 (operator, 2026-11-28; CON-001). The text of this section is Section "Interfaces",
+"K8 Section 11", of [linux-screen-sharing-plan.md](../docs/plans/linux-screen-sharing-plan.md), which owns
+LVS-001 to LVS-010. In short: the `screenSharing` member of `Accepted` asks the daemon to set up krfb, and
+`POST /daemon/v1/screen-sharing/vnc` gives the hub the outcome and, with `set`, the VNC password.
+
+## 12. The key of a device (task W7)
+
+Accepted by R-750 (operator, 2026-12-05; CON-001; OD-W55). K10 Section 15
+([work-route.md](work-route.md#15-the-key-of-a-device-version-07-task-w7)) owns the rules: where the key is kept, the
+states of a key, the signed text, the replay window, the rotation, the loss and what a device with no `confirmed` key
+gets. This section holds the messages of K8 only.
+
+| Value | Format | Hub keeps | Lifetime |
+| --- | --- | --- | --- |
+| Device key | ES256 (ECDSA P-256, SHA-256). The private part never leaves the machine (K10 Section 15.3) | The public part, as base64url of the DER SubjectPublicKeyInfo, and its key identifier (the base64url of its SHA-256) | Until the next renewal of the token, a loss or a removal |
+| Identity of the hub | A UUID that the hub makes one time | In its database | The life of the hub |
+
+**The member `key`.** The enrolment and the renewal carry it, and the route `POST /daemon/v1/device-key` carries it
+with the member `device`:
+
+```json
+{ "algorithm": "ES256", "public": "<base64url of the SubjectPublicKeyInfo, DER>", "kind": "hardware", "proof": "<base64url of r and s, 64 bytes>" }
+```
+
+- `kind` is `hardware` or `file` (K10 Section 15.3).
+- `proof` is the signature of the text `anima-device-key-v1 enrol` and the code, for the enrolment; of the text
+  `anima-device-key-v1 add`, the device and the identity of the hub, for the route `POST /daemon/v1/device-key`; and of
+  the text `anima-device-key-v1 renew`, the device and the identity of the hub, for the renewal. The parts are joined
+  with a line feed.
+
+**`Enrolled`** gains the member `hub`, the identity of the hub:
+
+```json
+{ "device": "0192f5c4-…", "deviceName": "pop-os", "token": "anima_daemon_…", "expiresAt": "2027-11-08T10:00:00Z", "hub": "0192f5c4-…" }
+```
+
+The daemon keeps it with its token.
+
+**`POST /daemon/v1/device-key`.** The body is `{ "device": "<device>", "key": { … } }`. The answer `DeviceKeyState` is
+`{ "hub": "<UUID>", "state": "waiting" }`, or `"confirmed"` for the first key in the first 7 days (K10 Section 15.4).
+This route and the two routes of the update take the token alone from a device with no `confirmed` key; from a device
+with a `confirmed` key they also need the signature. The answer gives a device that enrolled before Section 12 its
+value of `hub`.
+
+**The renewal.** The body is `{ "key": { … } }` in place of `{}`, and the request is signed by the current key. The
+hub keeps the new key beside the new token (K10 Section 15.7).
+
+**`Accepted`** gains the optional member `rotateKey` (`true`) when the operator asked for a rotation at once. The daemon
+then renews at once, with a new key. The hub repeats it until a renewal with a new key arrives.
+
+**The header `Anima-Signature`** is on each request after the enrolment, of each route of this contract other than
+`POST /daemon/v1/enrol`. Its form, the signed text and the replay window are in K10 Sections 15.5 and 15.6. The hub
+checks the bearer, then the signature, then the body. A refusal is `401 SIGNATURE_REFUSED` (Section 6).
+
+**What a device with no `confirmed` key gets** from K8 (K10 Section 15.8): the push stores metrics, but the hub keeps
+no `agentThreads` summary, no entry of `POST /daemon/v1/threads/entries` and no result of
+`POST /daemon/v1/screen-sharing/vnc`; the renewal and `POST /daemon/v1/keys/fetch` get `401 SIGNATURE_REFUSED`.

@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { crumbsFor, folderMenu, folderMenuIntent, parentPath, type FolderListing } from './crumbs';
 import { EXPLORER_DEFAULT, explorerMax, explorerWidth } from './explorer';
 import {
-  fileKind, FILE_TEXT_PREVIEW_MAX_BYTES, limitNotice, rangeLabel, READ_ERRORS, renderToggle, showsRendered, toggleFace, toolbarShows, unsupportedWords,
+  fileKind, FILE_TEXT_PREVIEW_MAX_BYTES, limitNotice, READ_ERRORS, renderToggle, showsRendered, toggleFace, toolbarShows, unsupportedWords,
   viewerFor,
 } from './kinds';
-import { fileRowMenu, ROW_MENU_PROBLEMS, rowMenuEditor } from './row-menu';
 import { centredTop, clampLine, sourceLines, withoutFrontMatter } from './viewers/lines';
 import { fitScale, percent, sizeLabel, zoomIn, zoomOut, ZOOM_MAX, ZOOM_MIN } from './viewers/zoom';
 
@@ -83,15 +82,10 @@ describe('the toolbar of a file', () => {
 });
 
 describe('the words of a file', () => {
-  it('says the limit, the read errors and a line range', () => {
+  it('says the limit and the read errors', () => {
     expect(FILE_TEXT_PREVIEW_MAX_BYTES).toBe(1024 * 1024);
     expect(limitNotice(2_500_000)).toBe('Preview limited to the first 1 MB of a 2,500,000 byte file.');
     expect(READ_ERRORS.binary_file).toBe('The file is binary and cannot be displayed as text.');
-    expect(Object.keys(READ_ERRORS)).toHaveLength(6);
-    expect(rangeLabel(12)).toBe('L12');
-    expect(rangeLabel(12, 12)).toBe('L12');
-    expect(rangeLabel(12, 20)).toBe('L12 to L20');
-    expect(rangeLabel(20, 12)).toBe('L12 to L20');
   });
 });
 
@@ -157,23 +151,6 @@ describe('the menu of a folder', () => {
     expect(folderMenuIntent('back')).toEqual({ kind: 'back' });
     expect(folderMenuIntent('retry')).toEqual({ kind: 'retry' });
     expect(folderMenuIntent('note:x')).toBeNull();
-  });
-});
-
-describe('the right-click menu of a tree row', () => {
-  it('always has the two chat rows, and the others when the server can', () => {
-    expect(labels(fileRowMenu())).toEqual(['Copy mention', 'Add to chat']);
-    const all = fileRowMenu({ canOpen: true, revealLabel: 'Reveal in Finder', editors: [{ id: 'zed', label: 'Zed' }] });
-    expect(labels(all)).toEqual(['Open', 'Reveal in Finder', '-', 'Open with', 'Zed', '-', 'Copy mention', 'Add to chat']);
-    expect(labels(fileRowMenu({ editors: [{ id: 'zed', label: 'Zed' }] }))).toEqual(['Open with', 'Zed', '-', 'Copy mention', 'Add to chat']);
-    expect(rowMenuEditor('editor:zed')).toBe('zed');
-    expect(rowMenuEditor('open')).toBeNull();
-  });
-
-  it('has the words of each failure', () => {
-    expect(ROW_MENU_PROBLEMS.copy()).toEqual({ title: 'Failed to copy mention', description: 'An error occurred.' });
-    expect(ROW_MENU_PROBLEMS.editor('/w/a.ts', 'Zed')).toEqual({ title: 'Could not open in Zed', description: '/w/a.ts' });
-    expect(ROW_MENU_PROBLEMS.noComposer().description).toBe('Open a chat for this project and try again.');
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAN, cannot } from '../draft';
-import { enterSends, followUpOf, modifierWord, sendFace, showsSend, showsStop, stopAfter, type Turn } from './send';
+import { enterSends, followUpOf, sendFace, showsSend, showsStop, stopAfter, type Turn } from './send';
 
 const idle: Turn = { running: false, filled: true, busy: false, editing: false, followUp: 'steer', alternate: false, steer: CAN, queue: CAN, blocked: null };
 
@@ -56,10 +56,5 @@ describe('keys', () => {
     expect(enterSends({ ...enter, alt: true })).toBe(false);
     expect(enterSends({ ...enter, composing: true })).toBe(false);
     expect(enterSends({ ...enter, key: 'a' })).toBe(false);
-  });
-
-  it('names the modifier of the platform', () => {
-    expect(modifierWord('MacIntel')).toBe('⌘');
-    expect(modifierWord('Linux x86_64')).toBe('Ctrl');
   });
 });

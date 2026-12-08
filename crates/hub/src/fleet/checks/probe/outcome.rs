@@ -3,7 +3,7 @@ use std::{io, net::IpAddr, time::Duration};
 use chrono::{DateTime, Utc};
 
 /// Longest failure message kept (CHK-003).
-pub const MESSAGE_MAX: usize = 512;
+const MESSAGE_MAX: usize = 512;
 
 #[must_use]
 pub fn clean_message(text: &str) -> String {

@@ -26,6 +26,9 @@
     ['simple-icons:ubuntu', 'Ubuntu'],
     ['simple-icons:debian', 'Debian'],
     ['simple-icons:raspberrypi', 'Raspberry Pi'],
+    ['simple-icons:popos', 'Pop!_OS'],
+    ['simple-icons:omarchy', 'Omarchy'],
+    ['anima:os', 'Anima OS'],
   ];
 </script>
 

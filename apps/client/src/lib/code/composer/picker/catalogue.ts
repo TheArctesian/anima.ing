@@ -9,6 +9,7 @@ export interface Provider {
   readonly name: string;
   readonly icon: CodeIconName;
   readonly can: Can;
+  readonly notice?: ModelsNotice;
 }
 
 /** One level of reasoning effort of a model (03 A.3). */

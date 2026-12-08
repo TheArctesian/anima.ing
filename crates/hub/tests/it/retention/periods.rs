@@ -28,13 +28,6 @@ async fn db_011_the_schema_holds_the_defaults_of_d_25(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn hub_005_periods_return_the_defaults_after_a_fresh_migration(pool: PgPool) {
-    let periods = retention::periods(&pool).await.unwrap();
-    let keep: Vec<Days> = Subject::ALL.into_iter().map(|s| periods.keep(s)).collect();
-    assert_eq!(keep, [30, 30, 90, 30].map(Days::new));
-}
-
-#[sqlx::test(migrations = "./migrations")]
 async fn hub_005_periods_return_the_stored_values(pool: PgPool) {
     for (subject, days) in [
         ("heartbeats", 7),

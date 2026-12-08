@@ -95,6 +95,17 @@ func (s *Store) Renew(current, next tunnel.DeviceKey) (Device, error) {
 	return device, s.saveWithout(updated, s.retired.withKeys(replaced))
 }
 
+// Renewable returns the rule that stops Renew for these keys, if one does, and changes nothing.
+func (s *Store) Renewable(current, next tunnel.DeviceKey) error {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.retired.hasKey(next) {
+		return ErrRetired
+	}
+	_, _, err := s.current.renewing(current, next, s.now())
+	return err
+}
+
 // Promote makes a next key the current key of its device; the caller's stream from the next key proves the device holds it.
 // For a key that is not a next key it returns nil and changes nothing.
 func (s *Store) Promote(next tunnel.DeviceKey) (*Promotion, error) {

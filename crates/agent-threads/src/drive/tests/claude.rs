@@ -164,21 +164,6 @@ fn a_claude_line_of_an_unknown_kind_stops_the_turn() {
 }
 
 #[test]
-fn claude_account_members_of_a_control_reply_are_dropped() {
-    let reply = claude(
-        r#"{"type":"control_response","response":{"subtype":"success","request_id":"init-1","response":{"account":{"email":"a@b"}}}}"#,
-    );
-    assert_eq!(
-        reply,
-        [DriveEvent::Reply {
-            id: ProgramRequestId::Text("init-1".into()),
-            ok: true,
-            result: Value::Null
-        }]
-    );
-}
-
-#[test]
 fn a_claude_session_is_named_again_only_when_its_id_changes() {
     let init = |id: &str| {
         format!(

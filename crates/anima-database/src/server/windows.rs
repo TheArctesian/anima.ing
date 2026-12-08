@@ -63,16 +63,30 @@ impl Server {
             .stderr(Stdio::null())
             .spawn()
             .map_err(io_error("start pg_ctl"))?;
-        let end = Instant::now() + limit + Duration::from_secs(1);
+        let started = Instant::now();
+        let end = started + limit + Duration::from_secs(1);
         loop {
             if let Some(status) = stop.try_wait().map_err(io_error("wait for pg_ctl"))? {
-                if status.success() && self.ended()?.is_some() {
+                if !status.success() {
+                    #[cfg(test)]
+                    eprintln!(
+                        "pg_ctl fast stop exited with {status} after {:?}",
+                        started.elapsed()
+                    );
+                    break;
+                }
+                // pg_ctl can report success after the PID file disappears while PostgreSQL exits.
+                if self.ended()?.is_some() {
                     self.job.take();
                     return Ok(Stopped::Clean);
                 }
-                break;
             }
             if Instant::now() >= end {
+                #[cfg(test)]
+                eprintln!(
+                    "pg_ctl fast stop reached its deadline after {:?}",
+                    started.elapsed()
+                );
                 let _ = stop.kill();
                 let _ = stop.wait();
                 break;

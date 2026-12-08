@@ -2,38 +2,45 @@ name: TestFlight
 
 on:
   push:
-    branches: [dev, main]
+    branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "13,33,53 * * * *"
+    inputs:
+      source:
+        description: Qualified staging commit SHA (required on staging)
+        type: string
 
 permissions: {}
 
 jobs:
-  # The merge train pushes with GITHUB_TOKEN, which does not fan out push events.
-  catch-up-dev:
-    if: github.event_name == 'schedule' && vars.ANIMA_TESTFLIGHT_DEV == 'on'
+  staging-proof:
+    if: >-
+      github.ref == 'refs/heads/staging' && vars.ANIMA_TESTFLIGHT_STAGING == 'on' &&
+      inputs.source == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: write
+      actions: read
     steps:
-      - name: Queue a build of dev when the merge train advances it
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the qualified staging source
         env:
+          SOURCE: ${{ inputs.source }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
-          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow testflight.yml \
-              --branch dev --commit "$sha" --limit 10 --json conclusion \
-              --jq '[.[] | select(.conclusion != "skipped" and .conclusion != "cancelled")] | length')
-          if [[ "$runs" == 0 ]]; then gh workflow run testflight.yml --repo "$GITHUB_REPOSITORY" --ref dev; fi
+          set -eu
+          test "$GITHUB_SHA" = "$SOURCE"
+          proof=$(sh deploy/bin/staging-proof "$GITHUB_REPOSITORY" "$SOURCE")
+          test -n "$proof"
 
   testflight:
+    needs: staging-proof
     if: >-
-      github.event_name != 'schedule' &&
-      ((github.ref == 'refs/heads/dev' && vars.ANIMA_TESTFLIGHT_DEV == 'on') ||
+      !cancelled() && !failure() &&
+      ((github.ref == 'refs/heads/staging' && needs.staging-proof.result == 'success') ||
       (github.ref == 'refs/heads/main' && vars.ANIMA_TESTFLIGHT_MAIN == 'on'))
     concurrency:
       group: testflight-upload
@@ -74,6 +81,7 @@ jobs:
           bun install --frozen-lockfile
       - name: Sign the iOS archive
         env:
+          IOS_TESTFLIGHT_EXPORT_EXEMPT: ${{ vars.IOS_TESTFLIGHT_EXPORT_EXEMPT }}
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}

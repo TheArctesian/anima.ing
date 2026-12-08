@@ -9,9 +9,13 @@ mod download;
 #[cfg(target_os = "linux")]
 mod feed;
 #[cfg(target_os = "linux")]
+mod remote;
+#[cfg(target_os = "linux")]
 mod state;
 #[cfg(target_os = "linux")]
 mod update;
+#[cfg(target_os = "linux")]
+mod window;
 
 #[cfg(target_os = "linux")]
 use std::{path::Path, process::ExitCode};
@@ -19,6 +23,10 @@ use std::{path::Path, process::ExitCode};
 #[cfg(target_os = "linux")]
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error(transparent)]
+    Maintenance(#[from] anima_os_maintenance::Error),
+    #[error("The update changed. Review it again before restarting.")]
+    ReviewChanged,
     #[error("{0}")]
     Refused(&'static str),
     #[error("The update could not access local storage. Check available space and retry.")]
@@ -45,10 +53,11 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            println!(
-                "{}",
-                serde_json::json!({"ok":false,"error":error.to_string()})
-            );
+            let mut value = serde_json::json!({"ok":false,"error":error.to_string()});
+            if matches!(error, Error::ReviewChanged) {
+                value["code"] = serde_json::json!("REVIEW_CHANGED");
+            }
+            println!("{value}");
             ExitCode::FAILURE
         }
     }
@@ -63,29 +72,87 @@ async fn run() -> Result<serde_json::Value> {
     {
         let bytes = state::read_bounded(Path::new(manifest), 65536)?;
         return Ok(serde_json::to_value(
-            feed::verify(&bytes, Path::new(key)).await?,
+            feed::verify(&bytes, Path::new(key), feed::now()?).await?,
         )?);
     }
-    let [action] = args.as_slice() else {
-        return Err(Error::Refused(
-            "Choose status, check, automatic, download, activate, rollback, health or failure.",
-        ));
-    };
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Refused("Local owner authentication required."));
     }
-    state::prepare()?;
-    if action == "status" {
-        return state::status();
+    if let Some(outcome) = window::dispatch(&args).await {
+        return outcome;
     }
-    let lock = state::lock()?;
-    lock.try_lock()
-        .map_err(|_| Error::Refused("An update is already running. Wait for it to finish."))?;
-    update::dispatch(action).await
+    let (action, review) = match args.as_slice() {
+        [action] => (action.as_str(), None),
+        [action, flag, revision]
+            if flag == "--review"
+                && matches!(
+                    action.as_str(),
+                    "activate"
+                        | "rollback"
+                        | "remote-activate"
+                        | "remote-rollback"
+                        | "remote-activate-run"
+                        | "remote-rollback-run"
+                ) =>
+        {
+            (action.as_str(), Some(revision.as_str()))
+        }
+        _ => {
+            return Err(Error::Refused(
+                "Choose status, check, automatic, download, activate, rollback, schedule-activation, cancel-activation, health or failure.",
+            ));
+        }
+    };
+    state::prepare()?;
+    if let Some(action) = action.strip_prefix("remote-") {
+        return remote::dispatch(action, review).await;
+    }
+    if action == "status" {
+        return state::reviewed_status();
+    }
+    let lease = maintenance(action).await?;
+    let _lock = state::writer()?;
+    if let Some(review) = review {
+        state::require_review(action, review)?;
+    }
+    update::dispatch(action, lease).await
 }
 
 #[cfg(not(target_os = "linux"))]
 fn main() -> std::process::ExitCode {
     println!("{{\"ok\":false,\"error\":\"Anima OS updates are supported only on Linux.\"}}");
     std::process::ExitCode::FAILURE
+}
+
+/// The owner's restarts wait for an idle node. The automatic restart of a failed candidate
+/// (`failure`) takes no lease, so running work cannot keep a bad system (OS3-R15).
+#[cfg(target_os = "linux")]
+fn owned_operation(action: &str) -> Option<anima_os_maintenance::Operation> {
+    match action {
+        "activate" => Some(anima_os_maintenance::Operation::Activate),
+        "rollback" => Some(anima_os_maintenance::Operation::Rollback),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "linux")]
+async fn maintenance(action: &str) -> Result<Option<anima_os_maintenance::Lease>> {
+    match owned_operation(action) {
+        Some(operation) => Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?)),
+        None => Ok(None),
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::owned_operation;
+
+    #[test]
+    fn only_the_owners_restarts_wait_for_an_idle_node() {
+        assert!(owned_operation("activate").is_some());
+        assert!(owned_operation("rollback").is_some());
+        for action in ["failure", "health", "check", "automatic", "download"] {
+            assert!(owned_operation(action).is_none(), "{action}");
+        }
+    }
 }

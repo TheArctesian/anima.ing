@@ -7,6 +7,7 @@ export interface Queued {
   readonly prompt: string;
   /** Not yet taken by the runner: it can be neither sent, edited nor removed (03 3.4, "Saving"). */
   readonly saving: boolean;
+  readonly maybeSent?: true;
 }
 
 /** More than three queued messages fold to the first two and a line that shows the rest (03 3.2). */

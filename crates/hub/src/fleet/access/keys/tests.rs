@@ -10,7 +10,7 @@ use super::{
     Wanted,
     rules::{Draft, draft},
 };
-use crate::fleet::access::{MadeFor, Scope, tokens::TokenHash};
+use crate::fleet::access::{MadeFor, Permission, Scope, tokens::TokenHash};
 
 fn now() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2030, 2, 28, 12, 0, 0).unwrap()
@@ -21,6 +21,7 @@ fn wanted(name: &str, expires_at: DateTime<Utc>) -> Wanted {
         name: name.to_owned(),
         scope: Scope::Read,
         made_for: MadeFor::User,
+        permissions: Vec::new(),
         expires_at,
     }
 }
@@ -110,4 +111,31 @@ fn d_23_the_scope_is_kept() {
     input.scope = Scope::Write;
     let key = draft(&input, [1; 32], now()).unwrap_or_else(|_| panic!("valid"));
     assert_eq!(key.scope, Scope::Write);
+}
+
+#[test]
+fn r_335_only_a_write_key_holds_a_permission_and_each_is_kept_once() {
+    let later = now() + TimeDelta::days(1);
+    let mut input = wanted("w", later);
+    input.permissions = vec![Permission::DevicePolicy, Permission::DevicePolicy];
+    input.scope = Scope::Write;
+    let key = draft(&input, [1; 32], now()).unwrap_or_else(|_| panic!("valid"));
+    assert_eq!(key.permissions, [Permission::DevicePolicy]);
+
+    input.scope = Scope::Read;
+    assert_eq!(
+        draft(&input, [1; 32], now()).err().map(|f| f[0].field),
+        Some("permissions")
+    );
+    assert!(drafted("none", later).is_ok_and(|key| key.permissions.is_empty()));
+}
+
+#[test]
+fn r_335_a_permission_round_trips_its_stored_text() {
+    assert_eq!(Permission::DevicePolicy.as_str(), "DEVICE_POLICY");
+    assert_eq!(
+        Permission::from_stored("DEVICE_POLICY"),
+        Some(Permission::DevicePolicy)
+    );
+    assert_eq!(Permission::from_stored("device-policy"), None);
 }

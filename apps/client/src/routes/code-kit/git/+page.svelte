@@ -67,17 +67,17 @@
 
   <h2>Changes panel</h2>
   <section class="panel" data-kit="git-panel-ready" aria-label="Changes panel ready">
-    <ChangesPanel {scope} checkpoints={CHECKPOINTS} changes={CHANGES} onScope={(next) => { scope = next; }} onRefresh={() => { say('refresh'); }} />
+    <ChangesPanel {scope} turns={CHECKPOINTS.map(({ turn }) => turn).filter((turn) => turn > 0)} changes={CHANGES} onScope={(next) => { scope = next; }} onRefresh={() => { say('refresh'); }} />
   </section>
   <section class="panel short" data-kit="git-panel-truncated" aria-label="Changes panel over the limit">
-    <ChangesPanel scope={{ scope: 'uncommitted' }} checkpoints={CHECKPOINTS} changes={OVER_LIMIT} onScope={() => undefined} onRefresh={() => undefined} />
+    <ChangesPanel scope={{ scope: 'uncommitted' }} turns={CHECKPOINTS.map(({ turn }) => turn).filter((turn) => turn > 0)} changes={OVER_LIMIT} onScope={() => undefined} onRefresh={() => undefined} />
   </section>
   <section class="panel short" data-kit="git-panel-empty" aria-label="Changes panel with no changes">
-    <ChangesPanel scope={{ scope: 'turn', turn: 2 }} checkpoints={CHECKPOINTS} changes={{ files: [], additions: 0, deletions: 0, truncated: false }} onScope={() => undefined} onRefresh={() => undefined} />
+    <ChangesPanel scope={{ scope: 'turn', turn: 2 }} turns={CHECKPOINTS.map(({ turn }) => turn).filter((turn) => turn > 0)} changes={{ files: [], additions: 0, deletions: 0, truncated: false }} onScope={() => undefined} onRefresh={() => undefined} />
   </section>
   {#each PANELS as state (state)}
     <section class="panel short" data-kit="git-panel-phase={state}" aria-label="Changes panel phase={state}">
-      <ChangesPanel scope={{ scope: 'thread' }} checkpoints={[]} changes={undefined} phase={state} {...state === 'failed' ? { failure: 'Checkpoint ref is unavailable for diff operation.' } : {}} onScope={() => undefined} onRefresh={() => undefined} />
+      <ChangesPanel scope={{ scope: 'thread' }} turns={[]} changes={undefined} phase={state} {...state === 'failed' ? { failure: 'Checkpoint ref is unavailable for diff operation.' } : {}} onScope={() => undefined} onRefresh={() => undefined} />
     </section>
   {/each}
 

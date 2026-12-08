@@ -4,4 +4,8 @@ mod completion;
 mod contexts;
 mod failures;
 mod snapshot;
+#[cfg(unix)]
+mod thread_git;
+#[cfg(unix)]
+mod thread_runner;
 mod version;

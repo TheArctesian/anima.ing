@@ -1,0 +1,162 @@
+# The load test of one hub (hub-load-test-2026-12-03.md). Throwaway: test values only.
+#   docker compose -p anima-loadtest --env-file test.env up -d
+# test.env gives ANIMA_LOADTEST_CLOUD_KEY (any random text) and RESULTS (an absolute folder).
+# One hub for each slice of shared-pool-hosting.md Section 5, with `--cpus` and `--memory` of
+# Docker on the one container that holds the whole group. `d8` is for the stop and start times.
+name: anima-loadtest
+
+x-hub: &hub
+  image: anima-loadtest-hub:local
+  user: "10001:10001"
+  init: true
+  # The command of the unit of a hub of the pool, with a test key and a test origin.
+  entrypoint: ["/opt/anima/bin/anima-local-hub"]
+  command:
+    - run
+    - --root=/var/lib/anima/hub
+    - --socket-folder=/run/anima
+    - --programs=/opt/anima/bin
+    - --tree=/opt/anima/database-tree
+    - --hosted-cloud-key-file=/run/secrets/cloud_key
+    - --public-origin=https://hub.loadtest.test
+    - --probe-deny=172.16.0.0/12,192.168.0.0/16
+  environment: {HOME: /var/lib/anima}
+  networks: [default, targets]
+  secrets: [cloud_key]
+  stop_grace_period: 90s
+  restart: on-failure
+
+x-sim: &sim
+  image: python:3.13-slim-trixie
+  user: "10001:10001"
+  init: true
+  working_dir: /loadtest
+  command: ["python", "-u", "sim.py"]
+  environment:
+    ANIMA_LOADTEST_CLOUD_KEY: ${ANIMA_LOADTEST_CLOUD_KEY:?}
+    PYTHONDONTWRITEBYTECODE: "1"
+  network_mode: none
+  restart: on-failure
+
+services:
+  # The host of each simulated device: it answers the default ping check. A hub refuses to ping
+  # loopback, so the address is one on a network of the test.
+  pingee:
+    image: python:3.13-slim-trixie
+    user: "10001:10001"
+    init: true
+    command: ["sleep", "infinity"]
+    networks:
+      targets: {ipv4_address: 10.213.0.9}
+
+  hub-free:
+    <<: *hub
+    cpus: 0.125
+    mem_limit: 768m
+    memswap_limit: 768m
+    volumes: ["data-free:/var/lib/anima", "run-free:/run/anima"]
+  hub-solo:
+    <<: *hub
+    cpus: 0.25
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    volumes: ["data-solo:/var/lib/anima", "run-solo:/run/anima"]
+  hub-plus:
+    <<: *hub
+    cpus: 1.0
+    mem_limit: 4096m
+    memswap_limit: 4096m
+    volumes: ["data-plus:/var/lib/anima", "run-plus:/run/anima"]
+  hub-d8:
+    <<: *hub
+    cpus: 0.125
+    mem_limit: 768m
+    memswap_limit: 768m
+    volumes: ["data-d8:/var/lib/anima", "run-d8:/run/anima"]
+
+  sim-free:
+    <<: *sim
+    volumes:
+      - ./:/loadtest:ro
+      - ../../../../apps/client/src/lib:/client:ro
+      - run-free:/run/anima
+      - ${RESULTS:?}/free/ctl:/ctl
+      - ${RESULTS:?}/free/out:/out
+  sim-solo:
+    <<: *sim
+    volumes:
+      - ./:/loadtest:ro
+      - ../../../../apps/client/src/lib:/client:ro
+      - run-solo:/run/anima
+      - ${RESULTS:?}/solo/ctl:/ctl
+      - ${RESULTS:?}/solo/out:/out
+  sim-plus:
+    <<: *sim
+    volumes:
+      - ./:/loadtest:ro
+      - ../../../../apps/client/src/lib:/client:ro
+      - run-plus:/run/anima
+      - ${RESULTS:?}/plus/ctl:/ctl
+      - ${RESULTS:?}/plus/out:/out
+  sim-d8:
+    <<: *sim
+    volumes:
+      - ./:/loadtest:ro
+      - ../../../../apps/client/src/lib:/client:ro
+      - run-d8:/run/anima
+      - ${RESULTS:?}/d8/ctl:/ctl
+      - ${RESULTS:?}/d8/out:/out
+
+  # Real `anima-link device` processes joined to hub-d8, and the simulator that pushes through
+  # them. Copy `anima-link` out of the hub image into $RESULTS/linkbin first.
+  linkdevs:
+    image: python:3.13-slim-trixie
+    user: "10001:10001"
+    init: true
+    working_dir: /loadtest
+    command: ["python", "-u", "linkdevs.py"]
+    environment:
+      ANIMA_LOADTEST_CLOUD_KEY: ${ANIMA_LOADTEST_CLOUD_KEY:?}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./:/loadtest:ro
+      - ${RESULTS:?}/linkbin:/linkbin:ro
+      - run-d8:/run/anima
+      - ${RESULTS:?}/d8link/ctl:/ctl
+      - ${RESULTS:?}/d8link/out:/out
+      - ../../../../apps/client/src/lib:/client:ro
+    profiles: [links]
+
+  # psql for table sizes: the tree of the hub has none. Same user, so peer sign-in works.
+  psql:
+    image: postgres:17.11-bookworm
+    user: "10001:10001"
+    init: true
+    command: ["sleep", "infinity"]
+    network_mode: none
+    volumes:
+      - run-free:/hub/free
+      - run-solo:/hub/solo
+      - run-plus:/hub/plus
+      - run-d8:/hub/d8
+
+networks:
+  default: {}
+  targets:
+    internal: true
+    ipam:
+      config: [{subnet: 10.213.0.0/24}]
+
+volumes:
+  data-free: {}
+  data-solo: {}
+  data-plus: {}
+  data-d8: {}
+  run-free: {}
+  run-solo: {}
+  run-plus: {}
+  run-d8: {}
+
+secrets:
+  cloud_key:
+    environment: ANIMA_LOADTEST_CLOUD_KEY

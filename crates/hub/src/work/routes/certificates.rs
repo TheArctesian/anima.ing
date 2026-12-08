@@ -3,7 +3,10 @@
 //!
 //! The hub holds the ACME account and asks; the proxy only answers the challenge and gets the
 //! certificate from the hub. No real ACME request is made in this version: [`NotConfigured`] is
-//! the one issuer of the hub until OD-HOST-44 is decided, and the tests give a double.
+//! the one issuer of the hub until OD-HOST-44 is decided, and the tests give a double. The ACME
+//! flow itself is [`acme::Acme`], behind an authority that only the tests give (task H22).
+
+pub mod acme;
 
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};

@@ -48,10 +48,10 @@ type Config struct {
 	NoticeEvery int
 	// LookupTXT reads the TXT records of the identity's HubName (LNK-007). Nil means the system's resolver.
 	LookupTXT func(ctx context.Context, name string) ([]string, error)
-	// OpenPort reports, for each request, whether the hub may reach a local port (HMD-048, HMD-049). Nil opens none.
-	OpenPort func(port uint16) bool
-	// RDP dials the dedicated host when direct TCP to port 3389 is unsuitable.
-	RDP func(time.Duration) (net.Conn, error)
+	// PermitPort grants access to a local port until its context ends (HMD-048, HMD-049). Nil opens none.
+	PermitPort func(port uint16) context.Context
+	// DialRDP reaches the authenticated bundled host on Apple Silicon. Other hosts use loopback TCP.
+	DialRDP func(context.Context) (net.Conn, error)
 	// Now is the clock. Nil means the system clock.
 	Now       func() time.Time
 	DebugLogf tunnel.Logf
@@ -78,8 +78,9 @@ type Link struct {
 	path       tunnel.Path
 	reverse    net.Conn
 	presentNow chan struct{}
-	openPort   func(port uint16) bool
-	rdp        func(time.Duration) (net.Conn, error)
+	offered    chan tunnel.Address
+	permitPort func(port uint16) context.Context
+	dialRDP    func(context.Context) (net.Conn, error)
 	giving     chan struct{}
 }
 
@@ -138,8 +139,8 @@ func start(cfg Config) (*Link, error) {
 	ctx, stop := context.WithCancel(context.Background())
 	link := &Link{
 		device: device, saved: cfg.Identity, listener: listener, daemon: cfg.DaemonSocket, stop: stop, path: tunnel.Path{Kind: tunnel.PathNone},
-		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1),
-		openPort: cfg.OpenPort, rdp: cfg.RDP, giving: make(chan struct{}, maxLocalConnections),
+		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1), offered: make(chan tunnel.Address, 1),
+		permitPort: cfg.PermitPort, dialRDP: cfg.DialRDP, giving: make(chan struct{}, maxLocalConnections),
 	}
 	if link.now == nil {
 		link.now = time.Now
@@ -206,6 +207,8 @@ func (l *Link) keepAlive(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		case address := <-l.offered:
+			l.keepNext(address)
 		}
 	}
 }

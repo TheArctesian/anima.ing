@@ -83,6 +83,7 @@ Each service writes its log as JSON files, 10 MB each, 10 files.
    | `ANIMA_PERMITTED_NETWORKS` | no | `100.64.0.0/10` | Client networks that may use the hub (NET-001): the VPN range and the site subnets, comma-separated. |
    | `ANIMA_LOG` | no | `info` | Hub log filter. |
    | `ANIMA_PUBLIC_ORIGIN` | no | `https://hub.anima.ing` | The origin clients use. The hub checks the browser cookie's `Origin` against it, and the web client's security headers use it. |
+   | `ANIMA_PREVIEW_ORIGIN` | no | empty (previews off) | Dedicated HTTPS DNS suffix for managed Code previews, for example `https://preview.anima.ing`. Compose uses port 443; omit a port, path and trailing slash. The certificate service orders its wildcard SAN. |
    | `APPRISE_ALLOW_SERVICES` | no | `discord,tgram,slack` | The services Apprise may send to. See "Apprise". |
    | `ANIMA_ACME_SERVER` | no | Let's Encrypt production | Use the staging URL to test. |
    | `ANIMA_RELEASES_ENDPOINT` | no | empty (publishing off) | The R2 S3 API origin, `https://<account>.r2.cloudflarestorage.com`. See "Release publishing". |
@@ -249,12 +250,77 @@ with Docker at every boot; the rules must already be in the boot copy of the fir
 - **Outside the hub's deny list.** Apprise's own onward traffic is not covered by `ANIMA_PROBE_DENY`.
   The allow list and the attachment reject do not contain it. The host firewall rule (step 7) does.
 
+## Route proxy (optional, task H21)
+
+The reverse proxy of the routes of applications is a second image, `anima-route-proxy`
+(`deploy/route-proxy/Dockerfile`, R-747). It is off by default. It runs as user 10002 in the group
+of the hub and reaches the hub only through the socket in the named volume `routes_socket` (mode `0660`; the hub
+answers only user ID 10002, SF-329). It joins only its own network `routes` (172.30.5.0/24, address 172.30.5.10),
+so it shares no network with guacd or PostgreSQL. It publishes no port yet: the public listener waits for the ACME
+account (OD-HOST-44). To start it:
+
+```sh
+# In deploy/.env, so that a later plain `docker compose up -d` keeps the socket on:
+#   ANIMA_ROUTES_SOCKET=/run/anima-routes/routes.sock
+docker compose --profile routes up -d
+```
+
+**Do not start the profile without a host firewall rule for the network `routes`.** The network has a route
+out, so without a rule the proxy can reach the host through 172.30.5.1, the published port of the hub on its VPN
+address, the VPN and the other Docker networks. Separate networks do not stop that. The rule, in the `DOCKER-USER`
+chain of the host, drops new connections from 172.30.5.0/24 to the host, to 100.64.0.0/10, to 10.0.0.0/8,
+172.16.0.0/12 and 192.168.0.0/16, and keeps the return traffic of connections the proxy answers. No file in this
+repository installs it yet, and this change makes no change to the VPS: the operator adds it before the profile
+runs, as for Apprise.
+
+Build it only with BuildKit (`docker compose build` or `docker buildx build`): the classic builder ignores
+`deploy/route-proxy/Dockerfile.dockerignore` and would send the whole repository as the context.
+
+Without `ANIMA_ROUTE_PROXY_LISTEN` the proxy says that it is off and stops. If an older volume `routes_socket`
+exists with a different owner, the hub logs `fault="socket"`: remove the volume with the hub stopped
+(`docker volume rm deploy_routes_socket`) so that Docker makes it again from the image.
+
+## Use a released hub image
+
+Each stable release publishes a `hub-<version>` entry on
+[GitHub Releases](https://github.com/TheArctesian/anima.ing/releases). It holds
+the Linux x86-64 Docker archive, its SHA-256 file, and the source tag for the
+same main commit. Use the Compose files at that tag.
+
+On a self-hosted server, back up the database and the hub key and state before
+an upgrade. Download both files and use the revision printed in the release
+notes for `<short>`.
+
+```sh
+sha256sum -c anima-hub-<short>.tar.zst.sha256
+zstd -dc anima-hub-<short>.tar.zst | docker load
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' anima-hub:<short>
+```
+
+The inspect command prints the full release commit. Use steps 4 and 5 of
+[Build the hub image on GitHub](#build-the-hub-image-on-github) to select the
+image, run migrations and check the hub. Keep the previous image and backup
+until the upgrade checks pass.
+
+## Hand off a hosted hub release manually
+
+After the stable hub archive publishes, the main release's **Hosted canary
+handoff** prints a `gh workflow run` command when the dispatch token is absent.
+Use that command with your private repository access. The command pins the
+published version, its main commit and the public release run.
+
+Verify the private canary run succeeded before approving `hosted-hub-production`
+on that same public run. After approval, **Hosted fleet handoff** gives the
+command for the remaining hubs. The pool checks the protected approval and the
+successful canary for the exact release before continuing. The private workflow
+run is the deployment result when you use the manual handoff.
+
 ## Build the hub image on GitHub
 
 The workflow `hub-image` (`.github/workflows/hub-image.yml`) builds `deploy/hub/Dockerfile` for
 linux/amd64 on a runner of GitHub, so no computer of the operator needs Docker for the build. It
-publishes nothing: there is no registry, no secret and no tag. The file is kept as an artifact of
-the run for 3 days. `<sha>` below is the full hash of the commit, `<short>` is its first 9
+keeps the build of an `image/*` branch as an Actions artifact for 3 days. The stable release
+uses the same build job and publishes a versioned download. `<sha>` below is the full hash of the commit, `<short>` is its first 9
 characters, and `<host>` is the server. Each change to a server needs the operator's confirmation
 first (VPS-005).
 
@@ -1093,3 +1159,37 @@ Undo: remove the device in the app.
   the roles, runs the certificate hook on a fixture certificate with the real container
   limits, and starts the hub without `migrate`. It uses a temporary copy of this folder and
   contacts neither Let's Encrypt nor Cloudflare.
+
+
+## Managed Code preview ingress
+
+Set `ANIMA_PREVIEW_ORIGIN` to a dedicated DNS origin, such as
+`https://preview.anima.ing`. Each grant uses an unpredictable UUID hostname below
+that suffix. Create a wildcard DNS record for `*.preview.anima.ing` resolving to
+the hub's **private VPN address**, reachable by the enrolled clients. Keep DNS
+records unproxied. The hub's existing permitted-network policy remains in force;
+this does not publish the node or its development port on the Internet.
+
+The `certs` container receives the same origin as the hub and orders a certificate
+covering `hub.anima.ing` and `*.preview.anima.ing` through DNS-01. Its existing DNS
+credential must be authorized for the chosen zone. A separate ACME state directory
+per preview suffix ensures enabling or changing previews creates the required SAN
+set instead of reusing a still-valid hub-only certificate. The installer retains
+its atomic PEM replacement. Wait for successful issuance before treating preview
+TLS as available; a running certificate service or an existing hub certificate
+alone does not prove wildcard coverage. Changing deployment configuration and DNS
+is an operator rollout step, not performed by the source migration.
+
+The hub terminates preview HTTPS directly. No additional gateway container, node
+port publishing, or wildcard route to the app is needed. Exact endpoint hosts enter
+the isolated preview proxy; other hosts in the suffix return 404. If an external
+reverse proxy is used, preserve the original Host and WebSocket upgrade, provide
+matching wildcard TLS, and retain the private-network boundary. Do not rewrite
+preview Host to the hub hostname. Compose's certificate automation assumes its
+existing `hub.anima.ing` host and port 443; deployments with other hub names or
+ports must provision matching certificates through their ingress configuration.
+
+With the origin unset, grant creation fails before persisting a preview. Keep the
+origin stable while grants are active. Wildcard resolution, SAN coverage, network
+denial, HTTP streaming, WebSocket upgrades and grant revocation remain on the
+deferred VM/integration qualification list.

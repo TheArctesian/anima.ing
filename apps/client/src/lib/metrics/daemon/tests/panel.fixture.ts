@@ -23,6 +23,7 @@ export async function settle(): Promise<void> {
 /** `shell` null is a browser, the default. */
 export interface Place {
   readonly host?: string;
+  readonly origin?: string;
   readonly shell?: ThisComputerShell | null;
 }
 
@@ -32,10 +33,10 @@ interface Setup extends Place {
 }
 
 function mountPanel(calls: DaemonCalls, source: 'NONE' | 'DAEMON', setup: Setup): void {
-  const { release, clipboard, host = '100.64.0.9', shell = null } = setup;
+  const { release, clipboard, host = '100.64.0.9', origin = 'https://hub.test', shell = null } = setup;
   app = mount(DaemonPanel, {
     target: document.body,
-    props: { deviceId: 'd1', deviceName: 'nas', host, source, calls, origin: 'https://hub.test', now: () => clock, release, clipboard, shell },
+    props: { deviceId: 'd1', deviceName: 'nas', host, source, calls, origin, now: () => clock, release, clipboard, shell },
   });
 }
 
@@ -70,6 +71,7 @@ export async function show(
     release: props.release === undefined ? RELEASE : props.release,
     clipboard,
     host: props.host,
+    origin: props.origin,
     shell: props.shell,
   });
   await settle();

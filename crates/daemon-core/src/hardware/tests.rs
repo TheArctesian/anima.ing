@@ -174,6 +174,7 @@ fn mac() -> Hardware {
 fn cap_032_the_member_round_trips_and_its_features_are_sorted() {
     let text = serde_json::to_string(&mac()).unwrap();
     assert!(text.contains("\"usableMemory\":{\"bytes\":38654705664,\"source\":\"default_share\"}"));
+    assert!(text.contains("\"thermalState\":\"nominal\",\"operatorActive\":true"));
     assert!(text.contains("{\"name\":\"cuda\",\"state\":\"not_supported\"}"));
     let back: Hardware = serde_json::from_str(&text).unwrap();
     let accepted = back.accepted().expect("fits");

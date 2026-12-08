@@ -1,0 +1,39 @@
+name: Staging distribution
+
+on:
+  workflow_run:
+    workflows: [Staging qualification]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: "13,33,53 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: staging-distribution
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.ANIMA_STAGING_ADVANCE == 'on' &&
+      (vars.ANIMA_TESTFLIGHT_STAGING == 'on' || vars.ANIMA_OS_RELEASES == 'on') &&
+      (github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Queue enabled releases of the qualified staging tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTFLIGHT_STAGING: ${{ vars.ANIMA_TESTFLIGHT_STAGING }}
+          OS_RELEASES: ${{ vars.ANIMA_OS_RELEASES }}
+        run: sh deploy/bin/queue-staging-releases

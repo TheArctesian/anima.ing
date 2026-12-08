@@ -124,19 +124,4 @@ mod tests {
         assert!(!widens(&before, &off, &catalogue), "--off");
         assert!(widens(&off, &before, &catalogue), "reset after --off");
     }
-
-    #[test]
-    fn mcp_014_f4_only_a_terminal_may_widen_and_anyone_may_narrow() {
-        let catalogue = catalogue();
-        let (before, wider) = after(|p| p.choose(DELETE, State::Allow));
-        let refused = by_a_person(false, &before, &wider, &catalogue).expect_err("no terminal");
-        assert_eq!(refused.exit_code(), 2);
-        let text = refused.to_string();
-        assert!(
-            text.contains("terminal") && text.contains("Settings"),
-            "{text}"
-        );
-        assert!(by_a_person(true, &before, &wider, &catalogue).is_ok());
-        assert!(by_a_person(false, &wider, &before, &catalogue).is_ok());
-    }
 }

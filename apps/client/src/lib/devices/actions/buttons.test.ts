@@ -139,7 +139,7 @@ const closed = (): Promise<void> =>
     expect(document.querySelector('.panel')).toBeNull();
   });
 
-describe('Web menu closing (WEB-003)', () => {
+describe('Web menu closing on scroll (WEB-003)', () => {
   it('WEB-003: a scroll that moves the button closes the open menu, so it never floats away from its button', async () => {
     const button = openMenu();
     vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 120, 40, 20));
@@ -148,13 +148,41 @@ describe('Web menu closing (WEB-003)', () => {
     await closed();
   });
 
+  it('MOT-002: a scroll that moves the button up closes the open menu', async () => {
+    const button = openMenu();
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -50, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    await closed();
+  });
+
+  it('MOT-002: a scroll that moves the button sideways closes the open menu', async () => {
+    const button = openMenu();
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 0, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    await closed();
+  });
+
+  it('WEB-011: a sub-pixel drift within the tolerance keeps the menu open', () => {
+    const button = openMenu();
+    // 2 px on both axes: sub-pixel layout settling up to the anchor tolerance is not a move.
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(2, 2, 40, 20));
+    document.body.dispatchEvent(new Event('scroll'));
+    flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.panel')).not.toBeNull();
+  });
+
   it('WEB-003: a scroll that leaves the button where it was keeps the menu open', () => {
     openMenu();
     document.body.dispatchEvent(new Event('scroll'));
     flushSync();
     expect(document.querySelector('.panel')).not.toBeNull();
   });
+});
 
+describe('Web menu closing on resize or press (WEB-003)', () => {
   it('WEB-003: a resize that changes the width closes the open menu', async () => {
     openMenu();
     vi.stubGlobal('innerWidth', window.innerWidth + 200);

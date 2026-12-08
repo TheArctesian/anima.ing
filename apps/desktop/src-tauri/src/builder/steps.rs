@@ -222,7 +222,9 @@ impl Workshop<'_> {
         self.stage(target, &link::copies(&self.clone, target), &[link::PROGRAM])
             .await?;
         self.check_staged(target, &[link::PROGRAM]).await?;
-        let binaries = rust_programs::PROGRAMS.map(|(_, binary)| binary);
+        let binaries: Vec<&str> = rust_programs::of(target)
+            .map(|(_, binary)| binary)
+            .collect();
         self.rust_programs(target, version).await?;
         self.stage(
             target,

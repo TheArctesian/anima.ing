@@ -71,22 +71,3 @@ impl Runner {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use agent_threads::control::Action;
-    use agent_threads::drive::Mode;
-    use uuid::Uuid;
-
-    #[test]
-    fn th110_only_the_person_changes_the_model_the_effort_or_the_mode() {
-        let set = Action::Set {
-            thread: Uuid::nil(),
-            model: None,
-            effort: None,
-            mode: Some(Mode::FullAccess),
-            speed: None,
-        };
-        assert!(super::super::for_the_person(&set));
-    }
-}

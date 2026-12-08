@@ -48,15 +48,17 @@ pub(super) async fn delete_kinds(
 }
 
 /// No `legacy_host`: the sealed value holds its host (SEC-011).
+/// `entered_by` is the `entered_by` text of the row: `operator` or `daemon` (K2 0222).
 pub(super) async fn insert(
     conn: &mut PgConnection,
-    device: DeviceId,
-    kind: &str,
+    (device, kind): (DeviceId, &str),
     sealed: &Sealed,
+    entered_by: &str,
 ) -> Result<(), Error> {
     sqlx::query(
-        "INSERT INTO credentials.secrets (id, device_id, kind, nonce, ciphertext, key_id) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO credentials.secrets \
+         (id, device_id, kind, nonce, ciphertext, key_id, entered_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(Uuid::now_v7())
     .bind(device)
@@ -64,6 +66,7 @@ pub(super) async fn insert(
     .bind(sealed.nonce())
     .bind(sealed.ciphertext())
     .bind(sealed.key_id())
+    .bind(entered_by)
     .execute(conn)
     .await
     .map_err(|error| {
@@ -121,6 +124,22 @@ pub(super) async fn devices_with_kinds(
     .fetch_all(db)
     .await?;
     Ok(found.into_iter().collect())
+}
+
+/// The `entered_by` text of each given device's row of `kind`, in one query.
+pub(super) async fn entered_by_of_kind(
+    db: &PgPool,
+    devices: &[DeviceId],
+    kind: &str,
+) -> Result<Vec<(DeviceId, String)>, Error> {
+    Ok(sqlx::query_as(
+        "SELECT device_id, entered_by FROM credentials.secrets \
+         WHERE device_id = ANY($1) AND kind = $2",
+    )
+    .bind(devices)
+    .bind(kind)
+    .fetch_all(db)
+    .await?)
 }
 
 #[derive(sqlx::FromRow)]

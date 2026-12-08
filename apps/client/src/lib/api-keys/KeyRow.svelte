@@ -15,69 +15,88 @@
   const expired = $derived(isExpired(key, expiredAt));
 </script>
 
+<!-- A row like a setting: the name over one line of facts, Revoke at the end. The facts stay a list of terms for a
+     screen reader; on screen the terms that the value already says are left out. -->
 <li aria-label={placeholder ? undefined : key.name} class:placeholder>
-  <div class="head">
+  <div class="text">
     <strong>{key.name}</strong>
-    <FormButton tabindex={0} tone="danger" aria-label="Revoke {key.name}" data-revoke={key.id} onclick={onRevoke}>Revoke</FormButton>
+    <dl>
+      <div><dt class="unseen">Scope</dt><dd>{scopeLabel(key.scope)}</dd></div>
+      <div><dt class="unseen">Used by</dt><dd>{madeForLabel(key.madeFor)}</dd></div>
+      <div><dt class="unseen">Prefix</dt><dd class="mono">{key.prefix}</dd></div>
+      <div>
+        <dt>Expires</dt>
+        <dd>
+          <time datetime={key.expiresAt}>{shownDate(key.expiresAt)}</time>
+          {#if expired}<span class="expired">Expired</span>{/if}
+        </dd>
+      </div>
+      <div>
+        <dt>Last used</dt>
+        <dd>
+          {#if key.lastUsedAt === null}Never{:else}<time datetime={key.lastUsedAt}>{lastUsedText(key)}</time>{/if}
+        </dd>
+      </div>
+    </dl>
   </div>
-  <dl>
-    <div><dt>Scope</dt><dd>{scopeLabel(key.scope)}</dd></div>
-    <div><dt>Used by</dt><dd>{madeForLabel(key.madeFor)}</dd></div>
-    <div><dt>Prefix</dt><dd class="mono">{key.prefix}</dd></div>
-    <div>
-      <dt>Expires</dt>
-      <dd>
-        <time datetime={key.expiresAt}>{shownDate(key.expiresAt)}</time>
-        {#if expired}<span class="expired">Expired</span>{/if}
-      </dd>
-    </div>
-    <div>
-      <dt>Last used</dt>
-      <dd>
-        {#if key.lastUsedAt === null}Never{:else}<time datetime={key.lastUsedAt}>{lastUsedText(key)}</time>{/if}
-      </dd>
-    </div>
-  </dl>
+  <FormButton tabindex={0} tone="ghost" aria-label="Revoke {key.name}" data-revoke={key.id} onclick={onRevoke}>Revoke</FormButton>
 </li>
 
 <style>
   li {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--surface-raised);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-3) var(--space-1);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
-  .head {
+  .text {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
   }
 
   strong {
     min-inline-size: 0;
+    font-weight: var(--weight-medium);
     overflow-wrap: anywhere;
   }
 
+  /* One line of facts with a dot between them. */
   dl {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
+    gap: 0 var(--space-2);
     margin: 0;
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
   }
 
-  dt {
-    color: var(--text-secondary);
-    font-size: var(--text-xs);
+  dl > div {
+    display: flex;
+    gap: var(--space-1);
   }
 
+  dl > div + div::before {
+    content: '·' / '';
+    margin-inline-end: var(--space-1);
+  }
+
+  dt,
   dd {
     margin: 0;
-    font-size: var(--text-sm);
+  }
+
+  .unseen {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .mono {
@@ -86,10 +105,10 @@
 
   /* A skeleton row: blocks where the text would be, no shimmer, so reduced motion needs no change (5.7.3, Loading). */
   .placeholder :is(strong, dt, dd),
-  .placeholder .head :global(button) {
+  .placeholder > :global(button) {
     border-color: transparent;
     border-radius: var(--radius-sm);
-    background: var(--surface-overlay);
+    background: var(--surface-raised);
     color: transparent;
   }
 
@@ -98,6 +117,7 @@
     margin-inline-start: var(--space-1);
     padding-inline-start: var(--space-1);
     border-inline-start: var(--border-focus) solid var(--status-warning);
+    color: var(--text);
     font-weight: var(--weight-medium);
   }
 </style>

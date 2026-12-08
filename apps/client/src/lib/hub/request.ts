@@ -1,5 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { print } from 'graphql';
+import { getOperationAST, OperationTypeNode, print, type DocumentNode } from 'graphql';
 import type { HubAddress } from './address';
 import { gatewayCode, gatewayError, hubDidNotAnswer } from './gateway/gateway';
 import { isGraphQLResponse, MALFORMED, noAnswer, parseResponse, TOKEN_UNREADABLE, type HubResult } from './error';
@@ -39,19 +39,34 @@ function headersFor(token: string | null): Record<string, string> {
   return headers;
 }
 
-async function answerText(transport: HttpTransport, token: string | null, body: string): Promise<string | undefined> {
+/** `lost`: the connection ended before an answer; `late`: no answer within the timeout. */
+type Attempt = { readonly kind: 'answered'; readonly text: string } | { readonly kind: 'lost' | 'late' };
+
+async function attempt(transport: HttpTransport, token: string | null, body: string): Promise<Attempt> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), transport.timeoutMs);
   try {
     const init = { method: 'POST', headers: headersFor(token), body, signal: abort.signal };
     const response = await transport.fetch(transport.address.http, init);
-    return await response.text();
+    return { kind: 'answered', text: await response.text() };
   } catch {
     // fetch rejects only when no answer arrived (network, TLS, reset, timeout); the reason is the same for the operator.
-    return undefined;
+    return { kind: abort.signal.aborted ? 'late' : 'lost' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A query whose connection was lost goes once more: Apple's network stack sends a POST on a kept-alive
+ * connection that the hub closes at that moment, and does not send it again itself (NET-004).
+ * A mutation goes only once, because the hub may have run it; a late answer is not asked again.
+ */
+async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, body: string): Promise<string | undefined> {
+  const first = await attempt(transport, token, body);
+  const query = getOperationAST(document)?.operation === OperationTypeNode.QUERY;
+  const last = first.kind === 'lost' && query ? await attempt(transport, token, body) : first;
+  return last.kind === 'answered' ? last.text : undefined;
 }
 
 function parseJson(text: string): unknown {
@@ -70,7 +85,7 @@ export async function sendRequest<TResult, TVariables>(
 ): Promise<HubResult<TResult>> {
   const token = await readToken(transport.token, transport.address);
   if (!token.ok) return token;
-  const text = await answerText(transport, token.value, JSON.stringify({ query: print(document), variables }));
+  const text = await answerText(transport, token.value, document, JSON.stringify({ query: print(document), variables }));
   if (text === undefined) {
     transport.signal('failed');
     return { ok: false, error: noAnswer(transport.address.origin) };

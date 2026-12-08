@@ -19,9 +19,11 @@
     defaultTemplate: NotificationTemplateInput;
     placeholders: readonly string[];
     clock?: LoadingClock;
+    /** Called with true once the first load has an answer, success or failure. */
+    onSettled?: (settled: boolean) => void;
   }
 
-  const { api, defaultTemplate, placeholders, clock }: Props = $props();
+  const { api, defaultTemplate, placeholders, clock, onSettled = () => undefined }: Props = $props();
   let channels = $state<readonly NotificationChannel[] | null>(null);
   let loadFailed = $state(false);
   let retrying = $state(false);
@@ -34,6 +36,7 @@
   // The clock is fixed for the life of the list.
   // svelte-ignore state_referenced_locally
   const skeleton = skeletonDelay(() => loading, clock);
+  $effect(() => onSettled(!loading));
 
   async function load(): Promise<void> {
     const result = await api.channels();
@@ -104,7 +107,7 @@
     {#snippet label()}
       <h3>Channels</h3>
     {/snippet}
-    <FormButton tabindex={0} data-add onclick={() => { editing = { channel: null }; }}>Add channel</FormButton>
+    <FormButton tabindex={0} tone="ghost" icon="carbon:add" data-add onclick={() => { editing = { channel: null }; }}>Add channel</FormButton>
   </SettingRow>
   <div class="stack" aria-busy={loading}>
     {#if loadFailed}
@@ -193,8 +196,8 @@
   .skeleton {
     box-sizing: border-box;
     min-block-size: calc(var(--text-sm) * var(--leading-tight) + 2 * var(--space-3) + var(--border-thin));
-    padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
+    padding: var(--space-3) var(--space-1);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   .quiet {
@@ -205,7 +208,7 @@
   }
 
   .skeleton {
-    background: var(--surface-overlay);
+    background: none;
   }
 
   .skeleton span {
@@ -226,6 +229,7 @@
   }
 
   ul {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     margin: 0;

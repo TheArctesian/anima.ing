@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/TheArctesian/anima/link/ports"
+	"github.com/TheArctesian/anima/link/rdppeer"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/testpath"
 )
@@ -63,7 +64,7 @@ func TestHMD049OnlyThePortsOfTheSessionsCanBeOpen(t *testing.T) {
 	if !ports.Allowed(3389, "windows") || !ports.Allowed(3389, "linux") {
 		t.Fatal("port 3389 must remain available on Windows and Linux")
 	}
-	if ports.Allowed(3389, "darwin") != (runtime.GOARCH == "arm64") {
+	if ports.Allowed(3389, "darwin") && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
 		t.Fatal("macOS RDP must be limited to Apple Silicon")
 	}
 	if err := ports.Turn(dir, 3389, true); (err == nil) != (runtime.GOOS == "windows" || runtime.GOOS == "linux") {
@@ -104,8 +105,8 @@ func TestHMD049AChangeBesideTheRunningLinkAppliesAtOnce(t *testing.T) {
 	}
 }
 
-func TestMRDP004(t *testing.T) {
-	if runtime.GOOS != "darwin" || runtime.GOARCH != "arm64" {
+func TestMRDP004SameUserSocketCannotEnableBundledRDP(t *testing.T) {
+	if !rdppeer.Supported {
 		t.Skip("Apple Silicon macOS only")
 	}
 	path, err := testpath.MkdirTemp("anima-rdp")
@@ -122,7 +123,7 @@ func TestMRDP004(t *testing.T) {
 	if err := ports.Turn(dir, 3389, true); !errors.Is(err, ports.ErrHostNotReady) || ports.IsOpen(dir, 3389) {
 		t.Fatalf("opt-in without a bundled host must fail, got %v", err)
 	}
-	listener, err := dir.Listen(ports.RDPSocket)
+	listener, err := dir.Listen("rdp.sock")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,10 +131,7 @@ func TestMRDP004(t *testing.T) {
 	if ports.IsOpen(dir, 3389) {
 		t.Fatal("starting the host must not opt in to the Link route")
 	}
-	if err := ports.Turn(dir, 3389, true); err != nil || !ports.IsOpen(dir, 3389) {
-		t.Fatalf("opt-in with the bundled host failed: %v", err)
-	}
-	if err := ports.Turn(dir, 3389, false); err != nil || ports.IsOpen(dir, 3389) {
-		t.Fatalf("revoking Link access failed: %v", err)
+	if err := ports.Turn(dir, 3389, true); !errors.Is(err, ports.ErrHostNotReady) || ports.IsOpen(dir, 3389) {
+		t.Fatalf("the replacement socket gained an RDP route: %v", err)
 	}
 }

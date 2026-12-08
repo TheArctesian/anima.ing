@@ -8,10 +8,10 @@ use std::fmt::Write as _;
 
 use agent_threads::git::{GitRefusal, PullRequestPage};
 
-use super::super::place::{Worktree, own};
+use super::super::place::{Home, Worktree, own};
 use super::super::run::Git;
 use super::super::run::settings::Setting;
-use super::super::status;
+use super::super::{remote, status};
 
 /// The page of a forge that compares `head` with `base`, from the URL of the remote. `None` for
 /// a forge that is not known, or a URL whose parts have a character that is not allowed.
@@ -76,6 +76,7 @@ fn in_url(name: &str) -> String {
 /// # Errors
 /// The [`GitRefusal`] that the page shows as the reason.
 pub async fn prepare(
+    home: &Home,
     git: &Git,
     worktree: &Worktree,
     listed: &[Setting],
@@ -90,9 +91,10 @@ pub async fn prepare(
         return Err(GitRefusal::NotOurBranch);
     }
     let (_, url) = status::remote(listed).ok_or(GitRefusal::NoRemote)?;
-    // Pushed is what the runner itself sent, not what a ref of the repository says.
+    // Pushed is what the runner itself sent, or what the person's own check of the remote
+    // saw; never what a ref of the repository says.
     let tip = own::tip(git, worktree).await?.commit;
-    if tip.is_none() || status::sent(git, worktree, &head).await != tip {
+    if tip.is_none() || remote::pushed(home, git, worktree, (&url, &head)).await != tip {
         return Err(GitRefusal::NotPushed);
     }
     if now.ahead_of_default == 0 {

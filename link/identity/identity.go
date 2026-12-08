@@ -23,6 +23,8 @@ type Hub struct {
 	Relay tunnel.Relay
 	// NextRelay is the relay that the hub will change to; while it is set, devices are told the next address (LNK-007).
 	NextRelay tunnel.Relay
+	// Move is the state of a move that the hub makes by itself (HMD-079).
+	Move Move
 }
 
 // savedHub is the file form of Hub, the only form that holds the secrets as text.
@@ -31,6 +33,7 @@ type savedHub struct {
 	PresharedKey string       `json:"presharedKey"`
 	Relay        tunnel.Relay `json:"relay"`
 	NextRelay    tunnel.Relay `json:"nextRelay"`
+	Move         Move         `json:"move,omitzero"`
 }
 
 // LoadHub reads the hub's identity; at the first call it makes the keys and saves them.
@@ -49,7 +52,7 @@ func LoadHub(dir *statedir.Dir) (Hub, error) {
 	if keyErr != nil || pskErr != nil {
 		return Hub{}, fmt.Errorf("%w: %s", statedir.ErrDamaged, hubFile)
 	}
-	return Hub{Key: key, PresharedKey: psk, Relay: saved.Relay, NextRelay: saved.NextRelay}, nil
+	return Hub{Key: key, PresharedKey: psk, Relay: saved.Relay, NextRelay: saved.NextRelay, Move: saved.Move}, nil
 }
 
 // ErrNoNextRelay means that the hub has announced no relay to change to.
@@ -66,7 +69,7 @@ func (h Hub) Switched() (Hub, error) {
 
 // Save writes the hub's identity.
 func (h Hub) Save(dir *statedir.Dir) error {
-	return dir.Write(hubFile, savedHub{h.Key.Reveal(), h.PresharedKey.Reveal(), h.Relay, h.NextRelay})
+	return dir.Write(hubFile, savedHub{h.Key.Reveal(), h.PresharedKey.Reveal(), h.Relay, h.NextRelay, h.Move})
 }
 
 // Device is the saved identity of a device.
@@ -91,6 +94,16 @@ type savedDevice struct {
 	NextHub string    `json:"nextHub,omitempty"`
 	Expires time.Time `json:"expires,omitzero"`
 	NextKey string    `json:"nextKey,omitempty"`
+}
+
+// WithNextHub gives the device with next as the next address of its hub (LNK-007, HMD-082), and whether that
+// changes it. An address of a different hub changes nothing, as a next address can come from anybody.
+func (d Device) WithNextHub(next tunnel.Address) (Device, bool) {
+	if next == d.NextHub || next == d.Hub || !next.SameHub(d.Hub) {
+		return d, false
+	}
+	d.NextHub = next
+	return d, true
 }
 
 // LoadDevice reads the device's identity; at the first call it makes the key and saves it.

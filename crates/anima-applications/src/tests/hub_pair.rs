@@ -13,7 +13,7 @@ fn other() -> Pair {
 }
 
 #[test]
-fn k10_6_4_2_the_origin_is_the_scheme_the_host_in_lower_case_and_the_port_always_written() {
+fn k10_6_4_2_accepts_canonical_network_origins() {
     let device = "0192f000-0000-7000-8000-000000000001";
     for origin in [
         "https://hub.example:443",
@@ -58,6 +58,32 @@ fn k10_6_4_2_the_origin_is_the_scheme_the_host_in_lower_case_and_the_port_always
         .is_none()
     );
     assert!(Pair::of("https://hub.example:443", "device").is_none());
+}
+
+#[test]
+fn k10_6_4_2_a_saved_private_link_pair_refuses_a_different_hub_key() {
+    let device = "0192f000-0000-7000-8000-000000000001";
+    let origin = format!("link:sha256:{}", "ab".repeat(32));
+    let paired = Pair::of(&origin, device).unwrap();
+    let PairDecision::First(record) = pair_decided(PairFile::Missing, SET_ON_AT, &paired) else {
+        panic!("the private-link identity must persist through restart");
+    };
+    let reopened = PairRecord::read(&record.written()).unwrap();
+    assert_eq!(
+        pair_decided(PairFile::Read(&reopened), SET_ON_AT, &paired),
+        PairDecision::Recorded
+    );
+    let different = Pair::of(&format!("link:sha256:{}", "cd".repeat(32)), device).unwrap();
+    assert!(matches!(
+        pair_decided(PairFile::Read(&reopened), SET_ON_AT, &different),
+        PairDecision::Different(Some(_))
+    ));
+    for invalid in [
+        format!("link:sha256:{}", "AB".repeat(32)),
+        "link:sha256:abcd".into(),
+    ] {
+        assert!(Pair::of(&invalid, device).is_none());
+    }
 }
 
 #[test]

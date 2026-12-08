@@ -10,11 +10,11 @@ use tokio_tungstenite::tungstenite::http::StatusCode;
 use super::{
     bench::{END_WAIT, Setup, address, bench, ending_within_end_wait, now, operator, patient},
     ended_once,
-    fake_guacd::{Act, Script, fake_guacd},
-    heard,
+    fake_guacd::{Act, RDP_ARGS, Script, fake_guacd},
+    heard, opened,
     records::ended,
     session,
-    socket::open_with,
+    socket::{open_bounded, open_with},
 };
 use crate::fleet::sessions::{Actor, EndReason, SessionEnd, end::end_session, store};
 
@@ -188,13 +188,20 @@ async fn d_9_end_session_wins_over_a_guacd_that_stopped_reading(pool: PgPool) {
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_a_client_write_stalled_past_the_idle_wait_is_4002_timeout(pool: PgPool) {
-    let idle = Duration::from_secs(1);
-    let setup = Setup::route(move |route| route.timing.client_idle = idle);
-    let (guacd, bench, mut client) = session(&pool, setup).await;
+    let setup = Setup::route(|route| route.timing.client_idle = Duration::from_secs(2));
+    let mut guacd = fake_guacd(Script::Serve {
+        args: RDP_ARGS,
+        with_ready: "",
+    })
+    .await;
+    let bench = bench(&pool, &guacd.address, setup).await;
     let blob = format!("4.blob,1.0,8000.{};", "A".repeat(8_000));
-    guacd.act.send(Act::Send(blob.repeat(4_000))).ok();
-    // The client reads nothing until the hub's write has stalled past the idle wait.
-    tokio::time::sleep(idle + Duration::from_millis(500)).await;
+    guacd.act.send(Act::Send(blob)).unwrap();
+    let mut client = open_bounded(&bench).await;
+
+    // One blob fills the write pipe. Drain only after the hub starts closing the tunnel.
+    assert_eq!(heard(&mut guacd).await.opcode, "disconnect");
+    opened(&mut client).await;
     assert_eq!(client.close_code().await, Some(4002));
     let ended = ended(&pool, bench.session).await;
     ended_once(&ended, "timeout", "info", LOOPBACK);

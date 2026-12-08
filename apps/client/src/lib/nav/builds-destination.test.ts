@@ -51,10 +51,6 @@ it('THR-017: the desktop application has the Code item, above Agent usage', () =
   expect(links(DESKTOP_MAC, false)[1]?.querySelector('.words')?.textContent).toBe('Code');
 });
 
-it('THR-017: a browser has no Code item', () => {
-  expect(links(BROWSER).map((link) => link.getAttribute('href'))).not.toContain('/code');
-});
-
 it('BLD-080: a browser has no Builds item', () => {
   expect(links(BROWSER).map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
 });

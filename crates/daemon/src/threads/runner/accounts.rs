@@ -48,8 +48,11 @@ pub struct Models {
 }
 
 impl Models {
-    /// The list a program gave at `at`, in place of its earlier list.
+    /// A usable list supersedes the program's earlier list.
     pub fn note(&mut self, program: Program, models: Vec<ModelChoice>, at: DateTime<Utc>) {
+        if models.is_empty() {
+            return;
+        }
         self.rows.retain(|row| row.program != program);
         self.rows.push(ModelRow {
             program,
@@ -69,7 +72,9 @@ impl Models {
     /// TH117).
     #[must_use]
     pub fn offers(&self, program: Program, asked: &Asked<'_>) -> bool {
-        let effort = asked.effort.filter(|effort| !effort.common());
+        let effort = asked
+            .effort
+            .filter(|effort| program == Program::Grok || !effort.common());
         let speed = asked.speed.filter(|speed| *speed != STANDARD);
         if effort.is_none() && speed.is_none() {
             return true;

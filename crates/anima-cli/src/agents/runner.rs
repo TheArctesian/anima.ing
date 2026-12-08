@@ -1,7 +1,7 @@
 //! The local socket of this computer's thread runner (TH12, THR-128); nothing goes to the network.
 
 use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _, PermissionsExt as _};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agent_threads::control::{self, Action, Call, Outcome, Refusal, Reply};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
@@ -9,6 +9,8 @@ use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 
 use crate::failure::{Failure, Hint};
+
+mod startup;
 
 pub struct RunnerLink {
     lines: Lines<BufReader<OwnedReadHalf>>,
@@ -28,14 +30,27 @@ fn socket() -> Option<PathBuf> {
     Some(folder.join(control::SOCKET))
 }
 
+fn unavailable(socket: &Path) -> Failure {
+    startup::at_socket(socket).map_or_else(not_running, |issue| Failure::NotFound {
+        message: issue.to_string(),
+        hint: None,
+    })
+}
+
 impl RunnerLink {
+    /// The specified reason when a local runner is still waiting for its holder.
+    #[must_use]
+    pub fn startup_issue() -> Option<agent_threads::startup::StartupIssue> {
+        startup::at_socket(&socket()?)
+    }
+
     /// Connects only to a private socket of this user (THR-128).
     ///
     /// # Errors
     /// [`Failure::NotFound`] when no runner listens; [`Failure::Forbidden`] for a socket that is not private.
     pub async fn connect() -> Result<Self, Failure> {
         let socket = socket().ok_or_else(not_running)?;
-        let meta = std::fs::symlink_metadata(&socket).map_err(|_| not_running())?;
+        let meta = std::fs::symlink_metadata(&socket).map_err(|_| unavailable(&socket))?;
         let ours = meta.uid() == rustix::process::getuid().as_raw()
             && meta.permissions().mode().trailing_zeros() >= 6
             && meta.file_type().is_socket();
@@ -47,7 +62,7 @@ impl RunnerLink {
         }
         let stream = UnixStream::connect(&socket)
             .await
-            .map_err(|_| not_running())?;
+            .map_err(|_| unavailable(&socket))?;
         let (read, write) = stream.into_split();
         Ok(Self {
             lines: BufReader::new(read).lines(),
@@ -91,17 +106,56 @@ impl RunnerLink {
 
     /// # Errors
     /// As [`Self::send`] and [`Self::next`].
-    /// [`Failure::Conflict`] when the runner closed the connection at the call because its daemon
-    /// is older than this program and does not know the call.
+    /// [`Failure::NotDelivered`] when a start or prompt may have reached the runner but no answer came.
+    /// [`Failure::Conflict`] when an older daemon closes a different call that it does not know.
     pub async fn call(&mut self, action: Action) -> Result<Outcome, Failure> {
-        let id = self.send(action).await?;
+        let prompt = matches!(
+            action,
+            Action::Start { .. }
+                | Action::Send { .. }
+                | Action::WorkspaceReview(agent_threads::git::workspace::ReviewRequest {
+                    review: agent_threads::git::workspace::ReviewAction::Send(_),
+                    ..
+                })
+        );
+        let id = self.send(action).await.map_err(|failure| match failure {
+            Failure::NotFound { .. } if prompt => outcome_unknown(),
+            other => other,
+        })?;
         loop {
-            match self.next().await? {
-                Some(Reply::Done { id: done, result }) if done == id => return Ok(result),
-                Some(_) => {}
-                None => return Err(closed().await),
+            match self.next().await {
+                Ok(Some(Reply::Done { id: done, result })) if done == id => return Ok(result),
+                Ok(Some(_)) => {}
+                Ok(None) | Err(_) if prompt => return Err(outcome_unknown()),
+                Ok(None) => return Err(closed().await),
+                Err(failure) => return Err(failure),
             }
         }
+    }
+
+    /// One bounded Git summary request. An older runner can close the call without an answer.
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    pub(crate) async fn git_read(
+        mut self,
+        request: agent_threads::git::read::Request,
+    ) -> Option<agent_threads::git::read::Outcome> {
+        use tokio::io::AsyncReadExt as _;
+
+        let id = self.send(Action::GitRead(request)).await.ok()?;
+        let mut reader = self.lines.into_inner().take(64 * 1024);
+        let mut line = Vec::new();
+        reader.read_until(b'\n', &mut line).await.ok()?;
+        if !line.ends_with(b"\n") {
+            return None;
+        }
+        let Reply::Done {
+            id: answered,
+            result: Outcome::GitRead { result },
+        } = serde_json::from_slice(&line).ok()?
+        else {
+            return None;
+        };
+        (answered == id).then_some(result)
     }
 
     /// The version of the daemon of the runner; `None` when the runner closed the connection at
@@ -113,12 +167,18 @@ impl RunnerLink {
                 && done == id
             {
                 return Ok(match result {
-                    Outcome::Version { version } => Some(version),
+                    Outcome::Version { version, .. } => Some(version),
                     _ => None,
                 });
             }
         }
         Ok(None)
+    }
+}
+
+fn outcome_unknown() -> Failure {
+    Failure::NotDelivered {
+        message: "The prompt may already have reached the runner. Check the thread or use `anima agents running` before sending it again.".to_owned(),
     }
 }
 
@@ -183,6 +243,7 @@ pub fn refusal(why: &Refusal) -> Failure {
         | Refusal::HolderOlder { said }
         | Refusal::CannotChange { said }
         | Refusal::TooLarge { said }
+        | Refusal::CannotCreateProject { said }
         | Refusal::CannotAttach { said }
         | Refusal::ProviderAddress { said }
         | Refusal::FolderShared { said } => {

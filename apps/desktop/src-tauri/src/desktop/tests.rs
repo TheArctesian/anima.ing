@@ -2,7 +2,19 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 6] = [
+const NOT_ON_WINDOWS: [(&str, &str); 12] = [
+    (
+        "daemon::manage_applications::daemon_applications_state",
+        "reads Manage applications of this computer; the applications program runs on Linux only (H32)",
+    ),
+    (
+        "daemon::manage_applications::daemon_applications_turn",
+        "sets Manage applications of this computer; the applications program runs on Linux only (H32)",
+    ),
+    (
+        "agent_threads::watch::agent_threads_watch",
+        "native session watching uses Unix file identity; Windows retains interval refresh (THR-058)",
+    ),
     (
         "daemon::at_start::daemon_update_notice",
         "tells the page what the update of the daemon at the start did; module daemon::at_start is Unix only (HMD-055)",
@@ -22,6 +34,18 @@ const NOT_ON_WINDOWS: [(&str, &str); 6] = [
     (
         "agent_runner::agent_runner_watch",
         "watches the thread runner of this computer over its Unix socket; module agent_runner is Unix only (THR-011)",
+    ),
+    (
+        "model_chat::model_chat_models",
+        "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::model_chat_send",
+        "the model address uses same-user model runtimes on macOS and Linux",
+    ),
+    (
+        "model_chat::model_chat_cancel",
+        "the model address uses same-user model runtimes on macOS and Linux",
     ),
     (
         "agent_runner::agent_thread_notify",

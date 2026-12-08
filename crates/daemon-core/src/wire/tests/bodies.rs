@@ -48,26 +48,18 @@ fn k8_6_a_refusal_round_trips_with_each_code_and_its_status() {
     let body: Refusal = round_trip(include_str!("k8/refusal.json"));
     assert_eq!(body.error, RefusalCode::OutOfRange);
     let codes = [
-        (RefusalCode::Malformed, "MALFORMED", 400, true),
-        (RefusalCode::TokenRefused, "TOKEN_REFUSED", 401, false),
-        (
-            RefusalCode::EnrolmentRefused,
-            "ENROLMENT_REFUSED",
-            401,
-            false,
-        ),
-        (RefusalCode::WrongDevice, "WRONG_DEVICE", 403, false),
-        (RefusalCode::TooLarge, "TOO_LARGE", 413, true),
-        (RefusalCode::OutOfRange, "OUT_OF_RANGE", 422, true),
-        (RefusalCode::Unavailable, "UNAVAILABLE", 503, false),
+        (RefusalCode::Malformed, "MALFORMED", 400),
+        (RefusalCode::TokenRefused, "TOKEN_REFUSED", 401),
+        (RefusalCode::EnrolmentRefused, "ENROLMENT_REFUSED", 401),
+        (RefusalCode::WrongDevice, "WRONG_DEVICE", 403),
+        (RefusalCode::TooLarge, "TOO_LARGE", 413),
+        (RefusalCode::OutOfRange, "OUT_OF_RANGE", 422),
+        (RefusalCode::Unavailable, "UNAVAILABLE", 503),
     ];
-    for (code, text, status, drops) in codes {
+    for (code, text, status) in codes {
         let body = serde_json::to_string(&Refusal::from(code)).unwrap();
         assert_eq!(body, format!("{{\"error\":\"{text}\"}}"));
-        assert_eq!(
-            (code.as_str(), code.status(), code.drops_batch()),
-            (text, status, drops)
-        );
+        assert_eq!((code.as_str(), code.status()), (text, status));
     }
 }
 

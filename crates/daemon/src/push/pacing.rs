@@ -47,6 +47,7 @@ pub const fn action<T>(answer: &Answer<T>) -> Action {
             | RefusalCode::NotHolder
             | RefusalCode::WorkOff
             | RefusalCode::SecretRefused
+            | RefusalCode::Stale
             | RefusalCode::Unavailable => Action::Wait,
         },
         Answer::Failed(_) => Action::Wait,

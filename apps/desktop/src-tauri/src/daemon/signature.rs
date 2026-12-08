@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use tauri_plugin_log::log;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Identity {
     Kept,
@@ -117,6 +119,23 @@ pub fn of_this_app() -> Signer {
 #[cfg(not(target_os = "macos"))]
 pub const fn of_this_app() -> Signer {
     Signer::AdHoc
+}
+
+/// The signer comes from the running process, so a program put in the bundle later does not
+/// pass; a signer that cannot be read lets nothing pass.
+pub fn checked_signer(carried: &Path) -> Signer {
+    if of_program(carried) == Identity::NewEachBuild {
+        log::info!(
+            "this build has no Developer ID signature: after an update, the Keychain asks the person once for the new daemon"
+        );
+    }
+    let this_app = of_this_app();
+    if this_app == Signer::Unknown {
+        log::warn!(
+            "the signature of this app could not be read and verified: the daemon is not updated at this start"
+        );
+    }
+    this_app
 }
 
 /// For a team the seal must also be its Developer ID, so a program sealed by another signer fails.

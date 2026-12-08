@@ -14,7 +14,7 @@ use crate::builder::{
 };
 
 /// Fake recipes log to `order` beside the clone; `link-output` stands in for the built Linux `anima-link`.
-const FILES: [(&str, &str); 7] = [
+const FILES: [(&str, &str); 13] = [
     (
         "apps/desktop/src-tauri/database-tree/build.sh",
         "if [ -z \"$(ls -A \"$2\")\" ]; then echo tree; else echo stale; fi >> ../order\n",
@@ -34,6 +34,15 @@ const FILES: [(&str, &str); 7] = [
         "apps/desktop/src-tauri/tauri.conf.json",
         r#"{"bundle":{"macOS":{"signingIdentity":"Developer ID Application: Stephen Okita (7GDLG48PV6)"}}}"#,
     ),
+    (
+        "apps/desktop/src-tauri/wayvnc-tree/build.sh",
+        "if [ -z \"$(ls -A \"$1\")\" ]; then echo wayvnc; else echo stale; fi >> ../order\n",
+    ),
+    ("apps/desktop/src-tauri/wayvnc-tree/prepare.py", ""),
+    ("apps/desktop/src-tauri/wayvnc-tree/package.py", ""),
+    ("apps/desktop/src-tauri/wayvnc-tree/verify.py", ""),
+    ("apps/desktop/src-tauri/wayvnc-tree/sources.json", "{}\n"),
+    ("apps/desktop/src-tauri/wayvnc-tree/README.md", ""),
 ];
 /// The header of an x86-64 ELF executable.
 const ELF: [u8; 20] = [
@@ -179,13 +188,15 @@ async fn m_2_the_tree_recipe_in_a_new_work_folder_then_the_link_run_before_cargo
     let order = beside.join("order");
     fs::create_dir_all(beside.join("database-tree")).unwrap();
     fs::write(beside.join("database-tree/STAMP"), "an old stamp").unwrap();
+    fs::create_dir_all(beside.join("wayvnc-tree")).unwrap();
+    fs::write(beside.join("wayvnc-tree/STAMP"), "an old stamp").unwrap();
     fs::write(beside.join("link-output"), ELF).unwrap();
     // The repository has no Cargo.toml, so `cargo build` fails.
     let result = workshop
         .bundle(&origin.commit, Target::LinuxX86_64, &version)
         .await;
     assert_eq!(result, Err(BuilderError::StepFailed));
-    assert_eq!(fs::read_to_string(&order).unwrap(), "tree\nlink\n");
+    assert_eq!(fs::read_to_string(&order).unwrap(), "tree\nwayvnc\nlink\n");
     assert_eq!(workshop.checkout(&origin.commit).await, Ok(()));
     fs::remove_file(&order).unwrap();
     fs::write(beside.join("link-output"), "#!/bin/sh\n").unwrap();
@@ -193,7 +204,7 @@ async fn m_2_the_tree_recipe_in_a_new_work_folder_then_the_link_run_before_cargo
         .bundle(&origin.commit, Target::LinuxX86_64, &version)
         .await;
     assert_eq!(result, Err(BuilderError::Bundle));
-    assert_eq!(fs::read_to_string(&order).unwrap(), "tree\nlink\n");
+    assert_eq!(fs::read_to_string(&order).unwrap(), "tree\nwayvnc\nlink\n");
 }
 
 #[tokio::test]
@@ -243,5 +254,26 @@ async fn s12_s_2_a_mac_release_is_signed_by_the_builders_own_identity() {
             .signer(&origin.commit, Target::DarwinUniversal)
             .await,
         Err(BuilderError::Dirty)
+    );
+}
+
+#[tokio::test]
+async fn lvs_018_an_edited_runtime_pin_stops_the_recipe_before_it_runs() {
+    let origin = checked_out().await;
+    let running = Running::default();
+    let workshop = workshop(&origin, &running);
+    let pin = "apps/desktop/src-tauri/wayvnc-tree/sources.json";
+    git(&origin.clone, &["update-index", "--skip-worktree", pin]);
+    fs::write(origin.clone.join(pin), "changed source pin\n").unwrap();
+    assert_eq!(git(&origin.clone, &["status", "--porcelain"]), "");
+    assert_eq!(
+        workshop
+            .tree(&origin.commit, Target::LinuxX86_64, None)
+            .await,
+        Err(BuilderError::Dirty)
+    );
+    assert_eq!(
+        fs::read_to_string(origin.clone.parent().unwrap().join("order")).unwrap(),
+        "tree\n"
     );
 }

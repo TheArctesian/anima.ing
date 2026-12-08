@@ -141,3 +141,25 @@ pub async fn mcp_agents_change<R: Runtime>(
     }
     result
 }
+
+/// Checks the installed MCP server; never launches an agent or returns child output (MI7).
+#[tauri::command]
+pub async fn mcp_agents_check<R: Runtime>(
+    webview: Webview<R>,
+) -> Result<anima_cli::mcp::doctor::Report, AgentsError> {
+    crate::web_view::caller(webview.label()).map_err(|_| AgentsError::Caller)?;
+    let installed = command_line::installed()
+        .await
+        .ok_or(AgentsError::NoCommandLine)?;
+    let program = tauri::async_runtime::spawn_blocking(move || {
+        let here = Here::for_this_user(installed.home, installed.path).ok_or(AgentsError::User)?;
+        check_command(&installed.anima, here.user).map_err(|_| AgentsError::Command)?;
+        if let Some(runs) = &installed.runs {
+            check_command(runs, here.user).map_err(|_| AgentsError::Command)?;
+        }
+        Ok::<_, AgentsError>(installed.anima)
+    })
+    .await
+    .map_err(|_| AgentsError::Failed)??;
+    Ok(anima_cli::mcp::doctor::check(&program, None).await)
+}

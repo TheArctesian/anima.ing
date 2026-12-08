@@ -19,14 +19,16 @@ mod variants;
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
 
 use crate::api_errors::{FieldError, field_names};
 
 pub use capability::Capability;
 pub use fetch::{Fetch, FetchError, HuggingFace};
 pub use model::{Alias, Facts, Format, LayerShape, Missing, Model, Refusal, Variant, VariantFile};
+pub use naming::address;
 pub use publisher::{PublisherApproval, Widening};
-pub use reading::Read;
+pub use reading::{Read, Trust};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -72,6 +74,60 @@ pub async fn get(db: &PgPool, name: &str) -> Result<Model, Error> {
         .ok_or(Error::NotFound(Missing::Model))
 }
 
+/// A variant as a pull takes it (task L1-7): its identifier, the name of its model and the
+/// variant with its files.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullSource {
+    pub variant_id: Uuid,
+    pub model: String,
+    pub variant: Variant,
+}
+
+/// The variant `name:tag` that a pull takes (PULL-001); an alias names its model. A name with
+/// no tag is refused with the tags of the model: the hub selects no variant until the runtime
+/// choice of task L1-8 exists (PULL-002).
+///
+/// # Errors
+/// `NotFound` when no model has the name; `Validation` on `model` for no tag or a tag that the
+/// model does not have; `Database` when a query fails.
+pub async fn pull_source(db: &PgPool, address: &str) -> Result<PullSource, Error> {
+    let (name, tag) = address
+        .trim()
+        .split_once(':')
+        .map_or((address.trim(), None), |(name, tag)| (name, Some(tag)));
+    let model = get(db, name).await?;
+    let tags: Vec<&str> = model
+        .variants
+        .iter()
+        .map(|each| each.tag.as_str())
+        .collect();
+    let named = tag.and_then(|tag| model.variants.iter().find(|each| each.tag == tag));
+    let Some(variant) = named else {
+        let what = if tag.is_some() {
+            "has no variant of that tag"
+        } else {
+            "needs a tag"
+        };
+        return Err(invalid(FieldError::new(
+            "model",
+            format!(
+                "{} {what}: name one of {}:{}.",
+                model.name,
+                model.name,
+                tags.join(", :")
+            ),
+        )));
+    };
+    let variant_id = store::variant_id(db, &model.name, &variant.tag)
+        .await?
+        .ok_or(Error::NotFound(Missing::Model))?;
+    Ok(PullSource {
+        variant_id,
+        variant: variant.clone(),
+        model: model.name,
+    })
+}
+
 /// The approved organisations in name order (LIBM-003).
 ///
 /// # Errors
@@ -93,19 +149,24 @@ pub async fn add_source(
     store::add_source(conn, &organisation, now).await
 }
 
-/// Reads a repository for a model without storing it (LIBM-004); with no `name`, the hub
-/// makes one from the repository name.
+/// What a caller asks the library to read (LIBM-004, R-751).
+#[derive(Clone, Copy, Debug)]
+pub struct Wanted<'a> {
+    /// `organisation/name` on Hugging Face.
+    pub repository: &'a str,
+    /// The model name; with none, the hub makes one from the repository name.
+    pub name: Option<&'a str>,
+    /// A person confirmed the add of a repository whose organisation is not trusted.
+    pub confirmed: bool,
+}
+
+/// Reads a repository for a model without storing it (LIBM-004).
 ///
 /// # Errors
-/// `Validation`; `Refused` (source not approved or no variant); `Source` when it fails.
-pub async fn read(
-    db: &PgPool,
-    fetch: &impl Fetch,
-    repository: &str,
-    name: Option<&str>,
-) -> Result<Read, Error> {
-    let source = naming::repository(repository).map_err(invalid)?;
-    let name = match name {
+/// `Validation`; `Refused` (untrusted and not confirmed, or no variant); `Source` when it fails.
+pub async fn read(db: &PgPool, fetch: &impl Fetch, wanted: &Wanted<'_>) -> Result<Read, Error> {
+    let source = naming::repository(wanted.repository).map_err(invalid)?;
+    let name = match wanted.name {
         Some(text) => naming::name("name", text).map_err(invalid)?,
         None => naming::name("name", &naming::proposed(&source)).map_err(invalid)?,
     };
@@ -120,7 +181,14 @@ pub async fn read(
         Err(other) => return Err(other),
     }
     let approved = store::sources(db).await?;
-    reading::read(fetch, &source, name, &approved).await
+    let trust = if naming::is_approved(&source.organisation, &approved) {
+        Trust::Trusted
+    } else if wanted.confirmed {
+        Trust::Confirmed
+    } else {
+        Trust::Unconfirmed
+    };
+    reading::read(fetch, &source, name, trust).await
 }
 
 /// Stores what [`read`] gave; each variant replaces the stored variant of the same tag.
@@ -202,4 +270,24 @@ pub async fn widen(
         store::add_source(conn, organisation, now).await?;
     }
     Ok(widening)
+}
+
+/// Whether a search of Hugging Face can look at each owner; off by default (Section 4.1.1).
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn community_search(db: &PgPool) -> Result<bool, Error> {
+    store::community_search(db).await
+}
+
+/// # Errors
+/// `Database` when the write fails.
+pub async fn set_community_search(conn: &mut PgConnection, on: bool) -> Result<(), Error> {
+    store::set_community_search(conn, on).await
+}
+
+/// True when the text is `organisation/name` as [`read`] accepts it.
+#[must_use]
+pub fn is_repository(text: &str) -> bool {
+    text == text.trim() && naming::repository(text).is_ok()
 }

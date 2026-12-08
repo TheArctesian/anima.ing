@@ -20,7 +20,7 @@ interface StartCheck {
 }
 
 /** Only a saved address chooses a hub; an older installation's token does not (HMD-022). */
-export function isFirstRun(desktop: boolean, addressSaved: boolean): boolean {
+function isFirstRun(desktop: boolean, addressSaved: boolean): boolean {
   return desktop && !addressSaved;
 }
 

@@ -25,15 +25,3 @@ fn vlt_003_start_refuses_a_data_key_file_that_holds_the_credential_key() {
     let shown = format!("{:?}", refused.unwrap_err());
     assert!(!shown.contains(&STANDARD.encode([7_u8; 32])), "{shown}");
 }
-
-#[test]
-fn vlt_003_a_data_key_made_at_first_use_is_not_the_credential_key() {
-    let vault = test_vault();
-    let folder = tempfile::tempdir().unwrap();
-    let keys = SealingKeys::open(Some(folder.path()), vault.key_id().as_bytes()).unwrap();
-
-    let key = keys.key("library").unwrap();
-
-    assert_ne!(key.id(), vault.key_id());
-    assert!(SealingKeys::open(Some(folder.path()), vault.key_id().as_bytes()).is_ok());
-}

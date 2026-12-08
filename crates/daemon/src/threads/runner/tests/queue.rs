@@ -3,6 +3,8 @@
 use agent_threads::control::{Change, LastTurn, MOST_QUEUED, Refusal};
 use uuid::Uuid;
 
+mod recovery;
+
 use super::{codex_in_a_turn, counter, held_claude, writes};
 use crate::threads::runner::thread::{Step, Thread};
 
@@ -27,9 +29,11 @@ fn prompts(steps: &[Step]) -> Vec<String> {
 }
 
 fn queue(thread: &mut Thread, n: u128, text: &str) -> Vec<Step> {
-    thread
+    let mut steps = thread
         .queue(Uuid::from_u128(n), text.to_owned())
-        .expect("queued")
+        .expect("queued");
+    steps.extend(thread.next_queued());
+    steps
 }
 
 #[test]
@@ -95,24 +99,6 @@ fn th109_the_queue_is_bounded_and_a_gone_prompt_is_refused() {
     let (text, step) = thread.take_queued(Uuid::from_u128(1)).expect("taken");
     assert_eq!(text, "new");
     assert!(matches!(step, Step::Change(Change::State { .. })));
-}
-
-#[test]
-fn th109_the_record_never_holds_the_queue_and_a_stop_empties_it() {
-    let mut thread = held_claude();
-    queue(&mut thread, 1, "a secret plan");
-    assert!(
-        !serde_json::to_string(&thread.saved())
-            .expect("json")
-            .contains("a secret plan")
-    );
-    assert!(!thread.record_key().contains("a secret plan"));
-    thread.exited(Some(0), None);
-    assert_eq!(thread.row.queued.len(), 0);
-    assert_eq!(
-        thread.queue(Uuid::from_u128(2), "late".to_owned()),
-        Err(Refusal::NotRunning)
-    );
 }
 
 #[test]
@@ -222,19 +208,13 @@ fn th109_a_queued_prompt_that_did_not_go_waits_again_first_with_its_id() {
     thread.begin("busy");
     queue(&mut thread, 1, "first");
     queue(&mut thread, 2, "second");
-    let (text, _) = thread.take_queued(second).expect("taken");
-    assert!(thread.put_back(second, text).is_some());
+    thread.take_queued(second).expect("taken");
+    assert!(thread.put_back(second).is_some());
     let ids: Vec<Uuid> = thread.row.queued.iter().map(|queued| queued.id).collect();
     assert_eq!(ids, [second, first]);
-    assert!(
-        thread.put_back(second, "again".to_owned()).is_none(),
-        "a prompt waits once"
-    );
+    assert!(thread.put_back(second).is_none(), "a prompt waits once");
     thread.exited(Some(0), None);
-    assert!(
-        thread.put_back(first, "late".to_owned()).is_none(),
-        "a stop ends the queue"
-    );
+    assert!(thread.put_back(first).is_none(), "a stop ends the queue");
 }
 
 #[test]
@@ -259,11 +239,7 @@ fn th109_a_queued_prompt_that_went_by_itself_and_was_refused_waits_and_the_queue
     // The holder refused the line: the turn does not come and the prompt waits again.
     thread.not_sent(true);
     assert_eq!(thread.turns_waiting(), 0);
-    assert!(
-        thread
-            .put_back(Uuid::from_u128(1), "next".to_owned())
-            .is_some()
-    );
+    assert!(thread.put_back(Uuid::from_u128(1)).is_some());
     assert_eq!(
         prompts(&line(&mut thread, IDLE)),
         NONE,

@@ -8,7 +8,7 @@ use daemon_core::wire::{
 };
 use serde_json::json;
 
-use super::model::{Job, NewJob, State};
+use super::model::{Job, NewJob, State, Target};
 use crate::ids::{DeviceId, JobId};
 
 const JOB: &str = "0192f6aa-0000-7000-8000-000000000001";
@@ -30,12 +30,16 @@ fn asked(work_type: WorkType) -> NewJob {
         os: Some(WorkOs::Linux),
         architecture: Some(WorkArchitecture::X86_64),
         project: None,
-        repository: WorkRepository {
+        target: Target::Repository(WorkRepository {
             forge: "github".to_owned(),
             owner: "example".to_owned(),
             name: "app".to_owned(),
+        }),
+        parameters: if work_type == WorkType::Build {
+            json!({"recipe":"desktop_release"})
+        } else {
+            json!({})
         },
-        parameters: json!({}),
         secrets: Vec::new(),
         limits: Limits {
             seconds: 600,
@@ -64,6 +68,7 @@ fn queued(work_type: WorkType) -> Job {
         reason: None,
         result: None,
         log_end: 0,
+        progress: None,
         created_at: at(0),
         changed_at: at(0),
         ended_at: None,
@@ -72,6 +77,8 @@ fn queued(work_type: WorkType) -> Job {
 
 fn claim_of(text: &str) -> Claim {
     Claim {
+        build_recipes: None,
+        applications: Switch::Off,
         device: device(text).into(),
         switch: Switch::On,
         types: vec![WorkType::Build, WorkType::Runner],

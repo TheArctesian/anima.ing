@@ -15,6 +15,7 @@ describe('the status of a chat (D11)', () => {
       failed: 'Failed/down',
       woke: 'Woke/degraded',
       done: 'Done/up',
+      ready: 'Ready/secondary',
     } satisfies Record<ChatStatus, string>);
   });
 

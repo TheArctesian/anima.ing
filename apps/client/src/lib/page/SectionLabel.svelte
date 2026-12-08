@@ -17,7 +17,6 @@
 <!-- UR-7, D6. -->
 <div class="label">
   {#if icon !== undefined}<span class="mark"><Icon name={icon} size="sm" /></span>{/if}
-  <span class="rule" aria-hidden="true"></span>
   {#if level === undefined}
     <span {id}>{text}</span>
   {:else}
@@ -39,13 +38,6 @@
   .mark {
     display: inline-flex;
     color: var(--accent);
-  }
-
-  .rule {
-    flex: none;
-    inline-size: var(--space-8);
-    block-size: var(--border-thin);
-    background: var(--border-strong);
   }
 
   h2,

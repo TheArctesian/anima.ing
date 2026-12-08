@@ -84,12 +84,6 @@ export const READ_ERRORS: Readonly<Record<ReadFailure, string>> = {
   operation_failed: 'The file could not be accessed or read. It may be missing or inaccessible.',
 };
 
-/** The label of a line range of a comment or a link: "L12", or "L12 to L20". */
-export function rangeLabel(start: number, end: number = start): string {
-  const [from, to] = start <= end ? [start, end] : [end, start];
-  return from === to ? `L${String(from)}` : `L${String(from)} to L${String(to)}`;
-}
-
 /** The rendered / source toggle of one kind (3.4): its two labels and what shows first. */
 export interface RenderToggle {
   /** The label while the rendered view shows; a press shows the source. */

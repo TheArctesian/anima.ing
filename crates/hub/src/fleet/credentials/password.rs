@@ -19,6 +19,30 @@ impl PasswordKind {
     }
 }
 
+/// Who set a stored password (K1 `VncCredentialSource`; LVS-005).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnteredBy {
+    /// An operator typed it.
+    Operator,
+    /// The daemon of the device set it.
+    Daemon,
+}
+
+impl EnteredBy {
+    pub(super) const fn as_sql(self) -> &'static str {
+        match self {
+            Self::Operator => "operator",
+            Self::Daemon => "daemon",
+        }
+    }
+
+    pub(super) fn from_sql(text: &str) -> Option<Self> {
+        [Self::Operator, Self::Daemon]
+            .into_iter()
+            .find(|by| by.as_sql() == text)
+    }
+}
+
 /// The associated data that binds a sealed password to its device and kind, so a value moved
 /// to another device or kind does not open:
 /// `credentials.secrets:<device_id>:<kind>`, the device id as hyphenated lowercase UUID text.

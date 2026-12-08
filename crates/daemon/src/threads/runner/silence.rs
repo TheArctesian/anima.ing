@@ -120,6 +120,14 @@ impl Silence {
         }
     }
 
+    /// The version of the selected copy, only while its metadata still matches.
+    pub fn version(&self, path: &Path) -> Option<&str> {
+        let asked = self.asked.get(path)?;
+        (asked.stamp.is_some() && asked.stamp == stamp(path))
+            .then_some(asked.version.as_deref())
+            .flatten()
+    }
+
     /// Keeps the answers of one ask.
     pub fn keep(&mut self, answers: &Answers) {
         for (path, version) in &answers.copies {
@@ -215,6 +223,7 @@ pub const fn name(program: Program) -> &'static str {
     match program {
         Program::ClaudeCode => "Claude Code",
         Program::Codex => "Codex",
+        Program::Grok => "Grok",
     }
 }
 

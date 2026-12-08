@@ -1,44 +1,74 @@
 <script lang="ts">
-  import { markdownBlocks, type Inline } from '$lib/agent-threads/view/markdown';
+  import { markdownBlocks } from '$lib/agent-threads/view/markdown';
+  import InlineText from '$lib/agent-threads/view/markdown/InlineText.svelte';
+  import MarkdownTable from '$lib/agent-threads/view/markdown/MarkdownTable.svelte';
   import CodeBlock from './CodeBlock.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import ImageReply from './visual/ImageReply.svelte';
+  import { visualReplies } from './visual/reply';
+  import ReplyChart from './visual/chart/ReplyChart.svelte';
+  import ReplyDiagram from './visual/diagram/ReplyDiagram.svelte';
+  import { addChartPoints, type VisualReply } from './visual/selection';
 
   interface Props {
     /** Text of a session. It is not trusted: each part is drawn as text, never as markup (THR-019). */
     text: string;
     /** The reply still comes: each new block fades in once (A.5). */
     streaming?: boolean;
+    visual?: VisualReply | undefined;
   }
 
-  const { text, streaming = false }: Props = $props();
+  const { text, streaming = false, visual }: Props = $props();
   const blocks = $derived(markdownBlocks(text));
-</script>
+  const visualBlocks = $derived(visual === undefined ? undefined : visualReplies(blocks, streaming));
 
-{#snippet line(parts: readonly Inline[])}
-  {#each parts as part, index (index)}
-    {#if part.kind === 'code'}<code>{part.text}</code>{:else if part.kind === 'bold'}<strong>{part.text}</strong>{:else}{part.text}{/if}
-  {/each}
-{/snippet}
+</script>
 
 <!-- The prose of a reply or a prompt (03 sections A.3 to A.5): Markdown read by the page's own reader, as elements of
      this page with the session's text inside them as text. -->
 <div class="prose" class:streaming data-streaming={streaming ? '' : undefined}>
   {#each blocks as block, index (index)}
-    {#if block.kind === 'code'}
+    {@const entry = visualBlocks?.get(index)}
+    {#if entry !== undefined && visual !== undefined}
+      {@const reply = visual}
+      {#if entry.kind === 'chart'}
+        <div class="fresh dataset">
+          <ReplyChart chart={entry.chart} onSelection={reply.selection?.onChartSelection === undefined ? undefined : (points) => addChartPoints(reply.reply, reply.selection, points)} />
+          <FormButton size="sm" tone="ghost" onclick={(event) => reply.inspect({ kind: 'chart', chart: entry.chart, reply: reply.reply, selection: reply.selection, trigger: event.currentTarget })}>Open chart</FormButton>
+        </div>
+      {:else if entry.kind === 'diagram'}
+        {@const layout = entry.layout}
+        <div class="fresh dataset">
+          <ReplyDiagram {layout} source={entry.source} />
+          {#if layout !== null}
+            <FormButton size="sm" tone="ghost" onclick={(event) => reply.inspect({ kind: 'diagram', layout, source: entry.source, reply: reply.reply, trigger: event.currentTarget })}>Open diagram</FormButton>
+          {/if}
+        </div>
+      {:else}
+        <div class="fresh"><ImageReply presentation={entry} visual={reply} /></div>
+      {/if}
+    {:else if block.kind === 'code'}
       <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}
-      <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}>{@render line(block.inline)}</p>
+      <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
       <svelte:element this={block.ordered ? 'ol' : 'ul'} class="fresh">
-        {#each block.items as item, at (at)}<li>{@render line(item)}</li>{/each}
+        {#each block.items as item, at (at)}<li><InlineText parts={item} /></li>{/each}
       </svelte:element>
+    {:else if block.kind === 'table'}
+      <div class="fresh"><MarkdownTable table={block} /></div>
     {:else}
-      <p class="fresh">{@render line(block.inline)}</p>
+      <p class="fresh"><InlineText parts={block.inline} /></p>
     {/if}
   {/each}
 </div>
 
 <style>
+  .dataset > :global(button:last-child) { margin-block-start: var(--space-1); }
+
   .prose {
+    --markdown-inline-code-padding: 0.1em 0.35em;
+    --markdown-inline-code-size: max(0.85em, var(--code-text-meta));
     min-inline-size: 0;
     color: var(--text);
     font-size: var(--code-text-body);
@@ -48,6 +78,7 @@
   }
 
   .prose > :global(*) {
+    min-inline-size: 0;
     margin-block: var(--code-timeline-block-gap);
   }
 
@@ -92,18 +123,6 @@
 
   li + li {
     margin-block-start: 0.25rem;
-  }
-
-  code {
-    padding: 0.1em 0.35em;
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-    font-family: var(--font-mono);
-    font-size: max(0.85em, var(--code-text-meta));
-  }
-
-  strong {
-    font-weight: 700;
   }
 
   /* A.5: a block that comes while the reply streams fades in once (the motion token of about 600 ms); with reduced

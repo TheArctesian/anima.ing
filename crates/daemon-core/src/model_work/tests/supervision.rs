@@ -16,7 +16,6 @@ fn five_ends_in_one_hour_fail_the_server() {
         now += expected + 1;
     }
     assert_eq!(record.ended(now), Next::Failed);
-    assert!(record.is_failed());
     assert_eq!(record.ended(now + 7200), Next::Failed);
 }
 

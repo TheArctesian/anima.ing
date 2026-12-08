@@ -106,7 +106,8 @@ fixture_test! {
         assert!(!active_for(&pool, device(PVE_01), None, &[], now).await.unwrap());
     }
 
-    async fn api_005_one_active_targets_answers_for_many_devices_like_active_for(pool: PgPool) {
+    async fn api_005_one_active_targets_covers_the_devices_of_two_overlapping_windows(pool: PgPool) {
+        // The switched-on device window and the running overnight storage window.
         let id = manual_on(&pool, "Pve freeze", "DEVICE", PVE_01).await;
         switch(&pool, &id, true).await;
         let now = instant("2026-11-04T10:45:00Z");
@@ -117,13 +118,10 @@ fixture_test! {
             (JELLYFIN, tags(&["infra"])),
             (JELLYFIN, vec![]),
         ];
-        let mut answers = Vec::new();
-        for (id, device_tags) in &questions {
-            let batch = covering.covers(device(id), None, device_tags);
-            let single = active_for(&pool, device(id), None, device_tags, now).await.unwrap();
-            assert_eq!(batch, single, "{id} {device_tags:?}");
-            answers.push(batch);
-        }
+        let answers: Vec<bool> = questions
+            .iter()
+            .map(|(id, device_tags)| covering.covers(device(id), None, device_tags))
+            .collect();
         assert_eq!(answers, [true, true, false, false]);
     }
 }

@@ -1,11 +1,13 @@
 //! MCP-002, MCP-003, MCP-009.
 
+mod doctor;
+
 use serde_json::json;
 
-use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub};
+use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub, hub_holding};
 use crate::kit::fake_hub::{FakeHub, refusal};
 
-const DEVICE_TOOLS: [&str; 24] = [
+const DEVICE_READ_TOOLS: [&str; 24] = [
     "anima_fleet_overview",
     "anima_devices_search",
     "anima_device_get",
@@ -18,18 +20,18 @@ const DEVICE_TOOLS: [&str; 24] = [
     "anima_container_storage",
     "anima_container_networks",
     "anima_container_updates",
+    "anima_container_action_status",
+    "anima_application_apply_status",
+    "anima_application_apply_targets",
+    "anima_application_remove_status",
+    "anima_application_source",
     "anima_compose_check",
     "anima_compose_from_run",
     "anima_catalogue_list",
     "anima_catalogue_show",
-    "anima_catalogue_install",
-    "anima_device_create",
-    "anima_site_create",
-    "anima_device_wake",
-    "anima_device_update",
-    "anima_device_delete",
-    "anima_compute_policy_set",
-    "anima_daemon_set_need",
+    "anima_screen_sharing_get",
+    "anima_secrets_list",
+    "anima_secret_show",
 ];
 
 #[tokio::test]
@@ -113,7 +115,7 @@ async fn mcp_002_toolsets_limit_the_list_and_write_can_be_given_per_set() {
         .start(&hub, LOGIN_TOKEN, &["--toolsets", "devices"])
         .await;
     let names = session.tool_names().await;
-    assert_eq!(names, DEVICE_TOOLS[..16].to_vec());
+    assert_eq!(names, DEVICE_READ_TOOLS);
     session.finish().await;
 
     let (mut session, _) = desk
@@ -173,4 +175,45 @@ async fn mcp_002_a_tool_that_is_not_offered_does_not_run() {
     session.finish().await;
     let operations: Vec<String> = hub.seen().into_iter().map(|seen| seen.operation).collect();
     assert_eq!(operations, vec!["Me".to_owned()]);
+}
+
+#[tokio::test]
+async fn r_335_the_policy_tool_is_listed_for_a_key_only_when_it_holds_device_policy() {
+    let desk = Desk::new();
+    let without = hub().await;
+    let (mut session, _) = desk.start(&without, API_KEY, &["--allow-write"]).await;
+    let names = session.tool_names().await;
+    assert!(
+        !names.contains(&"anima_compute_policy_set".to_owned()),
+        "{names:?}"
+    );
+    session.finish().await;
+
+    let holding = hub_holding(json!(["DEVICE_POLICY"])).await;
+    let (mut session, _) = desk.start(&holding, API_KEY, &["--allow-write"]).await;
+    let names = session.tool_names().await;
+    assert!(
+        names.contains(&"anima_compute_policy_set".to_owned()),
+        "{names:?}"
+    );
+    for login_only in ["anima_retention_set", "anima_device_delete"] {
+        assert!(!names.contains(&login_only.to_owned()), "{login_only}");
+    }
+    session.finish().await;
+
+    let login = hub().await;
+    let (mut session, _) = desk.start(&login, LOGIN_TOKEN, &["--allow-write"]).await;
+    assert!(
+        session
+            .tool_names()
+            .await
+            .contains(&"anima_compute_policy_set".to_owned())
+    );
+    session.finish().await;
+    assert!(
+        login
+            .seen()
+            .iter()
+            .all(|call| call.operation != "KeyPermissions")
+    );
 }

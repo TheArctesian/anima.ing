@@ -47,6 +47,7 @@ mod distribution;
 mod holds;
 mod hub_device;
 pub(super) mod remote;
+pub(super) mod screen_sharing;
 mod sites;
 
 pub(super) use detected_os::set_detected_os;

@@ -17,10 +17,9 @@ use super::{
     plan::{Command, Program, command},
 };
 
-pub fn programs() -> impl Iterator<Item = &'static str> {
-    rust_programs::PROGRAMS
-        .iter()
-        .map(|(_, binary)| *binary)
+pub fn programs(target: Target) -> impl Iterator<Item = &'static str> {
+    rust_programs::of(target)
+        .map(|(_, binary)| binary)
         .chain([link::PROGRAM])
 }
 const STAGE: &str = "apps/desktop/src-tauri/binaries";
@@ -41,8 +40,8 @@ const LICENCES: [(&str, &str); 3] = [
 ];
 
 /// The platform files of macOS and Linux name the licence files too; Windows reads them only here.
-pub fn bundle_settings() -> serde_json::Value {
-    let programs: Vec<String> = programs()
+pub fn bundle_settings(target: Target) -> serde_json::Value {
+    let programs: Vec<String> = programs(target)
         .map(|program| format!("binaries/{program}"))
         .collect();
     let mut resources = serde_json::Map::new();

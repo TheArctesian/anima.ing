@@ -20,13 +20,6 @@ fn unknown_stored_kind_text_is_rejected() {
 }
 
 #[test]
-fn k8_every_api_kind_is_a_stored_kind() {
-    for item in MetricKind::items() {
-        assert_eq!(MetricKind::served(Kind::from(item.value)), Some(item.value));
-    }
-}
-
-#[test]
 fn r_092_d_6_every_stored_kind_is_served_gpu_memory_bytes_too() {
     for kind in Kind::ALL {
         let served = MetricKind::served(kind);

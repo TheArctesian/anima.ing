@@ -12,6 +12,7 @@ use tempfile::TempDir;
 
 mod attach;
 mod connection;
+mod create_project;
 mod drafts;
 mod files;
 mod git;
@@ -20,10 +21,14 @@ mod listing;
 mod models_projects;
 mod queue_frames;
 mod relay;
+#[cfg(target_os = "linux")]
+mod remote_code;
 mod requests;
 mod runner;
+mod side_chat;
 mod start;
 mod stop;
+mod workspace_file;
 
 /// How long a test waits for an event of the holder: generous, so that a busy computer passes.
 const WAIT: Duration = Duration::from_secs(60);

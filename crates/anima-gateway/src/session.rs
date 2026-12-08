@@ -7,6 +7,7 @@ mod opening;
 mod picture;
 mod rdp;
 mod running;
+mod vencrypt;
 
 use std::time::Duration;
 
@@ -27,6 +28,9 @@ mod status {
     pub(super) const UPSTREAM_ERROR: u16 = 0x0203;
     pub(super) const UPSTREAM_NOT_FOUND: u16 = 0x0207;
     pub(super) const CLIENT_UNAUTHORIZED: u16 = 0x0301;
+    /// Only for a VNC device that offers no sign-in using the user name the hub sent; the hub
+    /// maps it to `VNC_USER_NAME_NOT_USED` (K8 Section 11, LVS-008).
+    pub(super) const CLIENT_FORBIDDEN: u16 = 0x0303;
     pub(super) const CLIENT_TIMEOUT: u16 = 0x0308;
 }
 
@@ -81,6 +85,8 @@ pub enum Ended {
     OtherCertificate,
     #[error("the device offers no sign-in method the gateway has")]
     NoSignInMethod,
+    #[error("the device offers no sign-in method that uses a user name")]
+    UserNameNotUsed,
     #[error("the operator did not answer the prompt in time")]
     NoAnswer,
     #[error("the device refused the sign-in")]

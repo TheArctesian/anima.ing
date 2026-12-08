@@ -295,7 +295,7 @@ Integration branch: `phase-1`. Merge to `main` only after operator checkpoint 4.
 - **R-142 (operator, 2026-11-17: "yes it should be planned and built out", given in a side session and passed on, then here "no you got it right" as the answer to the question whether that was the decision; HM-D11; HMD-046; PLN-007).** The row of a hosted hub shows the metrics of the hub. The ruling approves HMD-046 of [hosted-mode.md](proposals/hosted-mode.md) and names its task HM-T10. It needs a new hub image of the pool.
 - **R-143 (operator, 2026-11-18: "the hub is an ubuntu server but otherwise it looks good we can move to phase 2?", then "off by default but turning it on should be one or 2 clicks otherwise build it also build in windows support we have no way of testing it tho", the answer to the design and its defaults: the computer keeps open streams to the hub and the hub asks for a local port on one of them; ports 22 and 5900 only; off by default; the computer holds the list of the ports; the default check is the presence on the link; a computer is Unknown, not Down, while a free hub sleeps; HM-D11; HMD-047 to HMD-050; K1).** The path from a hosted hub to a computer on its link is built now. The ruling approves HMD-047 to HMD-050 of [hosted-mode.md](proposals/hosted-mode.md), names their tasks HM-T11 to HM-T15, and allows the change of the link contract that the path needs (a port of the hub link for the streams of the path). Each port is off until the person turns it on, in one or two clicks. The Windows program of the link is built and is not tested: no Windows computer is available.
 - **R-144 (operator, 2026-11-18: "Engine and Projects (Recommended)", the answer to "PH-E-000 says no extension work starts before the device manager is finished. Is that gate released?"; before it, through the orchestrating session, relayed and not first-hand: "lift it"; OD-E18, PH-E-000).** PH-E-000 is released for the engine (E0, with Writing as its sample extension) and for Projects. It stays in force for the other extensions until the Phase 3 acceptance run (WP-53). The lines of the work items E0-5, E0-6, E0-7 and XP-03 that name the gate are text of the old issues and do not stop these builds.
-- **R-145 (operator, 2026-11-18; E0-5 T0; PLC, FIL-001; work plan row 4.11).** Three decisions for E0-5. (1) The location provider. Through the orchestrating session, relayed and not first-hand: "either from a open source service or from android app location/iphone app location follow, i use darawich", then "on the location point can also set up a local darawich or owntracks as part of the service and a portainer clone also does need to be built into this app if that isn't already there". In the build session: "all", the answer to "Where do your location samples come from?" (the Anima phone app, the OwnTracks app, Dawarich); then, to the reading "samples may come from Dawarich, OwnTracks or the Anima phone apps; to run such a server for you is row 4.9, not this build": "Check what other people also injeset as well as this is a limited list but otherwise that looks right. Also build a quick way to deploy an owntracks server quickly"; and the order "Dawarich, OwnTracks, Anima app (Recommended)". Thus: one ingestion contract takes samples from more than one provider and keeps the identity of the provider. The build order is Dawarich (the operator uses it; "darawich" is Dawarich, R-050), then OwnTracks, then the hub part for the Anima phone apps (the phone part is a task of the mobile plan). The build session must compare the inputs that comparable programs take and record the result before the contract freezes. A quick way to deploy an OwnTracks server is a task of E0-5 (T6). To run Dawarich inside Anima, and the "portainer clone", are [hosted-applications-plan.md](plans/hosted-applications-plan.md) (row 4.9) and are not approved by this ruling. (2) The match of an event with a sample: "2 min / 10 min". A sample not more than 2 minutes from the event is evidence "at the time". If there is none, the nearest sample not more than 10 minutes from the event is evidence "nearest, inferred". If there is none, the location is unknown. A sample with no accuracy, or with an accuracy worse than 200 m, is "uncertain" and is never a confirmed place. (3) Bulk data: "On the hub, sealed (Recommended)". The file store keeps sealed pieces, named by content hash, in a folder of the hub, behind one store interface (FIL-001, FIL-002). With a hosted hub (R-130) the disk is of the hosted service, not of the operator's VPS. [bulk-data-placement.md](proposals/bulk-data-placement.md) stays a proposal; it can replace the place of the pieces later, and E0-5 does not wait for it.
+- **R-145 (operator, 2026-11-18; E0-5 T0; PLC, FIL-001; work plan row 4.11).** Three decisions for E0-5. (1) The location provider. Through the orchestrating session, relayed and not first-hand: "either from a open source service or from android app location/iphone app location follow, i use darawich", then "on the location point can also set up a local darawich or owntracks as part of the service and a portainer clone also does need to be built into this app if that isn't already there". In the build session: "all", the answer to "Where do your location samples come from?" (the Anima phone app, the OwnTracks app, Dawarich); then, to the reading "samples may come from Dawarich, OwnTracks or the Anima phone apps; to run such a server for you is row 4.9, not this build": "Check what other people also injeset as well as this is a limited list but otherwise that looks right. Also build a quick way to deploy an owntracks server quickly"; and the order "Dawarich, OwnTracks, Anima app (Recommended)". Thus: one ingestion contract takes samples from more than one provider and keeps the identity of the provider. The build order is Dawarich (the operator uses it; "darawich" is Dawarich, R-050), then OwnTracks, then the hub part for the Anima phone apps (the phone part is a task of the mobile plan). The build session must compare the inputs that comparable programs take and record the result before the contract freezes. A quick way to deploy an OwnTracks server is a task of E0-5 (T6). To run Dawarich inside Anima, and the "portainer clone", are [hosted-applications-plan.md](plans/hosted-applications-plan.md) (row 4.9) and are not approved by this ruling. (2) The match of an event with a sample: "2 min / 10 min". A sample not more than 2 minutes from the event is evidence "at the time". If there is none, the nearest sample not more than 10 minutes from the event is evidence "nearest, inferred". If there is none, the location is unknown. A sample with no accuracy, or with an accuracy worse than 200 m, is "uncertain" and is never a confirmed place. (3) Bulk data: "On the hub, sealed (Recommended)". The file store keeps sealed pieces, named by content hash, in a folder of the hub, behind one store interface (FIL-001, FIL-002). With a hosted hub (R-130) the disk is of the hosted service, not of the operator's VPS. [bulk-data-placement.md](plans/bulk-data-placement-plan.md) stays a proposal; it can replace the place of the pieces later, and E0-5 does not wait for it.
 - **R-146 (operator, 2026-11-18: "Hosted hub, own keys (Recommended)", the answer to "Where do health, money and location records (Class B) live, now that you use only the hosted hub? (OD-E1)"; OD-E1, VLT-003).** Class B records are on the hosted hub, sealed with one data key for each extension, and each data key is different from the credential key (VLT-003). There is no home hub for Class B data (R-130). The operator accepts that a breach of the hosted hub that also gets the keys exposes Class B data. Class A does not change: the hub cannot read it (VLT-001).
 - **R-147 (operator, 2026-11-18; E0-6 T0; SEC-003, VLT-003).** The decisions for the operational keys. The store and the identity: "Hub database, daemon token (Recommended)". The operational keys are in the `credentials` domain of the hub, in PostgreSQL; no vault service outside the hub is used. A server gets its keys with the daemon token that it received when it was admitted; to remove the machine ends the token. The cache: "7 days, at each report". A daemon learns the current versions each time it reports to the hub and gets a changed key then; a daemon with no contact to the hub for 7 days deletes its cache. The recommendation was 24 hours; the operator selected 7 days. The versions: "Old stops at once (Recommended)". A key has one active version. When a new version is made, the hub gives the old one no more, and a connected server stops its use at its next report. Anima records a rotation; the operator changes or revokes the key at the provider. The names of operational keys and the data keys of personal records are separate.
 - **R-148 (operator, 2026-11-18: "Yes, approve (Recommended)", the answer to "May I write the three engine contracts (K-E4 places and files, K-E5 vault, K-E6 reminders) and change the shared contracts they touch (API, database, hub domains)? (CON-001)"; and "Your ntfy channel + the app (Recommended)", the answer to "How are reminders delivered?"; K-E4, K-E5, K-E6, K1, K2, K3; REM-008, REM-010; PLN-007).** The engine may write K-E4 (the places and files parts), K-E5 and K-E6, and may make the changes to K1, K2 and K3 that E0-5, E0-6 and E0-7 need (CON-001). This also gives `contracts/extensions/shared-records.md` its ruling number. Reminders use the notification code that exists (its outbox and its channels); no second transport is built. REM-008 changes: a reminder goes to an open application and to the ntfy channel that the operator set in the notifications, on any ntfy server, with a random topic; on a hosted hub Anima runs no ntfy server of its own. This ruling names the tasks of E0-5, E0-6 and E0-7 in Section 5.1 of [extensions-plan.md](plans/extensions-plan.md), and Writing (XP-03) as the sample extension, for a build. In the same session the operator gave a direction that is not a requirement yet (OD-E19): "Desktop and IOS app with the ability to subscribe to the update chanel and plug in something like photon.codes or something like that whatever Nous Research's bot also offers or openclaw offers we should also offer", and "we can directly copy thier code". Code of a different project is copied only after its licence is read and recorded.
@@ -356,6 +356,20 @@ Integration branch: `phase-1`. Merge to `main` only after operator checkpoint 4.
 - **R-416 (operator, 2026-11-23, first-hand in a side chat of the orchestrating session; relayed by that side session, not first-hand in the session that records it; TH119 and OD-THR68 of [agent-threads.md](proposals/agent-threads.md)).** He asked "are we only supporting codex and claude t3 code supports so much more" and said: "make sure its in the docs to add the rest on". Anima Code adds the other agent programs that T3 Code supports, after Claude Code and Codex. As read from the source of T3 Code at commit c6ca01b: OpenCode, Cursor, Antigravity, Pi, Grok, Kiro, Muse, FX, and each agent that speaks the Agent Client Protocol. How they are added (an ACP driver first, or each program natively) and in which order is not ruled: OD-THR68. Each new program has its own separate security review before it merges, because the runner starts it with the rights of the person.
 - **R-403 (operator, 2026-11-22, option 1 of a question of the orchestrating session; relayed, not first-hand in the session that records it; TH97; THR-113; human check HT-159).** The daemon is a launchd agent of background priority, and each program it starts inherited that: on a busy Mac (load 147 to 155) `codex --version` took 0.9 to 11.7 s and the first answer of `codex app-server` 4.6 to 79.4 s, against 0.04 to 0.22 s and 0.8 to 4.9 s once lifted (measured 2026-11-22 in a launchd agent of a test label of background priority). Chosen: the agent programs run at normal priority; the daemon's own work (its readings and reports) stays in the background, and its launchd agent and systemd units do not change. The runner lifts the holder, which starts the agent programs, and its own short questions to a program (`--version`, the list of models), with `/usr/sbin/taskpolicy -B -p <pid>`: an absolute path, fixed arguments, and only the pid of a child that the runner itself started and holds, never a pid from a file or a message. The lift runs while the runner still holds the child and has not waited for it, so the pid cannot be one of a different process; a child that ended before its lift needs none. A lift that fails refuses nothing: the program runs at background priority and the runner log says so once for each start of the daemon. Known limits: `taskpolicy` itself starts at background priority, so on a very busy Mac a lift can take long (the runner waits 15 s at most, and in a thread that may block) or fail; a question to a program whose caller stops waiting during its lift leaves the lift to run on a pid that the system may give again, which can lift a different program of the same user (scheduling only, no other right); a lift does not count in the time limit of the question. A holder that an earlier daemon started stays as it was until it ends. Linux: the units set no priority, so nothing is lifted.
 - **R-442 (operator, 2026-11-22, his choice "A: exact check" of a question of the orchestrating session; relayed by that session, not first-hand in the session that records it; MCP-033, MCP-034 and 12.8 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); task MI5).** `anima mcp agents` refused Claude Code and Codex installed with Homebrew on his Mac: `/opt/homebrew/bin` and `/opt/homebrew/Caskroom` are his, in the group `admin`, mode 0775, and the check counted each group write bit as a different user, unless the group was the private group of the person. The group `admin` of that Mac has only root and him. He ruled that the check refuses only when a different real person can change the folder, not only because the folder is group-writable. A group write bit now counts only when the group has a member other than the person and root: a name in the list of members of the group, or an account whose own (primary) group it is. When the members cannot be read, the group counts (it fails closed); so does each group of a computer that also takes accounts or groups from a directory service, which need not list each of them, but the private group of an account. A different owner and a write bit for each user count as before, and a folder of root that root's group or, on macOS, the group `admin` can write stays fixed as before (12.7, row 1). When the check refuses, the message names who can change the part (the group and its other member) and gives the command or the line of the file that the person can run or add themselves.
+- **R-453 (operator, 2026-11-23, "A: all ten", the answer to OD-HSE6 of [hosting-section.md](proposals/hosting-section.md), given in the chat of the orchestrating session and relayed by it, not first-hand in the session that records it; asked again by that session, the operator said "A: all ten" again, later than a click of "Option B, as recommended" in the session that records it, so A stands; the record [serveros-comparison.md](research/hosting/serveros-comparison.md); PLN-021).** Hosting takes all ten changes SV1 to SV10 of Section 8 of hosting-section.md, in the order of that section. They become HSE-017 to HSE-026, with the tasks H50 to H59 of [hosted-applications-plan.md](plans/hosted-applications-plan.md). SV3, SV5, SV8 and SV10 wait for the tasks that give their data (H6, H10 and the volume actions of stage 2). Anima takes design ideas from ServerOS only: no code, text or asset of it (AGPL-3.0; its name and logo are trademarks). Each change is built in its own task, and a screen changes only with its frame in the hosting mockup (PLN-019).
+
+- **R-469 (operator, relayed by the programme orchestrator; R-270, OD-W50, OD-W53, CON-001).** In response to the R-270 inspection question for the exact W3 part 2 SDL, the operator selected “Approve the exact schema”. The inspected [work jobs schema](../contracts/work-jobs.graphql) at `35edc49bbfccdf970a091ee37f2c79ee90cfd65b` has Git blob `4f92f2b910c4f9601b9c6a06f95c13a0639fa639`. Approval covers the jobs list, job details and placement, stop, device work switches, the project allowlist for jobs with secrets, project pins and device exclusions. Changing the secret-device allowlist is person-only and excluded from MCP. This satisfies the R-270 exact-SDL inspection. Database, runtime and CI checks remain open.
+
+- **R-468 (programme orchestrator, delegated engineering authority, CON-001).** The orchestrator accepted the per-operator admission limits in [K10 Section 6.5 D](../contracts/work-route.md#65-agent-threads-th30), matching TH31 at `35edc49bbfccdf970a091ee37f2c79ee90cfd65b`. Recheck `196e8a47` closed three Medium findings. For the subsequent R-270 inspection, see R-469.
+
+- **R-460 (programme orchestrator, 2026-11-25; delegated design authority; CON-001, OD-THR87).** The orchestrator accepts TH30 version 8 reviewed at `7dbcfea23e053d664b816966649147f4b60b6d98`, with the case 14 wording correction at `957ce52c9e912a81c6fd97e0eb0cc4575d401ea7`. Expiry review `1e0d946b` closed the remaining High. The correction specifies 200 with one remaining millisecond at 1.0 ms and reconciliation-only 409 with the original reference at 0.5 ms. This ruling covers the eight person-login K1 operations, K8 permitted requests and summary publication observations, and the agent-thread amendments to K10 Sections 2 to 7 and 11. Before W7 a stolen daemon token can expose prompts for that device and falsify results and summaries. The orchestrator accepts that disclosed risk for devices the operator owns alone. R-186 still requires W7 before work on a shared or unowned device. This is contract acceptance; implementation security reviews, CI, physical checks and release decisions remain with their tasks. [TH30 record](proposals/agent-threads.md#642-th30-accepted-contract-and-acceptance-cases). The programme orchestrator subsequently accepted the TH31/TH32 wire clarification in K10 Section 6.5: the claim carries the authenticated launch operator UUID, the holder retains it for every delivery, and a dispatch `NOT_HOLDER` carries only the error and any originally issued authorization ID. The command poll uses its own slot and timeout.
+
+- **R-479 (operator, 2026-11-23, first-hand in this session; the quoted words are the label of the option that he selected; task L1-6c of [compute-plan.md](plans/compute-plan.md), point (2); R-347; R-173).** The key that signs the list of runtimes that the model launcher may start. The options: (A) the release updater key of `crates/updater-signature` (R-173), so the launcher builds in the public key that the updater already uses and no new secret exists; (B) a separate key only for the list, which contains the damage when one key leaks, but is one more secret to make, keep in GitHub and rotate. He was told that a leak of the updater key also lets someone sign a list. His words: "Release updater key (Recommended)". Thus option (A).
+
+- **R-480 (operator, 2026-11-23, first-hand in this session; the quoted words are the label of the option that he selected; task L1-6c of [compute-plan.md](plans/compute-plan.md), point (3); R-347).** How a machine gets the signed list of runtimes. The options: (A) the daemon downloads the signed list from the release host with the updater feed, keeps the last valid copy and gives it to the launcher; offline it uses the kept copy; a runtime newer than the kept list is refused with `runtime_not_signed` until a newer list arrives; (B) the list is part of each daemon release and nothing is downloaded, so a newly signed runtime needs a new daemon release. His words: "Fetch with update feed (Recommended)". Thus option (A). The design is Section 9.1 of the compute plan.
+- **R-481 (operator, 2026-11-23, first-hand in this session; the quoted words are the label of the option that the operator selected; task L1-6c of [compute-plan.md](plans/compute-plan.md), point (4)).** Point (4) said that the launcher gets a separate security review before any merge. The merge train merges each pushed branch whose gates pass, and it cannot hold one, so the session asked whether to cancel the gates run of `compute/l1-6c` and delete the remote branch until the review, or to let the branch merge. The operator's words: "Let it merge". Thus the built part of L1-6c merges into `dev` before the security review. The review stays a step of the task: L1-6c is not Done until it is complete. Nothing that ships the launcher is built yet (the launcher in the release files, the signed list), so no release installs it before the review.
+
+- **R-484 (operator, 2026-11-23, first-hand in this session; the quoted words are the label of the option that the operator selected; task L1-15 of [compute-plan.md](plans/compute-plan.md); CON-001; R-344).** The session asked: "May L1-15 change the model contracts without your review?", after the operator had said that they would be away for some days and would approve nothing in that time; the session had said that without the change tasks L1-16 and L1-20 wait, and that separate reviewers would read the text. The operator's words: "Yes, allow it". Thus task L1-15 may change K11 ([model-work.md](../contracts/compute/model-work.md)) for the loading, the memory and the pin of a copy (FIT-020 to FIT-025), with reads by separate reviewers in place of a read by the operator. The part of L1-15 in `model-request.md` (the wait policy, the status of a request, the queue limit, the timeout and the cancellation) waits for task L1-10, which waits for OD-C10, OD-C7 and OD-AI1; this ruling does not decide those.
 
 ## Escalations
 
@@ -370,7 +384,7 @@ None open.
 - **R-158 (operator, 2026-11-18; through the orchestrating session, relayed and not first-hand in the session that records it; OD-ROL-15; OD-REL-1 to OD-REL-7; RLS-001, RLS-002, RLS-006, RLS-012; work plan rows 4.1, 4.14 and 4.18; PLN-021).** The operator answered the open decisions of [release-four-platforms.md](proposals/release-four-platforms.md) and decision OD-ROL-15 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md). The orchestrating session put each question to him with its options, their advantages and their disadvantages. His words are the texts of the buttons that he selected. (1) OD-ROL-15, who signs: "B: release server". A small server that only makes releases holds the updater key and signs (option B of Section 5 of the proposal). It is at Hetzner and it is not a host of the pool. The hub on the VPS signs until that server has published one release; then the VPS hub can go away (R-130). There is one updater key. It moves one time, and no new key is made (UPD-012, OD-ROL-2). (2) OD-REL-1: "A: one version". A release has one version and one commit on macOS, Linux, iOS and Android. A target that did not build keeps its older version. This approves RLS-001 and RLS-002. (3) OD-REL-2: "A: script on my Mac". The first signed builds of the phone applications run by a script on the Mac of the operator. The script is in the repository. The phones join the Builds flow when a build is work of a project (group A). (4) OD-REL-4 and OD-REL-5: "A: hub-checked APK". The Android APK is a target of the release: the hub checks it and writes it to the bucket. The installed application reads the feed of its target and shows a notice with a link. It installs nothing by itself. This approves RLS-006 and RLS-012. (5) OD-REL-3 and OD-REL-6: "A: TestFlight first". Other persons get the iOS application as testers in TestFlight first, on the Apple team that exists (R-116). The account of the company is decided before a store listing. (6) OD-REL-7: "A: wait". The first release for other persons on a phone waits for the link in the application (stage M3, HT-025) and for the sign-in on a phone (task M3-4). The installations of the operator from TestFlight do not wait. The proposal stays a proposal, with the state "Direction decided" (PLN-007): the operator approved the direction and four requirements, and did not approve RLS-003 to RLS-005, RLS-007 to RLS-011, RLS-013 and RLS-014. The tasks that these decisions name, and that a session can thus build: U2 and U12 (1); M5-4 and M5-5 (3); R10 and M5-6 (4). Reading of the session that records this ruling, not words of the operator: task M5-3, the rule for the build number, is a part of M5-4 and M5-5, because a script cannot make a build with no number; it is built with them. The number R-157 is not used here: the branch `offline-copy`, which is not merged, has it.
 - **R-159 (operator, 2026-11-18, through the orchestrating session, which put each question to him with options, their advantages and their disadvantages; the quoted words are the texts of the answers that he chose; HM-D4, HM-D7, HMD-006, HMD-015, HMD-033; PLN-021).** The operator answered seven questions of the hosted mode. This ruling approves no requirement and names no task: HMD-001 to HMD-036 of [hosted-mode.md](proposals/hosted-mode.md) stay proposed until he approves their revision. The number R-157 is in use on two branches and R-158 on the branch `release/four-platforms-proposal`, so this ruling is R-159. (a) The second factor (HM-D4, HMD-006): "C: required later". The sign-in stays one step. A second factor is required before the first device with remote access is added, and not for each account at the sign-in. What "remote access" means is not decided: HM-D14. (b) The review of the security of the pool and of the path from the account to a device (HM-D7): he chose option D, "no review; rely on the design and the tests". (c) A release is not signed on a server of the pool. The ruling for that is on the branch `release/four-platforms-proposal` and is not on `main` yet; this ruling does not copy it. (d) The check of a token by the site (HMD-033; HUB-D3 of the private plan of the site): "A: add the checks". The site checks the claims `iss` and `client_id` and takes RS256 only, after the claims of one real Production token are read. (e) The hub of an account that stops paying: "A: after 30 days". The hub is deleted 30 days after the first failed payment, with warning emails. This is for a paid account that is past due. He did not answer the question of a free hub that is not used (HMD-021, HMD-024): HM-D15. (f) The move of Stripe from the sandbox to live: "B: re-account hubs". Each hub keeps its data and is set to the live customer of the same account. The private plans own this work. (g) A new hub image for the pool: "B: after the merges". One image is made after the branches of the offline copy, the mobile application, the hosted applications, the engine and the collector are on `main`. Until then HT-027, HT-028, HT-029 and HT-031 stay Open.
 - **R-160 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; R-115; OD-W10; USE-004; work plan rows 4.7 and 4.9; PLN-021).** The work route. The question: may the hub send work to the daemon of a machine, and is that on by default, now that the default hub is a hosted hub on the pool? The options: (A) on by default on each hub; (B) on by default for a hub of his own and off by default on a hosted hub; (C) off on each hub; (D) keep R-115. His answer: "A: on everywhere". This confirms OD-W10 (operator, 2026-11-12: "it should be on by default") also for a hosted hub: there is one daemon, and a machine with the daemon takes work. It is the ruling that [jobs.md](proposals/jobs.md), "Needs", asks for. It replaces the item of R-115 "Not taken: a command channel from the agent to the hub"; the other items of R-115 stay. The limits of [jobs.md](proposals/jobs.md), "Decision", stay: the daemon accepts only the work types of a fixed list; a job runs in a container; a machine that is set off at the machine cannot be set on from the hub; each item of work is in the audit log. MET-020 is not changed. Task W1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) no longer waits for a ruling. Before code, the work route still needs its contract (task W1) and its security review. This ruling approves no requirement of [jobs.md](proposals/jobs.md) one by one. CMP-002 and [OD-C8](work-items/decisions/OD-C8.md) say "off by default" and must change to agree, as [jobs.md](proposals/jobs.md) says. The number R-157 is not used here: the branch `offline-copy`, which is not merged, has it.
-- **R-161 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; FND-001 to FND-005, FND-008 to FND-012; STO-001 to STO-011; work plan rows 4.10 and 4.11; PLN-021).** The question: the requirements of [coordinator-standby.md](proposals/coordinator-standby.md) (FND-001 to FND-012 without FND-006 and FND-007) and of [bulk-data-placement.md](proposals/bulk-data-placement.md) (STO-001 to STO-011), rows 4.10 and 4.11. His answer: "B: park both". The two are parked until after the hosted launch. No requirement is approved. FND-006 (R-141, row 4.2) and FND-007 are not part of this ruling. A note of the orchestrating session, not words of the operator: no document says what happens when the 20 GiB disk of a hosted hub is full after the file store of E0-5 is in use.
+- **R-161 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; FND-001 to FND-005, FND-008 to FND-012; STO-001 to STO-011; work plan rows 4.10 and 4.11; PLN-021).** The question: the requirements of [coordinator-standby.md](proposals/coordinator-standby.md) (FND-001 to FND-012 without FND-006 and FND-007) and of [bulk-data-placement.md](plans/bulk-data-placement-plan.md) (STO-001 to STO-011), rows 4.10 and 4.11. His answer: "B: park both". The two are parked until after the hosted launch. No requirement is approved. FND-006 (R-141, row 4.2) and FND-007 are not part of this ruling. A note of the orchestrating session, not words of the operator: no document says what happens when the 20 GiB disk of a hosted hub is full after the file store of E0-5 is in use.
 - **R-162 (operator, 2026-11-18, through the orchestrating session, which put the question to him with options, their advantages and their disadvantages; the quoted words are the text of the answer that he selected; relayed, not first-hand in the session that records it; OD-W22; OD-WDG-1 to OD-WDG-13; work plan row 4.19; PLN-018, PLN-021).** The watchdog. His answer: "A: approve, tier 3". The option that he selected: approve the direction of [watchdog.md](proposals/watchdog.md) with the recommendations of the proposal for OD-WDG-1 to OD-WDG-13, and put it at tier 3, after jobs. The state of the proposal is "Direction decided" (PLN-007). It stays in `proposals/`: the operator approved the direction and the thirteen decisions, not the requirements WDG-001 to WDG-041 one by one, and PLN-018 moves a proposal to `plans/` only when the requirements are approved. This ruling names no task for a build. Stage 2 of the watchdog still needs the work route (task W1; R-160).
 - **R-163 (operator, 2026-11-18, through the orchestrating session: "Approve both", the answer to the question "approve the revised hosted requirements and the definition of remote access as written, or change something?"; HMD-001 to HMD-036; HM-D14; PLN-007, PLN-021).** The operator approved the revision of HMD-001 to HMD-036 of [hosted-mode.md](proposals/hosted-mode.md) as its Section 6.7 gave it: the proposed text where the table gave one (HMD-004, HMD-005, HMD-006, HMD-010, HMD-013, HMD-015, HMD-025, HMD-026 and HMD-033), and the text as it was for the other 27. He approved the definition of "remote access" as the row HM-D14 proposed it: an account needs a second factor before a port of a computer of the link is turned on, and before SSH, VNC, RDP or a credential is added to a device of the hub; the rows of HMD-044 and HMD-045 and the check `Connected` need none. Approved does not mean built or checked: Section 6.7 keeps the mark of each requirement with its evidence, and 16 of the 36 are not built. This ruling names no task. Not approved by this answer: HMD-051 (the hub of a paid account whose payment failed), which stays proposed, and the open decisions HM-D2, HM-D8, HM-D11, HM-D13 and HM-D15. The numbers R-160 to R-162 are in use on the branch `rulings/2026-11-18-operator-queue`.
 - **R-164 (operator, 2026-11-18, through the orchestrating session: "A: sleep, delete at 60", the answer to the question of HM-D15, what occurs to a free hub that nobody uses; the other options were B never delete, C delete after 30 days, D export then delete; HM-D15; HMD-021, HMD-024; PLN-021).** A free hub sleeps after 15 minutes with no device connected, and it is deleted after 60 days with no sign-in, with warnings by email. HMD-021 and HMD-024 of [hosted-mode.md](proposals/hosted-mode.md) thus stay as R-163 approved them. Option A also gave two points, which he accepted with it: "use" means that a device is connected on the link of the hub (the presence that the hub link records, HMD-047), and the site decides and instructs the pool, as it does for a failed payment. This ruling names no task in this repository: the private plan of the pool service owns the build (its task T7 and its open decision AC-D32). The rule for a paid account that is past due is R-159 (e) and HMD-051.
@@ -471,6 +485,7 @@ None open.
 - **R-280 (operator, 2026-11-20, first-hand on a question card of the planning session, and before that first-hand in the chat of the Anima Product Ideas session at 10:57 PT, which reached the planning session relayed; OD-AXT22, OD-AXT23 and OD-AXT24 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 9; Section 6.9 (the shared project folder); MCP-001 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); the idea `remote-mcp-over-http`; row 4.21 of [priorities.md](plan/priorities.md); PLN-021).** The direction of the shared project folder. The card asked: "Do you confirm your three answers (a folder the hub syncs; MCP over HTTP for the hosted hub only, extending Remote MCP over HTTP; under row 4.21), and should I push the plan to dev?" His words on the card: "Yes, I confirm all three answers. Record them and push the Shared Project Folder plan to dev." The three answers that he confirms, as he gave them in the chat of Anima Product Ideas: (1) "First version: a directory the hub syncs"; (2) "Yes, reverse MCP-001 for the hosted hub only and extend Remote MCP over HTTP"; (3) "Under 4.21". Thus: (1) OD-AXT22: the first version of the shared project folder is a directory that the hub syncs, not a hosted drive with its own file system (AXT-055). (2) OD-AXT23: MCP-001 is reversed for a hosted hub only: a hosted hub also serves MCP over HTTP behind the Anima.ing sign-in (AXT-071); a self-hosted hub keeps standard input and output only. The idea `remote-mcp-over-http` is extended by AXT-071, not forked into a second idea; the commit of this ruling moves it into agent-tools-as-extensions.md and deletes its folder (PLN-018). (3) OD-AXT24: the shared project folder is part of row 4.21 and of agent-tools-as-extensions.md Section 6.9 (PLN-004). (4) OD-AXT25 to OD-AXT30 stay open. The requirements AXT-054 to AXT-078 are not approved (task AX21), and AXT-001 to AXT-045 are not approved (task AX1); no task of Section 6.9 except the record AX20 starts before an approval (PLN-007). The recommendation was yes for each of the three. A fourth answer of the same chat is about packaging; it is not in this repository.
 - **R-286 (operator, 2026-11-20, first-hand to the orchestrating session in chat and on a question card of it; the quoted words and the label of the option are his; relayed, not first-hand in the session that records it; [agent-threads.md](proposals/agent-threads.md); R-196 and AXT-020, AXT-045 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); R-263 and Section 1 of [agent-layer.md](proposals/agent-layer.md); row 4.24 of [priorities.md](plan/priorities.md); PLN-007, PLN-013, PLN-021).** T3 Code as a native function of Anima. His words: "I am using t3 code more and more and want to completley emulate it as a native feature of the app". Earlier the same day he said of T3 Code, first-hand to the orchestrating session: "it is really good and i want it in my app should copy every feature they have". Thus no function of the inventory is dropped: each one has a stage (Section 6.6 of the proposal, THR-053); "copy" is of the functions, and THR-001 and THR-002 say what of the code and the assets is not copied. Asked when to build it relative to the public launch, he selected the option "Build now, first stage before launch". The text of that option: the proposal this week; then the first stage, a thread view over Claude Code and Codex on this Mac, is built before the launch; the security review runs in parallel. Thus: (1) Anima builds the behaviour of T3 Code itself (projects and threads, the chat thread, tool calls, approvals, plans, diffs, worktrees, sessions that stay). This changes the direction of R-196 for T3 Code, which was a tool of another vendor in a pane, and the sentence of R-263 that Anima builds no chat view and no diff screen of its own at first. Hermes Agent and Herdr stay as R-196 decided. Whether the T3 Code entry of the catalogue stays is open (OD-THR11). (2) The proposal is [agent-threads.md](proposals/agent-threads.md), in the state Direction decided; THR-001 to THR-132 are not approved. (3) This ruling names tasks TH0 to TH4 of its Section 6.1 (the read side of stage 1: a thread view of the sessions of Claude Code and Codex of the computer where the desktop application runs, which starts no program and drives no agent) as tasks that may be built and merged before the launch (PLN-007, PLN-013). (4) No task that starts or drives an agent program, and no task by which a hub starts a program on a machine, merges before he approves the proposal and its security points (its Section 8 and OD-THR1 to OD-THR44); such code may be built on a branch that is marked held. This is his standing rule, said earlier for the container work. (5) Code of T3 Code (MIT licence, T3 Tools Inc.) is not copied, and its name, logos and other assets are not used (THR-001, THR-002).
 - **R-281 (operator, 2026-11-20, first-hand on a question card of the planning session, and before that first-hand in the chat of the Anima Product Ideas session at 12:38 PT, which reached the planning session relayed; OD-AXT31 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 9; Section 6.10 (the preview of a dev server and the forward of its port); row 4.21 of [priorities.md](plan/priorities.md); PLN-021).** The direction of the preview of a dev server and the forward of its port. The card asked: "Do you confirm Remote Dev Server Preview, with both preview and one-click forwarding in the first version under row 4.21, and should I push it to dev?" His words on the card: "Yes, I confirm the Remote Dev Server Preview direction. Record it and push the plan to dev." The earlier words that he confirms, as he gave them in the chat of Anima Product Ideas: "yes then pass it down the chain into the agents plan." Thus: (1) OD-AXT31: the preview of a dev server on a loopback port of an enrolled device and the one-click forward of that port go into agent-tools-as-extensions.md Section 6.10, under row 4.21 (PLN-004), and the first version has both the preview pane and the forward. It extends AXT-009 to AXT-011; there is no second tunnel and no second browser. (2) OD-AXT32 to OD-AXT34 (the path, the ports, the origin of the pane) stay open. (3) The requirements AXT-079 to AXT-088 are not approved (task AX40), and AXT-001 to AXT-045 are not approved (task AX1); no task of Section 6.10 except the record AX39 starts before an approval (PLN-007). The recommendation was yes.
+- **R-682 (operator, 2026-11-20, first-hand to the orchestrating session, relayed once to the session that records it; [agents.md](proposals/agents.md) Section 1; R-196; row 4.25 of [priorities.md](plan/priorities.md); PLN-021).** The direction of Agents: several assistants on Hermes Agent. His words: "am thinking a lot about harness can you look into this and what we might be able to take from them. As well I really do want to integreate a grokbot style interface for hermes agent that can pretty much automaticly be hosted". Asked whether "Grok Bot style" means the chat that he uses today and where it must run: "yes but also that there are multiple agents like this grokbot that run routines but also can be housed on different computers". Asked whether to add it to the T3 Code proposal: "I think I might want it as a seperate session, as t3 is more for dedicated agentic coding where hermes is for everything". It decides the direction only: no requirement of agents.md is approved by it.
 - **R-287 (operator, 2026-11-20, first-hand on a question card of the orchestrating session; the quoted label is the text of the answer that he selected; relayed, not first-hand in the session that records it; OD-THR10 and THR-017 of [agent-threads.md](proposals/agent-threads.md); NAV-001 of [design-spec.md](spec/design-spec.md); the mockups bar-v3 and devices-v2 of [mockup/README.md](mockup/README.md); R-286; PLN-021).** Where Threads is in the application. The card asked: "Where should Threads live in the app?", with the choices "Own nav item" (as built) and "Inside Projects". His answer: "Own nav item". Thus: (1) OD-THR10 is decided: on a computer, Threads is its own item of the navigation bar, above Agent usage (THR-017). (2) The mockups bar-v3 and devices-v2 show the item; the difference that their rows recorded is closed. (3) NAV-001 of the design specification gets the item when the proposal is approved (Section 11 of the proposal); this ruling does not approve THR-001 to THR-132.
 - **R-302 (operator, 2026-11-20, first-hand in a side conversation of the orchestrating session; the quoted words are his; relayed, not first-hand in the session that records it; HOST-037, HOST-038, HOST-045, HOST-046 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); R-213, R-239, R-250; PLN-021).** Where the reverse proxy for the domains of applications runs. His words: "it should install it on the hub (or the machine hosted by us) for the domain roting", then: "i think we only allow model routing on the hosted hub, people can still self host that hub but that node is the root or nexus node for everything else the front door that hub.anima.ing points to". The orchestrating session read "model routing" as "domain routing" and told him so; he has not corrected it. If he corrects it, this ruling is changed. Thus: (1) The reverse proxy that serves the domain of an application runs on the hub and only there. For a hosted hub that is the hub of the pool behind the front door that `hub.anima.ing` points to; a person who hosts his own hub gets the same function on that hub. (2) The hub is the root node and the front door of all public traffic of the applications of its machines: a request for the domain of an application comes to the hub and goes through the link, or the hub's own path to a machine, to the port of the application on that machine. (3) This replaces the words of R-213 (1) "a reverse proxy on a machine of the operator" and the text of HOST-037 that says so: Anima installs no reverse proxy on any other machine. The parts of R-213 that stay: the proxy is an application that the operator can see; the program is selected after a small trial of two programs, with a record; the hub refuses clearly when port 80 or port 443 is in use. (4) The design and its security review by a separate reviewer come before any code (HOST-046, task H21 of [hosted-applications-plan.md](plans/hosted-applications-plan.md)). The part of the front door at `hub.anima.ing` belongs to the plan of the cloud service, which this ruling does not change.
 - **R-300 (operator, 2026-11-20, first-hand in a side conversation of the orchestrating session; the quoted words are his; relayed, not first-hand in the session that records it; HOST-003, HOST-012, HOST-025, HOST-039, HOST-047; R-215, R-233; PLN-021).** The ways in for an application, and the size of the catalogue. His words: "Deploy an app from a repositoy but also if someone wants to deploy a pihole or a owntracks or something they should be able to do that", then: "I like compose file but also I know Hostinger and linode back in the day had one click deploys for a bunch of popular self hsoted apps would want o build that in as well". Thus: (1) There are three ways in: a Compose file that the operator pastes (HOST-003, task H6), a Compose file from the repository of a project (HOST-039, task H23), and a one-click catalogue of many popular self-hosted applications. (2) This widens R-215: the catalogue that ships with the product is not small. What stays from R-215 and R-233: each entry is tested by Anima and names each image by a digest. (3) A large list stays tested by a recipe format with a test that a machine runs for each entry, a scheduled pin of new digests followed by the test again, the date of the last test shown on each entry, and the removal from the list of an entry that fails (HOST-047). (4) An entry that needs more than the default rules of a file from the hub is marked: a port on the network (for example Pi-hole and port 53) needs the setting "Open to the network" at the machine (R-229); an entry that wants the socket of the engine falls under the exception of R-247. The first entries are a proposal of thirty; this ruling approves no list.
@@ -644,9 +659,11 @@ None open.
 - **R-436 (operator, 2026-11-23, relayed by the orchestrating session, not first-hand in the session that records it; the quoted words are his; R-217, R-219; OD-W47; task B8k of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PLN-021).** The crate `anima-cli` on crates.io waits. The question put to him: `cargo package -p anima-cli` fails, because four dependencies have a path and no version (`remote-login`, `agent-threads`, `shortening`, `anima-windows`); publish them as crates first (A), take their code into `anima-cli` (B), or stop the crate for now (C). He chose "B", and on the three shared crates he said: "until it can sign in there is no point to publishing it". Thus: nothing is published to crates.io now. The variable `ANIMA_PUBLIC_CLI` stays unset, and the job `crate` of the release workflow stays in the file and does not run. The question comes back when `anima` can sign in on its own (the path of the command line alone: HM-T40 and the hosted part of T16); then `shortening` goes into `anima-cli` (his B), and the three shared crates are decided again. This amends R-217 and R-219 (a version of the crate with each release) until then; the Homebrew formula and the archives of `anima` are not changed by it.
 - **R-439 (operator, 2026-11-23, shortly before 1:31 AM PT, America/Los_Angeles, first-hand on a question card of the planning session titled "Agent Device Leasing decisions"; the quoted words are his; OD-THR75 to OD-THR82 of [agent-threads.md](proposals/agent-threads.md) Section 10 and Section 4.16; row 4.24 of [priorities.md](plan/priorities.md); MCP-006 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); AXT-012 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); INT-003; CON-001; PLN-021).** The direction of agent device leasing. Three of these choices first reached the planning session relayed by a different agent; this card asked each of them again. His words on the card, for each decision: OD-THR75, "Yes, row 4.24 beside the device panel."; OD-THR76, "Yes, build our own lease layer and copy Simlock with notices."; OD-THR77, "Yes, as a narrow exception, only after the security review."; OD-THR78, "The holder is the caller's hub token."; OD-THR79, "15-minute leases, renewed every 2 minutes."; OD-THR80, "Also enrolled phones, with a wipe the person confirms."; OD-THR81, "Yes, ship on the job queue with a 10-minute wait."; OD-THR82, "Yes, both can tap." Thus: (1) OD-THR75: the function serves row 4.24, beside TH68, and [agent-threads.md](proposals/agent-threads.md) owns it (PLN-004); the queue and routing stay with [jobs.md](proposals/jobs.md). (2) OD-THR76: Anima builds its own lease layer from the start; copied or ported code keeps its notices (THR-182); a Simlock gateway is not a device source in the first version. (3) OD-THR77: a narrow exception to MCP-006 and AXT-012: the holder of a lease may drive that one device through `anima_device_open` (THR-177, THR-180), with no device selector and no command line; no effect before the security review TH145 passes with no High finding open. (4) OD-THR78, against the recommendation (a grant or a Code thread): the holder is the caller's hub token. One lease for each token and platform. The audit names the token identity (id, kind, name, operator), never its value. Agents that share a token share its lease. Whether an API key may hold a lease is open (OD-THR83); until it is decided, INT-003 stays and only a login or browser token holds a lease. A grant that names one agent is a later, optional narrowing (OD-THR86). (5) OD-THR79, against the recommendation (5 minutes and a longest age of 4 hours): a lease lasts 15 minutes from its last renew, and the holder renews each 2 minutes. A crashed holder's lease ends no later than 15 minutes after its last renew; the generation rule of THR-169 stays. A longest age is open (OD-THR85). (6) OD-THR80, against the recommendation (simulators and emulators only): test phones that the person enrolled are in the first version. A phone goes back to the pool only after the person confirms its wipe in the panel; an agent or an MCP tool cannot confirm it; an unconfirmed phone stays "Needs attention" (THR-185 to THR-189). What the wipe removes is open (OD-THR84). (7) OD-THR81: leases ship on the K10 job queue before RT1 to RT7, with a 10-minute wait, then a refusal with the reason (THR-173); ROU-007 and ROU-010 apply when approved. (8) OD-THR82: the person and the holder may both tap the device at the same time; "Return device to the pool" ends the lease. This ruling does not approve THR-165 to THR-189 as a whole: a requirement is in force where this ruling names its decision. The texts of K1, K4 and K10 change only with task TH133 and its own acceptance (CON-001). Task TH131 is the record of this ruling. The other tasks of Section 6.11 start in wave order when their Needs are met.
 - **R-440 (operator, 2026-11-23, first-hand on the planning question card t53s701, "Routing approval (RT1)"; ROU-001 to ROU-016 and OD-ROU7 to OD-ROU10 of [jobs.md](proposals/jobs.md); OD-RCL3 of [routed-command-lines.md](proposals/routed-command-lines.md); JOB-015; MCP-006 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); LOG-007; CON-001; PLN-021).** The approval of the routing requirements, and the three open decisions of R-244. His words on the card, for each decision: RT1, "Yes, I approve ROU-001 to ROU-016."; OD-ROU7, "Queued work is refused after 24 hours, with the reasons and one notification."; OD-ROU8, "Queued work shows in the list of what runs, in anima work list --queued and an MCP read, with Cancel for me and the caller."; OD-ROU9, "Yes, the audit entry keeps the command text." Thus: (1) ROU-001 to ROU-016 are approved (task RT1 Done). USE-001 to USE-009 and JOB-001 to JOB-027 are not approved. This ruling does not lift RT7: no routed start ships before the security review RT7 passes with no open finding of severity high (ROU-014, ROU-016). (2) OD-ROU7, as recommended: queued work is refused after 24 hours, with the reasons and one notification. (3) OD-ROU8, as recommended: queued work shows in the list of what runs (PRO-052) with the state Queued, in `anima work list --queued` and in an MCP read, with Cancel for the operator and the caller that queued it. (4) OD-ROU9, against the recommendation (no command text, for LOG-007): the audit entry of a routed command line keeps the command text. The text is stored only after known secret patterns and environment values are redacted, at most 4 KiB. A session still keeps no output and no prompt. This agrees with OD-RCL3 of [routed-command-lines.md](proposals/routed-command-lines.md) and with MCP-026 (R-120). (5) The residual conflict with LOG-007 (a secret that no pattern finds can still appear) is the open decision OD-ROU10. Recommendation: a written, narrow exception in the design specification, of the same scope as MCP-026; until that is decided, the redacted text is stored, a known-pattern secret in the log is a defect, and the design specification is not changed (CON-001). Task RT0 and task RT2 may start. RT2 writes the contract text as a proposal; the texts of K1 and K10 change only with their own acceptance (CON-001). RT3 waits for RT2 and for W3. This ruling does not approve AX1, and it does not change AXT-012 (ROU-016). The JOB-015 and MCP-006 exception for a routed session or command line has no effect before RT7, and no requirement of [routed-command-lines.md](proposals/routed-command-lines.md) is approved.
+- **R-454 (operator, 2026-11-25, at about 10:59 AM ET, America/New_York, in the chat of Anima Company & Legal Bot, and relayed by that bot to the planning session, not first-hand in the session that records it; the quoted words are his; HM-D21 to HM-D28 and HMD-075 to HMD-087 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.13 and Section 7; tasks HM-T43 to HM-T54; LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); CON-001; PLN-021).** The relay of a hosted hub. His words, for each decision: HM-D21, "Paid hubs only; free hosted stays on shared relays and it's disclosed."; HM-D22, "Two nodes from the start."; HM-D23, "On the pool host itself."; HM-D24, "30 days, connection events only."; HM-D25, "Each hub moves itself when the service gives it the relay: a test hub, then mine, then the rest, with a 7-day announce."; HM-D26, "Yes, document it."; HM-D27, "Yes."; HM-D28, "Approve HMD-075 to HMD-087 with my answers and tasks HM-T43 to HM-T54, push it to dev, and push the anima-cloud plan too." Thus: (1) HM-D21, against the recommendation (every hosted hub): only a paid hosted hub uses the Anima.ing relay (HMD-075). A free hosted hub and the free hub in the application stay on the shared relays of the default map, and the client discloses that (HMD-087). (2) HM-D22, as recommended: the relay has two nodes from the start (HMD-077). (3) HM-D23, against the recommendation (a small server of its own for each node, the second in another location): both nodes run on the pool host itself. This does not give a second location or a second failure domain: when the pool host is down, both nodes are down, and the hubs on that host are down too. The decision is not changed. (4) HM-D24, as recommended: the relay keeps a log of connection events only for 30 days, then deletes it (HMD-084). (5) HM-D25, as recommended: each paid hub moves by itself when the pool service gives it the relay; the service gives it first to a test hub, then to the operator's hub, then to the rest; the announce period is 7 days (HMD-079, HMD-080). (6) HM-D26, as recommended: a self-hosted operator can run their own relay, and the setup procedure gives the steps (HMD-086). (7) HM-D27, as recommended: a signed-in device that missed a move gets the current address of its hub from the account (HMD-082). (8) HM-D28: HMD-075 to HMD-087 and tasks HM-T43 to HM-T54 are approved. The texts of LNK-007 and of the hub API change only with task HM-T43 and its own acceptance (CON-001). Tasks HM-T43 and HM-T44 may start. The live read of which relay the hubs on the first pool host use (task T40 of the private pool service) was not part of these questions and still needs its own word of the operator. This ruling does not start that read.
 - **R-441 (operator, 2026-11-23, relayed by the orchestrating session, not first-hand in the session that records it; the quoted words are his; MOT-011, MOT-043 of [design-spec.md](spec/design-spec.md); D8 and consequence 2 of Section 0.9 of [agent-threads.md](proposals/agent-threads.md); PLN-021).** The working motion of Code. The question put to him: copy the two repeating motions of T3 Code for live work (the pulse of the status mark and the shine across the live tool line), or keep Code still. He chose "A: copy T3". Thus: (1) the status mark of a thread that works or sets up pulses with T3's `status-pulse` (2 s, opacity in six steps to half and back, one clock for all marks); (2) the live work line of a running turn gets T3's `live-tool-shine` (2.2 s in 30 steps, a band of 4.5rem); (3) both move only opacity or transform; (4) both stop in a hidden window, under reduced motion by the Settings choice or the system (MOT-043), and when the work stops. MOT-011 names these two motions; its other words do not change. D8 ("no motion that repeats") stays for each other motion, and the pulse of a skeleton is still left out.
 - **R-443 (operator, 2026-11-23, first-hand in a side chat of the session that builds L1-7; the quoted words are his; PULL-012, OD-C28 and task L1-22 of [compute-plan.md](plans/compute-plan.md); contract K11; PLN-021).** Models that are already on a machine are added to Anima. Asked whether the model download detects models that are already on the machine (it does not: K11 knows only the cache of Anima), he said: "yeah include it i have models on ollama and unsloth here and hugging face those should be added in". Thus PULL-012 and task L1-22 are added; how a found model becomes a copy is open (OD-C28), because a copy in place would skip the checks of K11 Section 7.
 - **R-444 (operator, 2026-11-23, first-hand in a side chat of the session that builds L1-7; the quoted words are his; OD-C28, PULL-012 and task L1-22 of [compute-plan.md](plans/compute-plan.md); contract K11; R-380; PLN-021).** Decides OD-C28. The session put three options: copy in (recommended), use in place, or a hard link. His words: "do whatever unsloth does". Unsloth Studio finds the models of the Hugging Face cache, LM Studio and Ollama by itself, uses the files where they are, and lets the operator add other folders. Thus (b), use in place, with folders that the owner of the machine can add. The checks of K11 Section 7 do not cover a file that Anima does not own; the contract change of task L1-22 must say what the daemon checks at each load.
+- **R-482 (operator, 2026-11-23, first-hand in the session that builds L1-22; the quoted words are the label of the option that the operator selected; PULL-012, R-443, task L1-22 of [compute-plan.md](plans/compute-plan.md); contract K11 Section 2.3).** The owner rule of the folders of found models. K11 said that no group may write a file or folder that the daemon reads there. On `pop-os` the umask is 002, so each folder of the home is writable by its group, and the walk found none of the 13 models of the Hugging Face cache, also not those of Unsloth Studio. The group of each such folder is the private group of the user: no other user is in it. The options: (A) a group may write an entry only when it is the private group of the user of the daemon (by `/etc/group` and `/etc/passwd`); (B) ignore the write of a group, which lets each member of a shared group change a file between the check and the load; (C) keep the rule, and the operator removes the write of the group from the cache by hand. The operator's words: "Private group only (Recommended)". Thus option (A).
 - **R-445 (operator, 2026-11-23, relayed by the orchestrating session, not first-hand in the session that records it; the quoted words are his; OD-HOST-13 and tasks H15, H18, H19 and H20 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-030 and HOST-032 to HOST-036 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); PLN-021).** Decides OD-HOST-13. The question put to him: do you approve, for stage 2, HOST-030 and HOST-032 to HOST-036? His answer: "A: approve all six". HOST-030 (where the file of a Compose project is and how it was started), HOST-032 (the way back to the earlier images), HOST-033 (the wait for health after an install or an update), HOST-034 (the containers of all machines in one list), HOST-035 (the limits of memory and processor as fields) and HOST-036 (the result of each item on the page of the application) are approved for stage 2. Task H18 and the part of task H15 that the operator sees are no longer blocked. Task H19 still waits for task H6, and task H20 for task H6 and task W6. HOST-032 and HOST-033 change install code: their final diff gets a security review by a separate reviewer and merges only with no High open.
 
 
@@ -664,8 +681,6853 @@ to R-400 and the operator's explicit word.
 
 - **R-448 (operator, 2026-11-23, relayed by the parent session; HMD-049, HM-T41).** The operator says: “okay that set up is quite ugly and also for those that don't have those settings enabled it should be a one click to enable it”. Refine setup into compact capability rows with current status, direct Enable actions, and progress or failure beside the affected row. Enable starts supported local server preparation, not only a settings link. Keep required operating-system authorization, authentication and firewall boundaries. Do not report enabled before the server replies. Where macOS requires a person in System Settings, name that limitation, open Sharing and verify again. SSH uses the existing private loopback server path; it does not turn on the global macOS Remote Login setting. Keep the default selections and saved off choices of the preceding ruling.
 
+## R-452-remote-update — Desktop controls for Anima OS updates
+
+Operator, 2026-11-23: “I also would like remote update to work”, followed by “Update action in Anima desktop”. OS5-R1 of [spare-computer-os.md](proposals/spare-computer-os.md) owns this work. Extend K1 with `deviceOsUpdate` and `requestDeviceOsUpdate`. Use authenticated, pinned private SSH; keep signature and rollback checks on the device. Only the admin account can invoke the fixed remote updater commands without a second password. No arbitrary command, argument or update source is accepted. Download work survives a closed client. Activation and rollback require explicit restart confirmation. This does not authorize an unattended restart.
 ## R-450-icons — Icon-only device row connections
 
 Operator, 2026-11-23: the SSH, RDP and VNC controls in the Devices list show only their icons, without visible protocol text or a resting button background, for every connection count. Keep tooltips, accessible names, keyboard focus and hover feedback (UI-026). This updates the protocol-label choice of R-224 for dense device rows.
 
 - **R-451 (operator, 2026-11-23, firsthand in the desktop setup chat).** The operator approved the [bundled macOS RDP host plan](plans/bundled-macos-rdp-plan.md) and its decisions in response to “Apple Silicon first” and “RDP staying available after the app window closes, until you stop it or log out”: “Yes I approve it do it”. Start MRDP-T1 with both VNC and RDP available from one Anima installation.
+
+- **R-467 (agent, 2026-11-23, with the delegation of the operator; task W2; PRO-022 to PRO-024, PRO-029, PRO-030; R-188, R-264; PLN-021).** The isolation design of task W2 is accepted with conditions. The operator, asked on 2026-11-23 to accept the W2 design, said (relayed by the orchestrating session; not first-hand in the session that records it): "for w2 design use your best judgment". He is away for about two days. An agent judged the design; the operator did not read it. The design is Section 4 of [w2-isolation.md](research/work-isolation/w2-isolation.md), version 2. Two reviews by subagents that had not seen the judgment of the agent checked it: (1) the security of the isolation for code that is not trusted, each claim against the logs and scripts: the network to the computer, the hub and the VPN, the sockets of the computer, the keychain, the end of a job (`conmon`, the time limit), what stays after a job, the subordinate IDs, the rootless Docker service with its protections off, the build user of a Mac and its group, the password of a job keychain; (2) the fit with the plan and the contracts: PRO-022 to PRO-030, PRO-044, PRO-058, the rows W3, W4 and S, K10 (R-209), R-116, R-173, OD-W18, OD-W36, and what Section 6 of the record asks before an acceptance. Both said "accept with conditions" and found no flaw of the direction. The conditions are the requirements PRO-064 to PRO-070 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md): the network rule of a job, a separate user of jobs, the end of a job by its container and the removal of lost containers, no Docker in a job in the first version, a clean build user of a Mac, the signing rules, and no job of a fork on a public repository before a virtual machine for each job. Not accepted by this ruling: a virtual machine for each job, a Docker service for a job, the protections that such a service sets off; each needs its own ruling. The measurements of Section 5 of the record stay to do and are tests of W4 and S. No contract changes (CON-001): K10 needs no purpose for a signing identity. This ruling does not decide OD-W36, and it does not open runners for `TheArctesian/anima.ing` (PRO-044 also needs task S). The operator can withdraw or change it.
+- **R-461 (operator, 2026-11-25, first-hand in the session that builds the restart of the phone link, M3-1; the quoted word is his; NET-004 of [design-spec.md](spec/design-spec.md); R-222; R-224; MOB-036; PLN-021).** The banner "Not on the network" on a phone. He sent two pictures of the iPhone app with the banner, the address "http://127.0.0.1:64725" and the advice "Check this computer's network", and asked what it was. The session told him that the address is the port of the link inside the app, that the link did not start again after iOS suspended the app, and that the advice names a computer on a phone. It asked whether to correct the restart and the words of the banner. His answer: "Yes". The session chose the words, so they are not his: for a hub that Anima.ing hosts, the banner shows "Hosted by Anima.ing" in place of the address, as the bar already names it (R-224); on a phone or a tablet, the advice is "Check this device's network"; a computer keeps "Check this computer's network". It changes NET-004.
+
+- **R-462 (operator, 2026-11-26, first-hand in the session that built the trackpad of a touch session, M4-2; the quoted words are his; RA-050 of [design-spec.md](spec/design-spec.md); PLN-021).** A scroll wheel on the trackpad. He sent a picture of a VNC session on the iPhone with the trackpad under the screen and wrote: "add a scroll wheel to the center of the track bar". The session chose how it works, so these parts are not his words: a finger that lands on the wheel and moves up or down scrolls, one notch of a mouse wheel for each 14 px, and the content follows the finger as on iOS; a fast release lets the wheel coast and slow down on `projection-deceleration`; a tap on the wheel clicks as a tap on the rest of the trackpad does; the ridges of the wheel move under the finger. It changes RA-050.
+
+- **R-463 (operator, 2026-11-26, first-hand in the same session; the quoted words are his; Section 5.7.3, MOT-009 and MOT-011 of [design-spec.md](spec/design-spec.md); PLN-021).** Motion for the connection steps. He sent a picture of the steps at the start of a session on the iPhone (Request, Gateway, Device and Ready, each with its mark word) and wrote: "the loading section could be way sexier and more motion engineered and animated". He then wrote, about the same steps: "like centered in the middle of the screen shown one by one etc". The session chose the rest of the design, so it is not his: the steps stand in a reel a little above the middle of the pane; the step that runs is in the middle, with a ring that goes out from its mark and an arc that turns around it, again and again, while it runs; the steps that ended roll up over it, smaller and fainter; a step shows only when it starts and rises into the middle; the mark of a step that ends becomes a check that grows in, with one ring; a line under the reel says what runs and, when it changes, the old line fades and then the new one rises into place; a segment for each step fills on `spring-move` when the step ends; with reduced motion, the rows change place at once, marks cross-fade, the old line fades before the new one and the segments fill at once. It changes the role "Connection steps" of Section 5.7.3, which said that each mark changes with no easing, and adds an exception to MOT-009 and two motions to MOT-011. A review of the same session against Apple's guidelines and the laws of UX removed a third repeating motion, a light along the segment of the step that runs, because the ring and the arc already say which step runs.
+
+- **R-464 (operator, 2026-11-26, first-hand in the same session; the quoted words are the operator's; MOT-050 and MOT-051 of [design-spec.md](spec/design-spec.md); mobile plan M4-4; PLN-021).** Haptics for the trackpad wheel and the connection steps. A review of the same session found that the iPhone app plays no haptics, and the session proposed a task named "Haptics for the trackpad wheel and connection steps". The operator answered: "Do this task here". The session chose how it works, so these parts are not the operator's words: each notch of the scroll wheel of the trackpad (R-462) under the finger plays the selection pattern of iOS, and a wheel that coasts plays nothing; a start that reaches connected plays the success pattern; a start that stops before it connected plays the error pattern, also when the operator cancelled a sign-in prompt, because the steps show that start as stopped; a session that ends after it connected plays nothing for its end. iOS plays nothing when System Haptics is off in Settings, so the app has no setting of its own. It adds the notch of the wheel to MOT-050; the connect and the error were already in it.
+## R-465 — One owner for the model address, the list of models and the record of use
+
+Operator, 2026-11-23, firsthand in the session "Level 1 model service" (fork, on pop-os): asked "OD-AI1: does one document own the model address, the list of models and the record of use?" with the proposed answer, the operator answered "yes". This decides OD-AI1 of [ai-direction.md](proposals/ai-direction.md) as proposed: the model gateway owns the model address on each computer, the list of models and the record of use; the compute plan owns the machines (runtimes, pulls, placement); the router of the compute plan and the hub routes of the model gateway are removed.
+
+## R-466 — The contract of the model address may be written (L1-10)
+
+Operator, 2026-11-23, firsthand in the same exchange: asked whether L1-10 may write the new contract `contracts/compute/model-request.md` (the listener and its port, the Anima fields of `/v1/models`, the header `Anima-Node`, the reasons of a refusal, the report of use, the rule for the choice of a node), the operator answered "yes". This is the ruling that CON-001 needs for task L1-10 of [compute-plan.md](plans/compute-plan.md). OD-C7 and OD-C10 were already decided (R-165).
+
+## R-471 — Keep three desktop releases from Builds
+
+Operator, 2026-11-12: "maybe we only keep like 3 versions on there" (recorded on
+`builds/keep-three-versions` as R-118, renumbered here because that number is in use).
+After publishing to the R2 bucket `anima-releases`, the Builds publisher keeps the files and
+signatures of the 3 newest published versions of the target and any version a live feed names.
+Migration 0966 records the removal while the job stays published (BLD-086, D-27).
+A manual rollback needs the retained version's files. This is task R9 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md).
+
+
+## R-474 — Eligibility and order for mixed K10 and K11 claims
+
+Operator, 2026-11-28, first-hand (OD-C29, L1-5, CON-001): "Approve both OD-C29 defaults."
+With local work off, an eligible mixed thread/model claim can receive these advertised K11 exceptions:
+`model_drain`, `server_stop`, `model_unload`, `copy_delete`, and `model_report`. The rule permits deletion
+of a model copy. All three local switches off still returns 204. A hub manual or cooldown WORK_OFF
+block still prevents new model work and thread dispatch authorization. The existing container rules
+and actor, target, authentication, and lease checks apply.
+
+Choose container stops, other container work in its existing order, model drain, server stop,
+model unload, other eligible model work oldest first, then the oldest eligible build, runner job,
+or thread launch. Model work retains its separate lease limits. This ruling amends
+[K10 §6.5](../contracts/work-route.md#65-agent-threads-th30) and
+[K11 §3](../contracts/compute/model-work.md#3-how-the-daemon-asks-and-reports-cag-002-cag-003).
+
+## R-475 — Linux screen sharing with a VNC credential that the daemon sets
+
+Operator, 2026-11-28, first-hand in the pop-os support chat: "approve LVS, ship the patch, krfb only".
+The operator approves LVS-001 to LVS-010 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md)
+and its tasks LVS-T1 to LVS-T5. LVS-D1: Anima carries the patched krfb `pw` plugin (the portal restore
+token backported to krfb 23.08) for a computer whose krfb has no restore token; a computer with krfb
+24.02 or later uses its own plugin. LVS-D2: krfb is the only VNC server of the first release; wayvnc waits
+for a later ruling. Under CON-001 this ruling adds to K1 and K8 the fields, the route and the gateway status that the
+Section "Interfaces" of the plan gives; K8 Section 11 holds the wire.
+
+## R-539 — A rotated model key works for one more hour; a revoked one ends at once
+
+Operator, 2026-11-28, first-hand in the session of task L1-9 (OD-C32, RTR-004, SEC-C-003, CON-001): asked what a caller
+that still sends the old model key sees after a rotation, with the three options of the row OD-C32, the operator chose
+"(b) One hour overlap". This decides OD-C32 as (b). After `anima model key rotate`, each model address accepts the old
+key and the new key until one hour after the rotation, then refuses the old key with `key_wrong`; an answer to a
+request with the old key has the header `Anima-Key-Ends`. A model address that starts in that hour accepts only the
+new key. `anima model key revoke` ends the key at once, with no overlap. This is an exception to the rule of R-147 (no
+overlap of the versions of an operational key) for the model key only. As the row said, the ruling permits task L1-9
+to write this text into Sections 3 and 11 of [model-request.md](../contracts/compute/model-request.md).
+- **R-477 (operator, 2026-11-29, first-hand in the session that compared Orchard with Anima; the quoted words are the operator's; PLN-007, PLN-018, PLN-021).** Anima OS on iPhones and iPads through Orchard. The agent gave three options: A, the daemon on Omarchy A as an ordinary Linux device; B, Anima OS built as an Orchard distribution; C, wait. The operator said: "B write up plan for it and put balena postmaker and nixos apple silicon into the competitors for operating systems as well as proxmox and opennas etc". The direction is B. [anima-os-orchard.md](proposals/anima-os-orchard.md) holds the proposal. This ruling approves no requirement of AOR-001 to AOR-019, authorizes no task of OR1 to OR9 and no experiment of FO1 to FO6, and does not change the selected first-version families of [spare-computer-os.md](proposals/spare-computer-os.md) (OD-AOR1).
+## R-478 — A load of a found copy reads a file again only when its stamp changed
+
+Operator, 2026-11-28, first-hand in the session that lands `compute/l1-6d` (OD-C30, PULL-012, task L1-22, CON-001):
+asked how the daemon checks at a load that a file of a found copy did not change, with the three options of the row
+OD-C30 and the times of the probe on `pop-os` (80 seconds for 18 GB, 106 seconds for 20 GB), the operator chose
+"(b) Quick check (Recommended)". This decides OD-C30 as (b). At `copy_adopt` the daemon records for each file its
+size, its device and inode numbers and its modification time with its nanoseconds. Before each `model_load` and each
+`model_measure` of a found copy, it reads the whole file for its SHA-256 only when one of these values is not that of
+the record. The operator accepts that a program of the user who owns the file can write the file and set its time
+back, and the load does not find that change. Such a program can already change each file of that user. This ruling
+amends [K11 Section 2.3](../contracts/compute/model-work.md#23-a-file-that-anima-does-not-own-the-found-copy-pull-012-r-444).
+## R-494 — Steer a Claude Code turn at the next step
+
+Operator, 2026-11-28, 22:37 PST, first-hand in the session that puts the decisions of the five feature sweeps of
+2026-11-28 to him one at a time (decision 1 of group 1 of the vault note "Sweep Decisions 2026-11-28"). He was asked
+OD-THR93 of [agent-threads.md](proposals/agent-threads.md) with the options A (a steer at the next step, after a measure;
+recommended), B (interrupt, then send), C (keep what is built and name it "Queue" for Claude Code) and defer. His answer:
+"A". This decides OD-THR93 and approves THR-195 as the recommendation put it: the runner starts Claude Code with
+`--replay-user-messages` and writes a message that the person sends during a turn with the priority `next`; the port
+source is T3 Code (MIT) at `c6ca01b`, and CloudCLI (AGPL-3.0-or-later) gives the idea only. Measure first, in the style
+of TH10, at the installed version, with a turn that calls tools, a message with the priority `next` and one with no
+priority. If the measure fails, the composer of a Claude Code thread says "Queue", not "Steer". It changes THR-020 and
+THR-102 for Claude Code. The security review of R-351 (a) applies before the merge. Owner: TH109, or a new task row.
+
+## R-488 — When the report or the message of an agent reaches a thread
+
+Operator, 2026-11-28, 22:40 PST, first-hand in the same session (decision 2 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR97 of [agent-threads.md](proposals/agent-threads.md) with the options A
+(after the turn ends, at most once), B (a steer at the next step, THR-102 as written), C (a steer when it is safe, else
+after the turn; recommended) and defer to TH84. His answer: "C". This decides OD-THR97 and approves THR-201 with option
+C: a message of an agent to a thread that is in a turn steers that turn at the next step only when the program can take
+a steer that cancels no tool call that runs (Codex `turn/steer`; Claude Code when the measure of THR-195 passed,
+R-494); else it goes as the next turn after that turn ends. It never interrupts. A thread with no approvals
+gets no steer from an agent. Delivery is at most once on each path, from the stable identifier of the message. It
+changes THR-102 for the messages of agents. THR-200 and THR-202 are not decided by this ruling. Owner: TH84.
+
+## R-493 — Claude Code's own state file is a source after the hooks
+
+Operator, 2026-11-28, 22:44 PST, first-hand in the same session (decision 3 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-AGL24 of [agent-layer.md](proposals/agent-layer.md) with the options A (read
+the file `sessions/<pid>.json` of Claude Code after the hooks, with no alert from it; recommended), B (as A, and a wait
+in the file also causes the alert), C (the hooks only), D (run `claude agents --json`) and defer. His answer: "A". This
+decides OD-AGL24 and approves AGL-039 with option A. It amends R-263 point (1): the state "waiting for you" comes "from
+the hooks of the agents or their own state record, not from a read of the screen". The file is a source for Claude Code
+only, after the hooks and before the session files (AGL-004); a wait from the file causes no alert (AGL-020); the daemon
+keeps `waitingFor` only as a value of a closed list, so a wait that is not a request for a permission is never shown as
+an approval; task AL0 records the file beside the hook events, and one time beside `claude agents --json` on the same
+machine. Owner: AL3.
+
+## R-508 — The size of a held session, and the phone types at once
+
+Operator, 2026-11-28, 22:46 PST, first-hand in the same session (decision 4 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR96 of [agent-threads.md](proposals/agent-threads.md) with the options A (the
+last client that typed sets the size, and the phone watches until Take over), B (the smallest client sets the size, and
+each client types), C (as A with no Take over: each client types at once; recommended) and defer. His answer: "C". This
+decides OD-THR96 and approves the size and the input of THR-199 with option C: the last client that typed or changed its
+size sets the size of the PTY; to attach, to watch and to scroll never change it; each client types at once, and a key
+on the phone gives the size to the phone until the desk types, changes its size or gets the focus. There is no Take
+over control. OD-THR74 and R-432 ("Both of my clients can type.") do not change. The rest of THR-199 (the answers to the
+queries of the program, the slow client) is not decided by this ruling. MOB-085 of [mobile-plan.md](plans/mobile-plan.md)
+stays withdrawn and points to THR-199. Owner: TH120 to TH130, after the ruling that starts them.
+
+## R-528 — Freeze, Thaw and Stop all reach the threads started at the desk
+
+Operator, 2026-11-28, 22:50 PST, first-hand in the same session (decision 5 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR103 of [agent-threads.md](proposals/agent-threads.md) with the options A (yes:
+a narrow exception for Freeze, Thaw and Stop all, never a prompt or an answer), B (no: from far away only the threads
+that the hub started), C (B, and a switch at each machine, off by default; the recommendation of the session) and D (the
+local freeze first). His answer: "A". This decides OD-THR103 and approves the reach of THR-212 from the phone and the
+hub: Freeze, Thaw and Stop all reach each agent thread of a machine, also a thread that the person started at the desk.
+The hub still sends no prompt and no answer to a thread that it did not start. It is a narrow exception to the rule
+recorded as R-458 and to OD-THR88 (only threads with a confirmed hub launch). R-458 is cited in
+[agent-threads.md](proposals/agent-threads.md) but has no entry in this log; this ruling does not write it. Under
+CON-001 this ruling permits the change of K10 Section 6.5 and K1 for these three commands; the text of that change is
+written and reviewed with the task. The rest of THR-212 (the local control and `anima agents freeze`) is not decided by
+this ruling. Owner: a new task row.
+
+## R-518 — A notification for each new request of a thread
+
+Operator, 2026-11-28, 22:53 PST, first-hand in the same session (decision 6 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR106 of [agent-threads.md](proposals/agent-threads.md) with the options A
+(each new request notifies once, on each surface, and the sentence "One notification for one passage" of THR-059
+changes), B (one notification for each passage), C (only the copy of T3 Code, without the rules of THR-215), D (each new
+request on the desktop and one push for each passage on the phone, as T3 Code; the recommendation of the session) and
+defer. His answer: "A". This decides OD-THR106 and approves THR-215. Each new request of a thread (an approval or a
+question) gives one notification, also while another request of the same thread waits, on the desktop and for the push
+to the phone (M7-3); THR-059 changes to version 2. T3 Code does this on the desktop
+(`ThreadNotificationCoordinator.logic.ts@c6ca01b:64-81`); its relay for the phone sends one push for each passage
+(`agentActivityAlerts.ts@c6ca01b:67-79`), so the rule for the phone is a difference from T3 Code that this ruling
+permits under THR-143. The four rules of THR-215 (the merge of 2 seconds, the order of the kinds, the check at the time
+of the send, the wait of 1.5 seconds for "Your turn") are also differences from T3 Code that this ruling permits; the
+merge of 2 seconds is from Cloudroom (Apache-2.0), not from T3 Code as the option said. The presence rule (THR-092),
+the quiet time (THR-061), THR-093 and the words of a notification (THR-062) do not change. Owner: TH6; M7-3 for the
+phone.
+
+## R-497 — A decline carries the words of the person on each path
+
+Operator, 2026-11-28, 22:57 PST, first-hand in the same session (decision 7 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR108 of [agent-threads.md](proposals/agent-threads.md) with the options A
+(the words on each path, with an optional text on the decline of K10 in one change), A-split (the same end, in steps:
+the desktop and `anima agents node answer --message` first, then the K10 field after review; the recommendation of the
+session, with a sub-option for Codex that declines and then sends the words as a steer, as T3 Code), B (the words only
+from the desktop and from `anima agents approve --deny`) and defer. His answer: "A". This decides OD-THR108 and approves
+THR-217 as written. A decline carries the words of the person from the desktop, the phone, the hub and
+`anima agents node answer` (a new option `--message`); with no words, the fixed text stays. Under CON-001 this ruling
+permits the change of K10 Section 6.5 of [work-route.md](../contracts/work-route.md) (an optional text on the answer
+`decline`) and of the K1 input that mirrors it, a change to the TH30 contract that R-460 accepted; the text of that
+change is written and reviewed with task TH52. The words have the limit and the rules of a prompt (LOG-007, THR-062).
+The order of A-split was not chosen. The rule of THR-217 for Codex stays: where the program takes no reason with a
+decline, the control says so and the words stay in the composer; T3 Code instead declines and sends the words as a
+steer, and this ruling approves THR-217 with its own rule. Two facts found with the decision: the desktop sends no words
+today (`apps/client/src/lib/code/chat/decide.ts:21-24`), and `anima agents node answer` goes through the Managed Code
+route, not K10, so its `--message` needs no contract change. Owner: TH15 for the desktop and the command; TH52 for the
+phone, the hub and the contract.
+
+## R-535 — The exit codes of a wait for an agent thread
+
+Operator, 2026-11-28, 23:01 PST, first-hand in the same session (decision 8 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-THR95 of [agent-threads.md](proposals/agent-threads.md) with the options A (a
+code for each end state, as the row listed them), A2 (a code for each end state, but the numbers of CMD-021 keep the
+meanings that they have, and the other end states get a block of their own; the recommendation of the session), B (0,
+1 and 124 only), C (0 for each end, with the state in the output) and defer. His answer: "A2". This decides OD-THR95 and
+changes CMD-021 of [cli-mcp-plan.md](plans/cli-mcp-plan.md). A command that waits for the state of an agent thread
+(`anima agents wait`, THR-197; `anima attach wait`, THR-157) exits 0 when the threads reach the state, with the codes 1
+to 7 of CMD-021 for what they already mean (2 for a target that matches more than one thread, 3 for one that is not
+found, 4, 5 and 7), with a code of its own for each other end state from a block that uses none of the numbers 1 to 7,
+and with 124 for a timeout. With `--json` the same end state is a stable key (THR-193). The numbers of workmux are not
+copied. The task that builds the first such command writes the numbers of the block into CMD-021. The rest of THR-197
+(the command, the fence of a turn, the read tool) is not decided by this ruling. Owner: a new task row for THR-197.
+
+## R-485 — The daemon keeps its computer awake while agents work
+
+Operator, 2026-11-28, 23:03 PST, first-hand in the same session (decision 9 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-61 of the [design specification](spec/design-spec.md) with the options A (as
+written: the daemon holds while a thread is Starting or Working, the default is "On mains power", and it releases 2
+minutes after the last turn; the recommendation of the session, which also offered three conditions), B (as A, and
+also during "Needs you"), B2 (as A, and "Needs you" counts for a set time), C (the Stay awake control of the desktop
+application stays the only hold), D (a level of the desktop control) and defer. His answer: "A". This decides OD-61 and
+approves AWK-009 to AWK-013 as written. A thread in "Needs you" keeps nothing awake. It changes MET-002: one more
+exception lets the daemon stop idle sleep of its computer while a thread that it runs works, with a hold that ends with
+the daemon process and changes no sleep setting (AWK-009 to AWK-012). For this hold it is a later choice than the line
+"anything that changes a device" of the "Not taken" list of R-115. Under CON-001 it permits the change of K8
+(`contracts/daemon-push.md`) and K1 for the setting and the state of the hold (AWK-013); the text of that change is
+written and reviewed with the task. AWK-009 stays as written: a sleep that the person starts must still occur, so the
+Linux lock that the task chooses must meet it (`systemd-inhibit --what=sleep` of AWK-002 does not; this is not
+verified for `--what=idle`). The commands and the tool keep the names that Section 15 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md) reserves. Owner: a new task row (PLN-013).
+
+## R-533 — The app installs a downloaded update only at the restart or at the quit
+
+Operator, 2026-11-28, 23:05 PST, first-hand in the same session (decision 10 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-64 of the [design specification](spec/design-spec.md) with the options A (no
+change), B (download without a prompt, install only at "Restart to update" or at the quit, the banner says "ready" and
+not "installed", and the desktop shell does the install at the quit; the recommendation of the session), B+ (as B, and
+the download is kept on disk) and a wait for a test on a Mac. His answer: "B". This decides OD-64 and changes UPD-003 of
+Section 3.9, which R-006 approved: the app downloads an update without a prompt and installs it only when the person
+selects "Restart to update" or quits the app, so that the files of the running app do not change under it. UPD-004
+changes with it: the banner shows "Anima <version> is ready" when the update is downloaded and verified. UPD-005 reads
+"downloaded" for "installed", because no update is installed while the app runs. The restart still waits for the person
+(UPD-003), and UPD-002 (the signature) does not change. Whether tauri-apps/tauri#13047 affects Tauri 2.12.5 with the
+updater plugin 2.14.1 is not verified; Vibe Kanban (Apache-2.0) uses this order because of it. Owner: a new task row
+(PLN-013).
+
+## R-502 — The disk forecast uses the method of Pulse, with a fast rule
+
+Operator, 2026-11-28, 23:08 PST, first-hand in the same session (decision 11 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-40 of the [design specification](spec/design-spec.md) with the options: the
+method of Pulse with the fast rule; the same, with three details written into MET-021 (the recommendation of the
+session); the method of Pulse only; MET-021 as approved; and defer. His answer: "Agreed, keep A B C there please you
+missed out on it. But "The same, with three details written into MET-021"". This decides OD-40 and changes MET-021 and
+NOT-008, which R-115 approved and which are not built. MET-021 forecasts from the used bytes with the method of Pulse
+(MIT): the hourly medians of 7 days, at least 12 of them over at least 24 hours, no forecast from data older than 2
+hours, a line of the whole window and a line of its recent half that both rise, and a confidence of at least 0.80. The
+three details: (1) the minimum rate is in bytes (proposed: 0.1% of the size of the disk each day), because the
+constants of Pulse are in percent; (2) a forecast that cannot be made is unknown, not a recovery, so it ends no
+notification; (3) NOT-008 gets a fast rule, a notification when the disk is full in less than 8 hours at the rate of the
+last hour, which starts again only when that time is more than 48 hours. The fast rule is an idea from Netdata
+(GPL-3.0-or-later), written new. The thresholds of 7 days, 3 days and 14 days of NOT-008 do not change. Owner: the task
+that builds MET-021 and NOT-008.
+
+## R-517 — The "Needs attention" list: the words of the page, computed in the hub
+
+Operator, 2026-11-28, 23:12 PST, first-hand in the same session (decision 12 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-41 of the [design specification](spec/design-spec.md) with the options A (the
+words of Pulse: attention, critical, stale, unknown), B (the same rules in the words of the page, with Stale and a
+mapping for each problem, in the client), C (B, with the list computed in the hub for the client, the `anima` command
+and `anima_fleet_overview`; the recommendation of the session) and D (DEV-026 as approved). His answer: "Lets do C".
+This decides OD-41 and changes DEV-026, which R-115 approved and which is not built. Each problem has one word: Down,
+Warning, Degraded or Unknown of DEV-006, or Stale. Stale and Unknown are never shown as fine, the first reason explains
+the state, and the list is in the order of the words. The hub computes the list one time, with at most 30 problems, the
+number of the others and the number for each word; the page shows as many as fit. This replaces "The list is one pure
+function in the client" of DEV-026 and the list of its own that `anima_fleet_overview` gives today (Down or Degraded,
+the first 50). Under CON-001 it permits the change of K1 for the list; the text of that change is written and reviewed
+with the task. The metric alerts (NOT-009), a device offline (NOT-010), flapping (CHK-015) and the drive problems of
+HWH-004 join the list when each is approved. The mapping of each problem to a word is in DEV-026. Owner: the task that
+builds DEV-026, in the order of CMD-030.
+
+## R-521 — Priority, a link, quiet hours and more values for phone notifications
+
+Operator, 2026-11-28, 23:14 PST, first-hand in the same session (decision 13 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-35 of the [design specification](spec/design-spec.md) with the options A
+(approve NOT-011 to NOT-014 as written), B (approve all four with four conditions; the recommendation of the session),
+C (NOT-011 and NOT-014 now, the link and quiet hours with the phone push of M7-2) and D (defer). His answer: "B". This
+decides OD-35 and approves NOT-011 (a priority for each kind on ntfy), NOT-012 (a link to the check), NOT-013 (quiet
+hours) and NOT-014 (three more values in a template), with four conditions: (1) the hub builds the link from its own
+public origin and the identifiers of the device and the check only, never from the text of a template or the check
+target, with no token, no value for tracking and no host of a redirect; (2) the link goes on the ntfy channel only, and
+the rule of `crates/hub/src/fleet/notifications/encode.rs:12-14` stays for Apprise; (3) NOT-011 gives each kind a
+priority, the kinds of an expiry and the new kinds included; (4) when CHK-025 is approved, quiet hours do not hold a
+Down of a Critical check. The "no link" rule was a comment in the code for Apprise, not a requirement or a ruling, and
+it does not change. Under CON-001 this ruling permits the change of K1 for the settings of NOT-011 and NOT-013; the
+text of that change is written and reviewed with the task. LOG-007 and MCP-004 do not change. The Mobile channel half
+of NOT-012 still goes through M7-2 and M7-3, which name R-457, a ruling that is not in this log. Owner: a new task row
+(PLN-013).
+
+## R-522 — No checks from a device that the operator selects, for now
+
+Operator, 2026-11-28, 23:16 PST, first-hand in the same session (decision 14 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-39 of the [design specification](spec/design-spec.md) with the options A (not
+now; the recommendation of the session), B (a K10 work type "probe" after tasks W4 and W5), C (a probe through the SSH
+link of a device) and D (the subnet router of each site, which is built). His answer: "A". This decides OD-39: Anima.ing
+does not plan checks that run from a device that the operator selects. MET-020 (the daemon connects only to the hub),
+R-160 (the fixed work types of the daemon) and R-162 (OD-WDG-13: the hub already has checks for other addresses) do not
+change. Sweep idea 37 stays an idea, with no requirement and no task.
+
+## R-505 — A first-run checklist and a note on each device
+
+Operator, 2026-11-28, 23:19 PST, first-hand in the same session (decision 15 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-49 of the [design specification](spec/design-spec.md) with the options A
+(approve DEV-037 and DEV-038 as written), B (the note now, the checklist later), C (both now, without the backup step of
+the checklist; the recommendation of the session) and D (defer both). His answer: "A". This decides OD-49 and approves
+DEV-037 and DEV-038 as written. DEV-037 moves "a first-run checklist" from the list "Later, not yet spec" of R-115 into
+the specification; R-057 (the first-run setup screen that replaces the SSH steps) does not change, and on a hosted hub
+the first run stays the sign-in (R-128). The backup step of DEV-037 names FND-013, which is not approved (OD-FND-5);
+this ruling does not approve FND-013. Under CON-001 this ruling permits the change of K1 (a field of `type Device`) and
+K2 (a column) for the note of DEV-038, which gets its `anima` command and its MCP tool (CMD-030). This ruling does not
+decide OD-47 (DEV-034, the bulk actions that can set many notes) or OD-CMD3 (MCP-046, the MCP reads that return the
+note). Owner: a new task row (PLN-013).
+
+## R-495 — The Command key reaches a Mac, as Super
+
+Operator, 2026-11-28, 23:20 PST, first-hand in the same session (decision 16 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-71 of the [design specification](spec/design-spec.md) with the options A
+(approve RA-065 as written), A2 (approve RA-065 as corrected; the recommendation of the session), B (keep the built
+choice and correct only DEF-018), C (a switch for each device, off by default) and D (defer until DEF-018 is checked on
+a Mac). His answer: "yeah A2". This decides OD-71 and approves RA-065 as corrected. In a VNC session to an Apple server,
+Command goes to the device as `Super_L` or `Super_R`, and Option as `Meta_L` or `Meta_R` (DEF-018), because Apple's
+server reads Meta as Option. Cmd+V while paste is on, Cmd+Q, Cmd+W, Cmd+Tab and the Command shortcuts of Anima.ing in a
+session pane stay with the operator's computer. For a Windows or Linux device the swap of Command to Ctrl is off by
+default and the operator can turn it on. It changes, for Macs only, the built choice of `SYSTEM_MODIFIERS` in
+`apps/client/src/lib/sessions/view/guacamole/keys.ts` and its tests "keyFilter (D-8)"; no ruling held that choice. It is
+built in the same change as the correction of DEF-018 and then checked on a Mac. If the map needs the client to learn
+the kind of a device through K4, that change needs its own ruling (CON-001). Owner: the correction of DEF-018.
+
+## R-507 — guacamole-common-js 1.6.1 when it is released, and the Mac keys before it
+
+Operator, 2026-11-28, 23:21 to 23:23 PST, first-hand in the same session (decision 17 of group 1 of the vault note
+"Sweep Decisions 2026-11-28"). He was asked OD-72 of the [design specification](spec/design-spec.md) with the options A
+(a ruling now, on a condition: vendor 1.6.1 when Apache publishes a signed release, under the rules of R-045, with the
+test of R-046, the change of the gateway for the new Mac keys and a check on a Mac; the recommendation of the session),
+B (decide when 1.6.1 ships), C (vendor 1.6.0 now), D (vendor the branch that is not released) and E (stay on 1.5.5 and
+make the Mac key corrections in Anima.ing). His answer: "Lets go with A but I do like E is there a way to merge those
+2". The session gave the merged form, and he answered "yes". This decides OD-72 and approves RA-066 in that form, in
+three steps. (1) Until 1.6.1 is released, the client keeps 1.5.5, and Anima.ing makes the Mac key corrections itself
+(Command as Super, Option as Meta, the paste; RA-065 and DEF-018); the map also takes `Hyper_L` and `Hyper_R` as Option,
+the keys that 1.6.1 is expected to send, so that the move does not drop Option. Anima.ing writes no corrections of its
+own for Caps Lock, AltGr or Command and click. (2) When Apache publishes a signed source release of 1.6.1, the client
+vendors it under the rules of R-045 (byte for byte, a new SHA-256, the check of the GPG signature against the KEYS file,
+the comparison with the source), keeps the parser fix of 1.5.2 and the test of R-046, and is checked on a Mac. (3) After
+the move, each map in Anima.ing that 1.6.1 does itself is removed, so that no key is mapped two times. This changes
+R-045 and R-046 only for the version of the library; the protocol stays `VERSION_1_5_0` unless a later ruling changes
+it. The keys of 1.6.1 are inferred from a comment in guacd, not read in the client, so step 1 may need a change at the
+move. Owner: the correction of DEF-018 for step 1; a new task row for steps 2 and 3, when 1.6.1 is released.
+
+## R-500 — Read-only device queries from a closed list, where a name only filters
+
+Operator, 2026-11-28, 23:26 PST, first-hand in the same session (decision 18 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-CMD5 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) with the options A (a closed
+list of queries with typed parameters that the hub and the daemon check), A′ (A, with a text parameter that only filters
+what a fixed read returned, and the other limits below; the recommendation of the session), B (a snapshot that the
+daemon pushes), C (reads over the SSH of the hub), D (a free command against an allowlist) and E (defer). His answer:
+"A'". This decides OD-CMD5 and approves MCP-052. The hub can ask the daemon for one query of a list compiled into the
+daemon, with a new K10 work type `device_query` that the daemon does itself. Each parameter is checked against its
+closed set by the hub and by the daemon. Only an enum or a bounded integer changes the read; a text parameter only
+filters what a fixed read returned and is never a part of a command line. A query gives the names of processes, never
+their command lines; no query reads the contents of a file or sends a probe from the device into the network; the
+result has a size limit and the redaction of LOG-007; each call is one entry of the audit log. The type has a claim
+condition of its own, not the work switch. A security review of the type and the readers is done before the type is in
+force. Under CON-001 this ruling permits the change of K10 for the type, and it adds one type to the fixed list of R-160.
+MCP-006, MET-002, MET-013 and MET-020 do not change. The text of CAP-021 (the tool inventory) does not change; its
+principle applies to this reader. Owner: a new task row (PLN-013).
+
+## R-532 — The link moves to Tailcat v0.8.0, with three checks
+
+Operator, 2026-11-28, 23:28 PST, first-hand in the same session (decision 19 of group 1 of the vault note "Sweep
+Decisions 2026-11-28"). He was asked OD-LNK1 of [one-click-plan.md](plans/one-click/one-click-plan.md) with the options
+A (move to v0.8.0 and the `tailscale.com` that it requires, in T15), A2 (A, with three checks before the merge; the
+recommendation of the session), B (A, and turn on `Hybrid`), C (pin a later commit of `main`) and D (defer). His answer:
+"A2". This decides OD-LNK1. Task T15 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md) moves `link/go.mod` from
+the pre-release of 2026-11-05 to Tailcat v0.8.0 and to the `tailscale.com` line that v0.8.0 requires, as D-2 already
+orders ("Move to the next release (`v0.8.0`) when it has these functions"); it confirms D-2 and does not change it.
+Before the merge, T15: (1) reads the `build-tags.txt` of v0.8.0 and keeps proxy support out of the link builds, or
+records in `link/UPSTREAM.md` that it is in; (2) adds a pinning test that `Server.Close` and `Client.Close` return after
+many short connections; (3) passes the pinning tests. `Hybrid` stays off; turning it on breaks the clients on the old
+pin and is a separate decision. Owner: T15.
+
+## R-504 — Short-lived machines on the VPN remove themselves
+
+Operator, 2026-11-28, 23:30 to 23:34 PST, first-hand in the same session (decision 20 of group 1 of the vault note
+"Sweep Decisions 2026-11-28"). He was asked OD-VPN6 of [vpn-plan.md](plans/vpn-plan.md) with the options A (not now:
+short-lived machines use the link first; the recommendation of the session), B (a broker verb for an ephemeral key), C
+(a removal that the hub times) and D (defer). His answer: "B is probs better way that against A". The session wrote B
+out with three rules, and he asked: "What do you think taking them just as seprate ideas not predacted upon the rulings
+we have made before". The session judged B the better idea on its merits and added a record of each removal in the
+hub; he answered "Yes". This decides OD-VPN6 and approves VPN-024. A broker verb `ephemeral-key` makes one pre-auth key
+with `--ephemeral`, single-use, `--expiration=1h` and the fixed tag `tag:ephemeral`; Headscale deletes the node 30
+minutes after it goes offline. The policy gives access to the tag, never to the name of such a node. The verb has a rate
+limit of its own each 24 hours, separate from the 3 pre-auth keys of Section 5.1 of vpn-plan.md. The broker never
+deletes an ephemeral key, because on Headscale 0.29.x a node becomes permanent when its key is deleted (#3640). The hub
+reads the list of nodes and records each ephemeral node and its removal. It changes VP-7 (one more verb) and the rule of
+[vpn-build.md](plans/vpn-build.md) "No step has `--reusable` or `--ephemeral`", with its test; R-055, BD-9 and VP-10,
+which the question named, do not hold that rule. The install on the VPS needs the confirmation of the operator in chat
+(VPS-005). Owner: task C4 of vpn-plan.md.
+
+## R-457 — The new release work is approved, and the phone writes as well as reads
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.7, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-457 (operator, 2026-11-25, relayed verbatim through the coordinating session).** “no i approve the new release work and the mobile mode should be write as well as read”. The coordinator identified the approved release work as mobile notifications, sandboxed visual and MCP Apps replies, durable workflows, cross-provider handoff, widgets and live activities, model-output evaluations, and the existing Code wiring. TH50 and TH51 deliver the read slice. TH52 is required for the release. A desk-started Anima thread remains read-only on a remote phone. OD-THR88, OD-THR89 and OD-THR90 still govern the confirmed launch, its access ceiling and its live approval.
+
+## R-458 — Stage 3 commands only for threads with a confirmed hub launch
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.4.4, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-458 (operator, 2026-11-24).** For the first remote Code release, the operator selected: "Only sessions launched through the hub (Recommended): narrower access; locally started sessions remain local." Stage 3 commands are limited to threads with a confirmed hub launch. This rules on command authority only; it does not change the current local-only Code UI, enable remote execution, or accept the full TH30 contract. This determines which threads a compromised hub can drive. A start at the desk remains under local control with this choice. R-292 accepts the reach of a same-user program at the machine. A K8 summary, transcript or matching title gives no proof of a hub launch. OD-THR89 is decided above. OD-THR87 was subsequently decided by R-460. The operator delegated routine design choices to the coordinating session on 2026-11-25. The consumption and retry rules are in [K10 Section 6.5](../contracts/work-route.md#65-agent-threads-th30).
+
+## R-459 — Full access when the owner set no ceiling for a start from the hub
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), Section 6.4.4, and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-459 (operator, 2026-11-24).** Asked what the default should be when a device owner has not set an access ceiling for remote Code, the operator selected: "Full access: allow the agent to act without individual permission prompts." OD-THR89 selects Full access as the unset ceiling. An explicit owner-set ceiling and any lower requested access level still limit the launch. OD-THR88 continues to restrict hub command authority to confirmed hub-launched sessions. This ruling does not enable remote execution, change the local-only Code UI, or accept the remaining TH30 contract.
+
+## R-472 — A clone from a Git URL proceeds with the current limits
+
+First recorded in [agent-threads.md](proposals/agent-threads.md), the section "Git URL clone resource bounds" (OD-THR91), and numbered in commit `dae3be9c6`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be".
+
+> **R-472 (operator, 2026-11-24).** After the question explained that a large or hostile repository could exhaust memory or disk before cancellation, and that hard limits require substantial additional platform work, especially on macOS, the operator selected: "Proceed with current limits; accept the remaining memory and disk exhaustion risk". TH60B may proceed with its current timeout, captured-output and concurrency limits. These are not hard memory or aggregate staging limits. Cancellation cleanup, independent review, required CI and the installed human check still apply. This ruling does not authorize privileged provisioning or deployment.
+
+## R-455 — The K8 reporting amendment for the mobile tools of a machine
+
+First recorded in [contracts/daemon-push.md](../contracts/daemon-push.md), Section 10, in commit `931d320f3`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be". These are rulings of the programme orchestrator under the authority that the operator delegated; this copy does not make them rulings of the operator.
+
+> **R-455 (programme orchestrator, 2026-11-24; CON-001).**
+> Accept the K8 reporting amendment reviewed at `e2e07dce2`, after independent re-review
+> found no remaining blocking findings. This implements the already approved TH135/THR-172
+> inventory scope; it adds no lease authority, provisioning, download, wipe or freshness policy.
+> The separate K1 proposal in Section 10.3 is not accepted by this ruling. Real probe enablement
+> still requires implementation review; synthetic implementation and tests may proceed.
+
+## R-456 — The K1 read surface for the mobile tools of a machine
+
+First recorded in [contracts/daemon-push.md](../contracts/daemon-push.md), Section 10.4, in commit `931d320f3`; copied here without a change of its words (only a relative link is changed for this folder). Confirmed by the operator on 2026-11-28 at 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B: copy into this log each ruling that the plan cites and this log does not hold). His answer: "Missing the competitors again lets go with Be". These are rulings of the programme orchestrator under the authority that the operator delegated; this copy does not make them rulings of the operator.
+
+> **R-456 (programme orchestrator, 2026-11-24; CON-001).**
+> Accept the additive K1 read contract reviewed at
+> `2e49e0a8d0568a2a5b0b01ed3d2dc3bd59b448a7`, after independent re-review closed the
+> older-hub compatibility finding with no remaining actionable contract findings.
+> This ruling implements the existing TH135/THR-172 inventory scope through TH133's
+> read-surface ownership. It adds no lease, provisioning, download, wipe, authority or
+> freshness policy. The shared baseline changes when this branch lands in `dev`.
+> Implementation may proceed in hub API, CLI and MCP order; the schema and callers
+> are not implemented by this documentation ruling. Implementation review must verify
+> all GraphQL errors before the existing error reader selects its first error, so mixed
+> failures cannot trigger the compatibility retry.
+
+## R-446 — The relay hook of TH118: HTTPS, and both repairs before the merge
+
+First recorded in [shortened-answers.md](proposals/shortened-answers.md), Section 7.10, "Approved repair and evidence"; copied here without a change of its words. Confirmed by the operator on 2026-11-28 at 23:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B), after the session showed him the record: "yes to both".
+
+> The operator chose A in main chat, first-hand approval relayed by the main orchestrator on
+> 2026-11-23 (R-446): implement HTTPS and fix both crash/port takeover and Codex
+> secret persistence before merge. No risk was accepted. The parent then authorized the
+> private header/provider shape and the fail-closed retirement of the standalone
+> `pass_through` example as implementation choices under that ruling, not new operator rulings.
+> The example now starts nothing and points to HT-181; it is not an alternate way
+> to perform a first forward before review and approval.
+
+## R-447 — An enrolment offer to keep the link and the daemon after logout and restart (HM-T33)
+
+First recorded in [hosted-mode.md](proposals/hosted-mode.md), Section 8.1; copied here without a change of its words. Confirmed by the operator on 2026-11-28 at 23:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16, decision 1, option B), after the session showed him the record: "yes to both".
+
+> **R-447 (operator, 2026-11-23, first-hand in the main orchestration chat; read from that chat by this recording session; HM-T33; amendment of R-362).** The offered choice was “A) enrollment offers to configure operation after logout/reboot” or “B) it only prints the separate command.” The exact answer was: “A but also turns out i disabled my darawich serve”. A approves the bounded enrollment offer with explicit confirmation described here. It does not authorize access to, restart of, or deployment to the disabled Dawarich server. Generic enrollment is independent of Dawarich. It does not approve system units, silent elevation, or a change to macOS LaunchAgents. HM-T41 keeps ownership of SSH/RDP/VNC setup. No real logout or reboot result is recorded by this ruling.
+
+## R-514 — The login rules of the withdrawn BOT-003 and BOT-025 come back as a terms rule (BOT-079)
+
+Operator, 2026-11-28, 23:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16,
+decision 2). The session showed him that R-196 withdrew BOT-003 and BOT-025 with the bot runtime, and that five places
+of text that is not withdrawn still cite them as rules: two in the section "Bring your own subscription" of
+[bots.md](proposals/bots.md) and one in its risks, and constraint C1 and AXT-022 of
+[agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md). The options were A (cite the live rules
+BOT-019, BOT-020, BOT-021, BOT-023, BOT-032 and BOT-046; the recommendation of the session), B (mark each citation
+"withdrawn"), C (restore the login and pooling bans as a new terms requirement, and cite it) and D (leave the text as it
+is). His answer: "I think C". Thus BOT-079 of bots.md says that Anima.ing must never take or store the login of a
+subscription, must not rotate between logins of the same vendor and must not pool logins. It restores the login rule of
+BOT-003 and the login rule of BOT-025 as a terms rule; R-196 kept the terms rules. R-196 is not reversed: BOT-003 and
+BOT-025 stay withdrawn, with the model rule of BOT-003 and the change of agent of BOT-025. The five places and BOT-046
+cite BOT-079 in place of BOT-003 and BOT-025. The text of the withdrawn and parked requirements stays as the record that
+R-196 kept. This ruling approves no requirement: BOT-079 is proposed, as the other requirements of bots.md are. It
+decides no OD row.
+
+## R-534 — A public document names a vault note by its title only, and the documents gate checks it (PLN-024)
+
+Operator, 2026-11-29, 00:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 16,
+decision 5). The session showed him that 35 lines in 18 documents of this public repository named folder paths of the
+private business vault, and one named the repository of the vault; that each path was of competitor research, and none
+held a price, a cost, a funding fact or a trademark finding (R-434); and that [ideas/README.md](ideas/README.md) already
+said, for ideas only, that a file names a vault note by its title and gives no link, path or address of the vault. The
+options were A (the title only, in each document), B (A, and a check in the documents gate; the recommendation of the
+session), C (paths permitted for competitor research only) and D (no change). His answer: "B". Thus PLN-024 of
+[plan/rules.md](plan/rules.md) applies the rule of ideas/README.md to each document of this repository, `AGENTS.md`
+says it, the 35 lines name the note by its title, and `bun run quality:documents` refuses a path of a folder of the
+vault or the name of its repository (signal `vault-path`). The vault's own form of a link into this repository (its
+read-only copy of this repository) is not a path of the vault and stays permitted. The old lines stay in the history of
+Git. This ruling decides no OD row.
+
+## R-524 — Anima.ing runs one push relay for its phone application, and the relay stores no token
+
+Operator, 2026-11-29, 00:29 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 1). He was asked OD-M20 of [mobile-plan.md](plans/mobile-plan.md): does Anima.ing run one push relay for
+`ing.anima.mobile`, with MOB-064 to MOB-069? Apple accepts a push only from the team that owns the application, so no
+self-hosted hub can hold that key. The options were A (yes, as the row: a port of the relay of Sheprd with the install
+record of Happy, so that the relay stores each native token), B (yes, a straight port of Sheprd: the phone seals its
+token to the key of the relay as a handle, the hub keeps the handle, and the relay stores no token; the recommendation
+of the session), C (no native push: phone alerts stay on ntfy) and D (not now). His answer: "B". This decides OD-M20
+and approves MOB-064 to MOB-069 of Section 4.9.1, with MOB-065, MOB-066, MOB-068 and MOB-069 reworded for a relay that
+stores no native token, no handle and no alert, and MOB-067 counting handles in place of installs. The relay keeps only
+the IDs of revoked handles and devices, and rate limits in memory; on iOS it accepts an enrolment only with App Attest.
+Not verified: a handle for an FCM token on Android, because Sheprd has an iOS application only. The host of the relay
+is not decided, and a change of the VPS needs the confirmation of the operator (VPS-005). OD-M32 (the owner document)
+stays open. Under PLN-007 this approves the requirements; task M7-2 builds them.
+
+## R-523 — The mobile plan owns the push relay
+
+Operator, 2026-11-29, 00:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 2). He was asked OD-M32 of [mobile-plan.md](plans/mobile-plan.md): does that plan own the push relay of
+MOB-064 to MOB-069 (Section 4.9.1), which R-524 approved? No other document names a push relay:
+[hosted-mode.md](proposals/hosted-mode.md) owns only the link relay of a paid hosted hub (HMD-075 to HMD-087), and the
+relay serves self-hosted hubs too. The options were A (the mobile plan owns it, as the row; the recommendation of the
+session), B (a split: the mobile plan owns the requirements and the private repository of hosted hubs owns running the
+relay), C (hosted-mode.md owns it, beside the link relay) and D (a new proposal for the push relay only). His answer:
+"A". This decides OD-M32: [mobile-plan.md](plans/mobile-plan.md) owns the requirements of the relay, its code and task
+M7-2, and the row of [plan/ownership.md](plan/ownership.md) no longer says "proposed". Where the relay runs is a
+different choice and is not decided; a change of the VPS needs the confirmation of the operator (VPS-005). It approves
+no requirement.
+
+## R-525 — A push through the Anima.ing relay holds only fixed words in clear, and the text of a check alert is sealed to the phone
+
+Operator, 2026-11-29, 00:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 3). He was asked OD-M21 of [mobile-plan.md](plans/mobile-plan.md): must a push to the Anima.ing relay hold
+only the kind, an opaque ID of the destination, a tag and fixed words (MOB-070), for check alerts as well as Code
+alerts? Today the Mobile channel sends a title and a body from the template, such as "web on pve-01 is down"
+(`crates/hub/src/fleet/notifications/encode.rs:53-60`), so each self-hosted hub would give the names of its devices
+and checks to Anima.ing, Apple and Google. The options were A (only fixed words, as the row; the recommendation of
+the session), B (the fixed words of A to the relay, and the title and the body sealed to a key kept on the phone,
+opened on iOS by a Notification Service Extension, as Sheprd does), C (clear text for check alerts, fixed words for
+Code alerts, as T3 Code, Happy and Paseo send titles in clear) and D (decide the body with task M7-2). He asked which
+the session recommended, was told A and why, and answered: "B". This decides OD-M21 and approves MOB-070 as reworded:
+in clear a push holds only the version, the kind, an opaque ID, a tag and fixed words; for a check alert the hub also
+seals the title and the body to a public key that the phone gives its hub beside its handle (MOB-065); the phone shows
+the fixed words when it cannot open the sealed part. A Code alert has no sealed part, because M7-3 permits only opaque
+routing IDs; sealed text for a Code alert needs a ruling that changes M7-3. NOT-014's values may go in the sealed part
+only. Not verified: that a Tauri 2 iOS project can carry a Notification Service Extension, and how the Android
+application keeps the key; task M7-2 checks both on a real phone before it fixes the body. Under PLN-007 this
+approves the requirement; task M7-2 builds it.
+
+## R-527 — The hub takes back an alert that was answered on a different device, and a phone is present only while it is visible
+
+Operator, 2026-11-29, 00:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 2,
+decision 4). He was asked OD-M22 of [mobile-plan.md](plans/mobile-plan.md): approve MOB-071 (when the item of a pushed
+alert closes, the hub sends a withdraw with the tag of the alert and a sequence for each tag, the phone removes the
+alert, and a later alert with an older sequence is dropped; if a real phone cannot remove an alert in the background,
+the alert is replaced under the same tag by fixed words) and MOB-072 (a phone counts as present for THR-092 only while
+the application is visible, and a touch or a typed key counts as activity)? The options were A (both, as the row, with
+a test on a real iPhone and a real Android phone inside task M7-2; the recommendation of the session), B (MOB-072 now
+and MOB-071 after the test), C (MOB-072 only, with no withdraw) and D (not now). The session said that a tap already
+reads the current state from the hub (MOB-070) and that answers are given only in the application (M7-3), so a stale
+alert misleads but cannot carry an answer that is gone. His answer: "A". This decides OD-M22 and approves MOB-071 and
+MOB-072 as written. Before M7-2 fixes the body, its test decides between a withdraw in the background and the
+replacement under the same tag. Not verified: whether iOS delivers a background push that removes a shown alert
+(Sheprd `docs/ios-app-plan.md@405c682:726-734` sends one; Agent of Empires sends none to the web push of Apple). Paseo
+issue 2622, the fault that MOB-072 prevents, was not checked again on 2026-11-29. Under PLN-007 this approves the
+requirements; task M7-2 builds them.
+
+## R-499 — Metric alerts with default rules that notify no one, a device-offline notification, and a monitoring mode for each device
+
+Operator, 2026-11-29, 01:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 1). He was asked OD-28 of the [design specification](spec/design-spec.md): approve NOT-009 (metric alerts:
+a trigger value, a clear value and an average over 5 minutes, Unknown when less than 80 percent of the points are
+there), NOT-010 (one Device offline notification after 5 minutes of silence, Device online only after it, no notice
+for 60 seconds after the hub starts, and one message for the device in place of a Down for each of its checks) and
+MW-005 (the modes Normal, Expected offline, Muted and Retired)? Today the hub has no metric alert and no notification
+for a stale device (`crates/hub/src/fleet/notifications/model.rs:52-60`). The options were A (all three as written,
+with no rule on a new hub), B (all three, and a new hub starts with default rules that have no channel; the
+recommendation of the session), C (NOT-010 and MW-005 now, NOT-009 later) and D (not now). His answer: "B". This
+decides OD-28 and approves NOT-009, NOT-010 and MW-005. A new hub starts with three rules for all devices, with the
+values of Pulse (MIT): the CPU at 80 percent (clear 75), the memory at 85 percent (clear 80) and the use of each mount
+at 90 percent (clear 85). They have no channel, so they notify no one until the operator gives them one, and a fired
+rule shows on the device page and in "Needs attention" (DEV-026). The operator can change or delete each rule; a reset
+makes them again, and the hub never changes a rule the operator changed (the rule of ThinRemote). The new kinds
+(Metric, Device offline, Device online) each get a priority (NOT-011, R-521), and a value of a metric goes
+only in the sealed part of a phone push (MOB-070, R-525). MET-004 and MET-018 do not change. Under CON-001 the
+new kinds change K1; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-506 — Flap control, and a connectivity gate for checks of public and VPN addresses only
+
+Operator, 2026-11-29, 01:13 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 2). He was asked OD-29 of the [design specification](spec/design-spec.md): approve CHK-015 (2 successes in a
+row before Down becomes Up; Flapping after 5 changes in 300 seconds, with one notification, until 15 minutes pass with
+no change) and CHK-020 (on a transport failure the hub tests its way out against 2 public addresses, and if none
+answers the check is held as Unknown, with no Down and no notification)? Today one success makes a Down check Up
+(`crates/hub/src/fleet/checks/evaluation.rs:76-94`), and a result the hub could not judge sets the check to Unknown and
+its count of failures to 0 (`evaluation.rs:67-73`). The session found that CHK-020 had lost the limit "for public
+targets only" of the sweep's idea 21, that it said nothing of the count of failures, and that its source note was
+wrong (Gatus also skips the deadlines of push checks when it has no network). The options were A (both as written),
+B (CHK-015 as written, and CHK-020 with three fixes: the gate holds only checks of a public or VPN address, a held
+result neither adds to nor resets the count of failures, and the source note is corrected; the recommendation of the
+session), C (CHK-015 now, CHK-020 later) and D (not now). His answer: "B". This decides OD-29 and approves CHK-015 as
+written and CHK-020 as reworded. A check of a private, loopback or link-local address keeps its own result. Push checks
+keep the written rule: while the hub has no network, a missed push does not make one Down. How the hub sorts a target
+that is given by a name is left to the task. The kind Flapping changes K1 under CON-001, and it gets a priority
+(NOT-011, R-521). Owner: a new task row (PLN-013).
+
+## R-519 — An outage record with an acknowledge, as written
+
+Operator, 2026-11-29, 01:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 3). He was asked OD-30 of the [design specification](spec/design-spec.md): approve CHK-016 (the hub opens an
+outage when a check goes Down and closes it when the check goes Up; the operator can acknowledge an open outage, which
+stops the resends, and add a note; the Checks tab shows 90 days of outages; the hub never publishes one)? The session
+found three points that the text does not settle: the list of sent notifications has no column for the check or the
+outage (`crates/hub/migrations/0850_notifications_schema.sql:120-128`); no retention rule covers outages; and the text
+does not say whether an AI agent may acknowledge, which stops the resends. The options were A (as written, with the
+three points left to the task), B (three additions, with only a person able to acknowledge; the recommendation of the
+session), C (two additions, and an agent may also acknowledge) and D (not now). His answer: "A". This decides OD-30
+and approves CHK-016 as written. The three points are left to the task that builds it; this ruling does not decide
+them. The source note of CHK-016 now also names the line of Pulse that keeps the user and the time of an acknowledge
+(`internal/alerts/manager.go:235-240`); the requirement does not change. An outage, an acknowledge and a note change K1
+under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-526 — Push checks take the signals of Healthchecks, with three details settled; no push key per device
+
+Operator, 2026-11-29, 01:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 4). He was asked OD-31 of the [design specification](spec/design-spec.md): which changes of push checks? The
+row offered A (CHK-017: the paths `/start`, `/fail`, `/log` and `/{code}` and the query `rid` on the push URL of
+today, so that a wrapper made for Healthchecks works with a new base URL), B (A, and CHK-018: a push key for each
+device, a check for each job name, and `?create=1` to make a check on the first ping) and C (none). The session found
+that the route refuses a body over 1,024 bytes (`crates/hub/src/fleet/checks/push.rs:37,250-255`), so a wrapper that
+sends the output of its job would fail; that a missed push is a failed attempt to which the retries apply
+(`crates/hub/src/fleet/checks/scheduler/schedule.rs:110-111`), so a hung daily job would show Down only after days; and
+that CHK-017 gave no form for `rid`. It added D (CHK-017 with three details: a longer body is accepted and its first
+10,000 bytes are kept as the message of the run; a run that `/start` began and that does not finish in time is Down
+at once, without the retries; `rid` must be a UUID), its recommendation. His answer: "D". This decides OD-31 and
+approves CHK-017 with the three details, which are those of Healthchecks (BSD-3-Clause). The message of a run is kept
+with its heartbeat (DB-009); the session said that the output of a job can hold a secret. CHK-018 is not taken: it
+needs a review of LOG-007, SEC-002 and the token rules first, and a new decision. Owner: a new task row (PLN-013).
+
+## R-492 — Test a check once, copy a check, a page of all checks, and checks as a document
+
+Operator, 2026-11-29, 01:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 5). He was asked OD-32 of the [design specification](spec/design-spec.md): which tools for checks? The row
+offered A (CHK-021 "Test now", CHK-022 copy and CHK-023 the page of all checks now, and CHK-024 checks as a document
+later), B (all four) and C (none). The session found that the secrets of an HTTP or SNMP check are sealed to the check
+(`crates/hub/src/fleet/checks/sealing.rs:11-25`), that a copy to a different device would send them to a new host,
+that no MCP tool takes a secret (MCP-004), and that a document with no secret would drop the secrets of a check when
+it is applied; it added D (A, with two rules: a test from MCP or an API key takes no secret, and a copy to a different
+device leaves the secrets out), its recommendation. His answer: "B". This decides OD-32 and approves CHK-021 to
+CHK-024 as written. The task that builds them settles the secrets in a test from MCP, in a copy to a different device
+and in an applied document, and the overlap of CHK-024 with the export of S10 of
+[one-click-plan.md](plans/one-click/one-click-plan.md); this ruling does not decide them. MCP-004 and INT-003 do not
+change. The class of the MCP tool of CHK-021 is OD-MR2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), which stays open.
+Owner: a new task row (PLN-013).
+
+## R-498 — A webhook body for agents, delivery rules for the channels that reach a person, resend back-off and a text of what to do
+
+Operator, 2026-11-29, 08:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 6). He was asked OD-36 of the [design specification](spec/design-spec.md): approve NOT-015 (the webhook
+body gives identifiers, the failure count, the values of a rule and an outage key), NOT-016 (at most 6 notifications
+a minute to one channel, the rest in one message; an Up only where its Down went; a resend of up to 25 failures of
+24 hours when a channel works again), NOT-017 (each resend waits twice as long as the one before, up to a limit),
+NOT-019 (a time and an HMAC of the time and the body in two headers) and NOT-020 (a short text of what to do)? The
+session found that NOT-019 is a different form from NOT-022 (Standard Webhooks, OD-NOT1), that the limit of NOT-016
+would fold the webhook bodies that agents read, and that of the four tools that NOT-017 named only Nezha backs off its
+resends (`service/singleton/notification.go:565-570`). The options were A (all five as written), B (NOT-015, NOT-017
+and NOT-020 as written, with the source note of NOT-017 corrected; NOT-016 with its limit only on the channels that
+reach a person; NOT-019 joined to NOT-022, its form decided at OD-NOT1; the recommendation of the session), C (NOT-015
+and NOT-020 now, the rest later) and D (not now). His answer: "B". This decides OD-36 and approves NOT-015, NOT-017
+and NOT-020, and NOT-016 as reworded: its limit applies to ntfy, Apprise, Mobile and email, not to a webhook. NOT-019
+is joined to NOT-022, which stays open under OD-NOT1; its rule that the signing key is a secret of the channel moves
+into NOT-022. The new fields of the body and the settings of a channel change K1 under CON-001; the text of that
+change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-510 — Device metrics on `/metrics`, request limits for API keys, and an outside ping of the hub, as written
+
+Operator, 2026-11-29, 08:50 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 7). He was asked OD-37 of the [design specification](spec/design-spec.md): approve INT-005 (the last values of
+the CPU, the memory, the load, each mount, the network and each GPU on `/metrics`), INT-006 (a limit in a sliding
+window for each API key and for the whole API, 429 with `Retry-After`, on by default, and the calls of a revoked key
+stop) and INT-007 (a ping each minute to one URL that the operator sets while the check scheduler runs, and `/fail`
+when it stops)? The session found that `anima mcp` uses the same sign-in as the command line (Section 6.10), so an
+agent that runs it under a login token and not under an API key meets only the limit of the whole API. The options
+were A (all three as written), B (all three, with INT-006 limiting each token, each sign-in of the command line
+included; the recommendation of the session), C (INT-006 and INT-007 now, INT-005 later) and D (not now). His answer:
+"A". This decides OD-37 and approves INT-005, INT-006 and INT-007 as written. INT-006 limits each API key and the whole
+API, not each sign-in. INT-005 has no source that may be copied (Kula is AGPL-3.0 and Glances LGPL-3.0), as it says;
+INT-007 follows Pulse (MIT). Owner: a new task row (PLN-013).
+
+## R-516 — The freshness of a device, a banner that sees a stopped scheduler, and a footprint of the daemon for each minor version
+
+Operator, 2026-11-29, 08:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 8). He was asked OD-38 of the [design specification](spec/design-spec.md): approve MET-043 (the age of the
+last batch, and the readers that failed), NOT-018 (a banner when the check scheduler did not run, when a channel
+failed its last 3 deliveries or when no channel is on) and MET-044 (a measurement of one hour of the daemon at each
+release, published in the user documentation)? The session found that MET-043 changes K1 and K8; that the watchdog of
+CHK-010, on which NOT-018 relied, runs inside the scheduler loop and cannot report that the loop stopped
+(`crates/hub/src/fleet/checks/scheduler/schedule.rs:83-100`); that a push to `main` releases with no approval (R-182,
+R-198), so a manual hour at each release would block it or be skipped; and that two source notes were wrong (Beszel
+publishes no footprint figure; the commit given for Capture is Checkmate's). The options were A (all three as
+written), B (MET-043 as written; NOT-018 compares the time of the scheduler's last finished run with the clock when it
+is read; MET-044 publishes the daemon's own readings of its CPU, memory and disk writes for each minor version in place
+of an hour at each release; the recommendation of the session), C (MET-043 and NOT-018 now, MET-044 later) and D (not
+now). His answer: "B". This decides OD-38 and approves MET-043, and NOT-018 and MET-044 as reworded. The two source
+notes are corrected. MET-043 and the readings of MET-044 change K1 and K8 under CON-001; the text of that change is
+written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-496 — A Critical mark on a check, with its own channels for critical alerts, as written
+
+Operator, 2026-11-29, 09:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 9). He was asked OD-54 of the [design specification](spec/design-spec.md): approve CHK-025 (the operator can
+mark a check as Critical; its Down goes to the channels that the operator chose for critical alerts, at the highest
+priority of each channel, and the push shows the text of what to do of NOT-020)? The session found that each check
+already selects its own channels (NOT-003), so a set for critical alerts is a second routing, and that on the Anima.ing
+relay a push holds in clear only fixed words (MOB-070, R-525). The options were A (as written), B (the check's
+own channels, each at its highest priority, and the text sealed on the relay; the recommendation of the session), C
+(as written, with the text sealed on the relay) and D (not now). His answer: "A". This decides OD-54 and approves
+CHK-025 as written, with its own set of channels for critical alerts. CHK-025 does not say how the text travels, and
+MOB-070, which is approved, still applies on the Anima.ing relay: the text of what to do goes in the sealed part, as
+the body of a check alert does, and the phone shows it when it opens that part. The rule of NOT-013 that quiet hours do
+not hold a Down of a Critical check is now in force. The mark and the set of channels change K1 under CON-001; the text
+of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-530 — Sign-ins on a device and a notification for a change that helps a take-over, as written
+
+Operator, 2026-11-29, 09:27 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 10). He was asked OD-55 of the [design specification](spec/design-spec.md): approve CHK-026 (the daemon reads
+the users that are signed in and the SSH sign-ins, and a sign-in from an address that is not expected is a problem on
+the "Needs attention" list) and NOT-021 (a notification for a change that helps a take-over)? The session found that
+the hub already writes an audit entry and an event for a new or revoked API key, that NOT-021 as written does not
+notify when a notification channel is removed or turned off first, and that the system daemon runs with an empty
+capability set and `ProtectSystem=strict`, so it can read utmp but, on common distributions, not the SSH sign-ins in
+`/var/log/auth.log` or the journal without a group such as `adm` or `systemd-journal`. The options were A (both as
+written), B (NOT-021 now and CHK-026 after a privacy check; the recommendation of the row), C (NOT-021 with more
+changes, and CHK-026 first from utmp only; the recommendation of the session) and D (not now). His answer: "A". This
+decides OD-55 and approves CHK-026 and NOT-021 as written. CHK-026 reads the SSH sign-ins from the logs of the system,
+so the task names, for each supported system, how the daemon gets read access to them, and the unit of the daemon
+changes in the same commit; only the user, the source address, the time and the result leave the machine (LOG-007).
+NOT-021 covers the four changes that it names. On the Anima.ing relay a NOT-021 notification is neither a check alert
+nor a Code alert, so under MOB-070 it holds fixed words only. CHK-026 changes K8, and NOT-021 adds a notification kind
+to K1, under CON-001; the text of each change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-531 — A JSON status read by a key of its own kind
+
+Operator, 2026-11-29, 09:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 11). He was asked OD-58 of the [design specification](spec/design-spec.md): approve INT-008 (a short JSON
+status of the counts of devices, with a token that reads only it)? The session found that `GET /metrics` needs a key
+of READ scope or more, which reads all of GraphQL, that K1 has only the scopes READ and WRITE, that the builder token
+already has a scope that covers nothing else (BLD-022), and that the REST sensor of Home Assistant and the Custom API
+widget of Homepage both send headers. The options were A (as written), B (the token is a new scope of API key that
+reads only the status; the recommendation of the session), C (the status behind the READ scope of today) and D (not
+now). His answer: "b". This decides OD-58 and approves INT-008 with B: the token is an API key of a new scope, STATUS,
+that reads the status route and nothing else, and no other scope covers it, as the builder scope does. The operator
+makes one key for each dashboard, with a name; the hub shows its secret once, and the operator revokes each key alone.
+The limit of INT-006 and the notification of NOT-021 for a new API key apply to it. The count of the devices that need
+attention comes with DEV-026. The scope changes K1 (`TokenScope`) and the route changes the HTTP surface of K7 under
+CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-536 — Webhooks signed in the form of Standard Webhooks
+
+Operator, 2026-11-29, 09:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 12). He was asked OD-NOT1 of the [design specification](spec/design-spec.md): which form of signature do
+webhooks get (NOT-022, with NOT-019 joined to it by R-498)? The session found that a webhook channel signs
+nothing today, that the hub already uses the `hmac`, `sha2` and `base64` crates, and that the identifier that is the
+same for each retry is the identifier of the queued notification (`OutboxId`), because the hub makes a new
+`DeliveryId` for each try. The options were A (Standard Webhooks, as NOT-022 writes it; the recommendation of the row
+and of the session), B (the form of Tailscale, `t=<ts>,v1=<hex>` in one header), C (the two headers of NOT-019, a time
+and a hex HMAC) and D (not now). His answer: "A". This decides OD-NOT1 and approves NOT-022 as written; NOT-019 is
+built as NOT-022. The header `webhook-id` holds the identifier of the queued notification, so that it is the same for
+each retry. The headers change the requests that the hub sends to a webhook, and the secret and its roll change K1
+under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-491 — The tool that tests a check once is a change tool
+
+Operator, 2026-11-29, 10:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 13). He was asked OD-MR2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): is `anima_check_test`, the tool of
+CHK-021 (test a check once), a read tool, `allow` by default (MCP-024)? The session found that CHK-021 tests the values
+in the form with the address policy of the check type, which keeps the private and VPN ranges allowed
+(`crates/hub/src/fleet/targets.rs`), that a `read` token runs no mutation (D-23), that `testConnection`, the pattern of
+CHK-021, is a mutation, that the one read of today that takes free input reaches no device (`composeFileCheck`), and
+that `--read-only` turns off change tools only. The options were A (a read tool, `allow` by default; the
+recommendation of the row), B (a change tool, `allow` by default under R-120, and a mutation on the hub; the
+recommendation of the session), C (a read tool for a saved check only) and D (no MCP tool). His answer: "B". This
+decides OD-MR2: `anima_check_test` is a change tool (`Access::Write`), `allow` by default like each change tool
+(MCP-024, R-120), and the function of the hub is a mutation, so a key of the `read` scope cannot run it and
+`--read-only` turns the tool off. The operator can set it to `ask` (MCP-002). It takes no secret (MCP-004). The
+mutation changes K1 under CON-001 with CHK-021; the text of that change is written and reviewed with the task. Owner:
+the task row of CHK-021 (PLN-013).
+
+## R-520 — The health of devices on a phone, as written
+
+Operator, 2026-11-29, 10:15 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 3,
+decision 14). He was asked OD-M12 of [mobile-plan.md](plans/mobile-plan.md): approve the acknowledge from a push
+(MOB-046), the health widgets (MOB-047) and the metrics on a small screen (MOB-048)? The session found that the outage
+record and its acknowledge are approved (CHK-016, R-519), that the setting "Urgent" of MOB-046 is a
+setting of a check beside the Critical mark of CHK-025 and the back-off of NOT-017, that the repository has no widget
+target yet, that a widget can show on a locked phone, and that today the Metrics section folds its charts with one
+`<details>`. The options were A (all three as written), B (all three, with "Urgent" as the Critical mark of CHK-025
+and the names in a widget marked private; the recommendation of the session), C (MOB-048 now, MOB-046 and MOB-047
+later) and D (not now). His answer: "A". This decides OD-M12 and approves MOB-046, MOB-047 and MOB-048 as written. The
+setting "Urgent" is a setting of its own, beside the Critical mark of CHK-025, and an Urgent check sends its Down push
+again each 5 minutes until an acknowledge or an Up. On the Anima.ing relay MOB-070 still applies: the push holds fixed
+words and an opaque identifier, and the application reads the outage after it signs in. How a widget reads the hub is
+decided in task M7-4. The setting "Urgent" changes K1 under CON-001; the text of that change is written and reviewed
+with the task. Owner: M7-2 (MOB-046), M7-4 (MOB-047) and a new task row for MOB-048 and the setting "Urgent" (PLN-013).
+
+## R-489 — A past window for agents and the current values in a question; alert notices wait
+
+Operator, 2026-11-29, 10:24 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 1). He was asked OD-MR1 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-041 (a time window in the
+past for the metrics and the events), MCP-042 (MCP notifications of alerts) and MCP-043 (the current values in the
+question of a tool that asks)? The session found that the metrics tool takes only HOUR, DAY or WEEK because
+`MetricRange` of K1 has only those, that the 90 days of MCP-041 need MET-040 (OD-34, not decided), that the MCP server
+declares the tools capability only (`crates/anima-cli/src/mcp/server.rs:182`), that the competitors read do not send
+such notifications (Netdata answers a subscription with "not implemented", Nezha handles no notification of its
+own), that it is not verified that coding agents act on a notification of an MCP server, and that the question of
+MCP-013 shows only the arguments of the agent. The options were A (all three), B (MCP-041 and MCP-043 now, MCP-042
+later; the recommendation of the session), C (MCP-043 only) and D (not now). His answer: "B". This decides OD-MR1:
+MCP-041 and MCP-043 are approved, and MCP-042 is not approved and waits. Until MET-040 is
+decided, the window of MCP-041 reaches back at most 7 days, the longest range of today; with MET-040 it reaches 90
+days. The window changes K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a
+new task row (PLN-013).
+
+## R-513 — Why a device cannot reach another, waiting for the link, and two tests of the MCP surface
+
+Operator, 2026-11-29, 10:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 2). He was asked OD-CMD1 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-039 (`anima link why` and
+`anima vpn why`), CMD-040 (`anima link wait`), MCP-054 (a golden file of the MCP tools) and MCP-055 (a test that each
+API operation is an MCP tool or is listed with a reason)? The session found that the reasons of CMD-039 for a pause and
+for an old client need LNK-010 and LNK-012 (OD-LNK2), that the signal of CMD-040 is LNK-028 (OD-LNK7), that the test
+of today pins only the names of 21 read tools of devices (`crates/anima-cli/tests/it/mcp/listing.rs:8`), and that
+CMD-031 has such a test for the command line but the MCP server has none. The options were A (all four as written;
+the recommendation of the row and of the session), B (the tests and CMD-039 now, CMD-040 with LNK-028), C (the tests
+only) and D (not now). His answer: "A". This decides OD-CMD1 and approves CMD-039, CMD-040, MCP-054 and MCP-055 as
+written. The reasons of CMD-039 that need LNK-010 and LNK-012 come when OD-LNK2 approves those requirements, and the
+task of CMD-040 waits for LNK-028 (OD-LNK7). The source of CMD-039 for Firezone is corrected to the lines that hold its
+list. Owner: a new task row (PLN-013).
+
+## R-486 — The operations and the devices of an agent key, and the hash of an approved tool, as written
+
+Operator, 2026-11-29, 10:34 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 3). He was asked OD-CMD2 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-044 (an agent key lists
+the operations and the devices that it may use, and the hub enforces the list) and MCP-045 (a grant of a tool keeps a
+hash of the description and the input schema that the operator approved)? The session found that an API key has only
+the scope READ or WRITE and the "made for" USER or AGENT (`contracts/schema.graphql:61-113`), that the guard of the hub
+already limits each kind of token to a set of root fields (`Roots::Only` and `Roots::AllBut`,
+`crates/hub/src/fleet/access/guard.rs:226-233,315-322`), that the reach by devices touches each root that takes or
+returns a device, that MCP-045 does not say which state a changed tool has until the new approval while R-120 makes a
+tool with nothing saved `allow`, and that the tools of Anima.ing ship in the same release as the command line. The
+options were A (both as written; the recommendation of the row), B (MCP-044 only; the recommendation of the session),
+C (the operations of MCP-044 only) and D (not now). His answer: "A". This decides OD-CMD2 and approves MCP-044 and
+MCP-045 as written. The reach by devices covers each root that takes or returns a device, and the task tests each. The
+state of a changed tool until its new approval is written and reviewed with the task of MCP-045. The fields of a key
+change K1 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
+(PLN-013).
+
+## R-503 — The state of the operator in the device reads, with "Do not touch" enforced by the hub; the audit of each MCP call; the name of the agent client
+
+Operator, 2026-11-29, 10:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 4). He was asked OD-CMD3 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-046 (the note, a flag "Do
+not touch" and the monitoring mode in the device reads, and a change tool refuses a device that has the flag),
+MCP-048 (the audit of each MCP call, also a refused or a declined call) and MCP-050 (the name of the agent client, and
+the proof of its first call)? The session found that the note is already approved for the MCP device reads (DEV-038,
+R-505), that a refusal by the change tools alone does not stop the same key through the command line or
+GraphQL, that the hub knows an agent by a key made for AGENT (INT-003) or by the header `Anima-Actor: agent` (K7), that
+MCP-041 (R-489) already owns the rule that a read of events says when it cut the list, and that MCP-026
+needs the name of the MCP client that MCP-050 gives. The options were A (all three as written; the recommendation of
+the row), B (all three, with "Do not touch" enforced by the hub for each change by an agent and the rule of the cut
+list left to MCP-041; the recommendation of the session), C (MCP-048 and MCP-050 only) and D (not now). His answer:
+"B". This decides OD-CMD3 and approves MCP-046 as changed, MCP-048 and MCP-050. The hub refuses each change of a
+device that has the flag "Do not touch" when an agent asks for it, with a key made for AGENT or with the header
+`Anima-Actor: agent`, and a change tool gives that refusal. The rule of the cut list of events is MCP-041 only
+(PLN-016). The flag and the report of a refused or declined call change K1 and K2 under CON-001; the text of that
+change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-487 — Plan first for many devices, one switch that pauses each change of an agent, and a review of what agents make, as written
+
+Operator, 2026-11-29, 10:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 5). He was asked OD-CMD4 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-047 (plan first for a
+change of many devices), MCP-049 (one switch at the hub pauses each change of an agent) and MCP-051 (what an agent
+makes waits for a review, as a setting)? The session found that MCP-047 needs DEV-034 (OD-47, not decided), that
+MCP-020 turns off the changes of one client only, that MCP-049 uses the test of an agent that R-503 adds to
+the hub and fails closed, that its source pauses only the actions without approval while MCP-049 stops each change of
+an agent, and that MCP-051 is off by default under R-120. The options were A (all three as written, MCP-049 first;
+the recommendation of the row and of the session), B (MCP-049 and MCP-051 now, MCP-047 with DEV-034), C (MCP-049
+only) and D (not now). His answer: "A". This decides OD-CMD4 and approves MCP-047, MCP-049 and MCP-051 as written.
+MCP-049 is built first, and the task of MCP-047 waits for DEV-034 (OD-47). The switch and the state of review change
+K1 and K2 under CON-001; the text of that change is written and reviewed with the task. Owner: a new task row
+(PLN-013).
+
+## R-511 — `anima job start --wait`, and a desktop extension for Claude Desktop with no instruction file
+
+Operator, 2026-11-29, 10:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 6). He was asked OD-CMD6 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-041 (`anima job run
+--wait`) and MCP-053 (a desktop extension for Claude Desktop with only the read tools, and an instruction file for
+each coding agent)? The session found that no command starts a job today (`crates/anima-cli/src/jobs.rs:44-60`), that
+K1 has `stopJob` and no mutation that starts a job, that [jobs.md](proposals/jobs.md) names the command `anima job
+start` (JOB-017), that `anima mcp install` already sets up Claude Desktop (Section 12.2), that the extension of the
+source carries its own copy of the program, and that the MCP server already gives its instructions at `initialize`
+(`crates/anima-cli/src/mcp/server.rs:162-175`). The options were A (both as written; the recommendation of the row), B
+(`anima job start --wait`, and the extension without the instruction file; the recommendation of the session), C
+(the extension only) and D (not now). His answer: "B". This decides OD-CMD6. CMD-041 is approved as `anima job start
+--wait`, and its task waits for a function of the hub that starts a job. MCP-053 is approved as the desktop extension
+only: it starts `anima mcp` with only the read tools on, and `anima mcp install` writes no instruction file. The
+extension is a new artifact of the release. Owner: a new task row (PLN-013).
+
+## R-529 — Session quality on the command line and in MCP, as written
+
+Operator, 2026-11-29, 10:45 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 7). He was asked OD-CMD7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-043 (`anima sessions
+list` shows the numbers of RA-067 for each live session, `--watch --json` streams them, and the hub keeps one summary
+with no content when a session ends) and MCP-057 (the MCP tool that lists the sessions returns the same numbers)? The
+session found that both show the numbers of RA-067 of the design specification, which is not approved (OD-73), that
+the source measures the frame length and the processing lag on the server (`src/libguac/user-handlers.c:120-135`),
+that dropped frames are seen only in the viewer, and that the MCP session tools are List and End only
+(`crates/anima-cli/src/mcp/tools/sessions.rs:45`). The options were A (both as written; the recommendation of the
+row and of the session), B (only the numbers the hub measures), C (decide with RA-067 at OD-73) and D (not now). His
+answer: "A". This decides OD-CMD7 and approves CMD-043 and MCP-057 as written. Their tasks wait for RA-067 (OD-73).
+MCP-057 stays a read tool, so MCP-006 holds. The numbers and the summary change K1 and K2 under CON-001; the text of
+that change is written and reviewed with the task. Owner: a new task row (PLN-013).
+
+## R-501 — A wait for a device that ends, and no `--wait` on `anima ssh`
+
+Operator, 2026-11-29, 10:53 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 8). He was asked OD-CMD8 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-044 (`anima device watch
+<device> --until up --timeout <seconds>` ends with exit code 0 when the device is Up and with a different code at the
+timeout, and `anima ssh <device> --wait <seconds>` waits in the same way and then connects)? The session found that
+`anima device watch` streams the changes and never ends by itself
+(`crates/anima-cli/src/devices/watch/status.rs:45-51`) and takes the device as `--device`, that the stream sends only
+changes, so a wait also reads the status once, that `startSession` already sends a Wake-on-LAN packet to a Down
+device (`crates/hub/src/fleet/sessions/graphql.rs:117`) and the hub then tries SSH again until it answers, for up to
+120 seconds (`crates/hub/src/fleet/ssh.rs:118`), that a device is Up only at its next check, at least 10 seconds apart
+(`crates/hub/src/fleet/checks/rules.rs:48`), so a wait on the status connects later than that retry, and that
+R-535 gives 124 for the timeout of a wait. The options were A (CMD-044 as written; the recommendation of the
+row), B (`anima device watch --device <device> --until up --timeout <seconds>` with the codes of CMD-021 and 124 at
+the timeout, and no `--wait` on `anima ssh`; the recommendation of the session), C (both, with `anima ssh --wait`
+making the hub's own retry longer, a change of K1) and D (not now). His answer: "B". This decides OD-CMD8 and approves
+CMD-044 as changed. `anima device watch --device <device> --until up --timeout <seconds>` exits 0 when the device is
+Up, with the codes 1 to 7 of CMD-021 for what they mean, and with 124 at the timeout. `anima ssh` keeps the wait of
+the hub after a wake and gets no `--wait`; after a restart with no Wake-on-LAN, the wait runs first and then `anima
+ssh`. No MCP tool waits. Neither changes K1. Owner: a new task row (PLN-013).
+
+## R-515 — An MCP server that explains a missing or refused sign-in, and loads its tools after it
+
+Operator, 2026-11-29, 10:56 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 9). He was asked OD-CMD9 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve MCP-058 (when `anima mcp`
+starts with no sign-in, it serves one tool that returns only a text: why the other tools are missing, and the command
+that signs in)? The session found that `anima mcp` with no token exits with code 4 before any MCP output
+(`crates/anima-cli/src/mcp.rs:91`, `crates/anima-cli/src/failure.rs:137`), that a token the hub refuses at the start
+fails the `me` check and exits in the same way (`crates/anima-cli/src/mcp.rs:92`), that a refusal during a session is
+already a tool error that says to sign in again and restart (`crates/anima-cli/src/mcp/outcome.rs:111-112`), that the
+`rockdesk-mcp` launcher of the source is MIT and not proprietary (rockdesk-io/rockdesk-skill@fe29fb3), that it serves a
+"why the tools are missing" tool, gives the same text in `instructions`, declares `tools.listChanged` and sends
+`notifications/tools/list_changed` once the real tools exist (`mcp/npm/bin/rockdesk-mcp.js:197-227, 275, 285-293`),
+and that `anima mcp` declares the tools capability without `listChanged`
+(`crates/anima-cli/src/mcp/server.rs:182`). Which MCP clients load the tools again on that notice was not verified.
+The options were A (MCP-058 as written; the recommendation of the row), B (also a token the hub refuses at the start,
+the same text in `instructions`, and the real tools loaded after the sign-in with no restart; the recommendation of
+the session), C (no tool, the reason in `instructions` only) and D (not now). His answer: "B". This decides OD-CMD9
+and approves MCP-058 as changed. When `anima mcp` starts with no token, or with a token that the hub refuses at `me`,
+it serves one tool that returns only a text (why the other tools are missing, and `anima auth login`) and gives the
+same text in `instructions`. It declares `tools.listChanged`. Each call of that tool reads the sign-in again; once `me`
+passes, the server selects the real tools as at a start (MCP-003, MCP-024) and sends
+`notifications/tools/list_changed`. With `ANIMA_TOKEN` set, the text says to set a new one and restart. No tool signs
+in or takes a secret, so MCP-005 and MCP-006 hold. The source of MCP-058 is corrected: the launcher is MIT and its
+pattern can be ported with the notice; its installer is not taken. Owner: a new task row (PLN-013).
+
+## R-490 — `anima ask` as a request of its thread, with the exit codes of a wait
+
+Operator, 2026-11-29, 11:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 10). He was asked OD-CMD10 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): approve CMD-045 (`anima ask
+"<question>"` sends the question to the signed-in phones and desktops of the operator with Allow and Deny, waits, and
+ends with exit code 0 for Allow, 1 for Deny and 2 at the timeout, on the approval path of agent threads, R-429)? The
+session found that an answer goes to the local runner as the answer to a request of a thread
+(`crates/anima-cli/src/agents/drive/approve.rs:34-55`), that the runner has no action that makes a request from outside
+a thread and requests come only from the program of a thread (`crates/agent-threads/src/control.rs:51`), that an agent
+in a thread can already ask through the question tool of its own program, that the codes 1 and 2 of the row mean a
+failure and wrong usage under CMD-021 while R-535 gives a wait 124 for a timeout and a block outside 1 to 7
+for its other end states, that the question is text of an agent, so the push holds fixed words only (R-525),
+and that THR-031 and R-315 keep the answer to a person. The `ask` of the source was read from its documents by the
+sweep and not opened by the session. The options were A (CMD-045 as written; the text of the row), B (a request of the
+thread it runs in, with the exit codes of a wait; the recommendation of the session), C (from any shell, as a new kind
+of item on the hub that no thread holds) and D (not now). His answer: "b". This decides OD-CMD10 and approves CMD-045 as
+changed. `anima ask "<question>"` makes a request of the thread it runs in, through the runner, on the approval path of
+agent threads; no second path is made. The question is marked as text of an agent, and the push holds fixed words only
+(R-525). It exits 0 for Allow, with a code of the block of R-535 for Deny and for a thread that ends
+before an answer, and with 124 at the timeout; codes 1 to 7 keep their meanings. Outside a thread it refuses with a
+sentence that says why. THR-031 decides who answers, and R-315 refuses an answer from a process of an agent. Owner: a
+new task row (PLN-013).
+
+## R-512 — The networks of an API key, on the check of NET-002
+
+Operator, 2026-11-29, 11:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 11). He was asked OD-59 of the [design specification](spec/design-spec.md): approve INT-009 (an API key can
+have a list of networks, for example the VPN address of the machine of the agent, and the hub refuses a request with
+that key from a different address and writes the refusal in the audit log)? The session found that the hub already
+refuses each request from outside `access.permitted_networks` (NET-002), with the TCP peer and never a header, refuses
+`172.16.0.0/12`, writes a refusal at most once a minute for each address, and gives that address to each route
+(`crates/hub/src/fleet/access/layer.rs:75-122`), that a key cannot change after it is made (`contracts/schema.graphql:106-113`),
+that the hub reads the VPN address of each node from Headscale (`contracts/schema.graphql:220-238`), and that WireGuard
+accepts a packet of a peer only from the addresses of its key. How a hosted hub behind a load balancer sees the
+address was not verified. The options were A (INT-009 as written; the recommendation of the row), B (A on the check of
+NET-002, with the list set when the key is made, a refusal audited at most once a minute for each key and address,
+and the VPN nodes offered in the form; the recommendation of the session), C (the key tied to a VPN node, whose address
+the hub reads at each check) and D (not now). His answer: "b". This decides OD-59 and approves INT-009 as changed. An
+API key can have a list of networks, set when the key is made and fixed after, as its scope is. The hub compares the
+TCP peer that NET-002 reads, never a header, with the list, refuses a request from a different address with 403, and
+audits the refusal at most once a minute for each key and address. A key with no list works from each address that
+NET-002 permits, as today. The form that makes a key offers the VPN nodes and fills in their address; the address is
+what the hub keeps. The list changes K1 and K2 under CON-001; the text of that change is written and reviewed with the
+task. Owner: a new task row (PLN-013).
+
+## R-509 — A lock on one API key or one sign-in of the command line, that also ends its running work
+
+Operator, 2026-11-29, 11:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 4,
+decision 12). He was asked OD-82 of the [design specification](spec/design-spec.md): approve INT-010 (the operator
+locks one API key, one agent grant or one sign-in of the command line, with a message and an end time; while the lock
+is on, the hub refuses each call of that identity and returns the message; the lock ends at its end time or when the
+operator removes it; the audit log records each lock and each refusal)? The session found that each way to stop one
+identity today is final (`revokeApiKey` and `revokeCommandLineSession`, `contracts/schema.graphql:4550, 4635`; the
+revoke of a sign-in needs a person and is audited as a Logout,
+`crates/hub/src/fleet/access/login/remote_sessions.rs:62-92`), that INT-006 stops the calls in progress of a revoked
+key, that the switch of MCP-049 (R-487) stops the changes of every agent and not the reads, that no type,
+code or requirement of Anima.ing has an "agent grant", that a remote session needs a sign-in, so a locked sign-in can
+hold live sessions (whether a revoke ends them today was not checked), and that the source refuses new requests and
+ends the live sessions of a locked identity. The options were A (INT-010 as written; the recommendation of the row), B
+(a lock on an API key or a sign-in of the command line that also ends the running work, a refusal audited at most once
+a minute for each identity, set and removed only by the login of a person, and a fixed sentence before the message;
+the recommendation of the session), C (withdraw INT-010) and D (not now). His answer: "b". This decides OD-82 and
+approves INT-010 as changed. The operator can lock one API key or one sign-in of the command line, with a message and
+an end time; "agent grant" is taken out. While the lock is on, the hub refuses each call of that identity and returns
+the message, and the lock also ends its calls in progress, its open streams and its live remote sessions, as a revoke
+does (INT-006). A refusal is audited at most once a minute for each identity (as R-512). Only the login of
+a person sets or removes a lock (D-23). `anima` and `anima mcp` show the message after a fixed sentence that says not
+to retry. The lock changes K1 and K2 under CON-001; the text of that change is written and reviewed with the task.
+Owner: a new task row (PLN-013).
+
+## R-654 — Background, Limited, Stalled and the end reasons, with a limit shown at once
+
+Operator, 2026-12-01, 11:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 1). He was asked OD-THR92 of [agent-threads.md](proposals/agent-threads.md): approve the states of group A of
+Section 4.17, Working in background (THR-190), Limited after 60 seconds of grace (THR-191), Stalled after 15 minutes
+with no line and no processor use (THR-192), and a closed list of end reasons (THR-193, THR-194)? The session found,
+at `dd6c041ff`, that the runner has the states Starting, Working, NeedsYou, Idle, Stopped and Unknown
+(`crates/agent-threads/src/control/thread.rs`), that it drops `task_started` and `task_notification` of Claude Code
+(`crates/agent-threads/src/drive/claude_out.rs:12-19`) and does not handle `background_tasks_changed`, that the source
+of THR-191 parks a session at once and waits its 60 seconds after the reset, before it resumes the session, with 5
+hours when no time is given (humanlayer riptide, Apache-2.0, `process-events.ts@fb899cd:424-492`), so THR-191 misread
+it, that the limits of an account stay on the machine in stage 1b (`crates/agent-threads/src/drive/account.rs:5-8`)
+until THR-132 sends them to the hub, that an end is free text today
+(`crates/daemon/src/threads/runner/thread.rs:288-302`), and that no control group of a thread is built for the
+`oom_kill` count of THR-194. Whether the daemon user can read the kernel log was not verified. The options were A
+(all four as written; the recommendation of the row), B (Limited and the end reasons now, Background and Stalled
+after the measure of THR-190), C (A, with Limited shown at once and the 60 seconds after the reset, Background built
+after its measure, and out of memory on Linux named only where the thread has a control group; the recommendation of
+the session) and D (not now). His answer: "c". This decides OD-THR92. THR-192 and THR-193 are approved as written.
+THR-190 is approved and is built after its measure. THR-191 is approved as changed: a turn ended by a limit shows
+Limited at once with the time of the reset, and a thread with "Resume at reset" on resumes 60 seconds after the reset
+when the program gave nothing in that time. THR-194 is approved as changed: on Linux, out of memory is named only for
+a thread that has a control group, from its `oom_kill` count; any other thread stays "ended by signal 9". The new
+states and the keys of the reasons change K1 and the update of a thread under CON-001; the text of that change is
+written and reviewed with the task. Owner: TH62 for THR-191; a new task row for the others (PLN-013).
+
+## R-633 — The queue of a thread kept in the record of the runner
+
+Operator, 2026-12-01, 12:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 2). He was asked OD-THR94 of [agent-threads.md](proposals/agent-threads.md): may the runner keep the text of
+queued prompts in a file of mode 0600, so that the queue stays after a restart (THR-196)? The session found that the
+queue is in the memory of the runner only and the record never holds it
+(`crates/agent-threads/src/control/thread.rs:36-40`), that a stop empties it
+(`crates/daemon/src/threads/runner/thread.rs:300-302`), that the program of a thread lives under its holder (THR-049),
+so a restart of the daemon loses the queue of a thread that goes on working, that the runner already writes its record
+`threads.json` in a new file of mode 0600, synced and then renamed (`crates/daemon/src/threads/runner/record.rs:55-85`),
+that the files of a draft already wait on the disk (TH111) and the programs keep the prompts that they were sent in
+their own transcripts, that the text "in the memory of the runner only" of TH109 is not a ruling, that the queue file
+of the source is readable by its owner only because it holds conversation content (OpenChamber, MIT,
+`packages/web/server/lib/message-queue/DOCUMENTATION.md@c303220:20-21`), and that work that is not certain is never
+sent again (Cloudroom, Apache-2.0, `core/docs/api.md@302e4c1:11`); both sources go on with the queue by themselves
+once the session is ready. The options were A (THR-196 as written; the recommendation of the row and of the session),
+B (no: the queue stays in memory, TH109 today), C (A, with the queue going on by itself after a restart once the
+thread is idle) and D (not now). His answer: "A". This decides OD-THR94 and approves THR-196 as written. The runner
+keeps the queued prompts of a thread in its record of mode 0600, written atomically; after a restart the queue comes
+back in its order and stays stopped until the person sends; a stop of the program keeps the prompts; a prompt that
+may have reached the program goes back as "maybe sent", and only the person sends it again; the file is removed with
+the thread, and no log holds the text of a prompt (LOG-007). This changes the text of TH109 (the queue in memory only,
+and a stop that empties it). Owner: TH109.
+
+## R-554 — An archive frees the folder after a check of the ignored files
+
+Operator, 2026-12-01, 12:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 3). He was asked OD-THR98 of [agent-threads.md](proposals/agent-threads.md): when the person archives a
+thread, does the runner free its folder after it saves and reads back the private ref (THR-203)? The session found
+that an archive changes the list only (TH46, built on a branch, not merged), that the removal of a worktree keeps the
+whole folder in `.anima-retired` (`crates/daemon/src/threads/git/worktree/retirement.rs:16`), that the files that Git
+ignores are lost by THR-203, a `.env` among them, that the source makes the same two commits under a ref of the main
+repository and removes the folder with no check of the ignored files (Zed, GPL-3.0-or-later, idea only,
+`crates/agent_ui/src/thread_worktree_archive.rs@1ee5d07:484-500`), that a different source lists the ignored files
+that a removal would delete, leaves out the folders that a build makes again and the files of which the main checkout
+has the same copy, and shows the rest in its dialog (Orca, MIT,
+`src/main/git/worktrees/removal/worktree-at-risk-local-files.ts@0ac67a2e:13-79`), and that a saved file that Git does
+not ignore becomes an object of the main repository, which a `git push --mirror` would send with the ref. The options
+were A (THR-203 as written; the recommendation of the row), B (no: keep the folder in `.anima-retired`), C (A, with
+the check of Orca before the removal; the recommendation of the session) and D (not now). His answer: "C". This decides
+OD-THR98 and approves THR-203 as changed. Before the runner removes the folder of an archived thread, it lists the
+files that Git ignores and that the removal would lose, without the folders that a build makes again and without the
+files of which the main checkout has the same copy. When none is left, it frees the folder at once; when some are, it
+shows them and the person chooses Free the folder or Keep the folder. The check is ported from Orca with its notice
+kept. Owner: TH65.
+
+## R-549 — A slice for agents on Linux, with a scope for each thread and memory marks by default
+
+Operator, 2026-12-01, 13:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 4). He was asked OD-THR99 of [agent-threads.md](proposals/agent-threads.md): on Linux, does the runner start
+agent programs in a user slice with a low weight for the processor and the disk by default (THR-206)? The session
+found that the source sets the same weights and limit of tasks and also sets `MemoryMax` (4 GiB or a quarter of the
+memory left for the rest) and, only with swap, `MemoryHigh` (6 GiB left) by default (T3 Code, MIT,
+`apps/server/src/process/agentScope.ts@b7bd0f5:25-49, 215-243`), that it starts each thread in a scope of its own in
+the slice and reads back whether that scope was ended for memory (`agentScope.ts:58-75, 170-180`), that one slice for
+each thread together cannot say which thread ran out of memory while THR-194 names out of memory only for a thread
+with a control group of its own (R-654), that no thread has a control group today, that the daemon
+already asks whether systemd delegates its control group, for the servers of models
+(`crates/daemon/src/model/tree/delegation.rs`), and that the weights act only when the machine is busy. The options
+were A (THR-206 as written; the recommendation of the row), B (off until the person turns it on), C (A, with a scope
+for each thread in the slice and the memory marks of the source by default; the recommendation of the session) and D
+(not now). His answer: "C". This decides OD-THR99 and approves THR-206 as changed. On Linux, where systemd permits it,
+the runner starts the program of each thread in a scope of its own in a user slice for agents, with `CPUWeight=10`,
+`IOWeight=10` and a limit of tasks of 25 percent. By default the slice has `MemoryMax` that leaves 4 GiB, or a quarter
+of the memory, for the rest, and `MemoryHigh` that leaves 6 GiB only when the machine has swap; the person can change
+or remove them. The scope of a thread is its control group of THR-049, and its end for memory gives the reason of
+THR-194. On a Mac there is no slice. The port of T3 Code keeps its notice. Owner: a new task row (PLN-013), with the
+Linux part of TH11.
+
+## R-550 — Code asks one time between the subscription and a key of the API, and shows the sign-in of each thread
+
+Operator, 2026-12-02, 10:34 PST, first-hand on the decision board of the vault note "Sweep Decisions 2026-11-28" (group
+5, decision 5). He was asked OD-THR100 of [agent-threads.md](proposals/agent-threads.md): when a key in the environment
+would make a thread bill the API in place of the subscription, what does Code do (THR-209)? The session found that the
+runner starts Claude Code with `-p` (`crates/agent-threads/src/drive/launch.rs:205-237`) in the login environment of the
+person (THR-040); that in that mode Claude Code uses a key of the API in place of the login of the subscription with no
+question, and asks one time only in its interactive mode (its documentation, read on 2026-12-01); that THR-209 did not
+name `ANTHROPIC_AUTH_TOKEN`, which Claude Code ranks higher, or the `env` block of its settings file, which the runner
+cannot change (Section 6.2.1, item 12 of that proposal; the session first cited BOT-052, which is parked and is not this rule) (CloudCLI, AGPL-3.0-or-later, idea only,
+`server/modules/providers/list/claude/claude-auth.provider.ts:92-117`); that the first message of the stream (`system`,
+`init`) gives `apiKeySource`, which is `none` on the subscription, and that T3 Code (MIT) reads it to name the account
+"Claude API Key" (`apps/server/src/provider/ClaudeProvider.ts:181-195`), while the runner does not read it; and that the
+rule of Codex was not verified. Before he chose, he asked in the session: "I do want to also be able to use my claude
+code subscription does that work?" The session answered that a thread uses the subscription by default, because the
+runner starts the `claude` program of the person with the login of the person (BOT-032 permits `claude -p` with a
+subscription), and that only a key in the login environment takes its place. The options were A (THR-209 as written; the
+recommendation of the row), B (the runner removes the key by default), C (Code asks one time and keeps the answer, which
+the person can change in Settings; it checks both variables and the settings file; each thread shows the sign-in that the
+program reports; the recommendation of the session) and D (not now). His answer: "C". This decides OD-THR100 and approves
+THR-209 as changed. A thread uses the subscription unless the person chooses the key. The runner checks, by name only,
+`ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_API_KEY` in the environment of THR-040 and in the settings file of Claude Code, and
+`OPENAI_API_KEY` for Codex, and Code asks only when the program also has a login of a subscription. Until the person
+answers, a thread starts without the variable of the environment. For a key in the settings file, Code names the file to
+change. The head of each thread shows the sign-in that the program reports. The value of a key is never logged, sent or
+shown (LOG-007). Owner: TH69, or a new task row (PLN-013).
+
+## R-601 — A move of a thread pushes its work as one commit, with the refusals of the push and of the source
+
+Operator, 2026-12-02, 10:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 6). He was asked OD-THR101 of [agent-threads.md](proposals/agent-threads.md): may the move of a thread to a
+different machine push a commit marked "work in progress" to the branch of the thread (THR-210)? The session found that
+no move exists today; that the push of TH45 already refuses a detached HEAD, no remote, a branch behind its remote, the
+default branch without its own yes, a branch that the runner did not make and no commits
+(`crates/daemon/src/threads/git/push.rs:21-34, 92-99`), and that THR-210 did
+not reuse these refusals; that the source, Agent Orchestrator (Apache-2.0), also refuses a revert in progress, a
+submodule commit that is not on its remote and an agent that still runs
+(`backend/internal/service/session/move.go@e04c206:278`), shows what it will push before the move, and tells the agent
+on the target that the move made the commit (`move.go:959`); that on a branch with an open pull request the push starts
+its checks and tells its reviewers, and the commit stays, because Anima.ing never pushes by force; that THR-210 did not
+say that a thread started at the desk moves only at its own machine (R-458); and that the input of a start has no branch
+(`contracts/agent-threads.graphql:36-44`) and the hub has only the commands prompt, answer and stop
+(`contracts/work-route.md:723`), so a move needs a change of the contracts (CON-001). Superset (MIT) pushes the snapshot
+to a branch of its own instead. Earlier, before this check, he had picked "A" on the decision board of the session
+(2026-12-01, 19:37 PST); he then chose to decide in the chat, and that pick is not this ruling. The options were A
+(THR-210 as written; the recommendation of the row), B (the move asks the person to commit and push first), C (A, with
+the refusals of the push and of the source, the list of files before the push, a note to the thread on the target, no new
+prompt for the thread of the source, a move of a thread started at the desk only at its own machine, and the change of
+the contracts named for its ruling; the recommendation of the session) and D (C, with the snapshot on a branch of its
+own). His answer: "c". This decides OD-THR101 and approves THR-210 as changed. The move commits the work that is not
+committed as one commit, marked "work in progress", on the branch of the thread, and pushes it, never by force. It
+refuses in each case where a push of TH45 refuses, and also when the program still runs, when a Git operation (a merge,
+a rebase, a pick or a revert) is in progress, when a submodule has changes or a commit that is not on its remote, when
+files of LFS changed, or when a file is larger than the forge takes. Code shows the files before the push, the thread on
+the target is told about the commit, and the thread of the source takes no new prompt on that branch. A thread started
+at the desk moves only by the person at its own machine. A ruling on the change of the contracts (CON-001) comes before
+the task. The port of Agent Orchestrator keeps its notice. Owner: a new task row after that ruling (stage 7, with TH153).
+
+## R-572 — A prompt on an event of the fleet, that only the person sets, and not named a wake
+
+Operator, 2026-12-02, 11:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 7). He was asked OD-THR102 of [agent-threads.md](proposals/agent-threads.md): may the person set a wake of a
+thread on an event of the fleet, with only the person able to set one, and from the phone or the hub only on a thread
+with a confirmed hub launch (THR-211)? The session found that no such wake exists, and that in the runner a wake already
+ends a snooze (`crates/agent-threads/src/control/shelf.rs:73`); that R-315, which THR-211 cited for its rule that an
+agent cannot set one, lets an agent process "list, watch, send a prompt, interrupt and stop", so the rule is a new
+action for the person only (`crates/daemon/src/threads/runner/calls/permissions.rs:7-20`); that each tool found lets an
+agent set its own wait: the source OpenChamber (MIT, `packages/web/server/lib/extension-waits/DOCUMENTATION.md:5-12`),
+Multica (a licence of its own, idea only, `apps/docs/content/docs/issue-wakeups.mdx:11,135`) and Omnigent (Apache-2.0,
+`docs/AUTOMATIONS.md:109-111`); that THR-099 is not built and the "Watching" control gets data only from a scene of the
+design kit (`apps/client/src/routes/code-kit/panel/scenes.ts:35`); that the hub reads the checks of a pull request live
+(`crates/hub/src/work/projects/forge/checks.rs:18-20`) and, by the check of the session, no route of the daemon reads
+events, checks, jobs or the presence of devices from the hub, so the function needs a change of the contracts
+(CON-001); and that for an event of a job or of a device the hub decides when the prompt fires, at most one time. Earlier,
+before this check, he had picked "A" on the decision board of the session (2026-12-02, 10:34 PST); he then chose to
+decide in the chat, and that pick is not this ruling. The options were A (THR-211 as written; the recommendation of the
+row), B (no wakes; the results of THR-099 are enough), C (A, with a name other than "wake", the rule for agents stated
+as an action for the person only, the port of OpenChamber limited to its storage, single firing and delivery, the change
+of the contracts named for its ruling, and an event of a pull request of a thread started at the desk read at its
+machine; the recommendation of the session) and D (C, and an agent may set one for its own thread). His answer: "C".
+This decides OD-THR102 and approves THR-211 as changed. The function is an event prompt (a working name; not "wake").
+Only the person sets one; an agent process cannot, for itself or for a different thread, and no MCP tool can. From the
+phone or the hub it is set only on a thread with a confirmed hub launch (R-458). For a thread started at the desk it is
+set at that machine, and an event of a pull request is read there from the forge. It fires one time, waits while a turn
+runs, ends at a time that the person sets, and ends at a stop of the thread. A ruling on the change of the contracts
+(CON-001) comes before the task. The port of OpenChamber keeps its notice. Owner: a new task row after that ruling.
+
+## R-575 — A policy of agents from the hub is a ceiling at each start: the access level first, the lists after a review
+
+Operator, 2026-12-02, 11:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 8). He was asked OD-THR104 of [agent-threads.md](proposals/agent-threads.md): does a policy of agents from the
+hub (THR-213) act only as a ceiling that the daemon applies at each start, or does the daemon also write the managed
+settings files of the vendor? The session found that the daemon already lowers the access of a start from the hub to a
+ceiling that the owner set at the machine (`crates/daemon/src/remote_code/policy.rs:178-189`) and falls back to Plan
+when it cannot read its settings (`policy.rs:54`); that the runner writes no file of the vendor program (Section 6.2.1,
+item 12; `docs/research/agent-threads/th18-full-access.md:137`), which B would break; that the closed list of flags of
+TH18 has no flag for denied tools or MCP servers, and the runner never passes `--disallowedTools`, `--settings`,
+`--mcp-config` or `--strict-mcp-config` (`th18-full-access.md:138`; `crates/agent-threads/src/drive/launch.rs:177-178`),
+so the mechanism of THR-213 needs a security review of new flags; that Claude Code forbids `--strict-mcp-config` where a
+managed list of MCP servers exists (T3 Code, MIT, `apps/server/src/provider/ClaudeHome.ts:93`); that the managed files
+of Claude Code are in folders that need the rights of an administrator (T3 Code,
+`apps/server/src/provider/Drivers/ClaudeMaintenance.ts:52-58`) and can carry hooks and an environment that Claude Code
+trusts above the person, while the same for Codex is not verified; that `allowManagedPermissionRulesOnly` in managed
+settings cancels the allow rules of the person and of the project, which a ceiling cannot do; and that the source
+Cloudroom is Apache-2.0 with a part of BB under MIT, and its file has 59 lines. Earlier, before this check, he had picked
+"A" on the decision board of the session (2026-12-02, 10:34 PST); he then chose to decide in the chat, and that pick is
+not this ruling. The options were A (THR-213 as written; the recommendation of the row), B (also write the managed
+settings files), C (A in two steps: the access ceiling first, on the code of today; the lists of denied tools, commands
+and MCP servers after a security review adds their flags to the TH18 list; an MCP server denied by a deny entry for it;
+the per-thread configuration of Codex; the text to say that the allow rules of the person still approve calls at Ask and
+to cite the rule against vendor files; the recommendation of the session) and D (not now). His answer: "C". This decides
+OD-THR104 and approves THR-213 as changed. The daemon applies a policy of agents from the hub as a ceiling at each start
+and never writes a managed settings file of a vendor. The ceiling of the access level comes first. The lists of denied
+tools, commands and MCP servers come after a security review that adds their flags to the closed list of TH18. A policy
+from the hub only lowers access, and R-459 stays. The port of Cloudroom keeps its notice. Owner: TH69.
+
+## R-557 — Code offers a control that a replay proved at a version, and keeps it at later versions
+
+Operator, 2026-12-02, 13:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 9). He was asked OD-THR105 of [agent-threads.md](proposals/agent-threads.md): does the runner keep a record of
+capabilities with replays for each version of a program, and show "not measured" for a version with no replay
+(THR-214)? The session found that today each driver has fixed checks (`crates/agent-threads/src/drive/launch.rs:190-195`,
+`crates/daemon/src/remote_code/policy.rs:134`, `crates/daemon/src/threads/runner/codex.rs:226`), and that the runner asks
+a program for its version before a start only to check that it answers (`crates/daemon/src/threads/runner/silence.rs:1-4`),
+so no record exists; that the recorded lines of Claude Code carry no version and the captures of Codex are made up, with
+version `0.0.0`; that Claude Code releases about one version a day (a recording of BB, MIT, names 2.1.238 on 2026-08-21,
+and the changelog of Claude Code reached 2.1.332 by 2026-11-28), so a record for each exact version would leave an
+updated Claude Code "not measured" on most days; that the lines of T3 Code (MIT) that THR-214 cited give only the shape
+of the record, while T3 Code rates ranges of versions and refuses only a range rated broken
+(`apps/server/src/provider/providerCompatibility.ts`, `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts:100-104`)
+and shows no warning for a version it does not know, so a control hidden at an unmeasured version differs from the
+behaviour that THR-143 copies; and that kiro-crew (Apache-2.0) keeps a measured minimum version for a feature, off when no
+version is reported (`src/kiro_crew/acp/client_claude_session.py:203-215`). Earlier, before this check, he had picked "A"
+on the decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The options
+were A (THR-214 as written; the recommendation of the row), B (no record; each driver keeps its own checks), C (A with
+ranges of versions: a control proven at a version stays offered at later versions; "not measured" marks only the new
+controls of a newer version; a failed replay withdraws the control from that version on; the recorded lines get the
+version they came from; the files of T3 Code on versions added as sources; the ruling permits the difference from T3
+Code; the recommendation of the session) and D (not now). His answer: "c". This decides OD-THR105 and approves THR-214 as
+changed. The runner keeps a record of the controls of each agent program, each proven by a replay at a version. A control
+proven at a version stays offered at later versions, until a replay at a later version fails; that withdraws it from that
+version on. At a version newer than the last replay, only the controls that the record does not hold yet are "not
+measured", and Code does not offer them. Each replay names the version that it came from, and the recorded lines of the
+tests get that mark first. This ruling permits the difference from T3 Code under THR-143. The ports of T3 Code, Cloudroom
+and BB, and the rule of kiro-crew, keep their notices. Owner: TH119, and a new task row (PLN-013).
+
+## R-560 — The agent layer starts with Claude Code; Codex follows when AL0 records a wait
+
+Operator, 2026-12-02, 13:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 10). He was asked OD-AGL6 of [agent-layer.md](proposals/agent-layer.md): which programs come first in the agent
+layer: Claude Code, then Codex when task AL0 shows a waiting signal for it (A), or both at once (B)? The session found
+that no code of the layer exists; that Codex has `PermissionRequest`, which at least seven tools use (also Orca, MIT, and
+Agent Orchestrator, Apache-2.0; Herdr, Apache-2.0, used it from 0.5.12 and removed its Codex turn hooks in 0.9.5 for a
+warning about the time limit of the `Interrupt` hook, `CHANGELOG.md` lines 11 and 868); that the reason of the row, "no one
+recorded it", was wrong, because Muxflow (MIT) measured the Codex hooks on Codex 0.128 to 0.154
+(`docs/agent-hooks.md:187-197`) and OpenRig (Apache-2.0) on 0.139, while Anima.ing has not recorded them; that an
+automatic review can answer the request before the person sees it (Orca,
+`src/shared/agent-hook-listener/providers/codex/codex-events.ts:157-174`); that Codex 0.157 runs the hooks in a shared
+background server, so that a hook cannot say which window it came from (Muxflow,
+`apps/host/src/service/agents/codex_config.rs:3-6`); that Codex has no `StopFailure` and no `Notification`; and, not
+verified, that the hooks that the installer adds can also fire inside a thread that Code starts, because the runner gives
+Claude Code no `--setting-sources` and starts Codex with `app-server` only
+(`crates/agent-threads/src/drive/launch.rs:177-179`), which would show one session two times where the two lists must be
+one list. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in
+the chat, and that pick is not this ruling. The options were A (the recommendation of the row), B (both programs at
+once), C (A, with the reason corrected, "at least seven tools", and the record of AL0 extended to an automatic review, the
+shared server of Codex 0.157, the time limit of the `Interrupt` hook, and a check that the hooks fire inside the threads
+of Code, with one row for such a session; the recommendation of the session) and D (Claude Code only; Codex waits only
+for the threads that Code starts, through `app-server`). His answer: "c". This decides OD-AGL6. The agent layer starts with
+Claude Code. Codex follows when the record of AL0 shows a wait that the person must answer. AL0 also records if an
+automatic review answers a Codex `PermissionRequest`, the shared background server of Codex 0.157, the time limit of the
+Codex `Interrupt` hook, and if the hooks of the installer fire inside a thread that Code starts; if they do, the daemon
+shows that session once (PLN-016). The requirements of the layer stay not approved. No code of another tool is copied.
+
+## R-548 — The daemon reads the posture of the agents of its own user, and sends no name that a person wrote
+
+Operator, 2026-12-02, 13:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 11). He was asked OD-AGL21 of [agent-layer.md](proposals/agent-layer.md): does he approve AGL-035 to AGL-038,
+the posture of the agents on a device, with the privacy rule of AGL-037? The session found that the source, Fleet (the
+code of karmine05/agentic-detector, MIT, vendored in fleetdm/fleet@99425786d), gives seven flags for an MCP server
+(`orbit/pkg/table/ai_tools/internal/mcp/risk.go:46-80`), of which AGL-035 had five and not the flags for an MCP server
+that can run shell commands or write files, and also flags the modes of Claude Code that approve by themselves
+(`internal/agents/posture.go:14-42`) and an instruction file that each user can write; that Fleet runs as root and reads
+the home of each user (`orbit/pkg/table/ai_tools/README.md:24-40`), while AIS-024 lets only a daemon that runs as the
+user of the operator read such files, so "each user of the machine" in AGL-035 could not be built; that AGL-036 reported
+"a flag for each file with a line number", which needs the name of the file or its path, which AGL-016 keeps on the
+device; that AGL-037 let the names of MCP servers and of keys leave the device, although they are text that a person
+wrote, as the name of a branch is (AGL-017, OD-AGL3); that "at most one time each hour and when a configuration file
+changes" in AGL-038 was not clear; that AGL-016, AGL-017 and AGL-019 are not approved; and that the version probes of the
+inventory (`crates/daemon-core/src/inventory/probes.rs:64-71`) and the places of the MCP configuration that
+`anima mcp install` knows (`crates/anima-cli/src/mcp/install/agents.rs:70-172`) already exist. Earlier, before this
+check, he had picked "A" on the decision board of the session; he then chose to decide in the chat, and that pick is not
+this ruling. The options were A (approve as written; the recommendation of the row), B (approve without AGL-036), C
+(approve, with AGL-035 for the user of the daemon only and with the two missing flags, AGL-036 as a kind of flag and a
+count with no name of a file and no line, AGL-037 with the name of an MCP server under the rule for the name of a branch,
+no name of a key, and its rules stated in it, AGL-038 with never more than one read in an hour, and the reuse of the
+inventory and of `anima mcp install`; the recommendation of the session) and D (no posture). His answer: "C". This
+decides OD-AGL21 and approves AGL-035 to AGL-038 as changed. The daemon reads the posture only for the user that it runs
+as, and only when it runs as the user of the operator (AIS-024). It sends flags from a closed list and counts, the names
+and the versions of the agent programs and of the AI applications, and the number of MCP servers. It never sends the
+name of a file, a path, a line, the name of a key or its value. The name of an MCP server leaves the device only as
+OD-AGL3 decides for the name of a branch, and not before. The daemon reads the posture at most one time in an hour, on its
+own loop, and the hub cannot ask for a read (MET-020, MET-013). The port of Fleet keeps both MIT notices. The other
+requirements of the agent layer stay not approved.
+
+## R-652 — A Claude Code turn that ends with an error of the API is Limited for a limit and Failed otherwise
+
+Operator, 2026-12-02, 13:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 12). He was asked OD-AGL22 of [agent-layer.md](proposals/agent-layer.md): which state does a turn of Claude Code
+that ended with an error of the API (`StopFailure`) give, when the list of AXT-048 has no state for it? The session found
+that `StopFailure` runs in place of `Stop` and holds `error`, one of 13 values of a closed list of the vendor (for example
+`rate_limit`, `authentication_failed`, `billing_error`, `overloaded`, `server_error`), and the free text `error_details`
+and `last_assistant_message` (Claude Code, `mods/types/claude-code.d.ts@0853251:16124,18739-18744`); that option A of
+the row conflicted with two approved rules: THR-191 gives Limited, not Failed, for a limit, so A would show `rate_limit`
+as Failed in the list of agents and as Limited in Code, where the two lists must be one list (agent-threads.md, Section
+4.9), and THR-193 gives each end reason a stable key for the hub, while A kept the kind of error on the device, although
+the value of `error` is a closed list of the vendor and not text that a person wrote; that Code already has
+`TurnOutcome::Failed` (`crates/agent-threads/src/drive.rs:64-69`) and the client shows Limited and Failed
+(`apps/client/src/lib/code/status/status.ts:23-24`); and that the row was wrong to say that a failed Codex turn gives
+`Stop`: Muxflow (MIT) found that it cannot be told from a turn that succeeded, and Agent Orchestrator (Apache-2.0) says
+that Codex runs `Stop` only after a turn that succeeded (`backend/internal/observe/activity/turn_failures.go:31-34`).
+Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in the chat,
+and that pick is not this ruling. The options were A (a new state `Failed` in AXT-048, the kind of error kept on the
+device, and `Unknown` until the owner of AXT-048 changes the list; the recommendation of the row), B (`Unknown`, with no
+new state), C (`Done`, as after `Stop`) and D (A, changed: `rate_limit` gives Limited and each other error gives Failed;
+AXT-048 gets both states; the value of `error` leaves the device as the stable key of the end reason of THR-193 that it
+maps to; the free text never leaves; the sentence on Codex corrected and recorded by AL0; `Unknown` until the owner of
+AXT-048 changes the list; the recommendation of the session). His answer: "D". This decides OD-AGL22. In the agent layer,
+`StopFailure` gives `Limited` for `rate_limit` and `Failed` for each other error, and AXT-048 is to get the states
+`Limited` and `Failed` (Section 8 of the agent layer). The value of `error` leaves the device as the key of the end reason
+of THR-193 that it maps to (`rate_limit`: limit reached; `authentication_failed`, `oauth_org_not_allowed` and
+`cloud_credential_error`: signed out); an error that no reason fits leaves as its value of the closed list of the vendor,
+and a value that is not in that list becomes `unknown`. `error_details` and the last answer never leave the device. A
+failed Codex turn shows `Done` if Codex sends `Stop`, and otherwise becomes `Unknown` by AGL-007; task AL0 records which.
+Until the owner of AXT-048 adds the two states, the state is `Unknown`. The requirements of the agent layer stay not
+approved, except as this ruling and the earlier rulings on it say.
+
+## R-564 — The installer writes the Codex lifecycle hooks after the person's own, and no notify entry
+
+Operator, 2026-12-02, 13:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 5,
+decision 13). He was asked OD-AGL23 of [agent-layer.md](proposals/agent-layer.md): which entry does the installer write
+for Codex: the lifecycle hooks in `hooks.json` and no `notify` entry (A), the hooks and `notify` for a Codex version with
+no hooks (B), or `notify` only (C)? The session found that `notify` gets its object, with the last answer, as one
+argument of the command line (cmux, GPL, `docs/notifications.md:321-338`; Emdash, Apache-2.0,
+`packages/plugins/src/agents/impl/codex/hooks.ts:26-37`), that it fires only at the end of a turn, and, not verified, that
+other users can read it in the list of processes; that Codex keeps the trust of a hook in `config.toml` as
+`[hooks.state."<path>:<event>:<i>:<j>"]` with a hash (Muxflow, MIT, `apps/host/src/service/agents/codex_config.rs:146-154`),
+so the rule of AGL-012 "if `config.toml` already has `[hooks]` tables, change nothing" would match these records and stop
+each later install or repair once the person trusts a hook; that the trust is kept by position, so an entry put before
+those of the person makes Codex ask the person to trust them again (OpenRig, Apache-2.0,
+`packages/daemon/src/adapters/codex-runtime-adapter.ts:780-785`, which adds its entries after those of the user); that
+Codex cuts `Interrupt` and `SessionEnd` to 3 seconds and warns at each start when an entry asks for more (Muxflow,
+`docs/agent-hooks.md:250-253`; the warning for which Herdr, Apache-2.0, removed its Codex hooks); and that Codex warns
+when `hooks.json` and `[hooks]` in `config.toml` are mixed, and Emdash moves the entries of the person from `hooks.json`
+into `config.toml` and deletes `hooks.json` (`packages/plugins/src/agents/impl/codex/hooks.ts:117-135`), which AGL-012
+did not cover. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to
+decide in the chat, and that pick is not this ruling. The options were A (as the row; the recommendation of the row), B,
+C and D (A, with fixes: stop only on tables of hook events under `[hooks]`, not on the trust records under
+`[hooks.state]`; add the entries after those of the person and never move one; at most 3 seconds for `Interrupt` and
+`SessionEnd`; and when a different tool moved the entries into `config.toml`, find its own by the path of their command,
+say so, and change nothing; the recommendation of the session). His answer: "D". This decides OD-AGL23. For Codex, the
+installer writes the lifecycle hooks in `hooks.json` of the folder of Codex and no `notify` entry. It stops, and says so,
+only when `config.toml` has tables of hook events under `[hooks]` or turns the hooks off; the trust records of Codex under
+`[hooks.state]` do not stop it, and it never writes one. It adds its entries after the entries of the person and never
+moves an entry. The time limit of its entries for `Interrupt` and `SessionEnd` is at most 3 seconds. When a different tool
+moved the entries into `config.toml`, the installer finds its own entries by the full path of their command, says where
+they are, and changes nothing. No code of another tool is copied. The other requirements of the agent layer stay not
+approved, except as the rulings on it say.
+
+## R-659 — The update banner names what the restart stops, and the shell has a recovery page of its own
+
+Operator, 2026-12-02, 13:26 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 1). He was asked OD-63 of the [design specification](spec/design-spec.md): before the app restarts for an update,
+does the banner say what the restart stops (UPD-013), and does the desktop shell show a recovery page of its own when the
+window cannot finish its start (UPD-014)? The session found that today the banner says only that the version is installed
+(`apps/client/src/lib/updates/UpdateBanner.svelte:21-28`); that at the exit the desktop shell also cancels a build step
+that runs (BLD-026), stops the device link of this computer and a daemon install in progress, and, on Apple silicon,
+closes a remote desktop that the Mac hosts (`apps/desktop/src-tauri/src/desktop.rs:170-187`), which UPD-013 did not list;
+that the list of live sessions of the client holds each live session of the hub, for each operator
+(`apps/client/src/lib/sessions/live/api.ts:6-21`), while a restart with a hub on a different computer ends only the
+sessions of this window; that agent threads continue, because the daemon is a different program; that the client is built
+into the program (`apps/desktop/src-tauri/tauri.conf.json:8`), so the example of UPD-014, "the client files do not load",
+is not the expected cause; that the check for an update runs in the script of the client
+(`apps/client/src/lib/desktop/updater.ts:61-63`), so a client that cannot start cannot update itself; and that UPD-014
+did not say when the page shows, while Emdash (Apache-2.0) counts the starts that did not finish and runs a timer on each
+start (`apps/emdash-desktop/src/main/bootstrap/index.ts:36-55`). Earlier, before this check, he had picked "A" on the
+decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The options were A
+(both as written; the recommendation of the row), B (UPD-013 only), C (neither) and D (both, with fixes: the list of the
+banner from the exit rule of the shell, with the sessions of this window or all of them when this computer runs the hub,
+a build step, the device link and the remote desktop that the Mac hosts; the page when a start does not finish in a set
+time or after a set number of failed starts; "Check for updates" on the page done by the shell; and no example of client
+files; the recommendation of the session). His answer: "D". This decides OD-63 and approves UPD-013 and UPD-014 as
+changed. Before a restart for an update, the banner names what the restart stops, from the same rule as the exit of the
+shell, and says that agent threads continue. When a start does not finish in a set time, or after a set number of starts
+in a row that did not finish, the shell shows a local page of its own with the version, the cause, "Check for updates",
+"Restart", "Open logs" and "Quit"; the shell itself does the check for an update there. The task sets the time, the
+number and what a finished start is. No code of another tool is copied.
+
+## R-604 — A client older than its hub shows one clear state, and the web page compares builds with the file the hub serves
+
+Operator, 2026-12-02, 13:31 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 2). He was asked OD-68 of the [design specification](spec/design-spec.md): does a client that is older than its
+hub show a clear state: the desktop application "Update required" (UPD-015), an open web page a notice with "Reload"
+(UPD-016), and `anima` one line (CMD-042 of [cli-mcp-plan.md](plans/cli-mcp-plan.md))? The session found that the client
+gives "This hub is older than this application. Update the hub to use this." for each error of an unknown field
+(`apps/client/src/lib/hub/error.ts:65,107`), which is the wrong advice when the client is the older one; that UPD-016
+compared the page with a version of the hub (ROL-051) that the hub does not give: the API gives only `daemonVersion` of a
+device (`contracts/schema.graphql:398`), `/health` gives `ok`, and the part of ROL-051 for the hub is not built; that the
+hub already serves `/_app/version.json`, which SvelteKit writes at each build, with no cache
+(`crates/hub/src/routing/web_client/headers.rs:54-62`), and that the web client has the version `0.0.0`
+(`apps/client/package.json:4`); that SvelteKit loads the new page in full when a navigation fails after a new build
+(`client.js:1355-1358`); that CMD-042 did not say how `anima` gets the lowest version; and that UPD-015 and CMD-042 need
+the field of ROL-061 (OD-ROL-19), a change of K1 that needs a ruling (CON-001). Earlier, before this check, he had picked
+"A" on the decision board of the session; he then chose to decide in the chat, and that pick is not this ruling. The
+options were A (UPD-015, UPD-016 and CMD-042 as written; the recommendation of the row), B (UPD-015 and CMD-042 only), C
+(none) and D (all three, with fixes: UPD-016 compares the build of the page with `/_app/version.json` that the hub serves,
+and the build has the version of the release; a reload by SvelteKit only on a navigation that the person started; a client
+below the lowest version says "Update required", not "Update the hub"; CMD-042 says that `anima` reads the lowest version
+from the field of ROL-061, and when; UPD-015 and CMD-042 wait for ROL-061 and its ruling; the recommendation of the
+session). His answer: "d". This decides OD-68 and approves UPD-015, UPD-016 and CMD-042 as changed. The web client
+compares the build of the open page with `/_app/version.json` that the hub serves, names the release in its notice, and
+does not reload by itself, except when a navigation that the person started fails because the build changed. A desktop
+application below the lowest version shows "Update required" and does not tell the person to update the hub. `anima`
+reads the lowest version from the field of ROL-061 at its first call to the hub in a run, before it sends the command.
+UPD-015 and CMD-042 wait for ROL-061 and for the ruling on K1 that it needs. No code of another tool is copied.
+
+## R-638 — Six rules for safe rollouts, approved as changed; a stop of the hub is not a failed try
+
+Operator, 2026-12-02, 13:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 3). He was asked OD-ROL-18 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): does he
+approve ROL-056 to ROL-060 now, and ROL-055 with stage C? The session found that the section said that these rules "do
+not change an approved requirement", while the ramp and the time of observation of ROL-057 change ROL-023, ROL-026 and
+the numbers that R-139 fixed for the first version (OD-ROL-6), and ROL-058 changes ROL-032; that ROL-058 said a failed
+version is skipped "for good", against "Try again" of ROL-032, and its source, Thin-Remote/thinr-agent (MIT), tries again
+after 24 hours only for a missed deadline; that today the hub counts each rollback toward the two tries, whatever its
+cause (`crates/hub/src/fleet/rollout/instruction.rs:9-10,27-33`), and a stop of the hub during the check gives the same
+cause as a bad daemon (`NoCheck`, `crates/daemon-core/src/wire/update.rs:76-77`), so the reason of the row "a stop of
+the hub must not mark a good daemon release as bad" is a real gap; that its other reason, "an update must not stop a build
+in its middle", is ROL-028, which the code already applies (`crates/hub/src/fleet/rollout/steps.rs:19-22`); that ROL-056
+named "the watchdog of WDG-030" as a path that restarts the daemon, while WDG-030 says the watchdog does not watch it,
+that neither of its sources drains, and that it did not say what happens at its limit; that ROL-059 named "the daemon or
+the link" where a live session goes through the link, while its source puts off only automatic updates, and it did not
+say what happens when the window of ROL-048 ends; that rollouts already have "Pause" and "Stop"; and that ROL-055 (Pulse,
+MIT) and ROL-060 (Fleet, MIT) hold as written. Earlier, before this check, he had picked "Yes" on the decision board of
+the session; he then chose to decide in the chat, and that pick is not this ruling. The options were A (yes, as written;
+the recommendation of the row), B (none now), C (ROL-055 with stage C and ROL-060 only) and D (yes, with fixes: the
+section names what ROL-057 and ROL-058 change; ROL-056 without the watchdog, saying what happens at its limit, with its
+sources as ideas; ROL-057 with the freeze and the stop now and the ramp and the time of observation left for later;
+ROL-058 with a rollback caused by a stop of the hub or a fault of transport not counted as a try, "Try again" kept, and
+the cause sent as a code after a ruling on the contract; ROL-059 for the link only, automatic rollouts only, and the next
+window; ROL-055 and ROL-060 as written; the recommendation of the session). His answer: "d". This decides OD-ROL-18.
+ROL-055 (built with stage C), ROL-056, ROL-058, ROL-059 and ROL-060 are approved as changed, and ROL-057 is approved in
+part: the freeze of all rollouts and the stop of one release on each machine. The ramp and the time of observation of
+ROL-057 are not approved, and wait for a ruling after the first version. A restart that the operator asks for drains;
+at its limit it does not occur, and the client names the jobs that still run. A rollback or a refusal caused by a stop of
+the hub during the check or by a fault of transport does not count as a try of ROL-032, and the hub gives the version
+again; the daemon sends the cause as a code of a closed list after a ruling on the change of K8 (CON-001). An automatic
+rollout does not replace the link while a live session goes through it, and waits for the next window when the window
+ends first. The ports of Thin-Remote, Pulse and Fleet keep their notices.
+
+## R-561 — The hub gives a lowest client version that an old client can read, and a rollout counts agent turns
+
+Operator, 2026-12-02, 13:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 6,
+decision 4). He was asked OD-ROL-19 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): which of
+ROL-061 (the hub gives in its API the lowest version of the desktop application and of `anima` that it serves) and
+ROL-063 (the confirmation of a rollout gives the agent turns that run on each machine, and says that the update does not
+stop them) does the plan take? The session found that no lowest client version exists and that the API gives no version
+of the hub, so UPD-015 and CMD-042 (R-604) wait for ROL-061; that ROL-061 did not say where the value comes
+from, while Headscale (BSD-3-Clause) keeps it as a constant of its program (`hscontrol/capver/capver_generated.go:88-93`);
+that it did not say that a client must be able to read it before the sign-in and when its other requests fail; that it
+is a new field of K1, which needs a ruling (CON-001); that the counts of ROL-063 are already at the hub, in the summaries
+of agent threads of K8 Section 4.1 (`contracts/daemon-push.md:509-523`) that `agentThreads(device, state)` reads
+(`contracts/schema.graphql:4448`), without the excluded repositories (AIS-008); and that only the machine knows that its
+holder is older than its new daemon (`crates/daemon/tests/it/threads/holder_update.rs:51-53`), because K8 has no field
+for it. Earlier, before this check, he had picked "A" on the decision board of the session; he then chose to decide in
+the chat, and that pick is not this ruling. The options were A (both as written; the recommendation of the row), B
+(ROL-063 only), C (none) and D (both, with fixes: the lowest version a constant of the program of the hub, raised only by
+a release that breaks an older client, readable before the sign-in through a request that an older client can still
+make, after its ruling on K1; the counts of ROL-063 from the summaries that the hub already has, without excluded
+repositories, and the line of an older holder only after a field of K8 and its ruling; the recommendation of the
+session). His answer: "D". This decides OD-ROL-19 and approves ROL-061 and ROL-063 as changed. The hub gives the lowest
+version of the desktop application and of `anima` as a constant of its program, which only a release that breaks an
+older client raises, and a client can read it before the sign-in through a request that an older client can still make.
+A ruling on the change of K1 comes first (CON-001). The confirmation of a rollout counts the running agent turns of each
+machine from the summaries of K8 Section 4.1, without excluded repositories, and says that the update does not stop
+them. A machine whose holder is older than its new daemon shows that only after K8 gets a field for it and its ruling.
+No code of another tool is copied.
+
+## R-587 — The link gets pause, last seen, versions, expiry warnings and late renewal, as changed
+
+Operator, 2026-12-02, 13:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 1). He was asked OD-LNK2 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve the device
+lifecycle of the link, LNK-010 to LNK-014 (pause, last seen, client version, expiry events, renewal after expiry), with
+the change to the contract of the link (CON-001)? The session found that the device record of the link holds only the
+key, the name, the address, the permitted time, the expiry and the next key (`link/devices/list.go:42-52`); that the hub
+already keeps `seen` for each link device (`crates/hub/src/fleet/link/model.rs:40`), while `LinkDevice` of K1 does not
+give it (`contracts/schema.graphql:2693-2707`); that the warnings of VPN-010 already fire at 1, 7, 14 and 30 days
+(`crates/hub/src/fleet/vpn/warnings.rs:9-14`); that LNK-012 asked for "a minimum version for each OS" with no rule for
+who sets it, while R-561 (ROL-061) makes the lowest client version a constant of the program of the hub, and
+that its source DefGuard is AGPL-3.0; that LNK-014 let a device roll its key "before the last 30 days", which the link
+refuses today (`link/devices/renewal.go:11,22`, `renewal_not_due`), and did not say so; that the change also needs new
+fields and actions of K1, not only of the contract of the link; and that the sources OpenZiti (Apache-2.0,
+`DisabledUntil` and `ReEnroll`) and innernet (MIT, a disabled peer) hold. The options were A (yes, as written; the
+recommendation of the row), B (LNK-011 only now), C (no) and D (yes, with fixes: the lowest version of LNK-012 by the
+rule of ROL-061 and DefGuard as an idea only; LNK-014 saying that it changes the renewal window of today; LNK-013 on the
+code of VPN-010; LNK-011 first; the ruling on the contracts covering K1 too; the recommendation of the session). His
+answer: "d". This decides OD-LNK2 and approves LNK-010 to LNK-014 as changed. The operator can pause and resume a link
+device, and a pause can end at a date. Each link device row shows when the device was last seen, Online or Offline, and
+Paused; this is built first. A link device reports the versions of `anima-link` and of the link protocol, its OS and its
+architecture, and the hub keeps a lowest version of `anima-link` as a constant of its program, raised only by a release
+that breaks an older link, and refuses, with the reason, each function that needs a newer one. The hub warns before a
+link key expires, with the code of VPN-010. The operator can renew a key that expired less than 30 days ago, and a
+device can roll its key at any time while it is valid, which changes the renewal window of the link today. A ruling on
+the change of the contracts of the link and of K1 comes first (CON-001). The ports of OpenZiti and innernet keep their
+notices; DefGuard, wg-easy, headscale-admin and ZeroTier stay ideas only.
+
+## R-648 — Short-lived machines on the link: a lifetime, and packs of single-use invites with tags, as changed
+
+Operator, 2026-12-02, 14:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 2). He was asked OD-LNK3 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-015
+and LNK-016 (a lifetime, uses and tags for invites and install codes) for the link only, with no change to R-055? The
+session found that LNK-015 said "R-055, BD-9 and VP-10 forbid reusable and ephemeral keys on the VPN", while R-055 is
+the deferred enrolment in the application, and R-504 (OD-VPN6) had already found that none of the three
+holds that rule and approved single-use ephemeral keys on the VPN (VPN-024), whose text names LNK-015 and LNK-016 as the
+half of the link; that an invite with a number of uses cannot work, because the code gives the temporary key of the
+device (`link/invites/invite.go:58-65`), the hub ends the invite before the join and disconnects that key after it
+(`link/hublink/enrol.go:50-64`), and the claim of an install code is kept in the memory of the hub, one for each name
+(`crates/hub/src/fleet/link/claims.rs:30-39`); that an API key cannot make an invite or an install code or revoke a
+device (`crates/hub/src/fleet/access/guard/refused.rs`, D-23), so "or API key admitted the device" did not hold; that
+"one job" and "free the name" were not defined, and the text did not say what happens to the Device row of the hub, its
+daemon token and its checks; that the timers with a generation of Headscale (BSD-3-Clause,
+`hscontrol/db/node.go:334-480`) exist because its timers are in memory, while a deadline kept on the device record
+survives a restart and a rejoin of LNK-014, and the link already has a sweep (`link/hublink/revoke.go:37-54`); that a
+revoke retires the key and the address for good, and the list only grows (`link/devices/retired.go`); that the row did
+not name the ruling on the contracts (CON-001); and that the citation of Netmaker named the wrong file, while its
+enrolment keys (`models/enrollment_key.go:47-63`, Apache-2.0) take the uses or the time, not both. The options were A
+(yes, as written; the recommendation of the row), B (the lifetime only, with the fixes of D), C (no) and D (yes, with
+fixes: the VPN half is VPN-024, not R-055; uses from a pack of single-use invites or install codes with names from a
+template; the expiry of the code and the lifetime of the machine apart, without "one job"; a deadline on the device
+record that a rejoin sets again and the sweep checks; the record names the invite or install code, and no API key, so
+D-23 stays; the end removes the Device row of the hub, its daemon token and its checks, and the task limits the list of
+retired keys; a ruling on K1, the link wire and the claim of R-360 first; the citation of Netmaker corrected; the
+recommendation of the session). His answer: "D". This decides OD-LNK3 and approves LNK-015 and LNK-016 as changed. An
+invite or an install code can give a machine a lifetime, in hours or as a removal some minutes after its presence stream
+ends, apart from the expiry of the code. The hub keeps the deadline on the device record, and at the end removes the
+key from the permitted list and the Device row of the hub with its daemon token and its checks, and writes an event;
+R-363 (the Device row stays when the removal script runs on the computer) does not apply to that end. The operator can make a pack of single-use invites or install codes with names from a
+template and tags, and the device row names what admitted the device. An API key still cannot make them (D-23). A ruling
+on the change of K1, of the link wire and of the claim of R-360 comes first (CON-001). The port of Headscale and of
+OpenZiti keeps its notices; Tailscale and Netmaker are ideas only.
+
+## R-584 — Link diagnostics, approved as changed: what is built stays, the device consents, no port mapper
+
+Operator, 2026-12-02, 14:05 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 3). He was asked OD-LNK4 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve the
+diagnostics LNK-017 to LNK-020 (stall check, netcheck, bytes for each device, remote diagnostics)? The session found
+that the device already probes the hub each 15 s and waits 5 s for an answer, and after a failure registers again and
+opens its presence stream again (`link/devicelink/devicelink.go:24-29`), so the 30 s and 10 s of LNK-017 were slower
+than what is built and only the check after a jump of the clock was missing; that the hub ends the presence stream at
+each line that is not "here" (`link/presence/presence.go:93-104`), so the echo of LNK-017 would break an older hub; that
+UPnP, NAT-PMP and PCP in LNK-018 need the port mapper, which `link/build.sh:12` refuses (D-11), and that the build tags
+of Tailcat leave out the check of a captive portal; that the `anima` command talks only to the hub, so the check must run
+in `anima-link` on the device and report to the hub, and its result holds the public address of the device; that the
+relay of each device is already given, that the bytes and the last handshake are in the status that the link already
+reads (`Status()` of Tailcat, `tailcat.go:1835-1843`), that only the device measures the latency, and that the counters
+probably start again at each new connection (not tested at run time); that no code counts relayed traffic
+([hosted-mode.md](proposals/hosted-mode.md)), against the "Today" of LNK-019; that `anima-link` does not set the log of
+the library, so LNK-020 has no log to export, and that nothing asked the owner of the device, while NetBird refuses a
+remote job unless the device permits it (`client/internal/engine.go:1462-1467`, BSD-3-Clause); that paid relay
+bandwidth is a cost of hosted hubs only; and that the row named no ruling on the contracts (CON-001). The options were A
+(yes, as written, in this order; the recommendation of the row), B (part now: the bytes and the handshake of LNK-019, a
+smaller LNK-018, LNK-017 cut to the check after a wake, LNK-020 later), C (no) and D (yes, with fixes: LNK-019 first;
+LNK-017 only the check after a wake, with no echo line; LNK-018 in `anima-link` on the device, without the port mapper,
+with the public address off a team hub, called and not copied, after the hub API and before the command and the MCP
+tool; LNK-019 without the relay part, with the latency from the device and the differences of the counters; LNK-020 with
+the consent of the device, a kept log, masked addresses and a relay switch that stops by itself; the reason of the row
+for hosted hubs; a ruling on K1 and the link wire first; the recommendation of the session). His answer: "D". This
+decides OD-LNK4 and approves LNK-017 to LNK-020 as changed, LNK-019 first. After a jump of the clock the device probes
+the hub at once, with no new line on the presence stream. `anima-link` checks the network on the device without the
+port mapper, sends the reason of a relayed path to the hub, and keeps the public address of the device off a team hub.
+The hub reads the bytes and the last handshake of each device, keeps differences, and takes the latency from a report
+of the device. Remote diagnostics need the consent of the device, a log that the link keeps, masked addresses, and a
+relay switch that stops by itself. A ruling on the change of K1 and of the link wire comes first (CON-001). The ports of
+Octelium, NetBird `client/` and Firezone keep their notices.
+
+## R-586 — Link history, membership events and lists, approved as changed: a feed from the link, no unproved alarms
+
+Operator, 2026-12-02, 14:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 4). He was asked OD-LNK5 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-021
+(session history, turned on by the owner of a team hub), LNK-022 (membership events and refused keys) and LNK-023
+(search, pages and one revoke for many devices)? The session found that the device list of the link lives in the Go link
+(`link/devices/store.go`) and that the hub reads it on demand, that joins and key renewals go only to the log of the
+link (`link/hublink/enrol.go`), and that only "invite made" and "device revoked" write events of the hub, so each of the
+three needs a feed from the link to the hub; that every kind of notification is about checks
+(`crates/hub/src/fleet/notifications/graphql/enums.rs:43-56`), and that NOT-021 (R-530) is approved and not
+built; that "link sessions" clashes with the term Session of the design specification, that the rule for the owner of a
+team hub rests on member roles that are only proposed (S15) and gave no default for the hub with one operator of today,
+that the endpoint is the public address and port of the device, and that 30 days was fixed in the text and not a subject
+of retention (D-25); that "a device waits" has no state, because an invite admits by itself; that the link refuses a key
+before the client proves that it holds it (`link/UPSTREAM.md`) and that a refused client tries about once a second, while
+LNK-010 (R-587) already counts the attempts of a paused device; that the pages of 25 and at most 100 rows
+break the cursor pages of K1 (`crates/hub/src/fleet/devices/page.rs:8`), that the MCP tool was left out, and that a
+revoke is one key at a time today, while a revoke of many needs a login token (D-23) and is not for MCP (MCP-005); that
+the row named no ruling on the contracts (CON-001); and that the citations of Tailscale `connreject.go` named only the
+list of reasons, that `netlogtype` holds counts of a time window and not a record of a connection, and that the rule of
+wg-easy for a revoke of many is in its server (`src/server/features/vpn/clients.ts:264-303`). The options were A (yes, as
+written, LNK-022 first; the recommendation of the row), B (part now: the events of LNK-022 on NOT-021 without the list
+of refused keys, and the search, filters and cursor pages of LNK-023; LNK-021 later), C (no) and D (yes, with fixes,
+LNK-022 first: LNK-021 as "link connections", on by default on a hub with one operator, the rule for a team hub after
+S15, a subject of retention, the endpoint named as data about the place; LNK-022 without "waits", the actor kind Hub for
+the events of a device, built on NOT-021, refused keys marked "announced" in one counter with LNK-010; LNK-023 with the
+pages of K1, the MCP tool, the revoke of many with a login token only, not in MCP, through a new verb of the link, and the
+mockups; a feed from the link to the hub and a ruling on the link wire and K1 first; the recommendation of the session).
+His answer: "D". This decides OD-LNK5 and approves LNK-021 to LNK-023 as changed, LNK-022 first. The link sends the
+joins, the renewals, the connections and the refused keys to the hub. The hub writes an event for each change of
+membership, with the actor kind Hub for what a device causes, and can send it as a notification on the rule of NOT-021.
+It keeps a bounded list of refused keys, each marked "announced", with the number of attempts and the last time, in one
+counter with LNK-010. It can keep a history of the link connections of each device, on by default on a hub with one
+operator, as a subject of retention with a default of 30 days. The link device list gets a search, filters, a sort and
+the cursor pages of K1, also in the MCP tool, and a revoke of many devices in one change that needs a login token and is
+not an MCP tool. A ruling on the change of the link wire and of K1 comes first (CON-001). The ports of OpenZiti and
+Tailscale keep their notices; DefGuard, ztchooks and wg-easy stay ideas only.
+
+## R-588 — The link in the one tray, and a join that ends on proof on both sides, as changed
+
+Operator, 2026-12-02, 14:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 5). He was asked OD-LNK6 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-024
+(the link in the tray) and LNK-025 (a join that ends on proof)? The session found that the application has one tray, the
+stay-awake tray (AWK-004, `apps/desktop/src-tauri/src/stay_awake/tray.rs`), which CLI-006 and CLI-007 (OD-62) also want;
+that "copy the address" could copy the address of the hub, which holds its pre-shared key and is a secret
+(`link/tunnel/hub.go:145`, LNK-008); that "sign in again" cannot come from the link, because a refused device gets no
+answer (`link/UPSTREAM.md:22`), and the shell knows only Stopped, Starting, Up and Down
+(`apps/desktop/src-tauri/src/link/state.rs`); that the menu of devices needs data of the hub, which the web view must give
+to the shell; that the tray of Firezone (Apache-2.0) uses `ksni` on Linux, not the tray of Tauri, and that the tray of
+Tailscale (BSD-3-Clause, `client/systray/systray.go`) is a second source; that the source of LNK-025
+(`getting_started.ex:353-360`, Elastic License 2.0) is the page of the person who invites, waiting for a new computer,
+while the joining device cannot wait for "a second computer", and the invite page of Anima does not wait for the device
+(`apps/client/src/lib/link/InviteCode.svelte`); that "the version", Copy and Retry are not in that source; and that on
+the join page only the step of the hub has the fixed message after 60 tries, a Retry already exists, and only Copy is
+missing (`apps/client/src/routes/welcome/join/steps.ts`). The options were A (yes, as written; the recommendation of the
+row), B (part now: the state of the link in the tray with no menu of devices, and the message, Copy and Retry of each
+failed step), C (no) and D (yes, with fixes: one tray with stay-awake and CLI-006; the copy of the link address of this
+device and its fingerprint, never the address of the hub; "Sign in again" from the expiry of the key of the device or a
+refused token; the menu of devices from the web view, which says when it is old; the lines of Firezone with `ksni` on
+Linux, and Tailscale as a second source; LNK-025 in two pages: the invite waits for the new device and ends on "<name>
+is online, direct or relayed", and the join page keeps its four steps and adds the message, Copy and Retry of each failed
+step, with the version of `anima-link`, Copy and Retry marked as the design of Anima, and the mockups changed; the
+recommendation of the session). His answer: "D". This decides OD-LNK6 and approves LNK-024 and LNK-025 as changed. The
+one tray of the application shows the state of the link, lets the operator copy the link address of this device and its
+fingerprint, never the address of the hub, and gives a menu of the devices from the web view. The invite waits for the
+new device and ends on "<name> is online, direct or relayed"; the join page keeps its four steps, and each failed step
+shows its message, Copy and Retry. The copy of Firezone and the port of Tailscale keep their notices; the page of
+Firezone stays an idea only.
+
+## R-585 — Three guards of the link, as changed: a sealed key, a filter by interface type, ready at listen
+
+Operator, 2026-12-02, 14:14 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 6). He was asked OD-LNK7 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-026
+(clone guard), LNK-027 (no Docker addresses) and LNK-028 (ready only when the hub answers)? The session found that the
+device key is a plain file in the state folder of the link, so a copy of the folder copies the key; that an identity of
+the OS beside the key fails on the example of the text, because a full clone of a virtual machine copies
+`/etc/machine-id` too (the documented behaviour of systemd, not tested in the session); that the source of Yggdrasil
+(LGPL-3.0) only makes a key at the first start and detects no clone; that the hub already sees one sign, because a
+second connection with the same key replaces the first (`link/presence/presence.go:36-46`), and that a report of the
+device is a change of the link wire; that Tailcat advertises each local address to its peers (`tailcat.go:1543`) and
+Tailscale skips only the interfaces of ZeroTier and NetBird, so Docker bridges go out today, but Tailcat has no hook to
+filter them, and its only setting omits all local addresses; that probes are sealed with keys, so the harm is lost
+probes, not a wrong path; that inside a container the interface is `eth0`, so a filter by name misses it; that ZeroTier
+(MPL-2.0) and Nebula (MIT) leave out Docker only by a setting; that the link runs as a user unit with `Restart=always`
+and `RestartSec=10` (`link/unit/unit.go:163-164`), so a readiness that waited for the hub would make a device that starts
+with no network fail and start again each 10 s; that Tailscale (BSD-3-Clause) says ready when its local API listens
+(`ipn/ipnserver/server.go:529-531`) and has a separate one-shot unit that runs `tailscale wait`; and that the signal that
+CMD-040 needs already exists in the verb `status` of the control socket (`link/cmd/anima-link/device.go:181-188`). Not
+verified: whether Tailcat v0.8.0 has a hook for endpoints, and how a TPM or the Keychain acts in a cloned virtual
+machine. The options were A (yes, as written; the recommendation of the row), B (part now: LNK-028 with the fix; LNK-026
+and LNK-027 later), C (no) and D (yes, with fixes: LNK-026 seals the device key to the machine where the OS offers it,
+with the identity of the OS only a hint, the hub shows "one key from two places", a report of the device is a change of
+the wire, and Tailscale is a source; LNK-027 needs a hook in Tailcat with no fork, filters by the type of the interface
+with ranges only as an option, and restates the harm; LNK-028 is ready when the local port and the control socket
+listen, with the status "waiting for the hub", "the hub answers" from `status`, read by `anima link wait` and an optional
+unit `anima-link-online`, and no `network-online.target` in the user unit; the recommendation of the session). His
+answer: "D". This decides OD-LNK7 and approves LNK-026 to LNK-028 as changed. The link seals the device key to the
+machine with a TPM on Linux and the Keychain on macOS, and the hub shows one key from two places. The link leaves out
+the addresses of bridges, virtual Ethernet pairs and tunnels by the type of the interface, when Tailcat has a hook for
+it; Anima does not fork Tailcat. The unit of the link is ready when its local port and control socket listen, and "the
+hub answers" comes from the verb `status`, which `anima link wait` (CMD-040) reads. A report of the device about a copy
+needs a ruling on the change of the link wire (CON-001). The ports of Tailscale and Nebula keep their notices; Firezone,
+Yggdrasil, EasyTier and ZeroTier stay ideas only.
+
+## R-629 — The link binds its UDP socket to the physical interface, as changed, when Tailcat has a hook
+
+Operator, 2026-12-02, 14:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 7). He was asked OD-LNK8 of [one-click-plan.md](plans/one-click/one-click-plan.md): does he approve LNK-029 (the
+UDP socket of the link on the physical interface)? The session found that Tailcat turns off the binding of Tailscale to
+an interface for the whole process (`tailcat.go:1908`, `netns.SetEnabled(false)`), because a binding to the default
+interface loses loopback UDP (`pickregion.go:28-33`), and has no hook for sockets, so LNK-029 needs a change in Tailcat
+as LNK-027 does; that a binding to the interface of the default route would bind to the interface of a proxy that takes
+all traffic, so LNK-029 must find the physical interface by a rule of its own; that a socket bound to one interface
+stays there after a change of the network, which is why Nebula (MIT) clears its binding (`udp/udp_darwin.go:210-222`);
+that on Linux a binding to a device needs `CAP_NET_RAW` (Tailscale, `net/netns/netns_linux.go:144`), which the user unit
+of the link does not have, while a newer kernel may permit it (not verified); that the line "why the path is relayed"
+overlaps LNK-018 and needs a report of the device (CON-001); that the only source, RockDesk, is proprietary and known
+only from its marketing text, while Tailscale (BSD-3-Clause) and Nebula are open sources; and that the check with one
+TUN proxy on a Mac that the row asked for should be an entry of need-human-testing.md (PLN-014). The options were A (yes,
+as written, after the check on a Mac; the recommendation of the row), B (only the line "why relayed", in LNK-018, with no
+binding), C (no) and D (yes, with fixes: a hook in Tailcat asked with the hook of LNK-027 or found by T15, with no fork;
+the physical interface found by leaving out tunnels, not by the default route; a new binding at each change of the
+network; on Linux without the privilege, the socket as today and a note; the reason from the report of LNK-018; the check
+on a Mac as an entry of need-human-testing.md; Tailscale and Nebula as sources; the recommendation of the session). His
+answer: "d". This decides OD-LNK8 and approves LNK-029 as changed. The link binds its UDP socket to the physical
+interface, which it finds by leaving out the `utun`, `tun`, `tap` and WireGuard interfaces, and binds again at each
+change of the network. When it cannot bind, it uses the socket as today and says so, and the device page gives the
+reason from the report of LNK-018. LNK-029 waits for a hook in Tailcat; Anima does not fork Tailcat. The task adds the
+check with one TUN proxy on a Mac to need-human-testing.md. The ports of Tailscale and Nebula keep their notices;
+EasyTier and RockDesk stay ideas only.
+
+## R-573 — Headscale moves to 0.29.8 now, with a true reason and a complete task
+
+Operator, 2026-12-02, 14:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 8). He was asked OD-VPN1 of [vpn-plan.md](plans/vpn-plan.md): does task C1 move Headscale from 0.29.7 to 0.29.8,
+and the test client from v1.104.4 to v1.104.7, now? The session found that the change of 0.29.8 (2026-11-26) is one
+fix, #3724, after which a client v1.106 can connect to an older one (juanfont/headscale@00822e6 `CHANGELOG.md:557-563`,
+`hscontrol/mapper/builder.go:321`, BSD-3-Clause); that the reason of the row, "Clients update themselves", is false,
+because the configuration turns client updates off (`deploy/headscale/config/config.yaml:155-156`), while the node of the
+hub on the VPS updates through `dnf-automatic` with every update of the Tailscale repository
+(`deploy/headscale/vps/dnf-automatic.conf`) and can reach v1.106 before the other computers; that v1.106 was not released
+on 2026-11-28, so the fault is a risk that comes; that C1 cited the lines of 0.29.8 for the list of what 0.30 breaks,
+which is at `CHANGELOG.md:110-135,240-456`; that 0.29.7 is named 21 times in 18 files and v1.104.4 in 8 fixtures of the
+hub; that the list of 0.30 lacked the command line on the HTTP API, `--force` for `nodes delete` and the stop at an
+unknown key; and that the upgrade on the VPS needs the confirmation of the operator (VPS-005). Not verified: that the
+image v0.29.8 and its digest exist, and what v1.104.5 to v1.104.7 change. The options were A (yes, now, as written; the
+recommendation of the row), B (wait for 0.30), C (stay on 0.29.7) and D (yes, now, with fixes: the reason corrected; the
+citations of C1 corrected; each other place of the old versions changed and `contract.sh` run again; three items added to
+the list of 0.30; C1 as work in the repository only, the upgrade on the VPS after the confirmation of the operator; the
+recommendation of the session). His answer: "d". This decides OD-VPN1 and approves task C1 as changed. C1 moves the pin
+of Headscale to 0.29.8 and the test client to v1.104.7, with their digests, in each place that names them, and runs
+`contract.sh` again; it lists what 0.30 breaks in this configuration. The upgrade on the VPS waits for the confirmation
+of the operator in chat (VPS-005). No code of another tool is copied.
+
+## R-567 — The VPN contract harness becomes a CI job that only checks, as changed
+
+Operator, 2026-12-02, 14:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 9). He was asked OD-VPN2 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-015 (the contract harness as a
+CI job for each pinned version)? The session found that `deploy/headscale/test/contract.sh` is manual ("Needs Docker.
+Not a gate.") and that no workflow runs it; that A4 of [vpn-build.md](plans/vpn-build.md), which wins where the two plans
+differ, makes it manual; that Anima pins one Headscale version (A5), so a matrix has one row, and the useful second row
+is the candidate version during an upgrade; that the harness writes the fixtures at each run (`contract.sh:176-188`) and
+waits 60 s, so CI needs a mode that only checks; that most cases of the contract test of Headplane (MIT) test the REST
+API with an API key, while Anima has none on purpose (D-6, `deploy/headscale/config/config.yaml:22-24`), so only the
+node, key and policy cases carry over; that the gates hold no secret, and the CI of Headscale (BSD-3-Clause) pulls the
+images of Tailscale from ghcr.io with no account; and that a new job needs a rule of paths. Not verified: the limits of
+Docker Hub for runners of GitHub. The options were A (yes, as written; the recommendation of the row), B (a mode that
+only checks, still run by a person), C (no) and D (yes, with fixes: a change of A4 of vpn-build.md; the one pinned
+version and the candidate version during an upgrade; a mode that only checks; the node, key and policy cases of
+Headplane ported to the steps of the broker, without its cases of an API key; images from ghcr.io with no account, by
+digest, and no secret; a rule of paths for `deploy/headscale`; the recommendation of the session). His answer: "d". This
+decides OD-VPN2 and approves VPN-015 as changed. The contract harness runs in CI for the pinned Headscale version and,
+during an upgrade, the candidate version, in a mode that compares and writes nothing, with the node, key and policy
+cases ported from Headplane. The job pulls its images from ghcr.io with no account, holds no secret, and runs only when
+`deploy/headscale` changes. A4 of vpn-build.md changes with it. The port of Headplane keeps its notice.
+
+## R-664 — Three read-only views of the VPN, as changed, each with a real source of data; a licence corrected
+
+Operator, 2026-12-02, 14:22 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 10). He was asked OD-VPN3 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-016 (live version), VPN-017
+(client version of each node) and VPN-020 (policy view), with the two read verbs `version` and the policy read in VP-7?
+The session found that none of the three is built; that VPN-016 named the HTTP endpoint `/version`, while the broker
+runs only the command line of Headscale inside the container (`deploy/headscale/broker/main.ts`, BD-8) and the hub
+cannot reach the port of Headscale, and that the hub, in Rust, cannot read `deploy/headscale/src/version.ts`; that the
+version check of Headplane (MIT) gives each capability to an unknown version, against A5; that VPN-017 has no source of
+data: the node list of Headscale 0.29.7 has no version (`deploy/headscale/tests/fixtures/nodes.json`), the status of the
+peers of Tailscale has none, the proxy of the LocalAPI permits only the status and the ping (`deploy/localapi/allow.ts`,
+D-4), the device API of Headscale 0.30 has `clientVersion` but no command reads it, and the peer Hostinfo that Headplane
+reads is stripped in 0.30 (headscale `CHANGELOG.md:299`), so the advice of the row "after the move to 0.30" did not make
+it possible; that the source of VPN-020 in NetBird is in `management/`, which is AGPL-3.0, not BSD-3-Clause, that
+Anima already has its own reach table (`deploy/headscale/src/reach.ts:56`), that the "proposed policy" had no named
+source, and that a lint of the live policy is of no use; that none of the three named its change of K1 (CON-001) or its
+command and MCP tool (CMD-030); and that MCP-055 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), approved by
+R-513, cites `management/` of NetBird as "BSD-3-Clause, port". The options were A (yes, as written; the
+recommendation of the row), B (VPN-016 and VPN-020 with the fixes of D; VPN-017 later), C (no) and D (yes, with fixes:
+VPN-016 runs `headscale version` as the other steps and returns the live and the pinned version, with only the parsing of
+Headplane copied; VPN-017 from a report of the daemon, "unknown" for other nodes, without the device API of 0.30; VPN-020
+with NetBird as an idea only, the pairs from Anima's own reach table on the two policies, the policy file of the
+repository as the proposed policy, and no lint of the live policy; for each its ruling on K1, its command and its MCP
+tool; the licence of NetBird in MCP-055 corrected to an idea; the recommendation of the session). His answer: "d". This
+decides OD-VPN3, approves VPN-016, VPN-017 and VPN-020 as changed, and adds the read verbs `version` and `policy` to
+VP-7. The broker gives the live and the pinned version of Headscale, and the hub warns when they differ. The Tailscale
+version of a node comes from a report of the daemon in a new field of K8, and a node with no daemon shows "unknown". The
+client shows the live policy read only, and the pairs that the policy file of the repository changes come from Anima's
+own reach table. Each needs a ruling on the change of its contract (CON-001). The source of MCP-055 is an idea only,
+not a port. The copies of Headplane and the port of Headscale keep their notices; NetBird stays an idea only.
+
+## R-603 — Remove, expire now and rename a node in the app, as changed, with the limits in the broker
+
+Operator, 2026-12-02, 14:29 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 11). He was asked OD-VPN4 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-018 (remove, expire now and
+rename a node in the application), with three new broker verbs in VP-7 and the confirmation of VP-4 for each? The
+session found that nothing of VPN-018 is built; that the broker has six verbs and that `renew` acts only on an untagged
+node of the operator (`deploy/headscale/broker/verbs.ts`); that a removal is today a change over SSH confirmed in chat
+([vpn.md](procedures/setup/vpn.md) Section 13.2); that these are the first destructive verbs of the broker, while a hub
+that an attacker controls can call the broker directly (Section 5.1 of vpn-plan.md), so it could expire each computer of
+the operator or remove the routers and the node of the hub, and SSH reaches the VPS only through the VPN (VPS-001); that
+`nodes delete` without `--force` asks on a terminal and, with the input that the broker closes
+(`deploy/headscale/broker/main.ts`), prints "Node not deleted" and exits 0 (juanfont/headscale@00822e6
+`cmd/headscale/cli/utils.go:340-350`, `cmd/headscale/cli/nodes.go:306-330`, `hscontrol/util/prompt.go:14-24`, the main
+branch; 0.29.7 not verified); that `nodes rename` takes the new name as a lone argument (`cmd/headscale/cli/nodes.go:240-264`),
+against the rule of the broker that each flag and its value are one argument; that `nodes expire --disable` makes a key
+that never expires; that a rename changes the DNS name by which the hub matches devices (VPN-011) and which the inventory
+check compares (`deploy/headscale/src/inventory.ts:154-166`), while K1 names a node by its name
+(`renewVpnKey(name:)`); that the expiry of a key when its dialog closes is in no source, would be a fourth write verb,
+and needs a key ID that the hub does not receive (`crates/hub/src/fleet/vpn/broker.rs:129-134`), while a key already
+ends after 1 hour; that "the confirmation of VP-4 for each" is backwards, because VP-4 and VPS-005 need no confirmation in
+chat for a broker verb that the operator starts in the app, only for the install of the broker; and that an API key may
+not change or delete devices or touch VPN keys (cli-mcp-plan.md Section 4, D-23). The session described MCP-005 as a
+rule against destructive MCP tools; it says that no tool makes a trust decision, and Section 7 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md) counts the revocation of a device (`revokeLinkDevice`) as one. The options were
+A (yes, as written; the recommendation of the row), B (only the expiry now in the app, with the limits of D; the removal
+and the rename stay over SSH), C (no; the removal stays over SSH) and D (yes, with fixes: each verb only on an untagged
+node of the operator, as `renew`; the broker refuses to expire or remove the last working computer of the operator, has
+a rate limit of its own and checks the node list after each step; `--force` for the removal, never `--disable`, and a
+rename only to a valid DNS label that does not start with "-"; the node ID in K1 (CON-001) and a warning that a rename
+changes the DNS name; no key that expires when a dialog closes; a confirmation in the application for each use and in
+chat for the install of the broker (VPS-005); the API of the hub and `anima vpn` commands, on the API-key deny list with
+an audit entry; no MCP tool for any of the three; the recommendation of the session). His answer: "d". This decides
+OD-VPN4, approves VPN-018 as changed, and adds three write verbs to VP-7. The operator can remove, expire now and rename
+an untagged node of his own in the application; tagged nodes stay changes over SSH. The broker keeps at least one
+computer of the operator with a key that has not expired, limits the rate of the three verbs and checks each result. K1
+takes the ID of the node, which needs a ruling on the change of the contract (CON-001). The application asks for each
+use; the install of the new broker on the VPS needs the confirmation of the operator in chat (VPS-005). The three have
+`anima vpn` commands and no MCP tool, for the reason that Section 7 of cli-mcp-plan.md now gives. The copies of
+Headplane and the port of Headscale keep their notices; headscale-admin stays an idea only.
+
+## R-663 — Old policy hosts, Headscale fault classes, address pinning and a firewall test, with fixes
+
+Operator, 2026-12-02, 14:34 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 12). He was asked OD-VPN5 of [vpn-plan.md](plans/vpn-plan.md): does he approve VPN-019, VPN-021, VPN-022 and
+VPN-023 (policy hygiene, Headscale errors, address pinning, the listener on the VPN interface)? The session found that
+none of the four is built. For VPN-019: each computer that the operator added is a `device-*` host with one address and a
+grant from `tag:hub` (`deploy/headscale/config/policy.hujson`), and the inventory check has no finding for a host whose
+address no node has (`deploy/headscale/src/inventory.ts`); a policy file for the operator to apply agrees with VPS-005;
+the source, issue 95 of headscale-admin (GPL-3.0), was not checked offline; and VPN-024 cites VPN-019 for a rule that
+VPN-019 does not state. For VPN-021: the hub already has its own text for each fault of the broker
+(`crates/hub/src/fleet/vpn/graphql/mutations.rs:233-271`), and only a failed Headscale step is one text; the message of
+Headscale cannot be shown, because the broker drops the error output of Headscale (`deploy/headscale/broker/main.ts`)
+and the hub never repeats a reply of the broker in an error (`crates/hub/src/fleet/vpn/broker.rs:1-2`, LOG-007); the
+command line of 0.29.7 gives an exit code, not a status; the parser of Headplane (MIT, `app/utils/register-key.ts:1-46`)
+accepts 16 or more characters and the form `mkey:`, while the broker and the hub accept exactly 24; and new refusal words
+change both lists. For VPN-022: the broker strips each key (BD-9, `deploy/headscale/broker/nodes.ts:89-102`), while the
+LocalAPI status of the hub gives the public key of each peer; the node key changes at each new registration; the hub and
+Headscale share the VPS, so the guard finds only a fault of Headscale alone; innernet (MIT) pins on the client
+(`client-core/src/data_store.rs:82-89`); and a new table is a change of K2. For VPN-023: the hub listens in its container
+on 172.30.0.10:8443 (`deploy/compose.yaml:171`), Docker publishes it on the VPN address (`deploy/compose.yaml:245`), and
+the container has no VPN interface, so `SO_BINDTODEVICE` cannot work; the firewall of the VPS already drops spoofed
+packets before Docker (`deploy/headscale/vps/nftables.conf:54-89`) with evaluated tests
+(`deploy/headscale/tests/vps-hub.test.ts`); the test of the headers exists
+(`crates/hub/tests/it/wiring/serving.rs:98-108,192-195`); and the session found no evaluated test of a 443/tcp packet to
+the VPN address from the public interface. The options were A (yes, all four as written; the recommendation of the row),
+B (VPN-019, VPN-021 and VPN-023 with the fixes of D; VPN-022 not approved), C (no to all four) and D (yes, with fixes:
+VPN-019 as written and the reference of VPN-024 removed; VPN-021 with four fixed classes and no text of Headscale, the
+parser of Headplane made exact to 24 characters with no `mkey:`, in the client and `anima vpn register`, the hub updated
+before the broker, and the sentence of today corrected; VPN-022 with the keys from the LocalAPI status of the hub, each
+registration of the broker recorded as expected, a change by hand over SSH raising the event, the guard said to be weak
+on one VPS, and a ruling on K2; VPN-023 rewritten as a test of the firewall, with a binding to the interface only if a
+hub runs outside its container; the recommendation of the session). His answer: "D". This decides OD-VPN5, approves
+VPN-019, and approves VPN-021 to VPN-023 as changed. The validator finds a `device-*` host whose address no node has and
+makes a policy file for the operator to apply. A failed Headscale step says one of four fixed classes. "Register
+computer" takes the exact auth ID from a registration address. The hub pins each VPN address to the key that its
+LocalAPI reports and writes an event when the key changes without the broker; the new table needs a ruling on K2
+(CON-001). A test of the firewall shows that a 443/tcp packet to the VPN address from the public interface is dropped.
+The copies of Headplane and the port of innernet keep their notices; headscale-admin stays an idea only.
+
+## R-599 — The hub announces itself with mDNS, as changed, when it listens on a local network address
+
+Operator, 2026-12-02, 14:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 13). He was asked OD-83 of the [design specification](spec/design-spec.md): does he approve NET-007 (the hub
+announces itself with mDNS on its local network, with public facts only, and the client shows it as "Found on this
+network")? The session found that no code uses mDNS; that no hub that Anima sets up can be found on a local network,
+because the hosted hub is elsewhere, the hub of Docker Compose listens in its container on 172.30.0.10:8443 and is
+published only on its VPN address (`deploy/compose.yaml:171,245`), the local hub of the one-click install listens on
+127.0.0.1:8443 (`crates/anima-local-hub/src/main.rs:37`), and the hub refuses the unspecified address
+(`crates/hub/src/fleet/access/listen.rs:38-42`), so the recommendation of the row, "with the local hub of the one-click
+install", cannot work; that the hub gives no identifier and no version before a sign-in, only `/health`
+(`crates/hub/src/routing/graphql.rs:94-96`), so the facts are a new read that needs a ruling on the contract and an
+exception to SEC-002; that the certificate of the hub names `hub.anima.ing` (DNS-002), so a client that connects to a
+found address fails the check; that an invite already carries the address of the hub (`link/invites/invite.go:52-55`);
+that each computer on the network can announce a hub, so a found hub could lead to a false sign-in page, while Umbrel
+(PolyForm Noncommercial) checks the identity over HTTPS and Sheprd (Apache-2.0) gives a prefix of the fingerprint that
+is "not to pin one"; that a service record always names a host, and that an automatic announcement gives each address
+of the host; that the application for iOS has neither `NSBonjourServices` nor `NSLocalNetworkUsageDescription`; that the
+first screen is fixed by HMD-022; and that the path of the client that NET-007 cited holds no hub addresses. The options
+were A (yes, now, as written), B (yes, later, with the local hub of the one-click install; the recommendation of the
+row), C (no; NET-007 withdrawn; the recommendation of the session) and D (yes, as changed, built only when a hub listens
+on a private address of its local network: off by default; a new read with no sign-in with its ruling on the contract
+and the exception to SEC-002; the client connects with the name in the certificate and checks the fingerprint, and
+opens the sign-in only for a hub that passed the check; the service record names the mDNS name of the host, the
+instance name is fixed text and the identifier, and only the listen address is announced; Anima OS announces through
+its own responder; the two keys of iOS and a browse only after a tap; "Found on this network" behind "Join a hub", with
+a mockup change; the citation of the client corrected). His answer: "D". This decides OD-83 and approves NET-007 as
+changed. NET-007 is built only for a hub that listens on a private address of its local network, and the announcement
+is off by default. The client trusts a found hub only after the certificate check with its name and fingerprint; the
+sign-in or the invite stays the step of trust. The new read with no sign-in needs a ruling on the change of the
+contract (CON-001) and an exception to SEC-002. The port of Sheprd and the copy of VibeTunnel keep their notices;
+Umbrel stays an idea only.
+
+## R-591 — Anima OS announces its name with mDNS, as changed, when it has a service on its local network
+
+Operator, 2026-12-02, 14:48 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 14). He was asked OD-AOS8 of [spare-computer-os.md](proposals/spare-computer-os.md): does he approve AOS-025 (a
+`.local` name with mDNS at first run)? The session found that `os/` has no mDNS; that the installed image already has a
+name, `anima-node-` and four hexadecimal characters (`os/modules/naming.nix`), and the live image the name `anima-live`
+(`os/images/iso.nix:16`); that nothing on Anima OS answers on the local network, because SSH, RDP and VNC listen on
+loopback (`os/modules/remote.nix`, `os/modules/shared-console.nix:105`), the control service is a Unix socket
+(`os/control-contract.md`), and OS3-R8 permits no listener on the local network; that the reason of the row is wrong,
+because pairing is a code or a QR code on the screen (AOS-004) and the console shows no IP address; that an mDNS host
+record always carries the addresses, so "the name and the port only" cannot hold, and that the name tells the network
+that the machine runs Anima OS; that the image runs systemd-resolved, while R-599 names Avahi for Anima OS, so
+two responders could compete for UDP 5353; that Avahi renames on a conflict, while the console shows `/persist/hostname`
+(`os/console/ui.js:104`); that no task names AOS-025 (PLN-007); and that the defaults of NixOS for Avahi and of
+NetworkManager for mDNS were not verified. The options were A (yes, now, as written; the recommendation of the row), B
+(yes, now, with the fixes of D, before a service on the local network exists), C (no; AOS-025 withdrawn) and D (yes, as
+changed, built only when the machine has a service on its local network, an app published to it (AOS-022) or a hub
+(NET-007): the existing `anima-node-` name with its addresses and no service record until such a service exists; no
+announcement from the live image; Avahi as the one responder, with the mDNS of resolved off; only the physical
+interfaces, never `anaw*` or the link, with a firewall rule for UDP 5353; the console shows the announced name; an
+exception to OS3-R8 for the responder; the reason of the row corrected; a task row before any build; the recommendation
+of the session). His answer: "d". This decides OD-AOS8 and approves AOS-025 as changed; it does not change the state of
+the proposal, which stays Draft. When the machine has a service on its local network, the installed image announces its
+`anima-node-` name with its addresses through Avahi on its physical interfaces, and the console shows the name that Avahi
+announces. OS3-R8 permits this responder (UDP 5353, no TCP). No code of YunoHost or Umbrel is copied; the configuration
+of Home Assistant OS may be ported with its notice.
+
+## R-622 — The phone's link reacts to a change of network, as changed, by a restart until Tailcat has a hook
+
+Operator, 2026-12-02, 14:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 15). He was asked OD-M17 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-057 (the link reacts
+to a change of network), after the device test of task M3-8? The session found that the iOS shell starts an
+`NWPathMonitor` with no handler (`apps/desktop/runner/ios/Sources/RunnerPlugin.swift:6-10`), that Android reads the
+network only for the runner report, and that the link starts again only after 10 s away
+(`apps/desktop/src-tauri/src/phone_resume.rs:12`, MOB-036); that the premise of the row, "the Go side can already bind
+again", is false on Android, where the network monitor of Tailscale checks only each 10 minutes and expects the
+application to give the changes (tailscale/tailscale@1477913 `net/netmon/polling.go:59-66`, BSD-3-Clause), while the
+phone link only registers a getter of interfaces (`link/cmd/phonelink/interfaces_android.go:31-34`); that on iOS the
+monitor uses a routing socket, which was not verified in an ordinary application; that Tailcat makes its own network
+monitor and does not expose it (`tailcat.go:2016-2023`), although the monitor of Tailscale has `InjectEvent`
+(`net/netmon/netmon.go:552`), so today only a start again is possible, and a start again stops the library and ends
+the open streams of the link (`apps/desktop/src-tauri/src/phone_link.rs:112-118,168-170`), so it ends open sessions;
+that the local port is already kept, so "bind again on the same port" is not clear; that iOS gives no address and no DNS
+server through a public API, and that the link does not use DNS for its path; that Anima is an ordinary application
+(OD-M3, R-110), which gets changes of the path only while it is open; and that "six of the 18 tools do this" was not
+verified. Firezone (Apache-2.0) resets only on a meaningful change, Sheprd (Apache-2.0) tries again at once after a
+change, and NetBird (BSD-3-Clause in `client/`) marks its connections stale without a restart of its tunnel. The
+options were A (yes, as written, after M3-8; the recommendation of the row), B (only the path upstream: a way in
+Tailcat to receive a change, and MOB-057 on it with no start again), C (no; the start again on a resume stays) and D
+(yes, with fixes: the premise removed; M3-8 measures the time to recover and whether open sessions continue; a
+meaningful change defined as Firezone defines it, with no address and no DNS server; the change into the network
+monitor of the link when Tailcat has a hook, asked upstream with the hooks of LNK-027 and LNK-029, with no fork; until
+then a start again, which the text says ends open sessions; no start again on iOS if M3-8 shows that it recovers by
+itself; "Reconnecting" defined in MOB-058; Firezone and Sheprd as sources; the recommendation of the session). His
+answer: "d". This decides OD-M17 and approves MOB-057 as changed. While the application is open, the shell gives each
+meaningful change of the network to the link. Until Tailcat can receive it, the link starts again, which ends open
+terminal and desktop sessions, and the application says so; Anima does not fork Tailcat. Task M3-8 measures the time
+to recover and whether sessions continue, on iOS and on Android. The ports of Firezone and Sheprd keep their notices.
+
+## R-621 — The phone's link states, its device key and its log, as changed
+
+Operator, 2026-12-02, 14:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 16). He was asked OD-M18 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-058 (the state of the
+link from fixed limits), MOB-059 (the device key in the key store) and MOB-060 (a log of the link for diagnosis)? The
+session found, for MOB-058, that the status of the phone link has only `running`, `local`, `path`, `latencyMs` and the
+keys (`link/cmd/phonelink/phone.go:30-38`), with no time of the last good answer and no reason of a stop; that 45 s is
+three keepalives of 15 s (`link/devicelink/devicelink.go:24`) and 180 s the reject-after time of WireGuard (innernet,
+MIT); that NET-004 is decided as "Not on the network" with fixed advice (`apps/client/src/lib/nav/nav.ts:61`), so
+"Not connected" and "No network" were new texts; that "Sign in again" comes from a refused hub token
+(`apps/client/src/lib/hub/socket/socket.ts:47`), while a refused or expired link key looks like a hub that does not
+answer and needs "Join again" with a new invite; that the backoff is the client socket's; and that the cited NetBird
+range holds `SetNetworkAvailable` but not `NeedsLogin`, which is in `client/android/session.go`. For MOB-059: that
+`device.json` holds the private key and the next key as text in the data folder of the application, which on Android
+is not `noBackupFilesDir`, while the token store of M5-1 is (`SecureTokens.kt:17`); that the Go link reads and writes
+the file itself at the join, at each start and at each renewal; that "the key of the M5-1 key store" exists only on
+Android, while on iOS M5-1 keeps the token as a Keychain item readable only while the phone is unlocked
+(`SecureTokens.swift:56`), which would stop a link start on a locked phone, as Sheprd (Apache-2.0) avoids with a key
+readable after the first unlock; that the Secure Enclave holds only P-256 keys; that the hub API also needs the token
+of M5-1, so the device key is not the whole credential; and that LNK-026 already seals the device key of a computer.
+For MOB-060: that the log of Tailcat goes to a discard sink because its text can name keys and addresses
+(`link/tunnel/hub.go:33`); that the address of the hub holds its pre-shared key (`link/tunnel/keys.go:115-120`) and an
+invite holds that address; and that the text did not say that the log stays out of backups. The options were A (yes,
+all three as written, MOB-059 first; the recommendation of the row), B (MOB-059 only, with the fixes of D), C (no to
+all three) and D (yes, all three, with fixes: the time of the last good answer and the reason of the last stop in the
+status of the phone link; the texts of NET-004 with no change of NET-004; "Sign in again" split from "Join again", with
+a new signal from the link; the backoff of the socket named; the NetBird citation fixed; the limits checked against
+LNK-011; the device key in the Android Keystore and `noBackupFilesDir` and on iOS a Keychain item readable after the
+first unlock, as LNK-026; the change in `link/identity` and the C interface; a new invite after an unseal failure; the
+row's reason corrected; a log of shell marks and link states only, with no Tailcat text, the addresses replaced, out of
+backups, shared only by the operator, with a test for the pre-shared key, the hub address, the invite and the device
+key, and at most 5 MiB in 4 files; the recommendation of the session). His answer: "d". This decides OD-M18 and approves
+MOB-058 to MOB-060 as changed. The phone shows Up, Reconnecting and then the text of NET-004 from the time of the last
+good answer that the link gives, and it keeps "Sign in again" apart from "Join again". The device key of the link is
+in the key store of the OS and out of backups. The log of the link holds no secret and no address, stays on the phone,
+and leaves it only when the operator shares it. The ports of innernet, NetBird (`client/`) and Sheprd keep their
+notices; EasyTier stays an idea only.
+
+## R-617 — Approve a device and a key reminder on the phone, as changed; no join from a link
+
+Operator, 2026-12-02, 15:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 7,
+decision 17). He was asked OD-M19 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-061 (approve a device
+from the phone), MOB-062 (a reminder before the key expires) and MOB-063 (join from a link)? The session found, for
+MOB-061, that no queue of waiting devices exists in the link or the hub, that HMD-009 (R-163) is not built, that HM-D29
+is open and M7-2 not started, and that the approval also needs the hub queue with its contract (CON-001), the fixed
+words of MOB-070 in the push, and the answer in the application after authentication (M7-3). For MOB-062: that the
+status of the phone link has no expiry (`link/cmd/phonelink/phone.go:30-38`); that "Key expires" is the hub's row of a
+link device in Settings (`apps/client/src/lib/link/DeviceRow.svelte:17`), not the phone's own screen; that LNK-013 and
+LNK-014, approved on the same day, make the hub warn at 30, 14, 7 and 1 days and let a device roll its key at any
+time; that the permission for notifications and the words on the lock screen were not named; and that the scheduler
+of tailscale-android (BSD-3-Clause) was read only from a web copy and depends on WorkManager. For MOB-063: that no deep
+link exists and the desktop QR holds the raw invite (`apps/client/src/lib/link/InviteCode.svelte:22`); that the reading
+of a QR code from a picture is built; that the invite holds the address of the hub, which holds its long-lived
+pre-shared key (`link/tunnel/keys.go:115-120`), so a link puts that key into the history of a chat and of a browser;
+that a universal link or an app link must be on a domain fixed in the signed application, so a self-hosted invite
+would pass through a domain of Anima.ing; that a custom scheme can be registered by a different application (M3-5); and
+that the cited OpenZiti parser was not cloned, while the note of the sweep says that OpenZiti refuses secrets in links.
+The options were A (yes, all three as written; the recommendation of the row), B (all three with fixes, MOB-063 as an
+anima.ing link with the whole invite after `#`, a static page that reads no fragment, the site files of the links, the
+desktop QR as that link, and a text that says that the link carries the pre-shared key), C (no to all three) and D
+(MOB-061 and MOB-062 with fixes: MOB-061 after HM-D29, the hub queue with its contract and M7-2, with the fixed words of
+MOB-070, the answer in the application after authentication, the key fingerprint on the screen and Face ID when MOB-053
+is approved; MOB-062 with the expiry in the status of the phone link, reminders at the times of LNK-013, the action
+"Open Anima.ing to renew" by LNK-014, the "Today" sentence corrected, the permission and the fixed words named, and the
+scheduler of Tailscale adapted on Android with own code on iOS; MOB-063 not approved, with its reasons recorded; the
+recommendation of the session). He first wrote "B", stopped the record, and asked: "Wait why can't the self hosted
+invites go through their own routes". The session answered that Apple and Google open an application only for the
+domains in the signed application, which they check on the public internet; that a self-hosted hub has no public port
+(NET-003, DNS-002), so neither the checkers nor a phone that has not joined can reach it; that a custom scheme can be
+taken by a different application; that a browser does not send the fragment to the server; and that the pre-shared key
+in the history stays whichever domain the link uses. His answer: "D". This decides OD-M19, approves MOB-061 and
+MOB-062 as changed, and does not approve MOB-063. The owner approves a waiting device in the application after
+authentication, from a push with fixed words, when the hub has the queue of HM-D29. The phone reminds the operator
+before its link key expires and renews it in the application. A phone joins with the QR code in the application, a
+paste or a picture of a QR code, not from a link. The adaptation of tailscale-android and the port of NetBird
+(`client/`) keep their notices; Netmaker stays an idea only.
+
+## R-594 — The macOS host's capture survives and its permission list is live, as changed, after the first run on a Mac
+
+Operator, 2026-12-02, 15:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 1). He was asked OD-MRDP3 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-006 (capture that survives) and MRDP-007 (a live permission list with the pane names of macOS 27)? The session
+found that the host makes one ScreenCaptureKit stream with no delegate (`crates/anima-rdp-host/mac_capture.m:106`), so
+a stop of the stream leaves the session waiting for a frame with no error, and that nothing holds the Mac awake; that
+ScreenCaptureKit sends a frame only when the screen changes and none from a sleeping display, so Airhand (MIT) wakes the
+display at the start of a session and makes the stream again after a stop, a change of the displays, sleep, a lock and
+an unlock (`client/src-tauri/src/host/capture/sck.rs:1-14,285-337`), and "a first frame at once" means waking the
+display; that the third power assertion of Airhand keeps a closed laptop awake, which is beyond the first release; that
+RA-070, which MRDP-006 named for the notice, is not approved (OD-74); that Sunshine is GPL-3.0 and Aspia
+GPL-3.0-or-later, so the plan's "port with the notices" was wrong and they give ideas only; that the strings of System
+Settings on a Mac with macOS 27.3 name the pane "System & App Protection Override", with "Ask First" and "At Any Time",
+and also a switch "Control Your Entire Mac and All Apps", and head Screen Recording "Screen & System Audio Recording",
+while the name for 27.0 to 27.2 could not be checked; that the setup today is one dialog whose line 130 says
+"Accessibility" on each version (`apps/desktop/src-tauri/src/link/rdp/host.rs:108-142`), so a live list is a new
+screen that needs its mockup (PLN-019); and that MRDP-T1 is on `main` and waits for the signed-bundle check while
+MRDP-T2 has not started. The options were A (yes to both as written, in MRDP-T1 before MRDP-T2; the recommendation of
+the row), B (yes to both with the fixes of D, in MRDP-T1 before MRDP-T2), C (no to both) and D (yes to both, with
+fixes, in a new task MRDP-T3 after MRDP-T2, with MRDP-T1 taking only the corrected text of 27.3: Sunshine and Aspia as
+ideas only and the port from Airhand; the stream made again after a stop, a change of the displays, sleep, a lock or an
+unlock; the display woken at the start of a session and when found asleep; the idle-sleep assertions held during a
+session and released after the last one, with no closed-lid assertion; the session ended with a reason and Reconnect
+(RA-007) when the stream is not back within 10 s, and the notice left to OD-74; the setup as a screen with its mockup,
+read again each 2 s; the pane names by version, with the switch of 27.3 checked in MRDP-T2 and "Open System Settings"
+on a version that is not known; the recommendation of the session). His answer: "d". This decides OD-MRDP3 and
+approves MRDP-006 and MRDP-007 as changed. A new task MRDP-T3, after MRDP-T2, makes the capture of the macOS host
+survive a stop, a change of the displays, sleep, a lock and an unlock, keeps the Mac awake only while a session is
+open, and adds the live permission screen. MRDP-T1 corrects the text of the permission dialog for macOS 27.3. The port
+of Airhand keeps its notice; Sunshine and Aspia stay ideas only.
+
+## R-596 — Apply to Apple for the entitlement, and ask for "Remote Desktop" beside Screen Recording
+
+Operator, 2026-12-02, 15:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 2). He was asked OD-MRDP4 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): which permission
+does the host ask for, (A) Screen Recording only, as today, or (B) "Remote Desktop" (MRDP-008) when macOS gives it,
+else Screen Recording? The session found that on a Mac with macOS 27.3 the list of System Settings gives the pane
+"Remote Desktop" (`kTCCServiceRemoteDesktop`) `requiresAdmin` and no add-and-delete action, so a person cannot add an
+application, and that the pane exists since macOS 15; that TeamViewer lists Remote Desktop as a permission beside
+Screen Recording, not in its place, and that the host refuses to start without Screen Recording
+(`crates/anima-rdp-host/src/capture.rs:68-77`); that the only documented way into the pane is the entitlement
+`com.apple.developer.persistent-content-capture`, which Apple grants after a request form and which starts at macOS
+14.4, while the application declares macOS 14.2 (`apps/desktop/src-tauri/tauri.conf.json:41`); that the release check
+fails any entitlement (`apps/desktop/src-tauri/check-mach-o.sh:34-38`, after UPD-011 and R-179); that Apple's developer
+support says that no API gives the state of the permission, so the live list of MRDP-007 cannot show it; that the
+pages of Splashtop and Jump Desktop could be read only as search results; and that none of the open hosts in the
+clones (Airhand, Aspia, RustDesk, Sunshine, CrossDesk, QuickDesk) uses it. The options were A (Screen Recording only;
+MRDP-008 not approved), B (as the row: "Remote Desktop" when macOS gives it, else Screen Recording; the recommendation
+of the row), C (apply to Apple for the entitlement now; add Remote Desktop beside Screen Recording, change the release
+rule, and raise the minimum of the host to macOS 14.4) and D (Screen Recording only for now; MRDP-008 not approved
+with its text corrected; MRDP-T2 measures whether an unattended Mac is asked again; the recommendation of the
+session). His answer: "C". This decides OD-MRDP4 and approves MRDP-008 as changed. The operator submits Apple's request
+for the entitlement; an agent does not. After Apple approves, `anima-desktop` carries that one entitlement with its
+Developer ID provisioning profile, and the release check and the release procedure admit exactly that key on that
+program and still fail every other entitlement. The host is offered only on macOS 14.4 or later; the application
+keeps macOS 14.2. The host asks for "Remote Desktop" in addition to Screen Recording, the setup opens its pane, and the
+live list shows it as "cannot be checked". Until Apple approves, the host runs with Screen Recording only. This
+changes the rule of the release check that no Mach-O file of the application has an entitlement, for this one key on
+`anima-desktop` only. The work is task MRDP-T4.
+
+## R-595 — Lock the Mac after the last session, and a privacy screen with a way out, as changed
+
+Operator, 2026-12-02, 15:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 3). He was asked OD-MRDP5 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-009 (lock the Mac 30 s after the last remote session ends) and MRDP-010 (a privacy screen)? The session found that
+Airhand (MIT) locks with the private call `SACLockScreenImmediate` of `login.framework`
+(`client/src-tauri/src/host/ending.rs:343-386`), which this Mac with macOS 27.3 still exports, and that no public call
+was found; that Airhand waits 30 s only after a dropped connection and locks at once after a normal end
+(`ending.rs:1-22,39`), so the plan's grace left the Mac unlocked for 30 s after each Disconnect; that MRDP-006 keeps
+the display awake during a session, so the Mac cannot lock itself while idle; that after a lock the next session meets
+the lock screen and must type the password of the macOS account, while the sign-in window is outside the first release
+(MRDP-005); that the host serves one connection at a time and does not see VNC sessions
+(`crates/anima-rdp-host/src/server.rs:139-160`), while the hub knows each live session of the device, and that the host
+gets no reason for the end of a session; that the plan ended the privacy screen before the lock, while Airhand locks
+first so that the desktop does not show; that `block.rs` is for Windows only and the Mac input block is in `curtain.rs`;
+that the gamma method of Airhand fails on M5 Pro, M5 Max and MacBook Neo, while MRDP-010 asked only for a window; that
+the black window covers the menu bar and so hides the indicator and the Stop item of the tray, which with a block of
+local input leaves the person at the Mac no way out; that a focused password field passes the block; that the host's
+events carry no marker (`mac_capture.m:148-179`); that the Mac host of Chrome Remote Desktop (BSD-3-Clause) leaves its
+window out of the capture with a private call and does not block input, but shows Stop on local input; and that the
+indicator of MRDP-005 is not built. The options were A (MRDP-009 now as written and MRDP-010 after MRDP-T2; the
+recommendation of the row), B (MRDP-009 with the fixes of D; MRDP-010 not approved), C (no to both) and D (both, with
+fixes, in a new task MRDP-T5 after MRDP-T3: a lock at once after a normal end and 30 s after a drop; the hub decides
+that the last Anima session, RDP or VNC, has ended and tells the host how; Airhand's private call as a recorded
+exception to MRDP-002, with a log and a notice at the Mac when it fails or the Mac is not locked within 2 s, and the
+Lock Screen shortcut tried in MRDP-T2 as a fallback; the off switch at the Mac only, on by default; the setup says that
+the next session types the macOS password; the lock first, then the end of the privacy screen; a window only, no gamma,
+left out of the capture by ScreenCaptureKit's public filter; no input block in the first version, with a Stop panel on
+local input above the black window and the indicator above it; only the remote person turns it on, per session; a
+marker on the host's events; `curtain.rs` cited for `block.rs`; the recommendation of the session). His answer: "D".
+This decides OD-MRDP5 and approves MRDP-009 and MRDP-010 as changed. When the last Anima session to the Mac ends, the
+host locks the Mac, at once after a normal end and 30 s after a drop, on the word of the hub; the message from the hub
+needs its ruling on the contract (CON-001). The lock uses Airhand's private call as a recorded exception and is never
+silent when it fails. A person at the Mac can always stop a session that hides the screen from them. The port of
+Airhand keeps its notice; Chromium stays an idea. The work is task MRDP-T5.
+
+## R-597 — The Mac lists who is connected from the hub, and the host is tested against known faults, as changed
+
+Operator, 2026-12-02, 15:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 4). He was asked OD-MRDP6 of [bundled-macos-rdp-plan.md](plans/bundled-macos-rdp-plan.md): does he approve
+MRDP-011 (who is connected) and MRDP-012 (tests from the advisories of Sunshine)? The session found that the indicator of
+MRDP-005, which MRDP-011 extends, is not built, and that the tray has only a fixed "Stop Remote Desktop", which turns the
+host off (`apps/desktop/src-tauri/src/stay_awake/tray.rs:72-79`); that the host serves one connection at a time, and
+every session uses the same dedicated RDP credential, while only the hub knows each Anima session to the Mac, RDP and
+VNC; that the hub reads whether a person or an agent started a session only at the start and does not store it or send
+it; that an agent cannot start a session today (`startSession` is refused to an API key,
+`crates/hub/src/fleet/access/guard/refused.rs:39`), so the label "agent" would have nothing behind it; that the TLS of
+RDP ends at the gateway of the hub, so Airhand's safety code would prove only the path from the gateway to the host;
+that Aspia's Disconnect for each session is GPL-3.0-or-later and gives an idea only; that Sunshine has 15 security
+advisories, of which the check found that 6 apply to an RDP host, 4 apply in part and 5 do not; that Sunshine is a host
+for game streaming, while xrdp (Apache-2.0), an RDP server, has 35 published advisories and IronRDP none; that "before
+MRDP-T1 merges" is out of date, because MRDP-T1 is on `main`; and that the host has no tests and builds only on Apple
+Silicon. The options were A (both as written, before the first release of the host; the recommendation of the row), B
+(MRDP-012 with the fixes of D; MRDP-011 not approved), C (no to both) and D (both, with fixes: the list from the hub,
+with each Anima session to the Mac, RDP and VNC, the name of the person and the application, in the message of MRDP-009
+under its ruling on the contract; the kind of the holder stored on each session, and "agent" shown only when an
+approved requirement lets an agent hold a session; Disconnect for each through the hub and Disconnect all, with "Stop
+Remote Desktop" kept apart; no safety code; MRDP-012 before the first release of the host, with a case for each of the
+ten advisories of Sunshine that apply fully or in part and for each advisory of xrdp that applies, as ideas only, run
+in the job `macos`; MRDP-011 in task MRDP-T5 and MRDP-012 in a new task MRDP-T6 that can start now; the recommendation
+of the session). His answer: "d". This decides OD-MRDP6 and approves MRDP-011 and MRDP-012 as changed. The person at
+the Mac sees each Anima session to it, from the hub, and can end one or all; Disconnect all works at the host when the
+hub cannot be reached. The host gets tests for the known faults of RDP hosts before its first release. No code of
+Airhand, Aspia, Sunshine or xrdp is copied for these two items.
+
+## R-580 — On KDE, krfb gets the portal permission ahead, only for its own app ID and only from a switch at the computer
+
+Operator, 2026-12-02, 15:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 8,
+decision 5). He was asked OD-LVS1 of [linux-screen-sharing-plan.md](plans/linux-screen-sharing-plan.md): does he
+approve LVS-011 (permission for the KDE portal before the first start, after a yes at the computer)? The session found
+that today the portal shows its dialog once at the first start of krfb and its restore token removes it after that,
+while krfb runs with no dialog of its own (`crates/daemon/src/screen_sharing/krfb.rs:182`); that Sunshine does not grant
+the permission in its code but tells the user to run `flatpak permission-set kde-authorized remote-desktop … yes` by
+hand (`docs/troubleshooting.md:205-212`), that the cited `portalgrab.cpp:695-760` handles the restore token, and that
+Sunshine is GPL-3.0, so it gives an idea only; that KDE's table `kde-authorized` exists since Plasma 6.3, takes the app
+ID of an application outside Flatpak from a unit named `app-<id>.service`, and otherwise uses the empty app ID, which
+KDE warns matches too broadly, and that KDE says such an application can claim any app ID; that Anima names the unit
+`krfb.service` (`krfb.rs:11`), so krfb's app ID would be empty, and the setup keeps a unit that exists; that the dialog
+is the only local consent to full remote control while the VNC password is 8 characters of DES; that the plan had no
+way to take the permission back and no place for the yes on a computer with only the daemon; that the gain is small
+because Plasma 6.3 and later ship a krfb with the restore token; and that pop-os, the computer of the first failure,
+runs COSMIC. The options were A (yes as written, after the security review; the recommendation of the row), B (yes,
+with fixes: the unit renamed to `app-org.kde.krfb.service` with a move of the old unit; the permission only for
+`org.kde.krfb`, never the empty app ID; the yes as a switch on the device in the desktop application (HMD-049) that the
+hub cannot set, and no permission on a computer with only the daemon; the permission removed when screen sharing is
+turned off, the device leaves the hub or the daemon is removed; Plasma 6.3 and later only; Sunshine as an idea with the
+source corrected; after the security review), C (no; LVS-011 withdrawn) and D (not approved for now, with the text of
+B kept as a proposal, and a test in LVS-T5 of whether the portal keeps its answer; the recommendation of the session).
+His answer: "B". This decides OD-LVS1 and approves LVS-011 as changed. On KDE Plasma 6.3 and later, a person at the
+computer can turn on a switch in the desktop application, and the desktop application then gives krfb, under the app
+ID `org.kde.krfb`, the RemoteDesktop permission of the portal; the daemon never writes it and the hub cannot cause it.
+The permission is taken back when screen sharing is turned off, the device leaves the hub or the daemon is removed.
+The work is task LVS-T6, after a security review of its design. No code of Sunshine or of the KDE portal is copied.
+
+## R-653 — The hub types a device's stored password into a terminal on a tap, as changed
+
+Operator, 2026-12-02, 15:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 1). He was asked OD-51 of the [design specification](spec/design-spec.md): does he approve RA-053 (the hub
+types the stored password at a password prompt), built only after the security review of session input? The session
+found that the hub stores for a device either a password or a private key
+(`crates/hub/src/fleet/credentials/ssh.rs:8-14`), so a device that signs in with a key has no password to type; that a
+prompt in the output does not prove who asks, because it can come from a different computer reached with `ssh`, from
+`su`, or from a program that prints "Password:", and a program that shows what it reads would put the password on the
+screen of the client, against the aim of SEC-005; that "the security review of session input" is named only in RA-053
+and OD-51 and defined nowhere; that the call of the client is new in K1 (CON-001) and that CMD-030 needs a command and
+a tool or a reason; that an agent cannot start a session today (`startSession` is refused to an API key); that Nexterm
+(MIT, `3056cf2`, `server/controllers/serverSession.js:501-545`) pastes the password on a click, with no watch for a
+prompt, refuses automated sessions and writes each use to its audit log; and that no store of terminal output was found
+in the session code of the hub. The options were A (yes as written, after the review; the recommendation of the row), B
+(yes, Nexterm's way: a button with no watch for prompts, a tap types, a log line, agent sessions refused), C (no; RA-053
+withdrawn) and D (yes, with fixes: only for a device whose stored credential is a password; the prompt only a hint, the
+hub types only after a tap; the first tap in each session asks for a confirmation that names the device and says that
+the program that reads the input gets the password, also a different computer reached from the session; the review
+written in `docs/security-findings.md` before the build, covering a false prompt, a session inside the session, a
+program that shows what it reads, and the logs; the K1 ruling for the call (CON-001); no command and no MCP tool, with
+the reason in `cli-mcp-plan.md` (CMD-030); the audit line with the device, the session and the person, and no value;
+the recommendation of the session). His answer: "d". This decides OD-51 and approves RA-053 as changed. In an SSH
+terminal of the client, a person can tap to have the hub type the stored password of a device that signs in with a
+password; the client never receives it, and the first tap in a session states the risk. The build waits for the
+written security review and the ruling on K1. No code of Nexterm is copied.
+
+## R-555 — A dropped session reconnects by itself, as changed; resumable transfers wait for RA-038
+
+Operator, 2026-12-02, 16:08 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 2). He was asked OD-52 of the [design specification](spec/design-spec.md): does he approve RA-054 (automatic
+reconnect) and RA-055 (resumable transfers)? The session found, for RA-054, that the row named no end reasons, so the
+idle end of RA-037 and a refused hub token could start a reconnect; that the session limit of RA-036 refuses each try
+while the dropped session stays live until the hub's TIMEOUT after 15 s of silence
+(`crates/hub/src/fleet/sessions/start/limit.rs:15-27`); that nothing limits the tries, while each try writes a session
+row, an audit entry and an event and sends Wake-on-LAN again to a device that is down; that Termix (Apache-2.0,
+`1244705`) has the right steps and jitter in `reconnectDelay` but decides what can be retried from the text of an error
+(`reconnect.ts:25-36`); that the hub socket of the client already backs off with no jitter
+(`apps/client/src/lib/hub/socket/socket.ts:48-52`); that a phone must wait for its link to be Up (MOB-058); that the
+Reconnect button is at `EndedPanel.svelte:32-35`; that the held session of THR-151 is approved but not built; and that
+MRDP-009 already skips the lock of a Mac when a session comes back within 30 s. For RA-055, it found that RA-038
+(approved, not built) removes the temporary file when an upload fails or stops, while a resume must keep it; that
+Tactical RMM keeps one hash of the whole file, not a hash of each part of 8 MiB, and gives an idea only; that the file
+tunnel of K4 Section 9 has no offset, part or hash, so a resume needs a ruling on the contract (CON-001); and that the
+text did not say who checks a hash on the device, how the client gets the file again after a reload, or how long a
+partial file may stay. The options were A (yes to both as written; the recommendation of the row), B (RA-054 with the
+fixes of D; RA-055 withdrawn), C (no to both) and D (RA-054 now with fixes: the reasons that can be retried and those
+that cannot named by `SessionEndReason`, with the idle end and a refused token excluded; a refusal for the session
+limit tried again until the old session ends, with no change of the contract; at most 10 tries, then the button of
+RA-007; a phone waits for the link to be Up; one back-off helper for sessions and the hub socket; only `reconnectDelay`
+of Termix copied, with its notice; the text of "Today" and of THR-151 corrected; RA-055 not approved, rewritten to amend
+RA-038 with a hold time for the partial file, to name the messages of K4 Section 9 and to make the hash of each part
+Anima's own design with a named checker, and asked again when RA-038 is built; the recommendation of the session). His
+answer: "d". This decides OD-52, approves RA-054 as changed and does not approve RA-055. A session that drops for a
+reason that can be retried comes back by itself, at most 10 times, and on a phone only when the link is Up. Resumable
+transfers come back to the operator when the safe upload of RA-038 is built.
+
+## R-656 — The client gets a connection troubleshooter, as changed
+
+Operator, 2026-12-02, 16:11 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 3). He was asked OD-66 of the [design specification](spec/design-spec.md): does the client get a connection
+troubleshooter (RA-056 to RA-059)? The session found that nothing of it is built; that the data of hops 2 and 3 is in K1
+today (the VPN picture and the path and the relay of a link device), and that only the hub can test hops 2 to 4; that
+CMD-039 (R-513) and LNK-018 and LNK-019 (R-584), all approved, already give the reasons why a
+device cannot be reached, so the list of RA-057 would be a second list; that hop 1 named only the relay of the hub
+(HMD-083), which is not built, and not the states of the link of MOB-058 and LNK-028; that a live hop 4 is
+`testConnection`, a mutation that signs in with the stored credential and is open to an API key
+(`crates/hub/src/fleet/access/tests/key_roots.rs:56`), while RA-059 limited only the MCP tool; that a sign-in leaves a
+line in the log of the device, so "the tests change nothing on the device" was not exact; that K1 has the version of
+the daemon (`Device.daemonVersion`) but no field for the version of the hub, and that RA-058 left out the version of
+`anima-link`; that the redaction function of VS Code (MIT, `connectionDiagnostics.ts@5b559f5:76-88`) does not remove
+user names in general, SSH keys or IP addresses, which RA-058 requires; that the connection test shows the hub's
+`message` text today (`connection-test.ts:42-48`); and that two citations were out of date. The options were A (yes as
+written; the recommendation of the row), B (only hop 1, tested in the client, with no change of the hub), C (no) and D
+(yes, with fixes: the next steps reuse the codes of CMD-039 and the reasons of LNK-018 and LNK-019, and a row never shows
+text that the hub or the device sent; hop 1 from MOB-058 on a phone and from LNK-028 on a desktop with the link, with
+the relay of HMD-083 Unknown until it is built; a live hop 4 is a mutation refused to an API key, run by the client with
+a login or a browser token and by the command only with a login token, and the MCP tool reads hop 4 from the last check
+or session; the sign-in that a live hop 4 leaves in the log of the device stated and accepted; the report with the
+versions of the client, the hub, the daemon and `anima-link`, made only from fixed values, and its redaction a copy of VS
+Code's function with its MIT notice and Anima's own patterns for user names, keys and addresses, with tests; the
+citations corrected; one ruling on K1 under CON-001 for the result, the call of hop 4 and the version of the hub; the
+recommendation of the session). His answer: "d". This decides OD-66 and approves RA-056 to RA-059 as changed. The
+client, `anima device troubleshoot` and the MCP read tool `anima_device_troubleshoot` show which of four hops failed and
+one fixed next step; an API key cannot run a live test of the service. The build waits for the ruling on K1. The
+redaction function of VS Code is copied with its notice; the rest of VS Code's page is an idea.
+
+## R-635 — A dropped desktop session retries at once on a real signal, and the hub releases held keys, as changed
+
+Operator, 2026-12-02, 16:36 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 4). He was asked OD-69 of the [design specification](spec/design-spec.md): does he approve RA-060 (more
+triggers for the automatic reconnect of RA-054) and RA-061 (release of held keys)? The session found that RA-054 is now
+approved as changed (R-555) and that neither is built; that on a phone the `online` event of the browser
+does not say that the link is back, while the state Up of MOB-058 does, and that the hub socket already tries again when
+the page shows (`apps/client/src/lib/hub/socket/socket.ts:95-99`); that the remote view draws the display only while the
+session is ready (`RemoteView.svelte:279-298`), so keeping the last picture is new; that selkies is MPL-2.0 and gives an
+idea only, and that OpenScreens is Swift in a vendored MIT library and is an idea for a web view; that Anima's gateway
+releases the held keys of RDP only when a resize ends (`crates/anima-gateway/src/rdp/device.rs:100-104,143-151`), that
+VNC keeps no record, and that Anima cannot add a record inside guacd 1.6.0; that the relay of the hub forwards each
+`key` and `mouse` instruction for either gateway (K4 Section 4), so one record there covers both, as a change of K4;
+that "when the input moves to a different client" has no case before RA-078; that it is not verified whether the
+servers keep a key down after a connection closes; that in Airhand, the source of MOB-091, a latch stays on the phone
+and each key goes as one whole chord (`SessionController.swift:126-131`), as Anima's Keys menu does
+(`keys.ts:47-51`), so MOB-091 does not make RA-061 urgent; and that RA-061 cited no files of Wolf and neko. The options
+were A (both as written, RA-061 first; the recommendation of the row), B (RA-061 with the fixes of D; RA-060 not
+approved), C (no to both) and D (both, with fixes: a trigger starts the next try of RA-054 at once, within its limit
+and rules; on a phone the link Up of MOB-058, on a desktop `online` or the tab becoming visible; the last frame kept as
+a copy in memory, dimmed, and dropped when the session ends for good; selkies and OpenScreens as ideas; the record of
+keys and buttons in the relay of the hub for either gateway, with a release before the hub closes the connection to the
+gateway, as a change of K4 Sections 4 and 5 with its ruling (CON-001), and the release after a resize kept; the release
+when the input moves waits for RA-078; "a gap in the input" defined as a reconnect or a return to the front, after which
+the client sends the state of the modifiers again; Wolf and neko cited by file and line as ideas; the sentence of MOB-091
+corrected; what is not verified stated; the recommendation of the session). His answer: "d". This decides OD-69 and
+approves RA-060 and RA-061 as changed. A dropped desktop session tries again at once when the network or the link comes
+back or the app returns to the front, within the limits of RA-054. The hub releases each key and button that is down
+before it closes a connection to the gateway; the build waits for the ruling on K4. MOB-091 stays open (OD-M33), with
+its sentence on RA-061 corrected. No code of selkies, OpenScreens, CrossDesk, Wolf or neko is copied.
+
+## R-644 — Session quality numbers, a sharper still picture and quality presets, as changed
+
+Operator, 2026-12-02, 16:39 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 5). He was asked OD-73 of the [design specification](spec/design-spec.md): does he approve RA-067 (session
+quality in the toolbar), RA-068 (sharpen when still) and RA-069 (quality presets)? The session found that RA-067 did not
+say who measures each number: that the client's tunnel already sends a `ping` every 500 ms that the hub answers
+(`guacamole.js:15108,15163`; K4 Section 4), so the round trip to the hub needs no change of the contract; that
+guacamole-server computes the processing lag and the round trip from the `sync` replies (`user-handlers.c:120-151`,
+Apache-2.0) and that Anima's gateway already tracks those replies (`frames/pacing.rs:91-98`), while guacd does not give
+them to the hub; that nothing measures the round trip to the device, except the latency of LNK-019 for a link device;
+that only the viewer sees the frames and the bytes; that the numbers cross K4 and K1, which needs a ruling (CON-001);
+that CMD-043 and MCP-057, approved by R-529, wait for RA-067; that Anima's gateway sends text as PNG and
+only areas that look like a photograph as JPEG (`frames/picture.rs:33`), so RA-068 helps only those areas, on local hubs,
+and needs a timer path; that Warpgate's tile size is at line 15 of `dirty.rs`; that the RDP performance flags of Section
+6.3.2 are not built (`sessions/tunnel/arguments.rs`, `fn rdp`) and that JPEG quality is fixed at 80 (`picture.rs:7`);
+and that a preset for each device is a K1 field with its command and MCP tool (CMD-030), while a change during a session
+needs a new instruction in the allow-list of K4, and works on guacd only at the next session. The options were A (all
+three as written, RA-068 first; the recommendation of the row), B (RA-067 with the fixes of D; RA-068 and RA-069 not
+approved), C (none) and D (all three, with fixes, RA-067 first: the source of each number named, with Unknown on guacd
+and for a device without LNK-019; the path of the link or of the VPN; the changes of K4 and K1 under one ruling; RA-068
+for Anima's gateway and areas sent as JPEG only, with a timer path, off in the Low preset, and Warpgate's notice kept;
+RA-069 a K1 field with its command and MCP change tool, the RDP flags of Section 6.3.2 built with it, a change during a
+session through a new K4 instruction on Anima's gateway and at the next session on guacd; guacamole-server cited by
+file; the recommendation of the session). His answer: "d". This decides OD-73 and approves RA-067 to RA-069 as changed.
+The session toolbar shows where a session is slow, and CMD-043 and MCP-057 get their numbers; a still photograph sharpens
+on a local hub; each device gets a quality preset. The build waits for the ruling on K4 and K1. The code of
+guacamole-server for the `sync` answers and the code of Warpgate are ported with their Apache notices; Teleport (AGPL)
+is an idea only.
+
+## R-646 — Notices, pointer settings and a grid in the desktop session view, as changed; drop to upload moves to the remote file drop
+
+Operator, 2026-12-02, 16:42 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 6). He was asked OD-74 of the [design specification](spec/design-spec.md): does he approve RA-070 (notices in an
+open session), RA-071 (pointer and scroll settings), RA-072 (drop to upload) and RA-073 (a grid of sessions)? The
+session found, for RA-070, that "paste refused" and the notice slot are built (`RemoteView.svelte:52,130`); that the
+host of MRDP-001 speaks plain RDP to the gateway and guacd cannot pass a state on, so the path of a notice is a change of
+the contract that the row did not name; that VNC has no signal for a locked screen or a sign-in window, that RDP's
+nearest signal is the logon message of RA-080 (OD-79), and that no API reports the Remote Desktop permission; that
+MRDP-006 ends a session with a reason after 10 s with no capture while `SessionEndReason` has no such reason; and that
+Airhand's notice of a failed capture carries text from the host. For RA-071, it found that neko (Apache-2.0) has the
+scroll sensitivity and the reverse but no pointer speed and no swap; that back and forward need GUACAMOLE-2350 (on
+Apache's `main` only), a guacd newer than 1.6.0 and a change of Anima's gateway (`rdp/pointer.rs:3-29`); that the row did
+not say where the settings live; and that a pointer speed means something only for the phone trackpad. For RA-072, it
+found that selkies is MPL-2.0 and gives an idea only; that the file tunnel needs a live SSH session
+(`contracts/tunnel.md` Section 9); that RA-038 is not built; and that the remote file drop of
+agent-tools-as-extensions.md (AXT-090 to AXT-102, R-435) already covers a drop. For RA-073, it found that the list of
+live sessions shows every session on the hub, so a tile for a session in a different client would need a second
+connection, which on Windows RDP can disconnect the first user; that a hidden tab stays at the full frame rate
+(`RemoteView.svelte:264`); that a later answer to `sync` lowers the rate with no change of the contract; and that the
+claim about Guacamole's thumbnails could not be verified. The options were A (all four as written, RA-070 first; the
+recommendation of the row), B (RA-070 with the fixes of D; the rest not approved), C (none) and D (RA-070, RA-071 and
+RA-073 approved as changed and RA-072 not approved: RA-070 first, only states that a real source reports, fixed text,
+the path from the Mac host under one ruling on the contract, and one new end reason for MRDP-006; RA-071's settings kept
+in each client with the reason for no command or tool, the scroll speed scaling the phone wheel, the pointer speed for
+the phone trackpad only, neko's scroll code copied with its notice, and back and forward for RDP only, waiting for
+GUACAMOLE-2350 and the gateways; RA-072 moved to Section 6.12 of agent-tools-as-extensions.md as a proposal and asked
+again there; RA-073's tiles only for this client's sessions, with fewer frames from a later answer to `sync`; the
+recommendation of the session). His answer: "d". This decides OD-74: RA-070, RA-071 and RA-073 are approved as changed,
+and RA-072 is not approved. An open desktop session shows a notice for a state that a real source reports, and MRDP-006
+gets its notice and its end reason under a ruling on the contract. The pointer and scroll settings live in each client.
+A drop onto a desktop session is asked again with the remote file drop. Neko's scroll code is copied with its notice;
+Airhand, selkies and Guacamole are ideas only.
+
+## R-615 — The device page shows the lines and a button for the operator's own client, as changed
+
+Operator, 2026-12-02, 16:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 7). He was asked OD-75 of the [design specification](spec/design-spec.md): does he approve RA-074 (the lines and
+the button for the operator's own client)? The session found that Warpgate (Apache-2.0) shows an SSH and an SCP command,
+the endpoint and the user name, each with Copy (`ConnectionInstructions.svelte:210-234`); that the lines need no change
+of the contract, because K1 already gives the host, the port and the user name; that the button was tied to task AX44,
+which is the command line only, while the forward listener of the desktop (AXT-084) is task AX46 and needs AX42, and
+AXT-079 to AXT-088 are not approved (AX40); that the forward reaches only a loopback port of an enrolled device with SSH
+(AXT-079 to AXT-081), which most RDP and VNC devices are not; that on a hub on the VPN the client is on the same network
+as the device (Section 4.1, as WEB-004 uses), so a button can open the device's own address with no forward; that the
+operator's own program makes its own decision on a host key or a certificate, outside SEC-006 and SEC-007; that such a
+connection is not a session row; and that a `vnc://` link opening Apple's viewer, the acceptance of a connection to
+loopback by the servers, and the gain of sound, drives and many monitors were not verified. The options were A (the
+lines now and the button after AX44, as written; the recommendation of the row), B (the lines only; the button
+withdrawn), C (no) and D (yes, with fixes: the lines with Copy now, from K1 fields, with no secret; the pinned
+fingerprint beside each line and one line on trust; the lines say when they work; the button opens the device's own
+address only where the client can reach it, with the form of the RDP link set in the build and `vnc://` not verified;
+the forward of AXT-084 for a device that cannot be reached comes after AX40, AX42 and AX46; the page says that such a
+connection is not recorded; Warpgate as an idea; the recommendation of the session). His answer: "d". This decides OD-75
+and approves RA-074 as changed. The device page gives the lines to connect with the operator's own `ssh`, `scp`, RDP and
+VNC programs, with the fingerprint to compare, and a button that opens the device where the client can reach it. No code
+of Warpgate is copied.
+
+## R-665 — Gateway tests against real servers, and Wake-on-LAN with the MAC address from the daemon, as changed
+
+Operator, 2026-12-02, 16:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 8). He was asked OD-76 of the [design specification](spec/design-spec.md): does he approve RA-075 (Wake-on-LAN
+with the MAC address from the daemon) and RA-076 (gateway tests against real servers)? The session found, for RA-076,
+that the gateway is tested against a fake VNC server and a loopback RDP device only and that no workflow runs a real
+server; that R7 checked RDP only, while TigerVNC and macOS Screen Sharing were checked by hand elsewhere and x11vnc and
+wayvnc never; that Warpgate's test images (Apache-2.0) cover xrdp and TigerVNC only and that its RDP image calls itself a
+candidate; that OpenScreens (MIT) has a compatibility lab with TigerVNC in eight set-ups, x11vnc and wayvnc, which the
+row missed; that no source covers the slow link; that of the four items the row named, RA-061 and RA-068 are approved
+and not built and RA-062 and RA-064 are open (OD-70); and that images built from `apt` during a gate depend on the
+network. For RA-075, it found that the daemon reports the name and the byte counts of each interface only
+(`crates/daemon-core/src/readings/reading.rs:37-41`), so the MAC addresses are a new field of K8 that needs a ruling
+(CON-001); that RA-031 stores one MAC address while a computer has several, and Wake-on-LAN normally works on the wired
+card only; that the relay runs `wakeonlan <mac>` once and the hub does not know the relay's interfaces; and that
+MeshCentral (Apache-2.0) cited no file and does not send to the broadcast address of each interface, which is
+Moonlight's way (GPL-3.0). The options were A (both as written, RA-076 first; the recommendation of the row), B (RA-076
+with the fixes of D; RA-075 not approved), C (no to both) and D (both, with fixes, RA-076 first: Warpgate's images for
+xrdp and TigerVNC and OpenScreens' lab for x11vnc, wayvnc and the TigerVNC set-ups, copied with their notices, the tests
+in Rust; pinned images in a CI job of its own, not the fast gate; the slow link through a proxy of the test; what the
+tests prove stated, with RA-062 and RA-064 only if OD-70 approves them, and R7 corrected; the MAC addresses as a new
+field of K8 under its ruling and out of logs; the hub fills RA-031 only when it is empty, from the wired interface of the
+default route, leaving out virtual, bridge, VPN, Docker and randomized addresses; the relay's fan-out as fixed commands
+after a read of its interfaces, each with the limit of 10 s, with no wait for the site daemon of VPN-006; MeshCentral by
+file and the fan-out credited to Moonlight, as ideas; the recommendation of the session). His answer: "d". This decides
+OD-76 and approves RA-075 and RA-076 as changed. The gateway gets tests against real RDP and VNC servers in a CI job of
+its own. The daemon reports the MAC addresses of its computer, the hub fills an empty MAC address from the wired card,
+and the relay sends the wake packet on each of its networks; the daemon's part waits for the ruling on K8. The test
+images of Warpgate and the lab of OpenScreens are copied with their notices; MeshCentral, Moonlight and RustDesk are
+ideas only.
+
+## R-651 — Short-lived SSH certificates for one device at a time, as an option, as changed
+
+Operator, 2026-12-02, 16:48 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 9). He was asked OD-77 of the [design specification](spec/design-spec.md): does he approve RA-077 (a
+short-lived SSH certificate for each session, as an option)? The session found that Warpgate (Apache-2.0,
+`warpgate-protocol-ssh/src/client/certificate.rs:16-110`) makes a key for each try, has Vault sign it, caps it at 24 h,
+names the user and the session in the key ID and checks the returned certificate, but holds no SSH key of its own to
+sign with, so the signing in the hub is new code; that `ssh-key` (a release candidate) can sign and `russh` can sign in
+with a certificate, and that it was not checked that the hub's features build the Ed25519 signing; that Anima.ing
+already writes the `sshd` configuration of a one-click device (`crates/remote-login/src/linux.sh:41-53`), while on a
+plain SSH device the operator must change the system `sshd` (MET-002); that a key trusted by `TrustedUserCAKeys` accepts
+each certificate it signed on every device that trusts it, while SEC-011 binds each stored key to one device host; that
+the custody, the rotation and the revocation of the hub's key, the skew of a clock and the uses of SSH besides a session
+were not specified; that `SshAuth` (K1) has no certificate method and K4 Section 8.2 says that SSH certificates are not
+used in Phase 1, so both need a ruling (CON-001); that the key ID puts the operator's name in the log of the device; and
+that the security review had no owner. The options were A (as written, an option after the security review; the
+recommendation of the row), B (not approved now, kept as a proposal until the review is written), C (no) and D (yes,
+with fixes: one-click devices first and plain SSH devices later by the operator's own change; each certificate bound to
+one device with one principal, `source-address` and no forwarding; valid for at most 5 minutes from 2 minutes before its
+signing; every SSH connection of the hub to the device uses one when the option is on, so no stored key is needed; the
+key ID `anima:<operator>:<session>` or `anima:hub:<job>`, escaped; the security review written in
+`docs/security-findings.md` before the build, for the custody, the rotation and the revocation; the changes of K1 and
+K4 Section 8.2 under one ruling, and the read of the public key with its command and MCP tool; Warpgate's checks ported
+with its notice; the points not verified stated; the recommendation of the session). His answer: "d". This decides
+OD-77 and approves RA-077 as changed. A device can use a fresh certificate of minutes for each SSH connection of the
+hub, bound to that device, in place of a stored key; one-click devices come first. The build waits for the written
+security review and the ruling on the contract. The checks of Warpgate are ported with its notice.
+
+## R-570 — A desktop session is not held across a drop for now; the text is corrected and the need counted
+
+Operator, 2026-12-02, 16:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 10). He was asked OD-78 of the [design specification](spec/design-spec.md): does he approve RA-078 (the gateway
+keeps a desktop session for 60 s after the client drops)? The session found that today a dropped desktop tunnel ends the
+session (TIMEOUT after 15 s of silence, OPERATOR on a close; K4 Sections 4 and 5); that RA-054 and RA-060, which the row
+wanted built first, are now approved and not built; that the session table already keeps the operator, the device, the
+protocol, the start, the end and the end reason (`crates/hub/migrations/0600_sessions_schema.sql`), so the need can be
+counted with no new code; that the row cited THR-162 and RA-037, while the rules that a hold changes are K4 Sections 4
+and 5, RA-007 and RA-036; that a ticket for a session that exists, from a new address, changes K1 as well as K4, which is
+frozen for Phase 3; that a 60 s hold conflicts with the lock of MRDP-009 30 s after a drop (R-595); that a clean
+close of a phone cannot be told from the operator's end today, while the client's `disconnect` is the operator's end
+(`crates/hub/src/fleet/sessions/tunnel/client.rs:40-43`); that the item covers Anima's gateway only, not guacd; that a
+held session is a signed-in desktop with nobody watching; and that Warpgate's design (Apache-2.0, `lib.rs:38-40`) holds
+for 60 s with a bounded replay and a full picture, in its own protocol. The options were A (not now: build RA-060 and
+measure; the recommendation of the row), B (approved now, with the corrections of D), C (no; RA-078 withdrawn) and D
+(not approved now, with the text corrected: the count from the session table now, and asked again when RA-054 and RA-060
+are built and the count is in; the rules that a hold changes named; K1 as well as K4 under one ruling; a close with no
+`disconnect` is a drop; only the same operator comes back; on a Mac the hold is 30 s; a held session counts toward the
+limit of RA-036; Anima's gateway only; the release of held keys on a move of the input comes with it; Warpgate cited by
+file; the recommendation of the session). His answer: "d". This decides OD-78: RA-078 is not approved, and it comes back
+to the operator, with its text corrected, when RA-054 and RA-060 are built and the count of sessions that come back
+within 60 s is in. Nothing is built for it now.
+
+## R-634 — An RDP sign-in audit line and the graphics pipeline, as changed; the sign-in screen and many monitors wait
+
+Operator, 2026-12-02, 16:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 11). He was asked OD-79 of the [design specification](spec/design-spec.md): does he approve RA-079 to RA-082
+(RDP: the device's own sign-in screen, an audit line for the sign-in, the graphics pipeline, many monitors)? The session
+found, for RA-079, that the gateway signs in by itself whenever a user name is set
+(`crates/anima-gateway/src/rdp/opening.rs:198`); that Warpgate forks `ironrdp-connector` and `ironrdp-async` 0.12.0, the
+version Anima.ing uses, for a mode with no delegated password; that Warpgate's own help text says the credentials are
+still used for Network Level Authentication, so the hub still stores and uses an account; that on Windows it is the
+restricted admin mode; and that whether the servers then show their sign-in screen was not verified. For RA-080, it found
+that the gateway drops the Save Session Info message (`rdp/device.rs:120-135`); that the gateway reaches the hub only
+through the Guacamole stream, so the signal needs a new instruction, a change of K4; that with the gateway's own sign-in
+the line appears on nearly every RDP session; and that no log receives the message, because the gateway installs no
+subscriber of `tracing`. For RA-081, it found that the pipeline is off in Anima's gateway but on in guacd, which the hub
+never turns off; that `ironrdp-egfx` has no H.264 decoder, so a server that sends only AVC can stay blank; and that
+Warpgate marks it experimental. For RA-082, it found no source that can be checked, that `size` carries one rectangle,
+and that the screen of the gateway is at most 8,192 px a side. The options were A (RA-081 and RA-082 as written, RA-079
+and RA-080 after the security review of the RDP sign-in; the recommendation of the row), B (RA-080 with the fixes of D;
+the rest not approved), C (none) and D (RA-080 first and RA-081 approved as changed; RA-079 to a written security review
+with its text corrected; RA-082 not approved and rewritten: RA-080 through a new gateway instruction that the hub reads,
+under one ruling on K4, an audit line with the time only and no device session ID, Anima's gateway only, no subscriber
+of `tracing`; RA-081 a device setting with guacd's `disable-gfx` meaning, a field of K1 and a value of K4 Section 3
+under the same ruling, marked experimental, with a notice for an area that cannot be drawn and a test with malformed
+messages; RA-079 corrected to say the hub still uses an account, that it is the restricted admin mode on Windows, and
+what the forks cost; RA-082 asked again with a source, a K4 instruction, the limit of 8,192 px and the way the client
+gets the layout; the recommendation of the session). His answer: "d". This decides OD-79: RA-080 and RA-081 are approved
+as changed, and RA-079 and RA-082 are not approved. The audit log records a sign-in that completes on an RDP device, and
+the operator can turn on the graphics pipeline for GNOME Remote Desktop and KRDP; both wait for the ruling on K4. The
+device's own sign-in screen comes back after the security review, and many monitors with a source and a contract path.
+The code of Warpgate for the two approved items is ported with its notice.
+
+## R-662 — The gateway offers the RSA-AES sign-in of VNC with a pinned server key, as changed; Apple's protocol stays a proposal
+
+Operator, 2026-12-02, 16:53 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 12). He was asked OD-80 of the [design specification](spec/design-spec.md): does he approve RA-083 (RSA-AES
+sign-in for VNC) and RA-084 (the protocol of Apple's Screen Sharing)? The session found, for RA-083, that the gateway
+already has VeNCrypt X509Plain with a certificate pin (`crates/anima-gateway/src/vnc/vencrypt.rs:7`), which the row left
+out; that OpenScreens' lab sets up wayvnc as Raspberry Pi OS does, with both TLS and RSA-AES, that RealVNC was not
+tested by the source, and that it is not verified whether such a wayvnc already connects through VeNCrypt; that RA2ne
+protects only the sign-in, by the source's own comment, and that the row left out RA2_256 and RA2ne_256; that the source
+accepts server keys from 1,024 bits; that the `rsa` crate has a timing advisory to check; that the pin needs a K1
+mutation, a read in the connection test and a K4 value, which need a ruling (CON-001); and that the authenticator is in
+the vendored rootshell-vnc, whose MIT notice is Rootshell LLC's. For RA-084, it found that the protocol is
+reverse-engineered, that High Performance mode needs UDP and HEVC, which the link and the Guacamole path do not carry,
+that it needs Apple silicon and macOS 14, that its display privacy overlaps MRDP-010, and that the effort is larger than
+L. The options were A (RA-083 as written and RA-084 later; the recommendation of the row), B (neither now; first test
+wayvnc through VeNCrypt with the lab of RA-076), C (no to both) and D (RA-083 approved as changed, RA-084 not approved
+and kept as a proposal: the "Today" corrected; RA2_256 then RA2 preferred, RA2ne and RA2ne_256 counted as VNC without TLS
+with the badge of RA-020, no server key under 2,048 bits; the SHA-256 of the server key pinned as SEC-006 does; the K1
+mutation, the read in the connection test and the K4 value under one ruling; the timing advisory checked and a new
+client key for each session; the notices of rootshell-vnc and OpenScreens kept; the tests in the lab of RA-076, with the
+RealVNC claim removed; RA-084's gaps written down; the recommendation of the session). His answer: "d". This decides
+OD-80: RA-083 is approved as changed, and RA-084 is not approved. The gateway can sign in to a VNC server that offers
+RSA-AES, encrypts the whole session when it can, and pins the server's key; the build waits for the ruling on the
+contract and the security review. The code of rootshell-vnc and OpenScreens is ported with their notices. Apple's own
+protocol stays a proposal.
+
+## R-643 — A phone yes for a session, a "Not shared" switch and session notifications, as changed
+
+Operator, 2026-12-02, 16:55 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 9,
+decision 13). He was asked OD-81 of the [design specification](spec/design-spec.md): does he approve RA-085 (a yes on the
+phone for each new session), RA-086 (a "Not shared" switch on the device) and RA-087 (a notification when a session
+starts or ends)? The session found, for RA-085, that no session needs an approval today; that no MCP tool opens a
+session, because `startSession` and `openFiles` are refused to an API key (`refused.rs:40-41`), while the row named one
+and left out `openFiles`; that `startSession` would need a pending state, a change of K1; that MOB-061
+(R-617) already defines a yes on the phone, with the fixed words of MOB-070 and an answer in the
+application, and that its push task M7-2 is not started; and that the row did not cover a yes from the device that asks,
+a lock-out with no phone, or a switch-off by a stolen login. For RA-086, it found that HMD-049 already lets a person at
+the computer turn the ports of the link off, which the hub cannot change, and that the Mac tray can stop the RDP host;
+that off the link nothing can enforce a refusal, because the daemon is not in the path and MET-002 bars it from changing
+the device; and that R-580 put its switch in the desktop application. For RA-087, it found that no notification
+for a session exists; that a new kind changes K1; that MOB-070 keeps the name of a device out of a push through the
+relay; and that R-597 rules how the holder of a session is stored and shown. The options were A (RA-086 and
+RA-087 as written, RA-085 as an option off by default; the recommendation of the row), B (RA-087 with the fixes of D;
+RA-085 and RA-086 not approved), C (none) and D (all three, with fixes: RA-085 checked in `startSession` and `openFiles`,
+with a pending state in K1, the yes as MOB-061 after M7-2, no yes from the device that asks, the same yes to turn it off,
+and the way back settled in a security review written before the build; RA-086 as one switch in the desktop application
+that the hub cannot set, over the ports of HMD-049 and the Mac host, with the `ports` command of the link where there is
+no desktop application, and not covering a device reached directly; RA-087 as a new kind, off by default, with a
+priority under NOT-011, fixed words on the relay and the holder by R-597; one ruling on K1; the
+recommendation of the session). His answer: "d". This decides OD-81 and approves RA-085 to RA-087 as changed. A device
+can need a yes from another signed-in phone for each new session; a person at a computer can refuse remote access with
+one switch on the paths that Anima.ing controls; and the hub can tell the operator when a session starts or ends. The
+build waits for the ruling on K1, task M7-2 and the security review.
+
+## R-639 — Saved commands typed with no Enter, and broadcast typing by a person, as changed
+
+Operator, 2026-12-02, 17:03 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 1). He was asked OD-50 of the [design specification](spec/design-spec.md): does he approve RA-051 (saved
+commands, typed with no Enter) and RA-052 (broadcast typing by a person)? The session found that the client has
+neither today; that a paste goes through `safePaste`, which keeps tab, newline and carriage return
+(`apps/client/src/lib/sessions/screen/operator/paste.ts:1-5`), so a saved command with a line break would run its first
+line at once unless the shell asks for bracketed paste; that a paste is refused when paste is off for the device
+(RA-033); that the client shows one session tab at a time and keeps the hidden ones live
+(`apps/client/src/lib/sessions/strip/SessionPanes.svelte:28-29`), so most targets of a broadcast are out of sight; that
+Nexterm's snippet model (MIT, `server/models/Snippet.js:4-44`) holds a name, a command, a description, an order and an
+operating system filter, that Nexterm adds a newline to each snippet, and that its broadcast sends each keystroke to
+every other open terminal, only in a split view, with no choice of targets; that Termix (Apache-2.0) keeps snippets in
+folders with an order; that 1Panel's groups and CSV export are GPL-3.0, an idea only, and its import is not in the cited
+file; that K1 has the `os` of a device to filter on; that the saved commands are new in K1 and need a ruling (CON-001)
+and a command and an MCP tool or a reason (CMD-030), which the row did not name; and that a password typed by hand
+during a broadcast would go to each target, and a target that reconnects (RA-054) gets a new shell. The options were A
+(both as written, after a design check against MET-020 and MCP-006; the recommendation of the row), B (RA-051 with the
+fixes of D; RA-052 not approved), C (neither) and D (both approved as changed: RA-051 one line only, typed as a paste
+with no Enter, refused when paste is off and counted as input for RA-037, the filter on the `os` of K1 and DEV-016, no
+secret in a command, a JSON import with limits that runs nothing, one K1 ruling, commands on the command line and no
+MCP tool with the reason, the sources corrected; RA-052 in the desktop client only, targets chosen each time from the
+SSH tabs of this client, only keystrokes typed by hand, none while the source shows the password hint of RA-053, a
+target leaves on a close, an end or a reconnect, never a session that an agent holds or a tab of another client, a
+strong mark on each target and a list in the source, no contract change, no command and no tool with the reason; the
+recommendation of the session). His answer: "d". This decides OD-50 and approves RA-051 and RA-052 as changed. The
+operator can keep one-line commands that the client types into an SSH session for the person to read and run, and can
+type into several SSH tabs of one client at once. The hub never sends a command by itself, and no tool uses either
+function. The code of Nexterm is ported with its notice.
+
+## R-562 — UTF-8 clipboard over VNC, typing the clipboard, and RDP keyboard layouts, as changed
+
+Operator, 2026-12-02, 17:13 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 2). He was asked OD-70 of the [design specification](spec/design-spec.md): does he approve RA-062 (UTF-8
+clipboard over VNC), RA-063 (type the clipboard as keys) and RA-064 (keyboard layouts on RDP, by `server-layout`)? The
+session found, for RA-062, that the VNC clipboard is Latin-1 both ways today, so é, ü and ñ pass and €, ł, CJK and emoji
+become "?", on VNC only; that guacd 1.6.0 has no Extended Clipboard and later versions use it only with
+`clipboard-encoding` set to `UTF-8`, so the item is for Anima's gateway; that a fallback encoding set by the operator
+would change K1, K3, K2 and K4; that the gateway reads the length of the cut text as unsigned, so the negative length of
+the extended form would stall the session; that rootshell-vnc in OpenScreens (MIT, already accepted for RA-083)
+implements Extended Clipboard; and that a Mac uses Apple's own clipboard messages. For RA-063, it found that the item is
+in the client only and changes no contract; that the relay forwards each key unless the session is view-only, so paste
+off can only be a rule of the client; that the pace, line breaks, held keys and a drop were not defined; that on RDP a
+device with a layout other than US gets the wrong keys until RA-064; that MeshCentral types the text of its dialog, not
+the clipboard; and that the sign-in screen it is for would carry a password with none of the guards of RA-053. For
+RA-064, it found that both gateways use US today; that the row's "RA-064 does not change K4" is wrong, because K4
+Section 3 lists every value that the hub sends, and K1, K3 and K2 have no layout field; that guacd's `server-layout`
+also tells the server the layout and falls back to US for an unknown name; that the cited `keyboard.c:562-588` is the
+fallback for a missing key, not the choice of layout; and that Nexterm sends `server-layout` for each RDP server. The
+options were A (all three as written; the recommendation of the row), B (RA-063 and RA-064 with the fixes of D; RA-062
+not approved and asked again when the lab of RA-076 shows which servers offer Extended Clipboard), C (none) and D (all
+three approved as changed: RA-062 for Anima's gateway only, with no fallback set by the operator, the length read as
+signed, the limit of 1 MiB after inflation, RA-033 on the new messages and the framing of rootshell-vnc ported with its
+notice; RA-063 in the client, at most 2,000 code points at a fixed pace, held keys released, a question before a text
+with line breaks, a stop at a drop, paste off as a rule of the client and a warning that it is not the way to type a
+password; RA-064 under one ruling on K1, K3, K2 and K4, on both gateways, the layout told to the server, unknown names
+refused, the keymaps of guacd 1.6.0 copied with the notice and the source corrected; the recommendation of the
+session). His answer: "d". This decides OD-70 and approves RA-062 to RA-064 as changed. Anima's gateway can carry any
+clipboard text to a VNC server that offers Extended Clipboard; the person can type the clipboard into a remote desktop;
+and the operator can set the keyboard layout of an RDP device. RA-064 waits for the ruling on the contracts. The code of
+rootshell-vnc and the keymaps of guacamole-server are ported with their notices.
+
+## R-620 — A key bar for a remote desktop on the phone, and Touch or Trackpad, as changed
+
+Operator, 2026-12-02, 17:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 3). He was asked OD-M33 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-091 (a key bar for a
+remote desktop) and MOB-092 (Touch or Trackpad)? The session found that the row's "Ctrl+C, Alt+Tab and the F-keys are
+not possible" is partly wrong, because the Keys menu of the phone already has Ctrl+Alt+Delete, Alt+Tab, Alt+F4, the
+Windows key, Print Screen, Esc and Tab (`apps/client/src/lib/sessions/view/guacamole/keys.ts:33-46`), while Ctrl+C, the
+other F-keys and the arrows cannot be typed; that the row's "MOB-091 waits for RA-061" contradicts MOB-091's corrected
+text and R-635, which make RA-061 a second guard; that the latched row of SSH has on and off only; that
+Airhand (MIT) has off, once and locked, and sends typed text as chords while a modifier is on, which MOB-091 did not
+say; that the labels can follow the `os` of K1, with RA-065 for a Mac; that the application on a phone or an iPad gets
+the trackpad and a phone browser already gets the direct touch of the vendored Guacamole Touchscreen, whose double tap
+clicks where the second tap lands; that OpenScreens (MIT) keeps the switch for each connection in the client, Trackpad
+by default, and clicks a double tap at the pixel of the first; that MOB-092 did not say where the switch is kept; and
+that Touch mode did not define a drag, a right click or a scroll, and one finger clashes with pinch zoom and the pan. The
+options were A (both as written; the recommendation of the row), B (MOB-091 with the fixes of D; MOB-092 not approved),
+C (neither) and D (both approved as changed: the row corrected; MOB-091 with the arrows, F1 to F12 and Ctrl+Alt+Del,
+"locked" as a new state, the Keys menu kept, typed text as chords while a modifier is on, labels by the `os` of K1 and
+RA-065, Ctrl+Alt+Del hidden for a Mac, latches cleared at a reconnect and at the end, in the client only; MOB-092 with
+the switch kept on the phone for each device, Trackpad by default, Touch mode from the vendored Touchscreen with the
+double tap at the first pixel in a wrapper, two fingers as today until MOB-094, and the "Today" and the source
+corrected; the recommendation of the session). His answer: "d". This decides OD-M33 and approves MOB-091 and MOB-092
+as changed. A phone gets the keys that it cannot type in a remote desktop today, and the application on a phone or an
+iPad can click where the person taps. Neither changes a contract.
+
+## R-619 — The iPad pointer, gestures with two fingers and the keyboard in a remote desktop, as changed
+
+Operator, 2026-12-02, 17:20 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 4). He was asked OD-M34 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-093 (the pointer of an
+iPad and the Pencil), MOB-094 (gestures with two fingers) and MOB-095 (the keyboard and the caret)? The session found,
+for MOB-095, that `visualViewport` sizes the remote pane as well as the navigation bar, and that on Android the keyboard
+plugin shrinks the web view, so the keyboard makes VNC fit smaller and RDP change its resolution, while the row's reason
+was a field that the keyboard hides; that no protocol sends the place of the remote text caret; and that QuickDesk's
+`setKeyboardMode` (MIT) keeps the remote pointer in view at the pixel scale from before. For MOB-094, it found that two
+fingers pinch and pan at once today; that QuickDesk's lock sends a remote wheel in its scroll mode, which would stop the
+two-finger pan that HT-171-touch expects; that the gateways carry no sideways wheel; that the view already follows the
+pointer near the edge; and that QuickDesk's shared fixture counts 12 px a notch, where Anima.ing counts 14 px. For
+MOB-093, it found that an iPad counts as mobile and the touch input ignores pens and mice; that the gateways carry the
+left, middle and right buttons and the vertical wheel only; that OpenScreens' code is native; and that the hover of a
+Pencil in WebKit was not verified. The options were A (all three as written, MOB-095 first; the recommendation of the
+row), B (MOB-094 and MOB-095 with the fixes of D; MOB-093 not approved), C (none) and D (all three approved as changed:
+MOB-095 first, the view keeping its pixel scale and the remote pointer above the keyboard, no new size for RDP while the
+keyboard is open, the view restored after, the "Today" corrected and QuickDesk ported with its notice; MOB-094 with a
+lock to a pinch or a move, a move that pans when zoomed in and scrolls the remote screen when the picture fits, no
+sideways scroll, the right click of a two-finger tap kept, the edge rule replaced by the pointer follow of today, and
+QuickDesk's cases redone for 14 px; MOB-093 with a mouse, a trackpad or a Pencil at its exact position and the drawn
+pointer following it, three buttons and the vertical wheel, other buttons left to a K4 ruling, the Pencil hover not
+verified; the recommendation of the session). His answer: "D". This decides OD-M34 and approves MOB-093 to MOB-095 as
+changed. On a phone the keyboard no longer shrinks or resizes a remote desktop, two fingers either zoom or move without
+mixing, and an iPad's mouse, trackpad and Pencil point where they are. None changes a contract. The code of QuickDesk is
+ported with its notice.
+
+## R-645 — The screen stays on during a remote desktop session; the background session on Android waits for a test
+
+Operator, 2026-12-02, 17:23 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 5). He was asked OD-M35 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-096 (a live session in
+the background, on Android)? The session found that nothing keeps the screen on today and that no foreground service or
+background task exists; that the link starts again after 10 s away, on Android as on iOS, because Tauri maps the pause
+and the resume of Android to the same events (`apps/desktop/src-tauri/src/phone_resume.rs:9-12`, `mobile.rs:63-70`), so
+a session kept in the background would likely drop on the return; that wry pauses the web view when the application
+leaves the screen, while the hub ends a session after 15 s of silence and the keepalive of the tunnel is a JavaScript
+timer, so whether the connection survives in the background is not verified; that Termix Mobile's service works because
+its connections are native; that from Android 14 a foreground service needs a declared type and its permission, that
+`dataSync` may run 6 hours in 24 in the background, and that `remoteMessaging` and `specialUse` are calls of policy;
+that the Android project is generated at build time, so the entries need a plugin manifest; that a desktop session in
+the background had no end, and a notice that names the device would show on the lock screen; that keeping the screen on
+is a matter of the foreground and is needed on iOS too; that RA-054 and RA-060 are approved and not built, and MOB-022
+and MOB-036 hold the return on iOS today; and that aspia and Moonlight were cited with no file and Termix Mobile not at
+all. The options were A (as written, Android only; the recommendation of the row), B (the screen part approved for both
+platforms; the background part not approved, rewritten with the fixes of D and asked again after a test on a device), C
+(not approved) and D (approved as changed, with the background part built only after that test, a `remoteMessaging`
+service in a plugin manifest, no restart of the link while a session is held, an end after 15 minutes and on a
+swipe-away, a Disconnect action, a private notice with fixed words, the row's iOS claim corrected and the sources
+named). The session recommended B. His answer: "b". This decides OD-M35: MOB-096 is approved as changed for the screen
+only, so the screen stays on during a live VNC or RDP session in the foreground on Android and iOS. The session in the
+background on Android is not approved; its text is rewritten as a proposal, and it comes back to the operator when a
+test on an Android phone shows whether the web view keeps its connection in the background.
+
+## R-666 — A check of WebKit input for each iOS release, and composed text sent once, as changed
+
+Operator, 2026-12-02, 17:25 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 10,
+decision 6). He was asked OD-M36 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-097 (a check of WebKit
+input for each iOS release)? The session found that the row's claim, that the most frequent faults fixed in Guacamole and
+neko came from changes of iOS, is not supported: 6 of the 2,234 commits of neko name iOS, iPad, Safari or WebKit, and 2
+of 27 release summaries of Guacamole name iOS, while neko's composition fix `7d9553b7` concerns on-screen keyboards and
+the sweep claimed only that Guacamole's most-voted fixed issue was a regression of touch on iOS (GUACAMOLE-883, not
+checked); that the phone text field has no handler for `compositionend`, so a composed word goes out only when a later
+plain `input` comes; that the vendored `Guacamole.Keyboard` on the pane removes its `input` listener after the first
+composition (`guacamole.js:7887`), the fault that neko fixed, and that the vendored file is not edited; that Android's
+web view can show the same fault; that HT-171-touch already has one composition check but not for the iPhone, that the
+id HT-192 is used twice, and that the queue reads numeric HT ids only; that the text named no owner, trigger, place or
+record for the check, and no CI job runs WebKit or an iOS simulator; and that QuickDesk's flush (MIT) and neko's test
+file (Apache-2.0) can be ported. The options were A (as written; the recommendation of the row), B (the fix of composed
+text approved as its own item; the recurring check not approved), C (not approved) and D (approved as changed: the row's
+claim corrected; the fix split into its own item for the phone text field and, in a wrapper, the keyboard of the pane,
+with tests that replay orders of events; the check by a person on an iPhone and an iPad at each new major release of
+iOS, as a recurring HT entry with a numeric id and its result written in it; the duplicate HT-192 noted; the sources
+named; the recommendation of the session). His answer: "d". This decides OD-M36: MOB-097 is approved as changed, and
+MOB-109, split from it, is approved. A composed word typed on a phone reaches a remote desktop once, whatever order the
+browser sends its events in, and a person checks the input of WebKit when a new major release of iOS ships. The code
+of QuickDesk and the test cases of neko are ported with their notices.
+
+## R-551 — An optional lock of the phone application, with the hub token bound to the person, as changed
+
+Operator, 2026-12-02, 17:32 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 1). He was asked OD-M15 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-053 (a lock of the
+application with Face ID or a fingerprint)? The session found that there is no lock, no biometric code and no cover in
+the app switcher today; that the "Today" of MOB-053 left out the plugins `runner` and `workspace-preview` of the shell;
+that what the phone holds is the sign-in token of the hub, a Keychain item readable whenever the phone is unlocked on
+iOS and a file sealed by a key of the Android Keystore on Android, neither bound to the person, and that the token
+opens a session to each device through the hub, while the phone holds no SSH password or key (SEC-005); that the
+device key of the link must stay readable while the phone is locked (MOB-059), so sealing "the local store" would stop
+the link, and only the hub token can be bound to the person; that a PIN of the application would be a new secret to
+store and to guard against guessing, while iOS and Android fall back to the passcode of the phone (not checked in
+code); that the text did not make the lock optional, while Termix Mobile (Apache-2.0, React Native, so the idea only)
+makes it an option with a delay and a separate cover in the switcher, and seals its database because it holds SSH
+credentials; that on Android `FLAG_SECURE` also blocks screenshots; that a key bound to biometrics can become invalid
+when a face or a fingerprint is added; and that the biometric plugin that Tauri publishes was not checked. The options
+were A (as written; the recommendation of the row), B (an optional lock screen with biometrics, the passcode as
+fallback, a delay and a cover, the token not bound to the person), C (not approved) and D (approved as changed: an
+option, off by default, on the phone and the iPad; Face ID or a fingerprint with the passcode of the phone as fallback
+and no PIN of the application; a delay from at once to 15 minutes; the unlock asked on an open from a notice and on the
+approval screen of MOB-061; a cover in the switcher as a switch of its own, with `FLAG_SECURE` on Android only where
+the system offers nothing else; the hub token bound to the person while the lock is on, the keys of the link and of
+the pushes left readable; a new sign-in after a change of the biometrics, said in the setting; the "Today" and the
+sources corrected; the recommendation of the session). His answer: "D". This decides OD-M15 and approves MOB-053 as
+changed. With the lock on, a person holding an unlocked phone cannot open sessions to the devices without the owner's
+face, fingerprint or passcode, and the link and the pushes keep working while the phone is locked. No contract
+changes.
+
+## R-627 — Saved commands as keys, the file panel as a drawer and the phone device list, as changed
+
+Operator, 2026-12-02, 17:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 2). He was asked OD-M16 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-054 (saved commands as
+keys over the phone keyboard), MOB-055 (the file panel as a drawer) and MOB-056 (the phone device list: favourites, two
+card buttons, pull to refresh)? The session found, for MOB-054, that the text said only "no Enter", while RA-051 as
+changed also makes a saved command one line, typed as a paste, refused when paste is off (RA-033) and counted as input;
+that the key row of the phone sends raw bytes to the tunnel, past the paste-off rule and `safePaste`; that "a key can
+type a text" was a second store of commands with none of the limits of RA-051; that the text did not say where the
+layout is kept or that it covers SSH only; that THR-162 is proposed and bans a second multiplexer, not keys; and that
+Termix Mobile (Apache-2.0) has one key that opens a panel of snippets, so only its editable layout can be ported. For
+MOB-055, it found that the text relied on RA-055, which R-555 did not approve; that a phone cannot open
+the file panel today; that Nezha's drawer has a minimum height of 60% and is React code under WTFPL; and that saving a
+downloaded file in the web view of the application is not verified. For MOB-056, it found that the contract has no
+restart of a device, only `wakeDevice` and the restart of a container, and that a restart runs a privileged command, so
+it needs its own ruling, work in the daemon, a command and a security review; that no source was cited for the two
+card buttons; that favourites pinned above "Needs a look" would push problems down; that the list is already live, so a
+pull must say what it reads again, and needs a button besides the gesture; and that the source of Pulse concerns the
+bottom bar, which MOB-056 leaves out. The options were A (all three as written; the recommendation of the row), B
+(MOB-054 and MOB-055 approved as changed; MOB-056 not approved), C (not approved) and D (all three approved as changed:
+a key types a saved command of RA-051 as a paste and never as raw bytes, with no free text, the layout kept on the
+phone for each device, keys of removed or filtered commands hidden, SSH only, no `tmux` keys as a choice of design, and
+Termix's layout ported with its notice; a control in the phone session bar that opens the file panel as a drawer of at
+least 60% of the height, with the upload-off and download-off of RA-032, the sentence on RA-055 removed, the saving of
+a download checked on a device with the share sheet as fallback, and Nezha cited as an idea; favourites kept on the
+phone for each account and placed after "Needs a look", a Logs button, a pull to refresh with a Refresh button, no
+Restart, and the source of Pulse dropped; the recommendation of the session). His answer: "d". This decides OD-M16 and
+approves MOB-054 to MOB-056 as changed. On a phone, a saved command can be typed from a key under the same rules as a
+paste, the file panel opens from the session bar, and the device list gains favourites, a Logs button and a refresh.
+None changes a contract. A restart of a device from the phone is not approved; it needs a proposal of its own.
+
+## R-552 — The approval bar, an answer from the inbox row and a press for a destructive request, as changed
+
+Operator, 2026-12-02, 17:43 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 3). He was asked OD-M23 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-073 (the approval bar in
+the place of the composer), MOB-074 (an answer from the inbox row) and MOB-075 (a press of 800 ms for a destructive
+call)? The session found that the "Today" text holds; that an answer needs the `process` and the `revision` of
+`agentThreadControl`, while the inbox query reads only the summary, and MOB-076 asks the hub for one line of the
+question, not for these; that the contract gives the client only the kind, the subject and the details of a request,
+while the runner knows the tool, so the client cannot mark a request as destructive, and a match on the subject alone
+cannot tell a command from a path; that Agent of Empires (MIT) decides on the server from the name of the tool, holds
+both of its Allow answers, matches only `rm -rf`, `rm -fr` and the literal text `$home/.ssh`, and vibrates with
+`navigator.vibrate`, which WebKit on iOS does not have; that MOB-075 opened a destructive request in full, while MOB-074
+put its answers on the row and MOB-078 on a swipe, past the press; that Anima.ing also has Allow for this session; that
+the row of VS Code (MIT) shows 3 lines with Allow once and the rest in a hover, which a phone does not have, so an
+Allow from the row could approve text that the person never saw; that no competitor puts the bar in the place of the
+composer, and Sheprd's sheet (Apache-2.0) is the closest; that the press is not a guard, because the command line has
+none; and that "no tool answers an approval" comes from THR-031, not MCP-005. The options were A (all three as written;
+the recommendation of the row), B (MOB-073 and MOB-075 approved as changed; MOB-074 not approved, the row staying a
+link), C (not approved) and D (all three approved as changed: the bar with the oldest request and a count, and Details
+for the full text; one control read for each waiting row, Allow once and Decline on the row only when the whole request
+fits on 3 lines, else the row opens the thread; no answer on the row or a swipe for a destructive request; the runner
+marking a destructive request, carried by K10 Section 6.5 and K1 under CON-001, shown by the command line; the patterns
+named; the press for both Allow answers, Decline a tap, the haptics of the shell; the stops, the second step for a
+screen reader and the words "not a guard" kept; the sources and the line ranges corrected; the recommendation of the
+session). His answer: "D". This decides OD-M23 and approves MOB-073 to MOB-075 as changed. On a phone, a waiting request
+sits where the thumb is, a short request can be answered from the inbox, and a destructive request always shows in
+full and needs a press. The mark of a destructive request changes K10 and K1, and that change needs its own ruling
+(CON-001).
+
+## R-576 — The question, the branch and the line counts on the phone inbox row, and a swipe that only shows, as changed
+
+Operator, 2026-12-02, 17:46 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 4). He was asked OD-M24 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-076 (the question, the
+branch and the line counts on the phone inbox row) and MOB-078 (a swipe that only shows actions)? The session found
+that the "Today" text holds but its citation of `AgentThreadSummary` had moved to `schema.graphql:4329-4338`; that for a
+thread launched through the hub the text of the request already reaches the phone through `agentThreadControl`, which
+MOB-074 reads for each waiting row, while other threads need a field of the summary of the hub from a device whose
+switch of OD-THR19 is on; that the branch on the desktop comes from the runner on the computer, and a branch field of
+the hub needs CON-001 and CMD-030, because THR-018 keeps the branch out of the MCP tool; that nothing counts the lines
+of a thread, so the counts need work in the runner; that Agent Manager (Apache-2.0) shows the launch prompt or the last
+line of the pane, not the question, and Claude Squad (AGPL-3.0, idea only) shows a branch and counts; that the hub
+offers only prompt, answer and stop, for threads launched through it, while settle, snooze, rename and archive work
+only on the computer, and the end of a session needs a step to confirm; that the answers on a swipe must follow
+R-552; that T3 Code (MIT), the product that Code copies, does an action on a full swipe, while Multica dropped
+its full swipe after archives set off by a scroll and Happy (MIT) only shows an action; and that, with MOB-074 needing no
+change of the contract, MOB-078 is work of the client. The options were A (both as written; the recommendation of the
+row), B (MOB-078 approved as changed and MOB-076 for the question line only, from the read of MOB-074; the branch and the
+counts not approved), C (not approved) and D (both approved as changed: the question of a thread launched through the
+hub from the read of MOB-074, the request of MOB-074 taking the place of the line; the other question, the branch and
+the counts as fields of the summary of the hub under TH21, THR-012 and CON-001, the counts from new work in the runner;
+the command line showing the fields and the MCP tool giving no branch, with the reason in Section 7 of the command line
+plan; a missing field not shown; the citations corrected; the swipe showing the answers of MOB-074 with its rules, Stop
+and End session with its confirm, and no actions of the runner on the computer and none for a thread not launched
+through the hub; no action on a long swipe, no open on a vertical scroll, each action also in a menu; the difference
+from T3 Code stated; the recommendation of the session). His answer: "D". This decides OD-M24 and approves MOB-076 and
+MOB-078 as changed. A phone inbox row shows what the agent waits on, and, once the hub carries them, its branch and its
+line counts; a swipe shows the actions and never does one by itself. The fields of the summary change K1 and need
+their own ruling (CON-001).
+
+## R-563 — The connection state of Code on a phone: three cases, notices after a resume and the marks of gaps, as changed
+
+Operator, 2026-12-02, 17:50 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 5). He was asked OD-M25 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-079 to MOB-081 (the
+connection state on a phone: three named cases, a wait of 2 s before the notice, and a mark for a gap)? The session
+found that the "Today" text holds; that MOB-079 overlaps MOB-058 (R-621), which already sets the states of
+a phone for "no network" and "the hub does not answer", with a different rule; that one failed request makes the shared
+status of the hub unreachable at once, and that status also drives the NET-004 strip of the desktop; that
+`Device.metricsStale` gives the third case with no change of the contract; that Agent Orchestrator (Apache-2.0) gives no
+Retry while the phone is offline and waits for 3 failures and 15 s; that the source of MOB-080 was wrong, because the
+`wsBackoff.ts` of Agent of Empires (MIT) is a schedule of retries and its banner shows at once, while its 2 s hold back
+error toasts after the page hides or shows (`fetchInterceptor.ts:6`); that copying `wsBackoff.ts` would conflict with
+R-621, and a blank 2 s after a resume would conflict with MOB-058; that the gap of MOB-081 cannot happen,
+because the daemon assigns contiguous sequences and the hub refuses a skip (K8 Section 4.2), and that reading the
+snapshot again would skip entries, because it holds only the newest 64; that the real gaps are entries older than the
+snapshot with no mark, a gap of the runner on the synced path with no mark, and no check that each entry follows; and
+that Herdr's `events_lost` would add an error to the contract for a case that the hub cannot reach. The options were A
+(all three as written; the recommendation of the row), B (MOB-079 approved as changed; MOB-080 and MOB-081 not
+approved), C (not approved) and D (all three approved as changed: the first two cases on the states and limits of
+MOB-058, with the desktop strip unchanged; the third case from `metricsStale`; Retry only where it helps; error messages
+held back for 2 s after a resume, with Reconnecting shown and the backoff of the client socket kept, the code of Agent of
+Empires ported with its notice; marks for older entries, for a gap of the runner on the synced path and for an entry
+that does not follow, with a new follow from the cursor and no new read of the snapshot; the citations corrected and
+Herdr not ported; the recommendation of the session). His answer: "D". This decides OD-M25 and approves MOB-079 to
+MOB-081 as changed. Code on a phone says whether the phone, the hub or the computer is down, does not flash errors at
+each resume, and marks the entries that it does not show. None changes a contract.
+
+## R-626 — Shift+Tab and a repeat on the phone key row, and a compose sheet, as changed
+
+Operator, 2026-12-02, 17:52 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 6). He was asked OD-M26 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-082 (more keys on the
+phone key row) and MOB-083 (a compose sheet)? The session found that the "Today" text holds, but leaves out the Keys
+menu, which already has Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+L, Esc and Tab, while the Ctrl latch types any Ctrl key, so the
+row's reason was wrong and only Shift+Tab and a repeat are missing; that a key already sends on release; that the cap of
+8 keys comes from the toolbar of Agent of Empires and would cut the built row of 12 keys, which scrolls on purpose and
+matches mockup 8, while VibeTunnel allows 12 keys in each of 2 or 3 rows; that the grid of Ctrl keys overlaps the Keys
+menu; that keys that the operator picks would be a second editor beside MOB-054; that MOB-091 reuses the layout of the
+row with its own keys; that MOB-083 did not say that the sheet is refused when paste is off, that text with line breaks
+runs line by line when the shell has not asked for bracketed paste, where the draft is kept, that autocorrect and
+dictation can send text off the phone, or that the text counts as input; that the rule of bracketed paste is in K4
+Section 8.7, which names the paste event and the Keys menu as the paths of paste; that no reason was given for the
+command line (CMD-030); and that the sources of VibeTunnel and Agent of Empires (both MIT) say what is claimed. The
+options were A (both as written; the recommendation of the row), B (MOB-082 approved as changed; MOB-083 not approved),
+C (not approved) and D (both approved as changed: the row keeping its 12 keys and its scroll, Shift+Tab after Tab and
+mockup 8 changed with the build; a repeat after 400 ms and each 80 ms for a key that sends bytes, Ctrl and Alt kept as
+latches; no grid, the Keys menu gaining Ctrl+R, Ctrl+U and Ctrl+W; the keys picked with the editor of MOB-054; SSH only;
+the sheet opened from the Keys menu so that K4 does not change, sending as a paste that is refused when paste is off,
+goes through `safePaste` and counts as input, with Send and Send and Enter; a confirmation for line breaks without
+bracketed paste; the draft in memory only; a warning against passwords; the citations corrected and the reason in
+Section 6 of the command line plan; the recommendation of the session). His answer: "D". This decides OD-M26 and
+approves MOB-082 and MOB-083 as changed. The phone terminal gains Shift+Tab, a repeat and more Ctrl keys without losing
+a key, and a long prompt can be written in a native field and sent under the same rules as a paste. No contract
+changes.
+
+## R-590 — Local echo in the phone terminal, with its rules written down, as changed
+
+Operator, 2026-12-02, 17:55 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 7). He was asked OD-M27 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-084 (local echo in the
+phone terminal), with the overlay of Codeman (MIT) as a dependency and the rules of cmux (GPL-3.0-or-later) as an idea
+only? The session found that the client has no local echo and detects no alternate screen; that the package
+`xterm-zerolag-input` is real, at 0.4.3, MIT with its own licence, with no dependencies and one maintainer, still 0.x;
+that it names xterm.js v5 and v7 and later, and on xterm.js 6.0.0, which has no public `dimensions`, reads the size of a
+cell from a private field; that it has two addons, the text named neither, and `PredictiveEchoAddon` has none of the
+rules of MOB-084, only a hook; that the client cannot see the echo setting of the remote terminal, so the password rule
+needs a mechanism, which in cmux is four rules (output that was not predicted ends the run, Return and keys that are not
+printable end it, an echoed `*` never counts, and drawing starts after two echoes), of which MOB-084 named one; that
+the text gave no numbers, while cmux starts above 25 ms, stops for 30 s after 4 misses in 10 s and keeps a guess 1.5 s
+with at most 40 in flight; that the terminal type-ahead of VS Code (MIT) is a source of rules but writes into the
+buffer; that no contract changes; and that a program that turns echo off with no output first was not tested. The
+options were A (as written; the recommendation of the row), B (approved as changed with the rules and numbers, the
+overlay written in the client with no dependency), C (not approved) and D (approved as changed: `PredictiveEchoAddon`
+pinned at 0.4.3 with its licence beside its user, a spike on xterm.js 6.0.0 with WebGL before the build and a check at
+each upgrade, and the overlay of B if the spike fails; the rules and the numbers written into MOB-084, with a start
+above 30 ms; a test of `sudo`, `read -s` and typing ahead after Return; the phone layout and SSH only, with a setting to
+turn it off; no contract change, with the reason for no command in Section 6 of the command line plan; cmux an idea
+only and VS Code cited for the rules; the recommendation of the session). His answer: "D". This decides OD-M27 and
+approves MOB-084 as changed. On a phone, a typed character shows at once over the terminal when the echo is slow, and
+never on a prompt that does not echo. The overlay of Codeman is a dependency with its notice; no code of cmux is taken.
+No contract changes.
+
+## R-618 — A Changes view of a thread on a phone, in two steps, as changed
+
+Operator, 2026-12-02, 17:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 8). He was asked OD-M29 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-086 (a Changes view of a
+thread on a phone)? The session found that the phone shows a change only as plain text inside a request; that K1 has
+no read of the changes of a thread, but the hub already stores the patch of each edit and the turn diffs of Codex,
+redacted and at most 32 KiB each, and K10 requires the sharing of the transcript for each thread that the phone starts;
+that the whole diff of a thread is only on the runner, through its local socket, so relaying it changes K10 Section 6.5
+and K1 (CON-001) and needs CMD-030, which the row did not name, and agent-threads.md does not name MOB-086; that "the
+files that the agent wrote" matches no scope, while Happy compares with the branch base or shows uncommitted files and
+reads each file live, and Sheprd shows the whole change against either base; that no MCP tool returns the content of a
+file; that the code leaves the computer behind the switch of OD-THR19 and is kept in plain form on a hosted hub
+(R-292); and that the sources of VS Code and Happy (MIT) say what is claimed, while Sheprd (Apache-2.0), OpenChamber
+(MIT) and the review diff of T3 Code (MIT), the reference of the layout, were not cited. The options were A (as written,
+waiting for a read that agent-threads.md adds; the recommendation of the row), B (approved as changed, built only from
+the stored entries), C (not approved) and D (approved as changed: the "Today" corrected; step one built from the stored
+entries with no change of the contract, saying that it is partial; step two the whole diff of the thread relayed from the
+runner at the request of the daemon, with a change of K10 Section 6.5 and K1 under CON-001, limits of size, a read in
+the command line and no MCP tool, and a task of agent-threads.md; threads with no checkpoints keeping step one; the scope
+named as the first checkpoint to the last; the switch of OD-THR19 and the plain form on a hosted hub stated; the layout
+kept; the sources added; the recommendation of the session). His answer: "D". This decides OD-M29 and approves MOB-086
+as changed. A phone can show what an agent changed: first from the patches that the hub already holds, and later the
+whole diff of the thread. Step two changes K10 and K1, and that change needs its own ruling (CON-001).
+
+## R-583 — The launch sheet on a phone: the state of each computer now, the model and the effort later, as changed
+
+Operator, 2026-12-02, 17:59 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 9). He was asked OD-M30 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-087 (a launch sheet on a
+phone with the model, the effort and the state of each computer)? The session found that the "Today" text holds but its
+lines of the contract had moved; that the state of a computer needs no change of the contract, because its status, the
+time last seen and the usage windows are in K1, and that a usage window belongs to the account of a program, shared by
+its devices; that TH30 is done (R-460, version 8), so the model and the effort need a new version of the contract, of
+K10 Section 6.5 as well as K1, within the claim of 8 KiB; that the list of models must come from the record of THR-214
+(R-557), while the daemon does not upload the list of models today; that THR-040 checks each value that
+becomes an argument, so a value from the hub must be checked again at the daemon; that the start target carries no
+ceiling (R-575), and a launch on the phone has no step for the question between the subscription and a key
+(R-550); that six sheets differ from C3, which has one button for the model and the effort; and that
+HumanLayer (Apache-2.0) shows the state, the version and the usage in a web menu, with the model elsewhere, while Sheprd
+(Apache-2.0) has an effort card for a running session. The options were A (as written; the recommendation of the row),
+B (the state of each computer only; the model and the effort not approved), C (not approved) and D (approved as
+changed: step one with the state of each computer from the devices and the usage window of the account of the program,
+with no change of the contract; step two with the model and the effort, a new version of K10 Section 6.5 and K1 under
+CON-001, the list from THR-214 uploaded by the daemon, a check at the daemon, a security review and CMD-030; the sheet
+saying that the computer can lower the access and that a thread starts without the key until the question is answered;
+one sheet laid out as C3; the citations corrected; the recommendation of the session). His answer: "d". This decides
+OD-M30 and approves MOB-087 as changed. On a phone, the launch sheet shows whether each computer is up and how much of
+its usage window is left; the choice of the model and the effort comes with step two, whose change of K10 and K1 needs
+its own ruling (CON-001).
+
+## R-624 — Pairing a phone: a code for each direction, a sign-in QR of 60 s, and a list of phones with Revoke, as changed
+
+Operator, 2026-12-02, 18:04 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 11,
+decision 10). He was asked OD-M31 of the [mobile plan](plans/mobile-plan.md): does he approve MOB-088 to MOB-090 (a code
+on both screens when a phone pairs, a sign-in QR valid for 60 s and one use, and a list of phones with Revoke)? The
+session found that link devices already have a list with Revoke, which ends only the link (LNK-004), and that
+command-line sessions have their own, but that nothing lists the sign-in of a phone or ends it by itself; that the
+removal of a device row ends neither its link nor its sign-in; that a login token lives 30 days, names its link device
+only after a sign-in with the account on a hosted hub, and is joined to no push install, so a Revoke that ends all three
+needs a change of K2 and K1 (CON-001), CMD-030 and a task, none of which the row named; that the app lock is off by
+default and R-459 makes Full access the default ceiling, so a lost phone has no remedy of its own; that Sheprd
+(Apache-2.0) binds its six digits to the key of the phone, keeps a QR 60 s and an approval 120 s, and ends a revoked
+phone on each machine, while Happy (MIT) compares four emoji from a key exchange in which the phone commits first; that
+in an enrolment a code helps only when a join waits for Allow, which is the queue of HM-D29 and HMD-009, while an
+invite admits a device by itself (LNK-003) and its QR carries the pre-shared key of the hub; that in a sign-in a code
+does not stop a QR that a phishing page relays, while the client that asks, the words "approve only a sign-in you
+started", the unlock before Allow and a short life do help; that MOB-061 already shows a fingerprint, so one value
+should serve both; that the enrolment part also touches tasks M3-3 and M3-6; and that the hub's device code of the
+command line already keeps only digests with states and attempts. The options were A (as written, in task M3-7; the
+recommendation of the row), B (MOB-089 and MOB-090 only; the code not approved), C (not approved) and D (approved as
+changed: MOB-089 built as the device code of the command line, in M3-7; MOB-088 for a sign-in with the client that asks,
+a code bound to its key, the unlock before Allow, and Deny, 120 s or a second scan ending it; MOB-088 for an enrolment
+only when a join waits, after HM-D29, with the text saying that an invite admits a device by itself and that a
+photographed invite exposes the pre-shared key; one value to compare, shown by MOB-061 too; MOB-090 a list of phones
+whose Revoke ends the sign-in, the push install and the link in one step, with a migration of K2 and a query and a
+mutation of K1 under CON-001, a login or browser token only (D-23), CMD-030 and a new task; the scope named; the
+citations and the "Today" corrected; the recommendation of the session). His answer: "D". This decides OD-M31 and
+approves MOB-088 to MOB-090 as changed. A phone signs in with a short-lived QR and an approval that shows who asks and
+needs the unlock; the code for an enrolment waits for the queue of HM-D29; and a lost phone can be cut off in one step,
+once the change of K1 and K2 has its own ruling (CON-001).
+
+## R-553 — The approval row of Code shows the machine, the folder, the tool and the patch, as changed
+
+Operator, 2026-12-02, 18:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 1). He was asked OD-THR107 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-216 (the
+approval row of Code shows the machine, the folder, the tool and the patch, folded, beside the copy of the row of T3
+Code)? The session found that the runner already passes the diff of a request to the client (THR-032), but that the
+timeline gives the approval row only the subject and the tool, so a change of a file shows only its path; that the
+desktop owner TH15 is the side of the runner, while the row on the screen is TC3, whose approvals are in place; that the
+phone already puts a request in an approval bar with a Details control (MOB-073, R-552), and that K10 calls
+`details` the complete review text of the adapter, so the patch reaches the phone with no change of the contract; that
+T3 Code at the reference shows the detail only, and a later version adds the app and the reason, which the row of Code
+has already; that HumanLayer (Apache-2.0) folds a command or an input past 8 lines or 600 characters and shows an edit as
+a diff card, and that OpenChamber (MIT), which the row did not cite, shows the working directory and the patch; that the
+fold of THR-216 counted only the lines of a patch; and that the addition makes the pictures of the row again (THR-148).
+The options were A (as written; the recommendation of the row), B (no: the row of T3 Code only), C (not now: the copy
+first) and D (approved as changed: the desktop row owned by TC3 and the phone form inside the Details control of MOB-073
+in TH52; the patch from the `diff` of the request, and from `details` of K10 for another machine, with no change of the
+contract; a fold for a command, an input or a patch past 12 lines or 600 characters, with the open content scrolling in
+the fixed height; the machine from stage 2, and the lines of the app and of the reason kept; the branch saying that the
+pictures are made again; the sources completed; the recommendation of the session). His answer: "D". This decides
+OD-THR107 and approves THR-216 as changed. Code shows what an approval approves, with the patch that the client already
+holds, on the desktop and on the phone.
+
+## R-593 — A long thread in Code: the count of dropped entries, a measured gate, a reveal only if needed, as changed
+
+Operator, 2026-12-02, 18:24 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 2). He was asked OD-THR109 of [agent-threads.md](proposals/agent-threads.md): what does Code add to the copy of
+the timeline for a long thread (THR-218)? The session found that the client keeps the newest 2,000 entries and counts
+the rest, but that the timeline of Code uses the count only for the keys of its rows, so entries go in silence, while the
+older views already say how many are not shown; that T3 Code at the reference already has "Load earlier turns", so the
+load control is copy work and only the count is new; that the call `earlier` of TH106 is built and no client calls it,
+and that the runner keeps 4,000 updates or 4 MiB of a thread, so older entries often come from the session file; that
+on the phone and through the hub the transcript reads forward only and no contract has a read back (CON-001); that the
+reveal of Paseo (Apache-2.0) draws the text that waits over 150 ms, at most once in a frame of 60 Hz, keeps the full text
+in the store, shows text seen for the first time whole and the rest at the end of the stream, while its history window
+is a window of 20 mounted items and not a limit of entries, and it merges over 60 ms and measures the p95 gap; that
+`$lib/motion/` has no frame clock; and that the count and the reveal differ from T3 Code (THR-148). The options were A
+(the cut shown and the gate now, the reveal only if measured; the recommendation of the row), B (all three now), C
+(nothing beyond the copy) and D (approved as changed: the load control named as copy work and the count with the words
+of the older views as the addition; on this computer the load through `earlier` and the session file, and on the phone
+or through the hub the count only until a read back has its own ruling; the gate a test behind a flag with a seeded
+mock stream that measures the variation of each frame and the p95 gap, never with the data of a person; the reveal
+rewritten with the rules of Paseo and a new frame clock; the sources corrected; THR-148 cited; the recommendation of the
+session). His answer: "D". This decides OD-THR109 and approves THR-218 as changed. A long thread in Code never drops
+entries in silence, and a paced reveal comes only if a measure shows that the text jumps.
+
+## R-661 — Viewed marks and kept comments in the diff of Code, as changed
+
+Operator, 2026-12-02, 18:28 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 3). He was asked OD-THR110 of [agent-threads.md](proposals/agent-threads.md): does the diff of Code keep a
+viewed mark for each file and mark outdated comments (THR-219)? The session found that the diff panel of Code has no
+comment, no viewed mark and no outdated state; that T3 Code at the reference has viewed marks with "Changed" on its pull
+request page, not on the diff of a thread, so the row was right only for the diff of a thread, and the copy of TH66
+brings them; that Agent Manager (Apache-2.0, with a NOTICE) keys a mark by scope and path with the hash of the diff as
+its value, moves a comment to its new line when its excerpt is found once, and lets the agent mark a comment handled;
+that THR-031 covers approvals and questions, not comments, so the rule for the person needs an action of the runner for
+the person and no MCP tool; that THR-219 named no store, and a change from the phone needs a change of K10 and K1
+(CON-001); that the Git stage already keeps a reviewed snapshot for `commit --reviewed`; that OpenChamber (MIT) clears a
+mark when the file changes; and that the check boxes and the comments change the copied diff (THR-148). The options were
+A (as written; the recommendation of the row), B (no: the comments of T3 Code only), C (viewed marks only, copied from
+the pull request page of T3 Code) and D (approved as changed: the check box and the words of T3 Code; a mark for each
+scope and path with the hash as its value; the store in the record of the thread through an action of the runner for
+the person, no MCP tool, and the phone after a change of K10 and K1; words apart from the reviewed snapshot; a comment
+that follows its exact text when found once and is outdated otherwise, with its review round; only the person marks a
+comment handled, and the prompt of Agent Manager not ported; THR-148 and OpenChamber cited; the recommendation of the
+session). His answer: "D". This decides OD-THR110 and approves THR-219 as changed. In a long review the person sees
+which files changed since they looked, and which comments the agent's changes made outdated.
+
+## R-632 — The checks of a pull request on the row of a thread, the review after its own ruling, as changed
+
+Operator, 2026-12-02, 18:30 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 4). He was asked OD-THR111 of [agent-threads.md](proposals/agent-threads.md): does the badge of a pull request
+on the row show its checks and its review (THR-220)? The session found that the row of Code shows a branch and no pull
+request, and that T3 Code shows the state of the pull request only; that "where the details card reads them" names a
+reader that does not exist, because no production code gives the details card its checks, while K1 has
+`PullRequest.checks`, which the Projects page reads; that K1 has no state of a review and the hub reads none, so
+"changes asked, approved" needs a read of the hub and a field of K1 (CON-001); that a thread does not know its pull
+request, because the runner calls no forge and K1 has no lookup by branch, and TH45 is not started; that the hub keeps a
+pull request 15 s and its checks 30 s or 600 s, so a poll each 15 s repeats the cache or costs GitHub requests; that
+Kilo Code (MIT) shows icons only, orders failure, changes requested and approved, and pauses while hidden; that THR-220
+still called THR-211 "the wake"; and that Orca (MIT) shows the checks in words. The options were A (as written; the
+recommendation of the row), B (no: the state only, as T3 Code), C (the checks only; the review not approved) and D
+(approved as changed: the checks now through K1 `pullRequest.checks` and the forge module of Projects; the review
+approved and built after a read of the hub and a field of K1 have their own ruling (CON-001); a badge when TH45 has
+recorded the pull request of the thread; the reads matched to the caches of the hub, one list for each repository,
+`fresh` only on a refresh, no read while hidden; one word in the order of Kilo, never a pulsing colour alone; the text
+corrected; THR-148 cited; the recommendation of the session). His answer: "D". This decides OD-THR111 and approves
+THR-220 as changed. The row of a thread says when the checks of its pull request run or fail, and the review follows a
+change of K1 with its own ruling.
+
+## R-640 — A screen contract and a wait for the agent's device tool, as changed
+
+Operator, 2026-12-02, 18:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 5). He was asked OD-THR112 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-221 (a
+contract for the screen of `anima_device_open`) and THR-222 (wait for the screen), written into TH133 and TH142 before
+they start? The session found that nothing of the agent device tool is built and that each of its tasks is not started;
+that THR-221 cited the reconnect code of crossdesk, and that its note that the operation IDs of crossdesk are for file
+transfer only was false, because the protocol of crossdesk (GPL-3.0-only, idea only) has each rule of THR-221 for each
+input action, with an expiry of 30 s, a frame no older than 2 s, a first result for a repeated ID, a conflict for other
+arguments, and a release of held input; that THR-221 had no time limit, a check at the hub only, no answer for a
+repeated ID, and a rule for held input while THR-177 has no hold action; that QuickDesk (MIT) waits for a change only and
+compares an MD5 of the whole frame, so a caret or a clock never lets a screen be still, while the wait of crossdesk
+takes a change or a still screen over a region and returns a screenshot; and that the rules also land in TH138, TH143,
+TH146, TH150 and the review of TH145, and the new fields of K1 in CMD-031. The options were A (both into TH133 and TH142
+before they start; the recommendation of the row), B (later, after the first version), C (THR-221 only) and D (approved
+as changed: the citation corrected; observations that expire after 30 s and with the generation of the lease, a frame
+no older than 2 s, refused at the daemon and at the hub, points inside the image, a size limit in bytes; operation IDs
+with a first result, a conflict, a scope and a bounded keep, and a result that says whether input may have been sent;
+no input held between two actions; a wait for a change or a still screen over a region with a tolerance, at most 25 s,
+a screenshot with a new observation, ended by a lapse; the rules in TH133 with its K1 and K4 sentences under CON-001,
+TH138, TH142, TH143, TH146, TH150 and TH145, and CMD-031; the wording of the row corrected; the recommendation of the
+session). His answer: "D". This decides OD-THR112 and approves THR-221 and THR-222 as changed. An agent that drives a
+leased device cannot tap twice on a retry, nor tap on a screen that changed its size or whose frame is old, and it can
+wait for the screen to settle.
+
+## R-649 — A sign-in that the person types for the agent, and the agent's current action, as changed
+
+Operator, 2026-12-02, 18:40 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 6). He was asked OD-THR113 of [agent-threads.md](proposals/agent-threads.md): does he approve THR-223 (a request
+for a sign-in that the person answers) and THR-224 (the current action of the agent in the panel)? The session found
+that neither the device panel nor the tool is built, and that the panel is task TH144; that the value the person types
+would pass through the memory of the hub, which THR-223 did not say, nor that it is never logged; that R-439 (OD-THR82)
+lets the person and the holder tap at the same time, so the agent could move the focus or show the password while the
+person types, while crossdesk, neko and Jump Desktop block the agent during a sign-in; that the agent runs as the user
+of the machine and can read the screen of the device with its own shell, so the placeholder holds for the tool only;
+that an agent can install its own app from its worktree and show a false form, with a reason that it writes; that the
+placeholder had to last the whole request and a wait must not report changes; that a value must go as key events and
+never as an argument of a command; that the closest precedent, the unlock of crossdesk, was not cited; and that the
+caption of QuickDesk is a design document only, while crossdesk has a built mark. The options were A (both in the first
+version of the panel, THR-223 in the review of TH145; the recommendation of the row), B (THR-224 only), C (neither now)
+and D (approved as changed: a masked field sent once as key events; the input of the agent refused while a request is
+open, an exception to OD-THR82 of R-439 for that time; a placeholder over screenshots and waits from the opening to the
+end; the value never stored, logged, audited or in an event, the hub having it in memory; an audit without the value;
+one request for each lease, a limit of rate, an end after 5 minutes; fixed words, the reason of the agent quoted and
+marked, the app in front named and whether this lease installed it, a test account suggested, only the person answers,
+"Needs you" and a notice; the risk of the own shell of the agent recorded in TH134 and TH145; the current action from
+fixed templates that name the holder token, the tap mapped to the video, carried by a field of K1 or a message of K4
+under CON-001; the tasks named; the sources completed; the recommendation of the session). His answer: "D". This decides
+OD-THR113, approves THR-223 and THR-224 as changed, and makes an exception to OD-THR82 of R-439: while a request for a
+sign-in is open, the input of the agent is refused. An agent that meets a sign-in on a leased device can ask the
+person, who types it where the agent cannot act or see it through the tool.
+
+## R-655 — The tray shows the threads that need the person, the threads that work and the limit of each account, as changed
+
+Operator, 2026-12-02, 18:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 12,
+decision 7). He was asked OD-62 of the [design specification](spec/design-spec.md): does the tray item of the desktop
+application show the thread counts and the highest limit (CLI-006, CLI-007)? The session found that the tray today has
+the lines of stay-awake, "Open Anima.ing", "Stop Remote Desktop" and a fixed tooltip, and that R-588 (LNK-024)
+already makes it the one tray with the lines of CLI-006; that CLI-006 asks for the count of "Needs you" of THR-057 while
+the row asks for the same count as the dock of slice C7, which copies the badge of T3 Code, a count of the notifications
+that are not read that is 0 while a window has focus, so both cannot hold; that the list of threads is read only while
+the page is visible and the state Working is a rule of time, so the counts freeze when the window is hidden, and the
+window closes, not hides, except on a Mac with Apple silicon while Remote Desktop runs; that the limits are read only by
+the Usage screen, the share can be empty and the address of an account is its email; that Tauri 2.12.5 has no tooltip of
+a tray on Linux and no text beside the icon on Windows; that no change of the hub or of K1 is necessary; and that
+Nimbalyst, VibeTunnel, happy-agent and OpenChamber (each MIT) show such counts or limits in a tray, while T3 Code has no
+tray. The options were A (yes, as written; the recommendation of the row), B (no: the tray keeps only its lines), C (the
+counts only, not the limits) and D (yes, with fixes: one count, "Needs you" of THR-057 as the navigation shows it, with
+the rule of the dock of C7 removed and the dock kept as the copy; the group Working of the list, Starting and Working,
+with the states of THR-190 to THR-192 counted where the list puts them; the counts kept current while the window is
+hidden, a timer for the rule of 2 minutes, a new Tauri command, and the time of the read once the page is gone; text
+beside the icon and a tooltip on macOS, the first line of the menu on Linux, a tooltip and the first line on Windows; for
+CLI-007, the window that holds each account back by the rule of happy-agent, the program, the plan and `shortKey`, never
+the email, the age of an old report, and the limits read live; a setting that hides the text beside the icon; the
+evidence corrected; the recommendation of the session). His answer: "D". This decides OD-62 and approves CLI-006 and
+CLI-007 as changed. The person sees, with the window hidden, how many threads need them, how many work, and how near each
+account is to its limit, with the same count as the navigation.
+
+## R-602 — Seven new readings of a device: four now and three later, as changed
+
+Operator, 2026-12-02, 18:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 1). He was asked OD-33 of the [design specification](spec/design-spec.md): which new readings, of pressure
+(MET-033), the series of containers (MET-034), the identity of drives (MET-035), the offset of the clock (MET-036),
+inodes and folders (MET-037), values in a container (MET-038) and values from a file (MET-039)? The session found that
+the CPU percent counts iowait as idle and that the daemon reads no steal, swap, pressure or OOM kills; that the
+Containers tab reads only `docker ps -a` over the SSH link of the hub, while the sources of MET-034 read the socket of
+Docker, which needs the group `docker` (root on the host) and breaks MET-020, and that the daemon already reads the
+cgroup files of the container of a hosted hub (HMD-071), as Netdata reads the cgroups of containers; that drives are
+keyed by their kernel name and HWH-001 is in a draft; that the hub refuses a whole batch when one point is more than
+60 seconds in the future or more than 1 hour old, so a fast clock loses each batch and a time of sending in a refused
+batch never reaches the hub; that in an LXC container the ZFS ARC of `arcstats` is the ARC of the host (Beszel); that
+`df -P -B1` gives no inodes and the reads of the sampling have 1.5 seconds; and that MET-039 gave no format. The options
+were A (MET-033 to MET-036 now and MET-037 to MET-039 later, as written; the recommendation of the row), B (all seven
+now), C (none) and D (A, with fixes: the CPU percent kept and iowait and steal as series beside it; the series of
+containers from their cgroup files with the reader of HMD-071, keyed by the container ID, no socket of Docker, the
+network absent where files cannot give it; the drive key as written with its citation corrected; the offset of the
+clock read before the range check and from a refused batch, with "Clock not synchronised" and the offset; MET-037 to
+MET-039 approved as later work with inodes from `df -P -i`, folders measured outside the sampling with limits, the CPU
+of LXC from the cgroup and the ARC subtracted only outside a container, and a fixed line format for the file; one ruling
+for the change of K8 of the four built now (CON-001), and the new series in the hub API, the command line and the MCP
+server (CMD-030); the recommendation of the session). His answer: "D". This decides OD-33 and approves MET-033 to
+MET-039 as changed: MET-033 to MET-036 now, MET-037 to MET-039 as later work. It is the ruling of CON-001 for the change
+of K8 that MET-033 to MET-036 make. A device then shows its pressure, the use of each container, a drive under one key
+and a clock that is wrong, and the daemon gets no root access for it.
+
+## R-592 — Long ranges, zoom, a response chart and a heartbeat detail now, a live chart later, as changed
+
+Operator, 2026-12-02, 19:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 2). He was asked OD-34 of the [design specification](spec/design-spec.md): which chart changes, of long ranges
+(MET-040), zoom (MET-041), the live chart (MET-042), the response chart (DEV-029) and the heartbeat detail (DEV-030)?
+The session found that the hub keeps the hour aggregates 90 days and the day aggregates 730 days, but that its reader of
+a chart knows only the minute and the hour tables, and that `MetricRange` of K1 has only `HOUR`, `DAY` and `WEEK`; that
+MCP-041 reaches 90 days back and MET-040 1 year, and that MCP-041 cites a stale line; that K1 takes only a range, so a
+zoom inside a week gives hourly points and cannot keep 12 points without `from` and `to`, the change that MCP-041 also
+needs; that a drag is the only way to zoom, with no path for the keyboard or one tap, and that a pinch can take the
+pinch zoom of the page; that the aggregates of a check keep only the average, that a Down beat feeds it today, and that
+the migration of Uptime Kuma gives its new columns a default of 0; that the hub keeps no attempt and no notification for
+a beat and cannot find them again; that the bar of the device card is inside a link; that the row gave MET-013 as what
+stops MET-042, while the hub already sends instructions in its answer to a push, and the real costs are a member of K8,
+MET-014, MET-015 and a count of viewers; and that the sources in Vue and React are ports, not copies. The options were A
+(MET-040, MET-041, DEV-029 and DEV-030 now, MET-042 later, as written; the recommendation of the row), B (all five now),
+C (none) and D (A, with fixes: `MONTH`, `QUARTER` and `YEAR` in `MetricRange` with a reader of the day table, the command
+line and MCP-041 to the same reach; `from` and `to` in K1, the finest table that holds them, buttons and a typed start
+and end, the pinch zoom of the page kept, one history entry for each zoom, no live points while zoomed; a minimum and a
+maximum that can be empty, only Up and Degraded beats in them, a response series in K1, the command line and MCP; the
+attempt and `notified` for each beat, "Not recorded" before, only the bars of the check history and of the header, one
+stop of the Tab key; MET-042 later with its true costs; this ruling the ruling of CON-001 for the changes of K1 and K2 of
+the four; the recommendation of the session). His answer: "D". This decides OD-34, approves MET-040, MET-041, DEV-029
+and DEV-030 as changed and MET-042 as later work, and changes MCP-041 to reach as far back as the longest range of
+MET-003. It is the ruling of CON-001 for the changes of K1 and K2 that MET-040, MET-041, DEV-029 and DEV-030 make. A chart
+then shows a year, a zoom keeps its detail, and a check shows its response time on a time axis with true gaps.
+
+## R-600 — A fixed form of the metrics tool for a line chart, built with MCP-041, as changed
+
+Operator, 2026-12-02, 19:17 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 3). He was asked OD-MCP1 of the [command line and MCP plan](plans/cli-mcp-plan.md): does
+`anima_device_metrics` get the fixed form of MCP-056 (`shape`, `unit`, the points in the order of time)? The session
+found that the tool keeps at most 60 points by taking each n-th one, so that for a week it drops two buckets of three
+and the two newest, and a chart can disagree with the highest and the last value of the same answer; that the hub
+already sorts the points, which K1 does not promise; that `anima` has no table of units, only the graphical client has
+one, and that most kinds of K1 do not state their unit, the network not even bytes or bits; that MCP-056 kept only `at`
+and `value` for a point, while the approved MCP-041 asks for the average, the maximum and the peak with its time, so the
+form would change twice; that the output schema declares only `device` and `series` (MCP-009); and that Pulse (MIT)
+returns `unit` and `downsampled` and merges buckets with the newest kept, and Netdata (GPL) reduces by the average, the
+minimum or the maximum. The options were A (yes, as written; the recommendation of the row), B (no), C (the units
+only) and D (yes, as changed: `min` and `max` kept, `shape` 1 with the peak of MCP-041, the two built together; a merge
+of buckets that keeps the newest, with `downsampled` and `pointCount`; a closed list of units in `anima`, `unit: null`
+for an unknown kind and a test, the unit of each kind stated in K1 as a change of text under CON-001; the form declared
+in the output schema; a test of the order of time; the text of the row corrected; the recommendation of the session).
+His answer: "D". This decides OD-MCP1 and approves MCP-056 as changed, to be built with MCP-041. It is the ruling of
+CON-001 for the change of the text of K1 that states the unit of each `MetricKind`. An agent or a client then draws a
+series of a device with the right unit and with its peaks, from one form that changes only when `shape` says so.
+
+## R-589 — The listening ports of a device now, without a new privilege, and its cost later, as changed
+
+Operator, 2026-12-02, 19:19 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 4). He was asked OD-42 of the [design specification](spec/design-spec.md): which facts of a device, the
+listening ports with "Add a check" (DEV-031) now and the machine cost (DEV-032) later? The session found that the daemon
+sends no list of listeners, while it has two readers of the socket table for model servers and AnimaOS workspaces
+already report their ports; that the Linux unit of the daemon runs with no capability, hides the processes of other
+users and cannot use netlink, and that on macOS the daemon runs as the user, so the program of most ports cannot be
+read, while the cited Netdata runs its tool as root; that CAP-025 is not the rule against a command line; that a check
+on a port of only this machine is always Down, because a check runs from the hub; that DEV-031 named only K8, with no
+rhythm and no limit; that a program name is text from the device and that the list shows the services of a machine to
+each reader; that R-115 listed listeners for later and R-149 took the containers; that K1 has no price; and that
+homebutler (MIT) classes the addresses and marks an owner that it could not see. The options were A (DEV-031 now and
+DEV-032 later, as written; the recommendation of the row), B (both now), C (neither) and D (A, with fixes: the socket
+table at the start and each 5 minutes, sent on a change; the port, the class of the address and the user, the program
+only when visible, "Not visible" else, never a command line; no new privilege, a name for the ports of root only by a
+ruling of its own; "Add a check" only where the hub reaches; K8 `listeners`, K1 `Device.listeners`, a table of K2,
+`anima device ports` and the MCP read in one ruling; the readers of the daemon reused; the reasons corrected; DEV-032
+later with its notice by the reminder engine and no traffic; the recommendation of the session). His answer: "d". This
+decides OD-42, approves DEV-031 as changed and DEV-032 as later work, and is the ruling of CON-001 for the changes of K8,
+K1 and K2 that DEV-031 makes. The operator then sees each port that listens on a device, and whom it belongs to when the
+daemon may see it, and the daemon gets no new privilege for it.
+
+## R-582 — A table of known services names containers by their image now and ports later, as changed
+
+Operator, 2026-12-02, 19:21 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 5). He was asked OD-53 of the [design specification](spec/design-spec.md): does he approve WEB-012, the table
+of known services? The session found that nothing names a port today, that the hub reads the image and the published
+ports of each container over SSH and keeps no list; that the source, LabTether (Apache-2.0), has 172 entries, names by
+the image first and never by the port alone, and fixed a lookup by port as a fault; that matching by image needs only
+the list of containers, which exists, while DEV-031 adds ports that can be named only by number, and many entries share
+one port; that the catalogue of HOST-012 is a second table of known applications; that a device with only the daemon
+gets no names of images; that a stored suggestion with an image would break the rule that the hub keeps no list; that
+the client has no icons for these names; and that a new field of K1 needs a ruling. The options were A (yes, after
+DEV-031, as written; the recommendation of the row), B (yes now, containers by image only), C (no) and D (yes, as
+changed: containers by image now; a port by number only when one entry alone has it, with DEV-031; the catalogue first
+and the table second; no image or name of a container stored; no icon until a checked set; `service` on a suggestion in
+K1 under CON-001, `anima` and MCP; the recommendation of the session). His answer: "D". This decides OD-53 and approves
+WEB-012 as changed. It is the ruling of CON-001 for the field `service` of K1. A container then shows the name of its
+service, and a port shows one only when its number cannot mean another.
+
+## R-559 — A report of what changed on a device, without its programs, as changed
+
+Operator, 2026-12-02, 19:22 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 6). He was asked OD-57 of the [design specification](spec/design-spec.md): does he approve DEV-039, a change
+report between snapshots and its MCP read? The session found that nothing compares two states of a device; that the
+containers come over SSH, not from the daemon, and that the hub keeps no list of them (R-149,
+`hosted-applications-plan.md`), so their snapshots change that rule; that the daemon has no reader of processes and its
+unit hides the processes of other users, and that snapshots of programs on a workstation record what a person runs;
+that homebutler (MIT) runs on the server, keeps its snapshots there and hashes the whole command of a process, which a
+guess of short arguments can reverse; that DEV-039 cited CAP-025, named no query of K1, no command, no tables and no
+retention; and that development servers make noise. The options were A (yes, after DEV-031, as written; the
+recommendation of the row), B (containers and mounts only), C (no) and D (yes, as changed: containers, ports and mounts;
+programs later after a ruling on a reader of processes, with a keyed hash of the arguments; a container snapshot of
+name, image ID, state and ports only, as an exception to the rule of the hosting plan; snapshots kept for a time of
+retention in tables of K2; K1 `deviceChanges`, `anima device changes` and the MCP read under CON-001; the eight words of
+homebutler; a new port waits 10 minutes; the citations corrected; built after DEV-031; the recommendation of the
+session). His answer: "d". This decides OD-57 and approves DEV-039 as changed. It changes the rule of the hosting plan
+that the hub keeps no list of containers, for the snapshots of DEV-039 only, and it is the ruling of CON-001 for the
+changes of K1 and K2 of DEV-039. At an alert, the operator and an agent can see what moved on a device since the snapshot
+before.
+
+## R-568 — Watch only, host keys from the daemon and a stop notice, as changed
+
+Operator, 2026-12-02, 19:26 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 7). He was asked OD-56 of the [design specification](spec/design-spec.md): does he approve MET-045 (watch only,
+set at the machine), MET-046 (the daemon reports the host keys) and MET-047 (a push when the daemon stops in order)? The
+session found that the only switch at the machine is a file in the folder of the daemon that the daemon can write; that
+the hub makes the daemon act through more than 10 channels, that the work that reduces load skips the switch, and that
+SSH, RDP and VNC sessions do not go through the daemon; that the licence of nezhahq/agent is WTFPL and that its locks
+are not safe from the server; that a person accepts each host key today, so a report of the daemon in place of that
+person would let a stolen daemon token vouch for the identity of SSH; that the one-click key on macOS is in a folder
+that the daemon cannot read; that the daemon sends nothing when it stops and that a batch with no point is refused; that
+the source of MET-047 sends a separate alert at a stop and keeps its offline timer, while MET-047 would silence the
+alert, so local root or a stolen token could hide an outage; and that all three change K8, K1 and K2 with no ruling of
+CON-001. The options were A (yes to all three as written; the recommendation of the row), B (MET-046 and MET-047 as
+changed, MET-045 as later work), C (no) and D (yes to all three, as changed: a file that root owns outside the folder of
+the daemon, one list of channels with a test for each and a gate, the work that reduces load allowed, the words for
+sessions; the daemon reports up to 8 public host keys, the dialog shows Matches or Differs, a person still accepts, a
+later change writes an event, a copy of the macOS key that the daemon can read; a stop notice of at most 3 seconds,
+"Stopped at <time>" and one event, Device offline still sent and worded for a stop, a notice during a rollout shows
+Updating, a kill stays stale, a shut-down only from a fixed sign; the sources corrected; one ruling of CON-001 for K8,
+K1 and K2; the recommendation of the session). His answer: "d". This decides OD-56 and approves MET-045, MET-046 and
+MET-047 as changed. It is the ruling of CON-001 for their changes of K8, K1 and K2. The owner of a machine can then
+lock it against the hub, a person who accepts a host key sees whether the daemon saw the same key, and a stop of the
+daemon shows its time without hiding an outage.
+
+## R-571 — A copy of an enrolled disk uses no route of the token, as changed
+
+Operator, 2026-12-02, 19:33 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 8). He was asked OD-67 of the [design specification](spec/design-spec.md): does he approve MET-049, the copies
+of one disk image, and does the design specification own it? The session found that the daemon keeps no mark of its
+machine; that the daemon token also takes thread entries, renewal, updates, the key fetch, the claims of K10 and model
+work, while MET-049 stopped only the push; that at a renewal the copy that renews first locks the other out; that the
+key of R-058 is in open source, so the mark catches honest copies only; that the instance ID of cloud-init can change
+on one machine and can be read before cloud-init replaces it, and that the daemon of a hosted hub runs in a container;
+that a copied disk of Anima OS keeps its machine ID and so its mark; that "Enrol it again" with a code of the original
+moves the device of the original to the copy; that a daemon enrolled before MET-049 has no mark; that the line of the
+device page named no read of K1, the command line or MCP; and that the source, Orca (MIT), is opt-in, records the first
+value, hashes it and makes a new identity. The options were A (yes, as written; the recommendation of the row), B
+(approved as later work, with the fixes of D), C (no) and D (yes, as changed: on a copy the token goes on no route and
+the key cache is forgotten; the hub refuses a request with another mark with `COPY` and writes an event that the
+device page, `anima events` and MCP show; the mark is its source and an HMAC, compared within one source, "Unknown" when
+none can be read; cloud-init is read after it finishes; a daemon with no mark records the first; the hosted hub is not
+checked; Anima OS gives each copy a new machine ID or declares a mark; the message says to add a new device; the limit
+against a stolen token stated; one ruling of CON-001 for K8, K10 and K-E5; the recommendation of the session). His
+answer: "d". This decides OD-67: the design specification owns MET-049, approved as changed. It is the ruling of
+CON-001 for the member `mark` and the refusal `COPY` in K8, K10 and K-E5. A copy of an enrolled machine then stops
+acting as the original and asks to be added as a device of its own.
+
+## R-546 — An agent section of the doctor that never fails an update, as changed
+
+Operator, 2026-12-02, 19:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 9). He was asked OD-65 of the [design specification](spec/design-spec.md): does `anima-daemon doctor` get an
+agent section (MET-048)? The session found that the doctor is not built; that ROL-029 rolls a daemon update back unless
+the doctor passes, so a missing agent program counted as a failure would roll back an update that the daemon did not
+cause; that the runner starts Claude Code, Codex and Grok; that there is no probe of `gh` or Grok, that the look at the
+sign-in covers only Claude Code on macOS, and that no list of tested versions exists; that the system unit runs as
+another user with another PATH and no home, so a person who runs the doctor checks the wrong copies; that an upper
+warning of version would almost always show; that the source, Agent Orchestrator (Apache-2.0), counts a missing agent
+as a warning, asks the running daemon, and reads and sends a GitHub token in a part that must not be ported; and that
+MET-023 names tcp 443 where a link origin uses a Unix socket. The options were A (yes, as written; the recommendation
+of the row), B (approved as later work, with the fixes of D), C (no) and D (yes, as changed: Claude Code, Codex and
+Grok; read as the user of the runner, never as root; sign-in Kept, Missing or Unknown; a lowest tested version and no
+upper warning; new fixed probes of `gh` and Grok, never `gh auth`; an agent line never a failure, so the exit code and
+ROL-029 count only MET-023; `--json` with no value of the environment, account or token; the token check of the source
+never ported; the doctor local to the device, written in the plan of the command line and MCP; MET-023 checks the link
+socket for a link origin; the recommendation of the session). His answer: "d". This decides OD-65 and approves MET-048
+as changed, built with MET-023, and it changes the check of the connection and the exit code of MET-023. A person at a
+machine then sees why an agent thread cannot start, and a missing agent program never rolls back a daemon update.
+
+## R-660 — Restart needed and the update counts, on their own, as changed
+
+Operator, 2026-12-02, 19:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 10). He was asked OD-VUL1 of the [CVE watch proposal](proposals/cve-watch-and-network-awareness.md): does he
+approve VUL-029 to VUL-031 (restart needed, the age and the counts of the list, and where they show)? The session found
+that nothing reads packages today and that R-115 lists the restart as later work; that the row tied the three to
+VUL-001, which is not approved, and that VUL-030 also needed the list of VUL-003; that dnf5 run by a user who is not
+root writes about 100 MB into a home folder (MET-002) and that its `needs-restarting` reaches the network (MET-020),
+while the source Webmin falls back to it; that `needrestart` under `ProtectProc=invisible` can judge the kernel only;
+that Arch, rpm-ostree, NixOS, Anima OS and a container had no rule; that VUL-031 cited the wrong line and requirement
+for the boot time, which the daemon already pushes; that a check needs a new `CheckType` and that VUL-031 named no
+hub API, command or MCP read; and that a count that cannot be read must not show 0. The options were A (yes, with
+VUL-001, as written; the recommendation of the row), B (approved as later work, built with VUL-001 and VUL-003), C (no)
+and D (yes, as changed: a standalone update state in one member of K8, sent at a change and each 24 hours; fixed reads
+for each family with no root, no refresh, no network and no write; never `dnf needs-restarting`; dnf5 unknown or "Not
+counted"; Arch from the age of its database; unknown never 0; the card, the page and the "Needs attention" list as
+Warning, with no `CheckType`; the boot time from `UPTIME_SECONDS`; K1 fields, `anima device get` and
+`anima_device_get`; homebutler and the test of Debian of Webmin ported with their notices; the rest of the proposal not
+approved; the recommendation of the session). His answer: "d". This decides OD-VUL1 and approves VUL-029 to VUL-031 as
+changed, on their own; VUL-001 to VUL-028 and ADR-001 to ADR-014 stay not approved. It is the ruling of CON-001 for the
+member of K8 and the fields of K1, and it adds two problems to the list of DEV-026. A machine that installed updates
+and did not restart then shows it.
+
+## R-631 — ZFS, btrfs and mdadm health in P2, read with no root, as changed
+
+Operator, 2026-12-02, 19:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 13,
+decision 11). He was asked Q6 of the [power and hardware health plan](proposals/power-health.md): is HWH-009 (ZFS,
+btrfs and mdadm health) a part of P2? The session found that nothing reads a pool today and that Anima OS keeps its
+own data on btrfs; that the count of 5 of 15 tools holds but the list named Scrutiny, which has no pool health, in
+place of Pulse, and that only 2 tools read btrfs; that mdadm from md sysfs needs no root, the btrfs counts need kernel
+5.13 or root, the state of a btrfs scrub has no source without root, and ZFS without root depends on the system; that
+`mdadm --detail` needs root and opening `/dev/mdN` makes an empty md device (MET-002); that `zpool status` can hang on a
+suspended pool; that HWH-009 named no contracts, no rate and no problem of DEV-026; that HWH-010 reports its scrub
+with HWH-009; and that the row of MET-013 in Section 2 of the plan is out of date. The options were A (yes, as
+written; the recommendation of the row), B (approved as later work, after the plan and its root helper), C (no) and D
+(yes, as changed: a basic level with no root and a full level through the root helper; never `/dev/mdN` or `mdadm
+--detail`; a read each 5 minutes, sent at a change; a notification at the first unhealthy state or a worse one;
+Degraded and Down on the list of DEV-026; Linux only; one ruling of CON-001 for K8, K1 and K2; Beszel and Pulse ported
+with their notices, Netdata, Glances and Capture ideas only; the row and the vault note corrected; the row of MET-013
+corrected; the rest of the plan a draft; the recommendation of the session). His answer: "d". This decides Q6 and
+approves HWH-009 as changed, as a part of P2; the rest of the plan, HWH-010 (Q7) included, is not accepted. It is the
+ruling of CON-001 for the changes of K8, K1 and K2 of HWH-009, and it adds two problems to the list of DEV-026. A
+degraded mirror then shows before the second disk fails.
+
+## R-598 — A web app manifest, and a gate against the documents of the released clients, as changed
+
+Operator, 2026-12-02, 19:58 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 1). He was asked OD-43 of the [design specification](spec/design-spec.md): does he approve CLI-005 (a web
+application manifest with no service worker) and API-011 (a gate against the schema of the released applications)? The
+session found that the client has a favicon and an `apple-touch-icon` and no manifest; that K7 already permits a
+manifest and that the hub serves its type; that CLI-005 named no `start_url` and no icon for `any`, so Chromium may not
+install it; that iOS already makes an icon from the `apple-touch-icon` and that a session of a hosted hub ends after 30
+minutes with no request; that the desktop and iOS releases have no tags, so API-011 could not find their schema; that
+API-011 left out `anima` and repeated the floor of ROL-061 and the rule of RLS-009; and that a diff of two schemas
+fails on a removed field that no client uses, while a check of the documents of each client fails only on a real
+break. The options were A (yes to both, as written; the recommendation of the row), B (API-011 as changed, no
+CLI-005), C (no) and D (yes to both, as changed: CLI-005 with `start_url`, `scope`, icons for `any` and separate
+maskable icons, no service worker, HMD-062 unchanged; API-011 checks the documents of each published desktop, phone
+and `anima` version with `validate()` of `graphql` 17, finds a commit by its place on `main` or by the Android tag,
+fails only on a real break, cites ROL-061 and RLS-009 in place of a list of the operator; no change of a contract; the
+recommendation of the session). His answer: "D". This decides OD-43 and approves CLI-005 and API-011 as changed. A
+person can then install the hub in Chromium, and a change of the hub that breaks a published client fails before it
+lands.
+
+## R-581 — A set of hub keys read at start, a rekey and a check, as changed
+
+Operator, 2026-12-02, 20:01 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 2). He was asked OD-44 of the [design specification](spec/design-spec.md): does he approve SEC-012 (change the
+hub key with no down time, and a check of the key of each value)? The session found that the hub reads one key, once,
+at start, and that `Vault` refuses each other key; that each sealed value already keeps its key identifier, in ten
+tables; that SEC-012 cited the data keys of VLT-003, a second system; that "no down time" needs a change of the rule of
+K7 that the configuration is read once, or else one restart; that a backup from before a rekey needs the old key, and
+that the off-site backups are kept 90 days; that a leaked key still opens each backup from before the rekey; that a
+rekey while the hub serves needs a compare-and-set through the store of each domain; that a hosted operator has no
+shell and no key file; that the command belongs on the hub host with no MCP tool; and that the one-click save copies
+the hub key but not the data keys. The options were A (yes, as written; the recommendation of the row), B (as D, with a
+reload of the key set while the hub runs), C (no) and D (yes, as changed: a key set read at start, so one restart;
+`anima-hub key rekey` with a compare-and-set, `anima-hub key check` and a refusal to start on an unknown key; no key in
+an argument, the output or a log; retired keys kept 90 days; the text on a leak; data keys out of scope; the pool on a
+hosted hub; on the hub host only; the one-click save also copies `data-keys/`; one ruling of CON-001 for K7; Semaphore
+and LabTether ported, Checkmate an idea; the recommendation of the session). His answer: "d". This decides OD-44 and
+approves SEC-012 as changed. It is the ruling of CON-001 for the variable `ANIMA_RETIRED_KEY_FILES` of K7 and for the
+layout of the keys of the one-click hub. The operator can then replace a hub key that may have leaked without typing
+each credential again, and the hub refuses to start on a value whose key it does not hold.
+
+## R-565 — Confirmation tiers that the hub keeps, and a CSV export that blocks formulas, as changed
+
+Operator, 2026-12-02, 20:03 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 3). He was asked OD-45 of the [design specification](spec/design-spec.md): does he approve UI-033
+(confirmation tiers that the hub keeps) and UI-035 (a CSV export that blocks formulas)? The session found that the
+client has one plain confirmation, used in 16 places; that the name check of MCP-007 runs only in the MCP server, so the
+hub never sees a name, and an API key with write scope can call `deleteCheck` and the other destructive mutations that
+are not in `API_KEY_REFUSED_ROOTS` with no name; that the hub has no registry of mutations to keep a tier in; that a
+check of the name by the hub needs a `confirm` argument in K1 and a rollout; that "no confirmation if it can be undone"
+would remove the confirmations of EXT-011, MCP-020 and the approval of a VPN route; that "CMD-024 stays" leaves `--yes`
+deleting data; that MCP-025 is ruled but not built; that only Devices is a table; and that the formula rule of UI-035
+left out the line feed and the parts after a separator, turned numbers into text, and named no quoting and no encoding.
+The options were A (yes to both, as written, UI-033 first; the recommendation of the row), B (only the check of a typed
+name by the hub for a loss of data, with UI-035 as changed), C (no) and D (yes to both, as changed: the tiers `none`,
+`confirm` and `name`; the confirmations of other requirements stay; the hub keeps the tiers in one table with a test; a
+mutation of the tier `name` takes `confirm` and the hub checks it for each token, after one release that accepts a
+missing `confirm` with an event; `anima` takes `--confirm <name>`, which `--yes` does not waive; the MCP check moves to
+the hub and MCP-025 asks before `confirm` and `name`; a typed-name dialog in the client, and DEV-014 names the device;
+UI-035 exports Devices, the checks and metrics of a device and the Logs page, at most 10,000 rows, with the formula rule
+completed, numbers kept, RFC 4180 and UTF-8 with a BOM; "no CSV" moved to the plan of the command line and MCP; one
+ruling of CON-001 for K1; the recommendation of the session). His answer: "d". This decides OD-45 and approves UI-033
+and UI-035 as changed. It is the ruling of CON-001 for the argument `confirm` of the mutations of the tier `name` in K1.
+A delete that cannot be undone then asks for the typed name on every path, and a device that puts a formula in its name
+cannot run it in the operator's spreadsheet.
+
+## R-558 — A catalogue of the client texts and a shrink-only gate now; translation later
+
+Operator, 2026-12-02, 20:09 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 4). He was asked OD-46 of the [design specification](spec/design-spec.md): translations (UI-034), step 1 now,
+or both steps later? The session found that the client is not small (605 `.svelte` files and 752 `.ts` files, about
+4,000 to 5,000 visible texts by a search), so step 1 in full is effort L; that a scan of the markup cannot find the text
+built in `.ts`, and only a render in a test language finds it; that an error sent as a key breaks the rule of K7 that
+messages are plain sentences, and breaks the text of `anima` and MCP unless `message` stays; that step 1 alone gives an
+English-only user nothing, and its value now is a gate against new raw text; that UI-034 named no rule for values and
+plurals and no scope; that at least fifteen of the twenty tools ship translations, not twelve; and that the source of
+step 2 sends the English text to a model service. The options were A (step 1 now, step 2 later, as written; the
+recommendation of the row), B (step 1 now in full, as changed), C (both steps later) and D (step 1 as changed: a
+catalogue with English as the source, typed keys and the ICU form; a gate now with `svelte/compiler` and a shrink-only
+list of the files that still hold raw text, moved file by file; a render test in a test language when the list is
+empty; no change of K7 now, and the error keys beside `message` move to step 2; the desktop shell, the phone usage
+strings and the hub notifications out of scope; rules 1 to 4, 6 and 7 of Section 0; step 2 keeps its own ruling, which
+also decides the mark of an unreviewed language, the fonts and where the model runs; the recommendation of the
+session). His answer: "D". This decides OD-46 and approves step 1 of UI-034 as changed. Step 2 is not approved. No
+contract changes. New text of the client then goes into the catalogue, and the raw text that is left only shrinks.
+
+## R-556 — Bulk select, and bulk actions that run no command, as changed
+
+Operator, 2026-12-02, 20:11 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 5). He was asked OD-47 of the [design specification](spec/design-spec.md): does he approve DEV-033 (bulk
+select) and DEV-034 (bulk actions that run no command)? The session found that the list has no selection and loads 200
+devices a page; that each mutation of K1 changes one device, so "refuse all of it" needs batch calls in K1 and a ruling
+of CON-001; that DEV-033 did not name the refusals for an API key, the reach of MCP-044, "Do not touch" of MCP-046 and
+the pause of MCP-049; that `updateDevice` replaces the whole list of tags; that the limits disagreed (500, a page of
+200, a window of 100); that the typed count was cited to UI-033, which asks for a name, as MCP-007 does; that the
+update of the daemon has no mutation and no MCP tool (OD-ROL-9); that DEV-038 expects DEV-034 to set the note; that
+CHK-023 has its own bulk select; that the LabTether lines were wrong and the cited part runs a command; and that "11 of
+the 20 tools" is not verified. The options were A (yes to both, as written; the recommendation of the row), B (the
+selection in the client only, as a loop over the mutations of today), C (no) and D (yes to both, as changed: at most
+200 devices and a window of 100; one call of the hub for each bulk action that checks the whole set and refuses all of
+it on one failure; a delete asks for the typed count in `confirm`; new calls to add and remove tags; the note added;
+the update of the daemon left to the rollout of ROL-022; "not reached" defined and an audit entry for each device;
+`anima` commands; MCP-047 as the MCP form; CHK-023 with the same rules; LabTether corrected; one ruling of CON-001 for
+K1; the recommendation of the session). His answer: "D". This decides OD-47 and approves DEV-033 and DEV-034 as
+changed. It is the ruling of CON-001 for the batch calls and the calls to add and remove tags in K1, and it amends
+MCP-007, CMD-024 and CHK-023 for a batch. The task of MCP-047 can then start, and the operator can act on many devices
+at once with all or nothing on each path.
+
+## R-650 — Views of the device list, and smart tags that a device cannot use to choose its scope, as changed
+
+Operator, 2026-12-02, 20:14 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 6). He was asked OD-48 of the [design specification](spec/design-spec.md): does he approve DEV-035 (views of
+the device list) and DEV-036 (smart tags)? The session found that the parameter `view` is already the switch between
+the grid and the table; that `q` goes to the hub as a part of the name, so `is:` words must be taken out first; that
+`is:pending-updates` and `is:restart-needed` wait for VUL-029 and VUL-030, and `is:offline-30d` has no field today and
+waits for NOT-010 and CHK-016; that views and columns are new in K1 and K2; that a smart tag over facts that the device
+writes (the distribution, the daemon version) would let a device put itself in maintenance or in the reach of an agent
+key, as the smart scopes of RemotePower do; that the rollout step and the reach of an agent key amend ROL-023 and
+MCP-044 without saying so; that a check attached to a tag is a new owner of a check; that the typed fields of DEV-038
+are not approved; and that two citations were wrong or had no file. The options were A (yes to both, as written,
+DEV-035 first; the recommendation of the row), B (DEV-035 as changed, DEV-036 not approved), C (no) and D (yes to both,
+as changed: `saved=<id>`; the `is:` words taken out of the search and each shown when its source is built; views and
+columns in K1 and K2; group by tag counts a device once; `anima` and MCP take the `is:` words; the facts of the operator
+and of the device named; the members of a smart tag kept apart from `Device.tags`; only a rule over facts of the
+operator can be a maintenance target or the reach of an agent key, which amends MCP-044; an event on join and leave;
+the rollout step and the check by tag left out; a login token to set a smart tag; one ruling of CON-001; the
+recommendation of the session). His answer: "d". This decides OD-48 and approves DEV-035 and DEV-036 as changed. It is
+the ruling of CON-001 for the views, the columns and the smart tags in K1 and K2, and it amends MCP-044. The operator
+can then save the filters of the device list and let a rule keep a tag, and no device can choose its own maintenance
+or the reach of an agent key.
+
+## R-647 — A history of each group of hub settings, and a second step only for a change that widens or deletes, as changed
+
+Operator, 2026-12-02, 20:16 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 7). He was asked OD-60 of the [design specification](spec/design-spec.md): does he approve SET-007 (a settings
+history with a restore that can be undone, and a second step for security settings)? The session found that "the
+settings of the hub" were not named and are five tables in five domains, so one version across them goes against
+CQ-032; that sign-in and API keys, the examples of SET-007, are not hub settings; that the settings that matter for
+security are the extension switches, the retention periods and the switches of MCP-049 and MCP-051; that only the TOTP
+code can be asked again, that a hosted hub needs the approval by a device, and that a tool cannot take a code; that the
+cited source of the second step showed a view before and after, and that RemotePower holds both parts but passes an
+account with no factor; that a restore of a shorter retention cannot bring deleted data back; that the audit log keeps
+the new values and the previous value only for retention; and that a change of K1 and K2 was not stated. The options
+were A (yes, as written; the recommendation of the row), B (the history and the restore as changed, with no second
+step), C (no) and D (yes, as changed: the settings named; 10 versions for each group in the schema of its domain; a
+restore through the mutation of the group with the replaced state kept first and a warning for a shorter retention; a
+second step only for an extension turned on, a shorter retention, the pause of MCP-049 turned off and the review of
+MCP-051 turned off; the TOTP code again or the approval by a device on a hosted hub; no pass for an operator with no
+TOTP; an API key and an agent never pass it; one ruling of CON-001 for K1 and K2; `anima settings history` and
+`restore`, and an MCP read only; RemotePower ported without its pass; the recommendation of the session). His answer:
+"D". This decides OD-60 and approves SET-007 as changed. It is the ruling of CON-001 for the history and the restore in
+K1, the code on the setters that widen, and the tables of versions in K2. The tools `anima_extension_set` and
+`anima_retention_set` can then only turn an extension off and make a period longer. The operator can undo a wrong
+change of the hub settings in one step, and a stolen login token or an agent cannot widen access or delete data
+through the settings without the second step.
+
+## R-616 — One palette with the key of each platform, and the actions of a device, recent connections, Settings by key words and a sheet of the keys, as changed
+
+Operator, 2026-12-02, 20:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 14,
+decision 8). He was asked OD-PAL5 of [PAL-1](work-items/device-manager/PAL-1.md): does the palette also offer the other
+actions of a device, the recent connections, the sections of Settings by key words, and a sheet of the shortcuts on
+`?`? The session found that PAL-1 was wrong that the client has no palette: the Code section has one on ⌘K, on
+Alt+Shift+K in a browser on Windows and Linux (R-398), with a key table, so a second palette would clash with it; that
+NAV-011 says Ctrl+K on the web, against R-398; that OD-PAL1 to OD-PAL4 are still open; that "the other actions" were
+not named and a delete needs the dialog of UI-033; that the data of the recent connections is in `sessions` of K1 but
+"recent" was not defined; that the sections of Settings are already data; and that `?` is typed text in each field and
+each SSH tab, and the pane of a remote desktop is not a text field, so the guard of RemotePower is too weak and the
+guard of Pulse, with its tests, fits better. The options were A (yes, after T4, as written; the recommendation of the
+row), B (only the corrections now: one palette and the web key; the four parts asked again after T1), C (no) and D
+(yes, as changed: one palette; NAV-011 with Ctrl+K in the desktop application on Linux and Windows and the web key of
+R-398 in a browser, only the modifier of the platform; Edit, maintenance on and off, copy the address, and Delete with
+the typed name; the last 5 ended sessions with a deleted device left out, a row opening the same protocol; key words
+beside each section of Settings; `?` with no modifier, never in an editable target, a terminal or the pane of a remote
+desktop, not on a phone, from the key table, with the guard of Pulse ported; task T6 after T4, T1 first; no hub
+change; the recommendation of the session). His answer: "d". This decides OD-PAL5 and changes the key of NAV-011
+(R-115). OD-PAL1 to OD-PAL4 stay open. The client then has one palette with one key on each platform, and `?` never
+fires while the operator types.
+
+## R-614 — Cloud machines from the person's own Hetzner account, run on the person's computer with no key kept, as changed
+
+Operator, 2026-12-02, 20:54 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 1). He was asked OD-CVM1 of [cloud-machines.md](proposals/cloud-machines.md): does the proposal take the route
+of the person's own provider account (CVM-025 to CVM-027)? The session found that R-294 (OD-THR26) already puts the own
+cloud account first for a machine that an agent asks for, so the open question was the mechanism; that ETH-007 and
+OD-W1 bring the key of a rented resource through the hub (`anima run`, JOB-010, VLT-007), so "in a job" contradicts
+"no key kept"; that with no holder of the key nothing removes an idle machine or caps the spending while the person's
+computer is off, against THR-081 and THR-078; that CVM-027 misstated MET-049 as approved today and rested on CVM-016,
+which is not approved; that `hcloud server delete` asks nothing and no command reads the rights of a token; that no
+list of providers excluded AWS, Azure and Google Cloud, and that CVM-002 (resale) is not the reason for Hetzner; and
+that SF-196 is open. The options were A (yes, as written: Hetzner and `hcloud` first, on the computer or in a job; the
+recommendation of the row), B (the hub keeps the token sealed and runs `hcloud` in a job), C (no) and D (yes, as
+changed: Hetzner Cloud only and `hcloud` on the person's computer only, with no job and no key kept; a check with fixed
+sentences and no output shown; the enrolment code of MET-012 through standard input, `--ssh-key` and a stock image;
+removal with the typed name of UI-033 and then the device deleted on the hub; a label on each machine, a limit on their
+number and the plain text that nothing removes a machine while the computer is off; an agent request always asks; AWS,
+Azure and Google Cloud not offered; the recommendation of the session). His answer: "d". This decides OD-CVM1 and
+approves CVM-025 to CVM-027 as changed and the new CVM-028. It amends THR-078, THR-079 and THR-081 for a machine of the
+own account. CVM-001 to CVM-024 stay not approved, and SF-196 stays open. A person can then add a Hetzner machine from
+their own project without Anima.ing holding a key that could rent machines on their bill.
+
+## R-636 — A restore that ends each sign-in and key, and a release gate that restores, as changed; the backup screen parked
+
+Operator, 2026-12-02, 20:58 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 2). He was asked OD-FND-5 of [coordinator-standby.md](proposals/coordinator-standby.md): does he approve
+FND-015 and FND-016 now, and FND-013 and FND-014 after the hosted launch? The session found that R-161 parks only
+FND-001 to FND-005, FND-008 to FND-012 and the bulk storage items, so the ground of the split was R-130 and R-169 and
+row 4.2 ("Nothing now"), which apply to all four; that "after the hosted launch" had no trigger; that the pool restores
+a hosted hub (HMD-014) and HMD-016 moves one, so FND-015 protects each restore only in the hub program; that FND-015
+missed builder tokens and preview links, gave no way in when the password or the TOTP changed after the backup, would
+end each sign-in at each rollback of R-189, and named no mechanism; that the proof of task F1 was one run by hand and
+no restore gate exists, and that task U9 already plans the fixtures; that a drill hub starts every loop and that the
+cited drill keeps its way out; that the Nezha lines of FND-013 were wrong and no source does SFTP; and that DEV-037
+waits for FND-013. The options were A (as written; the recommendation of the row), B (park all four with the items of
+R-161), C (no) and D (as changed: FND-015 now in the hub program, with a mark written by each tool that restores, the
+revocation in one transaction at start, no mark on a copy of ROL-054, builder tokens and preview links included and
+daemon tokens not; the release gate of FND-016 now, as part of U9; the drill of FND-016, FND-013 and FND-014 parked
+with their changes written; DEV-037's backup step hidden; the ground R-130 and R-169; the recommendation of the
+session). His answer: "d". This decides OD-FND-5. FND-015 and the gate of FND-016 are approved as changed; FND-013,
+FND-014 and the drill of FND-016 are parked with the items of R-161 until the operator unparks them. A key that was
+revoked after a backup can then not come back with any restore, and each release is proved to restore.
+
+## R-658 — A copy of the data before an update, the run state kept, skip and notes, as changed; task H61
+
+Operator, 2026-12-02, 21:06 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 3). He was asked OD-HOST-65 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md):
+does he approve HOST-054 (a copy of the data before each update, offered with the earlier images) and HOST-055 (a
+stopped application stays stopped; skip a version; notes before an update)? The session found that the pull while the
+old version runs is already built (`crates/anima-applications/src/control/apply.rs:156-179`; K10 Section 6.4.6); that
+no data is copied today and `application_back` brings back images only (`dataNotRestored`); that the copy had no
+mechanism (named volumes inside the VM of an engine of a user, no helper image under SF-041, no stop for a consistent
+copy, a disk check only before a pull); that "the two newest copies" had no source and did not fit `keep` 1; that
+`application_remove` deletes `files/`; that a restore replaces volumes (R-230) and that `application_back` is open to
+an API key and an MCP tool; that `up -d` starts each service, so a stopped application cannot stay stopped without a
+change of K10, and that the observed state STOPPED includes a crash; that skip and notes had no identity and no
+source; that "with task H19" mis-sized the work, which needs a ruling of CON-001 and a security read; and that each
+source is GPL-3.0, AGPL-3.0 or PolyForm (ideas only). The options were A (as written, with task H19; the
+recommendation of the row), B (HOST-054 parked with HOST-042, HOST-055 as changed), C (no) and D (as changed: one copy
+tied to the kept version, after a stop, with `cache` not copied, the disk check with the volumes, no other image, and
+`copies/` removed only with `volumes`; a restore by `application_back` with `data: true`, by a login only, with "The
+hub may delete volumes" and the tier `name`; the K10 change by its own ruling after a separate read; HOST-055 narrowed
+to a recorded intent with `up --no-start`; skip as HOST-056 and notes from the recipe as HOST-057; task H61 after H19;
+the recommendation of the session). His answer: "D". This decides OD-HOST-65. HOST-054 and HOST-055 are approved as
+changed, HOST-056 and HOST-057 are approved, and task H61 is named. No contract text changes with this ruling: the K10
+text of HOST-054 and HOST-055 and the K1 and K2 text of HOST-056 each need their own ruling of CON-001.
+
+## R-579 — Seven rules of each job type, as changed; two of them conditions on functions that are not approved
+
+Operator, 2026-12-02, 21:10 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 15,
+decision 4). He was asked OD-JOB1 of [jobs.md](proposals/jobs.md): does he approve JOB-028 to JOB-034 as rules of the
+first job types? The session found that R-440 approves only ROU-001 to ROU-016, and that USE-001 to USE-009 and
+JOB-001 to JOB-027 are not approved, while the first work types are built; that JOB-028, JOB-032 and JOB-033 already
+hold (the outcome `idle` of K10, the journal of the daemon at `crates/daemon/src/source_work/journal.rs:130-144`, and
+the rule that an `Item` never holds a command, an argument, a path, an address, an image name or an environment
+variable); that the Semaphore source of JOB-028 is a temporary file for each run, that the `agent/` of everwas is
+Apache-2.0 and not AGPL, and that the everwas source of JOB-030 is a publisher that retries; that the inputs of
+Semaphore reach the job as arguments and environment variables; that JOB-030 changed ROU-007 and OD-ROU8 of R-440
+without saying so, with no limit on the due time and with a scope that reached container items; that JOB-031 brought
+in schedules on the clock of the device, against the claim and the lease of K10 and USE-003; that JOB-029 is a rule
+for a function that does not exist; that JOB-034 is built on AnimaOS and not stated for a Linux desktop or a Mac; and
+that "each is small" is wrong for JOB-029 and JOB-031. The options were A (as written; the recommendation of the row),
+B (JOB-028, JOB-032 and JOB-033 only, the others parked), C (no) and D (as changed: "Did nothing" for `idle`; JOB-029
+and JOB-031 as conditions on functions that are not approved; JOB-030 as an amendment of ROU-007 and OD-ROU8 for jobs,
+with a due time of at most 24 hours, the end "Expired" and Cancel on the page of the machine; JOB-032 and JOB-033 as
+rules of each job type, with a closed schema and no input that the operator defines; JOB-034 with the slice of
+AnimaOS, a top-level slice on a Linux desktop and the background policy of macOS; one ruling of CON-001 for K1 and K2;
+the citations corrected; the recommendation of the session). His answer: "D". This decides OD-JOB1. JOB-028, JOB-030,
+JOB-032, JOB-033 and JOB-034 are approved as changed; JOB-029 and JOB-031 are approved only as conditions, and approve
+no function; ROU-007 is amended for jobs. JOB-001 to JOB-027 and USE-001 to USE-009 stay not approved. The parts of K1
+and K2 (the due time, "Expired", "Did nothing") need one ruling of CON-001.
+
+## R-642 — Decision 26 stands for the first version; headless enrolment from a seed, as changed, in the release after it
+
+Operator, 2026-12-02, 21:19 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 1). He was asked OD-AOS11 of [spare-computer-os.md](proposals/spare-computer-os.md): does he change Decision
+26 so that AOS-040 (headless enrolment from a seed partition) is in the first version? The session found that AOS-040
+is option B of Decision 26, which his answer "A" did not select; that AOS-004, which is proposed and not approved
+(Section 4 of the document), asks for an expiring pairing session that the owner approves (the brief called it
+approved; corrected the same evening); that the built path (OS3-R7: a QR code and a short code that expires within 15
+minutes, and pasted enrolment) needs a screen, so a machine with no screen cannot join; that AOS-040 said nothing of
+the install disk, while the cited IncusOS seed takes a disk by itself with `force_install`; that `seed.go:33-40` is
+the removal of the install file, not the seed format; that the seed puts a code and a Wi-Fi password in plain text on
+a readable partition and is unsigned input at the first start; that the cited BOT-003 was withdrawn by R-196; that the
+hub writes no image today and AOS-039 is not approved; and that eight of the nineteen tools of the sweep enrol from a
+seed or a preset. The options were A (yes, as written), B (no; AOS-040 as written in the release after; the
+recommendation of the row), C (defer, with no release named) and D (no for the first version, as changed: Decision 26
+stands, and AOS-040 is approved for the release after it with the code made by the owner in a signed-in session and
+used once, no hub token, API key or sign-in in the seed, no disk erased without the owner's choice, the code and the
+Wi-Fi secret deleted from the stick after enrolment, one validation path with a fuzz test, AOS-039 and its own
+security review first, and the citations corrected; the recommendation of the session). His answer: "D". This decides
+OD-AOS11. Decision 26 stands for the first version. AOS-040 is approved as changed for the release after it.
+
+## R-574 — A tool that the runner does not know is held, beside the patterns of MOB-075; the mark is `held`, with a reason
+
+Operator, 2026-12-02, 22:15 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 2). He was asked OD-M40 of [mobile-plan.md](plans/mobile-plan.md): does he approve MOB-108 (a list of known
+read tools that closes by default) in place of the list of destructive patterns of MOB-075? The session found that
+MOB-075 was approved as changed the same day (R-552) and that MOB-108 did not say it amends it; that the
+runner gives each Claude Code tool that is not Bash, a file change or a question the kind `Tool` with its input as
+JSON for the subject, so no pattern of MOB-075 ever matches an MCP tool or a new tool; that the program asks only
+about the tools that it does not hold for safe, so a list of read tools alone would hold almost every command and file
+change, spend the press on each of them and take the answer on the row (MOB-074) and on a swipe (MOB-078) from most
+requests; that a Codex request has no tool name and the subject of a Codex file change is its reason, not a path; that
+MOB-108 called WebFetch low risk; that the field `destructive` would then name requests that only read; and that each
+option needs the same change of K10 Section 6.5 and K1 under CON-001. The options were A (as written; the
+recommendation of the row), B (the closed list only, with every command and file change held and the fixes), C (no:
+MOB-075 as approved) and D (as changed, both rules: a tool that Anima does not know is held, with each MCP tool, each
+new tool, WebFetch and a Codex request of another kind; the patterns of MOB-075 stay for commands and file writes,
+with the Codex paths from the diff; the list grows only by a ruling; the field `held` with a reason from a fixed list;
+the press, the full view and the rules of the row and the swipe kept for a held request; one ruling of CON-001; the
+recommendation of the session). His answer: "d". This decides OD-M40. MOB-108 is approved as changed and amends
+MOB-075 of R-552: the mark is `held`, with a reason, and MOB-073, MOB-074 and MOB-078 apply to a held
+request.
+
+## R-612 — The Orchard family is a preview only, with an exit rule and a channel of its own
+
+Operator, 2026-12-02, 22:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 3). He was asked OD-AOR1 of [anima-os-orchard.md](proposals/anima-os-orchard.md): is the Orchard family part
+of the first stable Anima OS release, or a preview only? The session found that R-477 already keeps the family out of
+the first version; that the first stable release runs hosted applications (Decision 1) while the Orchard kernel has no
+`CONFIG_VETH`, `CONFIG_BRIDGE` or `CONFIG_CGROUP_BPF`; that each start after a power cut, a crash or a restart needs a
+person and a computer; that Orchard's warm restart cannot apply to A10 and A11 boards, so each update there needs an
+attended start; that the row's reasons were partly wrong (AOR-019 gives a bounded fallback when a person starts the
+device) and that AOS-015, AOS-021 and AOS-023 are proposed, while Decisions 15, 23 and 28 behind them are decided;
+that a preview needs M2, which this family does not use, that the feed accepts only `x86_64-linux`, and that no exit
+rule existed; and that no product read ships a tethered Apple device as stable. The options were A (preview only, as
+written; the recommendation of the row), B (a stable tier with limits), C (no label until FO1 to FO4 report) and D
+(preview only, as changed: the right reasons, a new AOR-024 with the exit rule, the preview text, a preview-scope
+review in place of M2 and an `aarch64-linux` preview channel added by OR4; the recommendation of the session). His
+answer: "D". This decides OD-AOR1. The Orchard family is a preview only, and AOR-024 is approved. No other AOR
+requirement and no OR task or FO test is approved by this ruling.
+
+## R-545 — OR1 is split: an aarch64 build tested on both page sizes goes first, and the release waits for OD-ROL-8
+
+Operator, 2026-12-02, 22:23 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 4). He was asked OD-AOR7 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does OR1 go first, so that
+Omarchy A devices can enrol before the image exists? The session found that the image does not use the daemon release,
+because `os/release/prepare-runtime.sh` builds the daemon and the link from source, for x86-64 only, so the first
+reason of the row was wrong; that OR1 publishes files and runs no test, while AOR-014 asks the build to test 16 KiB
+and 4 KiB pages and no task does; that publishing a `linux-aarch64` target goes against OD-ROL-8, which adds a target
+only when the operator has such a machine and a builder for it (ETH-009), and no such machine is in use; that the
+Linux daemon is built only inside the x86-64 AppImage, the hub and ROL-003 accept a release record only for
+`linux-x86_64` and `darwin-universal`, `deploy/bin/anima-install` refuses Linux on aarch64 and the feeds have no such
+target; that a daemon built for aarch64 outside the release can enrol and gets no updates, so FO4 needs the programs
+and not the release; and that R-477 had offered the daemon on Omarchy A as option A, which the operator did not
+choose. The options were A (OR1 first, as written; the recommendation of the row), B (OR1 after FO4, with a build made
+by hand for FO4), C (defer until OD-AOR8) and D (as changed: OR1 is split; OR1a, an aarch64 build of both programs in
+CI that is not published and is tested under a kernel with 16 KiB pages and one with 4 KiB pages, goes first; OR1b,
+the release, the feed and the target of the install script, waits for a Linux machine on aarch64 in use and a ruling
+that amends OD-ROL-8 and the `target` list of ROL-003; the recommendation of the session). His answer: "D". This
+decides OD-AOR7. OR1a is authorized, on a builder of the release workflow's supplier (a cross-compile on its Linux
+runner, or GitHub's arm64 runner if the repository has one). OR1b is not authorized, and OD-ROL-8 and ROL-003 do not
+change. No AOR requirement, no other OR task and no FO test is approved or authorized by this ruling.
+
+## R-578 — FO1 to FO4 on one J71b, with FO2 first, the operator at each physical step and stop rules
+
+Operator, 2026-12-02, 22:27 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 5). He was asked OD-AOR8 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does he authorize FO1 to
+FO4 on one J71b that holds no data of value? The session found that each start is made by hand through DFU, checkm8,
+PongoOS and m1n1 and leaves nothing in the boot chain; that the install writes a new partition table, a boot partition
+and a root partition in free space and never touches APFS, that the free space comes from iOS's resize step, and that
+a disk error can leave the table half written; that each way back ends in a DFU restore, which erases the device and
+needs a signed restore and a device signed out of iCloud; that FO1 cannot run before FO2, because a full system does
+not fit in RAM and Orchard has no live root; that the J71b is Orchard's one supported board and has 16 KiB pages; that
+FO4 needs the aarch64 programs of OR1a, a test hub and a model account, which the row did not name; that the `orchard`
+command, palera1n or checkra1n and the typed account secrets are the operator's; that the records path was wrong; and
+that there was no stop rule. The options were A (FO1 to FO4 as written; the recommendation of the row), B (Omarchy A
+first, then the Anima root as a second system), C (not now: wait for Orchard's agreement on the entries) and D (as
+changed: FO2, FO1, FO3 and FO4 in that order; the operator does each physical step and runs each program from outside
+Anima; an agent may build the image and the release files and write the records; stop rules; FO4 with the programs of
+OR1a, a local test hub and a model account that the operator names; FO5 and FO6 each need their own yes; the
+recommendation of the session). His answer: "D". This decides OD-AOR8. FO1 to FO4 are authorized on one J71b, as
+changed. No agent session downloads or runs the `orchard` command, palera1n, checkra1n or another program from outside
+Anima. FO5, FO6, the tasks OR1b and OR2 to OR9 and every AOR requirement are not approved or authorized by this
+ruling.
+
+## R-607 — The image starts through Orchard's initrd, with a start script that mounts what NixOS's stage 1 would
+
+Operator, 2026-12-02, 22:35 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 6). He was asked OD-AOR2 of [anima-os-orchard.md](proposals/anima-os-orchard.md): does the image start
+through Orchard's initrd with `init=`, or through NixOS's own stage 1? The session found that the x86-64 image uses
+NixOS's systemd stage 1 and that its boot entries carry the generation's own kernel and initrd; that Orchard's initrd
+reads `root=PARTUUID=` and `init=`, mounts the root and moves only `/dev`, `/proc` and `/sys` into it; that NixOS's
+stage 2 supports a start with no NixOS stage 1 but mounts its special file systems only when `/proc/1` is missing,
+while NixOS's own stage 1 also moves a tmpfs `/run`, so that `/run/booted-system` would be written into the plain
+`/run` folder of the root and could be hidden when systemd mounts `/run`; that Orchard's initrd rules out
+`system.etc.overlay` and every other feature that needs NixOS's systemd stage 1, and needs `/nix` and the state on the
+one root partition; that the entries need Orchard's agreement in each option; that the `init` of the first entry that
+`orchard install` writes was not defined; and that the fallback of FO1 would break AOR-002 and lose Orchard's USB
+network and serial console. The options were A (Orchard's initrd with `init=` set to the generation, as written; the
+recommendation of the row), B (NixOS's own stage 1 with Orchard's storage modules), C (decide after FO1) and D (as
+changed: Orchard's initrd; `init=` names a start script of the generation that mounts `/run`, `/dev/shm`, `/dev/pts`
+and `/run/keys` as NixOS's stage 1 would and then runs the generation's `init`; NixOS's scripted stage 2 and one root
+partition; checks in FO1 and FO2; a pull request to Orchard that moves `/run`, sent by the operator; the
+recommendation of the session). His answer: "d". This decides OD-AOR2. AOR-005 is approved as changed. AOR-002, the
+tasks OR2 and OR8 and every other AOR requirement are not approved or authorized by this ruling.
+
+## R-605 — The boards come in the order J71b, J71t with the TSMC chip, then J81 with 4 KiB pages
+
+Operator, 2026-12-02, 22:38 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 7). He was asked OD-AOR3 of [anima-os-orchard.md](proposals/anima-os-orchard.md): which boards come first?
+The session found that the J71b is Orchard's one supported board; that two boards are sold as the iPad 5 Wi-Fi with
+the product ID iPad6,11, the TSMC J71t and the Samsung J71s, that nothing on the J71s is tested and that only DFU
+tells them apart; that Orchard's warm restart ran only on the J71t, is not on `main` and cannot apply to A10, A10X or
+A11 chips, so that every update on J71b and J171 waits for an attended restart; that the J171 has the J71b's chip, one
+tester, charge control that is not tested and 500 mA from sources other than a wall charger; that none of the three
+boards of the row has 4 KiB pages; that the iPad Air 2 Wi-Fi (J81, A8X) has 4 KiB pages, two testers and working
+Wi-Fi, charging, charge control and sleep; and that Orchard's table has 13 boards with Wi-Fi, charging and sleep, not
+about ten. The options were A (J71b, then J171 and J71t, as written; the recommendation of the row), B (J71b alone for
+the first preview), C (as changed with the boards of the row: J71b, J71t named as TSMC and checked in DFU, then J171
+after its charge control test) and D (as C, with J81 third in place of J171 as the first board with 4 KiB pages, and
+J171 after its charge control test; the recommendation of the session). His answer: "D". This decides OD-AOR3. The
+boards come in the order J71b, J71t (TSMC, S8003, checked in DFU) and J81. AOR-012 and AOR-014 gain a sentence each
+and stay proposed, with AOR-013; FO5 and OR9 name their boards. No AOR requirement, no OR task and no experiment
+beyond R-578 is approved or authorized by this ruling.
+
+## R-608 — Anima waits for Orchard's kernel options; hosting, agents and builds stay off until then
+
+Operator, 2026-12-02, 22:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 8). He was asked OD-AOR5 of [anima-os-orchard.md](proposals/anima-os-orchard.md): do hosted applications wait
+for kernel options in an Orchard release, or does Anima carry its own kernel? The session found that Orchard's kernel
+(7.3.0-rc1) has no `CFS_BANDWIDTH`, `CPUSETS`, `CGROUP_BPF`, `BRIDGE`, `NET_SCHED`, `VETH` or `BTRFS_FS`, and no
+legacy xtables; that agent workspaces make a Docker bridge network with `enable_icc=false` and run with `--cpus`, and
+that builds and source jobs set `CPUQuota=`, so the row's "jobs and agents run until then" was wrong for any work in a
+container; that the daemon's own `IPAddressDeny` and `SocketBindDeny` rest on cgroup BPF and would likely not apply,
+with no error; that Home Assistant OS, balenaOS and the postmarketOS containers check also ask for `BRIDGE_NETFILTER`
+and `CFS_BANDWIDTH`; that the postmarketOS Apple kernel of the same Hoolock line sets every option; that an option
+change is a pull request to the defconfig of OrchardLinux/linux; that a kernel of Anima's own breaks AOR-002 and the
+boot contract of R-477; and that nothing refuses hosting on a kernel that cannot run it. The options were A (wait for
+Orchard, as written; the recommendation of the row), B (Anima builds Orchard's kernel source with its own config), C
+(defer until FO4) and D (wait for Orchard, as changed: the full list; hosting, agent workspaces and builds off until a
+release has it, with the missing options named; the preview text names the IP filters; FO4 records what could not
+start; OR8 as one pull request to OrchardLinux/linux, sent by the operator; AOR-024's exit rule (a) pointed at
+AOR-016; the recommendation of the session). His answer: "d". This decides OD-AOR5. Anima carries no kernel of its
+own. AOR-024 is amended in its exit rule (a) and its preview text. AOR-003 and AOR-016 are rewritten and stay
+proposed, and AOS-029 is left to OD-AOS9. OR8 is rewritten and is not authorized by this ruling.
+
+## R-611 — The image keeps to Orchard; fixes go to the tree that holds the code, under each project's rule
+
+Operator, 2026-12-02, 22:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 9). He was asked OD-AOR9 of [anima-os-orchard.md](proposals/anima-os-orchard.md): postmarketOS has a testing
+port for Apple devices that starts through m1n1; does Anima OS build on it, contribute to it, or keep to Orchard
+alone? The session found that the port is one generic package in postmarketOS's testing tier, with its own m1n1 fork
+from HoolockLinux and HoolockLinux kernels for 4 KiB and 16 KiB pages; that its wiki, as read in the vault, marks
+Wi-Fi and touch not working and has no prebuilt images, while Wi-Fi is the only network of these devices and pairing
+on the screen needs touch; that building on it goes against R-477, AOR-001 and AOR-002; that a kernel comparison in
+FO1 would need a kernel that AOR-002 forbids, and that the comparison of the configs is already the evidence of OR8
+(R-608); that "both projects" means one kernel upstream, two configs and three m1n1 forks; that Orchard
+asks for commits marked `Assisted-by` while Asahi's m1n1 forbids AI tools; and that the dates of the prior-art row
+come only from the vault. The options were A (as written; the recommendation of the row), B (build on the postmarketOS
+port), C (keep to Orchard and also send findings to pmaports) and D (as changed: keep to Orchard; the comparison on
+paper as the evidence of OR8 and no FO1 scope; each fix to the tree that holds the code, under that project's rule on
+AI-assisted work, sent by the operator; postmarketOS a competitor read again at each Orchard pin; the recommendation
+of the session). His answer: "D". This decides OD-AOR9. No AOR requirement, no OR task and no experiment is approved
+or authorized by this ruling.
+
+## R-609 — The computer on the cable reports the cable state; a later launch only under a grant made at that computer
+
+Operator, 2026-12-02, 22:59 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 10). He was asked OD-AOR4 of [anima-os-orchard.md](proposals/anima-os-orchard.md): can an Anima device that
+holds the iPad on its USB cable run `orchard launch` when the iPad enters DFU? The session found that nothing is
+built, while AOR-019, AOR-012 and AOR-023 already need someone at the computer on the cable; that any computer with
+Orchard can launch any installed system, that the same command can send a kernel in the payload, and that the same
+computer can hold the SSH key of `orchard shell` and `exec`, so a computer that may launch becomes the boot authority
+of the device; that a failed default leaves m1n1 waiting in its proxy, so an automatic launch could loop, and that
+Orchard's own practice is one attempt for each go; that MCP-006 and K10 forbid a launch that the hub starts, while K10
+already has a setting made at the machine that the hub cannot set (SF-007); that the cable state can be read from USB
+identities with no launch, and AOR-020 needs it; and that A12 boards need an extra board to start. The options were A
+(yes, as a later task with a grant for each device, as written; the recommendation of the row), B (read only), C (no,
+or defer until FO3) and D (as changed, in two steps: the cable state first, approved as AOR-025; a later launch as
+task OR10 under the rules of AOR-026, with the grant at the computer, one attempt for each entry into DFU, a fixed
+payload, no RAM boot, disk option or entry, no shell, and no grant or launch from the hub, an API key or an MCP tool;
+the recommendation of the session). His answer: "d". This decides OD-AOR4. AOR-025 and AOR-026 are approved; AOR-018
+and AOR-019 gain a sentence each and stay proposed. Task OR10 is added and is not authorized: AOR-026 waits for its
+own security review and a contract ruling (CON-001).
+
+## R-610 — "iPhone and iPad" is the working label; the public name is fixed at OR4
+
+Operator, 2026-12-02, 23:02 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 11). He was asked OD-AOR6 of [anima-os-orchard.md](proposals/anima-os-orchard.md): what is the product name
+of the family? The session gave no legal analysis. It found that the business records hold no check of how to name the
+family yet; that AOR-018 already fixed the name that OD-AOR6 asks for, so the fact had two owners (PLN-016); that the
+scope, the devices that Orchard can install, includes the iPod touch 6 while the selected boards are iPads; that the
+image takes its technical names from `os/modules/branding.nix`, and Orchard's initrd shows the os-release `NAME` to a
+host as the USB product name; that Anima already names the family "Intel Macs" in the x86-64 proposal; that R-434
+keeps any trademark finding out of the public repository; and that nothing is public before OR4. The options were A
+("iPhone and iPad (Linux)" after a check in the business records, as written; the recommendation of the row), B
+("Apple devices (Linux)"), C (a name of its own) and D (as changed: "iPhone and iPad" as the working label; the public
+name fixed at OR4 from the business records; the technical names of `branding.nix`; AOR-018 points to this decision;
+the scope is iPhones and iPads; the recommendation of the session). His answer: "d". This decides OD-AOR6. AOR-018
+stays proposed. The result of the check stays in the vault.
+
+## R-606 — The offline notification names the cable state; Orchard's USB link stays unused; the device keeps its own charge range
+
+Operator, 2026-12-02, 23:12 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 12). He was asked OD-AOR10 of [anima-os-orchard.md](proposals/anima-os-orchard.md): do you approve AOR-020 to
+AOR-023 (a guided cold start on the phone, a network over the USB cable, recovery by touch, and battery care on the
+charger)? The session found that none of the four is built; that AOR-020 missed the most common case, a device that
+started iOS after a power cut or a restart, and that only a computer on the cable (AOR-025) can report more than
+"offline"; that Orchard's initrd already brings up a USB network and a serial port at every start, so AOR-021's "the
+port only charges" cannot hold, while the image today leaves that link unused (NetworkManager does not manage a gadget
+link by default, sshd listens on localhost and the firewall opens no port); that a network on that link would be a way
+in from the computer on the cable, which can hold Orchard's SSH key; that Orchard's initrd owns the rescue shell and
+has no unlock prompt, and the root is not encrypted, so AOR-022 and the encryption sentence of AOR-018 assumed a
+prompt that does not exist; that AOR-023 and MOB-105 were one rule in two documents (PLN-016), and that its power
+switch is an action with no actor (K10, R-242) on a Home Assistant integration that does not exist; and that the three
+chosen boards mark charging control working and J71b exposes an input-current limit, not yet tried as a charge range,
+which fails unsafe if Linux hangs. The options were A (all four as written; the recommendation of the row), B (defer
+all four until FO1 to FO4), C (AOR-020 and AOR-023 as changed, with a switch and a floor; AOR-021 and AOR-022 parked)
+and D (as changed: AOR-020 extends NOT-010 with the cable state of AOR-025 or "probably started iOS", with the steps
+sealed; AOR-021 keeps Orchard's USB link unused; AOR-022 reworded to Anima's own start and parked until FO2; AOR-023 a
+range of 50 % to 80 % kept inside the device through the charger's input limit, with no switch; FO1 and FO6 gain
+checks; MOB-105 keeps the switch; the recommendation of the session). His answer: "d". This decides OD-AOR10. AOR-020,
+AOR-021 and AOR-023 are approved as changed; AOR-022 is not approved; AOR-011 and AOR-018 stay proposed. No task or
+experiment is authorized: FO6 still needs its own yes, and MOB-105 waits for OD-M38.
+
+## R-613 — Update safety for Anima OS, as changed: a local gate with a window, one feed format 2, a kernel option contract for each image
+
+Operator, 2026-12-02, 23:18 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 13). He was asked OD-AOS9 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-026
+to AOS-034 (update safety: a health gate that proves the device works, update floors, upgrade tests from real
+releases, the kernel option contract, rings, mirrors, release notes, the slot view and progress, the fleet OS table)?
+The session found that AOS-015 to AOS-017 are proposed and only Decisions 15 and 27 are decided; that the gate of
+today runs its local checks once in 90 s, with no retry and no hub link, and that balena, not Flatcar, is the source
+of a retry window and of a link check that counts only when the link was up before; that every device in the field
+refuses a feed with a new field or another format, so floors need a stepping stone, and that a staged release is never
+read again, so a withdrawal does not reach it; that NixOS skips its kernel check for nixpkgs kernels and builds unset
+options as modules, so "built-in" would fail every nixpkgs kernel and the Orchard build; that fleet rollout is built
+only in part (U6) and OS updates go by SSH one device at a time, with no unattended restart; that the feed is limited
+to 64 KiB and refuses another host; that the hub has no Anima OS release for any device, while VUL-030 already defines
+an update-state member in K8; and that the mirror rule of AOS-031 extends the operator's preference beyond the
+cloud-machines offer. The options were A (all nine as written; the recommendation of the row), B (only AOS-029 and
+AOS-026, as changed), C (defer all nine until AOS-015 to AOS-017 are approved) and D (as changed: AOS-026, AOS-028,
+AOS-029, AOS-033 and one feed format 2 for AOS-027, AOS-031 and AOS-032 now; AOS-030 after U6 and a transport ruling,
+and AOS-034 after a ruling that extends VUL-030, as later work; Decisions 15 and 27 the base; the recommendation of
+the session). His answer: "D". This decides OD-AOS9. AOS-026 to AOS-029 and AOS-031 to AOS-033 are approved as
+changed; AOS-030 and AOS-034 are approved as later work, and each needs its ruling under CON-001 before its task.
+AOS-015 to AOS-017 stay proposed. No task is authorized (PLN-007).
+
+## R-577 — Install and first start, as changed: a mark for copies, a boot-disk rule, the boot entry, a preflight, and the ISO in Add device
+
+Operator, 2026-12-02, 23:25 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 14). He was asked OD-AOS10 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-035
+to AOS-039 (install and first start: a new identity for each copy, mounts by UUID, the UEFI boot entry, the installer
+preflight, the install path in Add device with progress to the hub)? The session found that AOS-003 and AOS-004 are
+proposed; that Decision 26 selects pairing in the live installer while the build installs offline and enrols on the
+installed console, which is option C; that each installation already makes a new GPT and filesystems and systemd makes
+the machine ID, so a reset at the first start does not reach a copy of an installed disk, which MET-049 already covers
+with a mark whose raw value never leaves the machine; that one signed system serves each device, so it cannot mount by
+a device's UUID, while a disk with the label `ANIMA_OS` attached at a start can be mounted as `/` and `/persist`; that
+no UEFI boot entry is written today; that the ISO likely starts in BIOS mode, where the installer refuses with an
+unclear message, and the disk inventory reads no filesystem type; and that AOS-039 copied a USB-or-ISO text from
+IncusOS, that the ISO manifest is not signed, and that progress to the hub needs the pairing that is not built. The
+options were A (all five as written; the recommendation of the row), B (only AOS-037 and the image check of AOS-035),
+C (no) and D (all five as changed: the release check and the mark of MET-049; a rule of the boot disk in the initrd;
+the boot entry with its test; the preflight with BIOS mode, other systems and reasons; the ISO offer with a signed
+checksum and CMD-030 parity, its progress as later work; a new open decision OD-AOS13 on the mismatch with Decision
+26; the recommendation of the session). His answer: "D". This decides OD-AOS10. AOS-035 to AOS-039 are approved as
+changed, and the progress part of AOS-039 is later work that waits for OD-AOS13 and a ruling of CON-001. MET-049 now
+names the mark that Anima OS declares. AOS-003 and AOS-004 stay proposed. No task is authorized (PLN-007).
+
+## R-657 — Unattended operation and recovery, as changed: network settings, a device setting for hub requests, try mode, the console, restarts without force, warnings, two resets, USB recovery and the support list
+
+Operator, 2026-12-02, 23:30 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 15). He was asked OD-AOS12 of [spare-computer-os.md](proposals/spare-computer-os.md): do you approve AOS-041
+to AOS-049 (unattended operation and recovery: network defaults, try mode, the local console, recovery from USB,
+factory reset scopes, restart locks and planned restarts, the hardware support list, warnings and diagnostics, the
+device-side list of hub requests)? The session found that the hub signs in to an Anima OS device over SSH as `admin`,
+which is in `wheel`, so a list kept by the daemon cannot limit that path, and that by its reading an API key with
+write scope can ask `requestDeviceOsUpdate` for `activate` or `rollback`, both of which restart the device (read, not
+run); that AOS-049 as written is a second permission store against Decision 17, while K10 Section 3 already holds a
+setting at the machine that the hub cannot set; that the copied network file of Home Assistant OS turns on mDNS and
+LLMNR against R-591 and checks a server of a third party, and that the bridge rule had no source; that the
+installed console already has a Network page and that there is no console URL; that the network check-in of TrueNAS is
+LGPL-3.0 with no "or later" and the network reset of XCP-ng restarts the host; that the recovery of IncusOS runs a
+signed root script and that an initrd shell after Enter goes against OD-AOS3; that the factory reset as written
+conflicts with Decision 9 D and would leave a device with no screen without a network or a sign-in; that the restart
+locks of balena have an override and forced restarts that Decision 27 forbids, and that the drain receipt is lost at a
+restart; that the support list needs a model that the daemon does not report; and that a journal and a support bundle
+are logs, which MCP-004 closes to API keys and MCP. The options were A (all nine as written, in the order of the row;
+the recommendation of the row), B (AOS-041, AOS-042, AOS-043, AOS-046 and AOS-049 as changed; the other four not
+approved), C (only the settings of AOS-041 and AOS-049) and D (all nine as changed, in the order AOS-041, AOS-049,
+AOS-042, AOS-043, AOS-046, AOS-048, AOS-045, AOS-044, AOS-047: the NetworkManager settings with no mDNS, LLMNR or
+third-party check, and the name pinning through `/persist` second; AOS-049 extending K10 Section 3, refusing all when
+its setting cannot be read, one SSH key restricted to `anima-os-update remote-*` in place of the `admin` password, and
+no `activate` or `rollback` for an API key; try mode confirmed only at the console or by the operator in the client; a
+network reset that never restarts and a USB file bounded to wired DHCP after 10 minutes with no hub link; restart
+locks with no override and no forced restart, the drain record in `/persist`, Offline in place of Down, and the notice
+and the boot state under one contract ruling; warnings in DEV-026 and logs closed to API keys and MCP; Reset settings
+and Factory reset with a first-run setup, the tier of the typed name and the token ended at the hub; recovery from USB
+by a signed release only, with a shell only after the admin password and a new repair mode; the support list after
+OD-AOS4; the recommendation of the session). His answer: "d". This decides OD-AOS12. AOS-041 to AOS-049 are approved
+as changed. The contract parts (the reported setting and the refusal of AOS-049; the notice and the boot state of
+AOS-046 with the `hubConfirmed` push of AOS-026; the model of AOS-047; the pending change of AOS-042) each wait for a
+ruling of CON-001. AOS-001 to AOS-024 stay proposed. No task is authorized (PLN-007).
+
+Correction, 2026-12-02, 23:44 PST, by the same session, found while checking the brief of OD-M37: the finding that an
+API key with write scope can ask `requestDeviceOsUpdate` for `activate` or `rollback` was wrong. The resolver calls
+`person_only` (`crates/hub/src/fleet/os_updates/graphql.rs:54`), which refuses an API key and a builder token
+(`crates/hub/src/fleet/access/guard.rs:264-269`), so the part of AOS-049 that keeps a restart from an API key is met
+today; AOS-049 now says so. The other half of that finding, the `admin` SSH path of the hub, stands. The answer and
+the rest of this ruling are unchanged.
+
+## R-641 — A monthly scrub on Anima OS, and machine facts read with no root, as changed
+
+Operator, 2026-12-02, 23:37 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 16). He was asked Q7 of the [power and hardware health plan](proposals/power-health.md): do you approve
+HWH-010 (a scheduled scrub and trim) and HWI-008 (machine facts and trust state)? The session found that HWH-010 has
+the daemon change the device, against MET-002, on each device that does not run Anima OS; that NixOS at the pinned
+`3457b69` already has trim on by default and a scrub module with idle IO, a persistent timer and a cancel on stop;
+that this module would choose the read-only `/` of Anima OS, through which a scrub that can repair is refused, while
+`/persist` works; that its daily `btrfs device stats` repeats the sysfs counts of HWH-009 and that its guard on a
+recent run names no number; that HWH-009 has no scrub state without the root helper (Q1, open), so the link of the row
+is real only with a result file; that the DMI serials and UUID are readable by root only while the daemon is never
+root, and that a raw hardware UUID to the hub goes against R-058 and MET-049; that HWI-001 to HWI-007 are not
+approved, while AOS-047, just approved as changed, needs the model from a new member of K8; that HWI-008 named no
+contract, sent at enrolment, which K8 Section 3 does not carry, and named no CMD-030 parity; and that Anima OS
+requires Secure Boot off. The options were A (both as written; the recommendation of the row), B (HWH-010 as changed
+now; HWI-008 not approved until P3 and the root helper), C (no) and D (both as changed: HWH-010 only on Anima OS,
+through autoScrub on `/persist`, monthly, on external power, with a result file that HWH-009 reads at the basic level,
+trim the NixOS default and no `btrfs device stats`; HWI-008 on its own, with the values that the daemon reads with no
+root, no raw UUID, the serial only from root, no enrolled keys, a new member of K8 on the rules of `hardware`, an
+event at a change of the model or the Secure Boot state, CMD-030 parity, "Secure Boot: off" as a fact; the
+recommendation of the session). His answer: "D". This decides Q7. HWH-010 and HWI-008 are approved as changed, and
+HWH-009 gains one sentence. The scrub state stays inside the ruling of CON-001 that R-631 made; the member
+of K8 of HWI-008 waits for its own ruling of CON-001. AOS-047 names HWI-008 as the source of the model. HWI-001 to
+HWI-007 and the rest of the plan stay not accepted. No task is authorized (PLN-007).
+
+## R-637 — One table of the roots of the hub, with tests in the hub and in `anima`, as changed
+
+Operator, 2026-12-02, 23:41 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 17). He was asked OD-CMD11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md): do you approve MCP-059 (one role
+table for each hub method and MCP tool, with a test that fails when a rule is missing)? The session found that the
+rule of an API key is a deny list of 85 names, so a new root is open by default; that `createIssue`, `addIssueComment`
+and `setIssueOpen`, which K1 marks closed to API keys with temporary words, are not on the list and have only the
+guard `Authenticated`, so by its reading an API key with write scope can call them today (read, not run); that two
+tests already tie the list to the descriptions of K1, so only a root whose description says nothing slips through;
+that R-565 already rules a table of tiers and MCP-044 already needs a name for each operation, so MCP-059
+as written would be a third table; that the hub cannot tell MCP from the web or a script, so an allow list for each
+entry point cannot be enforced in it (MCP-003); that some rules depend on an argument, as `activate` and `rollback` of
+`requestDeviceOsUpdate` (AOS-049); that the MCP tools are marked by hand with no link to the roots that they call,
+while the test of CMD-031 already parses the GraphQL documents; that a list of output fields repeats the GraphQL
+selection; and that the source cited the roles of Talos, not its table. The options were A (as written; the
+recommendation of the row), B (a test only: each root's description says closed or open, and the three issue roots
+closed), C (deferred to the task of R-565 or MCP-044) and D (as changed: one table of the roots of K1 in
+the hub that also holds the tier, the operation name of MCP-044 and a mark for an argument checked again; an allow
+list for API keys from it; a hub test in both directions; an `anima` test that ties each MCP tool to its roots and its
+output fields; no allow list for each entry point; the routes of the daemon and the builder out of scope; no change of
+K1; one task with the tier table, before the operation list of MCP-044; the three issue roots closed until then; the
+recommendation of the session). His answer: "D". This decides OD-CMD11 and approves MCP-059 as changed. No contract
+changes. No task is authorized (PLN-007).
+
+Correction, 2026-12-02, 23:44 PST, by the same session, found while checking the brief of OD-M37:
+`requestDeviceOsUpdate` refuses an API key in its resolver (`person_only`,
+`crates/hub/src/fleet/os_updates/graphql.rs:54`), so it is an example of a second check of the token, not of a rule
+that depends on an argument; MCP-059 now says so. The finding on the three issue roots stands. The answer is
+unchanged.
+
+## R-623 — Anima OS updates on the phone, as changed: the result as a hub notification, rules for the pairing and the install, and the restart
+
+Operator, 2026-12-02, 23:49 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 18). He was asked OD-M37 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-098 to MOB-101 (Anima
+OS updates on the phone: the result of each update as a push, a pairing approval that names the device, an action on
+an update, and an install that ends on the phone)? The session found that the device records the result of an update
+in its own state file while the hub reads it live and stores nothing, so MOB-098 had no path for the result; that
+AOS-046, approved the same night, already gives the notice of a planned restart with its deadline, "ready" after the
+start and the boot state; that the notification model has no OS kind and that MOB-070 allows no version, reason or
+steps in clear and seals only a check alert; that an Anima OS device enrols through a WorkOS device flow or a pasted
+hub address, with no queue for the owner, while MOB-061 waits for HM-D29 and AOS-004 and OD-AOS13 are open; that the
+certificate fingerprint of MOB-099 would be a second compared value beside the code of MOB-088; that the single-device
+action of MOB-100 is built and its group part depends on AOS-030, approved as later work; that the source of MOB-101
+is a web server on the local network that checks nothing when no token is set, while nothing of Anima listens on the
+local network (OS3-R8) and the progress of AOS-039 is later work; and that no tool read pushes an update result. The
+options were A (all four as written, after M7-2, MOB-098 first; the recommendation of the row), B (MOB-098 as changed;
+the other three asked again with OD-AOS13 and AOS-030), C (all deferred until M7-2 is built) and D (all four as
+changed: MOB-098 a hub notification of a new kind on each channel, its result from AOS-046 and AOS-026, "not back" at
+the deadline of AOS-046, fixed words with the version and the cause sealed by an extended MOB-070, one notice for each
+version, CMD-030 parity, one ruling of CON-001; MOB-099 rules on the screen of MOB-061 with the model and the end of
+the serial, the code of MOB-088 the one compared value; MOB-100 the built restart for one device and the group pause
+with AOS-030; MOB-101 rules through the hub after OD-AOS13, with no web server on the local network and no scan on the
+recovery screens; the recommendation of the session). His answer: "D". This decides OD-M37, approves MOB-098 to
+MOB-101 as changed and extends MOB-070. No contract changes now; the kind and the stored result of MOB-098 wait for
+their ruling of CON-001. No task is authorized (PLN-007).
+
+## R-625 — A spare phone as a panel, as changed: a panel key first, Android panel mode and standby, and battery care with no switch
+
+Operator, 2026-12-02, 23:57 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 19). He was asked OD-M38 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-102 to MOB-105 (a
+spare phone as a panel that is always on: panel mode, standby from presence, a panel key with a read-only list, and
+battery care)? The session found that no panel code exists; that MOB-105, first in the row, needs a charge level that
+the phone does not report, a power switch that Anima does not have, a Home Assistant token that the hub would hold,
+and a new hub action that cuts the power of a device, with no rule in MCP-006, R-565 or MCP-046; that
+AOR-023 chose, the same night, a range kept inside the device with no switch, which an Android phone cannot do without
+root, while many recent phones have a charge limit of their own (general knowledge, not checked); that the panel key
+of MOB-104 would be a second key system beside the operation list of MCP-044 and the table of MCP-059, and that the
+list of phonebox for its phone key also holds actions; that a screen that is always on shows fleet data in a room;
+that the ADB parts of MOB-102 are the USB link of MOB-107; and that MOB-102 and MOB-103 are Android only. The options
+were A (all four as written, MOB-105 first; the recommendation of the row), B (MOB-102 to MOB-104 as written, MOB-105
+not now), C (the panel deferred until the core tasks of the phone app are built) and D (as changed: MOB-104 first, a
+key made for a panel on the operation list of MCP-044 in the table of MCP-059, paired as MOB-088, listed in MOB-090,
+nothing shown in standby; MOB-102 and MOB-103 on Android, the ADB parts with MOB-107, never a PIN; MOB-105 only for
+its part with no switch, the phone's own charge limit, and the switch not approved until a ruling on a power switch
+that the hub controls; the recommendation of the session). His answer: "D". This decides OD-M38 and approves MOB-102
+to MOB-105 as changed; the switch of MOB-105 is not approved. AOR-023 now says so. The new value of `MadeFor` of
+MOB-104 waits for its ruling of CON-001. No task is authorized (PLN-007).
+
+## R-628 — Wake-on-LAN from the phone, as changed, and no USB link to the phone yet
+
+Operator, 2026-12-03, 00:04 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (group 17,
+decision 20). He was asked OD-M39 of [mobile-plan.md](plans/mobile-plan.md): do you approve MOB-106 (Wake-on-LAN from
+the phone) and MOB-107 (a USB link to an Android phone)? The session found that a wake is sent today only by the
+site's wake relay over the hub's SSH link, which fails when no computer at the site is awake or the hub cannot be
+reached; that the device record holds the MAC address and an `ip`; that phonebox sends only on a link whose subnet
+holds the computer's stored IPv4 address, while RustDesk and Moonlight send on any network; that MOB-106 did not say
+when the phone sends, where it gets the MAC address when the hub cannot answer, that its send writes no audit entry,
+its platforms, or why the command line and MCP do not get it; that Anima OS does not turn on Wake-on-LAN on its
+network card; that MOB-107 has no purpose in Anima, where the phone talks to the hub and the daemon serves no endpoint
+for a phone; that its order after MOB-102 cannot hold, because R-625 builds the ADB parts of MOB-102 on its
+link; and that USB debugging gives every computer that the person authorized a shell on the phone. The options were A
+(MOB-106 as written, MOB-107 later after MOB-102; the recommendation of the row), B (MOB-106 as written on Android
+only, MOB-107 not approved), C (both deferred) and D (MOB-106 as changed: the send offered only when the hub cannot
+wake the device, only on a link whose subnet holds the device's IPv4 `ip`, the MAC address and that address kept in
+protected storage and removed on sign-out and on Revoke, the screen saying sent and not woken, the send reported to
+the audit by a new mutation of K1, Android first, the command line and MCP keeping `wakeDevice`; MOB-107 not approved,
+to be rewritten with the ADB parts of MOB-102; the recommendation of the session). His answer: "d". This decides
+OD-M39, approves MOB-106 as changed and leaves MOB-107 not approved; the ADB parts of MOB-102 wait for its rewrite,
+and MOB-102 now says so. The new mutation of MOB-106 waits for its ruling of CON-001. No task is authorized (PLN-007).
+
+## R-566 — The first version enrols on the installed console: Decision 26 changes to C, and AOS-004 as changed
+
+Operator, 2026-12-03, 00:36 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, raised by R-577). He was asked OD-AOS13 of
+[spare-computer-os.md](proposals/spare-computer-os.md): Decision 26 selects pairing in the live installer for the
+first version, while the build installs offline and enrols on the installed console; which changes, the build or
+Decision 26? The session found that the Calamares installer in `os/installer` has no pairing and installs offline
+(`os/ISO.md:121-125`), the disk chosen and its erase confirmed at the machine; that the installed console enrols by
+three paths, a sign-in of the owner from another device by a QR code or a short code (OS3-R7), an enrolment code from
+the device's page in a self-hosted hub (one use, 15 minutes, only its SHA-256 kept), and an install code made in the
+hub (HM-T33, R-240 c; its invite works once and ends after 15 minutes, and its claim comes only from the computer that
+joined with it), each refusing a computer already enrolled (`crates/anima-os-session/src/linux/enrollment.rs:16-23`);
+that these meet most of AOS-004, but after the installation and on the console, with no confirmation of the disk from
+a signed-in session; that A would need a network before the installation, an outbound pairing session (OS3-R8), a
+queue of waiting machines and an approval page that do not exist, a remote confirmation of the disk and an enrolment
+carried onto the installed disk; and that Kairos pairs in its live installer by a QR code, Talos with no Omni link
+listens on every address for a first config, and Incus OS reads a seed at the installation. The options were A (the
+build changes to Decision 26: pairing in the live installer for the first version), B (Decision 26 changes to C as
+built, with nothing else), C (deferred until AOS-040) and D (Decision 26 changes to C, as changed: the three built
+paths in the first version and AOS-004 rewritten to rules that hold them, each code made by the owner in a signed-in
+session or approved in the owner's own sign-in, working once, expiring within 15 minutes and kept by the hub only as a
+digest, an enrolled computer refusing a new owner, a claim refused from a computer that did not join with its invite;
+the machine checked after enrolment on its device page; the disk confirmed at the installer only; the progress of
+AOS-039 replaced by a wait for the claim of its install code; MOB-101 through an install code made on the phone, and
+MOB-099 left with MOB-061 and HM-D29; the recommendation of the session). His answer: "d". This decides OD-AOS13.
+Decision 26 changes to C, as built, for the first version; its first answer, A, is kept in its row as the record; A is
+not selected, and AOS-040 stays for the release after. AOS-004 is approved as changed. The progress part of AOS-039 is
+not built. No task is authorized (PLN-007).
+
+## R-569 — The daemon buffer of 24 hours, as changed: reduced as it ages, written once a minute, no late alerts
+
+Operator, 2026-12-03, 00:44 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, found while the brief of OD-33 was checked). He was asked which changes: MET-017 and
+MET-022 of the [design specification](spec/design-spec.md), which promise 24 hours of points in a buffer file, or K8
+and the daemon, which keep 1 hour in memory? The session found that R-115 (2026-11-12) approved MET-022 and changed
+MET-014 and MET-017, and said that K8 changes with the code; that no task built it, and the approved Phase 3 daemon
+plan says 1 hour in memory; that K8 (frozen for Phase 3, CON-001) holds a batch to 360 points, refuses a point more
+than 1 hour old and keeps 360 points (Sections 4, 6 and 7); that the daemon keeps 360 points in memory and drops a
+point older than 59 minutes (`crates/daemon-core/src/points/backlog.rs:10-18`), writes no buffer file, and that the
+hub refuses a point more than 1 hour old (`crates/daemon-core/src/wire/check.rs:26`); that WDG-033 keeps the
+watchdog's reports in that file for 24 hours; that the hub can store a late point and merge it into the aggregates;
+and that a hub outage or an offline computer of more than an hour leaves a gap, and a restart loses the unsent points.
+The options were A (MET-022 built as written, with K8 changed), B (MET-014, MET-017 and MET-022 changed to K8 and the
+code: 1 hour in memory), C (the unsent hour kept on disk, with no change of the wire) and D (24 hours built, as
+changed: 10-second points for the last hour and one point for each 60 seconds past it, reduced as they age, at most
+1,740 points for each series; the file written at most once a minute and only while points are unsent, atomically,
+readable only by the daemon's user, in one fixed format with a size cap, read back through the K8 checks; K8 changed
+by one ruling of CON-001, with `OUT_OF_RANGE` at 24 hours, a point older than 1 hour on a multiple of 60 seconds,
+Section 7 rewritten and the batch limits unchanged; the hub storing a late point and no check or metric alert firing
+on a point more than 1 hour old; MET-014, MET-017 and MET-022 rewritten; a task named; the recommendation of the
+session). His answer: "d". This changes MET-017 and MET-022 and keeps R-115's 24 hours. It is the ruling of CON-001
+for that change of K8: K8 is edited in the commit that changes the code, so that it never describes a daemon that does
+not exist. No plan has a task table for the daemon push, so the work is recorded in [deferred.md](deferred.md) as
+approved and not scheduled; no task is authorized until a priority row or a plan task schedules it (PLN-007).
+
+## R-630 — SF-196: stage 8 reads the allowance by the route of HMD-073, and the entry stays open until TH90
+
+Operator, 2026-12-03, 00:51 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (an open
+item outside its 168 decisions, left open by R-614). He was asked what happens to SF-196 of
+[security-findings.md](security-findings.md): stage 8 of [agent-threads.md](proposals/agent-threads.md) (a machine
+that an agent asks for) disagreed with [cloud-machines.md](proposals/cloud-machines.md) and HMD-073 of
+[hosted-mode.md](proposals/hosted-mode.md), and Section 11 did not list it. The session found that the correction of
+2026-11-20 is in Section 2, in Section 11 and in task TH90, and that the decisions of stage 8 are made (R-292, R-294,
+R-309, R-614); that three points still disagree: THR-078, THR-082, THR-108, TH90 and TH95 have the hub hold
+or show the allowance, while HMD-073, approved in form B (R-304), says that the hub holds no figure of the plan and
+that the figures reach the client through a route of the account site or a path of the gateway; THR-078 says that text
+that steers an agent cannot make a bill beyond the plan, while THR-108 (R-309) accepts that it can with billing by use
+or the automatic change to the next plan on; and the row of HMD-073 in Section 11 does not say how its sentence on a
+fault of the hub meets R-309; and that only the contract of TH90 and the security read of TH91 can close the entry.
+The options were A (SF-196 left open with no change of the text), B (SF-196 accepted now), C (the text corrected and
+SF-196 set to Corrected, against the definition of the list) and D (the text corrected now, and SF-196 kept open with
+a note of what is left; the recommendation of the session). His answer: "d". This corrects THR-078, THR-082, THR-108,
+TH90, TH95, the row of HMD-073 in Section 11 and the row G17 of Section 9.1 of the proposal, which goes to version
+4.37. It decides nothing new: each change follows from R-304 and R-309. SF-196 stays open until the contract of TH90
+and the security read of TH91. No task is authorized (PLN-007).
+
+## R-547 — The rules that named the withdrawn configurator name each place where a person picks an agent program
+
+Operator, 2026-12-03, 01:00 PST, first-hand in the session of the vault note "Sweep Decisions 2026-11-28" (a finding
+of group 16, decision 2, that was noted and not decided). He was asked what the live requirements of
+[bots.md](proposals/bots.md) should name in place of "the configurator", which R-196 withdrew with BOT-014 to BOT-018.
+The session found that R-196 kept status, terms, catalogue and install; that nine mentions in eight live requirements
+still name the configurator (BOT-019, BOT-024, BOT-033, BOT-036 twice, BOT-037, BOT-041, BOT-044 and BOT-046), wider
+than the five the vault note named; that BOT-024 also ran its probe "when the operator makes a bot"; and that a person
+picks an agent program today in the program picker of Code
+(`apps/client/src/lib/code/composer/picker/ModelPicker.svelte`) and in the agent list of the device (BOT-024), where
+THR-233 and THR-234 of [agent-threads.md](proposals/agent-threads.md) put the terms confirmation. The options were A
+(the text left until its owner changes it), B (each mention marked as the withdrawn configurator), C (the rules that
+name it withdrawn) and D (the nine mentions reworded to name each place where a person picks an agent program, and the
+probe of BOT-024 run when a person opens that picker; the recommendation of the session). His answer: "d". This
+rewords BOT-019, BOT-024, BOT-033, BOT-036, BOT-037, BOT-041, BOT-044 and BOT-046, and bots.md goes to version 6.5. No
+rule changes in substance; R-196 is not reversed, and bots.md stays a proposal. It decides no OD row. No task is
+authorized (PLN-007).
+## R-538 — The Chat page is a Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in a side session of the session "Level 1 model service" (R-196, R-389, task L1-21,
+Section 8.1 of [compute-plan.md](plans/compute-plan.md)): asked how the work on Anima Code overlaps the full chat page, the
+operator answered "idk if it's worth writing duplicate stuff like this could hahave a chat and a code /work mode like
+claude code", and then "go aehad" to the proposal of one page with two modes. This is a direction, not an approval of
+requirements: the Chat page of L1-21 and Section 8.1 is a mode of the Code page, with the composer, the thread view, the
+list of conversations, the model picker and the approval cards of Code, and not a second page with its own copies of
+them. CHAT-008 to CHAT-045 stay proposed; the operator approves them with OD-C31 (task CH0).
+
+## R-537 — CHAT-008 to CHAT-045 are approved as the Chat mode of the Code page
+
+Operator, 2026-11-28, first-hand in the same side session (OD-C31, task CH0, PLN-007): asked whether CHAT-008 to
+CHAT-045 are approved as the Chat mode of the Code page (R-538) with the tasks CH1 to CH20, with the options
+(a) all, in the two stages of R-197, (b) stage 1 only and (c) not yet, the operator chose "(a) Approve all". This
+decides OD-C31 as (a) and completes task CH0. Section 8.1 and the tasks of Section 12.5 are approved, built as Section
+8.0 says. Each task keeps the needs of its row: L1-11 for a model that answers, the vault and the members for stage 2,
+the security review CH15 before the tools.
+
+### R-540: Qualify Windows on its platform branch
+
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.
+
+## R-541 — Hub images follow stable versions
+
+The operator asked on 2026-11-30 to update the cloud hub image with each version, make
+the self-hosted release available, and use the promotion to `main` as the upgrade
+cycle. The stable release publishes the Linux x86-64 Docker archive, its SHA-256 and
+the matching source tag for manual self-hosted upgrades (U15, OD-ROL-3). A version
+and its source commit identify both hub images. The stable main workflow dispatches
+the private deployment and checks its result when it has a credential. For a
+manual handoff it gives the operator a `gh` command with the exact commit, version
+and release run. The operator checks the canary before approving either fleet path.
+The private workflow builds the native image and upgrades existing hosted hubs
+in steps under R-189.
+The automatic replacement of a self-hosted server stays deferred under R-139.
+### R-542: Qualify Windows on its platform branch
+
+Operator, 2026-12-01, first-hand (WIN3, R-252, R-254, R-438): the operator chose
+“Include the split in 0.8.25”. The common train requires its Linux and macOS gates. The
+Windows cross-lint, native gates and installer checks run on `platform/windows-desktop`;
+the conductor excludes that branch from automatic merges into `dev`. The Windows
+workflow can be run by hand for a selected revision. An enabled public Windows release
+requires Windows qualification for the exact release commit. Windows publication
+remains a separate operator decision.
+
+## R-692 — The install of a catalogue entry gives its queued apply (contract K1)
+
+Operator, 2026-12-02, first-hand in the session "Hosting: catalogue install" (task H60 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked whether contract K1 may change so
+that `CatalogueInstall` gives the managed apply that `installCatalogueEntry` queues, the operator chose "Yes, change K1
+(Recommended)". `CatalogueInstall` gets the field `apply` (an `ApplicationApplyRequest`, null with a refusal). An entry
+that no refusal stops is queued as a new managed application on the machine, with a new random value for each
+variable that the entry lists as generated. The queue needs an operator session: an API key or an agent gets the
+refusals of task H38 and FORBIDDEN for the queue (R-234 stands for the refusals). An entry that is a database waits for
+task H6.
+
+## R-693 — A machine of a hosted hub does container work (OD-HOST-34)
+
+Operator, 2026-12-02, first-hand in the same session (OD-HOST-34 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md), CON-001): asked how a machine of a hosted hub, which
+reaches its hub through the socket of `anima-link`, gets container work, the operator chose "A: allow unix: origin
+(Recommended)". The outcome of A, container work for such a machine, is already in contract K10 Section 6.4.2 by a
+different form: the pair names the hub by `link:sha256:` and the fingerprint of the transport key of the hub (commit
+`7ae201acb`, HT-190). That form names the hub; `unix:<path>` names only the local socket. So the contract does not
+get `unix:<path>`, and the operator dropped the task that would add it (2026-12-02, first-hand: "Yes, drop H61").
+## R-677 — iPadOS is an operating system of a device
+
+Operator, 2026-12-02, first-hand in the session "Level 1 model service" (UI-014; the same words are quoted in the ruling
+of the branch `ui/brand-colour` that puts brand marks in their real colours): "we are missing a few linux distros popos
+anima os (need an icon for that) ipad os, popos, omarchy, i have a bazzite instance also running". So the Devices list
+names an iPad as iPadOS. The Linux distributions of that request are os-release `ID` values of a Linux device (DEV-016)
+and need no change of a contract; iPadOS is not Linux, so it needs a new value of the operating system. This ruling
+permits the change of K1 (`enum OperatingSystem` in `contracts/schema.graphql` gets `IPADOS`) and of K2 (the check of
+`devices.devices.os` accepts `ipados`) under CON-001. The work is task M3-9 of
+[mobile-plan.md](plans/mobile-plan.md) (MOB-044): the hub, the `anima` command (`--os ipados`), the MCP tools that
+create and change a device, and the client, in the order of CMD-030. The Anima app on an iPad enrolls its own device
+with this value. The client shows the label "iPadOS" with the Apple mark of the sources of UI-014. The SSH detection of
+the operating system (DEV-016) and the daemon install of a computer (`anima daemon install`) do not give this value.
+### R-544: Bundle WayVNC for the existing Hyprland session
+
+Operator, 2026-12-02, relayed from a side chat at the operator's explicit request:
+“Okay yeah lets do that could we bundle it with the linux app maybe?” and “Okay tell
+the main chat about it”. The operator approves the bundled private WayVNC direction,
+LVS-012 to LVS-019 and tasks LVS-W1 to LVS-W3 of the Linux screen-sharing plan. The
+first scope is the existing Hyprland session over VNC. RDP bridging, headless sessions
+and pre-login access are separate follow-ups. Verify the installed compositor's
+protocols and Guacamole authentication, input, clipboard, monitors and reconnect
+before claiming support. Include pinned source and dependency license notices.
+## R-543 — Brand marks in their real colours
+
+Operator, 2026-12-01, first-hand in the session "Level 1 model service" (UI-014, Phase J of
+[ui-site-language-plan.md](plans/ui-site-language-plan.md)): shown the Models page with the publisher marks in the text
+colour, the operator wrote "Want to use their real logos not a outline of it". Asked which source should replace the
+single-colour Simple Icons marks, with the options Lobe Icons in full colour and Simple Icons in the brand colour, the
+operator chose "Lobe Icons, full colour (Recommended)". Asked where real colours apply, with the options the model
+publishers only and every brand mark, the operator chose "Every brand mark". So each brand mark (a program in Hosting, a
+publisher of a model, an operating system in Devices, the makers of the programs in Code) is drawn in its own colours.
+This replaces "no brand colour" in R-395 and R-396; the marks that those rulings name stay. Lobe Icons (`@lobehub/icons`,
+MIT) has colour marks only for the brands of AI; for each other brand, Phase J of the plan gives the source.
+Told that many marks are under 3:1 on the surface in one appearance (Qwen's dark purple on the dark surface, Google's
+green on the light surface), and asked "Should marks under 3:1 contrast get a light backing tile?", the operator answered
+"Yes, add a tile" (same session, 2026-12-01). So a colour mark that is under 3:1 on a surface of an appearance sits on a
+tile in that appearance. A light tile cannot help a light mark on a light surface, so such a mark gets a dark tile; UI-014
+gives the rule. Told that, measured on each surface of both palettes, every one of the 94 colour marks got a tile in one
+appearance, the operator wrote "Graphite only, skip dialog backgrounds" (same session, 2026-12-02): the marks are measured
+on the sunken, base and raised surfaces of Graphite only.
+The operator then wrote "we are missing a few linux distros popos anima os (need an icon for that) ipad os, popos,
+omarchy, i have a bazzite instance also running" and "beyond that should support every major linux by download count
+https://distro.watch/rankings these are rankings plus a place to get the icons" (same session, 2026-12-02). So the
+Devices list names each distribution of those rankings by its os-release `ID`, with its mark where a source of UI-014
+has one, and the mark of Anima OS is our own drawing of the approved logo (this answers the open choice of R-395 until
+the operator picks another). The rankings measure searches and reader interest, not downloads. The logo files of
+distro.watch carry no licence, so the marks come from the sources of UI-014; iPadOS needs a new value of the operating
+system in the contract and is not in this change. Asked whether to download the colour logo of Bazzite (Apache-2.0)
+from its own repository, the operator wrote "Yes, download it" (same session, 2026-12-02): it is copied with its licence
+to `design/brand/upstream/` and drawn as `upstream:bazzite`.
+
+## R-676 — The open decisions of the hosted offering
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session that wrote
+[hosted-offering.md](plans/hosted-offering-plan.md); each question was put alone, with options A to C and a
+recommendation. OD-OFR1 (1:40 PM PT): asked "Does the hosted offering stay under row 4.17 (A), or take B or C?", where
+B was a row of its own and C a split of 4.17 into hosting and selling, the operator answered "A: row 4.17". Thus the
+proposal serves row 4.17 of [priorities.md](plan/priorities.md), the hosted mode and the shared pool.
+OD-OFR2 (1:42 PM PT): asked "Does the AI gateway run in the pool service (A), or B or C?", where B was a scoped
+provider token for each account, given to its hub, and C the provider key on each hosted hub, the operator answered
+"A: pool service". Thus the private pool service holds the provider key and gives each account a gateway token
+(OFR-032, OFR-033).
+OD-OFR3 (1:43 PM PT): asked "Does the line change so hosted plans include AI (A), or B or C?", where A was to change
+the line of Section 3 of [ai-direction.md](proposals/ai-direction.md), "Anima does not sell tokens", so that hosted plans
+include model access through the Anima.ing gateway and the person's own keys stay the default on a self-hosted hub; B
+was the same change with own keys the default on hosted plans too; and C was to keep the line and drop the AI allowance
+of hosted plans, the operator answered "A". Thus that line of ai-direction.md changes as A said.
+OD-OFR5 (1:53 PM PT): asked "Is the spending cap one number for the account (A), or B or C?", where A was one cap for
+the account with the use of each kind shown, B one cap for each kind of use, and C one account cap with optional caps
+for each kind, the operator answered "A: one account cap". Thus OFR-042 applies one monthly cap to storage, AI and cloud
+machines together, and the cap of cloud machines (CVM-010) becomes part of it.
+OD-OFR6 (1:55 PM PT): asked "What stops at the cap: all new paid use (A), or B or C?", where A stopped all new paid use
+(AI falls back to the cheap-model pool, storage refuses new writes above the included size, a running cloud machine
+stops and keeps its disk), B was A with cloud machines running on, and C only warned, the operator wrote "I think allow a
+grace period to get certain work done but if they don't buy more credits or upgrade a plan within x hrs everything
+breaks", then "we can do enable auto upgrade or auto api billing", then "and let them set the limit". Thus at the cap a
+grace period lets work finish; if the person does not raise the cap or buy credit, or upgrade the plan, in that period,
+paid use stops (read as the stops of A, cloud machines included); and the person can turn on an automatic upgrade or
+automatic billing with a limit that the person sets. Not decided: the length of the grace period (OD-OFR15), and whether
+use above the allowances is paid on the invoice or from prepaid credit, and what the automatic upgrade changes
+(OD-OFR16).
+OD-OFR16 (about 2:00 PM PT): asked "Is extra use billed on the monthly invoice up to the cap (A), or prepaid as credit (B), or
+both (C)?", where A kept the monthly invoice of 2026-12-02 and let automatic billing go on past the cap up to a second,
+hard limit that the person sets, B was prepaid credit with automatic reload, and C prepaid credit for AI and cloud
+machines with the invoice for storage, the operator answered "A: monthly invoice". Thus use above the allowances stays
+on the one monthly invoice (OFR-044); "buy more credits" in the answer to OD-OFR6 means raising the cap. What the
+automatic upgrade changes is open (OD-OFR17).
+OD-OFR15 (2:08 PM PT): asked how long the grace period at the cap is, after the operator had asked "the overruns they
+will have to pay for yes?" and was told that, as the decisions stand, use in the grace period goes on the monthly
+invoice, the operator wrote "Give warnings at 80%, 100% say they get 102.5% percent grace before charging ontop or shut
+down gives (depending on what they have set) them a chance to upgrade the account use a reset (which we should also
+implement) or stop/transfer the work". Thus the app and email warn at 80% and at 100%; the grace period lasts until use
+reaches 102.5% of the cap; in it the person can upgrade the account, use a reset, or stop or move the work; at 102.5%,
+use goes on billed on top if the person turned on automatic billing, else the stops of OD-OFR6 apply. A reset is to be
+built (OFR-085); what it does is open (OD-OFR18).
+Asked then "Is the use from 100% to 102.5% billed (A), or a free buffer (B)?", the operator answered "B: free buffer".
+Thus the use in the grace period is not billed; Anima.ing absorbs it, and no use on top is billed above the cap unless the
+person turned on automatic billing.
+OD-OFR17 (2:26 PM PT): asked "Which upgrades happen on their own: free to Solo only (B), or A or C?", where A was that a
+free hub that reaches its usage line or relay allowance becomes Solo and a Solo hub becomes Solo Plus when its load stays
+high, B only the first of these, and C no upgrade by itself, the operator answered "A: both upgrades". Thus, when the
+person turned on the automatic upgrade, both moves happen by themselves.
+OD-OFR18 (2:27 PM PT): asked "What does a reset do: pay now and restart the meter (A), or B or C?", where B was to buy one more
+allowance for the month and C to raise the cap once for the month, the operator answered "A: pay and restart". Thus a
+reset charges the use of the month so far at once and starts the meter again at zero under the same cap (OFR-085).
+OD-OFR7 (2:28 PM PT): asked "Do plan and size change in place (A), or by moving to a new hub (B)?", where A was that the
+plan and the size change in place with an entry in the usage log, the account stays fixed, and a member hub gets a "paid
+by" field, the operator answered "A: in place". Thus OFR-011 and OFR-012 hold, and the private pool plan changes the rules
+that keep the plan of a hub fixed.
+OD-OFR8 (2:28 PM PT): asked "When does a paid hub sleep: when Stripe's retries end (B), or A or C?", where A was at the
+first failed attempt (private HUB-D2 as built) and C a fixed number of days after the first failure, the operator answered
+"B: retries end". Thus the first failed payment starts the warning emails of OFR-056, the 30 days of R-159 (e) count from
+it, and the paid hubs sleep when Stripe's retries end.
+OD-OFR9 (2:29 PM PT): asked "When a payment fails, do storage, AI and machines stop but keep their data until day 30 (A),
+or B or C?", where B deleted all of them when Stripe's retries end and C deleted the storage and the disks of the machines
+then, the operator answered "A: keep until day 30". Thus, when the paid hubs sleep, AI stops, the storage becomes
+read-only, and the cloud machines stop; the storage and the disks are kept until the delete of R-159 (e).
+OD-OFR10 (2:30 PM PT): asked "How are hosted hubs backed up: A, B or C?", where A was a backup of a paid hub each day and
+of a free hub each time it goes to sleep, with a key for each hub in the pool's key store that only the restore job
+reads; B was as A, but free hubs have no backup, with the note that this breaks HMD-014 for free hubs; and C was a key
+that only the person holds, the operator answered "B". Thus a paid hub is backed up each day with the key handling of A,
+a free hosted hub has no backup, and HMD-014 of [hosted-mode.md](proposals/hosted-mode.md) changes to say so.
+OD-OFR11 (2:34 PM PT): shown which storage supplier competitors use (Home Assistant Cloud: Cloudflare; Railway and
+Fly.io: Tigris; Vercel Blob: Amazon S3) and asked "Do I check Tigris first (D), or do you pick B2 (B), R2 (A) or Hetzner
+(C) now?", where C was Hetzner Object Storage, with the note that no key API and no default encryption were found, the
+operator wrote "We can keep Hertzner now but keep rigris as an option for things to move towards". Thus Hetzner Object
+Storage is the first storage supplier, and Tigris is the option to move toward. How keys, use and encryption work on
+Hetzner is open (OD-OFR19).
+Pay now and the allowance reset (2:35 PM PT, in a side chat of the operator's): a business review of a priced reset,
+which the operator had asked for, made four points: (1) on the free plan, one free reset for each account, then a bought
+reset at most one time in 90 days, credited to the first month of Solo if the account upgrades within 30 days; (2) on
+Solo, a bought reset at most two times a month, and also relay traffic in units and AI credit in packs; (3) keep the
+reset of OD-OFR18, renamed "Pay now": it acts on the cap, the bought reset acts on the allowances, so they sit side by
+side; (4) the Solo reset price is not final until the size of the AI pool is set. Asked "Should I send the main session
+the reviewer's version (points 1 to 4), or keep your original prices?", the operator answered "Reviewer's version".
+Thus OD-OFR18 stays decided as A and is named "Pay now" (OFR-085); the bought allowance reset (OFR-086) and the units and
+packs (OFR-087) are added. A team hub has no allowance reset until its allowances are defined. The prices are kept
+outside this repository (R-434). How bought credit and the monthly invoice work together is open (OD-OFR20).
+CVM-029 (2:38 PM PT and 2:39 PM PT, in a side chat of the operator's): the operator wrote "also for people renting server servers from us like for hosting always on apps they should be able to choose say this will eat up x percent of usage every month or pay ontop of the plan ie the server [a price, left out by R-434] lays outside of the usage limit so that it will always be on."
+Shown two billing modes for a rented machine (counts toward the cap, or a fixed add-on outside it) and asked "Should I
+send this to the main session to record as a new decision on cloud machines, with the metered mode as the default?",
+the operator wrote "Yes, send it". Thus each machine that Anima.ing rents to the person is metered under the one cap of
+the account by default, or, if the person chooses, a fixed always-on add-on at a set monthly price, outside the cap
+(CVM-029 of cloud-machines.md). This is an exception to OD-OFR5. How a fixed machine acts when a payment fails, when its
+mode changes and in the warnings is proposed, not decided (OD-CVM2). The price is kept outside this repository (R-434).
+OD-OFR19 (2:46 PM PT): shown four ways for keys, use measures and encryption on Hetzner Object Storage, with (A) a
+storage gateway in the pool service recommended, the operator asked "what do you think?", then wrote "oh wait no A is
+obvious". Thus the pool service puts a storage gateway between the hubs and the supplier: it gives each account its own
+keys, checks each request against that account's storage, measures the use of each account and encrypts the data; only
+the gateway holds the key of the supplier (OFR-088).
+OD-OFR14 (2:47 PM PT): asked what the team hub includes, with (A) the Solo Plus size and the allowances of one Solo hub,
+shared by the team, recommended, against (B) no allowance and (C) allowances that grow with the size of the team, the
+operator answered "A: one shared Solo". Thus the team hub has the Solo Plus size and the allowances of one Solo hub,
+which the members of the team share; use above them is billed on top. Its allowance reset (OFR-086) restores those
+allowances.
+OD-OFR12 (2:49 PM PT): asked whether a hub keeps files on the person's own machines at launch, with (A) only the person's
+own S3 bucket at launch, bulk-data-placement.md staying parked, recommended, against (B) unpark it now, the operator
+answered "B: unpark it now". Thus bulk-data-placement.md is unparked and is part of stage 1 of the hosted launch; this
+changes R-161 for that proposal only (STO-001 to STO-011, row 4.11). coordinator-standby.md stays parked under R-161.
+No requirement of STO-001 to STO-011 is approved: they wait for a ruling before a build (PLN-007).
+OD-OFR13 (2:50 PM PT): asked where the entries of the Enterprise contact form and the waitlist toggle go, with (A) the
+store of the account site and an email to the operator for each Enterprise entry recommended, against (B) a form service
+of a third party, the operator answered "A: our own store". Thus the entries go to the store of the account site, each
+Enterprise entry also sends an email to the operator, and no form service of a third party is used (OFR-072).
+OD-OFR20 (2:51 PM PT): asked how bought AI credit packs and use on the monthly invoice work together, with (A) credit
+used first and kept with no end date, (B) credit that ends at the end of the month, (C) packs in place of AI use on the
+invoice, and (D) as A with credit that ends 12 months after it was bought, recommended, the operator answered "D: ends
+after 12 months". Thus use above the AI allowance takes from bought credit first, then goes on the monthly invoice up to
+the cap; bought credit does not count against the cap and ends 12 months after it was bought (OFR-087). Counsel must
+check the end date against the rules on prepaid value; nothing here is legal advice.
+OD-CVM2 (2:52 PM PT): asked how a machine in the fixed mode of CVM-029 acts, with (A) the three rules proposed in the
+side chat recommended, against (B) a change of mode at once with the month split pro rata and (C) a fixed machine that
+keeps running after a failed payment until the delete on day 30, the operator answered "A: all three". Thus a failed
+payment still stops a fixed machine, which sleeps with the other paid use and keeps its disk until the delete on day 30;
+a change of mode takes effect at the start of the next billing month; and the warnings at 80% and 100% of the cap show
+fixed machines apart from the cap (CVM-029 of cloud-machines.md).
+OF14 (2:53 PM PT): asked whether to remove the price and cost figures from shared-pool-hosting.md, cloud-machines.md and
+hosted-mode.md, with (A) remove all of them now recommended, against (B) keep the public list prices of suppliers and
+(C) leave them, the operator answered "A: remove all". Thus each price, cost, margin and markup in those three proposals
+is removed; a figure that the business plan does not hold yet is first copied there. The figures stay in the history of
+the repository, because no history is rewritten.
+
+OFR-001 to OFR-088 (3:30 PM PT): asked whether to approve the requirements of
+[hosted-offering.md](plans/hosted-offering-plan.md), with (A) approve OFR-001 to OFR-088 as changed, except the hosted AI
+rules (OFR-031 to OFR-041, OFR-076 and OFR-077), which wait for OD-OFR4 and the reply of DeepInfra, recommended, against (B) approve all 88 now, (C)
+approve section by section and (D) keep the proposal a Draft until the prices and the load test are done, the operator
+answered "A: all but AI". Thus OFR-001 to OFR-030, OFR-042 to OFR-075 and OFR-078 to OFR-088 are approved as changed.
+OFR-031 to OFR-041, OFR-076 and OFR-077 are not approved; they wait for OD-OFR4. The part of OFR-087 on bought AI credit has no use before hosted AI is
+approved. The prices stay in the business plan (R-434). The next step is the move of the proposal to `plans/` with its
+task rows (PLN-018).
+
+The keys in a backup (3:43 PM PT): asked whether the daily backup of a hub holds its `vault.key` and its folder
+`data-keys/`, with (A) in the backup, sealed together with the database by the backup key of the hub from the pool's key
+store (OD-OFR10), recommended, against (B) not in the backup, with the key store holding each hub's `vault.key` and
+sealing keys, (C) not kept anywhere else and (D) sealed with a recovery key that only the person holds, the operator
+answered "A: in the backup". Thus OFR-017 says that the backup holds the database, `vault.key` and `data-keys/`, sealed
+together with the backup key, and that the restore job puts all three back. The key store holds only the backup key of
+each hub. STO-002 follows.
+
+HM-D2 (3:49 PM PT, in a side chat of the orchestrating session, first-hand; the side chat sent the answer to the
+orchestrating session, which checked it in the transcript of the side chat): asked where the usage line of a free hosted hub
+sits, after the load test of 2026-12-03, with (A) 10 devices and 14 days of history, recommended, (B) 5 devices and 14
+days, (C) 25 devices and 7 days and (D) a disk line only, the operator answered "I think lets do 10 devices actually" (3:49 PM PT), and then "then send both decisons".
+Thus the usage line of a free hosted hub is 10 devices, with history kept for 14 days (HMD-017, HMD-018). What happens at
+the line stays as decided: the automatic upgrade of OD-OFR17 when the person turned it on, and HMD-018.
+
+OD-OFR21 (3:48 PM PT, in the same side chat, first-hand): asked whether a free hosted hub gets hosted AI once hosted AI is
+approved, with (A) none and (B) a small capped pool of cheap models that slows down at its cap and never bills, the
+operator answered "Small capped pool" (3:48 PM PT). Thus a free hub gets B once OFR-031 to OFR-041 are approved (OD-OFR4). The size of the pool is not
+set.
+
+OD-OFR22 (3:52 PM PT): asked what protects the disk of a Solo hub, which fills at about 35 devices with 30 days of raw
+samples (load test of 2026-12-03), with (A) 14 days of raw samples by default, a longer period by choice, and a guard that
+warns at 80% and deletes the oldest raw samples first before the disk is full, recommended, against (B) 30 days with
+warnings and a guard at 95%, (C) about 40 GB of disk for Solo and (D) a device line of 25 on Solo, the operator answered
+"A: 14 days, guard" (3:52 PM PT). Thus OFR-089 is added and approved: a Solo hub keeps raw samples and heartbeats for 14 days by default, and each
+hosted hub of a paid plan has the disk guard. Task OF17 builds it.
+
+HM-D8 (3:53 PM PT): asked how long a free hub waits before it sleeps and how long a wake may take, after the load test of
+2026-12-03, with (A) keep the 15 minutes of HMD-024 and the 30 seconds of HMD-026 and check them on a pool host,
+recommended, against (B) 5 minutes, (C) 60 minutes and (D) a wake limit of 10 seconds, the operator answered "A: keep 15m and 30s" (3:53 PM PT). Thus
+HMD-024 and HMD-026 keep their numbers. Step 5 of hosted-mode.md checks them on one pool host with a database of full age
+before a page states them.
+OD-OFR23 (4:00 PM PT): asked when the load of a Solo hub stays high (OFR-014, OD-OFR17), after the load test of
+2026-12-03 found processor and memory far below the slice and the disk full first, with (A) 7 days in a row on which the
+disk is above 80% of the slice or the average processor or memory use of the day is above 80% of the slice, recommended,
+against (B) the disk only, above 80% on 7 days in a row, (C) the signals of A over 24 hours and (D) the signals of A over
+30 days, the operator answered "A: any signal, 7 days" (4:00 PM PT). Thus OFR-014 says when a Solo hub is busy: the app
+offers Solo Plus, and a hub whose person turned on the automatic upgrade becomes Solo Plus (OD-OFR17). Task OF6 builds
+the offer.
+
+OD-OFR24 (4:06 PM PT): asked how Pay now (OFR-085) charges the card, when the key of the pool service may write invoices
+and invoice items only (OFR-057), with (A) a one-off invoice of the use so far, made by the invoice command of the pool
+service, which Stripe charges on the saved card as it charges the monthly invoice, with no change of the key,
+recommended, against (B) the pool service also starts the payment, with a key that may also write payment intents,
+(C) the site makes the charge and (D) an invoice with a link to pay, the operator answered "A: one-off invoice"
+(4:06 PM PT). Thus OFR-085 says how the charge is made. The test in the Stripe sandbox (task T15 of the pool service)
+shows when the charge is made; if the key cannot do it, the operator decides again.
+
+OD-CVM3 (4:07 PM PT): asked whether CVM-029, which is in the Draft cloud-machines.md, is built before a machine that
+Anima.ing rents is approved (CVM-015), with (A) it waits and is built with the rented machine, recommended, against (B) a
+ruling approves CVM-029 and both modes are built now, (C) a ruling approves CVM-029 and only the metered mode is built
+now, with the one cap of the account, and (D) the whole proposal is approved now, the operator answered "C: metered only"
+(4:07 PM PT). Thus CVM-029 is approved for its metered mode: the cap of OFR-042 counts the hours of a metered machine, and
+this part is built with the cap. The fixed mode and OD-CVM2 wait until a machine that Anima.ing rents is approved.
+CVM-001 to CVM-024 stay not approved.
+
+OD-OFR25 (4:11 PM PT): asked how long Stripe's retries of a failed payment run (OD-OFR8, OFR-056), because a window of a
+month or more would bring the delete of day 30 before the hub sleeps, with (A) 2 weeks, up to 8 tries, the default of
+Stripe for a new account, recommended, against (B) 1 week, (C) 3 weeks and (D) 1 month with the delete 30 days after the
+hub sleeps, the operator answered "A: 2 weeks" (4:11 PM PT). Thus a paid hub works with a notice for about 2 weeks, sleeps
+on about day 14, and is deleted on day 30 (R-159 (e)). The window is a setting of the Stripe account.
+
+OD-OFR26 (4:13 PM PT): asked whether HMD-051 of hosted-mode.md is approved (the hub of a paid account whose payment
+failed is deleted 30 days after the first failed payment, with warning emails before), with (A) approve as written,
+recommended, against (B) approve and add a download of the data of the hub while it sleeps, until the delete, (C) approve
+and keep the last backup for 30 more days after the delete and (D) leave it not approved, the operator answered
+"B: add a download" (4:13 PM PT). Thus HMD-051 is approved, and OFR-090 is added and approved: while a paid hub sleeps
+for a failed payment, its owner can download the data of the hub until the delete of day 30. Task OF18 builds it. What
+the download holds, its form and where it is offered are not decided.
+
+OD-OFR27 (4:15 PM PT): asked what the download of OFR-090 holds, with (A) a whole-hub copy, the latest daily backup with
+its backup key shown once to the owner after a fresh sign-in, which a self-hosted hub restores with a restore command,
+recommended, against (B) a readable export of the CSV files of UI-035 and the checks document of CHK-024 with no
+secrets, (C) both and (D) a read-only wake of the hub so that its own exports work, the operator answered
+"A: whole-hub copy" (4:15 PM PT). Thus OFR-090 says what the download holds, and OFR-017 has one exception: the owner of
+a hub that sleeps for a failed payment gets its backup key once, after a fresh sign-in. Task OF18 builds the download
+and the restore command of a self-hosted hub. Where the download is offered is not decided.
+
+OD-OFR28 (4:16 PM PT): asked where the owner gets the download of OFR-090, with (A) the account page of the site after a
+fresh sign-in, with links in the emails of days 14 and 27, recommended, against (B) the card of the hub in the
+application, (C) both and (D) only a short-lived link in the emails, the operator answered "A: account page"
+(4:16 PM PT). Thus OFR-090 says where the download is offered, and task OF18 builds it there.
+
+OD-OFR29 (4:22 PM PT): asked how the hubs, whose addresses are all below `hub.anima.ing`, are kept apart from each other
+and from the account site, with (A) ask the Public Suffix List to list `hub.anima.ing`, (B) the hubs on a registered
+domain of their own, also asked for the list, recommended, (C) accept, with each cookie that matters named `__Host-`
+and no public page or application below `anima.ing`, and (D) C now and A before other people use the door, the operator
+answered "offer own domain as a paid plan perk, otherwise public hub is their username/name (however it's inputed) then
+hub.anima.ing" (4:22 PM PT). Thus OFR-091 is added and approved: the public address of a hosted hub is the name that the
+person entered, then `.hub.anima.ing`, and a hub of a paid plan can use the person's own domain. B is not taken for all
+hubs. Not decided: A, what holds until then, and how names are made valid, kept unique and changed.
+
+OD-OFR29, changed (4:24 PM PT): two minutes after the answer above, the operator wrote "actually we can have their UID as the prefix and then let them be able to change the prefix with the solo plan or use their own domain"
+(4:24 PM PT). Thus OFR-091 changes: the public address of a hosted hub is its identifier, then `.hub.anima.ing`, as the
+address of each hub of the private pool service already is; on Solo, the person can change that prefix or use their
+own domain. The name that the person entered is no longer the default prefix. Not decided: the Public Suffix List, what
+holds until then, and which words a prefix may hold.
+
+OD-OFR30 (4:29 PM PT): asked whether the one free allowance on the relay of a free account is shared by its free hosted
+hub and its self-hosted hubs, with (A) one allowance for the account, shared by all of them, recommended, against (B)
+an allowance of the same size for the self-hosted hubs on top of that of the hosted hub and (C) a smaller one on top,
+the operator answered A, with the size (4:29 PM PT). Thus OFR-015 says that the relay adds the bytes of the free hubs
+of an account together, and more hubs give no more free relay. The size is kept outside this repository (R-434).
+
+OD-OFR31 (4:32 PM PT): asked whether the free hub in the application of a person who signed in shares the one free
+allowance on the relay of the account, with (A) yes, every free hub of the account takes from one allowance,
+recommended, against (B) an allowance of the same size of its own and (C) a smaller one of its own, the operator
+answered "a" (4:32 PM PT). Thus OFR-015 adds the hub in the application to the hubs that share the allowance.
+
+OD-OFR32 (4:39 PM PT): asked what happens to a prefix of the address of a hub that its owner gave up, with (A) a hold of
+90 days in which the old address forwards to the current address of the hub and no other hub can take it, recommended,
+against (B) never used again, (C) free at once with no forward and (D) free at once with a forward until a different hub
+takes it, the operator answered "a" (4:39 PM PT). Thus OFR-091 holds a prefix that its owner gave up for 90 days, with
+the forward, and then frees it.
+
+OD-OFR33 (5:07 PM PT): asked what a prefix that the person chooses on Solo may hold, with (A) 3 to 20 lowercase letters,
+digits and single hyphens with no hyphen at either end, the names of Anima.ing and each prefix that starts with `anima`
+kept back, a list of well-known brands and offensive words refused, and the first to ask gets a free prefix, recommended,
+against (B) the same form with only the names of Anima.ing kept back and (C) A with a check of each new prefix by a
+person, the operator answered "a" (5:07 PM PT). Thus OFR-091 gives the rules of a chosen prefix. How an own domain is
+added and checked is not decided.
+
+OD-OFR34 (5:30 PM PT): asked how the person adds and proves an own domain on a Solo hub, with (A) subdomains only, a
+`CNAME` record to the address of the hub and a `TXT` record with a token, both kept and checked each day, the domain
+dropped with an email when one is gone, and a certificate from Let's Encrypt, recommended, against (B) subdomains only
+with the `CNAME` record as the only proof and (C) A with bare domains too, by an `A` record to fixed addresses of the
+pool, the operator answered "a" (5:30 PM PT). Thus OFR-091 says how an own domain is added and checked.
+
+HM-D9 of hosted-mode.md (6:38 PM PT): asked which sign-in methods AuthKit shows, with (A) GitHub, Google and an email
+with a one-time code, no passwords, and a passkey offered after the first sign-in, recommended, against (B) A with an
+email and a password, (C) A with Apple and (D) GitHub and the email code only, the operator answered "A, but also
+username and password it good for testing and self hosters will probs want to use usernames and password" (6:38 PM PT).
+Thus AuthKit shows GitHub, Google, an email with a one-time code and an email with a password, and offers a passkey
+after the first sign-in. The password sign-in of AuthKit uses the email address as the user name. A self-hosted hub
+keeps its own password sign-in. The operator turns the methods on in WorkOS Production.
+
+HM-D10 of hosted-mode.md (6:41 PM PT): told that a passkey works only on the domain where it was made, and asked which
+address the sign-in page uses, with (A) a free custom subdomain of `authkit.app` now, set before passkeys are turned on,
+and `auth.anima.ing` later, recommended, against (B) `auth.anima.ing` from the launch, (C) the free subdomain for good
+and (D) the free subdomain with passkeys off until `auth.anima.ing`, the operator answered "i think it's already using
+auth but we wull use the free subdomain for now" (6:41 PM PT). Thus A: the free subdomain now, set before passkeys are
+turned on, and `auth.anima.ing` later. `auth.anima.ing` already points to WorkOS and answers as a host of an API; which
+setting uses it is not checked.
+
+HM-D20 of hosted-mode.md (6:43 PM PT): asked which download address the web client of a hosted hub gives, with (A)
+`https://www.anima.ing/download`, a fixed address that forwards to the install section of the home page now,
+recommended, against (B) `https://www.anima.ing/#install`, (C) a page of the account site and (D) direct links to the
+files, the operator answered "A: ／download" (6:43 PM PT). Thus the page of HM-T27 links to
+`https://www.anima.ing/download`, the site forwards that address, and the two texts stay as built.
+
+HM-D29 of hosted-mode.md (6:45 PM PT): asked how new devices are approved, with (A) HMD-009 as a queue (a redeemed code
+makes a request with no access; the owner approves or refuses it in the application, on the phone or on a joined device;
+the device can cancel it; an approval can be removed; a refusal has a reason from a fixed list), still a setting of the
+owner and off by default, recommended, against (B) the queue on by default for each hub, (C) on by default for hosted
+hubs only and (D) HMD-009 as written, the operator answered "A: opt-in queue" (6:45 PM PT). Thus HMD-009 gets the text
+of the queue and stays off by default (HM-R2).
+
+HM-D5 of hosted-mode.md (6:47 PM PT): asked where the first pool host for paying customers is, with (A) the server in
+Hillsboro (US West) that the operator rented on 2026-11-17, and a second region when customers elsewhere ask,
+recommended, against (B) a move to Ashburn (US East), (C) a host in the EU first and (D) Hillsboro and an EU host at the
+launch, the operator answered "A: keep Hillsboro" (6:47 PM PT). Thus the first pool host for paying customers is in
+Hillsboro. This decides the region, not the supplier.
+
+OD-OFR35 (6:49 PM PT): told that the hubs on the first pool host are system containers that share one kernel, that a hub
+holds the sign-in data of the machines of its person, and that the first pool host cannot run virtual machines, and asked
+how hubs are kept apart for paying customers, with (A) containers at the launch and virtual machines later, (B) a virtual
+machine for each paid hub from the first paying customer, on a US server that can run them, with free hubs as containers,
+recommended, (C) virtual machines for each hub and (D) containers with a review from outside, the operator answered "B:
+VMs for paid" (6:49 PM PT). Thus each paid hub is a virtual machine with its own kernel from the first paying customer,
+and free hubs stay containers. The supplier of the server for the virtual machines is not decided.
+
+OD-OFR36 (6:51 PM PT): asked how the pool service knows that a request comes from the site, with (A) signed requests, an
+HMAC over the method, the path, a timestamp and the body, refused after 5 minutes or for a request ID seen before, with
+the bearer token kept, recommended, against (B) mutual TLS, (C) the token only and (D) a tunnel with service tokens, the
+operator answered "A: signed requests" (6:51 PM PT). Thus each request of the site to the pool carries a signature
+before the first paying customer.
+
+HM-D32 of hosted-mode.md (6:53 PM PT): asked where the Usage look choice is offered, with (A) one optional step after
+sign-in, which needs a ruling that amends R-128 for that step, (B) a picker on the first visit to the dashboard or the
+Usage page and in Settings Appearance, recommended, and (C) only in Settings Appearance, the operator answered "B: first
+visit" (6:53 PM PT). Thus HMD-091 and THR-246 name the first visit, and R-128 is not changed.
+
+OD-OFR37 (7:00 PM PT): told that the first pool host in Hillsboro cannot run virtual machines, that no cloud server that
+was checked says that it can, and that the dedicated servers of Hetzner are only in Germany and Finland, and asked which
+servers run the hubs, the operator first answered "Just keep hertnzner for now" (6:55 PM PT), then wrote "Okay if they
+can't run VM's deep infra can host GPUs but we can swap to swomethings also is Tiger something we should be using?"
+(6:56 PM PT). Told that the GPU containers of DeepInfra are not made for hubs, and asked again with (A) Hetzner for free
+hubs and a bare-metal server of a different supplier in Hillsboro for paid hubs, recommended, (B) Hetzner only with paid
+hubs as containers for a time, (C) all hubs on the different supplier and (D) the virtual machines of paid hubs on a
+dedicated server of Hetzner in Germany or Finland, the operator answered "D" (7:00 PM PT). Thus Hetzner stays the one
+supplier of servers, paid hubs run in the EU, and the server in Hillsboro keeps the free hubs. OD-OFR35 and HM-D5 change
+so. Then asked which server, the operator answered "A: AX42 Falkenstein" (7:02 PM PT): an AX42 in Falkenstein, Germany,
+rented before the first paying customer. Not decided: how the door and the relay in Hillsboro reach paid hubs in the EU.
+
+OD-OFR38 (7:07 PM PT): asked how a browser reaches a paid hub on the server in Falkenstein, with (A) one door in
+Hillsboro over a private WireGuard link to that server, recommended, against (B) a second door on that server, (C) the
+first pool host passing the encrypted traffic of paid names to a door there, or (D) Cloudflare Tunnel in front of both
+servers, the operator answered "A: one door" (7:07 PM PT). Thus the door stays one program at one name, a forwarder
+on the first pool host keeps one socket for each paid hub, and the pool service drives the virtual machines over the
+same link. The relay needs no link, because each hub connects out to it.
+
+OD-OFR39 (7:12 PM PT): asked which cap a new account starts with, with (A) a small amount, recommended, against (B) a
+larger amount, (C) zero, or (D) a large amount, the operator answered A, with the amount kept outside this repository
+(R-434) (7:12 PM PT). Thus OFR-042 says that a new account starts with that cap and that the person can change it.
+
+OD-OFR40 (7:14 PM PT): asked which response target Solo email support has, with (A) "Email support, with a reply
+aimed for within two working days", published, recommended, against (B) one working day, (C) two working days as an
+internal aim only, or (D) best effort with no time, the operator answered "A" (7:14 PM PT). Thus OFR-080 sets the
+target of Solo as an aim, not a guarantee; the targets of Solo Plus and Team are not set.
+
+OD-OFR41 (7:16 PM PT): asked what happens when a person cancels Solo, with (A) the hub falls back to free at once,
+recommended, against (B) Solo to the end of the calendar month, (C) the hub stops and everything is kept 30 days for
+export, or (D) a choice at the cancel between A and a delete now, the operator answered "A: free at once" (7:16 PM
+PT). Thus OFR-054 says that the charge of Solo stops at the cancel, the hub keeps its data on the free plan, storage is
+read-only for 30 days and then deleted, backups and an own domain stop, and a chosen prefix is held for 90 days.
+
+OD-OFR42 (7:19 PM PT): asked what happens to the unused days of the charge at an upgrade when the person cancels Solo
+in the same month, with (A) a refund to the card, pro rata by day, at the cancel, recommended, against (B) a credit on the
+account, (C) no refund, or (D) a refund only within 14 days of the upgrade, the operator answered "a" (7:19 PM PT).
+Thus OFR-054 says that the site refunds those days to the card at the cancel.
+
+OD-OFR43 (7:21 PM PT): asked how soon the data of a deleted account is deleted, with (A) 7 days after the delete,
+with a link by email that undoes it and the hubs stopped at once, recommended, against (B) at once, (C) 48 hours, or
+(D) 30 days, the operator answered "A: 7 days" (7:21 PM PT). Thus OFR-030 says that after 7 days the hubs, the
+storage, the backups and the key of each hub are deleted.
+
+OD-OFR44 (7:23 PM PT): asked what starts again the 60 days after which a free hub with no sign-in is deleted (R-164),
+with (A) a sign-in, a refresh of the token of the application, or a day with a device of the account connected to
+the hub, recommended, against (B) only a sign-in, (C) a sign-in or a refresh of the token, or (D) only a connected
+device, the operator answered "A: any use" (7:23 PM PT). Thus HMD-021 and HM-D15 are changed: a hub that is in
+use is not deleted.
+
+OD-OFR45 (7:24 PM PT): asked which warnings go out before a free hub is deleted, with (A) emails 14, 7 and 1 days
+before and the delete at day 60, recommended, against (B) one email 7 days before, (C) a pause at day 60 and the
+delete at day 90, or (D) one email 1 day before, the operator answered "A: 14, 7, 1 days" (7:24 PM PT). Thus HMD-021
+deletes the hub at day 60, not pauses it, and any use in the warning time starts the 60 days again.
+
+OD-OFR46 (7:27 PM PT): asked whether the hosted plans launch as a beta and with which promise of uptime, with (A) a
+beta, no service level and a public status page, recommended, against (B) no label and no promise, (C) an aim of
+99.5% a month, or (D) a service level of 99.9% with credits, the operator answered "A: beta, status page" (7:27 PM
+PT). Thus OFR-081 says that the status page is public from the launch and that the hosted plans are a beta until
+the monthly restore runs and paid hubs have a second server.
+
+OD-OFR47 (7:29 PM PT): asked which supplier sends the automated emails, after the operator asked "We can't just
+use my proton?", with (B) Scaleway Transactional Email from the launch and Proton for the mail that people write,
+recommended, against (A) Proton at the launch and Scaleway before the first warning of a delete, (C) Proton only,
+or (D) SMTP2GO, Lettermint or Cloudflare Email Service, the operator answered "B: Scaleway now" (7:30 PM PT). Thus
+OFR-092 sends the warnings, the emails of a failed payment and the undo link of a deleted account through Scaleway,
+records each bounce, and keeps Proton for support, and OFR-069 names the email supplier on the Privacy page.
+
+OD-OFR48 (7:54 PM PT): asked what the cap counts, with (A) only the use on top, before tax, recommended, against
+(B) the use on top with its tax, (C) the whole bill with the price of the plan and tax, or (D) the price of the plan
+and the use on top, before tax, the operator answered "A: use on top only" (7:54 PM PT). Thus OFR-042 says that the
+cap counts only the use on top, before tax, and that the price of the plan and tax are outside it.
+
+OD-22 of the design specification (7:55 PM PT): asked whether the operator approves the words of the pricing page,
+with (A) approval now, with each figure that waits for a test and each line that promises what is not built kept
+as a gate, recommended, against (B) the plans and the cap now and the questions later, (C) approval after the load
+test and the storage test, or (D) changes first, the operator answered "A: approve, keep gates" (7:56 PM PT). Thus
+OD-22 is decided, task OF10 is Done, and the words, which hold prices, stay outside this repository (R-434). A
+line goes live only when its promise is true (OFR-003), and a figure that changes after its test comes back to the
+operator.
+
+OD-HOST-39 of hosted-applications-plan.md (7:58 PM PT): asked whether an application on a free hosted hub may have
+a public name, with (A) paid plans only, as the overnight answer of R-324 said, recommended, against (B) yes with
+the door limits of the free plan, (C) yes with a warning page in front of browser traffic, or (D) one public name
+for each free hub, the operator answered "A: paid only" (7:58 PM PT). Thus R-324's answer B for OD-HOST-39 is
+confirmed: a public name for an application only on a paid plan, and a free hosted hub has none.
+
+OD-HOST-40 of hosted-applications-plan.md (8:00 PM PT): asked which limits the public traffic of the applications
+of a paid hub has, with (A) the relay allowance of the plan, then slower and never billed, and connection limits
+that the build sets from a load test, recommended, against (B) a separate allowance for public traffic, (C) an
+allowance and then a charge for each byte as use on top, or (D) no limit of bytes, the operator answered "A: relay
+allowance" (8:00 PM PT). Thus OFR-015 counts the bytes of public names in the relay allowance, and the connection
+limits come back to the operator only if a normal small site would feel them.
+
+AC-D41 to AC-D43, AC-D46 and AC-D47 of the private pool plan (8:22 PM PT): asked whether to accept the five open recommendations of the door of the pool, with (A) all five recommended, against (B) AC-D41 to AC-D43 now and the two low ones open, (C) as A but an event to the intake wakes a hub that sleeps, or (D) one at a time, the operator answered "A: accept all five" (8:22 PM PT). Thus OBS-065 of [extensions-plan.md](plans/extensions-plan.md) changes: on a hosted hub the public path goes through the door to a second listener of the hub on the loopback of its instance; a status page of a hub that sleeps shows the last kept copy with its time; a request to the intake of a hub that sleeps gets 503 with `Retry-After` and is not kept. The two corrections of the review (AC-D46, AC-D47) are task T45 of the private pool plan.
+
+AC-OF5 of the private pool plan (8:36 PM PT): asked how the storage of each account is laid out at the supplier, with (A) one key of the supplier, held only by the gateway, and a prefix for each account in a few shared buckets recommended, against (B) a bucket for each account behind the one key, (C) a bucket and a key of the supplier for each account, joined by a bucket policy, or (D) A now and a bucket for each account later for a person who asks, the operator answered "A: folder per account" (8:36 PM PT). The supplier makes keys only in its console and limits the buckets and keys of a customer account. Thus OFR-024 names a prefix for each account, with keys that the gateway makes.
+
+OFR-054 of hosted-offering-plan.md (9:19 PM PT): asked whether the cancel of Solo moves from the Customer Portal to the plan page of the site, because the site makes no Stripe subscription that the portal could cancel (private site plan HUB-OF15), with (A) the cancel on the plan page and the portal for the card and the invoices only recommended, against (B) OFR-054 as written and a Stripe subscription so that the portal can cancel, the operator answered "A: plan page" (9:19 PM PT). Thus OFR-054 puts the cancel on the plan page. OD-OFR41 and OD-OFR42 do not change.
+
+OFR-012 of hosted-offering-plan.md and HMD-029 of hosted-mode.md (2026-12-04, 12:39 AM PT): asked to decide AC-D58 to AC-D65 of the private pool plan (how the pool reaches a hub in its virtual machine, when a hub moves after a change of plan, what is kept of the old hub, what occurs while the paid server does not answer, what the person is told before a move, a deleted account that pays for the hub of another person, the last invoice at the delete of an account, and the download of a sleeping hub), with (A) each as the pool session recommended, and OFR-012 and HMD-029 changed to allow the move, recommended, against (B) as A, but a separate export built now, or (C) one decision at a time, the operator answered "a" (12:39 AM PT). Free and paid hubs run on different servers (OD-OFR37), so a change between the plans cannot keep the data in place. Thus OFR-012 and HMD-029 say that the hub moves to the server of its new plan with its data and its devices, and is offline for some minutes. The move starts at once, and a failed move leaves the old hub running (private AC-D59). The site tells the person before the move (private AC-D62). The download of OFR-090 waits for the daily backups (private AC-D65).
+
+## R-667 — The texts of the relay of a hosted hub are approved as written
+
+Operator, 2026-12-03, 12:29 PM PT (20:29 UTC), in the chat of the orchestrating session, and relayed by that session,
+not first-hand in the session that records it; the quoted word is the operator's (HM-T43 of
+[hosted-mode.md](proposals/hosted-mode.md); HMD-075 to HMD-087; R-454; CON-001; PLN-021). The question: "Do you approve
+the HM-T43 texts as written (A), or choose B or C?" Option A was: approve all three texts as written; HM-T43 is then
+pushed and lands, and HM-T45, HM-T46 and HM-T47 follow in waves. The operator answered "A". Thus these texts are
+approved: (1) LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md), a relay of one node or more, a move in
+place of an error, and the way back (HMD-077, HMD-079 to HMD-081); (2)
+[hosted-access.md](../contracts/hosted-access.md), the answer of `POST /v1/hub/access` with the new optional secret
+member `address` (HMD-082); (3) [hosted-relay.graphql](../contracts/hosted-relay.graphql), the read `linkRelay`
+(HMD-083), which stays beside `schema.graphql` until HM-T48 serves it. This ruling does not decide HM-D30 or HM-D31.
+
+## R-675 — The open decisions of bulk data placement, version 2
+
+Operator, 2026-12-03, first-hand in the chat of the orchestrating session; each question was put alone, with options
+and a recommendation, from version 2 of [bulk-data-placement.md](plans/bulk-data-placement-plan.md). No requirement of
+STO-001 to STO-015 is approved by this ruling. OD-STO1 (3:01 PM PT): asked who chooses where the files of a hub live,
+with (A) one place for each hub, chosen by the person, recommended, against (B) a place for each kind of data, (C) the
+plan decides and (D) the hub decides by a policy over all three places, the operator answered "A: one place per hub".
+Thus the person chooses one place for each hub (Anima.ing storage, the person's own bucket or the person's own
+machines), and the choice covers all files of the hub.
+OD-STO2 (3:02 PM PT): asked what counts as the second copy of STO-004, with (B) two copies in any place, where Anima.ing
+storage or the person's own bucket can hold the second copy, recommended, against (A) two always-on machines at two
+sites, (C) one copy with a warning and (D) two machines before the feature turns on, the operator answered "B: two
+anywhere". Thus each piece has two copies in any places; when the place of the hub is the person's own machines, the
+second copy may be in Anima.ing storage, where it counts in the storage of the account, or in the person's own bucket.
+OD-STO3 (3:02 PM PT): asked whether the daily backup of a paid hosted hub can also go to the person's own machines,
+with (C) not at launch recommended, against (A) an extra copy, (B) a replacement for Anima.ing storage and (D) a choice
+of places, the operator answered "A: extra copy". Thus a paid hosted hub keeps its daily backup in Anima.ing storage
+(OD-OFR10), and an extra copy goes to the person's own machines as pieces when the hub has store machines (STO-011).
+The restore drill uses the copy in Anima.ing storage.
+OD-STO4 (3:03 PM PT): told that the index and the keys of a free hosted hub have no backup and that an unused free hub
+is deleted after 60 days (R-164), so files on own machines could become unreadable, and asked whether a free hosted hub
+can keep files on the person's own machines, with (B) paid plans only recommended, against (A) yes with warnings, (C)
+yes with scheduled wakes and (D) yes with checks by each machine, the operator answered "B: paid plans only". Thus a
+hosted hub offers the person's own machines as the place of its files on a paid plan only. A self-hosted hub is not
+changed. What happens when such a hub goes back to free is open (OD-STO11).
+OD-STO11 (3:04 PM PT): asked what happens to files on the person's own machines when a paid hosted hub goes back to
+free, with (C) both of the other options recommended, against (A) read-only files with a prompt to move them and (B) a
+downgrade that waits until the files are moved, the operator answered "C: both". Thus a downgrade waits until the files
+are in a different place, and after a failed payment the files become read-only, stay readable, and the client asks the
+person to move them, within the delete on day 30 of OD-OFR9 (STO-012).
+OD-STO9 (3:06 PM PT): asked what repair copies (STO-006) and deletes (STO-010) do while Anima.ing storage refuses new
+writes at the cap or after a failed payment, with (B) deletes go on, repair copies into Anima.ing storage stop with a
+warning, and repair copies between the person's own machines go on, recommended, against (A) both go on and (C) all
+writes stop, the operator answered "B". Thus nothing new is billed above the cap, space can always be freed, and repair
+on the person's own machines goes on (STO-006).
+OD-STO10 (3:12 PM PT): asked who seals the pieces and with which key, with (A) the hub seals each piece with the data key
+of its class for every place and the gateway encrypts again in Anima.ing storage, recommended, against (B) the client
+seals everything and (C) as A but the gateway skips sealed pieces, the operator answered "A: hub seals". Thus the hub
+seals each piece for every place (FIL-002), Class A stays sealed on the client (VLT-001), and the gateway of OFR-088
+encrypts again at rest in Anima.ing storage (STO-002). Whether the key store of OD-OFR10 holds the data keys is not
+decided.
+OD-STO5 (3:14 PM PT): asked how big one piece of a file is, with (A) 4 MiB, (B) 16 MiB, recommended, (C) 64 MiB and
+(D) a size scaled by the size of the file, the operator answered "B: 16 MiB". Thus the hub cuts a file into pieces of
+16 MiB, and a smaller file or the last part of a file makes a smaller piece (STO-001). The size is not measured yet.
+OD-STO6 (3:15 PM PT): asked how long a store machine can have no contact before the policy makes new copies, with
+(A) 24 hours since the last contact, recommended, (B) 1 hour, (C) 7 days and (D) a time for each kind of machine, the
+operator answered "A: 24 hours". Thus the policy makes the missing copies when a store machine has had no contact with
+the hub for 24 hours (STO-006). Own machines need a paid plan (OD-STO4), so the hub is always on and counts the time.
+The value is not measured.
+OD-STO7 (3:16 PM PT): asked which work types the daemon of a store machine needs (USE-006), with (A) two,
+`store-piece` and `send-piece`, (B) one, `piece`, with the verb in its data, and (C) four, `store-piece`, `send-piece`,
+`check-piece` and `delete-piece`, recommended, the operator answered "C: four types". Thus the fixed list of USE-006
+holds these four work types, each with its own limit, and a `check-piece` hashes the piece on the machine and sends
+back only the result (STO-007, STO-010).
+OD-STO8 (3:17 PM PT): asked how the cache of STO-001 works against the small disk of a hosted hub, with (A) one area of
+a fixed size for the cache and the pieces in transit, where the least used piece leaves first and new uploads are
+refused when it is full, recommended, (B) no cache, (C) a staging area for uploads only and (D) no limit, the operator
+answered "A: fixed area". Thus STO-014 keeps the cache and the pieces in transit in one area of a fixed size, set below
+the free disk, and the client says why an upload is refused. The size of the area is not set. With OD-STO8, each open
+decision of bulk-data-placement.md is decided; STO-001 to STO-015 are not approved.
+STO-001 to STO-015 (3:18 PM PT): asked whether to approve STO-001 to STO-015 as they now read, with (A) approve all
+fifteen now, and the tasks that rest on a rule of hosted-offering.md wait for that rule, recommended, against (B) approve
+them later with the storage rules of hosted-offering.md, (C) approve now only the rules that cite no rule of
+hosted-offering.md and (D) wait for a measurement of the piece size and the cache size, the operator answered
+"A: approve all". Thus STO-001 to STO-015 are approved as changed. STO-002, STO-011, STO-012 and STO-015 cite rules of
+hosted-offering.md (OFR-016 to OFR-018, OFR-027 to OFR-029, OFR-042, OFR-088), which is a Draft; a task that rests on
+such a rule waits for it. The next step is the move of the proposal to `plans/` with task rows (PLN-018). The piece
+size and the size of the cache area are settings to measure.
+## R-668 — Plan by domain and compare the quality baseline with dev
+## R-669 — Plan by domain and compare the quality baseline with dev
+
+Operator, first-hand, 2026-12-03: "okay lets remove them and the phases from the plan".
+This accepts the preceding recommendation to retire the Phase 2 gate dependency, keep its historical checkpoint as a tag,
+and compare baseline changes with the target dev revision. Task PLAN-RETIRE-PHASES serves priority row 4.1.
+The work plan's priority order and each domain's tasks replace the numbered delivery phases in the active delivery map.
+Requirements, acceptance checks, historical evidence paths and internal stages of domain plans remain in force.
+The audit checkpoints of CQ-050 and Section 5.8 of the specification now use the owning plan's acceptance checkpoints, not phase completion.
+CQ-011 compares with the target dev revision, pinned in CI; a push to dev compares with its previous tip.
+An explicit baseline ref remains available. No baseline allowance increases, and no task becomes accepted by this cleanup.
+## R-670 — The relay of Anima.ing is the default; a free hosted hub gets it with an allowance
+
+Operator, 2026-12-03, about 1:00 to 1:38 PM PT, written in a side chat of the orchestrating session. Two hops: the side
+chat relayed the words to the orchestrating session, and that session relayed them to the session that records them.
+They are not first-hand here. The orchestrating session reports that it checked each quote against the transcript of
+the side chat. The quoted words are the operator's (HM-D21, HM-D34 to HM-D38 and HMD-075 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); R-454; R-667; R-434; CON-001; PLN-007; PLN-021).
+
+The words from about 1:00 to 1:30 PM PT, in order:
+
+1. "check which public relays the free tier uses, also the default should be the server we have only using the public
+   relay if the user chooses it can be burried away in the settings"
+2. "and a docker config flag"
+3. "anima as the default is their own self hosted server."
+4. "I think for the free hosted version they also use our server we want to insentivist them to use the paid version"
+5. "A: allowance". The options of that question were: A, a small monthly allowance on our relay, then slower; B, always
+   slower; C, lower priority.
+
+The words shortly before 1:38 PM PT, on what a self-hosted server that cannot be a relay uses:
+
+6. "Give users the option between A, B and C show A as we can not confirm the privacy or security of these servers and
+   then our relay or fix the server/sign up for a free hosted plan"
+
+The options of that question were: A, fall back to the public Tailcat relays, with a nudge to the paid add-on; B, our
+relay, with a small allowance, then slower; C, no relay: connect directly only, with a prompt to open a port or buy the
+add-on. The paid add-on that A and C name is still only a waitlist toggle (decided 2026-12-02; OFR-071 and OFR-074 of
+the draft hosted-offering.md, now [hosted-offering-plan.md](plans/hosted-offering-plan.md)).
+
+It decides: (a) a free hosted hub uses the relay of Anima.ing by default, with a monthly allowance, and is slower after
+it. This reverses HM-D21. (b) Nothing changes for a paid hosted hub. (c) A self-hosted hub uses by default a relay that
+its own server runs, and a Docker configuration flag can choose a different one. (d) The public relays are used only
+when the person chooses them, and that choice is kept out of the way in the settings. (e) When a self-hosted server
+cannot be a relay, the person chooses among the three. The setup shows the public relays (A) with a warning that
+Anima.ing cannot confirm the privacy or security of those servers. It then offers the relay of Anima.ing (B), or to fix
+the server or to sign up for a free hosted plan (C).
+
+It does not decide: the size of an allowance (a pricing figure, which is not written in this repository, R-434);
+whether one of the three of (e) is selected by default (HM-D35); how a self-hosted hub gets an allowance on the relay
+of Anima.ing and how its traffic is counted, when it can have no Anima.ing account (HM-D38); the default relay of the
+free hub in the application (HM-D36); the name or the values of the flag (HM-D37); or HM-D30. The new texts of
+requirements and contracts are proposed, not approved, until HM-D34 is decided (CON-001). This ruling starts no code.
+
+## R-671 — The relay of Anima.ing admits only known keys, and no hub uses it before the check works
+
+Operator, 2026-12-03, 1:38 PM PT (21:38Z), in the chat of the orchestrating session. The words are first-hand there and
+were relayed to the session that records them (HM-D30, HM-D39 and HMD-093 to HMD-098 of
+[hosted-mode.md](proposals/hosted-mode.md); SF-401, SF-398 of [security-findings.md](security-findings.md); CON-001;
+R-155; PLN-007; PLN-021). The question was "Do you choose B for HM-D30?". The options: A, start open with limits and
+check keys later; B, check keys from the start, refuse unknown keys, and do not open the relay to any hub before the
+check works; C, open with limits and no key check.
+
+The operator wrote:
+
+1. "A: paid hubs only". The operator stopped this message. It is withdrawn.
+2. "Actually no B and build it out"
+
+The orchestrating session recommended B. Its reasons: an allowance cannot be counted for a hub on an open relay; the
+count needs the same map of keys as the check; nothing is sold yet; the verifier sits on the pool host beside both relay
+nodes, in one failure domain (HM-D23); and a self-hosted hub that falls back to the relay of Anima.ing registers its
+keys.
+
+It decides: HM-D30 is B. The relay of Anima.ing admits only keys that it knows, admits none when the verifier does not
+answer, and is not opened to any hub before the check works. The check is to be built. The limits for each source address
+(bytes and connections, from the host firewall, because `derper` has none, SF-398) and the monitoring stay.
+
+These words did not decide the words of the new requirement and contract texts, which the operator approved later the
+same day (below). HM-D31 stays open.
+
+**The texts are approved (HM-D39).** Operator, 2026-12-03, 3:06 PM PT (23:06Z), in the chat of the orchestrating
+session, first-hand there and relayed to the session that records it. The question: "approve the relay key-check texts?
+(HM-D39)". The options: A, approve as written (recommended): HMD-093 to HMD-098,
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), tasks HM-T59 to HM-T65 in five waves; B, an independent
+review of the contract first; C, hold. The question showed the values (30 days, 24 hours, 5 seconds, 1,024 keys), the
+new flow of the public keys of devices to the pool service, that no invite is given and no key is renewed while the
+controller is down, and that no hub gets the relay until HM-T64 passes. The operator wrote:
+
+"A: approve"
+
+Thus HMD-093 to HMD-098 of [hosted-mode.md](proposals/hosted-mode.md) Section 6.13.6, the contract
+[hosted-relay-keys.md](../contracts/hosted-relay-keys.md), version 0.1, and tasks HM-T59 to HM-T65 in the waves of its
+Section 8.5 are approved as written. HM-T59, HM-T60, HM-T61 and HM-T65 are built in this repository. HM-T62 to HM-T64
+are in the private pool service. This does not decide HM-D31, HM-D33 or HM-D34 to HM-D38.
+
+## R-672 — The default-relay texts are approved; free hubs wait for the byte counter and the slowing; the flag, the choice and the registration; the contract of HMD-092
+
+Operator, 2026-12-03, 3:07 to 3:11 PM PT (23:07Z to 23:11Z) and 4:03 to 4:04 PM PT (2026-12-04T00:03Z to 00:04Z), in
+the chat of the orchestrating session. The words are first-hand there and were relayed to the session that records them
+(HM-D34 to HM-D38 and HM-D40, HMD-075, HMD-076, HMD-080, HMD-084, HMD-087, HMD-092, HM-T66 and HM-T67 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007 of [one-click-plan.md](plans/one-click/one-click-plan.md); HUB-006
+to HUB-009 of [design-spec.md](spec/design-spec.md); SF-398, SF-399 of [security-findings.md](security-findings.md);
+R-670; R-671; CON-001; PLN-007; PLN-021). The options are as the orchestrating session reports
+that it gave them.
+
+1. HM-D34, the texts of R-670. The options: A, approve as written, with HMD-092 only once its contract
+   text exists; B (recommended), as A, but free hosted hubs move to the relay of Anima.ing only once the byte counter for
+   their allowance is built, and paid hubs move first; C, hold. The session explained that `derper` writes no count for
+   each hub (SF-399), so the free allowance cannot be enforced, and that HMD-092 needs a write that the approved contract
+   does not have. The operator wrote: "B but build the byte counter"
+2. HM-D35, a preselected choice of HUB-009. The options: A (recommended), none is preselected, and the setup goes on
+   only after the person picks; B, the relay of Anima.ing preselected; C, "fix the server or sign up" preselected. The
+   operator wrote: "A: none"
+3. HM-D36, the default relay of the free hub in the application. The options: A, the public relays permanently; B
+   (recommended), the public relays now, then the relay of Anima.ing with the free allowance for signed-in people once
+   the byte counter of each hub works; C, the relay of Anima.ing now, for everyone. The operator wrote:
+   "B: after counter"
+4. HM-D37, the Docker setting of HUB-007. The options: A, `ANIMA_LINK_RELAY` = `self` (the default), `public`, or
+   `host[:port],host[:port]`; B (recommended), as A, plus `anima` for the relay of Anima.ing, which works once the hub
+   is registered to an account (HM-D38); C, two settings, a mode and a node list. The operator wrote: "B: plus anima"
+5. HM-D38, the allowance of a self-hosted hub. The options: A (recommended), sign in with a free Anima.ing account to
+   register the hub, one allowance for each account, counted by the registered keys; B, one allowance for each account
+   for each hub; C, no free allowance, only through the paid relay and backup add-on. The operator wrote:
+   "A: per account"
+
+It decides: (a) the texts of HMD-075, HMD-076, HMD-080, HMD-084 and HMD-087 as changed, the new sentence of LNK-007,
+the note in `contracts/hosted-relay.graphql` and HUB-006 to HUB-009 are approved. HMD-092 is approved together with its
+contract text. (b) Free hosted hubs stay on the public relays until the byte counter and the slowing work (answer 6);
+paid hosted hubs move first. (c) The byte counter is to be built, and the slowing with it. (d) None of the three
+choices of HUB-009 is preselected, and the setup goes on only after the person picks one. (e) The free hub in the
+application keeps the public relays and the disclosure of HMD-087; once the counter and the slowing work, the
+application hub of a signed-in person gets the relay of Anima.ing with the free allowance. (f) The setting is
+`ANIMA_LINK_RELAY`, with `self` (the default), `public`, `anima`, or a list `host[:port],host[:port]`. `anima` needs
+the registration of (g); until then the hub refuses it and says why, with no silent use of a different relay. (g) A
+self-hosted hub that picks the relay of Anima.ing is registered by a sign-in with a free Anima.ing account; there is
+one free allowance for each account, whatever the number of hubs; the count uses the keys that the hub registers and
+the byte counter.
+
+6. The slowing, asked after answers 1 to 5. The words of answer 1 name the byte counter only. HMD-075, which they
+   approve, also requires that the relay slow a hub above its allowance, and a count alone does not do that, so the
+   recording session recorded HM-T66 (the count) and HM-T67 (the slowing) and asked whether free hubs wait for both.
+   The options: A (recommended), free hubs move only once both the count and the slowing work, and above the allowance
+   the hub is slowed; B, they move once the count works, with a notice above the allowance, and the slowing comes
+   later; C, they move once the count works, and above the allowance the hub goes back to the shared public relays for
+   the rest of the month; D, they move once the count works, and above the allowance the relay stops carrying the
+   traffic of the hub until the next month. The operator wrote: "A: count and slowing". The recording session read the
+   question and these words in the transcript of the orchestrating session.
+
+It decides, for (b), (c) and (e): a free hosted hub, and the application hub of a signed-in person, gets the relay of
+Anima.ing only once both HM-T66 and HM-T67 work, and above its allowance such a hub is slowed.
+
+7. HM-D40, the contract text of HMD-092, [hosted-relay-choice.md](../contracts/hosted-relay-choice.md), asked once it
+   was written. The question gave a summary of the text and did not quote it: one write, `chooseLinkRelay` (given or
+   public), for a login or browser token only, with an audit entry and no MCP tool; the command `anima link relay
+   choose given|public`; the choice holds over restarts; the key reports stop after the switch, and the keys are
+   deleted within 30 days (HMD-097); the choice is in an advanced part of the settings, with the warning of HUB-009.
+   The options: A (recommended), approve as written; B, approve, but show the choice on the relay row; C, approve, but
+   keep the keys while the hub is on the public relays, which changes HMD-097; D, do not build the choice for launch.
+   The operator wrote: "approved". The recording session read the question and this word in the transcript of the
+   orchestrating session.
+
+It decides: HM-D40 is A. The contract is approved as written, so HMD-092 has its contract text and CON-001 is met for
+it. The operator named no option; B, C and D are not taken.
+
+It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
+application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
+allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+## R-673 — Reconcile daemon installation and managed provider sign-in
+
+The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
+K8 records the installed link unit and daemon socket of HM-T33.
+The managed Code contract records the connected Codex and Claude sign-in paths and their distinct live reply rules.
+Existing authentication and credential boundaries apply. HT-188 remains open.
+
+## R-678 — The fit of a catalogue entry has no limit of memory, disk or processor type for now
+
+The operator answered OD-HOST-68 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) in chat on
+2026-12-03. The question gave three options: A, add to each entry its memory and disk need and the platforms of its
+image index, and to Hosting the free memory and disk of each machine; B, no limit, so that the fit says only what the hub
+knows; C, a fixed rule, for example "Low on disk" above 90 % of the disk in use. The operator wrote: "B: no limit for now".
+
+It decides: OD-HOST-68 is B. The fit of task H56 (HSE-023) says Can run, Port in use, Not read, Offline or Reading, from
+the state of the device and the containers with their ports. It names no memory, disk or processor reason.
+
+It does not decide: A or C later ("for now"); a change of the catalogue format of task H36 or of K10.
+## R-674 — The hub in the application asks about the relay first; once the relay of Anima.ing works, a signed-in person gets it with no question
+
+Operator, 2026-12-03, 8:45 and 8:59 PM PT (2026-12-04T04:45Z and 04:59Z), in the chat of a session that builds the
+relay tasks, which records the words first-hand (HM-D36, HM-D41, HMD-075, HMD-087 and HMD-099 of
+[hosted-mode.md](proposals/hosted-mode.md); LNK-007; R-670; R-672; CON-001; PLN-007; PLN-021). HM-D36 was asked again,
+on its own: after R-672, the orchestrating session had relayed a different answer to a differently worded list.
+
+1. HM-D36, the relay of the free hub in the application. The options: A (recommended), ask first: the first time
+   that a relay is needed, the person picks, with nothing preselected, the public relays (with a warning) or a free
+   hosted plan, and the relay of Anima.ing is added once it can count the bytes of each hub; B, the public relays by
+   default. The operator wrote: "A, anima by default we need to get them on the paid plan"
+2. Asked next: how the relay of Anima.ing is the default once it works. The options: 1 (recommended), preselected: a
+   first screen has it selected, and the person signs in and continues, or picks a different one; 2, automatic: no
+   screen once the person is signed in, and the relay can be changed in the advanced settings. The session said with
+   the question that the relay of Anima.ing can start only once the byte counter, the slowing and the key check
+   work; that until then the application asks first; that the person needs a free account; that the answer for a
+   self-hosted server (HM-D35) stays; and that with 2 the public keys of the devices go to Anima.ing with no choice,
+   and a person who is not signed in still needs a screen. The operator wrote: "2"
+
+It decides: (a) it takes the place of answer 3 of R-672 and of part (e) of what R-672 decides. (b) The hub in the
+application uses no public relay before the person picks it, and until the relay of Anima.ing works for free hubs the
+application asks, with nothing preselected. (c) From then on, the hub in the application of a signed-in person uses
+the relay of Anima.ing with the free allowance with no question, and the person can change it in the advanced
+settings. (d) HM-D35 and what R-672 decides for free hosted hubs do not change.
+
+It does not decide: the words of the requirements, which are proposed and open (HM-D41); what an application that
+already uses a public relay does, or a person who picked the public relays before (c) starts; the screen of the
+question, which has no mockup yet. It starts no code.
+
+## R-679 — The removal of a managed application changes K1 as task H6 built it
+
+Operator, 2026-12-04, first-hand in the chat of the session that runs the overnight lanes, which gave the words to the
+session of lane A to record (CON-001; PLN-021; task H6 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HOST-002; HOST-014). The question: does the operator rule in the change of task H6 to contract K1, that is the mutation
+`queueApplicationRemove`, the query `applicationRemove`, the input `ApplicationRemoveInput {applicationId, volumes,
+images}` and the types `ApplicationRemoveRequest`, `RemovedCount` and `RemovedParts`, as the branch `hosted/h6-remove`
+writes them in [contracts/schema.graphql](../contracts/schema.graphql)? The operator wrote: "Yes, rule it in"
+
+It decides: (a) K1 takes these fields and types as written on the branch `hosted/h6-remove`. (b) Only a login or a
+browser token can queue a removal; an API key cannot. (c) The removal of volumes and bind folders stays off unless the
+machine allows the hub to delete volumes.
+
+It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
+code that the branch does not hold.
+
+- **R-752 (operator, 2026-12-04, first-hand in the session of the parent of task H11, relayed by that session; OD-HOST-69 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-023; CON-001; K10 Sections 6.4.10 and 6.4.12).** A: the change of K1 for the clean-up of a machine is approved as proposed. `Mutation.queueDockerPrune(input: DockerPruneInput!)` takes `deviceId` and `what` (`CONTAINERS`, `IMAGES`, `NETWORKS`); there is no member for volumes. `Query.dockerPrune(id)` reads the state, the reason and the counts removed. Only an operator session (a login or browser token) can queue it; an API key and MCP cannot, and there is no MCP tool. `anima containers prune` asks before it queues. It does not decide: the bytes freed, which the applications program does not send yet.
+## R-745 — The acceptance run of Phase 3 is the nine checks that stay, on the hosted hub
+
+Operator, 2026-12-04, 5:30 PM PT (2026-12-05T01:30Z), first-hand in the chat of the orchestrating session, which
+records it (OD-W25; WP-53; R-130; R-144; R-169; PLN-014; PLN-021; row 4.1 of [priorities.md](plan/priorities.md)). The
+question: what is the acceptance run of Phase 3 (WP-53) on a hosted hub, now that R-169 defers P-1 to P-6, P-14 and
+P-16? The options: A (recommended by the orchestrating session), the run is the nine checks that stay, P-7 to P-13,
+P-15 and P-17, done on the hosted hub, and the eight deferred checks stay Deferred; B, the run waits for the self-host
+path; C, a ruling accepts Phase 3 with no run and names the deferred checks. The operator wrote: "A for OD-W25"
+
+It decides: (a) WP-53 is the checks P-7 to P-13, P-15 and P-17 of [need-human-testing.md](need-human-testing.md),
+with the steps for a hosted hub that R-169 gave, done on the hosted hub. (b) P-1 to P-6, P-14 and P-16 stay Deferred
+(PLN-014). They are not part of WP-53, and they are checks of the self-host path again if a hub on a server of the
+operator comes back. (c) When the nine checks pass, WP-53 is done, and R-144 ends as it says.
+
+It does not decide: the steps of each check, which R-169 gave. P-13 needs a daemon on the hosted hub (HM-D16), which
+is not verified. It starts no code.
+
+## R-735 — The design specification takes the approved changes of the extensions (SPEC)
+
+Operator, 2026-12-04, 5:42 PM PT (2026-12-05T01:42Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC](work-items/extensions/SPEC.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.2 of
+[extensions-plan.md](plans/extensions-plan.md); operator checkpoint 3; R-465; PLN-016). The question: does the
+operator approve the changes of the design specification for the extensions (SPEC)? The facts given with it, from
+`dev` on 2026-12-04: SITE-006 already names the webhook receiver; NAV-001 and NAV-003 already have the Extensions
+item; Section 13 already has the group `fleet/`; R-465 removed the routes of the model gateway, so SEC-008 needs no
+change for them (OD-E33 is open). Six changes are not in the specification: 1.1, the 5.3 table, 5.4, 6.9, 7 and 13.
+Settings > Integrations (E0-2) and the groups of the hub folders (E0-1) are built. The options: A (recommended by
+the orchestrating session), approve the six changes, close SPEC for the rows that are made or replaced, and an agent
+writes the text into the specification on a branch for the train, as the code is built; B, approve the changes
+except 1.1 and 5.4; C, keep SPEC open until E0 is complete. The operator wrote: "A for SPEC"
+
+It decides: (a) These changes of Section 1.2 of the extensions plan are approved: 1.1, a fourth function, a private
+record of the life and work of the operator; 5.3, the extension pages in the table of the navigation bar (Section 3.3
+of the plan); 5.4, the Purpose line "find a problem, get into a device, or find a fact about their own life"; 6.9,
+the join with extension 5 (Section 4.5 of the plan) and the model use counts on the Prometheus endpoint (MGW-013); 7,
+an Integrations section of the Settings page (Section 4.5 of the plan); 13, the new domains and the collector
+(Section 6 of the plan). (b) The row of SITE-006 is made. The row of SEC-008 is replaced by R-465 and is not
+approved; OD-E33 owns what comes in its place. The row of 1.4 changes nothing. (c) An agent writes the text of (a)
+into [design-spec.md](spec/design-spec.md), as the code is built, on a branch that the train merges. SPEC is done
+when that text is on `dev`.
+
+It does not decide: OD-E33, or the text of each requirement, which the documents gate checks. It starts no code.
+
+## R-734 — The design specification takes the approved changes of compute (SPEC-C)
+
+Operator, 2026-12-04, 5:47 PM PT (2026-12-05T01:47Z), first-hand in the chat of the orchestrating session, which
+records it ([SPEC-C](work-items/compute/SPEC-C.md); row 4.3 of [priorities.md](plan/priorities.md); Section 1.4 of
+[compute-plan.md](plans/compute-plan.md); operator checkpoint 3; R-165; R-465; R-538; PLAN-RETIRE-PHASES). The
+question: does the operator approve the changes of the design specification for compute (SPEC-C)? The facts given
+with it, from `dev` on 2026-12-04: MET-002 already has the exception of the model work (task L1-3); NET-005 and
+VPN-004 need no change (OD-C7 and OD-C11, R-165); the row of Section 9 is out of date, because PLAN-RETIRE-PHASES
+replaced the delivery phases with the priority order; four changes are not in the specification: 1.1, 3.1, 5.3 and
+13. The compute domain (`fleet/compute`), `model-launcher` and the model commands are built; the program of the model
+address (L1-11), the client pages and Level 2 are not. The options: A (recommended by the orchestrating session),
+approve the four changes, close SPEC-C for the rows that are made, need no change or are out of date, and write the
+text as the code is built, with Chat as a mode of the Code page and Models and Compute as later pages; B, as A, but
+1.1 adds no new function; C, keep SPEC-C open until Level 1 is complete. The operator wrote: "A for SPEC-C"
+
+It decides: (a) These changes of Section 1.4 of the compute plan are approved: 1.1, a function, a private model
+service on the devices of the operator; 3.1, the model work of `anima-daemon` and the model address on each computer;
+5.3, the Models and Compute pages, and Chat as a mode of the Code page (R-538), as later delivery; 13, the compute
+domain, the model work of the daemon and, in Level 2, the block adapters. (b) The row of 6.6 (MET-002) is made. The
+rows of 4.1 (NET-005) and 4.2 (VPN-004) change nothing. The row of 9 is withdrawn. (c) The text is written into
+[design-spec.md](spec/design-spec.md) as the code is built, in the same branch as this ruling. SPEC-C is done when
+that text is on `dev`.
+
+It does not decide: the text of each requirement of the compute plan, or OD-C27 and the other open decisions of the
+compute plan. It starts no code.
+
+## R-742 — The user documentation is approved: UDOC-001 to UDOC-050 and the tasks UD0 to UD19
+
+Operator, 2026-12-04, 5:51 PM PT (2026-12-05T01:51Z), first-hand in the chat of the orchestrating session, which
+records it (task UD20 of [user-documentation.md](proposals/user-documentation.md); row 4.22 of
+[priorities.md](plan/priorities.md); R-207; R-208; HM-D2 and R-676; HMD-018; PLN-007). The question: does the operator
+approve the requirements of the user documentation (UDOC-001 to UDOC-050, task UD20)? The facts given with it: no
+ruling approved them; UDOC-050 (R-208) says that the free hosted hub is good for about 5 machines, but HM-D2 (R-676,
+2026-12-03) set the usage line at 10 devices with 14 days of history, and above that line the hub asks the person to
+pay and slows down (HMD-018); task UD4 checks the cookie of UDOC-005; `www.anima.ing/pricing` gives HTTP 404, so the
+docs show no price (UDOC-020); the requirements alone start no task (PLN-007). The options: A (recommended by the
+orchestrating session), approve UDOC-001 to UDOC-050 and name the tasks UD0 to UD19, with UDOC-050 at the number of
+HM-D2; B, as A, with UDOC-050 at about 5 machines; C, approve the requirements only; D, keep UD20 open. The operator
+wrote: "A for UD20"
+
+It decides: (a) UDOC-001 to UDOC-050 are approved. (b) UDOC-050 takes the usage line of HM-D2 in place of the number
+of R-208: the pages say that the free hosted hub is good for about 10 devices, and that above that line the hub asks
+the person to pay and slows down, and does not delete data (HMD-018). The pages take each number from the hosted-mode
+rules, and change when those rules change. (c) This ruling names the tasks UD0 to UD19 of Section 10. They start in
+their order and waves. UD16 is work in `anima-site`. UD18 needs the operator to connect the Vercel project and the
+`docs` record (DNS-008, VPS-005). UD19 is a human check. (d) The rule of UDOC-043 for `AGENTS.md` is approved; task
+UD17 writes it.
+
+It does not decide: the text of each page, or a price. The other [NEEDS CLARIFICATION] markers are checks inside the
+tasks (UD0, UD1, UD4). If the script of Vercel Web Analytics writes a cookie (UDOC-005), the operator decides again.
+
+## R-704 — Anima measures the clock offset of each machine and warns; it never sets a clock (OD-E16)
+
+Operator, 2026-12-04, 5:54 PM PT (2026-12-05T01:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E16 and TML-011 of [extensions-plan.md](plans/extensions-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md); MET-002; CQ-021; contract K8; CON-001). The question: how does Anima handle the
+skew between the clocks of different machines? The facts given with it: TML-011 already says that the timeline must not
+claim an exact order between the clocks of different machines and must not change old entries; the hub has one source of
+time (CQ-021); nothing measures or shows the skew of a machine; contract K8 refuses a batch of metrics with a point more
+than 60 seconds after the clock of the hub (`OUT_OF_RANGE`) and drops it, with only a line in the event log. The options:
+A (recommended by the orchestrating session), measure and warn and never set: the daemon sends the time of each push,
+the hub keeps the offset of each machine, above 60 seconds the device shows "Clock is N seconds off" and the timeline
+marks the entries of that machine as not sure, and Anima changes no clock and no old entry; B, rely on the time service
+of the operating system, with no measure and no warning; C, the daemon sets the clock of its machine from the hub. The
+operator wrote: "A for OD-E16"
+
+It decides: (a) The daemon sends the time of each push in the batch (a change of K8, which this ruling permits under
+CON-001). The hub compares it with its own clock and keeps the last offset of each device. (b) When the offset of a
+device is more than 60 seconds, the device shows "Clock is N seconds off", and the refusal `OUT_OF_RANGE` names the clock
+of the device as the cause. (c) While the offset is more than 60 seconds, the timeline adapters write the uncertainty note
+of TML-009 on the entries from the clock of that machine. (d) Anima never changes the clock of a machine and never changes
+an old entry (MET-002, TML-011). TML-013 of the extensions plan holds the rule; task T10 of E0-4 builds it, in the order of
+CMD-030.
+
+It does not decide: the time service of a machine, which stays the task of its operating system, or a limit that the
+operator can change.
+
+## R-731 — A record reference is valid inside one hub, and a link to a deleted record stays and shows "Not found" (OD-E17)
+
+Operator, 2026-12-04, 5:56 PM PT (2026-12-05T01:56Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E17, RLK-002, RLK-005 and RLK-006 of [extensions-plan.md](plans/extensions-plan.md); contract K-E4; row
+4.4 of [priorities.md](plan/priorities.md); CON-001). The question: how do record references work across machines, and
+what does a link do when its target is deleted? The facts given with it: each record is in one hub today; a hub that
+moves between servers, is restored from a backup or has a standby is a copy of the same database, so each `id` stays
+the same; no built function links records across two hubs; a link whose target is deleted stays with its label, and no
+domain deletes links; when the link is read, a deleted target looks the same as a target that is not made yet (RLK-002).
+The options: A (recommended by the orchestrating session), a reference is valid inside one hub, a move, a restore or a
+standby keeps each `id`, there are no references between different hubs in this version, and a link to a deleted target
+stays with its label and shows "Not found", and the operator can remove it; B, as A, but the links of a deleted record are
+deleted too; C, global references `hub:kind:id`. The operator wrote: "A for OD-E17"
+
+It decides: (a) A record reference `kind:id` is valid inside one hub. A move, a restore or a standby of a hub keeps each
+`id`, so a reference does not change. This version has no reference between two different hubs. (b) When a target is
+deleted, its links stay with their target references and labels. No domain deletes links. The shared component of RLK-003
+(task T7 of E0-4) shows the label of a target that does not resolve with "Not found", and the operator can remove the
+link. "Not found" does not tell a deleted target from one that is not made yet. (c) Contract K-E4 takes (a) and (b) in its
+Sections 2 and 7 (CON-001).
+
+It does not decide: a reference between two hubs, which needs a ruling of its own when a function needs it, or the data
+class of a label (K-E5).
+
+## R-717 — The hub is the source of the hardware of each compute node (OD-C1)
+
+Operator, 2026-12-04, 5:58 PM PT (2026-12-05T01:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-C1 and Section 15.1 of [compute-plan.md](plans/compute-plan.md); task L1-1; CMP-002; R-165; PLN-016; row
+4.5 of [priorities.md](plan/priorities.md)). The question: does the operator confirm the hardware that the hub reports?
+The facts given with it: task L1-1 is merged, and the hub showed, with `anima capability list` on 2026-12-04, six machines
+with a daemon (Section 15.1 of the plan has the reading); pop-os reports 24 GiB of GPU memory, while the table of
+2026-11-18 named an A6000 (48 GB); the daemon reports no chip variant, no GPU model and no "always on", and each of the six
+is at the site "Link"; the switch "takes work" of each machine already sets which machine serves models (CMP-002, R-165).
+The options: A (recommended by the orchestrating session), confirm, make the hub the source of the hardware values, keep
+the reading of 2026-12-04 in Section 15.1 with the note of the A6000 corrected, and leave to the switch of each machine
+which one serves models; B, confirm the values but list only the three machines of 2026-11-18; C, keep OD-C1 open until
+the operator types the models, the sites and "always on". The operator wrote: "A for OD-C1"
+
+It decides: (a) OD-C1 is answered by the hub: `anima capability list`, its MCP tool and the hub are the source of the
+hardware of each machine, and the plan does not copy the values (PLN-016). (b) Section 15.1 keeps the reading of
+2026-12-04 as a record. The note of 2026-11-18 that pop-os has an A6000 is replaced by what its daemon reports: 24 GiB of
+GPU memory, with no model name. (c) Which machine serves models stays with the switch "takes work" of each machine
+(CMP-002). (d) L1-6 and L1-8 no longer wait for OD-C1.
+
+It does not decide: a runtime or a model for a machine (L1-8), or the "always on" of a machine.
+
+## R-744 — The watchdog requirements are approved, and the tasks G1 to G8 are named
+
+Operator, 2026-12-04, 6:00 PM PT (2026-12-05T02:00Z), first-hand in the chat of the orchestrating session, which
+records it ([watchdog.md](proposals/watchdog.md); row 4.19 of [priorities.md](plan/priorities.md); R-162; R-160;
+R-209; R-467; R-638; MET-002; contract K8; CON-001; PLN-007). The question: does the operator approve the requirements
+of the watchdog (WDG-001 to WDG-041)? The facts given with it: R-162 approved only the direction, tier 3 after jobs, and
+decided OD-WDG-1 to OD-WDG-13; since then R-160 decided OD-W10, the design W2 is accepted (R-467), the contract K10 is
+accepted (R-209), and R-638 took the watchdog out of ROL-056; the prototype G1 is in progress, and the right of WDG-040
+needs the security review; the approval adds to MET-002 an exception for the restart of a watched program (WDG-026) and
+changes K8 for the reports of WDG-031 (CON-001); stage 2 (G7) needs the work route (W4, W5). The options: A (recommended
+by the orchestrating session), approve WDG-001 to WDG-041 with the change of MET-002 and of K8, and name the tasks G1 to
+G8, with G1 going on now and G2 to G8 after jobs (row 4.7); B, approve the requirements only; C, keep it open until jobs
+are done. The operator wrote: "A for WDG"
+
+It decides: (a) WDG-001 to WDG-041 are approved. (b) MET-002 takes one more exception: the daemon can restart a program
+that the operator marked to watch (WDG-026). The text of the specification changes in the commit of task G4. (c) K8
+takes the reports of WDG-031 (CON-001); task G2 writes the change. (d) This ruling names the tasks G1 to G8 of the
+proposal. G1 goes on now. G2 to G8 start after the jobs of row 4.7, as R-162 placed the watchdog; G7 also needs the work
+route (W4, W5), and G8 is the security review, which also decides the right of WDG-040.
+
+It does not decide: the right of WDG-040 itself, which the security review of G8 gives.
+
+## R-740 — The terminal screen keeps its data live with three subscriptions and two re-reads
+
+Operator, 2026-12-04, 6:03 PM PT (2026-12-05T02:03Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI6 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-021; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; PLN-007). The question: how does `anima tui` keep its data live? The facts
+given with it: R-168 kept OD-TUI6 open until TU1 gives the numbers, and TU1 is done (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)); with 50 devices on a loopback hub, the way of TUI-021 makes 10 requests and
+about 17 KB each minute for one screen, with 3 sockets, and this is a lower bound because the devices had no checks
+and almost no events; the hub caps 64 open connections for each client address, not for each token, and a hub behind
+a proxy or the gateway was not tested; the hub has subscriptions for the status of devices, for events and for
+sessions, but none for the results of checks; a new or deleted device sends no subscription message. The options: A
+(recommended by the orchestrating session and by the plan), three subscriptions (`deviceStatusChanged`, `eventAdded`,
+`sessionChanged`), a re-read of the lists of devices and sessions every 60 seconds and of the checks and events of the
+selected device every 15 seconds; B, no subscriptions and a re-read of all data every few seconds (at 5 seconds, about
+48 requests and 190 KB each minute, calculated from the sizes of TU1 and not measured); C, a fourth subscription for
+the results of checks, which the hub does not have. The operator wrote: "A for OD-TUI6"
+
+It decides: (a) OD-TUI6 is decided as A. (b) TUI-021 keeps its three subscriptions, and its two intervals are fixed:
+60 seconds for the lists of devices and sessions, and 15 seconds (and at each change of the selection) for the checks
+and events of the selected device. The mark [NEEDS CLARIFICATION] of TUI-021 is removed.
+
+It does not decide: OD-TUI7 (the limit on the growth of the standalone file), the approval of the requirements
+TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which stay as R-168 put them.
+
+## R-741 — The terminal screen may make the standalone file grow by at most 2,000,000 bytes
+
+Operator, 2026-12-04, 6:08 PM PT (2026-12-05T02:08Z), first-hand in the chat of the orchestrating session, which
+records it (OD-TUI7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11.7; TUI-070; row 4.20 of
+[priorities.md](plan/priorities.md); R-168; R-151; PLN-007). The question: how much growth of the standalone `anima`
+file does the operator accept for the terminal screen? The facts given with it: TU1 (`5dbacd3be`,
+[spike](research/terminal-ui/spike.md)) measured the stripped file before and after `ratatui` 0.30 at 29,625,904 and
+30,531,128 bytes, a growth of 905,224 bytes (3.1%), with 39 more packages in the tree; this is a lower bound, because
+the spike drew one block, one paragraph and one table, and the tasks TU2 to TU9 add the code of the screens; TUI-070
+says that the work stops if the growth is more than the limit; the mark in TUI-070 named "OD-TUI9", which does not
+exist. The options: A (recommended by the orchestrating session), a limit of 2,000,000 bytes (about 6.8%) of the
+stripped file, measured again by TU10, with a stop and a question if it is more; B, a limit of 1,000,000 bytes (about
+3.4%), which leaves about 95 KB for the code of the screens; C, no limit, and TU10 only writes the size. The operator
+wrote: "A for OD-TUI7"
+
+It decides: (a) OD-TUI7 is decided as A. (b) The growth that the screen adds to the stripped standalone `anima` file
+must be at most 2,000,000 bytes (TUI-070). The mark [NEEDS CLARIFICATION] of TUI-070 is removed, and its wrong number
+"OD-TUI9" goes with it. (c) TU10 measures the growth again, the way TU1 did (a release build with the screen and one
+without it, on the same base). If the growth is more than the limit, the builder stops and asks the operator.
+
+It does not decide: the approval of the requirements TUI-001 to TUI-083, or the start of the tasks TU2 to TU10, which
+stay as R-168 put them.
+
+## R-739 — The requirements of the terminal screen are approved, and the tasks TU2 to TU10 are named
+
+Operator, 2026-12-04, 6:10 PM PT (2026-12-05T02:10Z), first-hand in the chat of the orchestrating session, which
+records it ([cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 11; row 4.20 of [priorities.md](plan/priorities.md);
+R-168; R-151; R-740; R-741; PLN-007). The question: does the operator approve the requirements of
+`anima tui` (TUI-001 to TUI-083, 34 requirements)? The facts given with it: version 1 is a read-only full-screen view
+of the hub (devices with live status, the checks and last events of the selected device, all events, open sessions,
+filter, sort, help, and the key `t` that hands the terminal to `anima ssh`), with no change to the hub, no terminal
+pane, no mouse, and macOS and Linux only; R-168 and the two rulings before this one decided each open decision of
+Section 11; five marks [NEEDS CLARIFICATION] stay: TU1 answered two (TUI-022: the hub caps 64 connections for each
+client address, not for each token; the event stream of `crossterm` works on the `current_thread` runtime, and the
+hand-off was not tested), two are first guesses (TUI-024: at most 1,000 devices; TUI-031: a window of at least 80 by
+24), and one is for later (TUI-042: a terminal pane needs its own proposal); R-168 lets TU2 to TU10 start only after
+R8d, and R8b to R8d are not started and wait for OD-24 and OD-26. The options: A (recommended by the orchestrating
+session), approve all 34 as written, remove the two marks that TU1 answered, keep 1,000 devices and 80 by 24 as the
+rule, keep TUI-042 for later, and name TU2 to TU10, which start when R8d is Done; B, approve all but the two first
+guesses, which come back as two questions after TU5; C, keep the requirements not approved until R8d is Done. The
+operator wrote: "A for the approval"
+
+It decides: (a) TUI-001 to TUI-083 are approved, and Section 11 of the plan is Approved. (b) The marks of TUI-022 and
+of the draw loop (Section 11.6) are removed with the answers of TU1; the hand-off (TUI-040) stays a test of TU9.
+(c) The limits of TUI-024 (1,000 devices, 500 events, 200 sessions) and of TUI-031 (80 by 24) are the rule. A task
+that finds one of them wrong asks the operator; a change needs a ruling. (d) TUI-042 stays out of version 1, and a
+terminal pane needs its own proposal and approval. (e) This ruling names the tasks TU2 to TU10 of Section 11.8. They
+start when R8d is Done (R-168, OD-TUI1).
+
+It does not decide: OD-24 and OD-26, or any task of R8a to R8d.
+
+## R-721 — Task AX0 may install and run Hermes Agent in a throwaway container; AX1 waits for it
+
+Operator, 2026-12-04, 6:13 PM PT (2026-12-05T02:13Z), first-hand in the chat of the orchestrating session, which
+records it (tasks AX0 and AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10;
+row 4.21 of [priorities.md](plan/priorities.md); R-196; R-389; BOT-061; AXT-007; AXT-011; AXT-020; PLN-007). The
+question: does the operator approve AXT-001 to AXT-045 now (task AX1)? The facts given with it: the record of AX0
+(`5dbacd3be`, [ax0-panes.md](research/agent-tools/ax0-panes.md)) measured the `sshd` rows, but Hermes Agent was not
+installed, because the permission check of the coding agent refused the step that downloads and runs the script of
+the vendor, so each row of Hermes Agent is not tested, and the record says that the next run needs the approval of the
+operator to install it in a throwaway container; the documents of the vendor (read 2026-12-03, not measured) give the
+MIT licence, the release v0.23.6, `hermes dashboard` on `127.0.0.1:9119`, `hermes --tui`, and a guard on `Host` and
+`Origin`; two of these facts already conflict with the requirements: the install is a downloaded script that `bash`
+runs, which does not fit a recipe of a program and its arguments (BOT-061), and the pages give no stop command for the
+dashboard, which AXT-007 needs. The options: A (recommended by the orchestrating session), approve the run of AX0: an
+agent installs Hermes Agent v0.23.6 with the script of the vendor in a throwaway Linux container on the operator's
+computer, with no model key and no account, measures the rows of Hermes Agent, deletes the container, and AX1 comes
+back to the operator with the results; B, approve AXT-001 to AXT-045 now and let AX0 run later; C, keep both open with
+no run. The operator wrote: "A for AX1"
+
+It decides: (a) The run of AX0 is approved: one agent may download the install script of Hermes Agent from the site of
+the vendor and run it, only inside a throwaway Linux container on the operator's computer, with no model key, no
+account and no sign-in, and must delete the container at the end. (b) The run measures the rows of Hermes Agent in
+the record of AX0 that need no desktop build (the install, the start, the stop, the loopback bind, the `Host` and
+`Origin` guard, a WebSocket through a test relay, the frame headers, `--tui`) and writes them in that record. The row
+of the Tauri child web view stays not tested until a desktop build. (c) AX1, the approval of AXT-001 to AXT-045, stays
+open and comes back to the operator with the results.
+
+It does not decide: the approval of AXT-001 to AXT-045, the form of the install recipe (BOT-061), or the stop command
+of AXT-007.
+
+## R-713 — The files of a shared project folder are the one exception to "No MCP tool returns file content"
+
+Operator, 2026-12-04, 6:15 PM PT (2026-12-05T02:15Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT25 and AXT-070 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.9;
+Section 7 "Tools" of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-280;
+R-120; MCP-008; PLN-021). The question: does the rule "No MCP tool returns file content" (operator, 2026-11-14) get
+one exception for the files of a shared project folder, with the read tools `allow`? The facts given with it: R-120
+makes each read tool `allow` by default; R-280 decided that the folder is a directory that the hub syncs and that a
+hosted hub also serves MCP over HTTP (AXT-071), so a remote assistant can call the tools; the folder does not sync
+`.git/`, `.env` and `.env.*`, `*.pem`, `*.key`, `id_*` and `node_modules/` by default (AXT-058); `codeFile` of the
+Projects slice keeps the rule; with OD-AXT28 the content is given in a named field, cleaned and cut, and the server
+says that it is data; the design review gives secret safety 6 of 10, because a secret that a person writes in a normal
+file of the folder reaches the assistant. The options: A (recommended by the orchestrating session and by the
+proposal), an exception for the files of the folder only, with the read tools `allow`; B, no exception and no read
+tool, so that agents read the synced directory or the mount; C, the exception with the read tools `ask` by default.
+The operator wrote: "A for OD-AXT25"
+
+It decides: (a) OD-AXT25 is decided as A. (b) The rule "No MCP tool returns file content" gets one exception: the
+files of a shared project folder (AXT-070). The read tools of the folder are `allow` by default (R-120); write, move and
+delete are change tools, and delete is destructive. (c) `Query.codeFile` and every other MCP tool keep the rule.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT26 to OD-AXT30, or the limits of AXT-069
+(OD-AXT28). The exception is built only when a ruling approves AXT-070.
+
+## R-715 — Folder tokens follow JOB-010 and MCP-004, and no MCP tool makes one
+
+Operator, 2026-12-04, 6:18 PM PT (2026-12-05T02:18Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT26, AXT-062 and AXT-063 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.9.2; JOB-010 of [jobs.md](proposals/jobs.md); MCP-004 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21
+of [priorities.md](plan/priorities.md); R-280; PLN-021). The question: do folder tokens follow JOB-010 and MCP-004:
+minted on the hub, given over the relay as a secret for one job, deleted at the end, and never in a prompt, a URL or an
+MCP result? The facts given with it: a folder token gives read, or read and write, access to one folder or one path in
+it for 5 minutes to 12 hours (1 hour by default), the operator can revoke it, and the audit log records each mint, use
+and revoke with no token value (AXT-062); JOB-010 releases a project secret to one machine for one job and the machine
+deletes it when the job ends; MCP-004 says that no tool takes or returns a secret; until 2026-12-04 the row of OD-AXT26
+was marked "Decided (R-435)" by a mistake of the commit `ee953f775`, and no ruling decided it. The options: A
+(recommended by the orchestrating session and by the proposal), yes, as AXT-063 says, with a token made by a person or
+a job definition and never by an agent, and MCP tools that only list and revoke tokens; B, an MCP tool may also mint a
+short-lived token and return it, so that an agent can give access to a helper. The operator wrote: "A for OD-AXT26"
+
+It decides: (a) OD-AXT26 is decided as A. (b) The hub mints each folder token. It gives the token to a machine for one
+job over the relay as a secret, and the machine deletes it when the job ends (JOB-010). (c) A token must never be in a
+prompt, an argument, a URL, a log or an MCP result (MCP-004, CMD-014, LOG-007). No MCP tool makes a token; an MCP tool
+can list the tokens and revoke one (AXT-063).
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT27 to OD-AXT30.
+
+## R-710 — Short-lived file links go only through the gateway or the relay, with no public link
+
+Operator, 2026-12-04, 6:19 PM PT (2026-12-05T02:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT27 and AXT-076 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.5; row 4.21 of [priorities.md](plan/priorities.md); SEC-008; NET-003; HMD-011; RA-035; R-111; PLN-021). The
+question: how do the short-lived file links of wave 2 work? The facts given with it: a link gives one file of the
+folder for 60 to 3,600 seconds, with range downloads; SEC-008 keeps the hub off the public internet, with one exception
+for the public path of the observability extensions; HMD-011 gives a hosted hub no public port other than the relay;
+RA-035, which R-111 defers, allows no share links and no viewers without an operator account; a folder token follows
+JOB-010 and MCP-004 (R-715). The options: A (recommended by the orchestrating session and by the
+proposal), links only through the gateway or the relay, to a signed-in caller or a valid folder token, and no public
+link; B, no file links; C, public signed links, which need a change of SEC-008, HMD-011 and RA-035. The operator wrote:
+"A for OD-AXT27"
+
+It decides: (a) OD-AXT27 is decided as A. (b) A short-lived file link goes only through the gateway or the relay, to a
+signed-in caller or a valid folder token (AXT-076). There is no public link, and SEC-008, HMD-011 and RA-035 do not
+change.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT28 to OD-AXT30, or the sharing of a folder
+with a person who is not the operator (Section 6.9.6, later).
+
+## R-711 — MCP-008 also covers the content of a folder file and the line of a search hit
+
+Operator, 2026-12-04, 6:22 PM PT (2026-12-05T02:22Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT28 and AXT-069 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.4; MCP-008 of [cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md);
+R-713; PLN-021). The question: does MCP-008 also cover the content of a file and the line of a search hit,
+in named fields with a limit? The facts given with it: MCP-008 makes text from a device or a check data, in named
+fields with a length limit, and the server instructions tell the agent not to obey it; R-713 lets the read
+tools of a shared project folder return file content; AXT-069 gives the content in the field `content` and the line in
+the field `line`, cleaned and cut by `mcp/untrusted.rs`, as for the text from GitHub, with the proposed limits 64,000
+and 500 characters marked [NEEDS CLARIFICATION]; a binary file gives only its name, size and revision; a longer file is
+cut, and the read of a range (AXT-074) is in wave 2. The options: A (recommended by the orchestrating session), yes,
+with the limits 64,000 and 500 characters fixed now; B, yes, with the limits left for task AX21; C, no, the content is
+given whole with no named field, no cleaning and no limit. The operator wrote: "A for OD-AXT28"
+
+It decides: (a) OD-AXT28 is decided as A. (b) MCP-008 also applies to the content of a file and to the line of a
+search hit of a shared project folder. They are given in the named fields `content` and `line`, cleaned and cut by
+`mcp/untrusted.rs`, and the server instructions get one line for the text of a folder. (c) The limits are 64,000
+characters for `content` and 500 characters for `line`. The mark [NEEDS CLARIFICATION] of AXT-069 is removed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or OD-AXT29 and OD-AXT30. The change is built only
+when a ruling approves AXT-069.
+
+## R-736 — The shared project folder syncs with Syncthing, hosted as it is
+
+Operator, 2026-12-04, 6:26 PM PT (2026-12-05T02:26Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT29 and AXT-056 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; the record [ax20-folder-sync.md](research/agent-tools/ax20-folder-sync.md); row 4.21 of
+[priorities.md](plan/priorities.md); R-243; R-249; R-280; PLN-021). The question: which sync engine does the shared
+project folder use? The facts given with it: the record of AX20 (2026-12-03, Syncthing 2.1.7, macOS and Linux
+containers on one Mac; Windows, a real VPN and the real link not tested) found that the star works on macOS and Linux,
+with a device that has no sync listener, and that a file of one device reaches the other through the peer of the hub;
+it also found five points for the configuration: an empty list of listen addresses listens on all addresses and starts
+a relay; the lines of AXT-058 have gaps (a `.git` file, upper-case names on Linux, the width of `id_*`); a delete on the
+disk of the hub peer does not go to the trash; with no password, the loopback interface gives the configuration and
+the API key to a local process, and on Linux to another user; on macOS a person with GUI access can ask for an upgrade.
+The options: A (recommended by the orchestrating session and by the proposal), Syncthing (MPL-2.0), the official
+release, hosted as it is through the host of this document, with its configuration written by Anima.ing; B, a sync
+that Anima.ing writes in the daemon. The operator wrote: "A for OD-AXT29"
+
+It decides: (a) OD-AXT29 is decided as A. (b) The sync engine of the shared project folder is Syncthing, the official
+release, hosted as it is (AXT-056). It runs as a separate process beside the hub and on each device, and Anima.ing
+writes its configuration. (c) The five points of the record of AX20 go to the tasks that the record names (AX21, AX22,
+AX24) as design input; this ruling does not decide how each is fixed.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), OD-AXT30, or the open marks of AXT-058.
+
+## R-714 — The copy of record of a shared project folder is on the hub
+
+Operator, 2026-12-04, 6:27 PM PT (2026-12-05T02:27Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT30 and AXT-055 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.9.1; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-713; R-736; PLN-021). The
+question: where is the copy of record of a shared project folder? The facts given with it: the search of the hub reads
+its copy (AXT-067), and the read tools of R-713 read it, also through the MCP server over HTTP of a hosted
+hub (AXT-071); with the copy on the hub, the search, the MCP reads and a cloud job work when each device is off; the
+copy uses the disk of the hub, and the number and size of the folders on a hosted hub is an open mark of AXT-054 for
+task AX21; with the copy on one device that the operator names, the hub only routes, and the search and the MCP reads
+work only while that device is on. The options: A (recommended by the orchestrating session and by the proposal), on
+the hub, with a Syncthing peer beside the hub; B, on one enrolled device that the operator names, with the hub only
+routing. The operator wrote: "A for OD-AXT30"
+
+It decides: (a) OD-AXT30 is decided as A. (b) The copy of record of each shared project folder is on the hub, with a
+Syncthing peer beside the hub (AXT-055, AXT-057). (c) With this ruling, each open decision of Section 6.9 (OD-AXT22 to
+OD-AXT30) is decided.
+
+It does not decide: the approval of AXT-054 to AXT-078 (task AX21), or the limits of a folder on a hosted hub
+(AXT-054).
+
+## R-703 — The requirements AXT-001 to AXT-045 of the agent tools host are approved
+
+Operator, 2026-12-04, 6:29 PM PT (2026-12-05T02:29Z), first-hand in the chat of the orchestrating session, which
+records it (task AX1 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; row 4.21 of
+[priorities.md](plan/priorities.md); R-196; R-389; R-514; R-721; BOT-061; PLN-007). The question: does the
+operator approve AXT-001 to AXT-045, now that AX0 has run Hermes Agent? The facts given with it: the requirements are
+the extension host (manifests that Anima.ing writes and ships, a grant for each device, a tool on loopback of its
+device, a pane through the SSH channel of the hub in a Tauri child web view on the desktop, the terminal kind through
+the SSH terminal, and the rules of support for the projects), with Hermes Agent as the first entry; AXT-024 and AXT-045
+are withdrawn records (R-389). The run of AX0 (Hermes Agent v0.23.6, MIT, a throwaway container, no key and no account;
+`6eb3c822e` on `research/ax0-hermes-run`) found: the install works with the script of the vendor (69,661 bytes, with
+`--non-interactive`), which clones the repository of the vendor and downloads uv, Python, Node.js and ripgrep; the
+dashboard starts with no key on `127.0.0.1:9119` only; `hermes dashboard --stop` exists and stops each Hermes web server
+of the machine; the dashboard sends no `X-Frame-Options` and no CSP; `hermes --tui` works and asks once about metrics;
+a WebSocket through a relay works when the relay writes `Host` and `Origin` as `127.0.0.1:9119`; the guard refuses a
+different host but not a different port, and accepts each `Origin` that is not http or https (`tauri://localhost`,
+`null`); the session token is in the HTML of `/`, so a local process that reads the page can use the API (AXT-013); the
+page loads fonts from `fonts.googleapis.com`. The form of the install against BOT-061 stays open, and four marks
+(AXT-011, AXT-026, AXT-042, AXT-044) belong to later tasks. The options: A (recommended by the orchestrating session),
+approve AXT-001 to AXT-045 with the results of the run written in, the form of the install asked before AX11, the four
+marks left to their tasks, and the tasks AX2 to AX16 named; B, approve the host only and keep AXT-020 to AXT-023 until
+the form of the install is decided; C, keep AX1 open. The operator wrote: "A for AX1"
+
+It decides: (a) AXT-001 to AXT-045 are approved; AXT-024 and AXT-045 stay withdrawn records (R-389). (b) The results of
+AX0 are written into the proposal: the mark of AXT-023 is answered; the stop command of Hermes Agent is
+`hermes dashboard --stop`, which works for each machine and not for each instance (AXT-007); the marks of AXT-020 and
+AXT-045 about T3 Code are closed, because R-389 withdrew T3 Code. (c) The form of the install of Hermes Agent against
+BOT-061 (a downloaded script that downloads more) comes back to the operator before task AX11. (d) The marks of
+AXT-011 (the design of the listener, chosen in AX8), AXT-026, AXT-042 and AXT-044 stay with their tasks. (e) This
+ruling names the tasks AX2 to AX16. AX2 (documents only) may start now (OD-AXT11); AX3 to AX16 wait for row 4.7, as R-196
+placed them.
+
+It does not decide: the form of the install recipe, the approval of AXT-046 to AXT-053, AXT-054 to AXT-078, AXT-079 to
+AXT-089 or AXT-090 to AXT-102, or OD-AXT32 to OD-AXT36, OD-AXT44 and OD-AXT45.
+
+## R-718 — Hermes Agent proposes a hand-over to Code, and the operator starts the thread with one click
+
+Operator, 2026-12-04, 6:31 PM PT (2026-12-05T02:31Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT35 and AXT-089 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.11; [agent-threads.md](proposals/agent-threads.md); row 4.21 of [priorities.md](plan/priorities.md); R-389; AXT-012;
+AXT-021; CHAT-041; MCP-006; LOG-007; PLN-021). The question: how does Hermes Agent hand a coding task over to Code? The
+facts given with it: R-389 makes Hermes Agent the assistant for tasks that are not coding, which "can pass it through",
+and Code owns each coding thread and each tool that starts one; only the operator opens a pane, and an AI agent does not
+start a tool (AXT-012, MCP-006); a tool that acts on a machine needs the click of the operator for each call (CHAT-041,
+AXT-021); no log holds the text of a task (LOG-007); the proposal recommended to decide after the record AX49, which
+has not started, and to use the click until then; no fact about how Hermes Agent passes a task is verified. The
+options: A (recommended by the orchestrating session), Hermes Agent proposes the hand-over and the operator starts the
+thread of Code with one click, after the client shows the task, the machine and the text, and AX49 and AX50 then find
+and write the way; B, Hermes Agent starts the thread of Code itself through a tool of Anima, which needs exceptions to
+MCP-006, AXT-012 and the click rule; C, no hand-over in the first version of the Hermes Agent entry. The operator
+wrote: "A for OD-AXT35"
+
+It decides: (a) OD-AXT35 is decided as A. (b) Hermes Agent can propose a hand-over of a coding task to Code. The
+thread of Code starts only with one click of the operator, after the client shows the task, the machine and the text
+that goes with it (AXT-089). No tool lets Hermes Agent or another AI agent start a thread of Code. (c) AX49 records what
+Hermes Agent and Code give for a hand-over, and AX50 writes the requirements on this basis; agent-threads.md stays the
+owner of the thread.
+
+It does not decide: the approval of AXT-089, the machine of the thread, or OD-AXT36.
+
+## R-720 — Hermes Agent is a row of its own in the registry of extensions
+
+Operator, 2026-12-04, 6:32 PM PT (2026-12-05T02:32Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT36, AXT-004 and Section 6.5.2 of
+[agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry K-E7,
+[registry.md](../contracts/extensions/registry.md); EXT-009 of [extensions-plan.md](plans/extensions-plan.md); row
+4.21 of [priorities.md](plan/priorities.md); R-196; R-389; R-703; CON-001; PLN-021). The question, from the
+words of the operator in R-389 ("the hermes plugin set up in the configs"): is Hermes Agent a row of its own in the
+registry of extensions (K-E7), or a manifest under the one switch "Agent tools" that R-196 decided (OD-AXT8)? The facts
+given with it: K-E7 lists fifteen entries, and none is "Agent tools" or a tool; a change of K-E7 needs a ruling
+(CON-001); R-196 (OD-AXT8) decided one new switch "Agent tools", off by default and not one of the extensions of EXT-009
+(AXT-004); the operator turns on each tool for each device (AXT-005); "Add an agent" shows Hermes Agent first (AXT-021).
+The options: A (recommended by the orchestrating session and by the proposal), a manifest under the switch "Agent
+tools"; B, a row of its own in K-E7, with its own switch on the page Extensions, which changes K-E7 and reverses OD-AXT8
+for one tool. The operator wrote: "B for OD-AXT36"
+
+This is against the recommendation. One fact of the question was not right: it said that EXT-009 then counts 16.
+EXT-009 counts 19 extensions since R-241; the table of K-E7 has fifteen rows and gets a sixteenth.
+
+It decides: (a) OD-AXT36 is decided as B. (b) Hermes Agent is a row of its own in the registry of extensions (K-E7),
+with its own switch on the page Extensions, off by default (EXT-001). This changes K-E7 (CON-001); task AX2 writes the
+row in the contract, and AX4 builds it. (c) OD-AXT8 is reversed for Hermes Agent: it is not under the switch "Agent
+tools". The grant for each device (AXT-005) and the other approved requirements stay as they are for Hermes Agent.
+
+It does not decide: whether the switch "Agent tools" (AXT-004) is built while Hermes Agent is the only tool; whether
+Hermes Agent counts among the extensions of the gate of EXT-009; the data class and the other fields of the new row,
+which AX2 writes.
+
+## R-738 — There is no switch "Agent tools"; each tool is a row of its own in the registry
+
+Operator, 2026-12-04, 6:34 PM PT (2026-12-05T02:34Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-004 and OD-AXT8 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); the registry
+K-E7, [registry.md](../contracts/extensions/registry.md); the note at EXT-009 of
+[extensions-plan.md](plans/extensions-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-196; R-720;
+CON-001; PLN-021). The question, which R-720 left: is the switch "Agent tools" (AXT-004, OD-AXT8) still built,
+now that Hermes Agent, the only tool of version 1, has a switch of its own? The facts given with it: the later entries
+of Section 6.5.1 (for example Unsloth Studio) are not in version 1. The options: A (recommended by the orchestrating
+session), keep AXT-004 in the requirements but do not build the switch while Hermes Agent is the only tool, and decide
+the shape for later tools when a second tool is planned; B, withdraw the switch "Agent tools", and give each later tool
+a row of its own in K-E7, each by a ruling (CON-001). The operator wrote: "B for the switch"
+
+This is against the recommendation.
+
+It decides: (a) The switch "Agent tools" is withdrawn. OD-AXT8 of R-196 is reversed for each tool, not only for Hermes
+Agent. (b) Each tool extension is a row of its own in the registry of extensions (K-E7), with its own switch in
+Settings, Extensions, off by default (EXT-001). AXT-004 is amended to say so. (c) Each new row of a tool is a change of
+K-E7 and needs a ruling (CON-001). (d) The note at EXT-009 of the extensions plan changes in the commit of this ruling.
+
+It does not decide: which later tools come, the data class of each row (AXT-004 gives class C as a start), or whether a
+tool counts among the extensions of the gate of EXT-009.
+
+## R-695 — A granted agent may only upload into the inbox of one named device
+
+Operator, 2026-12-04, 6:36 PM PT (2026-12-05T02:36Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT44 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435; PLN-021). The
+question: what may an agent with a grant transfer, and on which devices? The facts given with it: R-435 (OD-AXT42)
+lets an agent with a grant start a file transfer after a security review, as a narrow exception to MCP-006 and
+AXT-012; the review AX63 says "Do not build AX64 from AXT-096 as it is written": no caller can be a named agent (F1),
+the files tunnel takes any path, also `..` and a link (F2), an agent on a computer where `anima` is signed in with a
+login token can run `anima files put` today, outside the exception (F3), "no bytes in the tool" does not bound the
+source (F4), and the audit entry does not name the agent or the grant (F6); the proposal recommended upload to and
+download from the inbox, and the review recommends upload only. The options: A (recommended by the orchestrating
+session and by the review), upload into the inbox of one named device only, one grant for one agent and one device,
+with an end time and a revoke, no grant for all agents or all devices, a source that is a regular file in the inbox or
+in the working folder of the thread of that agent, the tool `ask` by default, and no download and no `anima cp` for an
+agent; B, upload to and download from the inbox of named devices; C, upload, download and `anima cp`, all inbox-only.
+The operator wrote: "A for OD-AXT44"
+
+It decides: (a) OD-AXT44 is decided as A. (b) An agent with a grant may only upload one file into the inbox of
+AXT-092 on the one device that the grant names. It must not download, and it must not start `anima cp`. (c) One grant
+names one agent and one device, has an end time, and the operator can revoke it. There is no grant for all agents or
+for all devices. (d) The source must be a regular file in the inbox or in the working folder of the thread of that
+agent, with links resolved and checked (F4). (e) The tool is `ask` by default.
+
+It does not decide: the identity of a named agent (F1), the bound of the inbox (F2), the audit entry (F6), OD-AXT45, or
+the approval of AXT-090 to AXT-102. AX64 stays on hold until those are done, as the review says.
+
+## R-696 — An agent upload: at most 100 MiB for each file and 500 MiB for each grant in 24 hours
+
+Operator, 2026-12-04, 6:37 PM PT (2026-12-05T02:37Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT45 and AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.12; the review [ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); RA-038; row 4.21
+of [priorities.md](plan/priorities.md); R-435; R-695; PLN-021). The question: what is the size limit of a
+transfer that an agent starts? The facts given with it: after R-695 this is an upload of an agent into the
+inbox of one device; today no limit exists, the upload message holds a size with no upper bound, and the check of the
+free space (RA-038) is not built (F5 of AX63); the transfers of the operator get no extra limit in any option; the
+proposal recommended 20 MiB, and the review recommends 100 MiB for each file and 500 MiB for each grant in 24 hours, as
+a judgement and not a measurement. The options: A (recommended by the orchestrating session and by the review), 100 MiB
+for each file and 500 MiB for each grant in 24 hours, with a check of the free space before the first byte; B, 20 MiB
+for each file with no limit for each day; C, no extra limit. The operator wrote: "A for OD-AXT45"
+
+It decides: (a) OD-AXT45 is decided as A. (b) An upload that an agent starts must be at most 100 MiB for each file, and
+at most 500 MiB for each grant in 24 hours. (c) The hub checks the free space of the device before the first byte
+(RA-038). (d) The transfers of the operator get no extra limit.
+
+It does not decide: the approval of AXT-090 to AXT-102 (task AX52), or the findings F1, F2 and F6 of AX63, which keep
+AX64 on hold.
+
+## R-712 — Wave 1 of the shared project folder (AXT-054 to AXT-072) is approved
+
+Operator, 2026-12-04, 6:39 PM PT (2026-12-05T02:39Z), first-hand in the chat of the orchestrating session, which
+records it (task AX21 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.9; row 4.21 of [priorities.md](plan/priorities.md); R-280; R-434; R-713; R-715;
+R-710; R-711; R-736; R-714; PLN-007). The question: does the operator approve
+AXT-054 to AXT-078? The facts given with it: OD-AXT22 to OD-AXT30 are decided; wave 1 (AXT-054 to AXT-072) holds the
+folders that the hub owns, Syncthing in a star, the ignore list, conflict copies and checked writes, folder tokens,
+protected instruction files, search on the copy of the hub, `anima folder`, the MCP tools, MCP over HTTP on a hosted
+hub, and the page "Folders"; wave 2 (AXT-073 to AXT-078) holds the mount, the ranges, the merges, the links, the trash
+and the starter folder, and its tasks already wait for the security review AX31 of wave 1; seven marks stay: AXT-054
+(the number and the size of folders on a hosted hub, which are terms of the hosted offering and stay out of this
+repository, R-434), AXT-057 (the port of the link, AX24), AXT-058 (the removal of a default pattern, AX24 with the gaps
+that AX20 found), AXT-065 (the list of protected instruction files, AX23), AXT-071 (the tool sets and the OAuth server,
+AX29 and OD-ARC3), AXT-073 (AX32) and AXT-077 (AX37). The options: A (recommended by the orchestrating session),
+approve wave 1, give each mark to its task and the hosted limits to the private hosted plan, approve wave 2 after AX31,
+and name AX22 to AX31, with AX22 (documents only) free to start and the others after the host (AX3) and row 4.7; B,
+approve both waves now; C, keep AX21 open until the host is built. The operator wrote: "A for AX21"
+
+It decides: (a) AXT-054 to AXT-072 (wave 1) are approved. (b) Each open mark of wave 1 goes to the task that the
+question named: AXT-057 and AXT-058 to AX24, AXT-065 to AX23, AXT-071 to AX29 and OD-ARC3. (c) The number of folders
+and the size limit of a folder on a hosted hub (AXT-054) are set in the private hosted plan; this repository holds no
+size (R-434). (d) AXT-073 to AXT-078 (wave 2) are not approved. The operator approves them after the security review
+AX31. (e) This ruling names the tasks AX22 to AX31. AX22 (documents only) may start now; AX23 to AX31 wait for the host
+(AX3) and row 4.7.
+
+It does not decide: the approval of wave 2, or the answer of any mark that it gives to a task.
+
+## R-708 — The remote file drop (AXT-090 to AXT-102) is approved for the operator, without the agent exception
+
+Operator, 2026-12-04, 6:42 PM PT (2026-12-05T02:42Z), first-hand in the chat of the orchestrating session, which
+records it (task AX52 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 10; Section
+6.12; the records [ax51-remote-files.md](research/agent-tools/ax51-remote-files.md) and
+[ax63-agent-transfer-review.md](research/agent-tools/ax63-agent-transfer-review.md); K4 Section 9; RA-038; MCP-006 of
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.21 of [priorities.md](plan/priorities.md); R-435;
+R-695; R-696; CON-001; PLN-007). The question: does the operator approve AXT-090 to
+AXT-102? The facts given with it: R-435 decided the direction, and OD-AXT44 and OD-AXT45 are decided; the record AX51
+(a Mac and Linux) found that `anima files` put, get, the refusals and the audit entries work; that RA-038 is not built
+(a killed SSH session leaves a part file at the target name, and no free-space check exists); that `..` and a symbolic
+link land outside a folder, and that the files tunnel has no message that makes a folder, so the inbox needs a change of
+K4 Section 9; and that no dependable check of `SAME_MACHINE` exists, so the rule is to upload when it is not known; the
+review AX63 says that the exception for a named agent in AXT-096 cannot be built as it is written (F1, F2). The options:
+A (recommended by the orchestrating session), approve AXT-090 to AXT-102 for the path of the operator, keep the agent
+exception of AXT-096 not approved until F1 and the other conditions of AX63 are met, allow one change of K4 Section 9 (a
+message that makes the inbox folder; CON-001; AX53 writes it), follow the rule "upload when it is not known" for
+`SAME_MACHINE`, and name AX53 to AX62, which wait for row 4.7; B, approve all thirteen with the agent exception; C, keep
+AX52 open. The operator wrote: "A for AX52"
+
+It decides: (a) AXT-090 to AXT-102 are approved for the transfers of the operator. (b) The exception of AXT-096 for an
+agent with a grant (OD-AXT42, as R-695 and R-696 scope it) is not approved. The operator
+approves it after F1 (the identity of a named agent), F2 (the bound of the inbox), F4 and F6 of AX63 are met. (c) K4
+Section 9 gets one more message: the files tunnel can make the inbox folder of AXT-092 (CON-001). AX53 writes the text,
+and nothing else of K4 changes. (d) When the client or the command line cannot tell if the device is this computer, it
+must upload (AXT-100). (e) This ruling names the tasks AX53 to AX62. They wait for row 4.7, as R-196 placed row 4.21.
+
+It does not decide: the marks of AXT-092 (a path for each device) and AXT-093 (a path when SSH is off), or the approval
+of the agent exception.
+
+## R-719 — The Hermes Agent recipe runs the script of the vendor in two fixed steps
+
+Operator, 2026-12-04, 6:46 PM PT (2026-12-05T02:46Z), first-hand in the chat of the orchestrating session, which
+records it (AXT-023 and task AX11 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); BOT-059,
+BOT-061, BOT-062, BOT-063 and BOT-077 of [bots.md](proposals/bots.md); the record of AX0; row 4.21 of
+[priorities.md](plan/priorities.md); R-721; R-703). The question: what form has the install of
+Hermes Agent against BOT-061, before AX11? The facts given with it: BOT-061 asks for fixed steps, each a program and an
+argument list, built from no text of the hub, the operator or an AI agent; BOT-062 puts a package of the machine first
+and the script of the vendor second; the vendor supports no install from PyPI or Homebrew, so the script is the one
+method; AX0 ran it as `bash install.sh --non-interactive --skip-browser --skip-computer-use`, a fixed program with fixed
+arguments; the script then clones the repository of the vendor, downloads uv, Python, Node.js and ripgrep into
+`~/.hermes/tools` and adds `~/.local/bin` to `PATH` in `.bashrc` and `.profile`, and the daemon cannot check those
+downloads; the recipes of Claude Code, Codex, Cursor CLI, Pi and OpenCode in bots.md have the same form; as a user that
+is not root, the script can call `sudo` for `libatomic`, which BOT-063 bans, and on a machine where the user has `sudo`
+with no password the script would get root with no question. The options: A (recommended by the orchestrating
+session), two fixed steps (the download of `install.sh` from the fixed address of the vendor to a file, checked and
+recorded as BOT-062 says, then `bash` with that file, the arguments of AX0 and the stable channel, as the operator's
+user), a review screen that names what the script downloads and the change of `.bashrc` and `.profile`, and a check in
+AX11 before the run that stops the install when the script would call `sudo`, with a test; B, no install recipe for
+Hermes Agent: "Add an agent" shows the install line of the vendor, the operator runs it by hand, and the daemon only
+finds `hermes` and its version. The operator wrote: "A for the install"
+
+It decides: (a) The Hermes Agent recipe is two fixed steps. The daemon downloads `install.sh` from the fixed address of
+the vendor to a file, and checks and records it as BOT-062 says. Then it runs `bash` with that file and the fixed
+arguments `--non-interactive`, `--skip-browser` and `--skip-computer-use`, on the stable release channel of the vendor
+(AXT-029), as the operator's user. This form meets BOT-061. (b) What the script downloads after it starts (the
+repository of the vendor, uv, Python, Node.js and ripgrep) is the install of the vendor, and the daemon does not check
+it. The review screen (BOT-059) must name these downloads and the change of `.bashrc` and `.profile`. (c) AX11 adds a
+check before the run that stops the install when the script would call `sudo` (BOT-063), and a test that proves the
+stop. (d) AX11 waits for no answer of the operator; it waits for BI0 to BI4 of bots.md and for row 4.7.
+
+It does not decide: how the check finds that the script would call `sudo` (AX11), the argument that selects the stable
+channel (AX11 reads it from the script of the vendor), or a checksum of the script that the catalogue pins.
+
+## R-709 — Dub runs with local parts only; if OB0 fails, short links run Shlink
+
+Operator, 2026-12-04, 7:24 PM PT (2026-12-05T03:24Z), first-hand in the chat of the orchestrating session, which
+records it (OD-OBS24, OBS-045 and task OB0 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; row 4.23 of
+[priorities.md](plan/priorities.md); R-242, OD-OBS17; OD-OBS20). The question: does Anima.ing run Dub only with local
+replacements for the hosted services that Dub names? The facts given with it, read on 2026-12-04: the self-hosting
+guide of Dub needs accounts at Vercel (hosting), PlanetScale (MySQL), Upstash (Redis and QStash), Tinybird (analytics),
+GitHub (sign-in) and R2 or S3 (uploaded files), and says that Docker is not supported; the local-development guide of
+Dub gives a MySQL container with a PlanetScale simulator and a Tinybird container, for development only, and no local
+replacement for Redis or QStash; so a Dub with only local parts is a setup that the vendor does not support, and each
+release of Dub can break it while OD-OBS20 updates the stack automatically; the hosted services need accounts at third
+parties and run on AWS or Google Cloud; Shlink (MIT, active) is a self-hosted short-link server with an official Docker
+image, on SQLite, PostgreSQL, MySQL, MariaDB or SQL Server, that counts visits, and the location of a visit needs a
+MaxMind key, which is an account. The options: A (recommended by the orchestrating session), Dub with local parts only
+and no account at a third party, OB0 tests it, and if OB0 fails short links run Shlink in place of Dub, managed by the
+hub in the same way (OBS-045), with no new question and with the location of visits off; B, Dub with local parts only,
+and if OB0 fails the question comes back to the operator; C, Shlink now in place of Dub (a change of OD-OBS17). The
+operator wrote: "A for OD-OBS24"
+
+It decides: (a) Anima.ing runs Dub only with local parts on the operator's machines, with no account at a third party.
+(b) OB0 tests Dub in that form. (c) If OB0 fails, short links run Shlink in place of Dub, as a stack that the hub
+manages as it manages PostHog (OBS-045), with no new question to the operator. OD-OBS17 then holds for Shlink: Anima.ing
+writes no engine of its own. (d) With Shlink, the location of visits stays off, because it needs a MaxMind key.
+
+It does not decide: the approval of OBS-001 to OBS-066 (OB1), the rest of OD-OBS25, or what counts as a failure of OB0
+beyond a part that has no local replacement or a Dub that does not start without Vercel (OB0 writes it in its record).
+
+## R-726 — The phone application reaches a hosted hub through the link; the gateway comes later as a second path
+
+Operator, 2026-12-04, 7:28 PM PT (2026-12-05T03:28Z), first-hand in the chat of the orchestrating session, which
+records it (OD-M9 of [mobile-plan.md](plans/mobile-plan.md) Section 3; OD-M3; HT-025; MOB-036; IOS-001 to IOS-004;
+HMD-037 and HM-D12 of [hosted-mode.md](proposals/hosted-mode.md); [hosted-web-hub.md](proposals/hosted-web-hub.md);
+R-239; row 4.14 of [priorities.md](plan/priorities.md)). The question: does the phone application get to a hosted hub
+through the link in the application, through the gateway of the web hub at `hub.anima.ing`, or through both? The facts
+given with it: OD-M3 decided the link; the link is built in the phone application and waits only for the check HT-025
+on real phones; it makes the phone a device of the link, which the later phone functions need (IOS-001 to IOS-004), and
+it fits HMD-037 (after "Sign in", one answer of the cloud gives all that the application needs to join the hub); on iOS
+the link stops in the background (MOB-036); the front door of the web hub is now built in the private hosted
+repository, is not installed on the pool server, and lets in only the operator's account until its review; the side
+of the account site is built and is off until a setting names the gateway; the gateway serves a browser with a cookie
+session, which is not the session of the application; R-239 says no second factor at first. The question also said
+that a phone has no key store yet (M5-1). That was wrong: row 4.14 says that M5-1 is built and that its acceptance on a
+device is open. The options: A (recommended by the orchestrating session), the link now, and the gateway later only as
+a second path for a phone whose link fails HT-025 or that a network stops, a phone with no application uses the web hub
+in its browser, and the facts of the row about the gateway are corrected; B, both paths now, the link first and the
+gateway in a web view when the link cannot connect; C, the gateway only, in a web view (a change of OD-M3). The
+operator wrote: "A for OD-M9"
+
+It decides: (a) The phone application reaches a hosted hub through the link in the application. (b) The gateway of the
+web hub is a second path for the application later, only for a phone whose link fails HT-025 or that a network stops;
+it is not built into the application now. (c) A phone with no application uses the web hub in its browser, with no
+work in the mobile plan. (d) The facts of OD-M9 about the gateway, the second factor and the key store are corrected in
+the row.
+
+It does not decide: how the application finds that the link cannot connect, the form of the second path when it comes
+(a web view or the browser), or the result of HT-025.
+
+## R-702 — Guideline 4.8: Apple is a third method on the account page that the iPhone application shows
+
+Operator, 2026-12-04, 7:31 PM PT (2026-12-05T03:31Z), first-hand in the chat of the orchestrating session, which
+records it (part (a) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; MOB-043; M5-2; HMD-032
+to HMD-035; row 4.14 of [priorities.md](plan/priorities.md)). The question: does Guideline 4.8 of the App Store review
+apply to the iPhone application, and how is it met? The facts given with it: the page of the guidelines (last updated
+2026-10-16, read on 2026-12-04 through a summary, so the words are not exact) says that an application that uses a
+third-party or social sign-in for the primary account must also offer an equivalent sign-in that collects only the
+name and the email address, lets the person keep the email address private, and does not collect for advertising
+without consent; it does not name Sign in with Apple, and any sign-in with these three features qualifies; the account
+page offers Google and GitHub, so the exception for an application that uses only its own account system does not
+apply; the application shows the account page of WorkOS in the web authentication session of iOS (M3-5), so a method
+that is on in WorkOS appears in the application with no new code; the application got the capability "Sign in with
+Apple" on 2026-11-18 (M5-2); not verified: if the Apple method is on in WorkOS for the production client, if App Review
+accepts Apple on a web page in place of a native button, and if WorkOS accepts the token of a native Apple sign-in. The
+options: A (recommended by the orchestrating session), the rule applies, Apple is a third method on the same account
+page of WorkOS beside Google and GitHub, the application shows it through M3-5 and no native code of Sign in with Apple
+is written, and the operator confirms in WorkOS that the Apple method is on for the production client; B, the rule
+applies and the application gets a native Sign in with Apple button beside the account page; C, the iPhone application
+offers only the sign-in with an email address, so that the exception applies. The operator wrote: "A for OD-M10 (a)"
+
+It decides: (a) Guideline 4.8 applies to the iPhone application. (b) It is met by Apple as a third method on the account
+page of WorkOS, beside Google and GitHub, which the application shows through M3-5. (c) The application gets no native
+code of Sign in with Apple. (d) The operator confirms in WorkOS that the Apple method is on for the production client;
+an agent does not change WorkOS.
+
+It does not decide: part (b) of OD-M10 (the deletion of the account in the application), or what to do if App Review
+asks for a native button.
+
+## R-701 — "Delete account" in the iPhone application opens the delete page of the account site
+
+Operator, 2026-12-04, 7:35 PM PT (2026-12-05T03:35Z), first-hand in the chat of the orchestrating session, which
+records it (part (b) of OD-M10 of [mobile-plan.md](plans/mobile-plan.md) Section 3; task M3-5; R-702; AC-OF21
+of the private hosted plan; row 4.14 of [priorities.md](plan/priorities.md)). The question: how does the iPhone
+application meet Guideline 5.1.1(v) of the App Store review? The facts given with it: the page of Apple on the deletion
+of an account says that an application that lets a person make an account must let the person start the deletion in the
+application; that the application may send the person to a website to end it, with a link straight to the page that
+deletes; that a deletion that takes time is accepted when the person is told how long it takes and gets a confirmation
+when it is done; that deactivation alone is not enough, and the record of the account and its personal data must go;
+and that an application with Sign in with Apple should revoke the Apple tokens of the person; the rule applies, because
+the account page that the application shows (M3-5) has "Sign up"; the account site has a deletion at `/account/delete`
+that stops the hubs at once, gives 7 days to undo and names the day on the page and in an email, and then deletes the
+hubs with their data and then the user at WorkOS; three gaps: no email when the deletion is done, the storage of the
+account is not deleted yet (AC-OF21), and it is not verified if WorkOS revokes the Apple tokens when it deletes a user.
+The options: A (recommended by the orchestrating session), "Delete account" in Settings opens `/account/delete` in the
+web authentication session of iOS, and before a build for testers outside the team of the operator goes to App Review
+the site sends an email when the deletion is done, AC-OF21 deletes the storage of the account, and the task reads in the
+documents of WorkOS if the Apple tokens are revoked; B, the application deletes the account itself through a new route
+of the cloud that starts the same deletion of 7 days; C, the application offers no sign-up, so that the rule does not
+apply. The operator wrote: "A for OD-M10 (b)"
+
+It decides: (a) Guideline 5.1.1(v) applies to the iPhone application. (b) Settings of the application gets "Delete
+account", which opens `/account/delete` of the account site in the web authentication session of iOS, as M3-5 does
+(task M3-11). (c) Before a build for testers outside the team of the operator goes to App Review: the account site sends
+an email when the deletion is done; AC-OF21 deletes the storage of the account; and the task reads in the documents of
+WorkOS if the deletion of a user revokes the Apple tokens, and says so in its record. (d) The application gets no
+deletion of its own and no new route of the cloud.
+
+It does not decide: the words of the row and of the email, or what to do if WorkOS does not revoke the Apple tokens.
+
+## R-729 — The preview of a dev server reaches a loopback port through the SSH channel of the tool panes
+
+Operator, 2026-12-04, 7:40 PM PT (2026-12-05T03:40Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT32 and AXT-080 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section
+6.10; R-281; OD-AXT6 and R-196; AXT-009; R-250; HMD-048 and HMD-049 of [hosted-mode.md](proposals/hosted-mode.md); K8;
+CON-001; the record of AX0; row 4.21 of [priorities.md](plan/priorities.md)). The question: which path reaches the
+loopback port of a dev server on a device? The facts given with it: R-281 decided the preview pane and the forward of a
+port, and AXT-079 to AXT-089 are not approved; the tool panes already use one SSH `direct-tcpip` channel that the hub
+opens over port 22, which the link already carries on a hub on the VPN and on a hosted hub (OD-AXT6, R-196); R-250
+point 1 keeps that channel for a hub on the VPN; AX0 measured that `direct-tcpip` to loopback works with OpenSSH on
+macOS and on Linux and is refused when `AllowTcpForwarding no` is set, and did not test Windows; a device with SSH off
+in Anima.ing gets no preview, and a path for it on a hosted hub comes from the design of R-250 point 2, which is not
+made; a tunnel through the daemon would work with SSH off, but K8 has no stream from the hub to the daemon, so it needs a
+change of the contract (CON-001) and a second tunnel to secure. The options: A (recommended by the orchestrating
+session), one SSH `direct-tcpip` channel for each connection of a preview, to `127.0.0.1` or `[::1]` of the device, as
+the tool panes do (AXT-080 as written), with a message and no other path when SSH is off, and a path for a device with
+SSH off on a hosted hub later from the design of R-250; B, a new tunnel through the daemon that works with SSH off. The
+operator wrote: "A for OD-AXT32"
+
+It decides: (a) A preview and a forward reach the loopback port of the device through one SSH `direct-tcpip` channel
+for each TCP connection, which the hub opens, as AXT-080 says. (b) HMD-049 and K8 do not change for the preview, and the
+device opens no new port. (c) When SSH of the device is not set up in Anima.ing, the client says so and offers no other
+path. (d) A path for a device with SSH off on a hosted hub waits for the design of R-250 point 2.
+
+It does not decide: OD-AXT33 (which ports), OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, or a
+path on Windows.
+
+## R-730 — Any loopback port except the ports of Anima.ing can be previewed
+
+Operator, 2026-12-04, 7:41 PM PT (2026-12-05T03:41Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT33 and AXT-079 to AXT-087 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md)
+Section 6.10; R-281; R-729; AXT-013; row 4.21 of [priorities.md](plan/priorities.md)). The question: which
+ports can be previewed? The facts given with it: only the operator opens a preview or a forward, with a login or a
+browser token (AXT-079), and an API key, an MCP tool and an AI agent cannot (AXT-087); the reach is the reach of the SSH
+terminal that Anima.ing already gives the operator, which can reach each port on the loopback address of the device; a
+local dashboard with no sign-in is open to the pane and the forward of the operator (AXT-013), and a forward opens a
+listener on `127.0.0.1` of the computer of the operator that each program on that computer can reach, as SSH `-L` does
+(AXT-084); a switch "Port preview" for each device and one for the hub are on by default for a device with SSH set up,
+and a switch that goes off closes each open preview and forward (AXT-086); the ports of Anima.ing are always refused
+(the daemon, the link, the Syncthing interface and the port of each catalogue tool), and the target is always the
+loopback address (AXT-081); how a port is tied to an agent session is not designed (AXT-082, AX39). The options: A
+(recommended by the orchestrating session), any loopback port from 1 to 65535 except the ports of Anima.ing, with the
+switches of AXT-086 (AXT-081 as written), and the device page lists the ports that listen with Open and Forward; B, only
+ports that an agent session or a job declared; C, only ports on a list that the operator sets for each device. The
+operator wrote: "A for OD-AXT33"
+
+It decides: (a) Any TCP port from 1 to 65535 on the loopback address of a device can be previewed or forwarded, except
+the ports of Anima.ing that AXT-081 names, which the hub refuses. (b) The switches of AXT-086 stay as written: on by
+default for a device with SSH set up in Anima.ing. (c) The device page lists the ports that listen, with Open and
+Forward (AXT-082). (d) The sheet of a forward says that each program on the computer of the operator can reach it
+(AXT-084), and the warning of AXT-013 applies to a preview.
+
+It does not decide: OD-AXT34 (the origin of the pane), the approval of AXT-079 to AXT-089, the switch at the machine
+that AXT-086 marks, or how a port is tied to an agent session (AX39).
+
+## R-728 — The preview pane uses the real `localhost` origin of the dev server
+
+Operator, 2026-12-04, 7:42 PM PT (2026-12-05T03:42Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AXT34 and AXT-083 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) Section 6.10;
+AXT-010; AXT-011; AXT-084; task AX39; R-281; R-729; R-730; row 4.21 of
+[priorities.md](plan/priorities.md)). The question: which origin does the preview pane use? The facts given with it: a
+dev server usually expects the address on which it started, for example `http://localhost:3000`, and its cookies, CORS
+lists, sign-in return addresses and live-reload WebSockets are often set for that address; with the real origin the pane
+loads `http://localhost:<port>` and a proxy of that one web view sends those requests through the tunnel; it must fail
+closed and never reach the `localhost` of the computer of the operator (AXT-083), and it has its own data store for each
+pair of device and port; WKWebView, WebView2 and WebKitGTK each have a way to set a proxy for a web view or its data
+store, but none is measured (AX39); the random-port listener of AXT-011 needs no proxy and has no risk of failing open,
+but the relay must write `Host` and `Origin` again (AX0), and the page still sees the wrong address; the forward already
+uses the same port number on the computer of the operator when it is free (AXT-084). The options: A (recommended by the
+orchestrating session), the real origin through a proxy for each web view that fails closed (AXT-083 as written), and a
+platform on which AX39 finds that the proxy does not work uses the listener of AXT-011; B, the listener of AXT-011 only,
+as the tool panes do. The operator wrote: "A for OD-AXT34"
+
+It decides: (a) The preview pane loads the real origin `http://localhost:<port>` of the device, through a proxy of that
+one web view that sends the requests for that origin only to the tunnel of the pane, as AXT-083 says. (b) The pane fails
+closed: when the tunnel is down, it shows an error and never reaches the `localhost` of the computer of the operator.
+(c) On a platform where AX39 finds that a proxy for each web view does not work, the pane uses the listener of AXT-011.
+
+It does not decide: the approval of AXT-079 to AXT-088 (AX40), or the result of AX39 on each platform.
+
+## R-725 — The requirements OBS-001 to OBS-066 of the observability suite are approved
+
+Operator, 2026-12-04, 7:45 PM PT (2026-12-05T03:45Z), first-hand in the chat of the orchestrating session, which
+records it (task OB1 of [extensions-plan.md](plans/extensions-plan.md) Section 4.17; R-241; R-242; R-248; R-249; R-250;
+R-709; R-144 and OD-OBS13; row 4.23 of [priorities.md](plan/priorities.md); PLN-007). The question: does the
+operator approve OBS-001 to OBS-066? The facts given with it: 50 requirements between OBS-001 and OBS-066 for four
+extensions that are off by default and built together (status pages, error tracking, product analytics on a
+self-hosted PostHog, and short links with Dub, or Shlink if OB0 fails), served on a public path of the hub, with a
+security review (OB17) before other people use them; OD-OBS1 to OD-OBS24 are decided, and the rest of OD-OBS25 (the
+actor of an automatic update) waits for the general rule of R-249; 13 marks are open: four name decisions that are made
+(OD-OBS16, OD-OBS21, OD-OBS22, OD-OBS23); three wait for the measures of OB0 (error tracking on the free features of a
+self-hosted PostHog, OBS-020; a way back after a migration, OBS-052; the limits, OBS-062); three have a recommendation
+(OBS-024, a list in Anima.ing so that MCP can read it; OBS-050, a copy on the same machine kept until the next update
+passes; OBS-051, all containers Up and the HTTP check Up within 10 minutes); one is a check of OB2 (OBS-003), one waits
+for the draft of cloud machines (OBS-032, OB14 only), and one is the actor of OD-OBS25 (OBS-053); R-144 holds each task
+until the acceptance run WP-53 (OD-OBS13). The options: A (recommended by the orchestrating session), approve now, close
+the four marks by their rulings, take the three recommendations, leave the other marks with their tasks, a measure of
+OB0 that fails brings its question back, and R-144 still holds each task until WP-53; B, OB0 runs first as a record on a
+test machine that the operator chooses, and the approval follows with its results; C, keep OB1 open until WP-53 is done.
+The operator wrote: "A for the approval"
+
+It decides: (a) OBS-001 to OBS-066 are approved. (b) The marks that name OD-OBS16, OD-OBS21, OD-OBS22 and OD-OBS23 are
+closed by R-242, R-248, R-250 and R-249. (c) OBS-024: the Errors page shows a list in Anima.ing. OBS-050: until the copy
+of stage 3 (HOST-042) exists, the copy before an automatic update stays on the same machine and is kept until the next
+update passes. OBS-051: an update passes when all its containers are Up and its HTTP check is Up within 10 minutes. (d)
+The marks of OBS-003 (OB2), OBS-020, OBS-052 and OBS-062 (OB0), OBS-032 (OB14 and the draft of cloud machines) and
+OBS-053 (the rest of OD-OBS25) stay with their tasks; a measure of OB0 that fails brings its question back to the
+operator. (e) R-144 still holds each task of Section 4.17 until WP-53 (OD-OBS13); R-249 still holds automatic updates
+(OBS-034, OB19).
+
+It does not decide: the rest of OD-OBS25, the results of OB0, or the approval of the draft of cloud machines.
+
+## R-700 — The spare-computer OS stays under row 4.16
+
+Operator, 2026-12-04, 7:54 PM PT (2026-12-05T03:54Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS2 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; row 4.16 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-AOS2, keep the proposal under row 4.16 or give
+it a priority row of its own? The facts given with it: the proposal is a Draft; `priorities.md` already lists it under
+row 4.16 as a second install path, as it does the Orchard proposal; the sentence of `priorities.md` that said that its
+tasks OS0 to OS8 are not approved or started is wrong: R-276 authorizes the first feasibility slice, the status of the
+proposal names the OS1 recovery experiment and the preview slices of the installer and the console of OS2 and OS3 as
+authorized, and `dev` holds an `os/` folder and seven `anima-os-*` crates. The options: A (recommended by the
+orchestrating session), it stays under row 4.16 as a second install path, its tier does not change, no work is
+authorized ahead of the existing tasks of row 4.16, and the wrong sentence is corrected; B, a new priority row of its
+own, with its tier and position in a later question. The operator wrote: "A for OD-AOS2"
+
+It decides: (a) The spare-computer OS proposal stays under row 4.16 as a second install path. (b) Its tier does not
+change, and no work is authorized ahead of the existing tasks of row 4.16. (c) The sentence of `priorities.md` is
+corrected: rulings authorize named slices only (R-276, R-277, R-274 and the rulings after it), and no release is
+authorized.
+
+It does not decide: the adoption of the proposal, OD-AOS4, OD-AOS6 or OD-AOS7, or any task after the authorized slices.
+
+## R-698 — The machines that test the spare-computer OS wait for OS7
+
+Operator, 2026-12-04, 7:55 PM PT (2026-12-05T03:55Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS4 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; R-276; R-657). The question:
+which option for OD-AOS4, which named PCs, Intel Macs and ARM boards test the OS? The facts given with it: only the
+operator knows the hardware; AOS-047 (the list of supported hardware) is built after OD-AOS4 names the machines, and
+OS7 (the qualification of hardware) uses them; both are not started; R-276 does not permit an install on a physical
+disk, and the previews run only in virtual machines; the documents do not list the spare machines of the operator. The
+options: A (recommended by the orchestrating session), it waits: OD-AOS4 waits for OS7, the operator names the
+machines when the qualification of hardware is authorized, and it leaves the queue until then; B, the operator lists
+the machines now (model and year, family, UEFI or BIOS, TPM), and they become the test set of OS7 and the first rows of
+the list of AOS-047. The operator wrote: "A for OD-AOS4"
+
+It decides: (a) OD-AOS4 is not a decision now: it waits for OS7. (b) The operator names the machines when the
+qualification of hardware is authorized. (c) AOS-047 still waits for that list.
+
+It does not decide: when OS7 is authorized, an install on a physical disk, or the hardware that is supported.
+
+## R-697 — The supported host configuration of the spare-computer OS
+
+Operator, 2026-12-04, 7:58 PM PT (2026-12-05T03:58Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS6 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decision 16 of its Appendix A;
+its Section 12.2). The question: which option for OD-AOS6, what custom host configuration is a supported input of the
+OS? The facts given with it: Decision 16 (A + B + C) keeps custom host packages and services in scope through a
+controlled configuration path, with a read-only root; a supported input is one that is kept through updates, tested and
+recoverable; Section 12.2 says that NixOS configuration text gives no limit on permissions, because a module can change
+boot, trust or update settings; the proposal says that the decision must not narrow Decision 16 silently; OS4 waits
+for it and is not started or authorized; no customization code is built. The options: A (recommended by the
+orchestrating session), the first supported input is a declared list of host packages from the pinned NixOS release and
+of host services (for each: the name, the package, the command, the ports, the data folders, and if it is critical to
+the host), and modules that Anima reviews; another NixOS module is not a supported input until Anima defines its
+allowed options, its permission limits and its update tests; B, any NixOS module of the owner is a supported input
+from the first version, with the update, validation and recovery checks; C, only the curated profiles of Anima, which
+narrows Decision 16. The operator wrote: "A for OD-AOS6"
+
+It decides: (a) The first supported input of custom host configuration is a declared list of host packages from the
+pinned NixOS release and of host services, with the fields of option A for each service. (b) Modules that Anima reviews
+are also supported. (c) Another NixOS module is not a supported input until its allowed options, its permission limits
+and its update tests are defined. (d) Decision 16 stays as decided: custom packages and services stay in scope.
+
+It does not decide: the schema of the declared lists, the review of a module, who may approve a host change, OD-AOS7, or
+the authorization of OS4.
+
+## R-699 — Work on an OS machine that loses the hub follows K10
+
+Operator, 2026-12-04, 7:59 PM PT (2026-12-05T03:59Z), first-hand in the chat of the orchestrating session, which
+records it (OD-AOS7 of [spare-computer-os.md](proposals/spare-computer-os.md) Section 9; Decisions 8, 19 and 21 of its
+Appendix A; Sections 7 and 9 of [work-route.md](../contracts/work-route.md)). The question: which option for OD-AOS7,
+how does work on an OS machine that cannot reach the hub agree with the rules of K10? The facts given with it: Decision
+8 lets jobs and agents that run continue without the hub; Decisions 19 and 21 keep and back up the job outputs that are
+not marked as disposable; K10 already keeps applications running, lets a GitHub runner continue until its orphan time,
+lets a container step finish and lets agent threads continue; a `build` ends after 90 seconds with no accepted report,
+and the hub can then give it to a second machine, so that two machines never run one build; Section 9 of K10 deletes
+the work folders at the completion and at a restart of the daemon; OS4 acceptance waits for the answer, and OS4 is not
+started or authorized. The options: A (recommended by the orchestrating session), K10 stays as it is, Decision 8
+changes for a build, and the kept outputs are a later K10 change with its own ruling, before OS4 acceptance needs it;
+B, Decisions 8, 19 and 21 stay in full, and the owner of the work route writes a K10 change for each work type (a
+build continues offline and the hub refuses a late result by its attempt number) and kept datasets, with a ruling of
+CON-001, and OS4 acceptance waits for it. The operator wrote: "A for OD-AOS7"
+
+It decides: (a) K10 does not change for work on a machine of the spare-computer OS. (b) Decision 8 holds for
+applications, GitHub runners, container steps and agent threads, as K10 already does. (c) For a `build`, Decision 8
+changes: a build on an OS machine that loses the hub ends after 90 seconds, and the hub may run it again on another
+machine. (d) The kept outputs of a job (an export into a kept dataset, Decisions 19 and 21) are a later change of K10
+with its own ruling, made before OS4 acceptance needs it.
+
+It does not decide: the text of that later change of K10, the authorization of OS4 or F4, or the rules of a hub that
+is not an OS machine.
+
+## R-733 — A rollout step waits for a busy machine
+
+Operator, 2026-12-04, 8:00 PM PT (2026-12-05T04:00Z), first-hand in the chat of the orchestrating session, which
+records it (OD-ROL-17 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); ROL-028; ROL-039; task
+U5; row 4.18 of [priorities.md](plan/priorities.md)). The question: which option for OD-ROL-17, does a step of a
+rollout wait for a machine that is connected and busy? The facts given with it: a busy machine (it runs a job, a build
+or a job of a GitHub runner) does not start its update (ROL-028); ROL-039 lets a step go on without a machine only when
+that machine is not connected; U5 built the step so that it waits, and it is on `main` in
+`crates/hub/src/fleet/rollout/`; a different answer changes one line of `progress.rs`. The options: A (recommended by
+the orchestrating session), as built, the step waits with no time limit, the client shows that machine as the one that
+the rollout waits for, and the operator can hold it, so that it leaves the step; B, a time limit (for example 6 hours,
+the largest job limit of K10), after which the step goes on without the busy machine, which updates when it is free.
+The operator wrote: "A for OD-ROL-17"
+
+It decides: (a) A step of a rollout waits with no time limit for a machine that is connected and busy. (b) The client
+shows that machine as the one that the rollout waits for. (c) The operator can hold the machine, and a held machine
+leaves the step. (d) The code of U5 does not change.
+
+It does not decide: the screens of U6, the rules for a machine that is not connected (ROL-039), or a stop of the work
+of a busy machine.
+
+## R-694 — More agent programs come to Code through ACP first
+
+Operator, 2026-12-04, 8:02 PM PT (2026-12-05T04:02Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR68 and TH119 of [agent-threads.md](proposals/agent-threads.md); R-416; R-286; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR68, how does Anima Code add the other agent
+programs that T3 Code supports? The facts given with it: R-416 adds them (TH119): `opencode`, Cursor, Antigravity,
+`pi`, Grok, Kiro and others, and each agent that speaks the Agent Client Protocol (ACP); the Grok slice of TH119 is on
+`dev` (c07e8fe11, 2026-11-23, Section 4.4.1): a driver written for Grok that speaks ACP to it; its separate security
+review and the check of the operator with a real account are open; each new program runs with the rights of the person
+on the machine, so each one gets its own security review in each option. The options: A (recommended by the
+orchestrating session), ACP first: the ACP code of the Grok driver becomes one driver for each program that speaks ACP,
+then a native driver for the programs that the operator uses most; B, a native driver for each program, one at a time,
+in the order that the operator uses them, as Grok was done; C, later, after Claude Code and Codex are solid, with Grok
+as built. The operator wrote: "A for OD-THR68"
+
+It decides: (a) The ACP transport of the Grok driver becomes one driver for each program that speaks ACP. (b) Native
+drivers come after it, for the programs that the operator uses most. (c) Each new program has its own separate security
+review, with no High finding open before it merges (TH119). (d) The functions that ACP does not carry (the list of
+models, the limits of an account, the session files) are missing or added for each program, and the record of
+capabilities of THR-214 (R-557) shows what each program can do.
+
+It does not decide: the order of the native drivers, the programs that the operator uses most, the security review of
+the Grok driver, or the check with a real account.
+
+## R-724 — An API key holds a device lease only with a named key permission
+
+Operator, 2026-12-04, 8:06 PM PT (2026-12-05T04:06Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR83 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439; R-335; INT-003; THR-167;
+TH133; TH140; L1-5b of [compute-plan.md](plans/compute-plan.md); the exception of R-439 in
+[cli-mcp-plan.md](plans/cli-mcp-plan.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR83, may an API key hold a device lease? The facts given with it: under R-439 a coding agent leases one test
+device at a time (an iOS simulator, an Android emulator, or a test phone that the operator enrolled) and drives it
+through one MCP tool; the holder is the caller's hub token; an API key of INT-003 can last up to one year; nothing of
+the leasing is built (TH131 to TH150 are not started), and TH140 expected a refusal of an API key; under R-335 a key
+can hold a named permission that only the operator grants, and L1-5b builds the first one (`device-policy`) on a branch
+that is on the merge train. The options: A (recommended by the orchestrating session), no, only a login or browser
+token holds a lease, and INT-003 stays; B, a named key permission `device-lease`, off by default, that only the
+operator grants to a key, in the way of R-335 for `device-policy`; C, any write key may hold a lease, as a named
+exception to INT-003. The operator wrote: "B for OD-THR83"
+
+It decides, against the recommendation: (a) An API key holds a device lease only with the key permission
+`DEVICE_LEASE` (`anima key create --permission device-lease`), a second value of the list `permissions` of L1-5b. (b)
+The permission is off by default; only a login or browser token grants it, on a write key, as R-335 does for
+`DEVICE_POLICY`. (c) A key without it is refused, and the MCP tool of the lease is listed for a key only when it has the
+permission. (d) The audit identity of a holder stays the token (THR-167), and the audit entry of the creation of a key
+lists its permissions (L1-5b). (e) The K1 text of the permission is written with TH133 under CON-001.
+
+It does not decide: OD-THR84 to OD-THR86, the expiry of a key with the permission, or the start of any task of the
+leasing.
+
+## R-727 — A returned test phone loses what the lease added, with no factory reset
+
+Operator, 2026-12-04, 8:07 PM PT (2026-12-05T04:07Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR84 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR80; THR-170;
+THR-185; THR-187; TH149; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR84,
+what does the wipe of a returned test phone remove? The facts given with it: under R-439 a person enrols a phone of
+their own as a test phone; a phone goes back to the pool only after its reclaim reports it clean and the person
+confirms the wipe in the panel; the notice of the enrolment says that the apps and data that a lease adds are removed
+on return; nothing of it is built. The options: A (recommended by the orchestrating session), each app that the lease
+installed is removed with its data, and the files that the lease pushed; the report lists each one, and the person
+confirms; no factory reset; B, a full factory reset of the phone, which needs device management on an iPhone and erases
+the data and the accounts of the person. The operator wrote: "A for OD-THR84"
+
+It decides: (a) The wipe of a returned test phone removes each app that the lease installed, with its data, and the
+files that the lease pushed. (b) The report of the reclaim lists each item, and the person confirms it before the phone
+goes back to the pool (THR-187). (c) No factory reset. A setting that the lease changed can stay on the phone. (d) A
+removal that fails leaves the phone "Needs attention" (THR-170).
+
+It does not decide: OD-THR85 or OD-THR86, the list of settings that a lease may change, or the start of TH149.
+
+## R-722 — A device lease ends at a longest age of 4 hours
+
+Operator, 2026-12-04, 8:09 PM PT (2026-12-05T04:09Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR85 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR79; THR-168;
+THR-170; THR-174; TH138; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR85,
+does a device lease have a longest age, also while it is renewed? The facts given with it: in R-439 the operator chose
+leases of 15 minutes, renewed each 2 minutes, against the recommendation of 5 minutes with a longest age of 4 hours;
+R-439 left the longest age open as OD-THR85; without a longest age an agent that keeps renewing (for example one in a
+loop) holds the device with no end; with one, the lease ends at that age and the device is reclaimed, also when the
+holder still renews; nothing of it is built. The options: A (recommended by the orchestrating session), yes, 4 hours
+by default, which the operator can change; at that age the lease ends, the device is reclaimed, and the audit has the
+end; B, no longest age. The operator wrote: "A for OD-THR85"
+
+It decides: (a) A device lease ends 4 hours after its grant, also while its holder renews it. (b) The operator can
+change the age. (c) The end by the longest age goes to `device_reclaim` (THR-170) and has an audit entry (THR-174).
+(d) The TTL of 15 minutes and the renew of each 2 minutes of R-439 stay.
+
+It does not decide: OD-THR86, where the operator changes the age, or a limit for each agent.
+
+## R-723 — Later, a grant for one agent can hold a device lease
+
+Operator, 2026-12-04, 8:11 PM PT (2026-12-05T04:11Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR86 of [agent-threads.md](proposals/agent-threads.md) Section 4.16; R-439, OD-THR78; THR-167;
+AXT-096 of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); R-695;
+R-708; row 4.24 of [priorities.md](plan/priorities.md)). The question: which option for OD-THR86, may a
+grant for one named agent later hold a lease, in place of the whole hub token? The facts given with it: the holder is
+the caller's hub token (R-439), so two agents that use one token share one lease and see the same device, and the
+panel says so; an AXT-096 grant names one agent; the row says it is not needed for the first version; OD-AXT44 is
+decided (R-695); the agent exception of AXT-096 is not approved: R-708 approved AXT-090 to
+AXT-102 without it, and it waits for F1, F2, F4 and F6 of the review AX63; nothing of it is built. The options: A
+(recommended by the orchestrating session), yes, later and optional: once the agent exception of AXT-096 is approved, a
+grant that names one agent can make that agent the holder of its own lease, and without such a grant the token stays
+the holder; B, no, the token stays the only holder. The operator wrote: "A for OD-THR86"
+
+It decides: (a) Later, and as an option, a grant of AXT-096 that names one agent can make that agent the holder of its
+own lease. (b) It applies only after the agent exception of AXT-096 is approved. (c) Without such a grant the hub
+token stays the holder (R-439, THR-167). (d) Nothing changes for the first version.
+
+It does not decide: the approval of the agent exception of AXT-096, the findings of AX63, or a task for it.
+
+## R-732 — The token-file read for the reset credits of Claude stays as an accepted risk
+
+Operator, 2026-12-04, 8:14 PM PT (2026-12-05T04:14Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR114 and OD-THR64 of [agent-threads.md](proposals/agent-threads.md), Section 4.19; R-353; THR-149;
+THR-230; TH160; BOT-020, BOT-021 and BOT-023 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR114, does OD-THR64 stay? The facts given
+with it: in R-353 the operator chose "Copy it" against the recommendation: where the system is not macOS, Code reads the
+sign-in token of Claude Code from its file and calls Anthropic with it, under the name of the Claude program, to show
+and use reset credits, as T3 Code does, and the operator was told that Anthropic may not permit it and that the risk is
+the operator's; the public terms of Anthropic, as read on 2026-11-29 and not read again, say that developers "may not
+collect, store, or intermediate Claude.ai credentials or session tokens", and that Anthropic may act without prior
+notice; the account at risk is the Claude account of each person who uses the function; the Marketing Bot relayed a
+keep on 2026-11-29, which is not a ruling, and the row recommended yes; nothing of it is built; on macOS the function
+does not exist in either option; the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no: Code does not read the token file, and reset credits are not shown or used on any system;
+B, yes: OD-THR64 stays as an accepted risk, with the reset-credits tooltip and the confirmation text of Section 4.19, the
+token stays on the device and goes to no log and no hub, and a separate security read comes before the merge. The
+operator wrote: "B for OD-THR114"
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR64 (R-353) stays as an accepted risk.
+(b) The reset credits ship with the tooltip of THR-230 and the confirmation text of Section 4.19 (TH160). (c) The token
+is used at the machine only and goes to no log, no hub and no other machine; the code has a separate security read
+before it merges. (d) BOT-020, BOT-021 and BOT-023 of bots.md name this one exception.
+
+It does not decide: OD-THR115 to OD-THR117, the start of the task that builds reset credits, or any other use of a token
+of a vendor.
+
+## R-707 — The in-app ChatGPT sign-in for Codex stays as an accepted risk
+
+Operator, 2026-12-04, 8:16 PM to 8:17 PM PT (2026-12-05T04:16Z to 04:17Z), first-hand in the chat of the orchestrating
+session, which records it (OD-THR115 and OD-THR62 of [agent-threads.md](proposals/agent-threads.md), Section 4.19;
+R-353; R-351; THR-149; THR-231; TH161; OD-THR117; BOT-020 of [bots.md](proposals/bots.md); row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR115, does OD-THR62 stay? The facts given
+with it: in R-353 the operator chose "T3 Code's way only": Code runs its own ChatGPT sign-in for Codex, and the tokens
+stay in a file at the machine, not on the hub; it is not built, and the sign-in call is listed in the code with no
+caller; the page of OpenAI on `codex app-server` says that its authentication "has never been permitted for commercial
+or hosted services" and names the "Sign in with ChatGPT" partner programme for those uses, which was not read;
+Anima.ing is a commercial product with a hosted offering; the Marketing Bot relayed a keep, which is not a ruling, and
+the row recommended yes; a supported route exists: the person runs `codex login` on the machine, and the client can
+show that command (BOT-020); the session said that it is not legal advice. The options: A (recommended by the
+orchestrating session), no in-app sign-in: Code shows the `codex login` command for the person to run on the machine;
+B, yes: OD-THR62 stays as an accepted risk, with the in-app sign-in tooltip and the confirmation text of Section 4.19,
+and it is still to measure whether OpenAI accepts the sign-in from an application that is not named T3 Code. The
+operator wrote first "A for OD-THR115", then, before the session recorded it: "Not B", "Meaning I want B", "not NA",
+"not A". The answer is B.
+
+It decides, against the recommendation of the orchestrating session: (a) OD-THR62 (R-353) stays as an accepted risk:
+Code may run the in-app ChatGPT sign-in for Codex, as T3 Code has it, with the tokens in a file at the machine that
+only the user can read, and no store on the hub. (b) It ships with the tooltip of THR-231 and the confirmation text of
+Section 4.19 (TH161). (c) Before it ships, a measure records whether OpenAI accepts the sign-in from an application that
+is not named T3 Code; if it does not, the person runs `codex login`. (d) BOT-020 of bots.md names this exception.
+
+It does not decide: OD-THR116 or OD-THR117 (a sign-in from a client on a different device), a public line about tokens,
+or the start of the task that builds the sign-in.
+
+## R-737 — The terms confirmation of an agent is in the device's agent list
+
+Operator, 2026-12-04, 8:19 PM PT (2026-12-05T04:19Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR116 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; THR-233 to THR-235; BOT-024 and
+BOT-038 of [bots.md](proposals/bots.md); row 4.24 of [priorities.md](plan/priorities.md)). The question: which option
+for OD-THR116, where does the one-time terms confirmation of an agent appear? The facts given with it: BOT-038 requires
+that a person confirms, one time for each agent on each device, the terms of the vendor, and the audit log records it;
+the draft text of BOT-024 puts it in the device's agent list, and BOT-024 is not approved; the Marketing Bot relayed
+"the device's agent list only" on 2026-11-29, which is not a ruling, and the row recommended yes. The options: A
+(recommended by the orchestrating session), the device's agent list only; the first thread of an agent on a device
+with no confirmation opens the same dialog, with the same text and the same audit entry; no prompt at later thread
+starts; B, a prompt at each thread start in addition to the list. The operator wrote: "A for OD-THR116"
+
+It decides: (a) The one-time terms confirmation of BOT-038 appears in the device's agent list (BOT-024) only. (b) When a
+person starts the first thread of an agent on a device with no confirmation, the same dialog opens, with the same text
+and the same audit entry (THR-233 to THR-235). (c) Later thread starts show no prompt. (d) The dialog returns when the
+terms row of that agent changes.
+
+It does not decide: OD-THR117, the approval of BOT-024 or BOT-038, or the start of a task.
+
+## R-706 — The tokens of a Codex sign-in from another device may pass the hub in transit
+
+Operator, 2026-12-04, 8:29 PM PT (2026-12-05T04:29Z), first-hand in the chat of the orchestrating session, which
+records it (OD-THR117 of [agent-threads.md](proposals/agent-threads.md), Sections 4.19.2 and 4.19.6; R-707;
+OD-THR62; THR-149; THR-231; TH161; BOT-020 of [bots.md](proposals/bots.md); LOG-007; row 4.24 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-THR117, may ChatGPT tokens pass the hub when
+Codex is signed in from another device? The facts given with it: R-707 keeps the in-app ChatGPT sign-in,
+with the tokens in a file at the machine; when a person signs Codex in on a machine from a client on a different
+device, T3 Code moves the whole sign-in, with its tokens, through its client, and in Anima that client reaches the
+machine through the hub, so the tokens would cross the hub, also a hub that Anima.ing hosts; what is built is a
+device-code flow: a short-lived code passes the hub in memory and is not stored, the person finishes on the page of
+OpenAI, and Codex keeps the tokens on the machine; BOT-020 says that the hub must not carry a login. The options: A
+(recommended by the orchestrating session), no: tokens stay on the target machine, and only a short-lived device code
+passes the hub; B, yes: tokens may pass the hub in transit, not stored, as T3 Code moves them through its client. The
+operator wrote: "B for OD-THR117"
+
+A fact of the question is corrected here. The question said that with B a public line that sign-in tokens are never
+stored on the servers of Anima.ing cannot be used. With B the hub does not store the tokens, so that line can stay true
+if the hub keeps them in memory only; a line that sign-in tokens never pass the servers of Anima.ing cannot be used.
+
+It decides, against the recommendation: (a) When a person signs Codex in on a machine from a client on a different
+device, the tokens may pass the hub in transit, as T3 Code moves them through its client. (b) The hub keeps them in
+memory only, for the transfer: it does not store them, write them to a log, an event, a backup or a copy, or give them
+to an MCP tool or an API key (LOG-007, MCP-004). (c) The tokens are kept only on the target machine, in a file that only
+the user can read (R-707). (d) BOT-020 of bots.md names this exception.
+
+It does not decide: the text of a public line about tokens, the design of the transfer (its route of the daemon
+interface and its security review), or a hosted hub's notice about it.
+## R-685 — The texts of HMD-099 and the changed sentences of HMD-075 and HMD-087 are approved as written
+
+Operator, 2026-12-04, 5:14 PM PT (2026-12-05T01:14Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D41, HMD-075,
+HMD-087 and HMD-099 of [hosted-mode.md](proposals/hosted-mode.md); R-674; CON-001; PLN-007; PLN-021). The question
+gave three options: A (recommended), approve HMD-099 and the changed sentences of HMD-075 and HMD-087 as written, with
+nothing preselected; B, as A, but once the relay of Anima.ing works, it is preselected for a person who is not signed
+in; C, hold, or change the words. It named the two points that R-674 does not decide: an application that uses a
+public relay keeps it until its person answers once; and later, a signed-in person moves to the relay of Anima.ing
+also after picking the public relays. The operator wrote: "A for HM-D41"
+
+It decides: HM-D41 is A. (a) HMD-099 is approved as written, with the two points above. (b) The changed sentences of
+HMD-075 and HMD-087 are approved as written. (c) Nothing is preselected.
+
+It does not decide: the screen of the question, which has no mockup yet; the tasks that build HMD-099; the texts of
+the registration of a self-hosted hub (HM-D38). It adds no task.
+
+## R-684 — The account gets a hosted hub's address by a call of its own
+
+Operator, 2026-12-04, 5:21 PM PT (2026-12-05T01:21Z), typed in the chat of the orchestrating session, which relayed
+the words to the session that records them; they were not given first-hand in that session's chat (HM-D42, HMD-082 of
+[hosted-mode.md](proposals/hosted-mode.md); [hosted-access.md](../contracts/hosted-access.md); HM-T52; CON-001;
+LNK-008; LOG-007; PLN-021). The question gave three options: B (recommended), a call of its own, the mutation
+`hostedLinkAddress(cloudKey)`, with the proposed text under HMD-082, so that a hub with an older image fails only that
+call; A, a member `address` on the invite answer; C, the hub sends its address to the account, which then stores the
+pre-shared key. The operator wrote: "B for HM-D42"
+
+It decides: HM-D42 is B. (a) The contract text under HMD-082 is approved as written. (b)
+[hosted-access.md](../contracts/hosted-access.md) becomes version 0.2 with the new Section 4. (c)
+`contracts/schema.graphql` takes the mutation `hostedLinkAddress` with the description of that text, in the commit
+that builds it.
+
+It does not decide: the changes in the private repositories that call the mutation; a deploy; the phone applications
+of HM-T52.
+
+## R-687 — One look for the first run and quieter pages
+
+Operator, 2026-12-04, first-hand in the chat of the session that redesigned the hosted sign-in (branch
+`fix/hosted-signin-design`; HMD-022; FRN-001; FRN-002; UI-014; UI-019; SET-004; Section 5.7.3). The operator reviewed the
+screens in a browser and wrote, among others: "I had this em dash thing it is terribel"; "The user already know this is
+the settings page this top bar does not need to take up so much screen releastate"; "randomely coloured logos all of a
+sudden get rid of it"; "the win-desktop and button still animate they should not it's cheap motion engineering"; "For
+the start a hub on this computer there is also no way to cancel it it just starts automaticly"; "these login pages also
+need a major redesign"; to the question whether the page "Join a hub" goes and its choices move to the first screen:
+"yes remove it and do the redesign"; "Center is vertically and horizontally"; "yes redo the hosted sign-in and no
+network screens too"; "update the mockups and spec too".
+
+It decides: (a) No label of a page or a section has the short rule between its icon and its words. (b) The title of a
+page is one compact line; the sign-in page keeps its display title. (c) The first run is one screen with every way to a
+hub, after the sign-in of Linear: a centred column, one filled button a screen (HMD-022, FRN-001); the page "Join a hub"
+goes, and its address opens the first screen. (d) "Create a hub on this computer" installs nothing until the operator
+asks, and can be cancelled while the hub starts (FRN-002). (e) A page replaces the last one at once, and the name of a
+device does not fly from the list to its page (Section 5.7.3). (f) The mark of the operating system in the header of a
+device page is the one-colour mark (UI-014). (g) The Settings section list is denser, its search is in the title row, and
+Routes shows there only for a search (SET-004).
+
+It does not decide: the words of the spec beyond these rows, which the same branch changes; the human check of the
+first run on a Mac and on a phone. It starts no code that the branch does not hold.
+## R-680 — The Game-Style Usage Meter is deferred
+
+Operator, 2026-12-04, 5:49 PM PT (America/Los_Angeles), first-hand in the planning session, on the question
+card for the Game-Style Usage Meter (OD-THR118, OD-THR119 and HM-D32 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.20 and [hosted-mode.md](proposals/hosted-mode.md)
+Section 6.14; PLN-007; PLN-021). The card was dismissed without answers to those questions. His words: "Lets
+scratch the idea but leave it documented in case we want to come back."
+
+It decides: the Game-Style Usage Meter is deferred, not built. The documents stay: Sections 4.20 and 6.13 of
+agent-threads.md (THR-238 to THR-246, tasks TH164 to TH168, OD-THR118 and OD-THR119), Sections 6.14 and 8.4
+of hosted-mode.md (HMD-088 to HMD-091, tasks HM-T55 to HM-T57, HM-D32), and the mockup
+[game-style-usage-meter/index.html](mockup/game-style-usage-meter/index.html). The work is parked (PLN-007:
+build nothing). The tasks may not start until a later ruling reopens it. OD-THR118, OD-THR119 and HM-D32 are
+closed as moot; they are not decided on their content. Reopen when the operator asks to come back.
+
+It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
+or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
+
+## R-760 — The Compose file of an application from a repository changes K1 as task H23 built it
+
+Operator, 2026-12-04, first-hand in a planning session on the decision note of task H23; relayed to the session
+that records it by the session of lane A, with no quoted words (CON-001; PLN-021; task H23 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039; R-214; D-23; R-100). The note gave three
+options: A, a one-time install with no change of contract; B, a source that can follow its branch, with PINNED, REVIEW
+and AUTO; C, B without AUTO. The operator selected B.
+
+It decides: (a) K1 takes the enum `ApplicationFollow` (PINNED, REVIEW, AUTO), the type `ApplicationSource`, the input
+`ApplicationSourceInput`, the query `applicationSource(applicationId)` and the mutations
+`queueApplicationApplyFromRepository`, `setApplicationFollow` and `applyPendingSource`, as the branch
+`hosted/h23-repo-source` writes them in [contracts/schema.graphql](../contracts/schema.graphql). (b) The hub reads the
+head of a followed branch every 5 minutes. It always applies the commit that it read and checked, never the branch name.
+(c) A force-push, a refusal of the Compose rules or a new `${NAME}` reference holds the change, also under AUTO. Lost
+access keeps the running version. (d) AUTO is off by default; to switch it on shows that each person who can push to the
+branch controls what the machine runs. (e) Only a login or a browser token can call the three mutations; the query is
+open to a read key and returns names and commits only. (f) No MCP tool changes a source or returns the text of a file.
+(g) The environment file comes only from the operator. The hub never reads a `.env` file of the repository.
+
+It does not decide: a build from source (HOST-040 stays later, R-214); the human check of task H23, which stays open.
+It starts no code that the branch does not hold.
+
+## R-759 — The two open findings of the review of task H23 are accepted
+
+Operator, 2026-12-05, first-hand in the session of the Level 1 model service; relayed to the session that records it
+with the quoted words (task H23 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039;
+R-760; [security-findings.md](security-findings.md)).
+
+It decides: (a) SF-430: "No, accept risk". `applyPendingSource` takes no expected commit and K1 stays as
+R-760 wrote it. (b) SF-425: "Keep as ruled". A login token of the `anima` command can switch AUTO
+on, as R-760 (e) allows. (c) The reason for both: "Single operator". One operator uses the hub on a private
+tailnet. Both findings are Accepted; the weakness stays.
+## R-743 — Extraction uses no model of a different provider (OD-E4)
+
+Operator, 2026-12-04, 8:52 PM PT (2026-12-05T04:52Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E4 and VIS-001 to VIS-003 of [extensions-plan.md](plans/extensions-plan.md), Sections 2, 7 and 9;
+the work items OD-E4 and XP-12; task L1-14 of [compute-plan.md](plans/compute-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E4, may a hosted vision model read photos for
+the extensions? The facts given with it: each extraction result is a proposal that the operator confirms (VIS-001);
+Wardrobe reads clothes and care labels, Library reads book spines; Class A (identity documents) stays on the device
+(VIS-002); Class B and C may use a hosted model only if the operator permits it for that extension (VIS-003); nothing
+is built now, the extensions wait for E0-7, the path of a request for a cloud model is open (OD-E33), and a vision
+model on a computer of the operator is task L1-14, not started. The options: A (recommended by the orchestrating
+session), a hosted vision model only for Wardrobe and Library photos (Class C), with a switch for each extension that
+is off until the operator turns it on, and no hosted model for Class B; B, no hosted model: the extraction runs on the
+devices of the operator only, in the client or with a vision model on a computer of the operator (L1-14). The operator
+wrote: "B or if there are vison enabled models that we offer or that the person is hosting we should use them"
+
+It decides, against the recommendation: (a) The extraction of Class B and C data uses no model of a different
+provider, and Anima keeps no key of a model provider for it. (b) When the person runs a vision model on a computer of
+the person (Level 1, task L1-14), the extraction uses it. (c) When Anima.ing offers a vision model, the extraction uses
+it. (d) With neither, the extraction runs on the client. (e) VIS-003 says this; VIS-001 and VIS-002 do not change, so
+Class A stays on the client.
+
+It does not decide: whether Anima.ing offers a vision model and where such a model runs (the hosted AI of
+[hosted-offering-plan.md](plans/hosted-offering-plan.md), OFR-031 to OFR-041, waits for OD-OFR4); which model is
+used when both exist; a switch for each extension that turns this use off; the path of the request (OD-E33).
+
+## R-716 — Health reads Garmin through the Garmin bridge (OD-E7)
+
+Operator, 2026-12-04, 9:39 PM PT (2026-12-05T05:39Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E7 and GAR-001 to GAR-010 of [extensions-plan.md](plans/extensions-plan.md), Sections 4.9.1 and 7; the
+work item XP-08; row 4.4 of [priorities.md](plan/priorities.md)). The question: which option for OD-E7, how does the
+Health extension get the Garmin data of the operator? The facts given with it: Garmin gives its official Health API
+only to approved business partners; the plan proposes the Garmin bridge of Section 4.9.1, a small Python container
+beside the hub with the open-source library `python-garminconnect`; the operator signs in once with the Garmin email,
+the password and an MFA code, the hub passes them to the bridge and forgets them, and keeps only the tokens; the bridge
+only reads (GAR-003) and polls each 60 minutes or more; nothing is built now, XP-08 is not started and waits for the
+engine. The options: A (recommended by the orchestrating session), the Garmin bridge of Section 4.9.1, with the upload
+of FIT files and of the Garmin export as the fallback, and the operator accepts that Garmin may block it; B, no bridge:
+the operator uploads FIT files and the Garmin export by hand. The operator wrote: "A for OD-E7"
+
+It decides: (a) The Health extension reads Garmin data through the Garmin bridge of Section 4.9.1, with
+`python-garminconnect`. (b) The upload of FIT files and of the Garmin export stays as the fallback. (c) The operator
+accepts the risk that Garmin changes its login or blocks the access of the account, because the library is not
+official.
+
+It does not decide: the start of XP-08, which waits for the engine and its launch brief (ENG-012); a change of
+GAR-001 to GAR-010; the version of the library (GAR-008).
+
+## R-705 — The hub keeps a route for cloud models only (OD-E33)
+
+Operator, 2026-12-04, 9:49 PM PT (2026-12-05T05:49Z), first-hand in the chat of the orchestrating session, which
+records it (OD-E33, MGW-001 to MGW-018 and RTR-002 of [extensions-plan.md](plans/extensions-plan.md), Sections 1.2,
+4.15 and 7; R-131; R-465; RTR-004; RTR-037; CMP-013, task L1-9 and CH14 of [compute-plan.md](plans/compute-plan.md);
+OFR-033 and OF2 of [hosted-offering-plan.md](plans/hosted-offering-plan.md); row 4.4 of
+[priorities.md](plan/priorities.md)). The question: which option for OD-E33, how does a request for a cloud model reach
+its provider, when the hub keeps the provider key? The facts given with it: the model gateway lets the programs of the
+operator, such as Claude Code, use cloud models (Anthropic, OpenAI, OpenRouter) and subscriptions in passthrough
+(MGW-008); R-131 says that the hub carries no model request and R-465 removed the routes of the gateway on the hub,
+while MGW-003 and MGW-005 keep the provider key on the hub; until a decision, no task builds the cloud part of the
+gateway, and CH14 waits; the model key of L1-9 is built on its branch: the hub keeps it in the key vault and gives it
+to each signed-in computer; the model address on a computer (L1-11) is not started; the hub of the operator is the one
+that Anima.ing hosts. The options: A (recommended by the orchestrating session), the model address on the computer
+sends the request to the provider with a provider key that the hub gives to each signed-in computer, and no prompt
+passes the hub; B, a narrow exception to R-131: the hub keeps one route that sends a request for a cloud model to its
+provider and never to a compute node, and the keys stay on the hub only. The operator wrote: "B for OD-E33"
+
+It decides, against the recommendation: (a) A narrow exception to R-131, for cloud models only: the hub keeps a route
+of the model gateway that sends a request for a cloud model, or a subscription in passthrough (MGW-008), to its
+provider. (b) The route never sends a request to a compute node. A request for a local model still goes from the
+computer of the caller to the node and does not pass the hub (R-131). (c) The provider keys stay on the hub: the hub
+adds the key (MGW-003) and does not give it to a caller or to a computer (MGW-005). (d) The hub keeps the list of
+models and the record of use (RTR-037). (e) The prompts and the answers of cloud models pass the hub, also a hub that
+Anima.ing hosts; LOG-007 and RTR-037 keep them out of each log and record. (f) RTR-002 and CMP-013 name this exception.
+
+It does not decide: the text of MGW-001 to MGW-018 for the route (one route, or one for each form of API) and the
+network that it listens on (SEC-008); how a program reaches the route (through the model address of its computer,
+R-131 and OD-E11, or directly); the approval and the start of the tasks of the model gateway (XP-15) and of CH14; a
+notice that a hosted hub carries the prompts of cloud models; the hosted AI of the hosted offering (OD-OFR4).
+## R-691 — The history of the work of an application and the notice of a failed install or update change K1 (option A)
+
+Operator, 2026-12-04, first-hand in the orchestrating session, on the question of the H20 decision note, which gave the
+words to the session of task H20 to record (CON-001; PLN-021; task H20 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-036; NOT-001). The question: which shape does
+K1 take for the result of each item of container work on the page of the application, and for the notification when an
+install or an update fails? The operator chose option A.
+
+It decides: (a) K1 gains `NotificationKind.APPLICATION_FAILED`, the enum `ApplicationWorkKind` (INSTALL, UPDATE,
+REMOVE), the type `ApplicationWorkItem` (`id`, the job ID; `kind`; `state`; `reason`, a fixed code; `queuedAt`;
+`endedAt`; `actorName`) and the query `applicationWork(applicationId, first, after)`, newest first. (b) Only a login or
+a browser token can read it (D-23, R-100), because `actorName` names a person; an API key cannot. (c) The notice carries
+the application, the machine and the reason code, with no log text (CR-14, LOG-007). It follows REMINDER through the
+outbox and the dispatcher, to each channel that is on by default. (d) Task H20 does not depend on task W6 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md).
+
+It does not decide: a general history of all work (option B), or the human check of task H20. It starts no code beyond
+task H20.
+## R-686 — The one-click D-n recommendations are approved
+
+Operator, 2026-12-04, 7:52 PM PT (America/Los_Angeles), typed in a side chat of the orchestrating session and relayed
+by that chat, not first-hand in the session that records it (PLN-021). The words: "Approve the one-click D-n rows".
+The session that records it then asked the operator whether to record this ruling and mark the 23 rows; the operator
+answered first-hand in that session: "Yes, record it".
+
+It decides: the recommendation as written in each of the 23 `D-n` rows of the three one-click task files is approved:
+D-1 to D-9 of [s1-link-tasks.md](plans/one-click/s1-link-tasks.md), D-1 to D-4 of
+[s2-vnc-tasks.md](plans/one-click/s2-vnc-tasks.md) and D-1 to D-10 of
+[s3-database-tasks.md](plans/one-click/s3-database-tasks.md). These numbers are local to each file.
+
+It does not decide: any other open decision, a change that a later ruling made to one of these answers, or a human
+check. It starts no code.
+## R-688 — Local model-address access for the first release
+
+The operator, 2026-12-04, first-hand in this chat, was asked whether the first release should use
+the same-user listener and device-bound hub credential in the draft
+[model-address contract](../contracts/compute/model-request.md). The listener runs on macOS and Linux.
+The operator answered "Yes, use the proposed rules".
+
+This records the access decision for the local L1-11 slice. The hub does not carry prompts or model replies.
+## R-689 — The K10 text of the copy of the data before an update is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the session that wrote the text. The question was OD-NEW-h61databack
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 17 of
+hosted-applications-stage-2.md as version 0.6 of contract K10?" A: approve as written. B: approve, but when the copy
+is not possible or fails, the update goes on with no copy. C: not yet. The operator wrote: "A".
+
+It decides: Section 17 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.6 of [work-route.md](../contracts/work-route.md) (HOST-054, task H61), with the three new rules
+of the separate read of 2026-12-05: the hub gives `data` true only to a daemon that says it can; a way back with
+`data` false keeps the copy; a volume with no known size refuses the update with `copy_not_possible`. B and C are not
+taken.
+
+It does not decide: HOST-055 (the run state), which needs its own text; the security read of the final diff of the
+code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop and on a rootless engine.
+## R-690 — Chat mode hosts named Hermes Agent assistants
+
+The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
+
+The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-756 — K1 reads the work state of a device (OD-W57)
+
+The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that
+records it (CON-001). The question was OD-W57 of [decisions.md](plan/decisions.md): task W5 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) must show and set "takes work" in the client
+(USE-004, USE-008), but K1 only sets it (`setDeviceWork`, `setDeviceWorkExcluded`, R-469). The only read was
+`DevicePolicy.stopReason`, which gives one cause: `OFF_IN_HUB` is the operator's switch or the hold of one hour after
+failed work, `SWITCH_OFF` hides the hub switch, and the exclusion has no read. The operator answered "Approve the
+field (Recommended)".
+
+It decides: K1 adds the read-only field `Device.work: DeviceWork` with `onAtMachine`, `onInHub`, `heldOffUntil` and
+`excluded`, as [schema.graphql](../contracts/schema.graphql) writes it. It is open to a read key. `anima device get`
+and the MCP tool `anima_device_get` show it (CMD-030).
+
+It does not decide: the "native jobs" switch of a Mac (PRO-024), or a change of what `setDeviceWork` does to the hold.
+## R-757 — The GitHub provider for runners changes K-E1 and K10 (OD-W56)
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session of wave 2 and relayed by that session to
+the session that wrote the text and records it (PLN-021). The question was OD-W56 of
+[decisions.md](plan/decisions.md): approve the change of contracts K-E1 and K10 for task B2, as the section "The
+GitHub provider for runners (task B2; draft for a ruling, OD-W56)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes it, with five questions. The answers:
+a: B, b: A, c: C, d: A, e: A. For a and c, which go against the recommendation, the reason that the operator gave
+is "Single operator" (risk accepted).
+
+It decides:
+
+- K-E1 ([sources.md](../contracts/extensions/sources.md)) gets the named changes `RegisterRunner` and
+  `RemoveRunner`, `Verb::Delete` for `RemoveRunner` only, the repeat of a removal, `Changes.registration`,
+  `register_runner` with `JitConfig`, the reads of runners, queued jobs and fork settings, the caps and the
+  clean-up, as Sections B2.2 to B2.10 of that plan write them. K10 ([work-route.md](../contracts/work-route.md))
+  gets the visibility check of Section 6.2, the stop reason `fork_rule` of Section 7 and the `expiresAt` of the
+  `jit_config` secret of Section 8. K1 does not change.
+- a: B. The runner functions use the installation token of today, with each permission of the App on each
+  repository of the installation. No narrowed token and no change of K-E1 Section 7. The risk is SF-424 of
+  [security-findings.md](security-findings.md), Accepted.
+- b: A. No runner for a public repository until a ruling accepts a virtual machine for each job (PRO-070). Thus
+  `TheArctesian/anima.ing` gets no runner of Anima, also after tasks W2 and S, and option B of OD-W29 is not
+  possible.
+- c: C. For a private repository, the settings of the owner decide. The hub does not refuse a runner because the
+  owner lets fork pull requests run workflows. The risk is SF-423, Accepted.
+- d: A. A Warning event only for a refused or unknown registration and for a removal that does not end; an audit
+  entry for each change that was sent.
+- e: A. The hub may need at most 5 minutes to see that a repository became public. Then it stops each `runner`
+  item of that repository, idle or busy, and removes its runners.
+
+It does not decide: the build of task B2, which starts only when the operator asks for it; the edit of the
+contract files, which comes with that build; the person functions of task B4 and their change of K1; open OD-W29;
+the facts V-1 to V-7 that the builder checks.
+
+## R-758 — Report Linux distributions from the daemon
+
+Operator, 2026-12-06. The operator reported generic Linux marks for Framework, Bazzite and Pop!_OS
+and asked to match the Anima Node mark to the monochrome marks of the other operating systems.
+DEV-016 uses the Linux daemon's local os-release ID as well as the existing SSH read. K8 Section 4
+gets an optional distribution member under CON-001. The stored value and the existing device reads
+serve the command, MCP and the client. Under UI-014 the Anima OS icon in the device views uses the
+secondary text colour like the other OS marks.
+## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
+
+Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
+session that wrote the draft to record (CON-001; PLN-021; task W7 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-186; SF-006). The question was OD-W55 of
+[decisions.md](plan/decisions.md): approve the change of K10, K8 and K1 for task W7 as the section "The key of a
+device" of that plan (version 2.17) writes it, with five questions. The operator selected, for each question:
+a "A: hardware, else file (Recommended)"; b "A: nothing (Recommended)"; c "C: 7-day grace (Recommended)"; d "A: hub
++ your key (Recommended)"; e "A: every route (Recommended)".
+
+It decides: (a) The draft is the text of version 0.7 of [work-route.md](../contracts/work-route.md) (its Section 15)
+and of Section 12 of [daemon-push.md](../contracts/daemon-push.md). (b) The key of a device is in the hardware (TPM,
+Secure Enclave) when the machine has it, else in a file; the hub shows which, as said by the machine. (c) A daemon with
+no confirmed key gets no item of any type, no secret and no thread data. (d) For a device that enrolled before the hub
+had W7, the hub takes its first key with no person in the first 7 days; after that, and after each loss, the operator
+confirms each key with a login after a comparison of the key identifier at the machine. (e) The key of the hub signs
+each container item (R-236), and the key of the operator signs `application_remove` with `volumes` true and
+`application_back` with `data` true (R-230). This changes R-292 item (8) ("no keys of clients are planned") for these
+two items only. (f) Each route of K8 and K10 after the enrolment is signed. (g) The fields and mutations for a person
+(K10 Section 15.10) are ruled in what they do; K1 takes their exact text, with no `@pending` mark, in the commit of the
+hub code that serves them.
+
+It does not decide: the container terminal, which stays out of W7 by decision D2 of the review of task H12; the exact
+names of the K1 fields; the human checks of the build (K10 Section 15.3). Task W7 is built in the order of K10 Section
+15.11; this ruling writes no code.
+
+## R-746 — Browse and search of Hugging Face on Hosting > Models
+
+The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).
+
+The card offered a search like the one of Unsloth Studio (design reference only; AGPL-3.0, no code and no list copied). Selected: "Yes, as described (Recommended)". Thus: (1) the search and the browse look only at the approved organisations, `unsloth` first; (2) Anima has its own short featured list; (3) a community search of all owners exists as a hub setting that is off by default. The session drafts the exact K1 text, a reviewer reads it, and the build follows at once; the operator sees the K1 text at the end.
+
+A second choice on the card: "New task beside it". Thus the work is a new task row beside L1-20, on its own branch, and it does not take over L1-20 or its branch.
+
+The rules of the outgoing read (the fixed host, the timeouts, the size and rate limits, the cache, no token, the answer as data) are in Section 4.1.1 of the compute plan. The K2 change is the column `community_search` of `compute.library_settings` (migration 1052, in the range 1040–1059 of R-343).
+## R-747 — The route proxy runs as a second image
+
+Operator, 2026-12-05, first-hand in the orchestrating session. The question was OD-NEW-routeproxydeploy of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): how the deploy starts the route proxy of task H21.
+A: a second image `anima-route-proxy` with its own user, a compose service under a profile `routes` with a fixed
+address on the gateway network, and a named volume for the socket folder mounted in the hub. B: a systemd unit on the
+host. C: wait until the ACME account (OD-HOST-44). The operator chose "A: second image (Recommended)".
+
+It decides: A, with one change the operator made the same day (first-hand, "Own network"): the proxy has a fixed address on a network of its own, `routes`, with egress, which only the proxy joins; it reaches the hub through the socket volume only. GW-002 stays: guacd shares a network only with the hub. It changes R-031 (the image builds only `anima-hub`) to allow the second image, and the mount list of
+SEC-001 to add the named volume of the socket folder. The socket stays off by default until the operator turns on the
+profile `routes`. It does not decide: OD-HOST-44 or any change on the VPS.
+
+## R-748 — The jobs deny the addresses of the computer and of its router again before each job
+
+The operator, 2026-12-05, first-hand in the session that leads wave 1 of the projects and builds plan, answered the
+question of SF-422 of [security-findings.md](security-findings.md): how a job of the work route on Linux
+is kept from the public address of its computer and of the router in front of it (PRO-064). The options were: deny
+the addresses of the computer and of the router again at each `ready`; or allow only public ranges with those
+addresses left out. The operator wrote: "Re-deny at each ready (Recommended)".
+
+It decides: before each job, the machine reads the current addresses of the computer and the public address of its
+router, and adds them to the network rule of the jobs; a job starts only when the probe proves that the rule denies
+each of them. The jobs program of task W4 reads them, not the daemon, because the daemon connects to the hub only
+(W1-P1 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)). It reads the public address of the
+router with a STUN request (RFC 5389) to each of two public servers, and the rule denies each answer; when no server
+answers, the machine takes no job. A root step of the system, started by a path unit, sets the rule: it takes only
+public addresses from the jobs program, so that the program can add to the rule and never remove from it. The root
+step also denies the network of each public interface of the computer. The checks of a `ready` hold for one job: a job
+starts only after a `ready` of its own, less than one minute before.
+
+It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
+address while a job runs (the next job denies the new one).
+## R-749 — Code device lease contracts K1, K4 and K10
+
+The operator, 2026-12-05 (America/Los_Angeles), answered first-hand: “Approve the proposed contract”.
+
+The ruling accepts the [TH133 device lease contract](research/agent-threads/th133-device-contract-candidate.md)
+under CON-001. Device work uses the existing hub listener and work queue. Screen and input bind
+to the lease holder, and a reclaimed test phone needs separate operator confirmation before it
+is eligible again. TH145 owns the separate implementation security review before agent input is exposed.
+## R-751 — Open model sources: any Hugging Face repository after a confirm
+
+The operator, 2026-12-05, first-hand in the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-open of [compute-plan.md](plans/compute-plan.md), Section 4.1.2; LIBM-003, LIBM-004, SEC-C-009; it changes R-342, the default list of K11 Section 10.1, and K1 (CON-001).
+
+Selected on a card: "Like Studio, with a warning (Recommended)" (Unsloth Studio is a design reference only; AGPL-3.0, no code copied). Thus: (1) any Hugging Face repository can be added, by name or from the community search, after a confirm step that says it is not from an approved organisation; (2) the browse stays `unsloth` first; (3) a pull still pins a revision and checks each hash. The operator then added, in their words: "but i think wer let everyone on". The orchestrating session reads this as: the community search of each owner is on by default, and each organisation is allowed; the approved list becomes the trusted list, whose repositories need no warning.
+
+The readings of the session that records it, the most careful ones where the words do not say: only a person confirms (an API key and an agent cannot), the card of an untrusted repository never widens the trusted list, and the machine has no default list but its owner can still write one. Each is in Section 4.1.2 as written, with its open point. The K2 change is migration 1053 (the default of `community_search` becomes `true`).
+
+## R-753 — Hub projects and the dispatcher environment: the direction
+
+The operator, 2026-12-07, at 11:39 and 11:44 AM PT (America/Los_Angeles): Stephen's first-hand picks in the Anima Product Ideas chat, relayed to the planner on 2026-12-07. Not first-hand in the session that records it; the quoted words are his. Section 4.21 and Section 6.14 of [agent-threads.md](proposals/agent-threads.md) (THR-247 to THR-260, OD-THR122 to OD-THR127, tasks TH169 to TH179); PLN-007; PLN-021.
+
+His framing, 11:39 AM PT: "also want to talk about putting projects on the hub for the coding model one single machine of state that the rest of the compute uses as a sort of shared drive somehow i think that would be helpful and also get ppl to build on the hub and get them to do i know there was idea on this but i want to create it so like selecting an env for the mobile code is an anima ochastor on the hub that can call the other machines for compute needs"
+
+The labels of the options that he picked on the question card, 11:44 AM PT: "Orchestrator is a plain dispatcher on the hub with no AI"; "Shared folder plus git on the forge first"; "No, allow other people's or rented machines too"; "Ship the orchestrator in mobile Code first".
+
+It decides, as a direction only: (1) a project lives on the hub (THR-247); (2) a hub project uses the shared project folder and git on the forge first (THR-258); (3) the orchestrator is a plain dispatcher on the hub with no AI (THR-249); (4) the orchestrator ships in mobile Code first (THR-248); (5) other people's machines and rented machines are in the scope of the first version.
+
+It does not decide: any task (TH169 to TH179 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-THR122); what AI may run on a rented or another person's machine (OD-THR123); whose machines come first besides his own, and whether named people or strangers are in the first version (OD-THR124); sharing a machine between people, the broker and ETH-001 (OD-THR125); the one-line exception to STO-001 (OD-THR126); the editorial fix of THR-023 (OD-THR127). Point (5) puts other people's machines in scope. It does not say when they come, or what kind of work they run. OD-THR122 to OD-THR127 stay Open.
+
+## R-754 — Lending a machine while it is idle: the direction
+
+The operator, 2026-12-07, at 11:56 AM PT (America/Los_Angeles): Stephen's first-hand picks on the question card "Idle machine borrowing" in the Anima Product Ideas chat, relayed to the planner on 2026-12-07. Not first-hand in the session that records it; the quoted words are his. The section "Lending a machine while it is idle" of [jobs.md](proposals/jobs.md) (LND-001 to LND-014, OD-LND1 to OD-LND7, tasks IB0 to IB14); PLN-007; PLN-021.
+
+The labels of the options that he picked: "Running borrowed work finishes"; "Yes, idle lending covers other people from the start"; "Lent machines take model requests too".
+
+It decides, as a direction only: (1) borrowed work that runs when the person returns is not stopped at once: it finishes (LND-007); (2) lending a machine while it is idle covers other people in the scope of the first version (LND-011); (3) a lent machine also takes model requests (LND-006, LND-012).
+
+It does not decide: any requirement or task (LND-001 to LND-014 are not approved; IB0 to IB14 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-LND1); a time cap after the return (OD-LND2); container jobs only for other people until a virtual machine for each job passes W2 (OD-LND3); whether a model request finishes past the 60 seconds of CAP-013 (OD-LND4, so CAP-013 is not changed); the threshold (OD-LND5); a machine with no idle reading (OD-LND6); the models of another person's request (OD-LND7). Point (2) puts other people in scope. It does not say when they come or what work they run: the broker and sharing between people stay OD-THR125, and the kind of work stays OD-THR123 and OD-LND3. OD-LND1 to OD-LND7 stay Open.
+
+## R-763 — The native jobs of a Mac land with two Medium findings open
+
+The operator, 2026-12-07, first-hand in the session "Level 1 model service", which started task W4-mac of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); relayed to the session of W4-mac. The question was
+whether the branch `daemon/w4-mac-jobs` may land with SF-436 and SF-437 of
+[security-findings.md](security-findings.md) open, each with its options. The operator wrote: "land open".
+
+It decides: (1) SF-436: the option "keep the bootout". At each end of a job, before each claim and at
+`jobs off`, the jobs program ends each job of launchd of the build user (`launchctl bootout user/<uid>`). The gap
+while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does in a job. When it
+starts a process with no sandbox profile, a new finding or task names the next step. (2) SF-437: the
+option "the program `footprint`". The memory limit of a native job measures the physical footprint with
+`/usr/bin/footprint`, as a follow-up that needs a Mac (task W4-mac-mem of the plan). Until then the sum of the
+resident memory stays. (3) The branch of W4-mac may merge into `dev` with these two findings open.
+
+It does not decide: the resolver of macOS for the build user, and the range of the ID of the build user
+(SF-438, SF-435, both Low and open).
+
+## R-755 — Task B8u is approved: the hub image build on `dev` and the check of the bun patch files
+
+The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the chat of the planner. The planner explained task B8u of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (the hub image Docker build gate) and asked whether he approves it: "If you say something like 'approve B8u', I'll record that as the ruling and close the gap." The operator wrote: "yeah i approve it".
+
+It decides: task B8u is approved (PLN-007). The change of B8u was already on `dev` before this ruling (`e63688f9a`, test fix `31dbbc48e`): the web stage of `deploy/hub/Dockerfile` copies `apps/client/patches` before `bun install`, the gate `docker-patches` checks the bun patch files, and `.github/workflows/hub-image-check.yml` builds the hub image on a push. This ruling records the approval of the task. It is not evidence that the change is done or that each gate passed.
+
+It does not decide: the open item of version 2.21 (step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast`), and any other task.
+
+## R-761 — The Code page follows version 6 of the mockup code-bots; tasks TH180 and TH181 are approved
+
+The operator, 2026-12-07, first-hand in the chat of the session that records it. The session showed version 6 of [code-bots/index.html](mockup/code-bots/index.html) and wrote "Shall I apply everything except the two I doubt, as version 6?"; he wrote "yes". The session then showed version 6, and he wrote: "this is good implement it". Section 6.15 of [agent-threads.md](proposals/agent-threads.md) (tasks TH180 to TH186); PLN-007; PLN-019; PLN-021.
+
+It decides: (1) version 6 of the mockup code-bots is the layout of the Code page on the desktop, on a tablet and on a phone: the inbox order (Needs you, Bots, then Working, Settled and Snoozed in a dock at the bottom), the thread row with the program mark first, the tool row with Settings and the nearest limit, the node in the start question, one composer, the right panel of T3 Code, and the corners of 4 px (UR-7 D8); (2) tasks TH180 and TH181 are approved.
+
+It does not decide: tasks TH182 to TH186, which wait for what their column "Needs" names; a change of K1 (CON-001); the requirements of [bots.md](proposals/bots.md), which stay not approved, so bots are not built (TH186); the Agent usage page, which stays and has its own work.
+
+## R-762 — Code v6: other nodes in the inbox, the question on a thread summary, the claims of TH43, TH49 and TH67, and what a bot is
+
+The operator, 2026-12-07, first-hand on four question cards in the chat of the session that records it, after the session listed what TH182 to TH186 wait for. Section 6.15 of [agent-threads.md](proposals/agent-threads.md); R-761; CON-001; CMD-030; PLN-022.
+
+It decides:
+
+1. TH183 is approved: "Mixed in + grouping". The desktop inbox shows the threads of the other nodes beside those of this computer, with the node on the second line of a row; the layout button of the sidebar head groups the list by node, this computer first, and a node that is down stays in the list. A thread of another node opens read only until a handoff exists for it.
+2. TH185 is approved with the change of K1: "Text and choices". `AgentThreadSummary` gets the open question of a thread, its text and its choices, and the phone shows the question in the row of the thread with a button for each choice. An answer goes through the path of approvals that exists (R-429). The order of the build is CMD-030: the hub and its contract, the `anima` command, the MCP tool (which reads the question and does not answer it, as an answer is a trust decision), then the client.
+3. TH184 is approved, and the claims of TH43, TH49 and TH67 are taken over: "Take the claims over", then "replace those that are already claimed". The branches of those claims are in `dev`; this session replaces the claims and mounts the right panel with what `dev` has.
+4. A bot of Code is a standing agent: "Standing agent". A bot has a name, a program, a project, instructions and a trigger (a schedule or an event of GitHub). Each run is a thread in the inbox, a run may start worker threads, and the Home of the bot in the right panel shows its runs and its next time. The session writes the requirements of bots of Code (task TH187) for approval before TH186 is built.
+
+It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
+
+
+## R-765 — Code v6: four open decisions of bots of Code and of the open question
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the session that records it, after TH187 wrote Section 4.22 of [agent-threads.md](proposals/agent-threads.md). R-762; OD-THR129, OD-THR132, OD-THR134 and OD-THR138.
+
+It decides:
+
+1. OD-THR129 is (B): "Mention + failed CI". In the first version a run starts on a mention of the bot or its label by a person on the list "Who may ask", and on a failed workflow run on a branch of the repository (not of a fork).
+2. OD-THR132 is (B): "Yes, all triggers". A bot may run with no person at the machine on a subscription login (Claude Pro or Max, ChatGPT) for each trigger. The operator accepts the risk of the terms of the provider. The confirmation of each bot before its first run stays (Section 4.22).
+3. OD-THR134 is (A): "Full access". A run and its workers have full access, as each thread has.
+4. OD-THR138 is (A): "Any authenticated token". Each authenticated token reads the open question of a thread on `AgentThreadSummary`, as TH185 built it. The MCP tool leaves out the request, so it cannot answer.
+
+It does not decide: the approval of Section 4.22 as a whole; OD-THR128, OD-THR130, OD-THR131, OD-THR133, OD-THR135, OD-THR136 and OD-THR137, which stay open; the start of TH188 to TH199.
+## R-764 — The nightly desktop app has its own folder and its own device link
+
+The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
+
+Later the same day, at about 4:40 PM PT, the session wrote that the daemon would stay with the link of the app that enrolled it. The operator wrote: "That should be automatic. The daemon enrollment for the nightly version, when you install the nightly version, takes precedence over the other one. It shouldn't be a manual install process."
+
+It decides: the nightly app keeps its own folder, with its own state of the device link, its own copy of `anima-link` and its own unit of the user. The nightly joins its hub as a separate device and signs in through its own link. A start of one app does not change or restart the link of the other. The daemon of the computer stays one daemon for both apps, and the enrolment of the nightly comes first, with no step of the person: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, also when its device on the hub reports already. The stable app leaves the daemon alone while the link of the nightly serves its daemon socket, and enrols it again only when no link of the nightly serves it. Task B8w of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) builds this.
+
+It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.

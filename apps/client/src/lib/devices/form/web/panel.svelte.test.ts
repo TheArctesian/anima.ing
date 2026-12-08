@@ -38,6 +38,7 @@ function show(): void {
         onClearCredential: done,
         onClearRdpCredential: done,
         onClearVncCredential: done,
+        onNewVncPassword: () => Promise.resolve({ kind: 'dropped' as const }),
         webInterfaces: { onCreate: done, onUpdate: done, onDelete: done, onAcceptSuggestion: done, onDismissSuggestion: done },
       },
       daemon: { calls: metricsApi(fakeHub().hub), origin: 'https://hub.test', reveal: false, shell: null },

@@ -1,0 +1,175 @@
+:root{color-scheme:dark}
+html,body{margin:0;background:var(--surface-base);overflow:hidden}
+#anima-console{font-family:'IBM Plex Sans',sans-serif;color:var(--text);font-size:.875rem;line-height:1.5}
+#anima-console *{box-sizing:border-box}
+#anima-console{--measure:68ch;--space:clamp(.75rem,.5rem + .8vw,1.5rem)}
+#anima-console .shell{height:100dvh;min-height:0;padding:clamp(1rem,.6rem + 1.2vw,2rem) clamp(1rem,.4rem + 2.4vw,3rem);display:grid;grid-template-columns:minmax(9rem,11rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0 clamp(1.25rem,.8rem + 1.6vw,3rem);overflow:hidden;position:relative}
+/* Layout primitives: each does one job and holds no page knowledge. */
+#anima-console .stack{display:flex;flex-direction:column;gap:var(--space)}
+#anima-console .cluster{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem}
+#anima-console .split{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space)}
+#anima-console .auto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--space)}
+#anima-console .measure{max-width:var(--measure)}
+#anima-console .panel{padding:var(--space);background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md)}
+#anima-console .skip-link{position:fixed;inset-block-start:.5rem;inset-inline-start:.5rem;z-index:20;transform:translateY(-200%);padding:.75rem 1rem;background:var(--accent);color:var(--on-accent);border-radius:var(--radius-md);text-decoration:none}
+#anima-console .skip-link:focus{transform:none}
+#anima-console header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--border-subtle);gap:16px}
+#anima-console .wordmark{width:148px;height:24px;object-fit:contain;object-position:left}
+#anima-console .identity,#anima-console .header-status,#battery-status{display:flex;align-items:center;gap:.75rem;min-height:2.75rem}
+#anima-console .identity{color:var(--text-secondary);font-size:12px}
+#anima-console nav{padding:24px 16px 0 0;border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px}
+#anima-console nav small{padding:0 10px 10px;color:var(--text-secondary);font-size:12px}
+#anima-console button,#anima-console input,#anima-console select{font:inherit}
+#anima-console button{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--text);background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:.5rem .8rem;min-height:2.75rem;cursor:pointer;transition:background-color var(--duration-fast),border-color var(--duration-fast),color var(--duration-fast),transform var(--duration-press) var(--ease-enter)}
+#anima-console button:hover{border-color:var(--accent)}
+#anima-console button:focus-visible,#anima-console input:focus-visible,#anima-console select:focus-visible,#anima-console summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#anima-console button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:500}
+#anima-console button.danger{color:var(--status-down-text);border-color:var(--status-down-text)}
+#anima-console button.quiet{border-color:transparent;background:transparent}
+#anima-console button:active:not(:disabled){transform:scale(.975)}
+#anima-console button:disabled{cursor:not-allowed;opacity:.65}
+#anima-console nav button{justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;color:var(--text-secondary);padding:9px 10px}
+#anima-console nav button[aria-current=page]{background:var(--surface-raised);color:var(--text)}
+#anima-console main{position:relative;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;padding:1.75rem .5rem 1.75rem .25rem;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+#anima-console main::-webkit-scrollbar{width:6px}
+#anima-console main::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--radius-md)}
+#anima-console .page-content{width:100%;max-width:1080px}
+#anima-console .page-outgoing{position:absolute;inset:1.75rem .5rem 1.75rem .25rem;pointer-events:none;max-width:1080px}
+#anima-console h1{font-size:clamp(1.75rem,1.2rem + 1.4vw,2.5rem);line-height:1.2;letter-spacing:-.025em;font-weight:300;margin:0 0 8px;overflow-wrap:anywhere;outline:0}
+#anima-console h2{font-size:1rem;font-weight:500;margin:0 0 8px}
+#anima-console p{margin:0 0 1.25rem;color:var(--text-secondary);max-width:var(--measure)}
+#anima-console .connection{padding:var(--space);background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space);margin:1.5rem 0 .75rem}
+#anima-console .connection p{margin:0;max-width:480px}
+#anima-console .connection .actions{flex-shrink:0}
+#anima-console .actions{display:flex;gap:.625rem;flex-wrap:wrap;align-items:center}
+#anima-console .row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid var(--border-subtle);max-width:880px}
+#anima-console .row:last-child{border-bottom:0}
+#anima-console .row small{display:block;color:var(--text-secondary);font-size:12px;margin-top:3px}
+#anima-console .row .value{color:var(--text-secondary);text-align:right;font-size:13px;overflow-wrap:anywhere;min-width:0;white-space:pre-wrap}
+#anima-console .row-title{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+#anima-console .row-title>.glyph{color:var(--text-secondary)}
+#anima-console .section{margin-top:24px}
+#anima-console .workloads-toolbar{margin-bottom:8px}
+#anima-console .workload-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+#anima-console .workloads-toolbar label{margin:0}
+#anima-console label.inline-choice{flex-direction:row;align-items:center;gap:8px;margin:0}
+#anima-console .workloads-toolbar select{width:auto;max-width:100%}
+#anima-console .workloads-toolbar [aria-disabled=true]{cursor:wait;color:var(--text-secondary)}
+#anima-console .workloads-read{font-size:12px;margin:0 0 20px}
+#anima-console .workload-groups{margin:16px 0 20px}
+#anima-console .workload-groups>h3{margin:0;color:var(--text-secondary);font-size:13px;font-weight:500}
+#anima-console [data-hosting-status] code{overflow-wrap:anywhere}
+#anima-console .workload-project{border-inline-start:2px solid var(--border-subtle);padding-inline-start:12px;margin-top:14px;overflow-wrap:anywhere}
+#anima-console .workload-project h4{margin:0 0 4px;font-size:15px;font-weight:500}
+#anima-console .workload-project p{margin:0;font-size:13px}
+#anima-console .row .value[data-container-health=unhealthy],#anima-console [data-unhealthy-count]{color:var(--status-warning-text)}
+#anima-console .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space);margin-top:1.5rem;border-top:1px solid var(--border-subtle);padding-top:1.5rem}
+#anima-console .summary-grid p{margin-bottom:10px;overflow-wrap:anywhere}
+#anima-console .settings-list{max-width:800px;margin-top:24px}
+#anima-console .setting-link{width:100%;justify-content:flex-start;text-align:left;background:transparent;border-width:0 0 1px;border-radius:0;padding:18px 0;gap:14px}
+#anima-console .setting-link>span:not(.glyph){flex:1;min-width:0}
+#anima-console .setting-link strong{font-weight:500;display:block}
+#anima-console .setting-link small{display:block;color:var(--text-secondary);font-size:12px;margin-top:3px}
+#anima-console .setting-link:hover{background:var(--surface-raised)}
+#anima-console .summary-grid .setting-link{padding:8px 0;border:0}
+#anima-console [data-action=settings-back]{margin-bottom:1rem;min-width:2.75rem;background:transparent;border-color:transparent;color:var(--text-secondary);padding-left:0}
+#anima-console .overline{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+#anima-console .notice{padding:12px 16px;border-left:2px solid var(--border-subtle);margin:20px 0;color:var(--text-secondary);font-size:13px;max-width:800px}
+#anima-console .notice.warning{border-color:var(--status-warning-text);color:var(--status-warning-text)}
+#anima-console .empty-state{padding:20px 0;margin:0}
+#anima-console label{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;font-size:13px;max-width:620px}
+#anima-console input,#anima-console select{color:var(--text);background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:10px 12px;width:100%;min-width:0;min-height:44px}
+#anima-console form{max-width:620px;margin-top:24px}
+#anima-console .hint{font-size:12px;color:var(--text-secondary)}
+#anima-console .numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space);margin:1.5rem 0 1rem}
+#anima-console .number{font-size:26px;font-weight:300;letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#anima-console footer{grid-column:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border-subtle);padding-top:12px;font-size:12px;color:var(--text-secondary);position:relative;z-index:1;background:var(--surface-base)}
+#anima-console .overlay{position:fixed;inset:0;z-index:5;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#anima-console .dialog{display:flex;flex-direction:column;background:var(--surface-base);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:var(--space);width:min(32.5rem,100%);max-height:100%;overflow:auto;box-shadow:0 20px 70px #0005}
+#anima-console .dialog:has(.container-log){width:min(60rem,100%)}
+#anima-console .dialog h2{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:300;margin-bottom:12px}
+#anima-console .dialog h2 .glyph{width:22px;height:22px;flex-basis:22px;color:var(--accent)}
+#anima-console .dialog .actions{justify-content:flex-end;margin-top:1.5rem;position:sticky;bottom:calc(var(--space) * -1);padding-block:.75rem;background:var(--surface-base);z-index:1}
+#anima-console .dialog p{font-size:14px}
+#anima-console .message{color:var(--status-down-text);margin:12px 0}
+#anima-console details{margin-top:24px;color:var(--text-secondary);font-size:13px;max-width:800px}
+#anima-console summary{cursor:pointer;padding:12px 0;min-height:44px}
+#anima-console details p{margin:16px 0}
+#anima-console [hidden]{display:none!important}
+#anima-console .glyph{display:inline-block;width:18px;height:18px;flex:0 0 18px;background:currentColor;mask-image:var(--glyph);mask-size:contain;mask-position:center;mask-repeat:no-repeat;vertical-align:middle}
+#anima-console .utility{width:2.75rem;height:2.75rem;padding:.6rem}
+#anima-console .utility[data-action=shutdown]:hover{color:var(--status-down-text);border-color:var(--status-down-text)}
+#anima-console .shell[data-locked] main,#anima-console .shell[data-locked] nav,#anima-console .shell[data-locked] header .identity,#anima-console .shell[data-locked] footer{visibility:hidden}
+#anima-console #revert-count{font-variant-numeric:tabular-nums}
+#anima-console[data-reduced=true] button{transition:none;transform:none}
+#anima-console .battery{display:inline-flex;color:var(--text)}
+#anima-console .battery svg{width:32px;height:24px}
+#anima-console .battery[data-low=true]{color:var(--status-down-text)}
+#telemetry-readings{display:flex;flex-wrap:wrap;gap:16px 28px;margin:16px 0}
+#telemetry-readings .metric{flex:1 1 14rem;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#telemetry-readings .metric-value{display:grid;min-width:11ch;text-align:end;font-variant-numeric:tabular-nums}
+#telemetry-readings .metric-value>*{grid-area:1/1;font-weight:600}
+#telemetry-readings meter{grid-column:1/-1;width:100%;height:8px;accent-color:var(--accent)}
+#telemetry-readings>p{flex:0 0 100%;max-width:none;margin:0;overflow-wrap:anywhere}
+#telemetry-readings meter::-webkit-meter-bar{background:var(--surface-overlay);border:0;border-radius:var(--radius-md)}
+#telemetry-readings meter::-webkit-meter-optimum-value{background:var(--accent)}
+@media(min-width:1600px){#anima-console .shell{padding:32px 48px;column-gap:48px}#anima-console h1{font-size:38px}}
+@media(max-width:900px){#anima-console .identity>span{display:none}#anima-console .shell{grid-template-columns:minmax(8rem,9rem) minmax(0,1fr)}}
+@media(max-width:650px),(orientation:portrait){#anima-console .shell{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}#anima-console nav{flex-direction:row;gap:.25rem;padding:.625rem 0;border:0;border-bottom:1px solid var(--border-subtle)}#anima-console nav small,#anima-console nav .glyph{display:none}#anima-console nav button{flex:1;justify-content:center}#anima-console footer{grid-column:1}#anima-console .row{flex-wrap:wrap}#anima-console input,#anima-console select{font-size:1rem}}
+@media(max-height:700px){#anima-console p{margin-bottom:.75rem}#anima-console .network-settings{margin-top:1rem;gap:.75rem}#anima-console .network-heading{min-height:3.75rem;padding:.5rem .75rem}#anima-console .wifi-network{min-height:4rem;padding:.5rem .75rem}}
+@media(max-height:550px){#anima-console h1{font-size:1.5rem;margin-bottom:.25rem}#anima-console nav{padding-block:.25rem}#anima-console main{padding-block:.75rem}#anima-console .network-heading{min-height:3rem}#anima-console .shell{padding-top:12px;padding-bottom:12px}#anima-console header{padding-bottom:10px}#anima-console main{padding-top:18px}#anima-console .dialog{padding:20px}#anima-console .dialog form{margin-top:16px}#anima-console .dialog .actions{margin-top:16px}}
+@media(max-width:440px){
+ #anima-console nav button{min-height:44px}
+ #anima-console nav button>span:not(.glyph){display:none}
+ #anima-console nav .glyph{display:inline-block}
+}
+
+#anima-console .operation-status{border-left:2px solid var(--accent);background:var(--surface-raised);padding:12px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#anima-console .operation-status span{color:var(--text-secondary);font-size:13px}
+#anima-console .operation-status progress{width:100%;height:6px;accent-color:var(--accent)}
+#anima-console .operation-status .setting-link{padding:0;border:0}
+
+#anima-console .network-settings{max-width:760px;margin-top:24px;display:grid;gap:16px}
+#anima-console .network-card{border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden}
+#anima-console .network-heading{display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--surface-raised);min-height:76px}
+#anima-console .network-heading>.glyph{color:var(--text-secondary);width:22px;height:22px;flex-basis:22px}
+#anima-console .network-heading>div{flex:1;min-width:0}
+#anima-console .network-heading h2{margin:0;font-size:15px}
+#anima-console .network-heading small{display:block;color:var(--text-secondary);font-size:12px;overflow-wrap:anywhere}
+#anima-console .network-heading button{flex-shrink:0;font-size:13px;min-height:44px;padding:8px 10px}
+#anima-console .connection-state{color:var(--text-secondary);font-size:12px;flex-shrink:0}
+#anima-console .connection-state.connected{color:var(--status-up-text);display:flex;align-items:center;gap:7px}
+#anima-console .connection-state.connected:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+#anima-console .network-empty{padding:24px 18px;border-top:1px solid var(--border-subtle)}
+#anima-console .network-empty strong{font-size:14px;font-weight:500}
+#anima-console .network-empty p{font-size:13px;line-height:1.5;margin:6px 0 0;max-width:470px}
+#anima-console .wifi-network{display:flex;width:100%;gap:14px;min-height:76px;padding:14px 18px;border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:transparent;text-align:left}
+#anima-console .wifi-network:hover{background:var(--surface-raised);border-color:var(--border-subtle)}
+#anima-console .wifi-network:focus-visible{outline-offset:-3px}
+#anima-console .network-name{flex:1;min-width:0}
+#anima-console .network-name strong{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+#anima-console .network-name small{display:block;font-size:12px;color:var(--text-secondary);margin-top:3px}
+#anima-console .network-connect{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;flex-shrink:0}
+#anima-console .network-connect .glyph{width:14px;height:14px;flex-basis:14px}
+#anima-console .wifi-signal{display:flex;align-items:flex-end;gap:2px;width:22px;height:18px;flex-shrink:0}
+#anima-console .wifi-signal i{width:4px;background:var(--border-subtle);border-radius:1px}
+#anima-console .wifi-signal i:nth-child(1){height:5px}#anima-console .wifi-signal i:nth-child(2){height:9px}#anima-console .wifi-signal i:nth-child(3){height:13px}#anima-console .wifi-signal i:nth-child(4){height:18px}
+#anima-console .wifi-signal i.lit{background:var(--text-secondary)}
+#anima-console .wifi-dialog-name{font-size:16px;color:var(--text);overflow-wrap:anywhere}
+@media(max-width:760px){#anima-console .network-heading,#anima-console .wifi-network{padding:14px 12px;gap:10px}#anima-console .network-empty{padding:20px 12px}#anima-console .network-heading>.glyph{display:none}#anima-console .network-connect .glyph{display:none}}
+@media(max-height:550px){#anima-console .network-settings{margin-top:20px;gap:12px}#anima-console .network-heading{min-height:60px;padding:8px 12px}#anima-console .wifi-network{min-height:64px;padding:10px 12px}}
+
+#anima-console .container-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none;overflow:visible;font:.75rem/1.5 monospace;color:var(--text)}
+#anima-console .log-target{overflow-wrap:anywhere;color:var(--text)}
+#anima-console .log-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#anima-console .log-controls label{margin:0;min-width:0}
+#anima-console .log-controls .log-search{flex:1 1 10rem}
+#anima-console .log-controls button[aria-disabled="true"]{opacity:.55;cursor:default}
+#anima-console .container-details{overflow-wrap:anywhere}
+#anima-console [data-remote-check]:empty{display:none}
+#anima-console .dialog [data-action="remote-access-status"][aria-disabled="true"]{opacity:.55;cursor:default}
+
+.remote-connections{font-size:.8rem;color:var(--text-secondary);max-width:24rem}.remote-connections[data-active="true"]{color:var(--status-up-text)}.header-status{flex-wrap:wrap}.lock-description+.remote-connections{margin-block:1rem}
+
+#telemetry-readings .metric-label{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#anima-console .workload-project,#anima-console .workloads-list>.row{content-visibility:auto;contain-intrinsic-size:auto 5rem}

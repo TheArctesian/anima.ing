@@ -33,7 +33,7 @@ pub(super) use self::{
     cursor::{Cut, GITHUB_PAGE, Place, cut},
     failure::{Subject, missing, unusable},
     filter::OpenOrClosed,
-    reach::{RepositoryAccess, Target, access},
+    reach::{BuildVisibility, RepositoryAccess, Target, access},
 };
 use super::{Error, on, store::reads};
 use crate::{
@@ -89,6 +89,15 @@ pub(super) async fn target(ctx: &Context<'_>, repository: &ID) -> Result<Target>
             "That repository id is not valid.",
         )])
     })?;
+    reached(db, id).await
+}
+
+/// The repository `id` once it can be read now, for a caller with no request: the poller of
+/// the application sources (task H23). Projects being on is the caller's check.
+///
+/// # Errors
+/// `CONFLICT` while the access is not READY; `NOT_FOUND` for an unknown repository.
+pub(super) async fn reached(db: &sqlx::PgPool, id: RepositoryId) -> Result<Target> {
     let row = reads::reach(db, id)
         .await
         .map_err(|e| Error::from(e).into_graphql())?
@@ -109,6 +118,13 @@ pub(super) async fn target(ctx: &Context<'_>, repository: &ID) -> Result<Target>
     match (access(row.left_out, row.gone, standing), row.account_id) {
         (RepositoryAccess::Ready, Some(account)) => Ok(Target {
             repository: id,
+            project: row.project_id,
+            build_visibility: match row.active_source_private {
+                Some(true) => BuildVisibility::Private,
+                Some(false) => BuildVisibility::Public,
+                None => BuildVisibility::Archived,
+            },
+            external_id: row.external_id,
             account,
             name: row.full_name,
             home: row.html_url,
@@ -131,6 +147,16 @@ fn scheduling(ctx: &Context<'_>) -> Result<Scheduling> {
         Clone::clone(schema_dependency(ctx)?),
         schema_dependency::<Reach>(ctx)?.clone(),
     ))
+}
+
+/// The engine's parts for a live read made outside [`read`], once the request may ask GitHub
+/// again ([`allowance::spend`]).
+///
+/// # Errors
+/// `UNAVAILABLE` once the request has asked GitHub as often as it may.
+pub(super) fn live(ctx: &Context<'_>) -> Result<Scheduling> {
+    allowance::spend(ctx)?;
+    scheduling(ctx)
 }
 
 /// Reads `request` for `target` through the engine's cache, as `keep` says: the reply for a

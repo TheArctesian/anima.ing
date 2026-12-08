@@ -133,6 +133,7 @@ fn log_014_only_the_client_and_the_far_side_end_a_session_as_the_request() {
         (Cause::Timeout, true),
         (Cause::HubShutdown, true),
         (Cause::InvalidInstruction, true),
+        (Cause::VncUserNameNotUsed, true),
     ];
     for (cause, by_hub) in table {
         assert_eq!(cause.decided_by_hub(), by_hub, "{cause:?}");

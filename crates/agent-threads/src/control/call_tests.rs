@@ -14,7 +14,7 @@ fn reads() -> Vec<Action> {
     let thread = Uuid::from_u128(7);
     let other = Uuid::from_u128(8);
     let text = || "words".to_owned();
-    vec![
+    let mut calls = vec![
         Action::List,
         Action::Watch,
         Action::Start {
@@ -59,7 +59,18 @@ fn reads() -> Vec<Action> {
             hidden: true,
         },
         Action::Listings,
-    ]
+        Action::ManagedAttention,
+    ];
+    let mut start = calls[2].clone();
+    if let Action::Start { worktree, base, .. } = &mut start {
+        *worktree = false;
+        *base = None;
+    }
+    calls.push(Action::StartManaged {
+        thread,
+        start: Box::new(start),
+    });
+    calls
 }
 
 /// One of each call that changes a thread or how it is listed.
@@ -77,7 +88,17 @@ fn changes() -> Vec<Action> {
             before: 9,
             most: 3,
         },
+        Action::ManagedTranscript { thread, after: 9 },
         Action::Projects,
+        Action::CreateProject {
+            folder: PathBuf::from("/work/new"),
+            name: None,
+        },
+        Action::CloneProject {
+            folder: PathBuf::from("/work/clone"),
+            name: None,
+            url: "https://git.example.test/repo.git".to_owned(),
+        },
         Action::ChangeProject {
             change: ProjectChange::Remove {
                 folder: PathBuf::from("/work"),
@@ -156,6 +177,19 @@ fn files() -> Vec<Action> {
             thread,
             attachment: other,
         },
+        Action::GitRead(crate::git::read::Request {
+            repository: "app".to_owned(),
+            read: crate::git::read::Read::Status,
+        }),
+        Action::WorkspaceFile {
+            thread,
+            path: "src/main.rs".to_owned(),
+        },
+        Action::WorkspaceChanges(crate::git::workspace::Request {
+            thread,
+            scope: Scope::Uncommitted,
+            turn_end: None,
+        }),
         Action::Git {
             thread,
             repository: "app".to_owned(),
@@ -211,10 +245,24 @@ const fn kind(action: &Action) -> usize {
         Action::Version => 27,
         Action::Commands { .. } => 28,
         Action::Compact { .. } => 29,
+        Action::CreateProject { .. } => 30,
+        Action::StartManaged { .. } => 31,
+        Action::SideChat { .. } => 38,
+        Action::LocalTerminal { .. } => 39,
+        Action::ManagedTranscript { .. } => 32,
+        Action::ManagedAttention => 33,
+        Action::CloneProject { .. } => 34,
+        Action::GitRead(_) => 35,
+        Action::WorkspaceChanges(_) => 36,
+        Action::WorkspaceFile { .. } => 37,
+        Action::WorkspaceViewed(_) => 40,
+        Action::WorkspaceReview(_) => 41,
+        Action::WorkspacePullRequest(_) => 42,
+        Action::LocalWorkflow { .. } => 43,
     }
 }
 
-const KINDS: usize = 30;
+const KINDS: usize = 44;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -224,36 +272,47 @@ fn th109_each_call_reads_back_from_its_frame() {
         .chain(changes())
         .chain(lists())
         .chain(files())
+        .chain([Action::SideChat {
+            parent: Uuid::nil(),
+            source_turn: "selected-turn".into(),
+        }])
+        .chain([Action::WorkspaceViewed(
+            crate::git::workspace::ViewRequest {
+                thread: Uuid::nil(),
+                scope: crate::git::workspace::ViewScope::Turn { turn: 1 },
+                path: "note.txt".to_owned(),
+                proof: "proof".to_owned(),
+                viewed: true,
+            },
+        )])
+        .chain([
+            git::review_send(),
+            Action::LocalWorkflow {
+                workflow: super::workflow::Action::Read {
+                    id: Uuid::nil(),
+                    thread: Uuid::nil(),
+                },
+            },
+            Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
+                thread: Uuid::nil(),
+            }),
+        ])
+        .chain([Action::LocalTerminal {
+            terminal: super::terminal::Action::Open {
+                thread: Uuid::nil(),
+                rows: 24,
+                cols: 80,
+            },
+        }])
     {
         named[kind(&action)] = true;
-        let call = Call {
-            id: 42,
-            action: action.clone(),
-        };
+        let call = Call { id: 42, action };
         let frame = serde_json::to_string(&call).expect("a frame");
         let read: Call =
             serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
         assert_eq!(read, call, "{frame}");
     }
-    assert!(
-        named.iter().all(|named| *named),
-        "each kind of call is in a list"
-    );
+    assert_eq!(named, [true; KINDS]);
 }
 
-#[test]
-fn th116_a_git_answer_reads_back_from_its_frame() {
-    let done = Reply::Done {
-        id: 42,
-        result: Outcome::Git {
-            result: GitOutcome::Reverted {
-                turn: 2,
-                undo: "b2".to_owned(),
-            },
-        },
-    };
-    let frame = serde_json::to_string(&done).expect("a frame");
-    let read: Reply =
-        serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
-    assert_eq!(read, done, "{frame}");
-}
+mod git;

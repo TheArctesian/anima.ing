@@ -1,26 +1,17 @@
 use super::{
     Error, Result, command,
     disks::{self, Disk},
-    persist, progress,
+    persist, progress, wipe,
 };
-use serde::{Deserialize, Serialize};
+use anima_os_storage::{RECORD_NAME, Volume};
 use std::path::Path;
 use uuid::Uuid;
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Volume {
-    pub uuid: Uuid,
-    pub model: Option<String>,
-    pub serial: Option<String>,
-}
 
 pub fn prepare(selected: &[Disk], destination: &Path) -> Result<()> {
     let mut volumes = Vec::new();
     for device in selected {
         progress("Preparing selected data volume", 0.5);
-        disks::validate(device, &disks::inventory()?, false)?;
-        command::run("wipefs", &["--all", &device.path])?;
+        let hold = wipe::erase(device, false, &[])?;
         command::run(
             "parted",
             &[
@@ -37,7 +28,10 @@ pub fn prepare(selected: &[Disk], destination: &Path) -> Result<()> {
         )?;
         command::run("udevadm", &["settle"])?;
         let parts = disks::partitions(device, 1)?;
+        hold.verify()?;
+        command::run("wipefs", &["--all", &parts[0]])?;
         command::run("mkfs.btrfs", &["-f", &parts[0]])?;
+        hold.verify()?;
         let identifier = command::capture("blkid", &["-s", "UUID", "-o", "value", &parts[0]])?;
         let identifier = std::str::from_utf8(&identifier)
             .map_err(|_| Error::Refused("The data filesystem identity is invalid."))?;
@@ -50,7 +44,7 @@ pub fn prepare(selected: &[Disk], destination: &Path) -> Result<()> {
         });
     }
     persist::private_write(
-        &destination.join("data-volumes.json"),
+        &destination.join(RECORD_NAME),
         &serde_json::to_vec(&volumes)?,
     )
 }

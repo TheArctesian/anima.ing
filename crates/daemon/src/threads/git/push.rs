@@ -4,15 +4,67 @@
 //! I/O: `git push` from the Git folder of the runner, with the credentials that git itself
 //! finds; the runner reads none.
 
-use agent_threads::git::{GitOutcome, GitRefusal, Status};
+use agent_threads::git::{GitOutcome, GitRefusal, PrePush, Status};
 
 pub mod pull_request;
+pub(super) mod review;
 
 use super::place::{self, Worktree, own};
-use super::run::hooks::Hooks;
-use super::run::settings::Setting;
+use super::run::hooks::{self, Hooks};
+use super::run::settings::{self, Setting};
 use super::run::{Git, REMOTE_TIME, Run};
-use super::{checkpoint, status};
+use super::{Caller, Engine, PushRequest, checkpoint, project, remote, status, trust};
+
+impl Engine {
+    /// A push: the checks with the index held, then the remote without it.
+    pub(super) async fn push(
+        &self,
+        (caller, request): (Caller, PushRequest),
+        worktree: &Worktree,
+        index: tokio::sync::OwnedMutexGuard<()>,
+    ) -> Result<GitOutcome, GitRefusal> {
+        if caller.running {
+            return Err(GitRefusal::Running);
+        }
+        let git = &self.git.for_worktree(worktree).await?;
+        let listed = &project::settings(git, &worktree.layout(), worktree.folder()).await?;
+        let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, listed));
+        trust::accepted(worktree, listed, hooks.as_ref())?;
+        let allowed = matches!(
+            request,
+            PushRequest::Direct {
+                default_branch_allowed: true
+            }
+        );
+        let mut ready = ready(git, worktree, listed, allowed).await?;
+        if !matches!(request, PushRequest::Direct { .. }) {
+            // An earlier receipt cannot say what the remote has at confirmation time.
+            ready.up_to_date = false;
+            let settings = trust::digest(&trust::seen(worktree, listed, hooks.as_ref()));
+            let mut reviews = self
+                .push_reviews
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            match request {
+                PushRequest::Preview => return Ok(reviews.prepare(worktree, settings, ready)),
+                PushRequest::Confirm(review) => {
+                    reviews.consume(review, worktree, (&settings, &ready))?;
+                }
+                PushRequest::Direct { .. } => {}
+            }
+        }
+        drop(index);
+        let pushed = send(git, worktree, (&ready, listed), hooks.as_ref()).await?;
+        if !ready.up_to_date {
+            remote::note_push(
+                &self.home,
+                worktree,
+                (&ready.url, &ready.branch, &ready.commit),
+            );
+        }
+        Ok(pushed)
+    }
+}
 
 /// The checks of a push that need no network, from the status of the branch.
 ///
@@ -99,7 +151,7 @@ pub async fn ready(
     let commit = commit.ok_or(GitRefusal::NoCommits)?;
     // Only what the runner itself sent counts as pushed: the refs of the repository are
     // files that an agent can write.
-    let sent = status::sent(git, worktree, &branch).await;
+    let sent = status::sent(git, worktree, (&url, &branch)).await;
     Ok(Ready {
         remote,
         shown: now.push_url.unwrap_or_default(),
@@ -119,24 +171,44 @@ pub async fn ready(
 pub async fn send(
     git: &Git,
     worktree: &Worktree,
-    ready: Ready,
+    (ready, listed): (&Ready, &[Setting]),
     hooks: Option<&Hooks<'_>>,
 ) -> Result<GitOutcome, GitRefusal> {
     let dir = worktree.folder();
-    let pushed = |up_to_date| GitOutcome::Pushed {
+    let pushed = |up_to_date, pre_push| GitOutcome::Pushed {
         remote: ready.remote.clone(),
         url: ready.shown.clone(),
         branch: ready.branch.clone(),
         up_to_date,
+        pre_push,
     };
     if ready.up_to_date {
-        return Ok(pushed(true));
+        return Ok(pushed(true, None));
     }
-    if let Some(hooks) = hooks {
+    let pre_push = if let Some(hooks) = hooks {
         let to = (ready.remote.as_str(), ready.shown.as_str());
         let what = (ready.branch.as_str(), ready.commit.as_str());
-        hooks.before_push(to, what).await?;
-    }
+        if hooks.before_push(to, what).await? {
+            PrePush::Passed
+        } else {
+            PrePush::NoHook
+        }
+    } else {
+        PrePush::Skipped
+    };
+    git.output(transport(worktree, ready, listed)).await?;
+    let sent = checkpoint::pushed_ref(&ready.url, &ready.branch);
+    let keep = [
+        "update-ref",
+        "--no-deref",
+        sent.as_str(),
+        ready.commit.as_str(),
+    ];
+    git.output(Run::new(dir, keep)).await?;
+    Ok(pushed(false, Some(pre_push)))
+}
+
+fn transport<'a>(worktree: &'a Worktree, ready: &Ready, listed: &[Setting]) -> Run<'a> {
     let target = format!("{}:refs/heads/{}", ready.commit, ready.branch);
     // The program at the remote is the one of git; no tag, no submodule and no option goes
     // with the branch, and the remote is asked for nothing first.
@@ -150,6 +222,8 @@ pub async fn send(
         "-c",
         "push.pushOption=",
         "-c",
+        "http.followRedirects=false",
+        "-c",
         "protocol.git.allow=never",
         "push",
         "--receive-pack=git-receive-pack",
@@ -159,21 +233,18 @@ pub async fn send(
     ];
     // A push needs the history, which only the repository of the person has; the remote
     // checks each object that it gets.
-    let push = Run::new(dir, push)
+    let mut push = Run::new(worktree.folder(), push)
         .for_the_person()
         .with_time(REMOTE_TIME)
+        // Pin the URL shown for consent. Keep login helpers from the settings we already read.
+        .with_env("GIT_CONFIG_NOSYSTEM", "1")
+        .with_env("GIT_CONFIG_GLOBAL", "/dev/null")
         // In the environment: a URL can hold a credential, and each user reads arguments.
         .with_setting(&format!("remote.{THERE}.url"), &ready.url);
-    git.output(push).await?;
-    let sent = checkpoint::pushed_ref(&ready.branch);
-    let keep = [
-        "update-ref",
-        "--no-deref",
-        sent.as_str(),
-        ready.commit.as_str(),
-    ];
-    git.output(Run::new(dir, keep)).await?;
-    Ok(pushed(false))
+    for (key, value) in settings::push_auth(listed) {
+        push = push.with_setting(key, value);
+    }
+    push
 }
 
 /// The name of the remote of one push in the configuration of that run alone.

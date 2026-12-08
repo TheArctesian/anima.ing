@@ -1,5 +1,6 @@
 //! Tests of the static test of a recipe (HOST-047).
 
+mod artex;
 mod commands;
 mod database;
 mod generator;

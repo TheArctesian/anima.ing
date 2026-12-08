@@ -82,22 +82,6 @@ db_test! {
 }
 
 db_test! {
-    async fn api_005_reads_many_devices_with_one_query_each(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        make(&mut conn, "http://a.lan/").await;
-        web_interfaces::create(&mut conn, device(DOCKER_HOST), &input("http://b.lan/"), now())
-            .await
-            .unwrap();
-        let read = web_interfaces::for_devices(&pool, &[device(PVE_01), device(DOCKER_HOST)])
-            .await
-            .unwrap();
-        assert_eq!(read.len(), 2);
-        let none = web_interfaces::for_devices(&pool, &[]).await.unwrap();
-        assert!(none.is_empty());
-    }
-}
-
-db_test! {
     async fn r_016_the_runtime_role_can_do_every_read_and_write(pool: PgPool) {
         add_operator(&pool).await;
         // Detached: a connection whose role changed must not return to the pool (R-019).

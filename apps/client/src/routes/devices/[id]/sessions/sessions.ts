@@ -25,6 +25,7 @@ const REASONS: Record<SessionEndReason, string> = {
   TIMEOUT: 'Timed out',
   HUB_SHUTDOWN: 'Hub stopped',
   SERVER_CERTIFICATE_MISMATCH: 'Certificate changed',
+  VNC_USER_NAME_NOT_USED: 'VNC user name not used',
 };
 
 /** RA-030: VNC is named "VNC"; the hub's protocol names are the operator's names. */

@@ -5,7 +5,6 @@ import BackLink from './BackLink.svelte';
 import KeyValueList from './KeyValueList.svelte';
 import PageHeader from './PageHeader.svelte';
 import Section from './Section.svelte';
-import { pageTitle } from './title';
 
 let app: ReturnType<typeof mount> | undefined;
 
@@ -23,7 +22,6 @@ it('NAV-010: the page header draws the h1 and sets the document title to "<page>
   flushSync();
   expect(document.querySelector('h1')?.textContent).toBe('Devices');
   expect(document.title).toBe('Devices – Anima.ing');
-  expect(pageTitle('Settings')).toBe('Settings – Anima.ing');
   expect(document.querySelector('header p')?.textContent).toBe('12 devices');
   expect(document.querySelector('header button')?.textContent).toBe('Add device');
 });

@@ -5,6 +5,7 @@ import { checkMockups } from "./mockups.ts";
 import { checkQueue } from "./queue.ts";
 import { checkRegister } from "./register.ts";
 import { repeatedRulings } from "./rulings.ts";
+import { vaultPaths } from "./vault.ts";
 
 export interface Document {
   path: string;
@@ -120,5 +121,6 @@ export function checkDocuments(
     ...checkMockups(documents, changed),
     ...checkQueue(documents),
     ...repeatedDefinitions(documents, known),
+    ...vaultPaths(documents),
   ];
 }

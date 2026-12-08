@@ -1,5 +1,7 @@
 //! The reader (VPN-008, VPN-010); real sockets and a real pool, so no paused clock.
 
+mod ping_checks;
+
 use std::{
     sync::{
         Arc,

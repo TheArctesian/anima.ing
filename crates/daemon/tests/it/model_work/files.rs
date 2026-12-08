@@ -116,3 +116,49 @@ fn records_and_failure_files_over_their_real_caps_are_refused() {
         assert_eq!(sweep(&servers).expect("swept"), swept, "{size}");
     }
 }
+
+/// SF-373: the caller of the check reads at most 2 MiB of a checked file, and only the length of a chat template.
+#[test]
+fn sf_373_a_load_checks_the_files_of_a_copy_with_bounded_reads() {
+    use anima_daemon::model::load::files::check;
+    use daemon_core::model_work::cause::Cause;
+    use daemon_core::model_work::files::code::{MAX_CONFIG_BYTES, MAX_TEMPLATE_BYTES};
+    use daemon_core::model_work::names::Runtime::LlamaServer;
+    let copy = tempfile::tempdir().expect("a folder");
+    let file = |name: &str| copy.path().join(name);
+    std::fs::write(file("model.gguf"), b"GGUF").expect("written");
+    std::fs::write(file("config.json"), br#"{"model_type":"qwen3"}"#).expect("written");
+    assert_eq!(check(copy.path(), LlamaServer), Ok(()));
+
+    let template = std::fs::File::create(file("chat_template.jinja")).expect("a template");
+    template
+        .set_len(MAX_TEMPLATE_BYTES + 1)
+        .expect("a long template, not written");
+    assert_eq!(
+        check(copy.path(), LlamaServer),
+        Err(Cause::FileRejected),
+        "a long template"
+    );
+    std::fs::remove_file(file("chat_template.jinja")).expect("removed");
+
+    let config = std::fs::File::create(file("config.json")).expect("a config");
+    config
+        .set_len(MAX_CONFIG_BYTES as u64 + 1)
+        .expect("a large config");
+    assert_eq!(
+        check(copy.path(), LlamaServer),
+        Err(Cause::FileRejected),
+        "a large config"
+    );
+
+    std::fs::write(file("config.json"), br#"{"auto_map":{"AutoModel":"x.Y"}}"#).expect("written");
+    assert_eq!(check(copy.path(), LlamaServer), Err(Cause::RemoteCode));
+
+    std::fs::remove_file(file("config.json")).expect("removed");
+    std::os::unix::fs::symlink("/etc/hostname", file("config.json")).expect("a link");
+    assert_eq!(
+        check(copy.path(), LlamaServer),
+        Err(Cause::FileRejected),
+        "a link"
+    );
+}

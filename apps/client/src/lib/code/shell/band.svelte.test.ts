@@ -36,12 +36,12 @@ describe('the path of the head of a thread (TC2)', () => {
   });
 
   it('TC2: a thread with no project says so, and a sub thread shows its parent', () => {
-    const onparent = vi.fn();
-    app = mount(Breadcrumb, { target: document.body, props: { parent: 'Plan the release', title: 'Read the logs', onparent } });
+    const onancestor = vi.fn();
+    app = mount(Breadcrumb, { target: document.body, props: { ancestors: [{ id: 'release', title: 'Plan the release' }], title: 'Read the logs', onancestor } });
     flushSync();
     expect(document.querySelector('li')?.textContent.trim()).toBe('No project');
     button('Open parent thread: Plan the release').click();
-    expect(onparent).toHaveBeenCalledTimes(1);
+    expect(onancestor).toHaveBeenCalledExactlyOnceWith('release');
   });
 
   it('TC2: the project starts a new thread, and the title opens the actions at itself', () => {

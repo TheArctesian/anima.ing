@@ -1,4 +1,4 @@
-use super::{Error, Plan, Result, command, disks, persist, progress, volumes};
+use super::{Error, Plan, Result, command, disks, persist, progress, volumes, wipe};
 use std::{fs, path::Path};
 
 const ROOT: &str = "/mnt/anima-install";
@@ -59,7 +59,6 @@ fn execute(plan: &Plan) -> Result<()> {
     }
     persist::directory(root, 0o755)?;
     let mut mounts = Mounts { mounted: false };
-    disks::validate(&plan.selected, &disks::inventory()?, true)?;
     progress("Partitioning selected system disk", 0.15);
     let parts = partition(&plan.selected)?;
     mount_system(&parts, &mut mounts)?;
@@ -88,6 +87,7 @@ fn execute(plan: &Plan) -> Result<()> {
     progress("Retaining local connection settings", 0.9);
     persist::network(&root.join("persist/network-connections"))?;
     persist::display(&root.join("persist/display.json"))?;
+    persist::reduced_motion(&root.join("persist/anima-reduced-motion"))?;
     command::run("sync", &[])?;
     mounts.clean()?;
     println!(
@@ -161,7 +161,7 @@ fn owner(plan: &Plan) -> Result<()> {
 
 fn partition(selected: &disks::Disk) -> Result<Vec<String>> {
     let disk = selected.path.as_str();
-    command::run("wipefs", &["--all", disk])?;
+    let hold = wipe::erase(selected, true, &[1025])?;
     command::run(
         "parted",
         &[
@@ -172,7 +172,13 @@ fn partition(selected: &disks::Disk) -> Result<Vec<String>> {
     command::run("udevadm", &["settle"])?;
     let parts = disks::partitions(selected, 2)?;
     progress("Creating selected filesystems", 0.25);
+    for part in &parts {
+        hold.verify()?;
+        command::run("wipefs", &["--all", part])?;
+    }
+    hold.verify()?;
     command::run("mkfs.vfat", &["-n", "ANIMA_EFI", &parts[0]])?;
     command::run("mkfs.btrfs", &["-f", "-L", "ANIMA_OS", &parts[1]])?;
+    hold.verify()?;
     Ok(parts)
 }

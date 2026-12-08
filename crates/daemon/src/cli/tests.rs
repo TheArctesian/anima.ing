@@ -47,6 +47,17 @@ fn met_019_run_takes_no_other_argument() {
         Ok(Command::Run { hosted_hub: None })
     ));
     assert!(matches!(parse(args("threads")), Ok(Command::Threads)));
+    #[cfg(target_os = "linux")]
+    {
+        assert!(matches!(
+            parse(args("source-artifact")),
+            Ok(Command::SourceArtifact)
+        ));
+        assert!(matches!(
+            parse(args("source-artifact extra")),
+            Err(CliError::Usage)
+        ));
+    }
     assert!(matches!(parse(args("run now")), Err(CliError::Usage)));
 }
 
@@ -204,4 +215,90 @@ fn met_012_at_most_256_bytes_are_read_and_300_without_a_newline_are_not_a_code()
     let mut input = std::io::Cursor::new(long);
     assert_eq!(read_code(&mut input).err(), Some(CliError::NotACode));
     assert_eq!(input.position(), 256, "the rest was never read");
+}
+
+#[test]
+fn r_185_work_repositories_takes_the_list_and_jobs_take_on_or_off() {
+    assert!(matches!(
+        parse(args("work repositories acme acme/site")),
+        Ok(Command::WorkRepositories(list)) if list == ["acme", "acme/site"]
+    ));
+    assert!(matches!(
+        parse(args("work repositories")),
+        Ok(Command::WorkRepositories(list)) if list.is_empty()
+    ));
+    assert!(matches!(
+        parse(args("jobs on")),
+        Ok(Command::Jobs { on: true })
+    ));
+    assert!(matches!(
+        parse(args("jobs off")),
+        Ok(Command::Jobs { on: false })
+    ));
+    assert!(matches!(parse(args("jobs")), Err(CliError::Usage)));
+}
+
+#[test]
+fn use_004_work_takes_on_or_off() {
+    assert!(matches!(
+        parse(args("work on")),
+        Ok(Command::Work { on: true })
+    ));
+    assert!(matches!(
+        parse(args("work off")),
+        Ok(Command::Work { on: false })
+    ));
+    for line in ["work", "work On", "work on now", "work toggle"] {
+        assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
+    }
+}
+
+#[test]
+fn h32_applications_takes_on_or_off_with_the_dialog_or_the_state() {
+    for (line, expected) in [
+        (
+            "applications on",
+            Applications::Turn {
+                on: true,
+                dialog: false,
+            },
+        ),
+        (
+            "applications off",
+            Applications::Turn {
+                on: false,
+                dialog: false,
+            },
+        ),
+        (
+            "applications on --dialog",
+            Applications::Turn {
+                on: true,
+                dialog: true,
+            },
+        ),
+        (
+            "applications off --dialog",
+            Applications::Turn {
+                on: false,
+                dialog: true,
+            },
+        ),
+        ("applications state", Applications::State),
+    ] {
+        assert!(
+            matches!(parse(args(line)), Ok(Command::Applications(found)) if found == expected),
+            "{line}"
+        );
+    }
+    for line in [
+        "applications",
+        "applications yes",
+        "applications on --user 1",
+        "applications on --dialog --dialog",
+        "applications state --dialog",
+        "applications --dialog on",
+    ] {
+        assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
+    }
 }

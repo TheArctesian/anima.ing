@@ -76,6 +76,8 @@ pub struct Store {
     pub public_missing: Option<String>,
     pub no_etag: Option<String>,
     pub unavailable: bool,
+    pub session: Option<&'static str>,
+    pub reject_delete: Option<String>,
 }
 
 pub type Shared = Arc<Mutex<Store>>;
@@ -169,9 +171,9 @@ async fn api(State(store): State<Shared>, request: Request) -> Response {
     let Ok(body) = axum::body::to_bytes(body, 1 << 24).await else {
         return StatusCode::PAYLOAD_TOO_LARGE.into_response();
     };
-    let (now, unavailable) = {
+    let (now, unavailable, session) = {
         let store = store.lock().unwrap();
-        (store.now, store.unavailable)
+        (store.now, store.unavailable, store.session)
     };
     if unavailable {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
@@ -184,7 +186,7 @@ async fn api(State(store): State<Shared>, request: Request) -> Response {
     else {
         return refuse(&store, "not this bucket");
     };
-    if let Err(why) = verify(&parts, &body, now) {
+    if let Err(why) = verify(&parts, &body, now, session) {
         return refuse(&store, &why);
     }
     match parts.method {
@@ -200,6 +202,9 @@ async fn api(State(store): State<Shared>, request: Request) -> Response {
         Method::PUT => write(&store, &key, &parts.headers, body.to_vec()).await,
         Method::DELETE => {
             let mut store = store.lock().unwrap();
+            if store.reject_delete.as_ref() == Some(&key) {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
             store.objects.remove(&key);
             store.deletes.push(key);
             StatusCode::NO_CONTENT.into_response()

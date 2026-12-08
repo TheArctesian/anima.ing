@@ -13,6 +13,8 @@ interface Step {
 interface Job {
   "runs-on": string;
   environment?: string;
+  if?: string;
+  needs?: string;
   permissions?: Record<string, string>;
   steps: Step[];
 }
@@ -27,16 +29,27 @@ const jobs = Object.entries(workflow.jobs);
 const steps = jobs.flatMap(([, job]) => job.steps);
 
 describe("the hub image workflow (hub-image.yml)", () => {
-  test("only a push of a branch image/* starts it", () => {
-    expect(workflow.on).toEqual({ push: { branches: ["image/**"] } });
+  test("image branches and the stable release can use the same build", () => {
+    expect(workflow.on["push"]).toEqual({ branches: ["image/**"] });
+    expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call"]);
   });
 
-  test("it holds no secret and can only read the repository", () => {
+  test("only the protected main publisher may write release assets", () => {
     expect(RAW).not.toContain("secrets.");
     expect(workflow.permissions).toEqual({});
     for (const [name, job] of jobs) {
-      expect(job.permissions, name).toEqual({ contents: "read" });
-      expect(job.environment, name).toBeUndefined();
+      if (name === "publish") {
+        expect(job.permissions).toEqual({ contents: "write" });
+        expect(job.environment).toBe("release-publish");
+        expect(job.needs).toBe("image");
+        for (const guard of ["github.event_name == 'push'", "github.ref == 'refs/heads/main'",
+          "inputs.release_version != ''", "vars.ANIMA_PUBLIC_RELEASES == 'on'"]) {
+          expect(job.if).toContain(guard);
+        }
+      } else {
+        expect(job.permissions, name).toEqual({ contents: "read" });
+        expect(job.environment, name).toBeUndefined();
+      }
       expect(job["runs-on"], name).toBe("ubuntu-24.04");
     }
     for (const step of steps.filter((each) => each.uses?.startsWith("actions/checkout@"))) {
@@ -44,7 +57,7 @@ describe("the hub image workflow (hub-image.yml)", () => {
     }
   });
 
-  test("it publishes nothing: no registry, no push, a short-lived artifact", () => {
+  test("the build uploads a short-lived artifact without a registry", () => {
     const scripts = steps.map((step) => step.run ?? "").join("\n");
     expect(scripts).not.toMatch(/docker (login|push)|--push\b|ghcr\.io/);
     const upload = steps.find((step) => step.uses?.startsWith("actions/upload-artifact@"));

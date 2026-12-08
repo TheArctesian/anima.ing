@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { carry, changed } from "../src/merge/carry.ts";
 import { finishMerge } from "../src/merge/finish.ts";
 import { isDocument } from "../src/gates/tier.ts";
+import { readNotes, saveNote } from "../src/merge/notes.ts";
 import { conflictsForAHand, parseMergeRule } from "../src/merge/rules.ts";
 import { members, stack, type LeftOut } from "../src/merge/stack.ts";
-import { batch, firstHalf, leftOutSaid, oneLine, standing, TRAIN, trainName, verdict, type GatesRun, type Tip } from "../src/merge/train.ts";
+import { batch, firstHalf, oneLine, queue, standing, TRAIN, trainName, verdict, type Batch, type GatesRun, type Tip, type TrainNotes } from "../src/merge/train.ts";
+import { failedGate, runnerDisconnected, type GateJob, type JobAnnotation } from "../src/merge/train-gates.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
 const INTO = "dev";
@@ -44,34 +46,91 @@ function tips(): Tip[] {
 }
 
 function gatesRuns(): GatesRun[] {
-  const fields = "databaseId,headBranch,headSha,event,status,conclusion,updatedAt";
+  const fields = "databaseId,attempt,headBranch,headSha,event,status,conclusion,updatedAt";
   return JSON.parse(must(["gh", "run", "list", "--workflow", "gates.yml", "--limit", "400", "--json", fields])) as GatesRun[];
 }
 
-function notes(ref: string): Map<string, string> {
-  run(["git", "fetch", "--quiet", "origin", `+${ref}:${ref}`]);
-  const noted = run(["git", "notes", "--ref", ref, "list"]).out.split("\n").map((line) => line.split(" ")[1] ?? "");
-  return new Map(noted.filter((sha) => sha !== "").map((sha) => [sha, run(["git", "notes", "--ref", ref, "show", sha]).out]));
+type GatesAttempt = Pick<GatesRun, "attempt" | "headSha" | "headBranch" | "status" | "conclusion">;
+
+function readAttempt(gates: GatesRun): (GatesAttempt & { jobs: GateJob[] }) | undefined {
+  const view = run(["gh", "run", "view", String(gates.databaseId), "--json", "attempt,headSha,headBranch,status,conclusion,jobs"]);
+  if (!view.ok) return undefined;
+  const attempt = JSON.parse(view.out) as GatesAttempt & { jobs: GateJob[] };
+  const exact = attempt.headSha === gates.headSha && attempt.headBranch === gates.headBranch;
+  return exact && attempt.attempt >= gates.attempt ? attempt : undefined;
 }
 
-function refused(): Map<string, string> {
-  return new Map([...notes(NOTES)].map(([sha, text]) => [sha, text.split("\n")[0] ?? ""]));
+function disconnected(job: number): boolean {
+  const annotations = run(["gh", "api", "--paginate", "--slurp", `repos/{owner}/{repo}/check-runs/${job}/annotations`]);
+  return annotations.ok && runnerDisconnected(JSON.parse(annotations.out) as JobAnnotation[][]);
+}
+
+function checkAttempt(gates: GatesRun, singleRun: boolean): GatesRun {
+  if (gates.status !== "in_progress" && gates.conclusion !== "failure") return gates;
+  const view = readAttempt(gates);
+  if (view === undefined) return gates;
+  const { jobs, ...attempt } = view;
+  const current = { ...gates, ...attempt };
+  if (current.status !== "in_progress" && current.conclusion !== "failure") return current;
+  const failure = failedGate(jobs);
+  if (failure === undefined) return current;
+  const { failedJob, interruptedJob } = failure;
+  if (singleRun && current.event === "workflow_dispatch" && current.attempt === 1 && interruptedJob !== undefined && disconnected(interruptedJob)) {
+    return { ...current, failedJob, retryJob: interruptedJob };
+  }
+  return { ...current, failedJob };
+}
+
+function trainRuns(tip: Tip, runs: GatesRun[]): GatesRun[] {
+  const exact = runs.filter((each) => each.headBranch === tip.branch && each.headSha === tip.sha);
+  return exact.map((each) => checkAttempt(each, exact.length === 1));
+}
+
+function retryGate(gates: GatesRun | undefined): boolean {
+  if (gates?.retryJob === undefined) return false;
+  const retried = run(["gh", "run", "rerun", String(gates.databaseId), "--job", String(gates.retryJob)]);
+  if (retried.ok) {
+    say(`retrying required job ${gates.failedJob ?? gates.retryJob} in run ${gates.databaseId} for ${gates.headSha.slice(0, 8)} after the hosted runner disconnected`);
+    return true;
+  }
+  // A request can race a manual retry or lose its response after GitHub accepted it.
+  const latest = readAttempt(gates);
+  if (latest === undefined || latest.status !== "completed" || latest.conclusion !== "failure" || latest.attempt !== gates.attempt) {
+    say(`waiting for GitHub to confirm the state of run ${gates.databaseId} after the retry request`);
+    return true;
+  }
+  say(`GitHub did not start the targeted retry of run ${gates.databaseId}; settling the failed train`);
+  return false;
+}
+
+function cancelFailed(runs: GatesRun[]): void {
+  for (const each of runs) {
+    if (each.status !== "in_progress" || each.failedJob === undefined) continue;
+    say(`required job ${each.failedJob} failed in run ${each.databaseId}: settling before the remaining jobs finish`);
+    if (!run(["gh", "run", "cancel", String(each.databaseId)]).ok) say(`could not cancel run ${each.databaseId}; it may already have ended`);
+  }
+}
+
+function trainNotes(): TrainNotes {
+  const refused = new Map([...readNotes(REPO_ROOT, NOTES)].map(([sha, text]) => [sha, text.split("\n")[0] ?? ""]));
+  return { refused, leftOut: readNotes(REPO_ROOT, LEFT_OUT) };
 }
 
 function noteLeftOut(each: LeftOut, sha: string, now: Date): void {
-  run(["git", "notes", "--ref", LEFT_OUT, "add", "--force", "-m", `${now.toISOString()}\n${oneLine(each.reason)}`, sha]);
-  run(["git", "push", "--quiet", "origin", LEFT_OUT]);
+  if (!saveNote(REPO_ROOT, LEFT_OUT, sha, `${now.toISOString()}\n${oneLine(each.reason)}`)) console.error(`train: why ${each.branch} is left out is not saved in ${LEFT_OUT}`);
 }
 
 function refuse(tip: Tip, now: Date): void {
   const text = `${now.toISOString()}\nThe gates failed for a train that held only ${tip.branch}, merged with dev.`;
-  must(["git", "notes", "--ref", NOTES, "add", "--force", "-m", text, tip.sha]);
-  must(["git", "push", "--quiet", "origin", NOTES]);
+  if (!saveNote(REPO_ROOT, NOTES, tip.sha, text)) {
+    console.error(`train: the refusal of ${tip.branch} is not saved in ${NOTES}; the train stays, and the next step tries again`);
+    process.exit(4);
+  }
   say(`${tip.branch} (${tip.sha.slice(0, 8)}) failed alone as merged with dev. It stays out until it moves or its own gates pass again.`);
 }
 
-function remove(train: Tip): void {
-  run(["git", "push", "--quiet", "origin", `:refs/heads/${train.branch}`]);
+function remove(train: Tip): boolean {
+  return run(["git", "push", "--quiet", "origin", `:refs/heads/${train.branch}`]).ok;
 }
 
 function inDev(sha: string): boolean {
@@ -89,7 +148,7 @@ function carryOn(): boolean {
 }
 
 function movedOnlyInDocuments(base: string): boolean {
-  return carryOn() && changed(REPO_ROOT, base, `origin/${INTO}`).every(isDocument);
+  return carryOn() && changed(REPO_ROOT, base, `origin/${INTO}`)?.every(isDocument) === true;
 }
 
 function land(train: Tip, base: string): boolean {
@@ -114,8 +173,8 @@ function land(train: Tip, base: string): boolean {
 function settle(train: Tip, runs: GatesRun[], now: Date): Tip[] | "wait" | undefined {
   const base = must(["git", "merge-base", train.sha, `origin/${INTO}`]);
   const moved = base !== must(["git", "rev-parse", `origin/${INTO}`]);
-  const what = verdict(train.sha, runs);
-  // A run of the gates is not stopped because `dev` moved: what it proves is used when it ends.
+  const attempts = trainRuns(train, runs);
+  const what = verdict(train.sha, attempts);
   if (what === "wait" || (what === "land" && !land(train, base))) return "wait";
   if (what === "land") return undefined;
   const stale = moved && !movedOnlyInDocuments(base);
@@ -124,20 +183,26 @@ function settle(train: Tip, runs: GatesRun[], now: Date): Tip[] | "wait" | undef
     if (age > YOUNG_SECONDS) must(["gh", "workflow", "run", "gates.yml", "--ref", train.branch]);
     return "wait";
   }
+  if (what === "split") return split(train, base, attempts, now);
+  if (what === "retry" && !stale) return retryGate(attempts[0]) ? "wait" : split(train, base, attempts, now);
+  if (!remove(train)) return "wait";
+  say(`the train ${train.branch} is given up (${stale ? `${INTO} moved before its gates started` : "its gates were cancelled"}); its branches go into the next train`);
+}
+
+function split(train: Tip, base: string, attempts: GatesRun[], now: Date): Tip[] | "wait" | undefined {
   const held = members(REPO_ROOT, base, train.sha);
-  remove(train);
-  if (what !== "split") return void say(`the train ${train.branch} is given up (${stale ? `${INTO} moved before its gates started` : "its gates were cancelled"}); its branches go into the next train`);
   const [only] = held;
-  if (held.length === 1 && only !== undefined) return void refuse(only, now);
+  // A train that goes with no refusal saved is built again with the same branch: save it first.
+  if (held.length === 1 && only !== undefined) refuse(only, now);
+  if (!remove(train)) return "wait";
+  cancelFailed(attempts);
+  if (held.length === 1) return undefined;
   say(`the gates failed for a train of ${held.length} branches; the next train holds the first half`);
   return firstHalf(held);
 }
 
-function sayWhoWaits(runs: GatesRun[], also: "each" | "with-a-run"): void {
-  const left = notes(LEFT_OUT);
-  for (const each of standing(tips(), runs, refused(), inDev)) {
-    const said = leftOutSaid(each.tip.branch, left.get(each.tip.sha));
-    if (said !== undefined) say(said);
+function sayWhoWaits(runs: GatesRun[], notes: TrainNotes, also: "each" | "with-a-run"): void {
+  for (const each of standing(tips(), runs, notes, inDev)) {
     // An old branch that nobody pushed since the gates exist has no run; only the plan names those.
     const quiet = also === "with-a-run" && each.reason === "its gates did not run for its tip";
     if (each.reason !== undefined && !quiet) say(`${each.tip.branch} is not taken: ${each.reason}`);
@@ -149,15 +214,18 @@ function conflictWithDev(tip: Tip): string[] {
   return tried.ok ? [] : conflictsForAHand(tried.out.split("\n").slice(1).filter((path) => path !== ""));
 }
 
-function build(wanted: Tip[], now: Date): void {
-  if (wanted.length === 0) return say("no branch is ready: each is in dev, or has a reason above");
+function leaveOut(each: LeftOut, sha: string | undefined, now: Date): void {
+  say(`${each.branch} is left out: ${oneLine(each.reason)}. Merge origin/${INTO} into the branch and solve it there.`);
+  if (sha !== undefined) noteLeftOut(each, sha, now);
+}
+
+function build(chosen: Batch, now: Date): void {
+  for (const { tip, paths } of chosen.conflicts) leaveOut({ branch: tip.branch, reason: `a conflict in ${paths.join(", ")}` }, tip.sha, now);
+  const wanted = chosen.taken;
+  if (wanted.length === 0) return say(chosen.conflicts.length === 0 ? "no branch is ready: each is in dev, or has a reason above" : "no branch of the batch merges with dev: no train");
   const base = must(["git", "rev-parse", "HEAD"]);
   const made = stack(REPO_ROOT, wanted, finish);
-  for (const each of made.leftOut) {
-    say(`${each.branch} is left out: ${oneLine(each.reason)}. Merge origin/${INTO} into the branch and solve it there.`);
-    const sha = wanted.find((tip) => tip.branch === each.branch)?.sha;
-    if (sha !== undefined) noteLeftOut(each, sha, now);
-  }
+  for (const each of made.leftOut) leaveOut(each, wanted.find((tip) => tip.branch === each.branch)?.sha, now);
   if (made.merged.length === 0) return say("no branch of the batch merges with dev: no train");
   const name = trainName(base, now);
   must(["git", "push", "--quiet", "origin", `HEAD:refs/heads/${name}`]);
@@ -170,12 +238,12 @@ const now = new Date();
 if (process.argv.includes("--plan")) {
   must(["git", "fetch", "--quiet", "--prune", "origin"]);
   const listed = gatesRuns();
-  for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) say(`${train.branch}: ${verdict(train.sha, listed)}`);
-  sayWhoWaits(listed, "each");
-  for (const tip of batch(tips(), listed, refused(), inDev)) {
-    const conflict = conflictWithDev(tip);
-    say(conflict.length === 0 ? `${tip.branch} is ready for the next train` : `${tip.branch} would be left out: a conflict with ${INTO} in ${conflict.join(", ")}`);
-  }
+  for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) say(`${train.branch}: ${verdict(train.sha, trainRuns(train, listed))}`);
+  const noted = trainNotes();
+  sayWhoWaits(listed, noted, "each");
+  const chosen = batch(queue(tips(), listed, noted, inDev), conflictWithDev);
+  for (const { tip, paths } of chosen.conflicts) say(`${tip.branch} would be left out: a conflict with ${INTO} in ${paths.join(", ")}`);
+  for (const tip of chosen.taken) say(`${tip.branch} is ready for the next train`);
   process.exit(0);
 }
 if (must(["git", "rev-parse", "--abbrev-ref", "HEAD"]) !== INTO) must(["git", "switch", "--quiet", INTO]);
@@ -196,6 +264,8 @@ for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) {
   next ??= settled;
 }
 const current = new Map(tips().map((tip) => [tip.branch, tip.sha]));
-sayWhoWaits(runs, "with-a-run");
+const notes = trainNotes();
+sayWhoWaits(runs, notes, "with-a-run");
 const still = next?.filter((tip) => current.get(tip.branch) === tip.sha && !inDev(tip.sha));
-build(still !== undefined && still.length > 0 ? still : batch(tips(), runs, refused(), inDev), now);
+// The half of a failed train goes again as it is; a new batch takes no branch that conflicts with `dev`.
+build(still !== undefined && still.length > 0 ? { taken: still, conflicts: [] } : batch(queue(tips(), runs, notes, inDev), conflictWithDev), now);

@@ -1,4 +1,7 @@
-use super::{Error, Result, command::run};
+use super::{
+    Error, Result,
+    command::{run, unit_state},
+};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
@@ -36,7 +39,7 @@ fn rows(text: &str, names: &[&str]) -> Value {
     )
 }
 
-pub async fn scan() -> Result<Value> {
+async fn scan() -> Result<Value> {
     Ok(rows(
         &run(
             "nmcli",
@@ -67,23 +70,27 @@ struct Connection {
     password: String,
 }
 
-pub async fn connect(args: Value) -> Result<Value> {
+async fn connect(args: Value) -> Result<Value> {
     let connection: Connection = serde_json::from_value(args)?;
     let password = Zeroizing::new(connection.password);
     if password.len() > 256 || password.contains(['\n', '\r']) {
         return Err(Error::Refused("Invalid network password."));
     }
     let networks = scan().await?;
-    if !networks.as_array().is_some_and(|rows| {
+    let Some(network) = networks.as_array().and_then(|rows| {
         rows.iter()
-            .any(|row| row["device"] == connection.device && row["bssid"] == connection.bssid)
-    }) {
+            .find(|row| row["device"] == connection.device && row["bssid"] == connection.bssid)
+    }) else {
         return Err(Error::Refused(
             "That network is no longer available. Scan again.",
         ));
-    }
+    };
+    let ssid = network["ssid"].as_str().unwrap_or_default().to_owned();
+    // nmcli reuses a saved profile of the network, with the password of an earlier attempt, and
+    // keeps the profile of an attempt that failed: each attempt starts from no saved profile.
+    forget(&ssid).await?;
     let input = Zeroizing::new(format!("{}\n", password.as_str()));
-    run(
+    let connected = run(
         "nmcli",
         &[
             "--wait",
@@ -99,30 +106,65 @@ pub async fn connect(args: Value) -> Result<Value> {
         Some(input.as_bytes()),
         40,
     )
-    .await?;
+    .await;
+    if let Err(error) = connected {
+        forget(&ssid).await?;
+        return Err(error);
+    }
     status().await
 }
 
-pub async fn unit(name: &str) -> String {
-    match run(
-        "systemctl",
-        &["show", "--property=ActiveState", "--value", "--", name],
-        None,
-        3,
-    )
-    .await
-    {
-        Ok(value)
-            if ["active", "inactive", "failed", "activating", "deactivating"]
-                .contains(&value.as_str()) =>
-        {
-            value
-        }
-        _ => "unknown".into(),
+/// Deletes the saved Wi-Fi profiles of a network that are not in use.
+async fn forget(ssid: &str) -> Result<()> {
+    if ssid.is_empty() {
+        return Ok(());
     }
+    let profiles = run(
+        "nmcli",
+        &["-t", "-f", "UUID,TYPE,ACTIVE", "connection", "show"],
+        None,
+        10,
+    )
+    .await?;
+    for uuid in idle_wifi_profiles(&profiles) {
+        let saved = run(
+            "nmcli",
+            &[
+                "-t",
+                "-f",
+                "802-11-wireless.ssid",
+                "connection",
+                "show",
+                "uuid",
+                &uuid,
+            ],
+            None,
+            10,
+        )
+        .await?;
+        if saved_ssid(&saved) == ssid {
+            run("nmcli", &["connection", "delete", "uuid", &uuid], None, 15).await?;
+        }
+    }
+    Ok(())
 }
 
-pub async fn status() -> Result<Value> {
+fn idle_wifi_profiles(profiles: &str) -> Vec<String> {
+    profiles
+        .lines()
+        .map(fields)
+        .filter(|row| row.len() == 3 && row[1] == "802-11-wireless" && row[2] == "no")
+        .map(|mut row| row.swap_remove(0))
+        .collect()
+}
+
+fn saved_ssid(saved: &str) -> String {
+    saved
+        .split_once(':')
+        .map_or_default(|(_, value)| value.to_owned())
+}
+
+async fn status() -> Result<Value> {
     let disk = nix::sys::statvfs::statvfs("/persist")
         .map_err(|_| Error::Refused("Persistent storage is unavailable."))?;
     let devices = run(
@@ -144,10 +186,52 @@ pub async fn status() -> Result<Value> {
     Ok(
         json!({"hostname":std::fs::read_to_string("/proc/sys/kernel/hostname")?.trim(),
         "devices": rows(&devices, &["device","type","state","connection"]),
-        "storage":{"used":disk.blocks().saturating_sub(disk.blocks_free())*disk.fragment_size(),"total":disk.blocks()*disk.fragment_size()},
+        "storage":{"used":disk.blocks().saturating_sub(disk.blocks_free())*disk.fragment_size(),"total":disk.blocks()*disk.fragment_size(),"available":disk.blocks_available()*disk.fragment_size()},
         "drives":drives["blockdevices"],"enrolled":std::path::Path::new("/var/lib/anima-daemon/daemon.json").exists(),
-        "daemon":unit("anima-daemon").await,"supplicant":unit("wpa_supplicant").await,
+        "daemon":unit_state("anima-daemon").await,"supplicant":unit_state("wpa_supplicant").await,
         "radio":run("nmcli", &["radio","wifi"], None, 10).await?,
         "network":run("nmcli", &["-t","-f","STATE,CONNECTIVITY","general"], None, 10).await?}),
     )
+}
+
+pub async fn dispatch(operation: &str, args: Value) -> Result<Value> {
+    match operation {
+        "status" => status().await,
+        "scan" => scan().await,
+        "radio-on" => {
+            run("nmcli", &["radio", "wifi", "on"], None, 10).await?;
+            status().await
+        }
+        "connect" => connect(args).await,
+        _ => Err(Error::Refused("Unsupported network operation.")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_scan_preserves_adapter_bssid_and_escaped_ssid() {
+        let scan = rows(
+            r"wlp1s0:AA\:BB\:CC\:DD\:EE\:FF:Home\: Office:80:WPA2",
+            &["device", "bssid", "ssid", "signal", "security"],
+        );
+        assert_eq!(
+            scan,
+            json!([{"device":"wlp1s0","bssid":"AA:BB:CC:DD:EE:FF",
+            "ssid":"Home: Office","signal":"80","security":"WPA2"}])
+        );
+    }
+
+    #[test]
+    fn only_saved_wifi_profiles_that_are_not_in_use_are_forgotten() {
+        let profiles =
+            "1111:802-11-wireless:no\n2222:802-11-wireless:yes\n3333:802-3-ethernet:no\n";
+        assert_eq!(idle_wifi_profiles(profiles), vec!["1111".to_owned()]);
+        assert_eq!(
+            saved_ssid("802-11-wireless.ssid:Home: Office"),
+            "Home: Office"
+        );
+    }
 }

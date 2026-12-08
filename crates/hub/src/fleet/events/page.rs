@@ -91,14 +91,6 @@ mod tests {
     }
 
     #[test]
-    fn api_006_a_cursor_of_one_log_is_refused_by_the_other() {
-        let events = encode_cursor(Log::Events, position());
-        let audit = encode_cursor(Log::Audit, position());
-        assert_eq!(decode_cursor(Log::Audit, &events), None);
-        assert_eq!(decode_cursor(Log::Events, &audit), None);
-    }
-
-    #[test]
     fn api_006_only_the_exact_cursor_text_is_accepted() {
         let good = encode_cursor(Log::Events, position());
         let hyphenated = format!("e1.1904212800123456.{}", position().id.hyphenated());

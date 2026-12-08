@@ -144,14 +144,6 @@ async fn a_crashed_child_or_one_with_a_false_reply_is_fetch_failed() {
     }
 }
 
-#[tokio::test]
-async fn a_source_error_that_the_child_reports_stays_source_failed() {
-    let root = tempfile::tempdir().expect("a folder");
-    let program = script(root.path(), "echo source_failed");
-    let outcome = fetch_in_child(&program, &order(root.path()), Duration::from_secs(10)).await;
-    assert_eq!(outcome, Err(Cause::SourceFailed));
-}
-
 #[test]
 fn the_child_unpacks_only_an_archive_of_the_ordered_sha256() {
     let root = tempfile::tempdir().expect("a folder");

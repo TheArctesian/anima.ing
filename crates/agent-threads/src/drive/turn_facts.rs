@@ -5,7 +5,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{DriveEvent, text_of};
+use super::{ClaudeUsageScope, DriveEvent, text_of};
+
+mod claude_meter;
 use crate::{MAX_TEXT, held};
 
 /// The most steps of one plan that a decoder keeps.
@@ -39,8 +41,14 @@ pub struct Usage {
     /// tokens: of the thread for Codex, of the last turn for Claude Code.
     pub input: u64,
     pub output: u64,
-    /// What Claude Code says the turn cost, in US dollars at list price; Codex says no cost.
+    /// A provider-reported US dollar estimate. Codex reports no cost.
     pub cost_usd: Option<f64>,
+    /// On the runner row, the counts are a verified total of this native provider session.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub session_total: bool,
+    /// A decoder receipt. The runner checks it against the actual session before counting it.
+    #[serde(skip)]
+    pub provider_session: Option<String>,
 }
 
 /// `turn/diff/updated` of Codex: the whole diff of the turn so far.
@@ -74,13 +82,22 @@ pub fn codex_plan(params: &Value) -> DriveEvent {
 /// `thread/tokenUsage/updated` of Codex: `total` is the thread, `last` the last request.
 pub fn codex_usage(params: &Value) -> DriveEvent {
     let usage = &params["tokenUsage"];
+    let input = usage["total"]["inputTokens"].as_u64();
+    let output = usage["total"]["outputTokens"].as_u64();
+    let session = params["threadId"].as_str().filter(|id| !id.is_empty());
+    let provider_session = match (input, output, session) {
+        (Some(_), Some(_), Some(id)) => Some(id.to_owned()),
+        _ => None,
+    };
     DriveEvent::Usage {
         usage: Usage {
             context: usage["last"]["totalTokens"].as_u64(),
             window: usage["modelContextWindow"].as_u64(),
-            input: number(&usage["total"]["inputTokens"]),
-            output: number(&usage["total"]["outputTokens"]),
+            input: input.unwrap_or(0),
+            output: output.unwrap_or(0),
             cost_usd: None,
+            session_total: false,
+            provider_session,
         },
     }
 }
@@ -88,31 +105,34 @@ pub fn codex_usage(params: &Value) -> DriveEvent {
 /// The use of the turn from the `result` line of Claude Code. The context now is the last
 /// request of the turn (its last entry of `iterations`); the window is the largest of the
 /// models that the turn used.
-pub fn claude_usage(value: &Value) -> Option<DriveEvent> {
+pub fn claude_usage(value: &Value, scope: ClaudeUsageScope) -> Option<DriveEvent> {
     let usage = value.get("usage")?;
     let sent = |part: &Value| {
         number(&part["input_tokens"])
-            + number(&part["cache_read_input_tokens"])
-            + number(&part["cache_creation_input_tokens"])
+            .saturating_add(number(&part["cache_read_input_tokens"]))
+            .saturating_add(number(&part["cache_creation_input_tokens"]))
     };
     let context = usage["iterations"]
         .as_array()
         .and_then(|all| all.last())
-        .map(|last| sent(last) + number(&last["output_tokens"]));
+        .map(|last| sent(last).saturating_add(number(&last["output_tokens"])));
     let window = value["modelUsage"].as_object().and_then(|models| {
         models
             .values()
             .filter_map(|model| model["contextWindow"].as_u64())
             .max()
     });
+    let usage = Usage {
+        context,
+        window,
+        input: sent(usage),
+        output: number(&usage["output_tokens"]),
+        cost_usd: value["total_cost_usd"].as_f64(),
+        session_total: false,
+        provider_session: None,
+    };
     Some(DriveEvent::Usage {
-        usage: Usage {
-            context,
-            window,
-            input: sent(usage),
-            output: number(&usage["output_tokens"]),
-            cost_usd: value["total_cost_usd"].as_f64(),
-        },
+        usage: claude_meter::cumulative(value, scope, &usage).unwrap_or(usage),
     })
 }
 

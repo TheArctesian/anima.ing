@@ -100,5 +100,6 @@ pub(super) const fn k1_name(reason: EndReason) -> &'static str {
         EndReason::Timeout => "TIMEOUT",
         EndReason::HubShutdown => "HUB_SHUTDOWN",
         EndReason::ServerCertificateMismatch => "SERVER_CERTIFICATE_MISMATCH",
+        EndReason::VncUserNameNotUsed => "VNC_USER_NAME_NOT_USED",
     }
 }

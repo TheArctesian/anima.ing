@@ -1,0 +1,7 @@
+# `anima model key show`: the value of the model key; the hub makes the first one.
+mutation RevealModelKey {
+  revealModelKey {
+    version
+    value
+  }
+}

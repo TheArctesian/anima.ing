@@ -1,6 +1,6 @@
 import type { HubError } from '$lib/hub/hub';
-import type { SessionDisplay, SessionsApi } from '../api';
-import { ending, recordedEnding, type SessionEnding, type TunnelClose } from '../ending';
+import type { RemoteProtocol, SessionDisplay, SessionsApi } from '../api';
+import { ending, recordedEnding, type EndingTarget, type SessionEnding, type TunnelClose } from '../ending';
 import type { TunnelRefusal } from '../tunnel/state';
 import type { TerminalLink } from '../tunnel/terminal/link';
 import type { SessionPolicy } from '../transfer';
@@ -64,6 +64,11 @@ const REFUSED: Readonly<Record<string, string>> = {
   unreachable: 'Could not open the session. The hub did not answer.',
 };
 const REFUSED_OTHER = 'Could not open the session.';
+/** The `CONFLICT` refusal of a remote start (K4 §1); never the hub's own message (LOG-007). */
+export const REMOTE_CONFLICT: Readonly<Record<RemoteProtocol, string>> = {
+  RDP: 'Could not open the session. RDP certificate not accepted yet: run the connection test first.',
+  VNC: 'Could not open the session. The hub refused it: check the VNC settings, then run the connection test.',
+};
 
 function refusedEnding(error: HubError | TunnelRefusal, conflict: string | undefined): SessionEnding {
   if ('problem' in error) return { reason: undefined, opened: false, text: `${REFUSED_OTHER} ${error.message}` };
@@ -94,18 +99,20 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   readonly #api: Pick<SessionsApi, 'endSession'>;
   readonly #onended: (ending: SessionEnding) => void;
   readonly #conflict: string | undefined;
+  readonly #target: EndingTarget | undefined;
   #stoppedWith: string | undefined;
 
   constructor(
     start: ConnectionStart<Tunnel, State>,
     api: Pick<SessionsApi, 'endSession'>,
     onended: (ending: SessionEnding) => void,
-    conflict?: string,
+    remote?: { readonly conflict: string; readonly target: EndingTarget },
   ) {
     this.#start = start;
     this.#api = api;
     this.#onended = onended;
-    this.#conflict = conflict;
+    this.#conflict = remote?.conflict;
+    this.#target = remote?.target;
   }
 
   get tunnel(): Tunnel | undefined {
@@ -185,13 +192,13 @@ export class SessionConnection<Tunnel extends FollowedTunnel<State>, State exten
   #final(provisional: SessionEnding, endReason: SessionEnding['reason'] | null): SessionEnding {
     const stopped = this.#stoppedWith;
     if (stopped !== undefined) return { reason: 'OPERATOR', opened: provisional.opened, text: stopped };
-    return recordedEnding(provisional, endReason);
+    return recordedEnding(provisional, endReason, this.#target);
   }
 
   async #end(attempt: number, sessionId: string, state: State): Promise<void> {
     const progress = { ...progressOf(this.stage), stopped: true };
     // A stopped attempt shows its own text at once, not the reason its close would give for a moment.
-    const provisional = this.#final(ending(state), undefined);
+    const provisional = this.#final(ending(state, this.#target), undefined);
     this.stage = { kind: 'ending', ending: provisional, progress };
     const recorded = await this.#api.endSession(sessionId);
     if (attempt !== this.#attempt || this.#closed) return;

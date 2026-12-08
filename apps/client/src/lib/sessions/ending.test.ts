@@ -100,3 +100,27 @@ describe('the terminal tunnel\'s end message (K4 §8.4, §8.6)', () => {
     expect(isEndReason(value)).toBe(false);
   });
 });
+
+describe('ending texts of Linux screen sharing (LVS-008, LVS-009)', () => {
+  const LINUX_VNC = { protocol: 'VNC', os: 'LINUX' } as const;
+
+  it('LVS-008: VNC_USER_NAME_NOT_USED says to clear the user name, not "Gateway error"', () => {
+    expect(recordedEnding(ending(opened(1000, 0x0303)), 'VNC_USER_NAME_NOT_USED').text).toBe(
+      'This VNC server does not use a user name. Clear the user name, or use Turn on screen sharing again.',
+    );
+    expect(isEndReason('VNC_USER_NAME_NOT_USED')).toBe(true);
+  });
+
+  it('LVS-009: a refused password on a Linux VNC session says to make a new one', () => {
+    const text = 'The computer refused the VNC password. Use Turn on screen sharing again to make a new one.';
+    expect(ending(opened(1011, 0x0301), LINUX_VNC).text).toBe(text);
+    expect(recordedEnding(ending(opened(1000), LINUX_VNC), 'AUTH_FAILED', LINUX_VNC).text).toBe(text);
+  });
+
+  it('LVS-009: a refused sign-in elsewhere keeps the general text', () => {
+    const general = 'The device refused the sign-in, or no credential is stored.';
+    expect(ending(opened(1011, 0x0301), { protocol: 'VNC', os: 'MACOS' }).text).toBe(general);
+    expect(ending(opened(1011, 0x0301), { protocol: 'RDP', os: 'LINUX' }).text).toBe(general);
+    expect(ending(opened(1011, 0x0301), { protocol: 'VNC' }).text).toBe(general);
+  });
+});

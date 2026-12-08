@@ -93,9 +93,11 @@ export function stepText(step: HostedStep, here: 'this computer' | 'this device'
       return { title: 'Starting', line: inApp ? 'Opening the sign-in.' : 'Getting a code.', action: null };
     case 'waiting':
       return {
-        title: 'Continue in your browser',
-        line: step.opened ? 'Check that the browser shows this code.' : 'The browser did not open. Open the page, then check the code.',
-        action: 'Open the page',
+        title: 'Finish signing in',
+        line: step.opened
+          ? 'Check that this code matches the one in your browser, then return here after you approve the sign-in.'
+          : 'The browser did not open. Open it again or use the sign-in link. Check that the codes match, then return here after approval.',
+        action: 'Open browser',
       };
     case 'hub':
       return { title: 'Your hub is starting', line: JOB_LINE[step.job ?? 'asking'], action: null };

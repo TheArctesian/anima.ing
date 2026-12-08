@@ -1,5 +1,5 @@
 /** Sub-pixel layout settling is not a move. */
-export const ANCHOR_TOLERANCE_PX = 2;
+const ANCHOR_TOLERANCE_PX = 2;
 
 interface Anchor {
   readonly top: number;

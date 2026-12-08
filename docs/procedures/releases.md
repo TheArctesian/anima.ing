@@ -6,10 +6,10 @@ This table is the only record of what is released (PLN-016). A different documen
 
 | Target | Feed | Newest version | State | Evidence |
 | --- | --- | --- | --- | --- |
-| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.2.1 (2026-11-17, commit `b361eb5f`). 0.2.0 was the first release (2026-11-17, commit `43291afc`) | Published, signed with the Developer ID and notarized | [s12-packaging-tasks.md](../plans/one-click/s12-packaging-tasks.md) Section 6.4. Both feeds answered 200 with 0.2.1 on 2026-11-17 (`curl`) |
-| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | None | Not published | The feed answered 404 on 2026-11-17 (`curl`) |
+| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | Both public feeds gave 0.8.24. The updater signature verified. Stapler and Gatekeeper accepted the downloaded DMG. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
+| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first public Linux release. | Published | The public feed gave 0.8.24. The updater signature verified. The published AppImage opened the Anima window in a clean Xvfb session on Framework. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
 
-The update of an installed application from the feed (OD-16 to OD-18 of the design specification): [hosted-mode.md](../proposals/hosted-mode.md), Section 3, says that the operator saw the update work on a second Mac with 0.2.0 on 2026-11-16. No entry of [need-human-testing.md](../need-human-testing.md) holds that result yet: its row REL-1 ("A real release") is open, and the operator sets it. Linux has no release, so nothing is verified there.
+The bundled macOS command in 0.8.24 reported its version and started an MCP session with a test hub on loopback. The Linux AppImage carried the command at the same version. The update that the operator saw on a second Mac with 0.2.0 is in Section 3 of [hosted-mode.md](../proposals/hosted-mode.md). HT-036, REL-1 and HT-153 remain open for the installed update and sign-in checks. [Human checks](../need-human-testing.md)
 
 The releases 0.2.0 and 0.2.1 carry the program under its old name, `anima-agent`, and without its version report: the commits of R-122 and R-126 are not in them.
 
@@ -21,7 +21,9 @@ On the first path a release starts only from the Builds view (BLD-001, UPD-007).
 target and upload the unsigned files to the R2 bucket `anima-releases`. The hub checks them, signs
 the updater file with the updater key it holds, writes `<file>.sig` beside it and then
 `https://releases.anima.ing/<target>-<arch>/latest.json` (BLD-064 to BLD-067, R-117). Installed apps read
-that feed. The hub side, its R2 credentials and the bucket setup are in
+that feed. After a Builds publish, the hub prunes the files and updater signatures of older
+Builds jobs for that target, keeping the 3 newest and any version a live feed names (BLD-086).
+The hub side, its R2 credentials and the bucket setup are in
 [deploy/README.md](../../deploy/README.md).
 
 The old GitHub release workflow was removed by R-114; the file `.github/workflows/release.yml` of
@@ -97,26 +99,28 @@ The workflow is on `main`. HT-036 of [need-human-testing.md](../need-human-testi
 
 **The switch.** While the repository variable `ANIMA_PUBLIC_RELEASES` is not `on`, a push to `main` builds nothing and publishes nothing; the summary of the run says what it would release. The variable does not exist today, so public releases are off. "To switch public releases on" below has the steps.
 
-### Windows builds and releases (WIN2)
+### Windows builds and releases (WIN2, WIN3)
 
-The `gates` workflow calls `.github/workflows/windows-trial.yml` for `dev` and each merge
-train, and refuses a train whose native checks fail. This also builds artifacts when the
-merge train advances dev with GitHub's workflow token (which does not trigger push workflows).
-The Actions gates run produces
-`windows-trial` (the per-user NSIS installer, SHA256SUMS and source commit) and
-`windows-trial-cli` (the standalone command). Download and extract the artifact, then run
+`.github/workflows/windows-trial.yml` runs on pushes to `platform/windows-desktop`. The branch is
+outside the common merge train. Advance it from a qualified shared revision by fast-forward when
+possible. If it has Windows work in progress, merge the shared revision there and let Windows CI
+test the result. Submit any fixes for the shared code on work branches through the common train.
+
+The workflow tests the revision of its event and produces `windows-trial` (the per-user NSIS
+installer, SHA256SUMS and source commit) and `windows-trial-cli` (the standalone command) after
+cross-lint, native gates and installation checks pass. Download and extract the artifact, then run
 `Anima_0.0.1_x64-setup.exe`. These trials are unsigned and have automatic updates disabled.
-Run the existing `gates` workflow manually on `dev` to make a new trial. After the new
-workflow is on the default branch, it can also be run directly by hand. Artifacts last 14 days.
+Run `gh workflow run windows-trial.yml --ref platform/windows-desktop` to build a trial by hand.
+Artifacts last 14 days.
 
 The Windows job builds on `windows-2025` with MSVC, runs all native gates, checks compiler
 discovery, installs the package silently and compares all seven installed sidecars with
 the packaged files. It also checks the installed CLI version and PostgreSQL payload.
 `windows-gates` keeps the native gate log even when a trial fails.
 
-The public `release` workflow builds the same package at the version of `main`. Its
-Windows job requires Authenticode signing; the installer and sidecars must have a valid,
-timestamped publisher signature. The isolated `sign` job then adds the Tauri updater
+A public Windows release calls this workflow for the exact release commit and builds the
+package at the version of `main`. The installer and sidecars require a valid, timestamped
+Authenticode signature. The isolated `sign` job then adds the Tauri updater
 signature after all platform jobs pass. The publish job checks hashes and signatures
 before it writes the versioned files, then writes `windows-x86_64/latest.json` last.
 
@@ -130,9 +134,9 @@ the switch is `on`, Windows takes part in the release decision, including recove
 missing feed: while no Windows feed exists, the next push to `main` is a release of each platform.
 The site (repository `anima-site`, `src/lib/release/release.ts`) lists only macOS and Linux,
 and on 2026-11-22 no Windows feed was ever published, so no Windows client reads a feed that a
-release leaves out. The trials of Windows that `gates` runs for `dev` and each train do not
-read this switch. If the switch is set to `on` and later removed again, the Windows feed stays
-at its last version and its clients get no update until the switch is `on` again. To build Windows again, the operator first puts
+release leaves out. The unsigned trials on `platform/windows-desktop` run independently of this switch.
+If the switch is set to `on` and later removed again, the Windows feed stays at its last version and its
+clients get no update until the switch is `on` again. Before publishing for Windows, the operator puts
 the two secrets below in `release-windows`, then sets
 `gh variable set ANIMA_PUBLIC_WINDOWS --body on --repo TheArctesian/anima.ing`.
 
@@ -219,7 +223,7 @@ The push is the release, when the switch is on. `dev` needs no merge back: the n
 
 The branch rule set `main line` keeps the first line of `main`: it restricts deletions and blocks force pushes ("The state of GitHub"). It must not get "Require linear history": that forbids the merge commit that the version needs. The rule set `release tags` is no longer used by the workflow; it can stay.
 
-What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the base of a gates run does not change (`BASE_REF`, default `phase-2`).
+What each other stream that pushes to `main` today must be told (Codex, and each coding agent with rules of its own): (1) start from `origin/dev` and merge into `dev`; (2) never push to `main`: a push to `main` is a public release; (3) never fast-forward `main`; (4) the baseline gate uses `BASE_REF` (default `origin/dev` locally); CI pins the target dev revision, or the previous tip for a push to dev.
 
 ### The state of GitHub
 
@@ -275,6 +279,69 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY --env release-sign --repo TheArctesian/a
 ```
 
 If a second account gets write access: add "Require a pull request before merging" to the branch rule set of `main` ("The branch `dev` and the act that releases"). A person who can change `main` releases.
+
+### Staged release cutover (B8l)
+
+Run this sequence after these workflows are on `main`. Existing `main` pushes use the
+normal public workflows. The new schedules, nightly publication, and targeted `dev`
+checks are off until their switches are set. B8n moves the two publishers of `dev`,
+internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
+
+1. Run **Staging qualification** by hand on `main`. It pins one `dev` commit and uses
+   the full Linux and native macOS suites. The run summary and `staging-qualification`
+   artifact record the source, tree, gate definition, and run attempt. A candidate with a
+   different gate workflow waits for the operator to install that workflow on `main`
+   through the normal release path.
+2. Check that each required job passed. Use a protected `staging-advance` environment on
+   `main`, then enable `ANIMA_STAGING_ADVANCE` to advance `staging` only after qualification.
+   `ANIMA_STAGING_QUALIFICATION` enables the 03:00 Pacific nightly schedule. Review the train's
+   macOS shadow reports before setting `ANIMA_TARGETED_DEV_TRAIN`. The train requires a
+   qualified staging tree before it can skip macOS. Its first allowlist covers document and
+   client test files. Other batches retain the full native check.
+3. Set up `https://nightly-releases.anima.ing` and the separate `anima-nightlies` bucket.
+   Set the repository variable `NIGHTLY_UPDATER_PUBLIC_KEY`. Put the corresponding
+   `NIGHTLY_UPDATER_PRIVATE_KEY` and optional `NIGHTLY_UPDATER_PASSWORD` in `nightly-sign`.
+   The Mac nightly build uses the Developer ID and notary inputs in the existing
+   `release` environment. The nightly workflow takes only these Apple credentials
+   from that environment, and it runs only on `main`.
+   Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
+   sign artifacts. Use disposable GUI environments for install checks. Complete the
+   isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
+   The publish job runs on `main` in `release-publish`. Its first credential step uses
+   the existing R2 key to issue a 20-minute session for `anima-nightlies`. The publisher
+   receives the session and no parent secret. Use `ANIMA_NIGHTLY_PUBLISH=check` to test
+   the production credential without uploading files. The job checks that the session
+   can list the nightly bucket and that the stable bucket denies the request.
+   Set `ANIMA_NIGHTLY_PUBLISH=on` after HT-225. Retry a failed publication from the same
+   run so it uses the existing signed files.
+4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
+   commit or exact source input. It computes the merge with `main` first and `staging`
+   second. A conflict, changed tree, or missing full qualification stops it. Manual runs
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Sunday Pacific. It selects the latest qualified staging tree available when the run starts.
+5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
+   `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
+   permission and permission to advance protected `main`. Keep the environment limited
+   to `main`. Enable `ANIMA_SUNDAY_PROMOTION` only when the operator commissions the
+   schedule. The job refuses a changed parent at Git's push negotiation. The normal
+   push workflows publish, including the private hosted canary and fleet handoff. Check
+   each publication's outcome and rerun its failed jobs on the same commit if necessary.
+   `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.
+
+#### Preview distribution from staging (B8n)
+
+After the first successful advance, allow `staging` in the protected `release` and
+`os-preview` environments. Enable `ANIMA_TESTFLIGHT_STAGING` for Anima Internal
+and retain `ANIMA_OS_RELEASES` for the OS preview. Retire `ANIMA_TESTFLIGHT_DEV`.
+Keep the stable `main` configuration for external TestFlight and the other stable lanes.
+
+**Staging distribution** checks the current qualified `staging` commit after qualification.
+A schedule catches up when GitHub does not deliver the completion event. Each dispatch
+carries the source SHA. Each publisher verifies that SHA and its full qualification
+before it starts. The merge train does not queue a release. The `os/automatic-releases`
+branch and manual proof runs outside `staging` can build the OS preview for testing.
+The public OS preview feed is written only from `staging` after its install, upgrade and
+Railpack checks pass. Verify the first staged TestFlight build under HT-046 and the
+first staged OS preview under HT-069.
 
 ### A trial that publishes nothing
 
@@ -339,7 +406,45 @@ A Mac with 0.2.1 from the DMG: the application reads its feed at start and each 
 | The token can read but cannot write | The job `bucket` only reads | The first write is a file of Linux under a new version folder; the feeds are not changed when it fails. Make a token with "Object Read & Write" for that bucket, set the two secrets, and select "Re-run failed jobs" |
 | The public address does not give a new file | No trial puts a file | `publish` reads each file at `https://releases.anima.ing` before it writes a feed. The address did not keep an answer in its cache on 2026-11-19 (`cf-cache-status: DYNAMIC` for a feed, for the DMG and for the 404 of Linux) |
 | `publish` stops between Linux and macOS | — | The Linux feed is new and the macOS feeds still give 0.2.1. "Re-run failed jobs" writes the same files again and goes on. If you do not, the next push that is a release publishes both |
-| The AppImage does not start on a Linux computer | No machine of GitHub starts it | The check of the operator (R-192, HT-036 step 2). It is the reason that the switch is off |
+| The AppImage does not start on a Linux computer | The original trial checked extraction only | Run the FUSE 3 startup check below and the operator's desktop check (R-192, HT-036 step 2) |
+
+#### FUSE 3 startup (INS-005)
+
+The release and nightly Linux builds run `deploy/bin/appimage-fuse-check` on the built file. The
+container has `fuse3` and removes its unsuffixed compatibility link. If it can open `/dev/fuse`,
+it starts the AppImage directly and through the generated launcher, as an unprivileged user with
+both a setuid helper and then a capability-only helper. The launcher must start with
+both helpers absent and the environment unset, even when the runner cannot provide `/dev/fuse`.
+It must also start under `no_new_privs` while a setuid helper is present. A sandboxed agent session
+(for example the MCP server of a coding agent) runs with `no_new_privs` or in a user namespace that
+does not map root, so no setuid helper can mount there. The launcher reads `/proc/self/status` and
+`/proc/self/uid_map` and selects extract-and-run in that case, unless the caller set
+`FUSERMOUNT_PROG` or `APPIMAGE_EXTRACT_AND_RUN`.
+
+The 0.8.31 Linux build used [Tauri CLI 2.12.4](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy.rs),
+which fetched `linuxdeploy-07333c6` and the `continuous` AppImage plugin. The built file reports
+[type2-runtime `fedfad5`](https://github.com/AppImage/type2-runtime/commit/fedfad51acc2860b2916a1eef32ba4a500ff31ef).
+That runtime recognizes `fusermount3` in `PATH` but its automatic search requires a root-owned
+setuid helper. An explicit `FUSERMOUNT_PROG` skips that search. The upstream
+[non-setuid helper fix](https://github.com/AppImage/type2-runtime/pull/151) is open as of 2026-12-05.
+The 0.8.31 artifact exited 127 in an amd64 container with a non-setuid `fusermount3`. With mount
+capability on that helper, the new launcher selected it and the bundled CLI answered MCP
+`initialize` using a loopback test hub. The local Docker host emulated the AppImage with QEMU.
+
+The Linux bundle builds that pinned upstream source with a small local fallback for
+`/usr/bin/fusermount3`. The runtime keeps upstream's setuid search and respects an explicit
+`FUSERMOUNT_PROG`. If automatic discovery finds no helper, it accepts the system path only when
+it resolves to a root-owned executable regular file without group or other write access. A
+non-setuid helper elsewhere on `PATH` is not eligible through this fallback.
+
+The
+[linuxdeploy plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/blob/536b068787179ea901964bd7dabc7bf61e4941c3/src/main.cpp)
+accepts `LDAI_RUNTIME_FILE` and passes it to `appimagetool --runtime-file` during bundling. The Tauri
+AppImage config has no runtime field. The build compares the resulting AppImage prefix with the
+selected runtime, excluding the digest slot filled by `appimagetool`, before release or nightly
+hashing and signing. The pinned source archive,
+upstream build scripts with their dependency hashes, and the patch are the corresponding source
+for the runtime. Replace the local patch when a reviewed upstream runtime supports the same hosts.
 
 #### The steps
 
@@ -431,10 +536,8 @@ What is not known until the first run: if the Linux program starts on a computer
 
 ### The iOS application: TestFlight (R-203; task B8i)
 
-The branch workflow [TestFlight](../../.github/workflows/testflight.yml) runs on a push to
-`dev` or `main`. Once the workflow is on `main`, GitHub enables manual dispatch and
-the scheduled check. The check runs every 20 minutes and dispatches any new `dev`
-revision that the merge train pushed with GitHub's workflow token. Each build gets a
+The branch workflow [TestFlight](../../.github/workflows/testflight.yml) runs on an eligible
+push to `main` and on dispatch of a qualified `staging` revision. Each build gets a
 unique number from the workflow run sequence. Public builds take their version from
 the first-parent history of `main`. Internal builds use the same number with a minimum
 version of 0.8.40, which sorts above the old manual build 0.8.39.
@@ -444,21 +547,25 @@ target of iOS 15 for uploads from April 2027.
 
 | Branch | GitHub environment | GitHub variable | TestFlight group |
 | --- | --- | --- | --- |
-| `dev` | `release` | `ANIMA_TESTFLIGHT_DEV=on` | Anima Internal |
+| `staging` | `release` | `ANIMA_TESTFLIGHT_STAGING=on` | Anima Internal |
 | `main` | `release` | `ANIMA_TESTFLIGHT_MAIN=on` | [Public TestFlight beta](https://testflight.apple.com/join/SwDsVg4Z) |
 
-The operator authorized the `release` environment to allow deployments from `dev` and
-`main`. Both jobs use the existing iOS secrets. The operator supplies
+At cutover, permit `staging` and `main` in the `release` environment. Both jobs use
+the existing iOS secrets. The operator supplies
 `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`,
 `IOS_PROVISIONING_PROFILE_BASE64`, `ASC_API_PRIVATE_KEY`, `ASC_API_KEY_ID` and
 `ASC_API_ISSUER_ID` in `release`. The key is an App Store Connect team key
 with App Manager access. The old `ANIMA_PUBLIC_TESTFLIGHT` switch stays off when
 using the branch workflow.
 
-Keep automatic distribution off for Anima Internal. Xcode marks `dev` uploads as
+Keep automatic distribution off for Anima Internal. Xcode marks `staging` uploads as
 TestFlight Internal Only. The signed archive carries the export exemption recorded for
 build 900.0.4. Review that declaration before releasing changes that affect the app's
-encryption or its linked libraries. After processing, the workflow checks Apple's recorded
+encryption or its linked libraries. If the operator confirms the exemption for the public
+build, set `IOS_TESTFLIGHT_EXPORT_EXEMPT` to `true` in the `release` environment. The next
+signed archive will include `ITSAppUsesNonExemptEncryption=false` in its `Info.plist`.
+For an existing upload with Missing Compliance, use Manage next to the build in App Store
+Connect to complete the export questions. After processing, the workflow checks Apple's recorded
 build audience and testing status, then adds the build to Anima Internal. When it
 publishes the newest internal build, it keeps that build and one rollback in the group.
 Older internal iOS builds are removed from the group and can be added back in App Store
@@ -553,8 +660,11 @@ builds `anima-daemon`, the daemon that the application installs on the computer 
 | File | macOS | Linux AppImage |
 | --- | --- | --- |
 | `anima`, `anima-local-hub`, `anima-hub`, `anima-database`, `anima-gateway`, `anima-daemon`, `anima-link` | `Anima.ing.app/Contents/MacOS/` | `usr/bin/` |
+| `anima-applications`, `anima-hosting-settings` (task H33 of the [hosted applications plan](../plans/hosted-applications-plan.md)) | Not carried (OD-HOST-25) | `usr/bin/` |
 | The PostgreSQL tree | `Anima.ing.app/Contents/Resources/database/` | `usr/lib/Anima.ing/database/` |
 
+- The application puts `anima-applications` and `anima-hosting-settings` beside its copy of
+  `anima-daemon` in `~/.local/bin/`, where `anima-daemon applications on` takes them from.
 - The Rust programs come from one `cargo build`. `anima-link` comes from `link/build.sh`, the
   tree from `apps/desktop/src-tauri/database-tree/build.sh`. The builder runs the two scripts
   with `/bin/sh` from its clone. The tree is built from the pinned source at each release; the
@@ -614,6 +724,8 @@ The rules of the workflow file have a test too: `bun test deploy/test/release-wo
 2. A feed whose version differs from the running one is offered. With `allowDowngrades: true` an
    older feed is offered too, which is how a rollback installs. The hub refuses to write an older
    feed (BLD-069), so a rollback is a manual write of an older `latest.json` to the bucket.
+   Pause Builds publishing during a manual rollback and confirm that the target version's files
+   and signature are still in the bucket before you write its feed (BLD-086).
 3. The plugin downloads the file and verifies its minisign signature with `plugins.updater.pubkey`
    before it installs anything (UPD-002). With `requireSignedVersion` the signature must also name
    the announced version in its trusted comment.

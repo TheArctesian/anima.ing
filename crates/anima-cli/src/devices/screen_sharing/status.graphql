@@ -1,0 +1,21 @@
+# `anima device screen-sharing status`: the last setup and the VNC settings it changed. No secret
+# is selected (LVS-010).
+query ScreenSharingStatus($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    screenSharingSetup {
+      state
+      requestedAt
+      finishedAt
+      message
+    }
+    vnc {
+      enabled
+      port
+      username
+      credentialStored
+      credentialSource
+    }
+  }
+}

@@ -47,20 +47,6 @@ async fn sec_003_password_round_trips(pool: PgPool) {
     migrations = "./migrations",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn sec_003_private_key_round_trips(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, private_key(None)).await.unwrap();
-    let loaded = load_ssh(&pool, &vault, (id, HOST)).await.unwrap();
-    assert!(matches!(
-        loaded,
-        Some(SshSecret::PrivateKey { key, passphrase: None }) if key.expose() == KEY.as_bytes()
-    ));
-}
-
-#[sqlx::test(
-    migrations = "./migrations",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn sec_003_private_key_with_passphrase_round_trips(pool: PgPool) {
     let (vault, id) = (vault(1), device(PVE_01));
     store(&pool, &vault, id, private_key(Some(PASSPHRASE)))

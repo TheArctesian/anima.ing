@@ -6,7 +6,7 @@ import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
 import { installDesktopShell, type Scenario } from '../threads/desktop-shell';
 import { OLDER_HOLDER } from '../threads/scenario';
-import { card, newThread } from './draft';
+import { card } from './draft';
 
 // Runs with `GALLERY_CODE_SHELL=1`.
 
@@ -53,8 +53,8 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
     test('27-sent-prompt.png', async ({ page }) => {
       await opened(page, SENDING, storedSettings(chosen));
       const inbox = page.getByRole('complementary', { name: 'Threads of this computer' });
-      await newThread(page, inbox, false);
-      await page.getByRole('button', { name: 'or start without a project' }).click();
+      await inbox.getByRole('button', { name: 'New thread' }).click();
+      await expect(page.getByRole('button', { name: 'No project', exact: true })).toBeVisible();
       await page.getByRole('textbox', { name: /Prompt|Message/ }).fill('Explain why the gate stops at the limits');
       await page.keyboard.press('Enter');
       await expect(page.getByText('Explain why the gate stops at the limits')).toBeVisible();

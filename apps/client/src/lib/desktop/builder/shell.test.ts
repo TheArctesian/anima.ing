@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BuilderShellError, desktopBuilderShell, releaseFilesFrom, toolCheckFrom } from './shell';
+import { BuilderShellError, desktopBuilderShell } from './shell';
 
 const core = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn() }));
 const events = vi.hoisted(() => ({ listen: vi.fn() }));
@@ -74,20 +74,19 @@ describe('the upload (BLD-060, BLD-063)', () => {
     expect(core.invoke).toHaveBeenCalledWith('builder_release_files', { target: JOB.target, version: JOB.version });
   });
 
-  it('BLD-063: a file without a lower-case SHA-256 or a positive whole size is a bundle failure', () => {
-    for (const file of [
-      { ...FILE, sha256: 'A'.repeat(64) },
-      { ...FILE, sha256: 'a'.repeat(63) },
-      { ...FILE, size: 0 },
-      { ...FILE, size: 1.5 },
-      { ...FILE, name: 3 },
-    ]) {
-      expect(() => releaseFilesFrom({ files: [file], updater: UPDATER })).toThrow(BuilderShellError);
-    }
-    expect(() => releaseFilesFrom({ files: [], updater: UPDATER })).toThrow(BuilderShellError);
-    for (const updater of ['', { file: FILE.name, signature: 'c2ln' }, undefined]) {
-      expect(() => releaseFilesFrom({ files: [FILE], updater })).toThrow(BuilderShellError);
-    }
+  it.each([
+    ['an upper-case SHA-256', { files: [{ ...FILE, sha256: 'A'.repeat(64) }], updater: UPDATER }],
+    ['a 63-character SHA-256', { files: [{ ...FILE, sha256: 'a'.repeat(63) }], updater: UPDATER }],
+    ['a size of 0', { files: [{ ...FILE, size: 0 }], updater: UPDATER }],
+    ['a size of 1.5', { files: [{ ...FILE, size: 1.5 }], updater: UPDATER }],
+    ['a numeric name', { files: [{ ...FILE, name: 3 }], updater: UPDATER }],
+    ['no files', { files: [], updater: UPDATER }],
+    ['an empty updater name', { files: [FILE], updater: '' }],
+    ['a signed updater', { files: [FILE], updater: { file: FILE.name, signature: 'c2ln' } }],
+    ['no updater', { files: [FILE], updater: undefined }],
+  ])('BLD-063, R-117: an answer with %s is a bundle failure', async (_name, answer) => {
+    core.invoke.mockResolvedValue(answer);
+    await expect(desktopBuilderShell.releaseFiles(JOB)).rejects.toMatchObject({ code: 'bundle' });
   });
 
   it('BLD-060: an upload carries the job and the presigned upload, and no bytes or text of the web view', async () => {
@@ -102,41 +101,17 @@ describe('the upload (BLD-060, BLD-063)', () => {
   });
 });
 
-describe('toolCheckFrom (BLD-028)', () => {
-  it('WIN2: reads the native Windows builder tool check', () => {
-    const answer = { os: 'WINDOWS', arch: 'X86_64', missing: ['tauri-packages', 'go-race-compiler'] };
-    expect(toolCheckFrom(answer)).toEqual(answer);
-  });
-  it('BLD-028: reads the platform and the missing tools', () => {
-    expect(toolCheckFrom({ os: 'LINUX', arch: 'X86_64', missing: ['cargo-nextest', 'postgres', 'updater-public-key'] })).toEqual({
-      os: 'LINUX',
-      arch: 'X86_64',
-      missing: ['cargo-nextest', 'postgres', 'updater-public-key'],
-    });
-  });
-
-  it('BLD-083: a Mac without the Developer ID identity lists it as missing', () => {
-    expect(toolCheckFrom({ os: 'MACOS', arch: 'AARCH64', missing: ['signing-identity'] })).toEqual({
-      os: 'MACOS',
-      arch: 'AARCH64',
-      missing: ['signing-identity'],
-    });
-  });
-
-  it('BLD-028: a Mac without the x86_64 standard library lists that target as missing', () => {
-    expect(toolCheckFrom({ os: 'MACOS', arch: 'AARCH64', missing: ['rust-target-x86_64-apple-darwin'] })).toEqual({
-      os: 'MACOS',
-      arch: 'AARCH64',
-      missing: ['rust-target-x86_64-apple-darwin'],
-    });
-  });
-
-  it('S12 T3: a Linux builder without the tools of the PostgreSQL tree lists them as missing', () => {
-    expect(toolCheckFrom({ os: 'LINUX', arch: 'X86_64', missing: ['tree-tools'] })).toEqual({
-      os: 'LINUX',
-      arch: 'X86_64',
-      missing: ['tree-tools'],
-    });
+describe('checkTools (BLD-028)', () => {
+  it.each([
+    ['WIN2: the native Windows builder', { os: 'WINDOWS', arch: 'X86_64', missing: ['tauri-packages', 'go-race-compiler'] }],
+    ['BLD-028: a Linux builder', { os: 'LINUX', arch: 'X86_64', missing: ['cargo-nextest', 'postgres', 'updater-public-key'] }],
+    ['BLD-083: a Mac without the Developer ID identity', { os: 'MACOS', arch: 'AARCH64', missing: ['signing-identity'] }],
+    ['BLD-028: a Mac without the x86_64 standard library', { os: 'MACOS', arch: 'AARCH64', missing: ['rust-target-x86_64-apple-darwin'] }],
+    ['S12 T3: a Linux builder without the tools of the PostgreSQL tree', { os: 'LINUX', arch: 'X86_64', missing: ['tree-tools'] }],
+  ])('%s: reads the platform and the missing tools', async (_name, answer) => {
+    core.invoke.mockResolvedValue(answer);
+    await expect(desktopBuilderShell.checkTools()).resolves.toEqual(answer);
+    expect(core.invoke).toHaveBeenCalledWith('builder_tools_check', {});
   });
 
   it.each([
@@ -150,8 +125,9 @@ describe('toolCheckFrom (BLD-028)', () => {
     { os: 'LINUX', arch: 'X86_64', missing: ['updater-key-locked'] },
   ])(
     'BLD-028: refuses %j',
-    (answer) => {
-      expect(() => toolCheckFrom(answer)).toThrow(BuilderShellError);
+    async (answer) => {
+      core.invoke.mockResolvedValue(answer);
+      await expect(desktopBuilderShell.checkTools()).rejects.toMatchObject({ code: 'failed' });
     },
   );
 });

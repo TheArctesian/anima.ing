@@ -2,7 +2,9 @@ package tunnel_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -62,5 +64,49 @@ func TestTwoRelaysAreOneOnlyWithTheSameHostAndPort(t *testing.T) {
 	}
 	if relay("relay.example.org").SameAs(tunnel.Relay{}) || !(tunnel.Relay{}).SameAs(tunnel.Relay{}) {
 		t.Error("no relay is the same as no relay only")
+	}
+}
+
+func TestHMD077ARelayOfMoreThanOneNodeIsAListWithEachNodeOnce(t *testing.T) {
+	for _, good := range []string{"a.example.org,b.example.org", "a.example.org:8443,b.example.org", "a.example.org,a.example.org:8443"} {
+		relay, err := tunnel.OwnRelay(good)
+		if err != nil || relay.Name() != "a.example.org" {
+			t.Errorf("OwnRelay(%q) = %q, %v; want a relay named for its first node", good, relay.Name(), err)
+		}
+	}
+	for _, bad := range []string{"a.example.org,", ",b.example.org", "a.example.org,,b.example.org", "a.example.org, b.example.org", "a.example.org,a.example.org:443"} {
+		if _, err := tunnel.OwnRelay(bad); !errors.Is(err, tunnel.ErrBadRelay) {
+			t.Errorf("OwnRelay(%q) = %v, want ErrBadRelay", bad, err)
+		}
+	}
+}
+
+func TestHMD077TwoRelaysAreOneOnlyWithTheSameNodes(t *testing.T) {
+	relay := func(text string) tunnel.Relay {
+		made, err := tunnel.OwnRelay(text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return made
+	}
+	two := relay("a.example.org,b.example.org")
+	if !two.SameAs(relay("a.example.org:443,b.example.org:443")) {
+		t.Error("the same nodes are the same relay")
+	}
+	for _, other := range []string{"a.example.org,c.example.org", "a.example.org", "a.example.org,b.example.org:8443", "b.example.org,a.example.org"} {
+		if two.SameAs(relay(other)) || relay(other).SameAs(two) {
+			t.Errorf("the relay of %q is a different relay", other)
+		}
+	}
+}
+
+func TestHMD083ANodeThatCarriesNoTrafficIsNotANodeOfTheRelay(t *testing.T) {
+	var relay tunnel.Relay
+	region := `{"RegionID":1,"RegionCode":"ams","Nodes":[{"Name":"s","HostName":"stun.example","STUNOnly":true},{"Name":"a","HostName":"derp.example"}]}`
+	if err := json.Unmarshal([]byte(region), &relay); err != nil {
+		t.Fatal(err)
+	}
+	if nodes := relay.Nodes(); !slices.Equal(nodes, []string{"derp.example"}) || relay.Kind() != tunnel.SharedKind {
+		t.Errorf("nodes %q of kind %q; want derp.example of a shared relay", nodes, relay.Kind())
 	}
 }

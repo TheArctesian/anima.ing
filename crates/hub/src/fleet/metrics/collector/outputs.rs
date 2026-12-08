@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use daemon_core::readings::{
     Drive, apfs, df, drives, linux,
     macos::{self, Sysctl},
+    mounts::ReadOnly,
 };
 
 use super::os_release;
@@ -33,6 +34,8 @@ pub(super) struct Parts {
     sysctl: Option<Sysctl>,
     used_bytes: Option<u64>,
     distribution: Option<Distribution>,
+    /// Read before `df` and `lsblk`, which the command table runs after it.
+    read_only: ReadOnly,
 }
 
 impl Parts {
@@ -42,6 +45,7 @@ impl Parts {
             return;
         };
         let reading = &mut self.reading;
+        let read_only = &self.read_only;
         match source {
             Source::Stat => reading.cpu = linux::cpu(bytes),
             Source::Top => reading.cpu = macos::cpu(bytes),
@@ -50,24 +54,35 @@ impl Parts {
             Source::Netstat => reading.interfaces = macos::interfaces(bytes),
             Source::Uptime => reading.uptime_seconds = linux::uptime_seconds(bytes),
             Source::Loadavg => reading.load = linux::load_average(bytes),
-            Source::DiskBytes => reading.disks = df::disks(bytes, 1),
+            Source::Mounts => self.read_only = ReadOnly::linux(bytes),
+            Source::MountList => self.read_only = ReadOnly::macos(bytes),
+            Source::DiskBytes => reading.disks = read_only.writable_disks(df::disks(bytes, 1)),
             Source::DiskKilobytes => {
-                (reading.disks, reading.drives) = apfs::containers(df::disks(bytes, 1024));
+                let disks = read_only.writable_disks(df::disks(bytes, 1024));
+                (reading.disks, reading.drives) = apfs::containers(disks);
             }
             Source::Diskstats => reading.drive_counters = linux::drive_counters(bytes),
-            Source::Drives | Source::DrivesOld => reading.drives = drives::drives(bytes),
+            Source::Drives | Source::DrivesOld => {
+                reading.drives =
+                    drives::drives(bytes).map(|drives| read_only.writable_drives(drives));
+            }
             Source::Sysctl => self.sysctl = Some(macos::sysctl(bytes)),
             Source::VmStat => {
                 let page_size = self.sysctl.and_then(|sysctl| sysctl.page_size);
                 self.used_bytes = macos::memory_used_bytes(bytes, page_size);
             }
             Source::OsRelease => self.distribution = os_release::distribution(bytes),
+            Source::Appliance(appliance) => self.distribution = appliance.distribution(),
         }
     }
 
-    /// The older `lsblk` form runs only when the newer one gave no drives (MET-027).
+    /// An optional command may depend on the output of an earlier command.
     pub(super) fn needs(&self, source: Source) -> bool {
-        source != Source::DrivesOld || self.reading.drives.is_none()
+        match source {
+            Source::DrivesOld => self.reading.drives.is_none(),
+            Source::Appliance(appliance) => appliance.applies_to(self.distribution.as_ref()),
+            _ => true,
+        }
     }
 
     pub(super) fn take_distribution(&mut self) -> Option<Distribution> {
@@ -80,6 +95,7 @@ impl Parts {
             sysctl,
             used_bytes,
             distribution: _,
+            read_only: _,
         } = self;
         let Some(sysctl) = sysctl else {
             return reading;

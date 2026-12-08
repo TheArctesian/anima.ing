@@ -1,9 +1,12 @@
+import { OS_SOURCE } from "./os.ts";
 import type { Gate } from "./gates.ts";
 
 export interface Member {
   folder: string;
   name: string;
   uses?: string[];
+  /** The `test` script of a bun package. */
+  test?: string;
 }
 
 export interface Layout {
@@ -16,8 +19,8 @@ export type Touched = "all" | string[];
 export type Choice =
   | { tier: "nothing"; reasons: string[] }
   | { tier: "documents"; reasons: string[] }
-  | { tier: "code"; rust: Touched; go: boolean; bun: Touched; reasons: string[] }
-  | { tier: "full"; reasons: string[] };
+  | { tier: "code"; rust: Touched; go: boolean; bun: Touched; reasons: string[]; os?: boolean }
+  | { tier: "full"; reasons: string[]; os?: boolean };
 
 const RUST_ROOT = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "clippy.toml", "rustfmt.toml", ".config/", ".cargo/"];
 /** `design/` holds the tokens that the client reads. */
@@ -71,6 +74,7 @@ function add(touched: Touched, name: string): Touched {
 export function choose(paths: string[], layout: Layout): Choice {
   if (paths.length === 0) return { tier: "nothing", reasons: ["no file is different from the base"] };
   if (paths.every(isDocument)) return { tier: "documents", reasons: [`${paths.length} changed file(s), each a document`] };
+  const os = paths.some((path) => path.startsWith("os/"));
   const members = [
     ...layout.crates.map((member) => ({ member, rust: true })),
     ...layout.packages.map((member) => ({ member, rust: false })),
@@ -81,7 +85,9 @@ export function choose(paths: string[], layout: Layout): Choice {
   const reasons: string[] = [];
   for (const path of paths.filter((each) => !isDocument(each))) {
     const owner = ownerOf(path, members);
-    if (path.startsWith(GO_MODULE)) {
+    if (path.startsWith("os/")) {
+      continue;
+    } else if (path.startsWith(GO_MODULE)) {
       go = true;
     } else if (path.startsWith(CONTRACTS)) {
       [rust, bun] = ["all", "all"];
@@ -99,10 +105,10 @@ export function choose(paths: string[], layout: Layout): Choice {
     } else if (owner !== undefined) {
       bun = add(bun, owner.member.name);
     } else {
-      return { tier: "full", reasons: [`${path}: no rule of the fast tier knows this path`] };
+      return { tier: "full", ...(os ? { os } : {}), reasons: [`${path}: no rule of the fast tier knows this path`] };
     }
   }
-  return { tier: "code", rust, go, bun, reasons };
+  return { tier: "code", rust, go, bun, ...(os ? { os } : {}), reasons };
 }
 
 function packageFlags(names: string[]): string[] {
@@ -163,19 +169,28 @@ export function isBusy(load: number, limit: number): boolean {
 
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
+/** A package whose tests run under vitest needs its Vite config (jsdom, `$lib`), so its files run in its folder. */
+function narrowVitest(member: Member, tests: string[]): Gate {
+  const files = tests.map((path) => path.slice(member.folder.length + 1));
+  return { name: "test", group: "bun", argv: ["bun", "run", "--cwd", member.folder, "vitest", "run", ...files] };
+}
+
 function narrowBunTests(touched: string[], paths: string[], packages: Member[]): Gate[] {
   const files: string[] = [];
+  const vitest: Gate[] = [];
   const whole: string[] = [];
   for (const name of touched) {
-    const folder = packages.find((member) => member.name === name)?.folder;
-    const inPackage = folder === undefined ? [] : paths.filter((path) => path.startsWith(`${folder}/`));
+    const member = packages.find((each) => each.name === name);
+    const inPackage = member === undefined ? [] : paths.filter((path) => path.startsWith(`${member.folder}/`));
     const tests = inPackage.filter((path) => TEST_FILE.test(path));
-    if (tests.length > 0) files.push(...tests);
+    if (member !== undefined && tests.length > 0 && member.test?.startsWith("vitest")) vitest.push(narrowVitest(member, tests));
+    else if (tests.length > 0) files.push(...tests);
     else if (inPackage.length > 0) whole.push(name);
   }
   const filters = [...files, ...(paths.some((path) => path.startsWith(WORKFLOWS)) ? ["workflow"] : [])];
   return [
     ...(filters.length > 0 ? [{ name: "test", group: "bun" as const, argv: ["bun", "test", ...filters] }] : []),
+    ...vitest,
     ...(whole.length > 0 ? [{ name: "test", group: "bun" as const, argv: ["bun", "run", ...whole.flatMap((name) => ["--filter", name]), "test"] }] : []),
   ];
 }
@@ -210,15 +225,16 @@ export function fastGates(choice: Choice, full: Gate[], busy?: Busy): Gate[] {
     case "documents":
       return full.filter((gate) => gate.name === "documents");
     case "full":
-      return full;
+      return choice.os ? [...full, OS_SOURCE] : full;
     case "code":
-      if (busy !== undefined && macOnly(busy.paths).length === 0) return busyGates(choice, full, busy);
+      if (busy !== undefined && macOnly(busy.paths).length === 0) return [...busyGates(choice, full, busy), ...(choice.os ? [OS_SOURCE] : [])];
       return [
         ...rustGates(full, choice.rust),
         ...(choice.go ? full.filter((gate) => gate.group === "go") : []),
         ...bunGates(full, choice.bun),
         ...workspaceMaps(choice.rust, testsDeploy(choice.bun)),
         ...full.filter((gate) => gate.group === "quality"),
+        ...(choice.os ? [OS_SOURCE] : []),
       ];
   }
 }

@@ -64,6 +64,23 @@ pub(super) async fn set_publisher_approval(
     Ok(())
 }
 
+/// The hub setting of the community search (R-746); the migration stores its one row.
+pub(super) async fn community_search(db: impl PgExecutor<'_>) -> Result<bool, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT community_search FROM compute.library_settings")
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+pub(super) async fn set_community_search(conn: &mut PgConnection, on: bool) -> Result<(), Error> {
+    sqlx::query("UPDATE compute.library_settings SET community_search = $1")
+        .bind(on)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
 pub(super) async fn resolve(
     db: impl PgExecutor<'_>,
     name: &str,
@@ -75,6 +92,22 @@ pub(super) async fn resolve(
          WHERE a.alias = $1 LIMIT 1",
     )
     .bind(name)
+    .fetch_optional(db)
+    .await?)
+}
+
+/// The identifier of the variant `tag` of the model `name` (task L1-7).
+pub(super) async fn variant_id(
+    db: impl PgExecutor<'_>,
+    name: &str,
+    tag: &str,
+) -> Result<Option<Uuid>, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT v.id FROM compute.variants v JOIN compute.models m ON m.id = v.model_id \
+         WHERE m.name = $1 AND v.tag = $2",
+    )
+    .bind(name)
+    .bind(tag)
     .fetch_optional(db)
     .await?)
 }

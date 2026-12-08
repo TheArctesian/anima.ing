@@ -14,6 +14,8 @@
   import { HostingStore } from '$lib/hosting/store.svelte';
   import { thisComputerShell } from '$lib/desktop/daemon/shell';
   import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
+  import { osUpdatesApi } from '$lib/os-updates/api';
+  import { machineWorkApi } from '$lib/devices/work/api';
   import { readKept } from '$lib/hosted/kept/api';
   import { metricsApi } from '$lib/metrics/api';
   import { useHub } from '$lib/hub/context';
@@ -42,6 +44,7 @@
   import HeartbeatBar from '$lib/checks/HeartbeatBar.svelte';
   import PhoneConnect from '../phone/PhoneConnect.svelte';
   import PhoneHead from '../phone/PhoneHead.svelte';
+  import PhoneHeadWaiting from '../phone/PhoneHeadWaiting.svelte';
   import '../phone/device.css';
   import { detailCalls } from './calls';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -52,6 +55,8 @@
 
   // The panels take data and callbacks; `Detail` and `detailCalls` reach the hub (D-1).
   const hub = useHub();
+  const osUpdates = osUpdatesApi(hub);
+  const work = machineWorkApi(hub);
   const sessions = useSessions();
   const screenSharing = { calls: screenSharingCalls(hub), onEnabled: (next: DeviceDetail) => { detail.setDevice(next); } };
   const now = () => new Date();
@@ -186,6 +191,9 @@
       {#snippet actions()}<PhoneConnect {device} onConnect={connect} onSettings={settings} />{/snippet}
     </PhoneHead>
     <div class="phone-device-tabs"><PhoneDeviceTabs selected={place.tab} onSelect={selectDeviceTab} /></div>
+  {:else if phone && loading}
+    <PhoneHeadWaiting />
+    <div class="phone-device-tabs"><PhoneDeviceTabs selected={place.tab} onSelect={selectDeviceTab} /></div>
   {:else}
     <DeviceBar {device} checks={detail.checks} onConnect={connect} onOpenWeb={openWeb} {screenSharing} onSettings={settings} tabs={device !== null || loading ? deviceTabs : undefined} />
   {/if}
@@ -222,6 +230,8 @@
             onOpenWeb={openWeb}
             onSection={settings}
             readKept={() => readKept(hub)}
+            {work}
+            osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
             checksSummary={phone ? phoneChecks : undefined}
           />
         {/if}

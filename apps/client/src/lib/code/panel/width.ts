@@ -17,26 +17,3 @@ export function clamped(width: number, windowWidth: number, rowWidth: number): n
   if (!Number.isFinite(width)) return DEFAULT_WIDTH;
   return Math.round(Math.max(MIN_WIDTH, Math.min(maxWidth(windowWidth, rowWidth), width)));
 }
-
-/** The panel is kept for each thread, as T3 Code keeps it. */
-export function storageKey(thread: string): string {
-  return `anima.code.panel-width:${thread}`;
-}
-
-/** The kept width of a thread, or the first width. A store that cannot be read gives the first width. */
-export function storedWidth(store: Pick<Storage, 'getItem'>, thread: string): number {
-  try {
-    const kept = Number(store.getItem(storageKey(thread)));
-    return Number.isFinite(kept) && kept >= MIN_WIDTH ? kept : DEFAULT_WIDTH;
-  } catch {
-    return DEFAULT_WIDTH;
-  }
-}
-
-export function keepWidth(store: Pick<Storage, 'setItem'>, thread: string, width: number): void {
-  try {
-    store.setItem(storageKey(thread), String(Math.round(width)));
-  } catch {
-    // The width is a convenience; the panel works without the store.
-  }
-}

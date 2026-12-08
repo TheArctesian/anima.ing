@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use daemon_core::inventory::{
     Architecture, Inventory, Os, Outcome, PROBES, Program, TARGETS, TOOL_FOLDERS, candidates,
-    kernel_release, macos_version, may_run, os_release_version,
+    kernel_release, macos_version, may_run, os_release_distribution, os_release_version,
 };
 use tempfile::TempDir;
 use tokio::process::Command;
@@ -71,7 +71,8 @@ pub async fn inventory(platform: Platform) -> Option<Inventory> {
     let os_version = os_version(os).await?;
     let search = Search::here(os).await;
     let mut found = probe_all((architecture, os, os_version), &search).await;
-    found.remote_access = remote_access().await;
+    super::remote_access::refresh(&mut found).await;
+    found.mobile_tools = super::mobile::collect().await;
     Some(found)
 }
 
@@ -129,12 +130,27 @@ async fn probe_all(system: (Architecture, Os, String), search: &Search) -> Inven
     Inventory::new(system, &outcomes, targets.as_deref())
 }
 
+pub(crate) async fn distribution(platform: Platform) -> Option<String> {
+    if !matches!(platform, Platform::Linux) {
+        return None;
+    }
+    let release = read_os_release().await?;
+    os_release_distribution(&release).map(str::to_owned)
+}
+
+async fn read_os_release() -> Option<Vec<u8>> {
+    match read_capped(Path::new("/etc/os-release")).await {
+        Some(release) => Some(release),
+        None => read_capped(Path::new("/usr/lib/os-release")).await,
+    }
+}
+
 async fn os_version(os: Os) -> Option<String> {
     match os {
         Os::Windows => windows_version(),
         Os::Macos => macos_version(&SW_VERS.run().await.ok()?),
         Os::Linux => {
-            let release = read_capped(Path::new("/etc/os-release")).await;
+            let release = read_os_release().await;
             if let Some(version) = release.as_deref().and_then(os_release_version) {
                 return Some(version);
             }
@@ -272,27 +288,4 @@ fn windows_version() -> Option<String> {
     {
         None
     }
-}
-
-async fn remote_access() -> Option<daemon_core::inventory::RemoteAccess> {
-    let bytes = read_capped(Path::new("/etc/anima/remote-access.json")).await?;
-    let mut found: daemon_core::inventory::RemoteAccess = serde_json::from_slice(&bytes).ok()?;
-    if !found.accepted() {
-        return None;
-    }
-    for (port, user) in [(22, &mut found.ssh_user), (3389, &mut found.rdp_user)] {
-        if user.is_some()
-            && !matches!(
-                tokio::time::timeout(
-                    Duration::from_secs(1),
-                    tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port))
-                )
-                .await,
-                Ok(Ok(_))
-            )
-        {
-            *user = None;
-        }
-    }
-    Some(found)
 }

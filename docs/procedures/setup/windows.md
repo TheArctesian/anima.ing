@@ -49,7 +49,7 @@ This is a WIN2 development build; full parity acceptance remains Open.
 ## Test
 
 Run the platform capability tests with `bun run --cwd apps/client test src/lib/platform/platform.test.ts`. Run `go test ./statedir` from `link` on Windows
-with `-run TestWindows` for ACL, replacement, locking and reparse-point checks.
+for the ACL, replacement, locking and reparse-point checks.
 Run the shell unit tests with
 `bun deploy/bin/windows-command.ts cargo test -p anima-app --lib`.
 The wrapper supplies an actually empty `RUSTC_WRAPPER`; Windows PowerShell 5 removes
@@ -79,7 +79,9 @@ and tests on Windows; a successful cross-build is not a runtime check.
 
 The Windows 11 VM ran 131 shell tests, including a real Credential Manager
 write, reopen and delete, and four link tests for locking/replacement, exposed ACLs,
-reparse-point refusal and the local control socket. The NSIS installer exited with
+reparse-point refusal and the local control socket. Since then, the shared tests in
+`link/statedir/statedir_test.go` check locking, replacement, exposed ACLs and symbolic
+links on Windows, and `files_windows_test.go` keeps only the control socket test. The NSIS installer exited with
 code 0; its installed link file matched the built file's SHA-256. The installed
 application opened its welcome screen and responded to Windows.
 The PowerShell build script passed Windows' parser; the executable and installer

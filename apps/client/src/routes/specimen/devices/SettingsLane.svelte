@@ -31,6 +31,10 @@
       device = saved.device;
       return saved.result;
     },
+    onNewVncPassword: async () => {
+      const answer = await later(unavailable);
+      return { kind: 'failed', text: answer.ok ? '' : answer.error.message };
+    },
     onAcceptHostKey: () => later(unavailable),
     onAcceptServerCertificate: () => later(unavailable),
     onClearCredential: () => later(() => { device = { ...device, ssh: { ...device.ssh, credentialStored: false } }; return stored(false)(); }),

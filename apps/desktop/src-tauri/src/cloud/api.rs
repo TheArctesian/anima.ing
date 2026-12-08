@@ -25,12 +25,20 @@ struct HubAnswer {
 pub struct HubAccess {
     invite: Option<String>,
     claim: String,
+    /// The hub's address now (HMD-082). The web view never gets it: it holds the key of the link.
+    #[serde(default, skip_serializing)]
+    address: Option<String>,
 }
 
 #[cfg(desktop)]
 impl HubAccess {
     pub fn is_joined(&self) -> bool {
         self.invite.is_none()
+    }
+
+    /// The address for a device that is on the link already (`contracts/hosted-access.md`, Section 2).
+    pub fn address_to_offer(&self) -> Option<&str> {
+        self.address.as_deref().filter(|_| self.is_joined())
     }
 }
 
@@ -40,6 +48,9 @@ impl Drop for HubAccess {
             zeroize::Zeroize::zeroize(invite);
         }
         zeroize::Zeroize::zeroize(&mut self.claim);
+        if let Some(address) = self.address.as_mut() {
+            zeroize::Zeroize::zeroize(address);
+        }
     }
 }
 

@@ -1,5 +1,5 @@
 import { readLink } from '$lib/desktop/link/shell';
-import { activeLinkKey } from '$lib/devices/enrollment/enrol-linked-device';
+import { activeLinkKey } from '$lib/link/devices';
 import { linkApi } from '$lib/link/api';
 import { enrolMobileReporter, hasMobileReporter, pushMobileReadings } from '$lib/desktop/metrics/mobile';
 import { devicesApi } from '$lib/devices/client';

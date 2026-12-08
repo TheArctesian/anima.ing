@@ -15,6 +15,7 @@
     maximised?: boolean;
     /** No project: the terminal and the right panel have nothing to show, and their toggles are off. */
     project?: boolean;
+    panelLabel?: string;
     /** The words of each key as the system of the person shows them: "⇧⌘B", "⌘J", "⌥⌘B". */
     keys?: Partial<Record<keyof PanelsOpen, string>>;
     ontoggle: (part: keyof PanelsOpen) => void;
@@ -25,7 +26,7 @@
 
   const ALL: readonly (keyof PanelsOpen)[] = ['details', 'terminal', 'panel'];
 
-  const { open, maximised = false, project = true, keys = {}, ontoggle, onmaximise, parts = ALL }: Props = $props();
+  const { open, maximised = false, project = true, panelLabel = 'Toggle right panel', keys = {}, ontoggle, onmaximise, parts = ALL }: Props = $props();
   const named = (words: string, key: string | undefined): string => (key === undefined ? words : `${words} (${key})`);
 </script>
 
@@ -46,8 +47,8 @@
     </Tooltip>
   {/if}
   {#if parts.includes('panel')}
-    <Tooltip text={named('Toggle right panel', keys.panel)} side="below">
-      <IconButton label="Toggle right panel" icon="panel-right" pressed={open.panel} disabled={!project} onclick={() => ontoggle('panel')} />
+    <Tooltip text={named(panelLabel, keys.panel)} side="below">
+      <IconButton label={panelLabel} icon="panel-right" pressed={open.panel} disabled={!project} onclick={() => ontoggle('panel')} />
     </Tooltip>
   {/if}
   {#if parts.includes('panel') && open.panel && onmaximise !== undefined}

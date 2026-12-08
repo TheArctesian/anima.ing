@@ -24,10 +24,10 @@
   "wiring": [
     "main",
     "lib",
+    "routing",
     "schema",
     "upkeep",
-    "operator",
-    "web_client"
+    "operator"
   ],
   "domains": {
     "events": [],
@@ -36,7 +36,8 @@
       "events",
       "metrics",
       "jobs",
-      "access"
+      "access",
+      "credentials"
     ],
     "credentials": [
       "events"
@@ -91,7 +92,9 @@
       "events",
       "agent_usage",
       "agent_threads",
-      "jobs"
+      "jobs",
+      "artifacts",
+      "checkout"
     ],
     "notifications": [
       "events",
@@ -120,7 +123,10 @@
       "sources",
       "extensions",
       "events",
-      "access"
+      "access",
+      "jobs",
+      "credentials",
+      "containers"
     ],
     "timeline": [
       "events"
@@ -129,7 +135,18 @@
       "events"
     ],
     "link": [],
-    "agent_threads": [],
+    "agent_threads": [
+      "access",
+      "devices",
+      "events",
+      "checkout",
+      "jobs"
+    ],
+    "code_previews": [
+      "access",
+      "agent_threads",
+      "devices"
+    ],
     "agent_usage": [
       "devices"
     ],
@@ -168,7 +185,25 @@
       "events"
     ],
     "jobs": [
-      "events"
+      "events",
+      "devices",
+      "credentials",
+      "access",
+      "checks",
+      "web_interfaces",
+      "notifications"
+    ],
+    "artifacts": [
+      "access",
+      "events",
+      "jobs"
+    ],
+    "checkout": [
+      "credentials",
+      "events",
+      "jobs",
+      "projects",
+      "sources"
     ],
     "rollout": [
       "builds"
@@ -176,7 +211,15 @@
     "routes": [
       "devices",
       "events",
-      "credentials"
+      "credentials",
+      "notifications"
+    ],
+    "os_updates": [
+      "access",
+      "credentials",
+      "devices",
+      "events",
+      "ssh"
     ]
   },
   "graphql": {
@@ -226,7 +269,8 @@
       "access"
     ],
     "projects": [
-      "access"
+      "access",
+      "jobs"
     ],
     "timeline": [
       "access"
@@ -244,9 +288,6 @@
       "devices",
       "metrics"
     ],
-    "agent_threads": [
-      "access"
-    ],
     "agent_usage": [
       "access"
     ],
@@ -254,10 +295,13 @@
       "access"
     ],
     "containers": [
-      "access"
+      "access",
+      "events",
+      "jobs"
     ],
     "catalogue": [
-      "access"
+      "access",
+      "containers"
     ],
     "files": [
       "access"

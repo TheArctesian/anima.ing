@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { CardReadingsFragment } from '$lib/hub/generated/graphql';
 import { GPU, readings } from './bars.fixture';
-import { percentText, barRow, otherDrivesText, type Bar, type BarReadings } from './bars';
+import { percentText, barRow, otherDrivesText, type Bar } from './bars';
 
 function bars(over: Partial<CardReadingsFragment> = {}): readonly Bar[] {
   const row = barRow(readings(over), 'SSH');
@@ -43,12 +43,6 @@ it('6.1: source NONE says "No metrics", SSH without readings says "Waiting for m
   expect(barRow(readings(), 'NONE')).toEqual({ kind: 'empty', text: 'No metrics' });
   expect(barRow(null, 'DAEMON')).toEqual({ kind: 'empty', text: 'Waiting for metrics' });
   expect(barRow(null, 'SSH')).toEqual({ kind: 'empty', text: 'Waiting for metrics' });
-});
-
-it('MET-007: a hub CardReadings fragment is assignable to BarReadings', () => {
-  const fragment: CardReadingsFragment = readings({ vramPercent: 40, vramGpu: GPU });
-  const input: BarReadings = fragment;
-  expect(barRow(input, 'SSH').kind).toBe('bars');
 });
 
 it('MET-030: the disk bar is labelled with its mount and counts the other drives', () => {

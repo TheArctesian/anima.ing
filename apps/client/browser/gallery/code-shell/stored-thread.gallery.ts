@@ -9,10 +9,12 @@ import { EVERY_STATE } from '../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
 const CAPTURE = JSON.parse(readFileSync(new URL('../../../src/lib/code/chat/tests/codex-code-mode-thread.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+const CAPTURE_ID = String(CAPTURE['id']);
 const STORED: Scenario = {
   ...EVERY_STATE,
   rows: [{ ...CAPTURE, entries: undefined, started: '@-30', last: '@-28' }, ...EVERY_STATE.rows],
-  threads: { ...EVERY_STATE.threads, [String(CAPTURE['id'])]: CAPTURE },
+  threads: { ...EVERY_STATE.threads, [CAPTURE_ID]: CAPTURE },
+  listings: [{ thread: CAPTURE_ID, started_by_anima: true, pinned: true, archived: false, title: null, removed: false }, ...EVERY_STATE.listings],
 };
 
 for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 1280)) {

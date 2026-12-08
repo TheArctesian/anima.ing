@@ -6,7 +6,7 @@ use crate::change::Changes;
 use crate::exchange::{Problem, Request};
 use crate::registration::Registration;
 
-/// The shortest poll interval a declaration may ask for (SRC-021).
+/// The hub polls a source no more often than this (SRC-021).
 pub const MIN_POLL_INTERVAL_SECONDS: u32 = 900;
 
 /// A source as the operator sees it before connecting.
@@ -27,14 +27,6 @@ pub struct Declaration {
     pub api_base: &'static str,
     /// `None`: a read-only source. `Some`: the named changes it can make (OD-E14).
     pub changes: Option<Changes>,
-}
-
-impl Declaration {
-    /// Whether the poll interval is allowed (SRC-021).
-    #[must_use]
-    pub const fn poll_interval_is_allowed(&self) -> bool {
-        self.poll_interval_seconds >= MIN_POLL_INTERVAL_SECONDS
-    }
 }
 
 /// How the hub gets a token for the source.

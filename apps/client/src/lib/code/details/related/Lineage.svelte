@@ -21,7 +21,7 @@
   const { rows, onOpen, onStop, stopping, onDisconnect }: Props = $props();
   const related = $derived(rows.filter((row) => row.kind !== 'subagent'));
   const active = $derived(rows.filter((row) => row.kind === 'subagent' && !ended(row)));
-  const previous = $derived(rows.filter(ended));
+  const previous = $derived(rows.filter((row) => row.kind === 'subagent' && ended(row)));
   const failed = $derived(previous.filter((row) => row.status === 'failed').length);
   const onlyPrevious = $derived(related.length === 0 && active.length === 0);
   let folded = $state(true);

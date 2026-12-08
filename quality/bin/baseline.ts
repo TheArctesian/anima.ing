@@ -4,7 +4,7 @@ import { report } from "../src/report.ts";
 
 let ref: string;
 try {
-  ref = baseRefFrom(process.argv, "phase-2");
+  ref = baseRefFrom(process.argv, process.env["BASE_REF"] || "origin/dev");
 } catch (error) {
   if (!(error instanceof BaseRefError)) throw error;
   console.error(`baseline: ${error.message}`);

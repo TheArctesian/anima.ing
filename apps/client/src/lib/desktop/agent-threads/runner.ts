@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { outcomeFrom, updateFrom, type Action, type Outcome, type Update } from '$lib/agent-threads/live/run';
 
 /** The shell's codes (THR-128). */
-export type RunnerProblem = 'caller' | 'not_running' | 'foreign' | 'bad_call' | 'notification' | 'older_daemon' | 'failed';
+export type RunnerProblem = 'caller' | 'not_running' | 'foreign' | 'bad_call' | 'notification' | 'older_daemon' | 'outcome_unknown' | 'failed';
 
 const MESSAGES: Readonly<Record<RunnerProblem, string>> = {
   caller: 'Only the main window can drive the threads.',
@@ -13,6 +13,7 @@ const MESSAGES: Readonly<Record<RunnerProblem, string>> = {
   notification: 'The notification was not shown.',
   older_daemon:
     'The daemon on this computer is older than this app and does not know this call. Quit Anima and open it again: the app updates the daemon at its start. Or install the daemon again in the settings of this computer, at Metrics source: Daemon.',
+  outcome_unknown: 'The prompt may already have reached the runner. Check the thread before sending it again.',
   failed: 'The thread runner did not answer.',
 };
 
@@ -31,10 +32,16 @@ function problemOf(reason: unknown): RunnerProblem {
   return typeof code === 'string' && PROBLEMS.includes(code) ? (code as RunnerProblem) : 'failed';
 }
 
+function startupWords(reason: unknown): string | undefined {
+  if (reason === 'keychain_wait') return 'The Code runner needs Keychain access. In the macOS Keychain prompt for the Anima daemon, click Always Allow.';
+  if (reason === 'holder_locked') return 'An existing holder still owns the Code runner lock. The daemon will retry when the holder exits.';
+  return undefined;
+}
+
 export interface RunnerShell {
   /** A refusal of the runner is an outcome, not an error. */
   call(action: Action): Promise<Outcome>;
-  watch(onUpdate: (update: Update) => void, onLink: (linked: boolean) => void): Promise<() => void>;
+  watch(onUpdate: (update: Update) => void, onLink: (linked: boolean, startup?: string) => void): Promise<() => void>;
   /** A system notification of this computer (THR-059). */
   notify(title: string, words: string): Promise<void>;
 }
@@ -59,7 +66,7 @@ export const desktopRunnerShell: RunnerShell | null = isTauri()
             if (update !== null) onUpdate(update);
           }),
           listen<unknown>('agent-runner:link', (event) => {
-            onLink(event.payload === true);
+            onLink(event.payload === true, startupWords(event.payload));
           }),
         ]);
         try {

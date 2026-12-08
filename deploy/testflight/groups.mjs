@@ -7,7 +7,7 @@ import { URL, URLSearchParams } from 'node:url';
 
 const origin = 'https://api.appstoreconnect.apple.com';
 const publicInvite = 'https://testflight.apple.com/join/SwDsVg4Z';
-const internal = process.env.GITHUB_REF_NAME === 'dev';
+const internal = process.env.GITHUB_REF_NAME === 'staging';
 const mode = process.argv[2];
 
 function jwt() {
@@ -177,7 +177,7 @@ async function distribute(app, group) {
 }
 
 async function main() {
-  if (!['dev', 'main'].includes(process.env.GITHUB_REF_NAME) || !['present', 'distribute'].includes(mode)) {
+  if (!['staging', 'main'].includes(process.env.GITHUB_REF_NAME) || !['present', 'distribute'].includes(mode)) {
     throw new Error('Specify a branch-scoped TestFlight operation.');
   }
   const apps = await list('/v1/apps?filter%5BbundleId%5D=ing.anima.mobile');

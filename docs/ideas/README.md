@@ -87,7 +87,7 @@ The bot writes only the idea stage. It does not write a proposal, a plan, a spec
 
 ## Private working notes
 
-The business vault is a private repository. Its folder `Product/Ideas/` holds the private working notes of each idea. A note there can hold prices, costs, funding, trademark findings, legal doubts and notes about people. None of these items enters this repository (see "Public-safe rules").
+The business vault is a private repository. One of its folders holds the private working notes of each idea. A note there can hold prices, costs, funding, trademark findings, legal doubts and notes about people. None of these items enters this repository (see "Public-safe rules").
 
 The private note and the folder here have one subject. The private note gives the path of the folder here. The folder here gives the title of the private note as its source in the line "Source".
 
@@ -96,7 +96,7 @@ The private note and the folder here have one subject. The private note gives th
 The vault can link to this repository. This repository must not link to the vault.
 
 - A vault note links to `idea.md` here. It uses the form `[[Product/anima/docs/ideas/<name>/idea|<Title>]]`, because the vault holds this repository as a read-only copy in `Product/anima`.
-- A file here names the vault note by its title, as plain text. It does not use a link, a path or an address of the vault.
+- A file here names the vault note by its title, as plain text. It does not use a link, a path or an address of the vault. PLN-024 makes this a rule for each document of this repository.
 - The vault copy of this repository is pinned to one commit. It shows a new idea after the vault moves to a newer commit.
 
 ## Public-safe rules

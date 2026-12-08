@@ -14,7 +14,7 @@
 
   const { draft }: { draft: SettingsDraft } = $props();
 
-  const SYSTEMS: readonly OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'OTHER'];
+  const SYSTEMS: readonly OperatingSystem[] = ['LINUX', 'MACOS', 'WINDOWS', 'IPADOS', 'OTHER'];
   const KINDS = ['server', 'router', 'switch', 'workstation', 'laptop', 'printer'] as const;
   /** DEV-025: the hub reads the operating system of a device at Other whose metrics come over SSH. */
   const detectsOs = $derived(draft.values.os === 'OTHER' && draft.values.metricsSource === 'SSH');

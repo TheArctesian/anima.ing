@@ -55,24 +55,6 @@ fn sec_005_parsed_credential_shows_no_value() {
 }
 
 #[test]
-fn log_007_blank_or_oversized_password_is_refused_without_its_value() {
-    let oversized = "x".repeat(1025);
-    for text in ["", "   ", "\t\n", oversized.as_str()] {
-        let parsed = parse(object(&[("password", Value::from(text))])).unwrap();
-        let Err(errors) = parsed.into_checked() else {
-            panic!("a blank or oversized password must be refused");
-        };
-        assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].field, "credential.password");
-        let message = &errors[0].message;
-        assert!(
-            !message.contains("1025") && !message.contains("xxx"),
-            "{message}"
-        );
-    }
-}
-
-#[test]
 fn password_of_1024_bytes_is_accepted() {
     let longest = "y".repeat(1024);
     let parsed = parse(object(&[("password", Value::from(longest.as_str()))])).unwrap();

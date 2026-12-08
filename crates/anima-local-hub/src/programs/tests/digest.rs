@@ -119,26 +119,6 @@ fn files_that_the_copy_does_not_carry_are_not_in_the_digest() {
 }
 
 #[test]
-fn entries_that_are_made_in_another_order_give_the_same_digest() {
-    let folder = tempfile::tempdir().unwrap();
-    let names = ["b", "a", "c", "ab", "a b", "z"];
-    let (one, two) = (
-        carried_in(&folder.path().join("one"), "m"),
-        carried_in(&folder.path().join("two"), "m"),
-    );
-    let add = |carried: &Carried, names: &mut dyn Iterator<Item = &&str>| {
-        for name in names {
-            fs::write(carried.tree().join("share").join(name), name).unwrap();
-        }
-    };
-
-    add(&one, &mut names.iter());
-    add(&two, &mut names.iter().rev());
-
-    assert_eq!(of(&one), of(&two));
-}
-
-#[test]
 fn two_sets_that_differ_only_in_where_a_name_ends_do_not_give_one_digest() {
     let folder = tempfile::tempdir().unwrap();
     let one = carried_in(&folder.path().join("one"), "m");

@@ -43,6 +43,7 @@ pub struct Accepted {
     /// The batteries, when the batch has them (MET-032).
     pub batteries: Option<Vec<BatchBattery>>,
     pub inventory: Option<Inventory>,
+    pub distribution: Option<String>,
     /// The hardware values, when the batch has them, with the backends this hub knows (CAP-032).
     pub hardware: Option<Hardware>,
     pub daemon_version: Option<String>,
@@ -69,8 +70,10 @@ impl Batch {
         if self.device != device {
             return Err(RefusalCode::WrongDevice);
         }
-        let keys = series_keys(&self.series).ok_or(RefusalCode::Malformed)?;
-        let shaped = points_fit(&self.points, &keys)
+        let inventory_only =
+            self.inventory.is_some() && self.series.is_empty() && self.points.is_empty();
+        let keys = batch_keys(&self.series, inventory_only).ok_or(RefusalCode::Malformed)?;
+        let shaped = (inventory_only || points_fit(&self.points, &keys))
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
@@ -102,7 +105,7 @@ impl Batch {
             Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
             None => None,
         };
-        if !in_range(&self.points, now) {
+        if !inventory_only && !in_range(&self.points, now) {
             return Err(RefusalCode::OutOfRange);
         }
         let points = self
@@ -118,6 +121,7 @@ impl Batch {
             inventory,
             hardware,
             daemon_version: self.daemon_version,
+            distribution: self.distribution,
             agent_usage,
             agent_threads: self.agent_threads,
             keys: self.keys.map(|keys| keys.held),
@@ -264,4 +268,12 @@ fn accepted(point: BatchPoint, keys: &[Option<SeriesKey>]) -> Point {
         })
         .collect();
     Point::new(point.at, values)
+}
+
+fn batch_keys(series: &[BatchSeries], inventory_only: bool) -> Option<Vec<Option<SeriesKey>>> {
+    if inventory_only {
+        Some(Vec::new())
+    } else {
+        series_keys(series)
+    }
 }

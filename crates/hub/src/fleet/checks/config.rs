@@ -104,8 +104,11 @@ const fn icmp_timeout_ms() -> u32 {
 const fn network_timeout_ms() -> u32 {
     5000
 }
+/// The time limit of a check that lists the containers or units of a device.
+pub(crate) const LISTING_TIMEOUT_MS: u32 = 10_000;
+
 const fn listing_timeout_ms() -> u32 {
-    10_000
+    LISTING_TIMEOUT_MS
 }
 const fn tls_port() -> u16 {
     443

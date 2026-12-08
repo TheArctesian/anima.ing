@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { devPushJobs, EACH_JOB, jobLines, jobsFor } from "../../src/gates/jobs.ts";
+import { devPushJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../../src/gates/jobs.ts";
 
 describe("the jobs that a pushed branch needs (gates.ts --jobs)", () => {
   test("a branch of documents only runs the quality gates and no Rust or Go job", () => {
@@ -80,4 +80,14 @@ describe("the jobs of a push to dev (gates.ts --dev-push)", () => {
       expect(chosen.provedBy).toBeUndefined();
     }
   });
+});
+
+
+test("the initial train rule omits macOS only for documents and client tests", () => {
+  const unrelated = ["docs/a.md", "apps/client/src/routes/devices/view.test.ts"];
+  expect(trainMacos(unrelated)).toBe("optional");
+  for (const path of ["apps/client/src/routes/devices/view.ts", "contracts/schema.graphql", "link/rdppeer/peer.go", "unknown"]) {
+    expect(trainMacos([...unrelated, path])).toBe("required");
+  }
+  expect(trainMacos(undefined)).toBe("required");
 });

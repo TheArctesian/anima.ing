@@ -27,7 +27,10 @@ fn sha_011_an_original_comes_back_whole_by_its_handle() {
     let now = SystemTime::now();
     let handle = store.put(&original(answer.clone()), now).expect("stored");
     assert!(is_handle(&handle), "{handle}");
-    assert_eq!(handle, handle_of(&answer.to_string()));
+    assert_eq!(
+        handle, "838cbdea0358fd97df03dc4a",
+        "the SHA-256 of the answer text"
+    );
     let read = store.get(&handle, now).expect("read");
     assert_eq!(read, original(answer));
 }

@@ -5,14 +5,14 @@
   interface Props {
     /** The name of the project of the thread; none for a thread with no project. */
     project?: string;
-    /** The title of the thread that started this one, for a sub thread. */
-    parent?: string;
+    /** The visible ancestors, oldest first. */
+    ancestors?: readonly { readonly id: string; readonly title: string }[];
     /** The title of the open thread. */
     title: string;
     /** Starts a new thread in the project. */
     onproject?: () => void;
-    /** Opens the parent thread. */
-    onparent?: () => void;
+    /** Opens an ancestor thread. */
+    onancestor?: (id: string) => void;
     /** Opens the actions of the thread at its title: T3 opens them 4 px under the title's start. */
     onactions?: (anchor: HTMLElement) => void;
     /** Renames the thread from the header, as T3 Code does on a double-click or "Rename thread"; the words of a refusal. */
@@ -22,7 +22,7 @@
     onrenaming?: (on: boolean) => void;
   }
 
-  const { project, parent, title, onproject, onparent, onactions, onrename, renaming = false, onrenaming }: Props = $props();
+  const { project, ancestors = [], title, onproject, onancestor, onactions, onrename, renaming = false, onrenaming }: Props = $props();
   const projectName = $derived(project ?? 'No project');
   /** T3 cuts a project name in the middle: the start gives way, the last letters stay. */
   const tail = $derived(projectName.length > 16 ? projectName.slice(-8) : '');
@@ -81,18 +81,18 @@
       {/if}
     </li>
     <li class="mark" aria-hidden="true">/</li>
-    {#if parent !== undefined}
+    {#each ancestors as ancestor, index (ancestor.id)}
       <li class="quiet">
-        <Tooltip text={parent}>
-          {#if onparent}
-            <button type="button" class="crumb" aria-label="Open parent thread: {parent}" onclick={onparent}><span class="name">{parent}</span></button>
+        <Tooltip text={ancestor.title}>
+          {#if onancestor}
+            <button type="button" class="crumb" aria-label="Open {index === ancestors.length - 1 ? 'parent' : 'ancestor'} thread: {ancestor.title}" onclick={() => onancestor(ancestor.id)}><span class="name">{ancestor.title}</span></button>
           {:else}
-            <span class="crumb" tabindex="-1"><span class="name">{parent}</span></span>
+            <span class="crumb" tabindex="-1"><span class="name">{ancestor.title}</span></span>
           {/if}
         </Tooltip>
       </li>
       <li class="mark" aria-hidden="true">/</li>
-    {/if}
+    {/each}
     <li class="current">
       {#if renaming}
         <input

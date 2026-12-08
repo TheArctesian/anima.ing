@@ -42,6 +42,8 @@
   <div class="acts">
     {#if message.saving}
       <span class="note"><CodeIcon name="clock" /> Saving</span>
+    {:else if message.maybeSent}
+      <span class="note">May have been sent</span>
     {/if}
     {#if editing}
       <span class="note strong">Editing in the composer</span>

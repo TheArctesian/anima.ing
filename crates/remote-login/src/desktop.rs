@@ -83,11 +83,8 @@ pub async fn enable(port: u16, prompt: Prompt) -> Result<(), Error> {
     if !present() {
         return Err(Error::Unsupported);
     }
-    if ready(port).await {
+    if !needs_setup(port, status(port).await, linux_rdp_installer())? {
         return Ok(());
-    }
-    if port == 5900 {
-        return Err(Error::VncAuthentication);
     }
     let user = whoami::username().map_err(|_| Error::User)?;
     if !super::valid_user(&user) {
@@ -109,5 +106,65 @@ fn source(port: u16) -> Option<&'static str> {
         ("linux", 3389) => Some(include_str!("rdp-linux.sh")),
         ("windows", 3389) => Some(include_str!("rdp-windows.ps1")),
         _ => None,
+    }
+}
+
+fn linux_rdp_installer() -> bool {
+    !cfg!(target_os = "linux")
+        || Path::new("/etc/anima/xrdp.ini").is_file()
+        || [
+            "/usr/sbin/apt-get",
+            "/usr/bin/apt-get",
+            "/sbin/apt-get",
+            "/bin/apt-get",
+        ]
+        .iter()
+        .any(|program| Path::new(program).is_file())
+}
+
+fn needs_setup(port: u16, observed: Status, installer: bool) -> Result<bool, Error> {
+    if observed == Status::Ready {
+        return Ok(false);
+    }
+    if port == 5900 {
+        return Err(if observed == Status::Unavailable {
+            Error::VncServerMissing
+        } else {
+            Error::VncAuthentication
+        });
+    }
+    if port == 3389 && !installer {
+        return Err(Error::RdpSetupUnsupported);
+    }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_reports_missing_servers_without_blaming_authentication() {
+        assert!(matches!(
+            needs_setup(5900, Status::Unavailable, false),
+            Err(Error::VncServerMissing)
+        ));
+        assert!(matches!(
+            needs_setup(5900, Status::Listening, false),
+            Err(Error::VncAuthentication)
+        ));
+    }
+
+    #[test]
+    fn unsupported_installers_do_not_block_existing_ready_servers() {
+        assert!(matches!(
+            needs_setup(3389, Status::Unavailable, false),
+            Err(Error::RdpSetupUnsupported)
+        ));
+        assert!(matches!(needs_setup(3389, Status::Ready, false), Ok(false)));
+        assert!(matches!(
+            needs_setup(3389, Status::Unavailable, true),
+            Ok(true)
+        ));
     }
 }

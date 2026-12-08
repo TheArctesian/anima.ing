@@ -1,11 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askFrame, madeShell, rowFrame, saidFrame, stateFrame, THREAD } from './frames.fixture';
 import { LiveThreads, REPLAY_GAP_MS, REPLAY_MS } from '../live.svelte';
+import { MERGE_MS } from '../notify';
 import { TEXT_CHARS, waitingWords, withSent } from '../timeline';
 import { OVER_LIMIT } from '../refusals';
 import { outcomeFrom, runRowFrom, type Outcome } from '../run';
 
 const AWAY = { front: false, chosen: null };
+
+afterEach(() => vi.useRealTimers());
+
+function noticeClock() {
+  vi.useFakeTimers();
+  const time = clock();
+  return {
+    now: time.now,
+    pass: (ms: number) => {
+      time.pass(ms);
+      vi.advanceTimersByTime(ms);
+    },
+  };
+}
 
 function clock(start = 0): { now: () => Date; pass: (ms: number) => void } {
   let at = start;
@@ -30,41 +45,6 @@ describe('the threads that the runner drives', () => {
     expect(thread?.row.state).toBe('working');
   });
 
-  it('THR-059: a request notifies once, and not while the watch replays what the runner kept', async () => {
-    const shell = madeShell();
-    const time = clock();
-    const live = new LiveThreads(shell, () => AWAY, time.now);
-    await live.begin();
-    shell.link(true);
-    shell.emit(stateFrame(1, 'working'));
-    shell.emit(askFrame(2, 'q-1'));
-    expect(shell.notices).toEqual([]);
-    time.pass(REPLAY_MS + 1);
-    shell.emit(askFrame(3, 'q-2'));
-    expect(shell.notices, 'a request already waited').toEqual([]);
-    shell.emit(stateFrame(4, 'idle', { open: [] }));
-    shell.emit(stateFrame(5, 'working'));
-    shell.emit(askFrame(6, 'q-3'));
-    expect(shell.notices).toEqual([
-      ['Fix the test', 'Your turn'],
-      ['Fix the test', 'Asks to run a command'],
-    ]);
-  });
-
-  it('THR-059: a turn that ends says "Your turn", unless the person has the thread open in front', async () => {
-    const shell = madeShell();
-    let looking = { front: true, chosen: THREAD as string | null };
-    const live = new LiveThreads(shell, () => looking, clock().now);
-    await live.begin();
-    shell.emit(stateFrame(1, 'working'));
-    shell.emit(stateFrame(2, 'idle'));
-    expect(shell.notices).toEqual([]);
-    looking = { front: false, chosen: THREAD };
-    shell.emit(stateFrame(3, 'working'));
-    shell.emit(stateFrame(4, 'idle'));
-    expect(shell.notices).toEqual([['Fix the test', 'Your turn']]);
-  });
-
   it('THR-055: a thread that changes while the person looks at it is seen; one in the back is not', async () => {
     const shell = madeShell();
     let looking = { front: true, chosen: THREAD as string | null };
@@ -77,6 +57,66 @@ describe('the threads that the runner drives', () => {
     looking = { front: false, chosen: THREAD };
     shell.emit(stateFrame(2, 'working'));
     expect(seen).toEqual([THREAD]);
+  });
+});
+
+describe('Code notifications', () => {
+  it('THR-215: each new request can notify while another is open, with replay and batch suppression', async () => {
+    const shell = madeShell();
+    const time = noticeClock();
+    const live = new LiveThreads(shell, () => AWAY, time.now);
+    await live.begin();
+    shell.link(true);
+    await Promise.resolve();
+    shell.emit(stateFrame(1, 'working'));
+    shell.emit(askFrame(2, 'q-1'));
+    time.pass(REPLAY_MS + 1);
+    expect(shell.notices).toEqual([]);
+    shell.emit(askFrame(3, 'q-2'));
+    shell.emit(askFrame(4, 'q-3'));
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([['Fix the test', 'Asks to run a command']]);
+    shell.emit(askFrame(5, 'q-4'));
+    shell.emit(askFrame(6, 'q-4'));
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([
+      ['Fix the test', 'Asks to run a command'],
+      ['Fix the test', 'Asks to run a command'],
+    ]);
+  });
+
+  it('THR-215: completion waits, drops on a queued turn or open thread, and yields to a failure', async () => {
+    const shell = madeShell();
+    let looking: { front: boolean; chosen: string | null } = AWAY;
+    const time = noticeClock();
+    const live = new LiveThreads(shell, () => looking, time.now);
+    await live.begin();
+    shell.emit(stateFrame(1, 'working'));
+    shell.emit(stateFrame(2, 'idle'));
+    time.pass(1_499);
+    expect(shell.notices).toEqual([]);
+    shell.emit(stateFrame(3, 'working'));
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([]);
+    shell.emit(stateFrame(4, 'idle'));
+    looking = { front: true, chosen: THREAD };
+    live.markSeen(THREAD);
+    looking = AWAY;
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([]);
+    shell.emit(stateFrame(5, 'working'));
+    shell.emit(stateFrame(6, 'idle'));
+    shell.emit(stateFrame(7, 'working'));
+    shell.emit(stateFrame(8, 'idle', { last_turn: 'failed' }));
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([['Fix the test', 'Turn failed']]);
+    shell.emit(stateFrame(9, 'working'));
+    shell.emit(stateFrame(10, 'idle', { last_turn: 'done' }));
+    time.pass(MERGE_MS);
+    expect(shell.notices).toEqual([
+      ['Fix the test', 'Turn failed'],
+      ['Fix the test', 'Your turn'],
+    ]);
   });
 });
 
@@ -100,9 +140,13 @@ describe('the calls of the page to the runner', () => {
     expect(live.overLimit).toBeNull();
   });
 
-  it('TH14: a refusal of the runner comes back in words', async () => {
-    const live = new LiveThreads(madeShell(() => ({ outcome: 'refused', why: 'request_gone' })), () => AWAY);
-    expect(await live.call({ call: 'interrupt', thread: THREAD })).toEqual({ ok: false, words: 'That request or queued prompt is gone: it was answered, closed or sent, or its program ended.' });
+  it.each([
+    ['request_gone', 'That request or queued prompt is gone: it was answered, closed or sent, or its program ended.'],
+    ['from_an_agent', 'Only the person can answer a request, raise the limit, start a thread, change the list of threads, list the files of a thread, change the queue of a thread or change its model, effort or mode: this call came from a process of an agent.'],
+    ['running', 'The program of that thread still runs: stop it first, then remove it from the list.'],
+  ] as const)('TH14: a refusal %s of the runner without words of its own comes back in the client words', async (why, words) => {
+    const live = new LiveThreads(madeShell(() => ({ outcome: 'refused', why })), () => AWAY);
+    expect(await live.call({ call: 'interrupt', thread: THREAD })).toEqual({ ok: false, words });
   });
 
   it('TH97: a starting thread says what it waits for and for how long', () => {
@@ -139,7 +183,7 @@ describe('the calls of the page to the runner', () => {
 describe('the page after a reload', () => {
   it('THR-059: a replay that lasts longer than the first quiet time notifies nothing', async () => {
     const shell = madeShell();
-    const time = clock();
+    const time = noticeClock();
     const live = new LiveThreads(shell, () => AWAY, time.now);
     await live.begin();
     shell.link(true);
@@ -153,6 +197,7 @@ describe('the page after a reload', () => {
     time.pass(REPLAY_GAP_MS + 1);
     shell.emit(stateFrame(4, 'working', { open: [] }));
     shell.emit(askFrame(5, 'q-2'));
+    time.pass(MERGE_MS);
     expect(shell.notices).toEqual([['Fix the test', 'Asks to run a command']]);
   });
 
@@ -190,6 +235,15 @@ describe('the @ list of the composer', () => {
     expect(await live.files(THREAD, 'main', 20)).toEqual({ ok: true, paths: [{ path: 'src', folder: true }, { path: 'src/main.rs', folder: false }], more: true });
     expect(asked).toEqual([{ call: 'files', thread: THREAD, query: 'main', most: 20 }]);
   });
+});
+
+it('TH80 keeps the exact provider turn from the local runner and treats invalid or old ancestry as absent', () => {
+  const parent = '0190a000-0000-7000-8000-000000000002';
+  const exact = 'provider:turn:0001';
+  expect(runRowFrom(rowFrame('idle', { lineage: { parent, source_turn: exact } }))?.lineage).toEqual({ parent, sourceTurn: exact });
+  for (const lineage of [undefined, { parent: THREAD, source_turn: exact }, { parent, source_turn: '' }, { parent: 'foreign', source_turn: exact }]) {
+    expect(runRowFrom(rowFrame('idle', { lineage }))?.lineage).toBeNull();
+  }
 });
 
 describe('the queue of a thread (TH109)', () => {
