@@ -191,7 +191,7 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
   (CVM-009) must not include the use of a model of a vendor.
 - **BOT-031.** The images of rented machines and the hosted hub must not contain a preinstalled vendor
   program. The operator installs it on the machine and signs in on it. For a bot of Code that runs on the hub, the hub
-  installs the official program on demand into its data volume, the first time the bot needs it, and the image holds
+  installs the official program on demand into the volume of the runner, the first time the bot needs it, and the image holds
   none (R-NEW-codev6e; THR-290 of [agent-threads.md](agent-threads.md)). The reason is the
   condition of Anthropic for a product that runs Claude Code (the table below). Open decision 6 holds
   the question of an install command that the operator starts.

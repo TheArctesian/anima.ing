@@ -1,18 +1,17 @@
-# K12 — The runner of the hub: the service, and the channel between the hub and the runner (draft for CON-001)
+# K12 — The runner of the hub: the service, and the channel between the hub and the runner (approved, CON-001)
 
-Status: **draft, not approved.** It waits for the ruling of the operator under CON-001. Nothing of it is built, and
-no contract or code changes before the ruling. After the ruling, task TH214 adds the service to
-[deploy/compose.yaml](../deploy/compose.yaml), TH215 moves the K1 text below into [schema.graphql](schema.graphql),
-and TH215 and TH216 build the channel.
+Status: **approved** (R-NEW-codev6j, the operator, 2026-12-08, with OD-THR159 B). Nothing of it is built. Task TH214
+adds the service to [deploy/compose.yaml](../deploy/compose.yaml), TH215 moves the K1 text below into
+[schema.graphql](schema.graphql), and TH215 and TH216 build the channel.
 
 Number: K12 is the next free number after K11 ([compute/model-work.md](compute/model-work.md)). K9 is reserved for the
 link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
 
 Owner: Section 6.15.3 of [agent-threads.md](../docs/proposals/agent-threads.md). That section holds the reason, the
-threat model, the rules for logs and for concurrency, and the open decisions OD-THR153 to OD-THR159. Each line of this
+threat model, the rules for logs and for concurrency, and the decisions OD-THR153 to OD-THR159 (R-NEW-codev6j). Each line of this
 text that comes from one of them names it.
 
-From: R-NEW-codev6i (the operator, 2026-12-08: "Separate runner container"). The ruling answers the Critical finding
+From: R-NEW-codev6i (the operator, 2026-12-08: "Separate runner container"), approved by R-NEW-codev6j. The ruling answers the Critical finding
 of the security read TH198: a run and the install script of a vendor would run as the hub user (10001) in the hub
 container (`crates/hub/src/fleet/bots/runner/install.rs`, `runner/home.rs`; `USER 10001` in
 [deploy/hub/Dockerfile](../deploy/hub/Dockerfile)). That container reads `anima_key`, `database_url`, the R2 keys, the
@@ -76,7 +75,7 @@ program holds none. `no-new-privileges` stays on. A run cannot become the superv
 ```yaml
   runner:
     <<: *hardened
-    profiles: [runner]            # OD-THR159: off by default
+    # no `profiles`: OD-THR159 B, the runner starts with each deployment
     image: anima-runner:local
     build:
       context: ..
@@ -121,10 +120,10 @@ program holds none. `no-new-privileges` stays on. A run cannot become the superv
     restart: unless-stopped
 ```
 
-The hub gets, only when the profile is on (an empty socket path means no runner, as `ANIMA_ROUTES_SOCKET`):
+The hub gets (an empty socket path means no runner, as `ANIMA_ROUTES_SOCKET`; a deployment of Compose sets it):
 
 ```yaml
-      ANIMA_RUNNER_SOCKET: ${ANIMA_RUNNER_SOCKET:-}          # /run/anima-runner/runner.sock with the profile
+      ANIMA_RUNNER_SOCKET: ${ANIMA_RUNNER_SOCKET:-/run/anima-runner/runner.sock}
       ANIMA_RUNNER_UID: "10003"
       ANIMA_RUNNER_TOKEN_FILE: /run/secrets/runner_token
     secrets: [..., {source: runner_token_hub, target: runner_token}]
@@ -135,7 +134,7 @@ The top level gets the network, the volumes and the secret:
 
 ```yaml
 networks:
-  # The runner only, with a route out: the agent programs call their vendors (OD-THR159). A fixed subnet,
+  # The runner only, with a route out: the agent programs call their vendors. A fixed subnet,
   # so the deny list of the hub and the host firewall can hold it. No other service joins it.
   runner:
     enable_ipv6: false
@@ -184,9 +183,23 @@ file `deploy/headscale/vps/nftables.conf` gets, as it has for Apprise (`define a
   container, so it needs no rule.
 - Each other packet of the runner goes to the internet.
 
-This is a live change of the VPS. It needs the confirmation of the operator in chat (VPS-005). The README of the
-deployment gives the same rules for a different host. Until the rule is in place on a host, `bin/preflight` says so,
-and the profile `runner` must not start there.
+The runner starts with each deployment (OD-THR159 B), so the rule ships with the install and upgrade path of the
+deployment and not as a step that the operator may skip:
+
+- The deploy procedure applies the rule before it starts the service `runner`: on the VPS it installs the file
+  `deploy/headscale/vps/nftables.conf`, and for a different host the README gives the same rules and `bin/preflight`
+  prints the exact commands. `bin/preflight` says "pending" for a host where the rule is not in place.
+- The runner checks the egress itself, when it can (the field `egress` of `ready`, Section 5.3): it tries to connect,
+  with a timeout of 3 seconds, to the gateway of its network, to `169.254.169.254` and to an address of `100.64.0.0/10`
+  and of `10.0.0.0/8` that no host holds. A probe that gets any answer (a connection or a refusal) means the rule is
+  not in place: `egress` is `open`. When every probe times out, `egress` is `restricted`. When a probe cannot run
+  (no route, no permission), `egress` is `unknown`.
+- The runner refuses to take a run while `egress` is `open`: the hub shows the state `EGRESS_OPEN` (Section 12) and a
+  bot on the hub waits with RUNNER_NOT_READY. With `unknown` the runner takes runs, and the read `hubRunner` shows the
+  firewall step as pending (`egress: UNKNOWN`) with the sentence "The firewall step of the runner is not confirmed."
+- To apply the rule to the live Hostinger VPS needs the confirmation of the operator in chat (VPS-005). This is a step
+  of TH214, not done: no session changes the VPS before that confirmation, and until then the runner of the VPS
+  reports `EGRESS_OPEN` and takes no run.
 
 ## 3. What the runner never holds
 
@@ -298,13 +311,15 @@ runner, and counts it. Ten such frames in one minute end the channel with the ca
   "installed": [ { "program": "codex", "version": "0.71.0" } ],
   "slots": 2,
   "limits": { "memoryMib": 2048, "processors": 1.0, "hostMemoryMib": 7820, "hostProcessors": 4, "freeDiskMib": 18000 },
+  "egress": "restricted",
   "runs": [ { "run": "1d8e…", "state": "running", "lastSequence": 41 } ]
 }
 ```
 
 The runner reads `limits` from its own control group (`memory.max`, `cpu.max`), from `/proc/meminfo`, from the count
 of processors and from the free space of its volume. The values are figures, never a path or a name. The runner
-sends `ready` again when a value changes by more than 10 percent, at most each 60 seconds.
+sends `ready` again when a value changes by more than 10 percent, at most each 60 seconds. `egress` is `restricted`,
+`open` or `unknown` (Section 2.4); the runner probes it again at each `ready`, and a change sends `ready` at once.
 
 ### 5.4 `start`
 
@@ -486,22 +501,32 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
   `memoryMib` divided by `slots` is below the need of one run (placeholder 1,024 MiB, measured by TH219), or when
   `hostMemoryMib` − `memoryMib` is below the need of the hub and its database (placeholder 1,024 MiB). The rule is pure
   and takes the figures as parameters. `SmallHub` of TH204 (`runner/load.rs`) changes to this rule.
-- HAG-002 gives a hosted hub of one processor and 1.5 GiB, and the load test of 2026-12-03 gives a free slice of 0.125
-  processor and 0.75 GB. One run of an agent program does not fit in either (not measured: TH219). Section 10 says
-  where a runner exists.
+- The size rule (R-NEW-codev6j, OD-THR159 B). A runner starts on each hub, but it takes a run only when the slice holds
+  one. When `memoryMib` divided by `slots` is below the need of one run, or `hostMemoryMib` − `memoryMib` is below the
+  need of the hub and its database (the two figures above), the runner starts, sends `ready` with its `limits`, takes no
+  run, and `hubRunner.state` is `TOO_SMALL`; the Home says "This hub is too small for a run on the hub (size)".
+- The limit is the measure of TH219. Until TH219 sets it, the placeholders above hold. HAG-002 gives a hosted hub of
+  one processor and 1.5 GiB, which leaves the runner at most 512 MiB after the 1,024 MiB of the hub, below the
+  placeholder; the load test of 2026-12-03 gives a free slice of 0.125 processor and 0.75 GB. Neither fits one run (not
+  measured: TH219). TH219 records the measured figures for these two sizes and for a paid slice, and sets the limit
+  in the same commit.
 
-## 10. Where a runner exists (OD-THR159)
+## 10. Where a runner exists (OD-THR159 B)
+
+Each deployment starts a runner (R-NEW-codev6j: "On by default everywhere"). The runner takes runs only when the
+firewall rule is not known to be missing (Section 2.4) and the slice is large enough (Section 9).
 
 | Place of the hub | Runner |
 | --- | --- |
-| A hub of Docker Compose (self-hosted, and the hub of Anima.ing on the VPS) | The service of Section 2.3 with the profile `runner`, off by default. The operator turns it on with `docker compose --profile runner up -d` and `ANIMA_RUNNER_SOCKET` set, after the firewall of Section 2.4. |
-| A hosted hub of the pool | The pool runs the same image with the same rules as a second container for each hub that may run on the hub, with its own limits, its own volume and the firewall of Section 2.4. Only a paid plan whose slice fits the measure of TH219 gets one. The private plan of the pool owns the build; this text is its contract. |
-| The hub of the one-click install (`anima-local-hub`) | None. It has no Docker. The computer of that hub is a node, so a bot runs there as a start through the hub on that node (THR-264). |
+| A hub of Docker Compose (self-hosted, and the hub of Anima.ing on the VPS) | The service of Section 2.3, with no profile: `docker compose up -d` starts it, and `ANIMA_RUNNER_SOCKET` has a default. The install and upgrade path applies the firewall of Section 2.4 first. |
+| A hosted hub of the pool | The pool runs the same image with the same rules as a second container for each hub, with its own limits, its own volume and the firewall of Section 2.4. On a slice too small for a run (the free slice of 0.125 processor and 0.75 GB, THR-290) the runner starts and takes no run: `TOO_SMALL` (Section 9). The private plan of the pool owns the build; this text is its contract. |
+| The hub of the one-click install (`anima-local-hub`) | It also starts a runner. That hub has no Docker, so the form of the separation there (a user of its own, a different process) is not decided by this text; until a ruling decides it, the build of that hub reports `NOT_INSTALLED` with the sentence "This hub has no runner on this computer." |
 
-A hub with no runner shows the place "the hub" as not available, with the sentence "This hub has no runner. Name a
-node, or turn on the runner (see the deployment guide)." A bot on the hub waits with RUNNER_NOT_READY. The default
-place of a new bot (OD-THR136) is the hub only when `hubRunner.state` is `READY`; otherwise the form has no default
-and asks for a node.
+A hub whose runner is not `READY` shows the place "the hub" as not available, with the cause from `hubRunner.state`:
+`NOT_INSTALLED` "This hub has no runner. Name a node."; `DOWN` "The runner is not running."; `EGRESS_OPEN` "The runner
+waits for the firewall step."; `TOO_SMALL` "This hub is too small for a run on the hub (size). Name a node."; the state
+`VERSION_MISMATCH` as in Section 11. A bot on the hub waits with RUNNER_NOT_READY. The default place of a new bot
+(OD-THR136) is the hub only when `hubRunner.state` is `READY`; otherwise the form has no default and asks for a node.
 
 ## 11. Versions and an update
 
@@ -537,10 +562,15 @@ type HubRunner {
   processors: Float
   "The time of the last frame of the runner."
   seenAt: DateTime
+  "NEW. What the runner found of its route out (Section 2.4). UNKNOWN shows the firewall step as pending."
+  egress: HubRunnerEgress!
 }
 
-"NEW. NOT_INSTALLED: `ANIMA_RUNNER_SOCKET` is empty. DOWN: no channel. VERSION_MISMATCH: Section 11. READY: a channel."
-enum HubRunnerState { NOT_INSTALLED DOWN VERSION_MISMATCH READY }
+"NEW."
+enum HubRunnerEgress { RESTRICTED OPEN UNKNOWN }
+
+"NEW. NOT_INSTALLED: `ANIMA_RUNNER_SOCKET` is empty. DOWN: no channel. VERSION_MISMATCH: Section 11. EGRESS_OPEN: the runner found its route out unrestricted and takes no run (Section 2.4). TOO_SMALL: the slice cannot hold a run and the runner takes none (Section 9). READY: a channel, and the runner takes runs."
+enum HubRunnerState { NOT_INSTALLED DOWN VERSION_MISMATCH EGRESS_OPEN TOO_SMALL READY }
 
 "NEW."
 type HubRunnerProgram {
@@ -558,10 +588,10 @@ meaning; the Home names the cause from `hubRunner.state`.
 
 | Text | Change |
 | --- | --- |
-| [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README | Section 2 (TH214). |
+| [deploy/compose.yaml](../deploy/compose.yaml), `deploy/runner/`, `bin/make-secrets`, `bin/preflight`, `deploy/headscale/vps/nftables.conf`, the README, the deploy procedure | Section 2 (TH214), with no profile; the install and upgrade path applies the firewall (Section 2.4). |
 | K1 [schema.graphql](schema.graphql) | Section 12 (TH215). |
-| K2 [database.md](database.md) | `bots.hub_sign_ins.copy` (Section 8.1), in the range of `bots`. |
+| K2 [database.md](database.md) | `bots.hub_sign_ins.copy` (Section 8.1), in the range of `bots`. Approved by R-NEW-codev6j. |
 | K7 [conventions.md](conventions.md) | The settings `ANIMA_RUNNER_SOCKET`, `ANIMA_RUNNER_UID` and `ANIMA_RUNNER_TOKEN_FILE` of the hub; the runner token in the list of values that are never logged. |
-| K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). |
+| K8 Section 14.2 ([agent-sign-in-copy.md](agent-sign-in-copy.md)) | The removal on `revokeDaemonToken`, cause `device_revoked` (Section 8.3). Approved by R-NEW-codev6j. |
 | THR-264, THR-290 and BOT-031 | "The runner of the hub" is the service of this text. The program goes into the volume of the runner, as the install user of the runner, not into the data volume of the hub as the hub user. |
 | `crates/hub/src/fleet/bots/runner/` (TH204) | `install.rs` and `home.rs` move into the runner (TH217). The hub keeps `sign_in.rs` (seal and open), the store and the rule of `load.rs`. |
