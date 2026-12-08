@@ -9465,3 +9465,30 @@ Steps, on a computer that runs Anima OS with this console:
 
 Result: Open.
 
+
+## HT-NEW-osfloor — Anima OS fresh install has the update floor of its release
+
+What was built: a signed Anima OS release build chooses its version once,
+before the build, and writes it into the installed system as
+`/etc/anima-release-version` (OS3-R20, `os/release/assemble.sh`,
+`os/release/prepare-runtime.sh`, `os/images/appliance.nix`). The signed
+update package and the receipt carry the same version. The updater refuses a
+release older than that version (OS3-R15).
+
+What the tests did not cover: the Python tests check the scripts with
+fixtures. No signed release was built and no Nix build or VM ran, because a
+signed build needs the release signing key.
+
+Steps, after the next signed Anima OS release from the workflow `os-release`:
+
+1. Download the artifact `os-candidate`. Open `release.json` and
+   `build-inputs.json`.
+   Expected: `releaseVersion` in `build-inputs.json` is the same 14 digits as
+   `version` in `release.json`.
+2. Install `anima-os-x86_64.iso` on a new virtual machine. Sign in on the
+   console terminal and run `cat /etc/anima-release-version`.
+   Expected: the same 14 digits as in step 1.
+3. Before the machine stages any update, open Updates in the console.
+   Expected: the machine offers no release older than the version of step 1.
+
+Result: Open.
