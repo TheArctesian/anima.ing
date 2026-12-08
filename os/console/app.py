@@ -249,9 +249,9 @@ def main():
     window.setCentralWidget(view)
     browser = SigninWindow()
     terminal = AdminTerminal()
-    for window in (browser, terminal):
-        window.set_scale(scale.value)
-        scale.changed.connect(window.set_scale)
+    for scaled in (browser, terminal):
+        scaled.set_scale(scale.value)
+        scale.changed.connect(scaled.set_scale)
     bridge.telemetryChanged.connect(browser.remote_connections.update_frame)
     bridge.telemetryChanged.connect(terminal.remote_connections.update_frame)
     bridge.openTerminal.connect(terminal.open_session)
