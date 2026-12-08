@@ -8751,6 +8751,37 @@ This check observes a real GitHub rerun by the conductor.
 
 Result: Open.
 
+## HT-317 — Takes work on the device page
+
+Status: Open. Requirements: USE-004, USE-008 and ROU-006 (task W5 of projects-and-builds-plan.md; R-756).
+
+Built on the branch `client/w5-takes-work`: the K1 field `Device.work`, the card Work on the Overview tab of a device
+page (`apps/client/src/routes/devices/[id]/overview/side/WorkCard.svelte`) and the line "Takes work" of
+`anima device get`. The tests use a fake hub and a database with no real daemon. Nobody has seen the card with a real
+daemon, a real hold after failed work or a narrow window.
+
+1. On a Linux machine with the daemon of this build, enrolled to the hub, run `anima-daemon work on` and wait until
+   the daemon has asked the hub for work once (`anima job device-work` names it, or wait one minute).
+   Expected: on the device page of the machine, Overview tab, the card Work says that the daemon takes work from the
+   hub, "On. The hub gives it work.", and both switches can be used. `anima device get <machine>` prints
+   "Takes work  on".
+2. At the machine, run `anima-daemon work off` and wait one minute.
+   Expected: the card says "Off at the machine. Only the machine can turn it on:" with the command
+   `anima-daemon work on`. The switch "Takes work" still shows the switch of the hub, and the hub gives the machine no
+   job (`anima job list` shows no job on it).
+3. Run `anima-daemon work on` again. On the card, turn "Takes work" off.
+   Expected: the card says "Off in the hub. The hub gives it no work.", the switch stays off after a reload of the
+   page, and `anima device get` prints "off in the hub". Turn it on again: the card says "On".
+4. Turn "Only work that names it" on. Queue a build that names no machine, then one that names this machine.
+   Expected: the first build goes to a different machine or waits; the second goes to this machine (ROU-006).
+   `anima device get` ends the line with "; only work that names it".
+5. Make a job fail on the machine (for example a build of a commit that does not exist).
+   Expected: the card says "The hub holds it off after failed work until" a time about one hour later, in the time of
+   the computer. The switch "Takes work" stays on. After that time the card says "On" again.
+6. Open the device page of a device with no daemon, and of the hub itself.
+   Expected: neither has the card Work.
+7. Make the window 680 px wide, light and dark.
+   Expected: the card matches frame 7 of `docs/mockup/device-overview-v2/index.html`.
 ## HT-314 — RDP to the Anima OS shared console
 
 Status: Open. Defect correction; no plan task.
