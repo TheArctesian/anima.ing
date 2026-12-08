@@ -16,6 +16,15 @@ let
     }
   '';
   binary = import ../packages/execution-package.nix { inherit pkgs workspaceRoot; };
+  # multi-user.target starts these units but does not wait for them: the first load of the
+  # workspace image takes about 20 s, and the workspace broker opens only after it.
+  outsideBootOrder = {
+    unitConfig.DefaultDependencies = false;
+    requires = [ "sysinit.target" ];
+    after = [ "sysinit.target" "basic.target" ];
+    conflicts = [ "shutdown.target" ];
+    before = [ "shutdown.target" ];
+  };
 
 in {
   imports = [ (import ./source-jobs.nix { inherit binary; }) ];
@@ -63,7 +72,7 @@ in {
       Nice = 10;
     };
   };
-  systemd.services.anima-workspace-broker = {
+  systemd.services.anima-workspace-broker = lib.mkMerge [ outsideBootOrder {
     description = "Authorized managed workspace lifecycle";
     wantedBy = [ "multi-user.target" ];
     requires = [ "anima-execution-recovery.service" "anima-workspace-image.service" ];
@@ -95,7 +104,7 @@ in {
       Nice = 10;
       IOSchedulingClass = "idle";
     };
-  };
+  } ];
   systemd.services.anima-daemon.environment.ANIMA_MANAGED_CODE = "1";
   systemd.services.anima-link.environment.ANIMA_MANAGED_PREVIEWS = "1";
   systemd.services.anima-link.environment.ANIMA_MANAGED_PROVIDER_LOGIN = "1";
@@ -182,25 +191,36 @@ in {
     serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
     script = "${pkgs.btrfs-progs}/bin/btrfs quota enable /persist";
   };
-  systemd.services.anima-workspace-image = {
+  systemd.services.anima-workspace-image = lib.mkMerge [ outsideBootOrder {
     description = "Load the offline Anima workspace image";
     wantedBy = [ "multi-user.target" ];
     requires = [ "docker.service" "anima-workspace-storage.service" ];
     after = [ "docker.service" "anima-workspace-storage.service" ];
-    serviceConfig = { Type = "oneshot"; RemainAfterExit = true; TimeoutStartSec = "30min"; Nice = 10; IOSchedulingClass = "idle"; };
+    serviceConfig = {
+      Type = "oneshot"; RemainAfterExit = true; TimeoutStartSec = "30min"; Nice = 10; IOSchedulingClass = "idle";
+      StateDirectory = "anima-workspace-image"; StateDirectoryMode = "0700";
+    };
     script = ''
+      set -o pipefail
       docker=${pkgs.docker}/bin/docker
       reference='${image.imageName}:${image.imageTag}'
+      verified=/var/lib/anima-workspace-image/verified
       if ! "$docker" image inspect "$reference" >/dev/null 2>&1; then
-        "$docker" load --input ${image}
+        ${image} | "$docker" load
+      fi
+      identity=$("$docker" image inspect --format '{{.Id}}' "$reference")
+      if [ "$(cat "$verified" 2>/dev/null)" = "$identity" ]; then
+        exit 0
       fi
       # Docker can register a tag even when its layer unpack fails.
-      exec "$docker" run --rm --pull=never --network=none --read-only \
+      "$docker" run --rm --pull=never --network=none --read-only \
         --cgroup-parent=anima-agents.slice --memory=64m --pids-limit=16 \
         --cap-drop=ALL --security-opt=no-new-privileges \
         --entrypoint /bin/true "$reference"
+      printf '%s\n' "$identity" > "$verified.new"
+      mv "$verified.new" "$verified"
     '';
-  };
+  } ];
   systemd.services.anima-workspace-network = {
     description = "Restrict workspace networks to public egress";
     wantedBy = [ "multi-user.target" ];
