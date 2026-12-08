@@ -1,0 +1,236 @@
+//! The record of a bot of Code and of its triggers (THR-261 to THR-268, THR-279, THR-284).
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
+
+use async_graphql::Enum;
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
+use crate::ids::{BotId, BotTriggerId, DeviceId, ProjectId, RepositoryId};
+
+/// At this count of active workers in one run, and above it, the client shows the caution of
+/// THR-272 (R-NEW-codev6d). It never stops a run.
+pub const WORKER_CAUTION: i32 = 16;
+
+/// The agent program of a bot (K1 `AgentThreadLaunchProgram`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Program {
+    ClaudeCode,
+    Codex,
+}
+
+impl Program {
+    /// The stored word, which is also the K10 word of a start offer.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude_code",
+            Self::Codex => "codex",
+        }
+    }
+
+    pub(super) fn parse(word: &str) -> Option<Self> {
+        match word {
+            "claude_code" => Some(Self::ClaudeCode),
+            "codex" => Some(Self::Codex),
+            _ => None,
+        }
+    }
+}
+
+/// Where a run goes (THR-264): the hub, the default, or a node and a folder that it offered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Place {
+    Hub,
+    Node { device: DeviceId, folder: String },
+}
+
+impl Place {
+    pub(super) fn parts(&self) -> (Option<DeviceId>, Option<&str>) {
+        match self {
+            Self::Hub => (None, None),
+            Self::Node { device, folder } => (Some(*device), Some(folder.as_str())),
+        }
+    }
+}
+
+macro_rules! words {
+    ($(#[$doc:meta])* $name:ident as $graphql:literal { $($variant:ident = $word:literal),+ $(,)? }) => {
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Enum)]
+        #[graphql(name = $graphql)]
+        pub enum $name { $($variant),+ }
+
+        impl $name {
+            /// The stored word.
+            #[must_use]
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $word),+ }
+            }
+
+            pub(super) fn parse(word: &str) -> Option<Self> {
+                match word { $($word => Some(Self::$variant),)+ _ => None }
+            }
+        }
+    };
+}
+
+words!(
+    /// A day of a time of day (THR-266).
+    Weekday as "BotWeekday" {
+        Monday = "monday", Tuesday = "tuesday", Wednesday = "wednesday", Thursday = "thursday",
+        Friday = "friday", Saturday = "saturday", Sunday = "sunday",
+    }
+);
+
+words!(
+    /// The events of GitHub that start a run (OD-THR129, R-NEW-codev6c).
+    EventKind as "BotEventKind" {
+        Mention = "mention", Label = "label", FailedWorkflowRun = "failed_workflow_run",
+    }
+);
+
+words!(
+    /// What started a trigger.
+    TriggerKind as "BotTriggerKind" {
+        Schedule = "schedule", Mention = "mention", Label = "label",
+        FailedWorkflowRun = "failed_workflow_run", Manual = "manual",
+    }
+);
+
+words!(
+    /// What a trigger did: a wait, a skip or a refusal is not an error (THR-265, THR-266).
+    TriggerOutcome as "BotTriggerOutcome" {
+        Started = "started", Waiting = "waiting", Skipped = "skipped", Refused = "refused",
+    }
+);
+
+words!(
+    /// Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed
+    /// words; never text of a run or of GitHub.
+    Reason as "BotReason" {
+        TermsNotConfirmed = "terms_not_confirmed", NodeDown = "node_down", Limited = "limited",
+        Cap = "cap", ActiveRun = "active_run", Paused = "paused", NotOnList = "not_on_list",
+        Fork = "fork", PendingFull = "pending_full", WaitedTooLong = "waited_too_long",
+        ProgramMissing = "program_missing", NotSignedIn = "not_signed_in",
+        NodeTermsNotConfirmed = "node_terms_not_confirmed", WorkOff = "work_off",
+        ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
+        InstallFailed = "install_failed", RepositoryGone = "repository_gone",
+    }
+);
+
+/// The state of a bot (THR-284).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
+#[graphql(name = "BotState")]
+pub enum State {
+    Active,
+    Paused,
+    Waiting,
+    Broken,
+}
+
+/// When a schedule fires (THR-266): a time of day on days of the week, or an interval.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum When {
+    /// `time` is `HH:MM`, 24 hours; `days` holds each day once, in week order.
+    At { time: String, days: Vec<Weekday> },
+    /// 1 to 168 hours.
+    Every { hours: i32 },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Schedule {
+    pub when: When,
+    /// An IANA name, for example `Europe/Berlin`.
+    pub time_zone: String,
+}
+
+/// The whole definition of a bot, checked: what `makeBot` and `changeBot` take.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Definition {
+    pub name: String,
+    pub program: Program,
+    pub project: ProjectId,
+    pub repository: RepositoryId,
+    pub place: Place,
+    /// Not a secret (THR-263), and in no audit entry, log or error (THR-280).
+    pub instructions: String,
+    pub schedule: Option<Schedule>,
+    /// Each kind once, in a fixed order.
+    pub events: Vec<EventKind>,
+    pub workers: i32,
+}
+
+/// One account of "Who may ask" (THR-268). The gate compares `account` only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asker {
+    pub account: i64,
+    /// The last login that the hub saw: data, never compared (MCP-008).
+    pub login: Option<String>,
+}
+
+/// The confirmation of THR-273, bound to the revision that it confirmed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Terms {
+    pub at: DateTime<Utc>,
+    pub revision: i32,
+    pub program: Program,
+    pub place: Place,
+}
+
+/// A bot as the hub keeps it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bot {
+    pub id: BotId,
+    pub definition: Definition,
+    pub askers: Vec<Asker>,
+    pub paused: bool,
+    pub skipped_while_paused: i32,
+    /// The thread of the active run, which the runner sets (TH193).
+    pub active_run: Option<Uuid>,
+    pub terms: Option<Terms>,
+    pub revision: i32,
+    pub created_at: DateTime<Utc>,
+    pub changed_at: DateTime<Utc>,
+}
+
+impl Bot {
+    /// The mention in a comment of GitHub: `@anima-<name>` (THR-263).
+    #[must_use]
+    pub fn handle(&self) -> String {
+        format!("@anima-{}", self.definition.name)
+    }
+
+    /// The state and its reason (THR-284), from the record alone. A pause comes first; then a
+    /// bot waits for the confirmation of its terms. The facts of a node (BOT-022, THR-264) and
+    /// of the account (THR-276) are read with the schedule (TH190).
+    #[must_use]
+    pub const fn state(&self) -> (State, Option<Reason>) {
+        if self.paused {
+            (State::Paused, None)
+        } else if self.terms.is_none() {
+            (State::Waiting, Some(Reason::TermsNotConfirmed))
+        } else {
+            (State::Active, None)
+        }
+    }
+}
+
+/// What one trigger did (THR-265 to THR-268, THR-280).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Trigger {
+    pub id: BotTriggerId,
+    pub bot: BotId,
+    pub kind: TriggerKind,
+    /// A fact that the hub made, never text of GitHub.
+    pub reference: String,
+    pub repository: Option<RepositoryId>,
+    pub author: Option<i64>,
+    pub author_login: Option<String>,
+    pub at: DateTime<Utc>,
+    pub outcome: TriggerOutcome,
+    pub reason: Option<Reason>,
+    pub thread: Option<Uuid>,
+}

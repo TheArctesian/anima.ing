@@ -17,7 +17,7 @@ use crate::{
         extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
     },
     fleet::{
-        access, agent_threads, agent_usage, builds, checks, compute,
+        access, agent_threads, agent_usage, bots, builds, checks, compute,
         credentials::{self, Vault},
         devices,
         events::{
@@ -42,6 +42,7 @@ pub struct Query(
     agent_threads::graphql::RemoteQuery,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
+    bots::graphql::Query,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
@@ -88,6 +89,7 @@ pub struct Mutation(
     os_updates::graphql::Mutation,
     access::graphql::Mutation,
     agent_threads::graphql::RemoteMutation,
+    bots::graphql::Mutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
