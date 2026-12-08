@@ -76,14 +76,13 @@ window.AnimaLogs = {
       refresh.setAttribute('aria-disabled', 'true');
       status.textContent = 'Reading logs…';
       try {
-        const result = await load(recentLines ? Number(lines.value) : undefined);
-        if (dialog.version !== version) return;
+        const result = await dialog.guard(load(recentLines ? Number(lines.value) : undefined));
+        if (result === dialog.superseded) return;
         snapshot = {stdout: result.stdout ? result.stdout.split('\n') : [],
           stderr: result.stderr ? result.stderr.split('\n') : []};
         status.textContent = result.summary;
         render();
       } catch (error) {
-        if (dialog.version !== version) return;
         if (!recentLines) {
           snapshot = undefined;
           stdout.textContent = stderr.textContent = '';

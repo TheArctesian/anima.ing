@@ -378,6 +378,66 @@ const pageLink=(name,title,detail)=>`<button type="button" class="setting-link" 
 return {escape,icon,utility,button,row,head,subhead,pageLink};
 })();
 </script><script>
+/* One guarded read: a generation counter drops late replies and lock clears them. */
+window.AnimaReading = {
+  /*
+   * value is undefined before the first answer and null when the read failed.
+   * keepOnFailure keeps the last good value and sets failed instead of null.
+   * supersede lets a new refresh replace one in flight; otherwise it waits.
+   * changed runs when an answer settles, and also on start when notifyStart is set,
+   * unless equal says the new value matches the old one.
+   */
+  create({call, op, args, accept = value => value, keepOnFailure = false, supersede = false,
+    notifyStart = false, equal, changed = () => {}}) {
+    let value;
+    let loading = false;
+    let failed = false;
+    let observedAt = null;
+    let generation = 0;
+
+    function clear() {
+      generation++;
+      value = observedAt = undefined;
+      loading = failed = false;
+    }
+
+    async function refresh() {
+      if (loading && !supersede) return;
+      const request = ++generation;
+      loading = true;
+      if (notifyStart) changed();
+      let next;
+      let ok = true;
+      try {
+        next = accept(await call(op, args));
+      } catch {
+        ok = false;
+      }
+      if (request !== generation) return;
+      loading = false;
+      failed = !ok;
+      const previous = value;
+      if (ok) {
+        value = next;
+        observedAt = new Date();
+      } else if (!keepOnFailure || value === undefined) {
+        value = keepOnFailure ? undefined : null;
+      }
+      if (equal?.(previous, value)) return;
+      changed();
+    }
+
+    return {
+      clear, refresh,
+      get value() { return value; },
+      get loading() { return loading; },
+      get failed() { return failed; },
+      get observedAt() { return observedAt; },
+      get generation() { return generation; },
+    };
+  },
+};
+</script><script>
 window.AnimaTelemetry=(()=>{
 const {icon}=AnimaPresentation;
 let localReadings;
@@ -454,19 +514,12 @@ window.AnimaWorkloads=(()=>{
  const healthChoices=[['all','All health states'],...Object.entries(healthLabels)];
  const choices={view:views,state:[['all','All states'],...Object.entries(states)],health:healthChoices,management};
  const initialFilters=()=>({view:'all',state:'all',health:'all',management:'all'});
- let inventory=null,observedAt=null,failed=false,loading=false,generation=0,filters=initialFilters();
- const clear=()=>{generation++;inventory=null;observedAt=null;failed=false;loading=false;filters=initialFilters();};
+ let filters=initialFilters(),inventoryReading;
+ const connect=(call,changed)=>{inventoryReading=AnimaReading.create({call,op:'workloads',keepOnFailure:true,notifyStart:true,changed});};
+ const clear=()=>{inventoryReading.clear();filters=initialFilters();};
  function selectFilter(filter,value){
   if(!Object.hasOwn(choices,filter)||!choices[filter].some(([key])=>key===value))return false;
   filters[filter]=value;return true;
- }
- async function refresh(call,redraw){
-  if(loading)return;
-  const version=++generation;loading=true;
-  redraw();
-  try{const result=await call('workloads');if(version===generation){inventory=result;observedAt=new Date();failed=false;}}
-  catch{if(version===generation)failed=true;}
-  finally{if(version===generation){loading=false;redraw();}}
  }
  const stateKey=state=>Object.hasOwn(states,state)?state:'unknown';
  const includes=kind=>filters.view==='all'||filters.view===kind;
@@ -568,7 +621,7 @@ window.AnimaWorkloads=(()=>{
   const action=command?`<p><code>${command}</code></p>${AnimaPresentation.button('Open administration terminal','terminal')}`:'';
   return `<section class="section" data-hosting-status><h2>Hosting</h2><p><strong>${title}</strong></p><p>${detail}</p>${action}</section>`;
  }
- function dockerContainers(){
+ function dockerContainers(inventory){
   const heading='<h2>System Docker</h2>';
   if(inventory.dockerAvailable===false)return heading+'<p class="notice warning">Docker is unavailable. Container state is unknown.</p>';
   if(!inventory.containers.length)return heading+'<p class="empty-state">No system Docker containers yet.</p>';
@@ -605,7 +658,7 @@ window.AnimaWorkloads=(()=>{
   }
   return '';
  }
- function stateChoices(){
+ function stateChoices(inventory){
   const seen=new Set(['all',filters.state]);
   if(includes('containers')&&inventory.dockerAvailable!==false)for(const row of inventory.containers)seen.add(stateKey(row.state));
   for(const kind of ['workspaces','builds']){
@@ -618,22 +671,23 @@ window.AnimaWorkloads=(()=>{
   const entries=options.map(([key,title])=>`<option value="${key}" ${filters[filter]===key?'selected':''}>${title}</option>`).join('');
   return `<div class="workload-filter"><label for="${id}">${label}</label><select id="${id}" data-workload-filter="${filter}">${entries}</select></div>`;
  }
- function freshness(){
+ function freshness(observedAt,failed){
   const warning=failed?'<p class="notice warning" role="status">Refresh failed. Showing the last successful read.</p>':'';
   const time=observedAt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
   return warning+`<p class="workloads-read">Last read <time data-workloads-read datetime="${observedAt.toISOString()}">${escape(time)}</time></p>`;
  }
  function render(){
+  const {value:inventory,loading,failed,observedAt}=inventoryReading;
   const heading='<h1 tabindex="-1">Workloads</h1><p>Docker containers, managed workspaces and builds on this node.</p>';
   const refresh=`<button data-action="workloads-refresh" aria-disabled="${loading}">${loading?'Refreshing…':'Refresh'}</button>`;
   if(!inventory)return heading+(failed?'<p class="notice warning" role="status">Workload information is unavailable.</p>'+refresh:'<p role="status">Reading workloads…</p>');
   const dockerFilters=includes('containers')?select('health','Health',healthChoices)+select('management','Docker ownership',management):'';
-  const toolbar=`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices())}${dockerFilters}${refresh}<button data-action="migration-accounts">Legacy Podman inventory</button></div>`;
+  const toolbar=`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}${refresh}<button data-action="migration-accounts">Legacy Podman inventory</button></div>`;
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':AnimaWorkAdmission.render(failed?null:observed);
-  return heading+toolbar+freshness()+admission+
-   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers()}</section>`:'')+
+  return heading+toolbar+freshness(observedAt,failed)+admission+
+   (includes('containers')?hostingStatus(inventory.hosting)+`<section class="section">${dockerContainers(inventory)}</section>`:'')+
    (includes('workspaces')?`<section class="section">${recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace')}</section>`:'')+
    (includes('builds')?`<section class="section">${builds(filteredReceipts(inventory.managed?.builds))}</section>`:'')+
    '<p class="notice">Open Code for coding sessions and Hosting for deployments. Workspace and build states come from their most recent local records. CPU time is cumulative for the running group.</p>';
@@ -701,17 +755,15 @@ window.AnimaWorkloads=(()=>{
  }
  function dialogs({call,dialog,button,active,open}){
   async function review(container){
-   const version=dialog.version;
-   const target=await call('workload-terminal-target',{container});
-   if(!active()||version!==dialog.version)return;
+   const target=await dialog.guard(call('workload-terminal-target',{container}),{active});
+   if(target===dialog.superseded)return;
    const account=`<p>${escape(target.name)} · ${escape(target.service)} · account ${escape(target.user)}</p>`;
    const confirm=`<button class="primary" data-action="application-terminal-open" data-container="${escape(target.container)}" data-name="${escape(target.name)}" data-user="${escape(target.user)}">Open terminal</button>`;
    dialog.modal('Open application terminal?',account+'<p>Enter the local administrator password in the terminal to continue.</p>',button('Cancel','close')+confirm);
   }
   async function details(container){
-   const version=dialog.version;
-   const result=await call('workload-details',{container});
-   if(!active()||version!==dialog.version)return;
+   const result=await dialog.guard(call('workload-details',{container}),{active});
+   if(result===dialog.superseded)return;
    dialog.modal('Container details',detailsBody(result),button('Close','close'));
   }
   return (action,{container,name,user,attempt})=>{
@@ -723,43 +775,37 @@ window.AnimaWorkloads=(()=>{
    return null;
   };
  }
- return {clear,refresh,render,selectFilter,builds,legacy,dialogs};
+ return {connect,clear,refresh:()=>inventoryReading.refresh(),render,selectFilter,builds,legacy,dialogs};
 })();
 </script><script>
 /* Only the authenticated session supplies activity. Keep it out of the lock screen. */
 window.AnimaActivity=(()=>{
  const {escape}=AnimaPresentation;
- let snapshot, loading=false, version=0;
- let attention, sawWaiting=false, checking=false, attentionVersion=0;
+ let sawWaiting=false,attention,activity;
+ const sameJson=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ /* call reads; attentionChanged runs when the waiting-session read settles with a new value. */
+ function connect(call,attentionChanged){
+  const waiting=AnimaReading.create({call,op:'code-attention',equal:sameJson,changed(){
+   const next=waiting.value;
+   if(next?.complete||next?.entries.length)sawWaiting=next.entries.length>0;
+   attentionChanged();
+  }});
+  attention=waiting;
+  activity=AnimaReading.create({call,op:'activity'});
+ }
  function clear(){
-  version++;
-  snapshot=undefined;
-  loading=false;
-  attentionVersion++;
-  attention=undefined;
+  attention.clear();activity.clear();
   sawWaiting=false;
-  checking=false;
  }
- async function refreshAttention(call,changed){
-  if(checking)return;
-  const request=++attentionVersion;
-  checking=true;
-  const next=await call('code-attention').catch(()=>null);
-  if(request!==attentionVersion)return;
-  checking=false;
-  if(JSON.stringify(attention)===JSON.stringify(next))return;
-  attention=next;
-  if(next?.complete||next?.entries.length)sawWaiting=next.entries.length>0;
-  changed();
- }
+ const refreshAttention=()=>attention.refresh();
  function waitingLabel(count){
   return count===1?'1 coding session is waiting for a response':count+' coding sessions are waiting for a response';
  }
  function overview(pageLink){
-  const total=attention?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0);
+  const total=attention.value?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0);
   if(!total&&!sawWaiting)return '';
   const detail=total
-   ? waitingLabel(total)+(attention.complete?'':' · Some workspaces could not be checked')
+   ? waitingLabel(total)+(attention.value.complete?'':' · Some workspaces could not be checked')
    : 'A previous check found a waiting session · Current status unavailable';
   return '<div class="notice">'+pageLink('Activity','Needs you',detail)+'</div>';
  }
@@ -770,29 +816,17 @@ window.AnimaActivity=(()=>{
   if(details)details.innerHTML=attentionDetails();
  }
  function attentionDetails(){
-  const heading='<h2>Needs you</h2>';
-  if(attention===undefined)return heading+'<p role="status">Checking for coding sessions that need a response…</p>';
-  if(attention===null)return heading+'<p class="notice warning" role="status">Coding session status is unavailable.</p>';
-  const rows=attention.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong title="${escape(entry.workspace)}">Workspace ${escape(entry.workspace.slice(0,8))}</strong><small>Generation ${escape(entry.generation)}</small></div></div><span class="value">${waitingLabel(entry.waitingThreads)}</span></div>`).join('');
+  const heading='<h2>Needs you</h2>',observed=attention.value;
+  if(observed===undefined)return heading+'<p role="status">Checking for coding sessions that need a response…</p>';
+  if(observed===null)return heading+'<p class="notice warning" role="status">Coding session status is unavailable.</p>';
+  const rows=observed.entries.map(entry=>`<div class="row"><div class="row-title"><div><strong title="${escape(entry.workspace)}">Workspace ${escape(entry.workspace.slice(0,8))}</strong><small>Generation ${escape(entry.generation)}</small></div></div><span class="value">${waitingLabel(entry.waitingThreads)}</span></div>`).join('');
   const instructions=rows?'<p>Open Code in an Anima app to review the requests.</p>':'';
-  const availability=attention.complete
+  const availability=observed.complete
    ? (rows?'':'<p class="empty-state">No coding sessions are waiting for a response.</p>')
    : '<p class="notice warning" role="status">Some coding sessions could not be checked.</p>';
   return heading+instructions+rows+availability;
  }
- async function refresh(call){
-  if(loading)return;
-  const request=++version;
-  loading=true;
-  try{
-   const result=await call('activity');
-   if(request===version)snapshot=result;
-  }catch{
-   if(request===version)snapshot=null;
-  }finally{
-   if(request===version)loading=false;
-  }
- }
+ const refresh=()=>activity.refresh();
  function timeLabel(atMs){
   const date=new Date(atMs);
   return atMs>0&&Number.isFinite(date.getTime())?`<time class="value" datetime="${date.toISOString()}">${escape(date.toLocaleString())}</time>`:'';
@@ -818,6 +852,7 @@ window.AnimaActivity=(()=>{
   const refreshButton=button('Refresh','activity-refresh');
   const diagnostics=pageLink('Recovery','Diagnostics & recovery','Run local checks or review maintenance');
   const top=heading+refreshButton+'<section class="section" data-attention-details>'+attentionDetails()+'</section>';
+  const snapshot=activity.value;
   if(snapshot===undefined)return top+'<p role="status">Reading activity…</p>'+diagnostics;
   if(snapshot===null)return top+'<p class="notice warning" role="status">Activity is unavailable.</p>'+diagnostics;
   return top+'<section class="section" data-action-history><h2>Local console actions</h2>'
@@ -825,7 +860,7 @@ window.AnimaActivity=(()=>{
    +systemEvents(snapshot.system)+'</section><section class="section">'
    +AnimaWorkloads.builds(snapshot.builds)+'</section>'+diagnostics;
  }
- return {clear,refresh,refreshAttention,overview,updateAttention,render};
+ return {connect,clear,refresh,refreshAttention,overview,updateAttention,render};
 })();
 </script><script>
 // Generated by os/branding/render-hero.ts from the approved anima-site hero.
@@ -1053,7 +1088,25 @@ window.AnimaDialog = {
       }
     });
 
-    return {close, modal, revertCountdown, get version() { return version; }};
+    /*
+     * Wait for a request that belongs to the open dialog. It resolves to `superseded` when the
+     * dialog changed or active() turned false meanwhile, and then also hides the request's failure.
+     */
+    const superseded = Symbol('superseded');
+    async function guard(request, {active = () => true} = {}) {
+      const opened = version;
+      const stale = () => !active() || opened !== version;
+      let result;
+      try {
+        result = await request;
+      } catch (error) {
+        if (stale()) return superseded;
+        throw error;
+      }
+      return stale() ? superseded : result;
+    }
+
+    return {close, modal, revertCountdown, guard, superseded, get version() { return version; }};
   },
 };
 </script><script>
@@ -1103,7 +1156,7 @@ window.AnimaRemoteAccess=(()=>{
     button('Check again','remote-access-status')+button('Done','close',true));
   }
   return async ({access,monitoring,retryDefaults=false}={})=>{
-   const view=panel(monitoring),version=dialog.version;
+   const view=panel(monitoring);
    const results=view.querySelector('[data-remote-access-results]');
    const message=view.querySelector('[data-remote-check]');
    const check=view.querySelector('[data-action=remote-access-status]');
@@ -1111,8 +1164,8 @@ window.AnimaRemoteAccess=(()=>{
    check.setAttribute('aria-disabled','true');
    message.textContent=retryDefaults?'Retrying private access setup…':'Checking local services…';
    try{
-    const report=access??await (retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status'));
-    if(version!==dialog.version)return;
+    const report=await dialog.guard(access??(retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status')));
+    if(report===dialog.superseded)return;
     const focus=results.contains(document.activeElement)?document.activeElement.dataset:null;
     results.innerHTML=render(report,connectionText(),row);
     message.textContent='';
@@ -1122,7 +1175,6 @@ window.AnimaRemoteAccess=(()=>{
      (replacement||check).focus({preventScroll:true});
     }
    }catch(error){
-    if(version!==dialog.version)return;
     message.textContent=error.message+(results.firstElementChild?' Showing the previous observation.':'');
    }finally{
     check.removeAttribute('aria-disabled');
@@ -1212,12 +1264,12 @@ window.AnimaMaintenance = {
       const transition = power.get(target);
       const title = transition?.title ?? 'Maintenance';
       dialog.modal(title, '<p role="status">Checking running work…</p>', '');
-      const version = dialog.version;
-      const [impact, updateStatus] = await Promise.all([
+      const observed = await dialog.guard(Promise.all([
         call('maintenance-impact'),
         transition?.update ? call('update-status') : null,
-      ]);
-      if (!unlocked() || version !== dialog.version) return;
+      ]), {active: unlocked});
+      if (observed === dialog.superseded) return;
+      const [impact, updateStatus] = observed;
       const selection = updateSelection(transition?.update, updateStatus);
       const awaitingUpdate = transition?.update && !selection;
       const note = awaitingUpdate ? '<p>The update selection is unavailable. Check OS updates again before restarting.</p>' : transition
@@ -1231,9 +1283,8 @@ window.AnimaMaintenance = {
     }
 
     async function previous() {
-      const version = dialog.version;
-      const receipt = await call('maintenance-status');
-      if (!unlocked() || version !== dialog.version) return;
+      const receipt = await dialog.guard(call('maintenance-status'), {active: unlocked});
+      if (receipt === dialog.superseded) return;
       if (!receipt) {
         await review();
         return;
@@ -1245,10 +1296,9 @@ window.AnimaMaintenance = {
     }
 
     async function update(action, target, id) {
-      const version = dialog.version;
-      await call(action, {id, confirmed: true});
+      const done = await dialog.guard(call(action, {id, confirmed: true}), {active: unlocked});
       changed();
-      if (unlocked() && version === dialog.version) await review(target);
+      if (done !== dialog.superseded) await review(target);
     }
 
     async function dispatch(target) {
@@ -1257,9 +1307,8 @@ window.AnimaMaintenance = {
       const args = {confirmed: true};
       if (reviewed.revision) args.reviewRevision = reviewed.revision;
       dialog.modal(transition.title, '<p>Checking workload state and requesting the power change…</p>', '');
-      const version = dialog.version;
-      await call(target, args);
-      if (unlocked() && version === dialog.version) dialog.close(true);
+      const done = await dialog.guard(call(target, args), {active: unlocked});
+      if (done !== dialog.superseded) dialog.close(true);
     }
 
     return {
@@ -1351,47 +1400,36 @@ window.AnimaDisplaySettings = {
       right: 'Portrait right',
       inverted: 'Landscape flipped',
     };
-    let outputs;
     let selected;
-    let revision = 0;
+    const displays = AnimaReading.create({call, op: 'displays', supersede: true, changed() {
+      const outputs = displays.value;
+      if (!outputs?.some(output => output.name === selected)) selected = outputs?.[0]?.name;
+      if (active()) {
+        draw();
+        reset();
+      }
+    }});
 
     function clear() {
-      revision++;
-      outputs = selected = undefined;
+      displays.clear();
+      selected = undefined;
     }
 
     function reset() {
       document.getElementById('display-form')?.reset();
     }
 
-    async function refresh() {
-      const reading = ++revision;
-      let observed;
-      try {
-        observed = await call('displays');
-      } catch {
-        observed = null;
-      }
-      if (reading !== revision) return;
-      outputs = observed;
-      if (!outputs?.some(output => output.name === selected)) selected = outputs?.[0]?.name;
-      if (active()) {
-        draw();
-        reset();
-      }
-    }
-
     function select(name) {
-      if (!active() || !outputs?.some(output => output.name === name)) return;
+      if (!active() || !displays.value?.some(output => output.name === name)) return;
       selected = name;
       draw();
     }
 
     async function preview(form, dialog) {
-      const reading = revision;
+      const reading = displays.generation;
       const {output, rotation} = form.elements;
       const {revertSeconds} = await call('rotate', {output: output.value, rotation: rotation.value});
-      if (reading !== revision || !active()) return;
+      if (reading !== displays.generation || !active()) return;
       dialog.modal('Keep these display settings?',
         `<p id="revert-count">Reverting in ${escape(revertSeconds)} seconds.</p>`,
         button('Revert', 'revert') + button('Keep settings', 'keep-rotation', true));
@@ -1399,6 +1437,7 @@ window.AnimaDisplaySettings = {
     }
 
     function orientationForm() {
+      const outputs = displays.value;
       if (outputs === undefined) return '<p role="status">Reading displays…</p>';
       if (outputs === null) return '<p class="notice warning" role="status">Display information is unavailable. Return to Settings and try again.</p>';
       if (!outputs.length) return '<p role="status">No configurable display is available.</p>';
@@ -1427,37 +1466,25 @@ window.AnimaDisplaySettings = {
         </section>`;
     }
 
-    return {clear, preview, refresh, render, select};
+    return {clear, preview, refresh: displays.refresh, render, select};
   },
 };
 </script><script>
 window.AnimaStorage = {
   create({call, redraw, row, head, size}) {
     const {escape} = AnimaPresentation;
-    let volumes, reading = false, generation = 0;
+    const volumes = AnimaReading.create({
+      call, op: 'data-volumes', notifyStart: true, changed: redraw,
+      accept(value) {
+        if (!Array.isArray(value)) throw Error('Data volumes are not a list.');
+        return value;
+      },
+    });
     const states = {
       'not-mounted': 'Recorded filesystem is unmounted',
       'unexpected-mount': 'Unexpected filesystem mounted here',
       unavailable: 'Mount or capacity is unavailable',
     };
-
-    function clear() {
-      generation++;
-      reading = false;
-      volumes = undefined;
-    }
-
-    async function refresh() {
-      if (reading) return;
-      const request = ++generation;
-      reading = true;
-      redraw();
-      const result = await call('data-volumes').catch(() => null);
-      if (request !== generation) return;
-      volumes = Array.isArray(result) ? result : null;
-      reading = false;
-      redraw();
-    }
 
     function volumeRow(volume) {
       const name = volume.model || `Data volume ${volume.uuid.slice(0,8)}`;
@@ -1470,10 +1497,11 @@ window.AnimaStorage = {
     }
 
     function dataVolumes() {
-      const refresh = `<button type="button" data-action="storage-refresh" aria-disabled="${reading}">${AnimaPresentation.icon('renew')}<span>Refresh data volumes</span></button>`;
-      const body = volumes === undefined ? '<p role="status">Reading data volumes…</p>'
-        : volumes === null ? '<p class="notice warning" role="status">Data volume status is unavailable.</p>'
-        : volumes.length ? volumes.map(volumeRow).join('') : '<p class="empty-state">No data volumes configured.</p>';
+      const refresh = `<button type="button" data-action="storage-refresh" aria-disabled="${volumes.loading}">${AnimaPresentation.icon('renew')}<span>Refresh data volumes</span></button>`;
+      const list = volumes.value;
+      const body = list === undefined ? '<p role="status">Reading data volumes…</p>'
+        : list === null ? '<p class="notice warning" role="status">Data volume status is unavailable.</p>'
+        : list.length ? list.map(volumeRow).join('') : '<p class="empty-state">No data volumes configured.</p>';
       return `<section class="section" data-data-volumes><h2>Data volumes</h2>${body}${refresh}</section>`;
     }
 
@@ -1497,7 +1525,7 @@ window.AnimaStorage = {
         '<div class="notice">OS rollback keeps the current workload data.</div>';
     }
 
-    return {clear, refresh, render};
+    return {clear: volumes.clear, refresh: volumes.refresh, render};
   },
 };
 </script><script>
@@ -1524,24 +1552,8 @@ window.AnimaWorkAdmission = (() => {
   }
 
   function create(call, changed) {
-    let state, generation = 0, reading = false;
-    function clear() {
-      generation++;
-      state = undefined;
-      reading = false;
-    }
-    async function refresh() {
-      if (reading) return;
-      const request = ++generation;
-      reading = true;
-      const next = await call('work-admission').catch(() => null);
-      if (request !== generation) return;
-      reading = false;
-      if (state === next) return;
-      state = next;
-      changed();
-    }
-    return {clear, refresh, render: () => render(state)};
+    const admission = AnimaReading.create({call, op: 'work-admission', equal: (a, b) => a === b, changed});
+    return {clear: admission.clear, refresh: admission.refresh, render: () => render(admission.value)};
   }
 
   return {create, render};
@@ -1625,14 +1637,13 @@ window.AnimaLogs = {
       refresh.setAttribute('aria-disabled', 'true');
       status.textContent = 'Reading logs…';
       try {
-        const result = await load(recentLines ? Number(lines.value) : undefined);
-        if (dialog.version !== version) return;
+        const result = await dialog.guard(load(recentLines ? Number(lines.value) : undefined));
+        if (result === dialog.superseded) return;
         snapshot = {stdout: result.stdout ? result.stdout.split('\n') : [],
           stderr: result.stderr ? result.stderr.split('\n') : []};
         status.textContent = result.summary;
         render();
       } catch (error) {
-        if (dialog.version !== version) return;
         if (!recentLines) {
           snapshot = undefined;
           stdout.textContent = stderr.textContent = '';
@@ -1801,10 +1812,10 @@ window.AnimaUpdates = (() => {
     }
 
     async function changeWindow(action, args) {
-      const version = dialog.version, requested = revision;
-      await call(action, {...args, confirmed: true});
+      const requested = revision;
+      const done = await dialog.guard(call(action, {...args, confirmed: true}));
       if (requested !== revision) return;
-      if (version === dialog.version) dialog.close(true);
+      if (done !== dialog.superseded) dialog.close(true);
       invalidateRead();
       await refresh();
     }
@@ -1946,9 +1957,10 @@ const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!
 const {close,modal}=dialog;
 const waiting=new Map();
 let lockEpoch=0,screenOffPending=false;
+const unlocked=()=>!locked;
 const enrollment=AnimaEnrollment.create({modal,button,icon,busy,refresh});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
-const maintenance=AnimaMaintenance.create({call,dialog,unlocked:()=>!locked,row,button,changed:()=>{if(!locked)void refreshPage(page);}});
+const maintenance=AnimaMaintenance.create({call,dialog,unlocked,row,button,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
 const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,button,row,connectionText:remoteConnectionText});
 const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,button,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
@@ -2055,9 +2067,11 @@ function lock(heroMotion=true){
 }
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
-const refreshAttention=()=>AnimaActivity.refreshAttention(call,()=>{
+AnimaActivity.connect(call,()=>{
  if(!locked&&attentionPage())AnimaActivity.updateAttention(main,pageLink);
 });
+AnimaWorkloads.connect(call,()=>{if(!locked&&page==='Workloads')draw();});
+const refreshAttention=AnimaActivity.refreshAttention;
 async function refresh(redraw=true){
  if(!locked&&attentionPage())void refreshAttention();
  if(!locked&&page==='Overview')void workAdmission.refresh();
@@ -2078,13 +2092,13 @@ async function go(n,focus='h1'){
 }
 async function refreshPage(n){
  if(n==='Overview')await workAdmission.refresh();
- if(n==='Workloads')await AnimaWorkloads.refresh(call,()=>{if(!locked&&page===n)draw();});
+ if(n==='Workloads')await AnimaWorkloads.refresh();
  if(n==='Activity')await refreshActivity();
  if(n==='Display')await display.refresh();
  if(n==='Storage')await storage.refresh();
 }
 async function refreshActivity(){
- void refreshAttention();await AnimaActivity.refresh(call);if(!locked&&page==='Activity')draw();
+ void refreshAttention();await AnimaActivity.refresh();if(!locked&&page==='Activity')draw();
 }
 async function busy(op,args,label){
  modal(label,'<p>Please wait. This is a real operation on this computer.</p>','');
@@ -2104,12 +2118,12 @@ root.addEventListener('click',async e=>{
  const maintenanceAction=maintenance.handle(a,b.dataset);
  if(maintenanceAction){await maintenanceAction;return;}
  if(a==='migration-accounts'){
-  const version=dialog.version,result=await call('migration-accounts');
-  if(!locked&&version===dialog.version)modal('Legacy Podman inventory','<p>'+escape(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+escape(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
+  const result=await dialog.guard(call('migration-accounts'),{active:unlocked});
+  if(result!==dialog.superseded)modal('Legacy Podman inventory','<p>'+escape(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+escape(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
  }
  if(a==='migration-inventory'){
-  const version=dialog.version,result=await call('migration-inventory',{uid:Number(b.dataset.uid)});
-  if(!locked&&version===dialog.version)modal('Migration inventory',AnimaWorkloads.legacy(result),button('Close','close'));return;
+  const result=await dialog.guard(call('migration-inventory',{uid:Number(b.dataset.uid)}),{active:unlocked});
+  if(result!==dialog.superseded)modal('Migration inventory',AnimaWorkloads.legacy(result),button('Close','close'));return;
  }
  if(a==='activity-refresh'){await refreshActivity();return;}
  const workloadAction=workloadDialogs(a,b.dataset);
@@ -2128,8 +2142,8 @@ root.addEventListener('click',async e=>{
   if(a==='remote-access-retry-defaults'){await checkRemoteAccess({retryDefaults:true});return;}
   if(a==='remote-access-select'){modal('Change private access','<p>'+escape(b.dataset.enabled==='true'?'Allow new '+b.dataset.protocol+' connections through your private link? Your hub permissions still apply.':'Disable '+b.dataset.protocol+' and disconnect its sessions through the private link?')+'</p><button data-action="remote-access-apply" data-port="'+escape(b.dataset.port)+'" data-enabled="'+escape(b.dataset.enabled)+'">Confirm</button>',button('Cancel','close'));return;}
   if(a==='remote-access-apply'){
-   const version=dialog.version,access=await call('remote-access-set',{port:Number(b.dataset.port),enabled:b.dataset.enabled==='true',confirmed:true});
-   if(!locked&&version===dialog.version)await checkRemoteAccess({access});return;
+   const access=await dialog.guard(call('remote-access-set',{port:Number(b.dataset.port),enabled:b.dataset.enabled==='true',confirmed:true}),{active:unlocked});
+   if(access!==dialog.superseded)await checkRemoteAccess({access});return;
   }
   if(a==='settings-back'){const previous=page;await go('Settings',`[data-page="${previous}"]`);return;}
   if(a==='connection-details'){await checkRemoteAccess({monitoring:unitLabel(state?.daemon)});return;}

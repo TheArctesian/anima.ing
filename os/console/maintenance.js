@@ -61,12 +61,12 @@ window.AnimaMaintenance = {
       const transition = power.get(target);
       const title = transition?.title ?? 'Maintenance';
       dialog.modal(title, '<p role="status">Checking running work…</p>', '');
-      const version = dialog.version;
-      const [impact, updateStatus] = await Promise.all([
+      const observed = await dialog.guard(Promise.all([
         call('maintenance-impact'),
         transition?.update ? call('update-status') : null,
-      ]);
-      if (!unlocked() || version !== dialog.version) return;
+      ]), {active: unlocked});
+      if (observed === dialog.superseded) return;
+      const [impact, updateStatus] = observed;
       const selection = updateSelection(transition?.update, updateStatus);
       const awaitingUpdate = transition?.update && !selection;
       const note = awaitingUpdate ? '<p>The update selection is unavailable. Check OS updates again before restarting.</p>' : transition
@@ -80,9 +80,8 @@ window.AnimaMaintenance = {
     }
 
     async function previous() {
-      const version = dialog.version;
-      const receipt = await call('maintenance-status');
-      if (!unlocked() || version !== dialog.version) return;
+      const receipt = await dialog.guard(call('maintenance-status'), {active: unlocked});
+      if (receipt === dialog.superseded) return;
       if (!receipt) {
         await review();
         return;
@@ -94,10 +93,9 @@ window.AnimaMaintenance = {
     }
 
     async function update(action, target, id) {
-      const version = dialog.version;
-      await call(action, {id, confirmed: true});
+      const done = await dialog.guard(call(action, {id, confirmed: true}), {active: unlocked});
       changed();
-      if (unlocked() && version === dialog.version) await review(target);
+      if (done !== dialog.superseded) await review(target);
     }
 
     async function dispatch(target) {
@@ -106,9 +104,8 @@ window.AnimaMaintenance = {
       const args = {confirmed: true};
       if (reviewed.revision) args.reviewRevision = reviewed.revision;
       dialog.modal(transition.title, '<p>Checking workload state and requesting the power change…</p>', '');
-      const version = dialog.version;
-      await call(target, args);
-      if (unlocked() && version === dialog.version) dialog.close(true);
+      const done = await dialog.guard(call(target, args), {active: unlocked});
+      if (done !== dialog.superseded) dialog.close(true);
     }
 
     return {

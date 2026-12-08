@@ -249,17 +249,15 @@ window.AnimaWorkloads=(()=>{
  }
  function dialogs({call,dialog,button,active,open}){
   async function review(container){
-   const version=dialog.version;
-   const target=await call('workload-terminal-target',{container});
-   if(!active()||version!==dialog.version)return;
+   const target=await dialog.guard(call('workload-terminal-target',{container}),{active});
+   if(target===dialog.superseded)return;
    const account=`<p>${escape(target.name)} · ${escape(target.service)} · account ${escape(target.user)}</p>`;
    const confirm=`<button class="primary" data-action="application-terminal-open" data-container="${escape(target.container)}" data-name="${escape(target.name)}" data-user="${escape(target.user)}">Open terminal</button>`;
    dialog.modal('Open application terminal?',account+'<p>Enter the local administrator password in the terminal to continue.</p>',button('Cancel','close')+confirm);
   }
   async function details(container){
-   const version=dialog.version;
-   const result=await call('workload-details',{container});
-   if(!active()||version!==dialog.version)return;
+   const result=await dialog.guard(call('workload-details',{container}),{active});
+   if(result===dialog.superseded)return;
    dialog.modal('Container details',detailsBody(result),button('Close','close'));
   }
   return (action,{container,name,user,attempt})=>{

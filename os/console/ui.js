@@ -35,9 +35,10 @@ const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!
 const {close,modal}=dialog;
 const waiting=new Map();
 let lockEpoch=0,screenOffPending=false;
+const unlocked=()=>!locked;
 const enrollment=AnimaEnrollment.create({modal,button,icon,busy,refresh});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
-const maintenance=AnimaMaintenance.create({call,dialog,unlocked:()=>!locked,row,button,changed:()=>{if(!locked)void refreshPage(page);}});
+const maintenance=AnimaMaintenance.create({call,dialog,unlocked,row,button,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
 const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,button,row,connectionText:remoteConnectionText});
 const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,button,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
@@ -195,12 +196,12 @@ root.addEventListener('click',async e=>{
  const maintenanceAction=maintenance.handle(a,b.dataset);
  if(maintenanceAction){await maintenanceAction;return;}
  if(a==='migration-accounts'){
-  const version=dialog.version,result=await call('migration-accounts');
-  if(!locked&&version===dialog.version)modal('Legacy Podman inventory','<p>'+escape(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+escape(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
+  const result=await dialog.guard(call('migration-accounts'),{active:unlocked});
+  if(result!==dialog.superseded)modal('Legacy Podman inventory','<p>'+escape(result.note)+'</p>'+result.accounts.map(account=>'<div class="row"><div><strong>'+escape(account.user)+'</strong><small>UID '+account.uid+' · '+(account.defaultStorageDetected?'Storage detected':'No standard storage')+'</small></div><button data-action="migration-inventory" data-uid="'+account.uid+'" '+(account.defaultStorageDetected?'':'disabled')+'>Inspect</button></div>').join(''),button('Close','close'));return;
  }
  if(a==='migration-inventory'){
-  const version=dialog.version,result=await call('migration-inventory',{uid:Number(b.dataset.uid)});
-  if(!locked&&version===dialog.version)modal('Migration inventory',AnimaWorkloads.legacy(result),button('Close','close'));return;
+  const result=await dialog.guard(call('migration-inventory',{uid:Number(b.dataset.uid)}),{active:unlocked});
+  if(result!==dialog.superseded)modal('Migration inventory',AnimaWorkloads.legacy(result),button('Close','close'));return;
  }
  if(a==='activity-refresh'){await refreshActivity();return;}
  const workloadAction=workloadDialogs(a,b.dataset);
@@ -219,8 +220,8 @@ root.addEventListener('click',async e=>{
   if(a==='remote-access-retry-defaults'){await checkRemoteAccess({retryDefaults:true});return;}
   if(a==='remote-access-select'){modal('Change private access','<p>'+escape(b.dataset.enabled==='true'?'Allow new '+b.dataset.protocol+' connections through your private link? Your hub permissions still apply.':'Disable '+b.dataset.protocol+' and disconnect its sessions through the private link?')+'</p><button data-action="remote-access-apply" data-port="'+escape(b.dataset.port)+'" data-enabled="'+escape(b.dataset.enabled)+'">Confirm</button>',button('Cancel','close'));return;}
   if(a==='remote-access-apply'){
-   const version=dialog.version,access=await call('remote-access-set',{port:Number(b.dataset.port),enabled:b.dataset.enabled==='true',confirmed:true});
-   if(!locked&&version===dialog.version)await checkRemoteAccess({access});return;
+   const access=await dialog.guard(call('remote-access-set',{port:Number(b.dataset.port),enabled:b.dataset.enabled==='true',confirmed:true}),{active:unlocked});
+   if(access!==dialog.superseded)await checkRemoteAccess({access});return;
   }
   if(a==='settings-back'){const previous=page;await go('Settings',`[data-page="${previous}"]`);return;}
   if(a==='connection-details'){await checkRemoteAccess({monitoring:unitLabel(state?.daemon)});return;}

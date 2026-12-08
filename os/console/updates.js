@@ -149,10 +149,10 @@ window.AnimaUpdates = (() => {
     }
 
     async function changeWindow(action, args) {
-      const version = dialog.version, requested = revision;
-      await call(action, {...args, confirmed: true});
+      const requested = revision;
+      const done = await dialog.guard(call(action, {...args, confirmed: true}));
       if (requested !== revision) return;
-      if (version === dialog.version) dialog.close(true);
+      if (done !== dialog.superseded) dialog.close(true);
       invalidateRead();
       await refresh();
     }

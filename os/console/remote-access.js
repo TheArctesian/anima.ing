@@ -44,7 +44,7 @@ window.AnimaRemoteAccess=(()=>{
     button('Check again','remote-access-status')+button('Done','close',true));
   }
   return async ({access,monitoring,retryDefaults=false}={})=>{
-   const view=panel(monitoring),version=dialog.version;
+   const view=panel(monitoring);
    const results=view.querySelector('[data-remote-access-results]');
    const message=view.querySelector('[data-remote-check]');
    const check=view.querySelector('[data-action=remote-access-status]');
@@ -52,8 +52,8 @@ window.AnimaRemoteAccess=(()=>{
    check.setAttribute('aria-disabled','true');
    message.textContent=retryDefaults?'Retrying private access setup…':'Checking local services…';
    try{
-    const report=access??await (retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status'));
-    if(version!==dialog.version)return;
+    const report=await dialog.guard(access??(retryDefaults?call('remote-access-retry-defaults',{confirmed:true}):call('remote-access-status')));
+    if(report===dialog.superseded)return;
     const focus=results.contains(document.activeElement)?document.activeElement.dataset:null;
     results.innerHTML=render(report,connectionText(),row);
     message.textContent='';
@@ -63,7 +63,6 @@ window.AnimaRemoteAccess=(()=>{
      (replacement||check).focus({preventScroll:true});
     }
    }catch(error){
-    if(version!==dialog.version)return;
     message.textContent=error.message+(results.firstElementChild?' Showing the previous observation.':'');
    }finally{
     check.removeAttribute('aria-disabled');
