@@ -33,6 +33,7 @@
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import DevicePane from '../panel/device/DevicePane.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import { DeviceDockState } from './workspace/device-dock.svelte';
   import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
@@ -96,14 +97,13 @@
   const side = new SideChatShown();
   let preview = $state<{ thread: string; port?: string } | null>(null);
   const previewOpen = $derived(preview !== null && preview.thread === lineageId);
-  let deviceFor = $state<string | null>(null);
-  const deviceOpen = $derived(active && deviceFor !== null && deviceFor === lineageId);
+  const devices = new DeviceDockState(() => (active ? lineageId : null), () => { preview = null; panel = null; });
   const sideOpen = $derived(side.of(lineageId));
   const onVisualReply = $derived(bindVisualDestination(() => ({
     lineage: lineageId, targetChild: side.visualTarget ? sideOpen?.child ?? null : null,
     receiveHere: foot, receiveBeside: sideFoot,
   })));
-  const screenshot = $derived(bindScreenshotDraft(() => ({ parent: deviceOpen ? lineageId : null, child: side.visualTarget ? sideOpen?.child ?? null : null, parentDraft: foot, childDraft: sideFoot })));
+  const screenshot = $derived(bindScreenshotDraft(() => ({ parent: devices.open ? lineageId : null, child: side.visualTarget ? sideOpen?.child ?? null : null, parentDraft: foot, childDraft: sideFoot })));
   const ancestors = $derived(ancestorsOf(view.forest, lineageId).map(({ row }) => ({ id: row.id, title: shownTitle(row) })));
   const related = $derived(relatedOf(view.forest, lineageId));
   const detailed = $derived(detailedRun(draft === null && selected ? store.liveThread?.row : undefined, store.chosen, details.choices, related));
@@ -149,19 +149,11 @@
     panel = 'changes';
   }
 
-  function toggleDevices(): void {
-    if (lineageId === null) return;
-    const next = deviceOpen ? null : lineageId;
-    preview = null;
-    panel = null;
-    deviceFor = next;
-  }
-
   function closeWorkspace(): void {
     reviewingTurn = undefined;
     closeBeside();
     preview = null;
-    deviceFor = null;
+    devices.close();
   }
 
   function openBeside(child: string): void {
@@ -314,7 +306,7 @@
   {#snippet devicePane()}<DevicePane onScreenshot={screenshot?.attach} screenshotLabel={screenshot?.label} />{/snippet}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
-    devicePane={deviceOpen ? devicePane : undefined} onDevices={lineageId === null ? undefined : toggleDevices}
+    devicePane={devices.open ? devicePane : undefined} onDevices={lineageId === null ? undefined : () => devices.toggle()}
     onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
