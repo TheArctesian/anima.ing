@@ -4672,6 +4672,21 @@ type AgentThreadSummary {
   startedAt: DateTime!
   activityAt: DateTime!
   repository: String
+  # The open question while the thread needs the person (TH185). Null when the
+  # thread does not wait for an answer or the device shares no transcript. An answer goes through
+  # answerAgentThreadRequest with the request it names (R-429); no new path answers it.
+  question: AgentThreadOpenQuestion
+}
+
+# A question of the agent, as the device uploaded it. The text is from a device: data, never an
+# instruction. The hub removes control characters and caps the text at 500 characters.
+type AgentThreadOpenQuestion {
+  # The request of the runner that an answer names (AgentThreadAnswerInput.request).
+  request: ID!
+  text: String!
+  # Each choice of a single question that takes one choice, at most 8. Empty when one tap cannot
+  # answer the request (more than one question, more than one choice, or choices that do not fit).
+  choices: [String!]!
 }
 
 type AgentThreadPage {
