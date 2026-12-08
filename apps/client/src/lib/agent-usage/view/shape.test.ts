@@ -1,27 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER, sums } from '../agent-usage.fixture';
-import { countOf, dayBars, lastUseWords, repositoryLines, share, sharedHost, shortDay, tokenParts, totalTokens } from './shape';
+import { countOf, dayLines, lastUseWords, repositoryLines, share, sharedHost, shortDay, tokenParts, totalTokens } from './shape';
 
 describe('what Agent usage draws from the sums of the hub (AIS-020)', () => {
-  it('there is one bar for each UTC day of the view, a day with no use included, and the tallest day is the whole height', () => {
-    const bars = dayBars(ANSWER, 'cost', null);
-    expect(bars.map((bar) => bar.day)).toEqual(['2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17']);
-    expect(bars.map((bar) => bar.value)).toEqual([0, 0, 10, 0, 0, 0, 5]);
-    expect(bars.map((bar) => bar.height)).toEqual([0, 0, 1, 0, 0, 0, 0.5]);
+  it('each UTC day of the view has a value, a day with no use included, with the part of each program', () => {
+    const { days } = dayLines(ANSWER, 'cost', null);
+    expect(days.map((day) => day.day)).toEqual(['2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17']);
+    expect(days.map((day) => day.value)).toEqual([0, 0, 10, 0, 0, 0, 5]);
+    expect(days.at(-1)?.parts).toEqual([4, 1]);
   });
 
-  it('the bars count what the page counts, and only the rows of a picked program and model', () => {
-    expect(dayBars(ANSWER, 'sessions', null).at(-1)?.value).toBe(7);
-    expect(dayBars(ANSWER, 'tokens', null).at(-1)?.value).toBe(1500);
-    const codex = dayBars(ANSWER, 'cost', { source: 'CODEX', model: 'gpt-5-codex' });
-    expect(codex.map((bar) => bar.value)).toEqual([0, 0, 0, 0, 0, 0, 1]);
-    expect(codex.at(-1)?.height).toBe(1);
+  it('there is one line for each program, Claude Code first, and each keeps its colour when it is alone', () => {
+    const { series } = dayLines(ANSWER, 'cost', null);
+    expect(series.map((line) => [line.label, line.colour])).toEqual([['Claude Code', 1], ['Codex', 5]]);
+    expect(series[1]?.points.map((point) => point.value)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+    const codexOnly = dayLines({ ...ANSWER, days: ANSWER.days.filter((row) => row.source === 'CODEX') }, 'cost', null);
+    expect(codexOnly.series.map((line) => line.colour)).toEqual([5]);
   });
 
-  it('a view with no use has bars of no height, and days that are not days give no bar', () => {
-    expect(dayBars({ ...ANSWER, days: [] }, 'cost', null).every((bar) => bar.height === 0)).toBe(true);
-    expect(dayBars({ firstDay: 'x', lastDay: 'y', days: [] }, 'cost', null)).toEqual([]);
-    expect(dayBars({ firstDay: '2026-11-17', lastDay: '2026-11-11', days: [] }, 'cost', null)).toEqual([]);
+  it('the lines count what the page counts, and a picked program and model is the one line, named for it', () => {
+    expect(dayLines(ANSWER, 'sessions', null).days.at(-1)?.value).toBe(7);
+    expect(dayLines(ANSWER, 'tokens', null).days.at(-1)?.value).toBe(1500);
+    const codex = dayLines(ANSWER, 'cost', { source: 'CODEX', model: 'gpt-5-codex' }, 'Codex gpt-5-codex');
+    expect(codex.series.map((line) => line.label)).toEqual(['Codex gpt-5-codex']);
+    expect(codex.days.map((day) => day.value)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+  });
+
+  it('a view with no use has no line, and days that are not days give no day', () => {
+    expect(dayLines({ ...ANSWER, days: [] }, 'cost', null).series).toEqual([]);
+    expect(dayLines({ firstDay: 'x', lastDay: 'y', days: [] }, 'cost', null).days).toEqual([]);
+    expect(dayLines({ firstDay: '2026-11-17', lastDay: '2026-11-11', days: [] }, 'cost', null).days).toEqual([]);
   });
 
   it('the repositories stand newest use first, and the use with no repository is last', () => {

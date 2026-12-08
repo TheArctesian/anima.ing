@@ -326,6 +326,16 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
+| SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
+| SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-429 | An application that the operator removed came back at the next commit of its branch. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-431 | The check of a branch applied a commit from a source that the operator changed during the check. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-430 | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
+| SF-428 | The apply was queued before the source was recorded. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-432 | A symbolic link in the repository leads the read of the Compose file to a different file. Low | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-426 | The check of each branch reads 100 commits, and many sources can use the GitHub allowance of one account. Low | A Compose file from a repository (task H23, HOST-039) | Open (the read of the head is corrected on the branch `hosted/h23-repo-source`) |
+| SF-425 | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
 | SF-422 | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-420 | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-419 | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
@@ -333,6 +343,12 @@ that owns the area.
 | SF-417 | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-418 | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
 | SF-421 | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
+| SF-433 | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
+| SF-436 | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763): the bootout stays until step 5 of HT-322 |
+| SF-434 | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open (corrected in the code of W4-mac; HT-322 checks it) |
+| SF-437 | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem |
+| SF-435 | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
+| SF-438 | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5179,6 +5195,205 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
 
+## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
+
+Scope: the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md), as ruling R-757 of
+[rulings.md](rulings.md) approved it. Nothing is built. The two entries record the risks that the operator
+accepted against the recommendation of the draft, with the reason "Single operator".
+
+### SF-424: A runner function uses an installation token with each permission of the App on each repository. Medium
+
+Requirements: PRO-049; PRJ-017, PRJ-039; K-E1 Section 7; LOG-007; question a of OD-W56.
+
+Where: the runner functions of task B2 (`register_runner`, `RemoveRunner` and the reads of runners), when they
+are built in the hub and in `crates/providers/github/`.
+
+What it is: GitHub has no permission for runners alone, so a registration needs Administration, write. The
+runner functions use the installation token of K-E1 Section 7, which carries each permission of the App on each
+repository of the installation: Administration, Contents, Workflows and the others, write (F3 and F4 of the plan).
+A token narrowed to one repository and to the one permission of the function (option A) was not taken.
+
+Effect: a person who gets the token from hub memory, for the rest of its hour, can remove each repository of the
+installation, remove its branch protection and rule sets, add a collaborator or a deploy key, and change its code
+and its workflows. With option A, the same leak reaches one repository and the Administration permission only.
+Only a person who can read the memory of the hub, or a fault that writes the token out, can cause it.
+
+Mitigation now: the token lives in hub memory only, at most 1 hour; it is never written to the database or to a
+log, it has no `Debug`, and its header is marked sensitive (K-E1 Section 7). The hub sends it only to GitHub. The
+JIT configuration that leaves the hub to a machine is not the token (Section B2.5 of the plan). The checkout token
+of K10 stays narrowed. The same installation token is already used by each live read and change of today.
+
+The correction: none. A later ruling can take option A: a scope argument for `ask`, `change` and
+`register_runner`, and a narrowed mint in K-E1 Section 7.
+
+State: Accepted (R-757). The operator, 2026-12-06, relayed: question a, option B, "Single operator".
+
+### SF-423: On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium
+
+Requirements: PRO-049, PRO-070; K10 Section 6.2; question c of OD-W56.
+
+Where: the check before each registration (Section B2.7 of the plan), when it is built in the hub.
+
+What it is: the hub refuses a runner for a public repository only. For a private repository, it does not read
+`run_workflows_from_fork_pull_requests` before a registration: the settings of the owner decide (option C). A
+warm runner takes the next job that GitHub gives it, and the author of a fork controls the workflow file of the
+pull request (F20 of the plan).
+
+Effect: when the owner turns on the fork setting of a private repository, a person who can fork that repository
+can make a pull request whose steps run on the machine of Anima, as the user of the runner. GitHub gives that job
+a write token or the secrets of the repository only if the owner also turned those settings on (F21). GitHub warns
+against a self-hosted runner on a private repository that persons can fork (F22). A JIT runner does one job, but
+GitHub does not clean the machine.
+
+Mitigation now: only persons with access to the private repository can fork it. The fork setting is off unless
+the owner turns it on, and GitHub can also require approval for such a job (F21). The JIT runner is removed after
+its one job (Section B2.6 of the plan). The screen of PRO-044 can show the setting.
+
+The correction: none. Option A of question c (no runner while the setting is on) stays possible in a later
+ruling; it adds the read of the setting before each registration and in each clean-up.
+
+State: Accepted (R-757). The operator, 2026-12-06, relayed: question c, option C, "Single operator".
+## The security review of a Compose file from a repository (task H23, HOST-039, 2026-12-04)
+
+An independent reviewer read the diff of the branch `hosted/h23-repo-source` and the ruling R-760, not the reasoning of the session that
+built it. It found two High, three Medium and three Low findings. It found sound: the refusal of each API key and each
+agent request for the three mutations; the binding of an application to one device; the exception of the hub actor in
+the admission, which covers only `ApplicationApply`; the path and the commits in each GitHub request; the apply of the
+exact text that was checked, at the commit that was read; and the environment file, which is sealed and is in no
+answer, entry of the audit trail, log or error.
+
+### SF-427: A YAML escape makes a new variable that the hold for a new variable did not see. High
+
+Requirements: HOST-039; R-760 (c).
+
+What it is: The names that a file refers to were read from the raw text, but the rules fill the scalars after YAML
+decoded them. A double-quoted `\x24{DB_PASSWORD}`, or `$` and an escaped line break before `{DB_PASSWORD}`, is no
+reference in the raw text and is `${DB_PASSWORD}` after decoding.
+
+Where: `crates/compose-rules/src/variables.rs` (`referenced`).
+
+Effect, and who can cause it: A person who can push to a followed branch under AUTO. Effect: a value of the operator's
+environment file goes into a command or a label with no hold.
+
+Mitigation now: `referenced` also reads each scalar and each key as YAML decodes it. A test has both escapes.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-429: An application that the operator removed came back at the next commit of its branch. High
+
+Requirements: HOST-014; HOST-039.
+
+What it is: A removal that ended well unbinds the application from its machine, but its source stayed. The next check
+of the branch queued an apply, and the apply bound the application again.
+
+Where: `crates/hub/src/work/jobs/application_apply.rs` (`enqueue`); `compose_source/applying.rs` (`installed`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a removed application is installed again
+with no action of the operator.
+
+Mitigation now: An apply that the hub asks for is refused when the application is not bound to its machine. The check
+of a branch, `setApplicationFollow`, `applyPendingSource` and a new install forget the source of an application that is
+not bound. The source is forgotten at the next of these, not in the transaction of the removal, because the jobs domain
+does not write the tables of projects.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-431: The check of a branch applied a commit from a source that the operator changed during the check. Medium
+
+Requirements: R-760 (b), (d).
+
+What it is: A round reads up to 200 sources, then reads GitHub for each in turn. The move to the new commit compared
+only the commit. A source that the operator set to PINNED, or installed again with a different path or environment file,
+during the round, was applied as it was read.
+
+Where: `compose_source/store.rs` (`advance`).
+
+Effect, and who can cause it: A person who can push to the branch, while the operator acts. Effect: an apply that the
+operator had stopped.
+
+Mitigation now: For the hub, the move also needs AUTO, no held change and the same `updated_at` as at the read.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-430: Under REVIEW, `applyPendingSource` applies the commit that waits at the call. Medium
+
+Requirements: R-760 (b).
+
+What it is: `applyPendingSource(applicationId)` names no commit. Between the read of the commit that waits and the call,
+a check of the branch can put a newer commit in its place.
+
+Where: `compose_source/graphql.rs` (`apply_pending_source`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a commit that nobody read is applied. The
+rules and the holds still apply to it.
+
+Mitigation now: None. The correction is an argument with the expected commit, which changes K1.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "No, accept risk"; reason: "Single operator"). K1
+does not change.
+
+### SF-428: The apply was queued before the source was recorded. Medium
+
+Requirements: HOST-039.
+
+What it is: The apply is queued in its own transaction and the source is written after it. A source of the same
+application on a different machine refused the write after the apply was queued.
+
+Where: `compose_source/graphql/install.rs` (`queued`).
+
+Effect, and who can cause it: The operator, after a removal. Effect: an apply runs and its answer is an error.
+
+Mitigation now: The install reads the source of the application first and refuses a source on a different machine
+that is still installed; a source of a removed application is forgotten first. A race between two installs remains.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-432: A symbolic link in the repository leads the read of the Compose file to a different file. Low
+
+Requirements: R-760 (g).
+
+What it is: GitHub answers a request for a symbolic link to a file with that file. A `compose.yaml` that links to `.env`
+was read as the Compose file.
+
+Where: `compose_source/reading.rs` (`file_at`).
+
+Effect, and who can cause it: A person who can push to the repository. Effect: the hub reads a `.env` file; the rules
+most likely refuse it as Compose.
+
+Mitigation now: A file whose name is not the name that was asked for, or whose path is an environment file, is refused.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-426: The check of each branch used too much of the GitHub allowance. Low
+
+Requirements: HOST-039.
+
+What it is: The read of the head asked for a page of 100 commits. 200 sources and up to three reads each every
+5 minutes is up to 7,200 requests an hour, above the 5,000 of one account. Two sources of one branch are read twice.
+
+Where: `compose_source/reading.rs` (`head`); `compose_source/follow.rs`.
+
+Effect, and who can cause it: The operator, with many sources. Effect: other reads of GitHub wait for the allowance.
+
+Mitigation now: The head is one commit. One read for each repository and branch is not built.
+
+State: Open (the read of the head is corrected on the branch `hosted/h23-repo-source`).
+
+### SF-425: An AI agent with the `anima` command and a login token can switch AUTO on. Low
+
+Requirements: R-760 (e); D-23.
+
+What it is: The hub refuses a request that says it comes from an agent, but an agent that uses the login of the `anima`
+command and does not say so cannot be told apart.
+
+Where: `compose_source/graphql.rs` (`signed_in`).
+
+Effect, and who can cause it: An AI agent with a shell on the operator's computer. Effect: AUTO is switched on.
+
+Mitigation now: The ruling allows a login token. The command shows the warning.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "Keep as ruled"; reason: "Single operator").
 ## The security review of the Linux jobs (task W4, 2026-12-05)
 
 The task brief of W4 asks for a security review of the final diff of the branch `daemon/w4-linux-jobs`. A separate reviewer agent did it; it got the code, the design of Section 4 of the W2 isolation record and PRO-064 to PRO-070, and no opinion of the session that wrote the code. It found no defect of high severity that it could prove by reading. The branch corrects these findings before its merge, with tests: the jobs program lowers the limits that the daemon sends to the limits of its own settings, so a process of the user of the daemon cannot give a job a time with no end; the measure of the disk runs on a thread of its own; a failed accept of the socket does not end the program; `jobs on` stops when `/etc/subuid` or `/etc/subgid` cannot be read; `jobs off` removes `/var/lib/anima-jobs` with each folder and container that a killed program left; the daemon sets the flag `unclean` also when the hub takes no later report; a report that the hub refuses as not valid does not keep a `build` past its lease; the unit gives the jobs a low weight of processor and disk. The entries below are the findings that stay. Each is Open; only the operator closes one.
@@ -5292,6 +5507,90 @@ Where: `crates/anima-jobs/src/frame.rs`, `crates/anima-jobs/src/attempt.rs`, `cr
 Effect, and who can cause it: (1) a person who can read the memory of the program; (2) the author of a job, who changes only the result of its own job; (3) a program of the user of the daemon; (4) and (5) defence in depth; (6) the author of the job, for that job.
 
 Mitigation now: (3) one attempt runs at a time and a failed accept does not end the program; (5) the user has no login and the admin step does not turn on lingering, and the program ends a job whose container is not in a cgroup below the unit (SF-417).
+
+State: Open.
+
+### SF-433: A failed lookup of the name of the hub leaves the hub out of the network rule
+
+Requirements: PRO-064; tasks W4 and W4-mac. Severity: Low.
+
+What it is: `hub_addresses` gives an empty list when the lookup of the name of an HTTPS hub fails. The readiness of the jobs program then holds with no address of the hub in the rule.
+
+Where: `crates/daemon/src/runtime/jobs.rs` (`hub_addresses`, `may_claim`). The code is shared by the branches of W4 and W4-mac.
+
+Effect, and who can cause it: The author of a job, when the lookup of the daemon fails and the lookup of the job succeeds. A job holds no token of Anima (PRO-006), so it reaches only what an anonymous person reaches.
+
+Mitigation now: none in the code. Correction: for an HTTPS hub, an empty list means not ready. It is left to the branch of W4, which owns the function, so that the two branches merge with no conflict.
+
+State: Open.
+
+### SF-436: A native job may start a job of launchd that runs outside the sandbox profile while the job runs
+
+Requirements: PRO-022, PRO-066, PRO-068; task W4-mac. Severity: Medium (not proved; the reviewer could not run it).
+
+What it is: The profile starts from `(allow default)`, so a job can talk to launchd. It can probably submit a job to the domain of the build user (`launchctl submit` or `bootstrap user/<uid>`). launchd starts that job with no sandbox profile and with the groups of `initgroups`.
+
+Where: `crates/daemon-core/src/work/native.rs` (`profile`), `crates/anima-jobs/src/native/clean.rs` (`end_processes`), `crates/daemon/src/units/native_jobs.rs` (`off_steps`).
+
+Effect, and who can cause it: The author of a job. While the job runs, that process is still the build user, under the rule of the firewall and the walls of the user, but not under the profile: it reads what the build user may read, and writes where the build user may write (for example `/private/tmp` or `/Users/Shared`), which no clean-up empties.
+
+Mitigation now: at each end of a job, before each claim and at `jobs off`, the program runs `launchctl bootout user/<uid>` before it ends the processes, also when no process runs, so that no job of launchd outlives the job. Step 5 of HT-322 records what `launchctl submit` does in a job. A correction needs a decision of design: deny the lookup of launchd in the profile (`mach-lookup`), and measure what Xcode and the runner then need.
+
+State: Accepted by the operator (2026-12-07, R-763). The bootout stays the guard; the gap while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does.
+
+### SF-434: The build user may be in the group `staff` through a nested group
+
+Requirements: PRO-068; task W4-mac. Severity: Medium (depends on the Mac).
+
+What it is: On macOS, `staff` can hold `localaccounts` as a nested group, which can make each local user a member. A process of the build user that `initgroups` starts (launchd, `sudo`) then passes the home folders of the people that are `drwxr-x---` with the group `staff`.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`account_steps`), `crates/anima-jobs/src/native/user.rs`.
+
+Effect, and who can cause it: The author of a job, together with SF-436. The processes that the jobs program starts have no extra group (`setgroups` with no group), so the probe does not see it.
+
+Mitigation now: each job process has only the group of the build user. At each `ready`, the program asks Open Directory (`dseditgroup -o checkmember`, which also reads nested groups) whether the build user is a member of `wheel`, `staff` or `admin`. When it is, or when the check cannot run, the machine is not ready and takes no job. Step 1 of HT-322 runs `dsmemberutil checkmembership` on a Mac.
+
+State: Open.
+
+### SF-437: The memory limit of a native job does not count compressed and swapped memory
+
+Requirements: K10 Section 3; PRO-065; task W4-mac. Severity: Medium.
+
+What it is: The program adds the resident memory (`ps -o rss`) of the processes of the build user every 10 seconds. Compressed and swapped memory is not in that number. The disk limit is also a watch of 10 seconds.
+
+Where: `crates/anima-jobs/src/native/limits.rs` (`memory_bytes`), `crates/anima-jobs/src/native/attempt.rs` (`over_limit`).
+
+Effect, and who can cause it: The author of a job can fill the swap or the disk of the Mac before the job ends, so that the Mac becomes slow for the person.
+
+Mitigation now: the limit of processes and of the size of one file of the start shell; the end of the job at the next measure. A correction needs a decision of design: measure the physical footprint (`proc_pid_rusage`, which needs a crate with no `unsafe` in this workspace, or the program `footprint`), or set a memory limit of the kernel for the processes of the build user.
+
+State: Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md), which measures the physical footprint with `/usr/bin/footprint`.
+
+### SF-435: The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory
+
+Requirements: PRO-068; task W4-mac. Severity: Low.
+
+What it is: `jobs on` takes the lowest free ID from 400 to 499 in the local directory (`dscl .`). Apple adds role accounts in that range with some updates, and a network directory can have a user with the same ID.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`IDS`, `free_id`), `crates/daemon/src/units/native_jobs/offer.rs` (`on`).
+
+Effect, and who can cause it: An update of macOS or the administrator of a network directory. Two names with one ID share the files, the processes and the rule of the firewall of the build user.
+
+Mitigation now: none in the code. A correction needs a decision of design: check the ID through each directory (`dscacheutil -q user -a uid`) at `on` and at each start of the program, or take a range that Apple does not use.
+
+State: Open.
+
+### SF-438: Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job
+
+Requirements: PRO-064; task W4-mac. Severity: Low.
+
+What it is: (1) The lookup of a name goes through mDNSResponder, a process of root, to the resolvers of the LAN or of the VPN (the open decision of the resolver in the plan). (2) The rule denies TCP and UDP only, so ICMP reaches the LAN. (3) The rule denies new TCP connections in, but not datagrams in. (4) Through mDNSResponder, a job can announce and browse Bonjour services.
+
+Where: `crates/daemon-core/src/work/native.rs` (`anchor`, `profile`).
+
+Effect, and who can cause it: The author of a job can map the LAN by names, ping and Bonjour, can send data out through the resolvers of the LAN, and can get datagrams from the LAN.
+
+Mitigation now: the rule of the firewall denies each TCP and UDP connection of the build user to the LAN, the VPN and the Mac. A correction needs the decision of the resolver (deny the socket of mDNSResponder in the profile, which stops each lookup of a name, or accept the resolver of the system), and a test of `pf` on a Mac for ICMP and for datagrams in.
 
 State: Open.
 

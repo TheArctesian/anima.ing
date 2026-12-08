@@ -202,13 +202,15 @@ each train with its state and the branches of the next one.
   The oldest pass comes first, then the name. The batch holds at most 12 branches that
   merge with `dev`. The conductor tries each branch on `dev` with `git merge-tree` before it takes it: a branch
   with a conflict that a hand must solve takes no place, the next branch takes it, and the branch is left out
-  with its line (below) until it or `dev` moves.
+  with its line (below) until it moves.
 - **The train.** The conductor merges the batch in that order on the `dev` of the moment, each branch with
   the steps of `bin/merge.ts` (the generated files written again, the numbers, the merge commit, the document
   gates on the commit). A branch with a conflict, or whose document gates fail, is left out with one line
   that says why: the conflicting files, or the failed check and its first fault. A note on its tip
-  (`refs/notes/train-left-out`) keeps that line, and `--plan` and each later step of the conductor print it
-  until the branch moves. The result is pushed as the branch `train/<commit of dev>-<time>`, and the gates are started for
+  (`refs/notes/train-left-out`) keeps that line. A tip with that note does not go into a batch again, as a
+  refused tip (below): it stays out until the branch moves or its own gates pass again after the note, so a
+  branch that does not merge cannot take the same places of the batch at each step. `--plan` and each later
+  step of the conductor print the line until then. The result is pushed as the branch `train/<commit of dev>-<time>`, and the gates are started for
   it one time, on the commit as it is.
 - **The landing.** When those gates pass and `dev` is still the commit that the train stands on, `dev` moves
   to the commit of the train in one push that is not forced. The tree that was tested is the tree of `dev`,
@@ -226,7 +228,8 @@ each train with its state and the branches of the next one.
   which and lands nothing: the train is made again on the new `dev` and its gates run one more time.
 - **Each branch has a reason.** `bun quality/bin/train.ts --plan` names each branch that is not in `dev`:
   ready, or why it is not taken (its gates still run, ended with a failure, passed for an older commit, did
-  not run, it failed alone in a train), or the documents in which it has a conflict with `dev`. The
+  not run, it failed alone in a train, or "left out at <time>: <reason>; push a new commit" when a train left
+  that tip out), or the documents in which it has a conflict with `dev`. The
   conductor writes the same lines into the summary of its run, apart from branches that never had a run.
 - **A runner disconnect (B8s).** If GitHub reports one required job lost its hosted runner on the
   first attempt and the job has no failed step, the conductor lets the other jobs finish. It then
@@ -235,7 +238,8 @@ each train with its state and the branches of the next one.
   job failure, a refused retry, or a failure on the retry follows the split rule.
 - **A failure.** The next train holds the first half of the failed one, in the same order. A branch that
   fails alone is refused: a note on its tip (`refs/notes/train`) keeps it out until the branch moves or its
-  own gates pass again (`gh run rerun`). The conductor saves that note before it removes the train; if origin
+  own gates pass again (`gh run rerun`). A branch that the train left out at its merge is kept out the same
+  way, by its note in `refs/notes/train-left-out`. The conductor saves that note before it removes the train; if origin
   does not take the note, the train stays and the next step tries again. A cancelled run is no verdict: the
   train is built again.
 - **What no longer happens.** A branch does not run again because `dev` moved. With n branches that passed,

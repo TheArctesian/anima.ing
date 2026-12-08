@@ -1,13 +1,12 @@
 import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import { narrowed } from '$lib/agent-threads/thread';
 import type { InboxEngine } from './engine';
-import { arranged, inOrder, inProjects, projectsOf, shownRows, type InboxRow, type ShelfKey } from './inbox';
+import { arranged, inOrder, inProjects, projectsOf, shownRows, SHELF_ORDER, type Arranging, type InboxRow, type ShelfKey } from './inbox';
 import { grouped } from './lineage/grouped';
 import { forestOf } from './lineage/forest';
 import { kept, NO_SELECTION, type Selection } from './selection';
 
 const NO_PROJECTS: ReadonlySet<string | null> = new Set();
-const SHELVES: readonly ShelfKey[] = ['working', 'snoozed', 'settled'];
 
 function shelfKey(key: ShelfKey): string {
   return `anima.code.shelf.${key}`;
@@ -16,7 +15,7 @@ function shelfKey(key: ShelfKey): string {
 /** The shelves the person opened on this device; all start folded (02 section 5.4). Storage that refuses folds them. */
 function storedShelves(storage: Pick<Storage, 'getItem'> | null): ReadonlySet<ShelfKey> {
   try {
-    return new Set(SHELVES.filter((key) => storage?.getItem(shelfKey(key)) === 'true'));
+    return new Set(SHELF_ORDER.filter((key) => storage?.getItem(shelfKey(key)) === 'true'));
   } catch {
     return new Set();
   }
@@ -34,6 +33,7 @@ export class InboxView {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole after a disclosure changes
   #collapsedThreads = $state.raw<ReadonlySet<string>>(new Set());
   #selection = $state<Selection>(NO_SELECTION);
+  #settling = $state(false);
 
   constructor(
     private readonly store: ThreadsStore,
@@ -65,9 +65,36 @@ export class InboxView {
   readonly codeRows = $derived.by(() => shownRows(this.rows, this.engine.started));
   readonly shown = $derived(this.codeRows);
   readonly allProjects = $derived(projectsOf(this.shown));
-  readonly parts = $derived.by(() =>
-    arranged(inProjects(this.shown, this.projects), { now: this.moment, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted }),
-  );
+  readonly parts = $derived.by(() => arranged(inProjects(this.shown, this.projects), this.#arranging(this.moment)));
+
+  attentionCandidates(): readonly InboxRow[] {
+    const { pinned, active } = arranged(this.codeRows, this.#arranging(this.now()));
+    return [...pinned, ...active];
+  }
+
+  canSettleCompleted(id: string | null): boolean {
+    if (id === null || !this.engine.ready || this.#settling) return false;
+    const item = this.attentionCandidates().find(({ row }) => row.id === id);
+    return item?.state === 'done' || item?.state === 'your_turn';
+  }
+
+  async settleCompleted(id: string): Promise<string | null> {
+    if (!this.canSettleCompleted(id)) return 'Finish the current Code chat before settling it.';
+    this.#settling = true;
+    try {
+      const result = await this.engine.change(id, { change: 'settle', on: true });
+      if (!result.ok) return result.words;
+      const confirmed = result.outcome.outcome === 'listings'
+        && result.outcome.listings.some(({ thread, marks }) => thread === id && marks.settledAt !== null);
+      return confirmed ? null : 'The runner did not confirm that this chat was settled.';
+    } finally {
+      this.#settling = false;
+    }
+  }
+
+  #arranging(now: Date): Arranging {
+    return { now, seen: this.store.seen, marks: this.engine.marks, started: this.engine.started, prompted: this.prompted };
+  }
 
   readonly forest = $derived.by(() => forestOf(this.parts, this.store.live?.threads));
 

@@ -114,3 +114,16 @@ fn a_line_over_the_budget_cannot_supply_a_boundary() {
     assert!(excerpt.limited);
     assert!(excerpt.turns.is_empty());
 }
+
+#[test]
+fn a_completed_turn_after_an_interrupted_turn_is_still_shown() {
+    let aborted = r#"{"type":"event_msg","payload":{"type":"turn_aborted","turn_id":"first"}}"#;
+    let first = START.replace("shared-turn", "first");
+    let second = START.replace("shared-turn", "second");
+    let end = END.replace("shared-turn", "second");
+    let source = lines(&[
+        HEADER, &first, PROMPT, aborted, &second, PROMPT, REPLY, &end,
+    ]);
+    let excerpt = scan(&mut Cursor::new(source), SESSION, false).expect("header");
+    assert_eq!(excerpt.turns.len(), 1);
+}

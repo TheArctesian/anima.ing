@@ -45,7 +45,7 @@ pub async fn to_turn(git: &Git, worktree: &Worktree, turn: u32) -> Result<String
 /// `from` now: each file that differs is checked out by `git` into a folder of the runner and
 /// copied into the worktree with no link followed ([`files`]); each file that `to` does not
 /// have is removed. A file that git ignores is in neither tree and stays.
-async fn files_as_at(
+pub(super) async fn files_as_at(
     git: &Git,
     worktree: &Worktree,
     (from, to): (&str, &str),

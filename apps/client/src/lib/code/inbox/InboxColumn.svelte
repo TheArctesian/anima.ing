@@ -9,6 +9,7 @@
   import { intentOf, manyMenu, rowMenu, toggled } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
+  import InboxFoot from './foot/InboxFoot.svelte';
   import RemoveDialog from './RemoveDialog.svelte';
   import type { InboxChange } from './engine';
   import { emptyWords, type InboxRow } from './inbox';
@@ -223,10 +224,11 @@
       {/if}
     </ScrollArea>
   {/if}
-  {#if live !== null && (store.archived || store.archivedCount > 0)}
-    <button type="button" class="archived" onclick={() => (store.archived = !store.archived)}>{store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`}</button>
-  {/if}
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
+  <InboxFoot
+    archived={live !== null && (store.archived || store.archivedCount > 0) ? (store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`) : null}
+    onArchived={() => (store.archived = !store.archived)}
+  />
 </div>
 
 {#if menu !== null}
@@ -330,12 +332,6 @@
 
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .archived {
-    align-self: flex-start;
-    margin: var(--space-1) var(--space-2) var(--space-2);
-    border: 0;
   }
 
   .problem {

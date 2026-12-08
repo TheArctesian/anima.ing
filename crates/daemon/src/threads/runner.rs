@@ -260,6 +260,7 @@ impl Runner {
                 | Step::EndChildren
                 | Step::EndProgram
                 | Step::Workspace
+                | Step::Checkpoint
                 | Step::SideChatReady,
                 _,
             ) => {}
@@ -309,14 +310,7 @@ impl Runner {
                 thread.expect_queue_receipt(queued, line);
             }
             let Some(action) = step.command(&key) else {
-                if step == Step::SideChatReady && !self.side_chat_ready(id).await {
-                    return Err(NotSent::Held);
-                }
-                if step == Step::Workspace {
-                    self.look_at_workspace(id).await;
-                    self.git_turn_ended(id);
-                }
-                self.own_step(id, step, last_write);
+                self.apply_own_step(id, step, last_write).await?;
                 continue;
             };
             let write = matches!(action, Action::Write { .. });
@@ -340,6 +334,11 @@ impl Runner {
                 self.revoke_tree_mcp(thread);
             }
             self.link.suppress_git_root(thread);
+        }
+        if let Action::Write { thread, .. } = &action
+            && let Ok(thread) = Uuid::parse_str(thread)
+        {
+            self.interrupt_review_checkpoint(thread);
         }
         let kept = matches!(
             action,

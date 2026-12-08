@@ -7,6 +7,7 @@
   import LoadingState from '$lib/states/LoadingState.svelte';
   import { batteryBar } from '$lib/metrics/battery/battery';
   import type { LiveCharges } from '$lib/metrics/battery/charges.svelte';
+  import { programIcon } from './programs';
   import { utcDay, type UsageQuery } from './query';
   import { sourceName, stateWords } from './report/words';
   import type { UsageStore } from './store.svelte';
@@ -14,7 +15,7 @@
   import AccountList from './view/AccountList.svelte';
   import RepositoryList from './view/RepositoryList.svelte';
   import SessionList from './view/SessionList.svelte';
-  import { dayBars, repositoryLines, sharedHost, type Picked } from './view/shape';
+  import { countOf, dayLines, programTotals, repositoryLines, sharedHost, type Picked } from './view/shape';
   import ShareTable, { type ShareRow } from './view/ShareTable.svelte';
   import TotalsCard from './view/TotalsCard.svelte';
 
@@ -52,14 +53,18 @@
   /** A picked row that the new answer does not have is no choice any more. */
   const shown = $derived(view !== null && picked !== null && view.models.some((row) => keyOf(row) === pickedKey) ? picked : null);
 
+  /** The largest first, in what the page counts (AU-12). */
   const modelRows = $derived<ShareRow[]>(
-    (view?.models ?? []).map((row) => ({ key: keyOf(row), name: sourceName(row.source), detail: row.model ?? 'No model', sums: row })),
+    (view?.models ?? [])
+      .toSorted((one, other) => countOf(other, query.count) - countOf(one, query.count))
+      .map((row) => ({ key: keyOf(row), name: sourceName(row.source), detail: row.model ?? 'No model', icon: programIcon(row.source), sums: row })),
   );
   /** Each device that reports, with its counts; one whose daemon sends none has its state and no number (AIS-024). */
   const deviceRows = $derived<ShareRow[]>(
     (view?.states ?? []).map(({ device, state }) => ({
       key: device.id,
       name: device.name,
+      system: { os: device.os, distribution: device.distribution },
       state: stateWords(state),
       battery: batteryBar(device.batteries, charges?.of(device.id)),
       sums: view?.devices.find((row) => row.device.id === device.id) ?? null,
@@ -85,7 +90,7 @@
   }
 </script>
 
-<!-- The use of the AI agent programs (AIS-020): the repositories at the side; the totals with one bar for each day; the
+<!-- The use of the AI agent programs (AIS-020): the repositories at the side; the totals with one line for each program; the
      use by program and model, by account (AIS-022) and by device (AIS-021, AIS-024); the single sessions (AIS-025, AIS-026). Counts only: the hub
      holds no text of a session. -->
 <section class="usage">
@@ -116,19 +121,26 @@
           <ErrorState message={`Agent usage did not load. ${store.loadProblem}`} {onRetry} />
         {/if}
         <div class="columns">
-          <RepositoryList
-            lines={repositoryLines(view)}
-            everything={view.everything}
-            days={query.days}
-            chosen={query.repository}
-            today={utcDay(now().getTime())}
-            leftOut={view.repositoriesLeftOut}
-            onChoose={(repository) => {
-              onQueryChange({ ...query, repository });
-            }}
-          />
+          <!-- The side: the repositories, then the accounts and their limits, so the column has no empty space under a
+               short list (AU-13). -->
+          <div class="side">
+            <RepositoryList
+              lines={repositoryLines(view)}
+              everything={view.everything}
+              days={query.days}
+              chosen={query.repository}
+              today={utcDay(now().getTime())}
+              leftOut={view.repositoriesLeftOut}
+              onChoose={(repository) => {
+                onQueryChange({ ...query, repository });
+              }}
+            />
+            <div class="accounts">
+              <AccountList accounts={view.accounts} shares={view.shares} count={query.count} now={minute} notCounted={notCounted} />
+            </div>
+          </div>
           <div class="main">
-            <TotalsCard total={view.total} pricesAsOf={view.pricesAsOf} bars={dayBars(view, query.count, shown)} count={query.count} {only} />
+            <TotalsCard total={view.total} pricesAsOf={view.pricesAsOf} lines={dayLines(view, query.count, shown, only)} programs={programTotals(view.models, query.count)} count={query.count} {only} />
             {#if view.total.sessions === 0}
               <EmptyState title="No use in these days" line="Change the days or the filters." />
             {:else}
@@ -142,7 +154,6 @@
                 onPick={pick}
               />
             {/if}
-            <AccountList accounts={view.accounts} shares={view.shares} count={query.count} now={minute} notCounted={notCounted} />
             <ShareTable
               label="By device"
               note="only devices whose daemon reports; counts only, no text of a session leaves a device"
@@ -182,8 +193,22 @@
     align-items: start;
   }
 
-  .columns > :global(:first-child) {
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
     min-inline-size: calc(var(--space-16) * 3.5);
+  }
+
+  /* The accounts take the width that the repositories give the side; they do not widen it. */
+  .accounts {
+    inline-size: 0;
+    min-inline-size: 100%;
+  }
+
+  /* At the side, the heading of the accounts starts where the heading and the names of the repositories start. */
+  .accounts :global(.over) {
+    padding-inline: var(--space-2);
   }
 
   .main {
@@ -202,6 +227,19 @@
   @media (width <= 60rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The accounts stand after the tables: the figures come first on a narrow screen. */
+    .side {
+      display: contents;
+    }
+
+    .accounts {
+      order: 1;
+    }
+
+    .accounts :global(.over) {
+      padding-inline: 0;
     }
   }
 </style>

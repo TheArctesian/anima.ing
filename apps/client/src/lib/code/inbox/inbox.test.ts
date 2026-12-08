@@ -74,10 +74,11 @@ describe('the parts of the inbox (02 section 5.4, OD-THR55)', () => {
     expect(ids(arranged([back], { ...AT, marks, prompted: new Map([['back', new Date(NOW.getTime() - 5 * MINUTE)]]) }).active)).toEqual(['back']);
   });
 
-  it('gives the order of the keys: the shelves count only when open', () => {
-    const parts = arranged([row('a', 'turn_ended', 5), row('w', 'running', 0), row('old', 'turn_ended', 8 * DAY)], AT);
+  it('gives the order of the keys: the shelves count only when open, Working, then Settled, then Snoozed (TH180)', () => {
+    const marks = new Map([['s', { ...NO_MARKS, snoozedAt: new Date(NOW.getTime() - MINUTE), snoozedUntil: new Date(NOW.getTime() + 60 * MINUTE) }]]);
+    const parts = arranged([row('s', 'turn_ended', 5), row('a', 'turn_ended', 5), row('w', 'running', 0), row('old', 'turn_ended', 8 * DAY)], { ...AT, marks });
     expect(ids(inOrder(parts, new Set()))).toEqual(['a']);
-    expect(ids(inOrder(parts, new Set(['working', 'settled'])))).toEqual(['a', 'w', 'old']);
+    expect(ids(inOrder(parts, new Set(['snoozed', 'settled', 'working'])))).toEqual(['a', 'w', 'old', 's']);
   });
 });
 
