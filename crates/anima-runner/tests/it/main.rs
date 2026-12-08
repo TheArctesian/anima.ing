@@ -4,4 +4,5 @@
 mod channel;
 mod dial;
 mod given;
+mod install;
 mod runs;

@@ -13,10 +13,11 @@ use std::{
 use anima_runner::{
     children::Children,
     config::{self, Config},
-    credential, health, install,
+    credential, health,
+    install::{self, Installer},
     place::{self, Names},
     privilege::{self, Identity},
-    supervisor::{self, Context, Host, Hub, Installer, Life, Runs, Unbuilt},
+    supervisor::{self, Context, Host, Hub, Life, Runs, Unbuilt},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -105,22 +106,24 @@ fn context(
         first_run: config.users.first_run,
         drive: Arc::new(Unbuilt),
         record: Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER))),
-        outbound,
+        outbound: outbound.clone(),
     };
-    let installer = Installer {
+    let installer = Arc::new(Installer {
         children,
         user: Identity(config.users.install),
         programs: config.data.join("programs"),
-        http: reqwest::Client::builder().https_only(true).build().ok()?,
+        http: install::client().ok()?,
         catalogue: install::CATALOGUE,
-    };
+        proc: PathBuf::from("/proc"),
+    });
     Some(Context {
         life: Arc::new(life),
         survey: Arc::new(Host {
             volume: config.data.clone(),
             probes: config.probes.clone(),
         }),
-        installer: Arc::new(installer),
+        installs: supervisor::installing(&installer, outbound),
+        installer,
         version: Version::new(env!("CARGO_PKG_VERSION"))?,
         data: config.data.clone(),
     })

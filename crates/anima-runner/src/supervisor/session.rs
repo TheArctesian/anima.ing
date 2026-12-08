@@ -128,12 +128,9 @@ fn react(
             None
         }
         FromHub::Install(install) => {
-            tokio::spawn(super::install(
-                Arc::clone(&context.installer),
-                context.life.outbound.clone(),
-                install.request,
-                install.program,
-            ));
+            if context.installs.try_send(install).is_err() {
+                tracing::warn!(cause = "queue", "runner.install.dropped");
+            }
             None
         }
         FromHub::Command(command) => Some(FromRunner::CommandResult(CommandResult {

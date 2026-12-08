@@ -3,8 +3,13 @@
 //! `Serialize`; each wipes its bytes on drop. A message that holds one writes it through the
 //! `serialize_with` functions of this module, into a frame buffer that is itself wiped.
 
+use std::fmt;
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use serde::{Deserialize as _, Deserializer, Serializer, de::Error as _};
+use serde::{
+    Deserialize as _, Deserializer, Serializer,
+    de::{Error as _, IgnoredAny, MapAccess, Visitor},
+};
 use zeroize::Zeroizing;
 
 /// The largest plain sign-in: 64 KiB (K12 Section 5.2, K8 Section 14.4).
@@ -30,6 +35,39 @@ impl SignIn {
     #[must_use]
     pub fn expose(&self) -> &[u8] {
         &self.0
+    }
+}
+
+/// Whether `bytes` are one JSON object, as a login file of an agent program is (K12 Section 8.2,
+/// K8 Section 14.4 step 6). Each member is skipped, never kept, so the check leaves no copy of a
+/// value of the sign-in in memory that is not wiped. Text after the object, an array, a number or
+/// bytes that are not UTF-8 give `false`.
+#[must_use]
+pub fn one_object(bytes: &[u8]) -> bool {
+    serde_json::from_slice::<Object>(bytes).is_ok()
+}
+
+/// One JSON object whose members are skipped.
+struct Object;
+
+impl<'de> serde::Deserialize<'de> for Object {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_map(ObjectVisitor)
+    }
+}
+
+struct ObjectVisitor;
+
+impl<'de> Visitor<'de> for ObjectVisitor {
+    type Value = Object;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("one object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Object, A::Error> {
+        while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+        Ok(Object)
     }
 }
 
@@ -140,4 +178,51 @@ fn decode_base64<'de, D: Deserializer<'de>>(
 
 fn owned_text<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Zeroizing<String>, D::Error> {
     String::deserialize(deserializer).map(Zeroizing::new)
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::one_object;
+
+    #[test]
+    fn k12_8_2_a_login_file_is_one_json_object() {
+        for good in [
+            &b"{}"[..],
+            b"{\"tokens\":{\"refresh\":\"x\"}}",
+            b" {\"a\":[1,2]} \n",
+        ] {
+            assert!(one_object(good), "{good:?}");
+        }
+        for bad in [
+            &b""[..],
+            b"[]",
+            b"1",
+            b"\"x\"",
+            b"null",
+            b"{} {}",
+            b"{\"a\":1",
+            b"\xff{}",
+            b"{\"a\":1}x",
+        ] {
+            assert!(!one_object(bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn k12_8_2_a_deep_nesting_is_checked_without_a_crash() {
+        // The members are skipped without recursion, so a deep value cannot exhaust the stack.
+        let deep = format!("{{\"a\":{}{}}}", "[".repeat(100_000), "]".repeat(100_000));
+        assert!(one_object(deep.as_bytes()));
+        let open = format!("{{\"a\":{}", "[".repeat(100_000));
+        assert!(!one_object(open.as_bytes()));
+    }
+
+    proptest! {
+        #[test]
+        fn k12_8_2_any_bytes_give_an_answer_and_no_panic(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
+            let _ = one_object(&bytes);
+        }
+    }
 }

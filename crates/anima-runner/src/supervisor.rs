@@ -19,8 +19,9 @@ use anima_runner_channel::{
     PROTOCOL,
     handshake::Distrust,
     message::{
-        Code, Egress, InstallOutcome, Program, ProgramVersion, Version,
-        from_runner::{FromRunner, Installed, Ready},
+        Egress, ProgramVersion, Version,
+        from_hub::Install,
+        from_runner::{FromRunner, Ready},
     },
     proof::Token,
 };
@@ -29,7 +30,6 @@ use tokio::{
     sync::{mpsc, watch},
     time::{Instant, sleep},
 };
-use uuid::Uuid;
 
 pub use self::{
     backoff::{Backoff, Orphan},
@@ -38,7 +38,11 @@ pub use self::{
     runs::{Runs, Surroundings},
     session::Close,
 };
-use crate::{children::Children, egress, install, limits, privilege::Identity};
+use crate::{
+    egress,
+    install::{self, Installer},
+    limits,
+};
 
 /// What the runner measures of its surroundings before each `ready`.
 #[async_trait]
@@ -67,20 +71,13 @@ impl Survey for Host {
     }
 }
 
-/// What an install needs (K12 Section 6).
-pub struct Installer {
-    pub children: Children,
-    pub user: Identity,
-    pub programs: PathBuf,
-    pub http: reqwest::Client,
-    pub catalogue: &'static [install::Recipe],
-}
-
 /// What a channel needs of the supervisor.
 pub struct Context {
     pub life: Arc<Life>,
     pub survey: Arc<dyn Survey>,
     pub installer: Arc<Installer>,
+    /// The queue of [`install::serve`]: one install at a time.
+    pub installs: mpsc::Sender<Install>,
     pub version: Version,
     pub data: PathBuf,
 }
@@ -123,41 +120,16 @@ impl Context {
     }
 }
 
-/// The install of `program` for the request `request`, reported as `installed`.
-pub async fn install(
-    installer: Arc<Installer>,
+/// Starts [`install::serve`] for `installer`, with its reports on `outbound`; the install task
+/// ends when each sender of the queue that it gives is dropped.
+#[must_use]
+pub fn installing(
+    installer: &Arc<Installer>,
     outbound: mpsc::Sender<FromRunner>,
-    request: Uuid,
-    program: Program,
-) {
-    let recipe = install::recipe(installer.catalogue, program);
-    let plan = recipe.and_then(|recipe| install::plan(recipe, &installer.programs));
-    let outcome = match &plan {
-        None => Err(install::Cause::NoRecipe),
-        Some(plan) => {
-            install::install(plan, &installer.children, installer.user, &installer.http).await
-        }
-    };
-    let version = recipe
-        .and_then(|recipe| Version::new(recipe.version))
-        .or_else(|| Version::new("0"));
-    let Some(version) = version else { return };
-    let (outcome, cause) = match outcome {
-        Ok(outcome) => (outcome, None),
-        Err(cause) => (InstallOutcome::Failed, Code::new(&cause.to_string())),
-    };
-    tracing::info!(program = program.as_str(), outcome = ?outcome, cause = cause.as_ref().map(Code::as_str), "runner.install");
-    drop(
-        outbound
-            .send(FromRunner::Installed(Installed {
-                request,
-                program,
-                version,
-                outcome,
-                cause,
-            }))
-            .await,
-    );
+) -> mpsc::Sender<Install> {
+    let (installs, requests) = mpsc::channel(install::QUEUE);
+    tokio::spawn(install::serve(Arc::clone(installer), requests, outbound));
+    installs
 }
 
 /// The dial of the supervisor: the socket of the hub, the user of the hub and the token.

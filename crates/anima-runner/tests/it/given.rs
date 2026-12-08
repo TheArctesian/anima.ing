@@ -10,11 +10,9 @@ use std::{
 
 use anima_runner::{
     children::Children,
-    install,
+    install::{self, Installer},
     privilege::Identity,
-    supervisor::{
-        self, Close, Context, Drive, Installer, Life, Runs, Surroundings, session::Queues,
-    },
+    supervisor::{self, Close, Context, Drive, Life, Runs, Surroundings, session::Queues},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -139,19 +137,21 @@ pub fn runner(drive: Arc<dyn Drive>, surroundings: Surroundings) -> Runner {
         first_run: me,
         drive,
         record: Arc::new(Mutex::new(Runs::new(2, Need::PLACEHOLDER))),
-        outbound,
+        outbound: outbound.clone(),
     };
-    let installer = Installer {
+    let installer = Arc::new(Installer {
         children,
         user: Identity(me),
         programs: folder.path().join("programs"),
         http: reqwest::Client::new(),
         catalogue: install::CATALOGUE,
-    };
+        proc: folder.path().join("proc"),
+    });
     let context = Context {
         life: Arc::new(life),
         survey: Arc::new(supervisor::Fixed(surroundings)),
-        installer: Arc::new(installer),
+        installs: supervisor::installing(&installer, outbound),
+        installer,
         version: Version::new("0.9.3").expect("a version"),
         data: folder.path().to_path_buf(),
     };

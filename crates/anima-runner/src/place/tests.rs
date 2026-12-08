@@ -101,3 +101,40 @@ fn k12_7_6_a_folder_that_is_left_fails_the_check() {
     std::fs::remove_dir_all(runs.join(&names.home)).expect("deleted");
     assert!(!gone(&runs, &work, &names), "the workspace is left");
 }
+
+/// Each file below `folder`, relative to it.
+fn files(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).expect("a folder") {
+        let path = entry.expect("an entry").path();
+        if path.is_dir() {
+            found.extend(files(&path).into_iter().map(|below| {
+                format!("{}/{below}", path.file_name().unwrap_or_default().display())
+            }));
+        } else {
+            found.push(path.file_name().unwrap_or_default().display().to_string());
+        }
+    }
+    found.sort();
+    found
+}
+
+/// R-NEW-codev6i and TH198 finding 4, moved from the home of TH204 in the hub (TH217): the home of
+/// a run is new for each run, so it holds the login file and the git token and nothing that an
+/// earlier run left, also no token file of `anima` in `.config/anima`.
+#[test]
+fn th217_a_new_home_holds_only_the_login_file_and_the_git_token() {
+    let (_root, runs, work) = folders();
+    let bytes = pipe_bytes(b"{}", Some("ghs_token"));
+    let first = prepare(Program::Codex, &runs, &work, &mut bytes.as_slice()).expect("prepared");
+    let anima = runs.join(&first.home).join(".config/anima");
+    std::fs::create_dir_all(&anima).expect("a folder");
+    std::fs::write(anima.join("token"), "CLI-TOKEN-MARKER").expect("written");
+    let bytes = pipe_bytes(b"{}", Some("ghs_token"));
+    let second = prepare(Program::Codex, &runs, &work, &mut bytes.as_slice()).expect("prepared");
+    assert_ne!(first.home, second.home);
+    assert_eq!(
+        files(&runs.join(&second.home)),
+        [GIT_TOKEN_FILE.to_owned(), ".codex/auth.json".to_owned()]
+    );
+}
