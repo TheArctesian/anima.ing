@@ -222,6 +222,30 @@ fn restart_interrupts_inflight_work_instead_of_replaying_it() {
 }
 
 #[test]
+fn a_write_torn_by_a_crash_does_not_block_the_journal_after_restart() {
+    let mut appliance = Appliance::new(false);
+    appliance.start();
+    drop(appliance.stream(&start()));
+    let completed = appliance.wait_state("succeeded");
+    appliance.stop();
+    let torn = [
+        appliance.journal.join("pending"),
+        appliance
+            .journal
+            .join("0b3c8f1e-2a4d-4c6e-9f10-3b5d7e9a1c2f.pending"),
+    ];
+    for path in &torn {
+        fs::write(path, "{\"id\":").unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    appliance.start();
+    assert_eq!(appliance.get()["value"], completed);
+    for path in &torn {
+        assert!(!path.exists(), "{} was kept", path.display());
+    }
+}
+
+#[test]
 fn journal_faults_refuse_jobs_without_stopping_status() {
     let mut appliance = Appliance::new(false);
     appliance.start();

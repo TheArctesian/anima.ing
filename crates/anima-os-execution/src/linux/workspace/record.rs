@@ -3,7 +3,7 @@ use anima_os_maintenance::capacity::Resources;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -191,18 +191,11 @@ pub fn required(id: Uuid) -> Result<Record> {
 }
 
 pub fn save(record: &Record) -> Result<()> {
-    let pending = Path::new(ROOT).join(format!("{}.pending", record.workspace));
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(record)?)?;
-    file.sync_all()?;
-    fs::rename(pending, path(record.workspace))?;
-    sync()
+    Ok(anima_os_maintenance::durable::replace(
+        &path(record.workspace),
+        &serde_json::to_vec(record)?,
+        0o600,
+    )?)
 }
 
 /// Remove an unpublished import after its transfer has been durably sealed.

@@ -4,7 +4,7 @@ use agent_threads::control::Outcome;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -86,18 +86,12 @@ impl Store {
         if bytes.len() as u64 > MAX_BYTES {
             return Err(Error::Refused("The command receipt exceeded its limit."));
         }
-        let pending = self.dir.join("receipt.pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .custom_flags(nix::libc::O_NOFOLLOW)
-            .open(&pending)?;
-        file.write_all(&bytes)?;
-        file.sync_all()?;
-        fs::rename(pending, self.dir.join(format!("{}.json", receipt.request)))?;
-        File::open(&self.dir)?.sync_all()?;
+        anima_os_maintenance::durable::replace(
+            &self.dir.join(format!("{}.json", receipt.request)),
+            &bytes,
+            0o600,
+        )?;
+        // The receipt folder may be new in this call; sync its own entry in the root too.
         File::open(ROOT)?.sync_all()?;
         Ok(())
     }

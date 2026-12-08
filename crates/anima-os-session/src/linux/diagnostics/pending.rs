@@ -121,5 +121,9 @@ fn load() -> Result<Option<Record>> {
 }
 
 fn save(record: &Record) -> Result<()> {
-    command::atomic(Path::new(PATH), &serde_json::to_vec(record)?, 0o600)
+    Ok(anima_os_maintenance::durable::replace(
+        Path::new(PATH),
+        &serde_json::to_vec(record)?,
+        0o600,
+    )?)
 }
