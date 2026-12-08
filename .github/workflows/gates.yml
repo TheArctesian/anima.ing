@@ -276,6 +276,9 @@ jobs:
           shared-key: gates-lint
           # Only the workflow rust-cache writes these caches, under `main`, which each branch can read.
           save-if: false
+      - name: Bound Rust compilation on branch pushes
+        if: needs.base.outputs.dev_sha != ''
+        run: echo "CARGO_BUILD_JOBS=2" >> "$GITHUB_ENV"
       # A branch that changed only tests of some crates (`rust_crates`, quality/src/gates/test-only.ts)
       # lints only those crates and checks no crate alone; the train runs each gate.
       - name: Run the gates fmt and clippy
