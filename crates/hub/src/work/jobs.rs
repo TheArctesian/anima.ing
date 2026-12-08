@@ -39,7 +39,6 @@ pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
-pub use work_states::MachineWork;
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
 pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};
@@ -51,6 +50,7 @@ pub use reasons::Decision;
 pub(crate) use reporting::report_in;
 pub use reporting::{end_lost, report};
 pub use store::work_switch::{blocks_dispatch, set_device_work};
+pub use work_states::MachineWork;
 
 use crate::{
     fleet::events::{self, Bus, ClientAddr, Operator},
