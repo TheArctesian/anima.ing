@@ -1,15 +1,16 @@
 //! `anima agents accounts` (THR-132) and `anima agents models` (TH104).
 //! An account name is often the person's address, so no MCP tool gives it (THR-132).
 
-use agent_threads::control::{AccountRow, Action, ModelRow, Outcome};
+use agent_threads::control::{AccountRow, Action, ListState, ModelRow, Outcome, ProgramState};
 use agent_threads::drive::Limit;
 use chrono::{DateTime, Utc};
 
 use super::drive::{accepted, program_key};
 use super::runner::RunnerLink;
+use super::threads::shown::program_words;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::{Cell, Table, Tone};
+use crate::output::{Cell, Output, Table, Tone};
 
 /// # Errors
 /// [`Failure`] when the runner is not there.
@@ -31,22 +32,49 @@ pub async fn accounts(invocation: &Invocation) -> Result<(), Failure> {
 /// [`Failure`] when the runner is not there.
 pub async fn models(invocation: &Invocation) -> Result<(), Failure> {
     let mut link = RunnerLink::connect().await?;
-    let Outcome::Models { models, .. } = accepted(link.call(Action::Models).await?)? else {
+    let Outcome::Models { models, programs } = accepted(link.call(Action::Models).await?)? else {
         return Ok(());
     };
-    if models.is_empty() {
-        invocation.output.message(
+    let output = invocation.output;
+    if !models.is_empty() {
+        output.data(&models, |rows| model_table(rows))?;
+    }
+    let reported = !output.json() && show_model_statuses(output, &models, &programs);
+    if models.is_empty() && !reported {
+        output.message(
             "No agent program of this computer gave its models: none was found, or none answered.",
         );
-        return Ok(());
     }
-    invocation.output.data(&models, |rows| model_table(rows))
+    Ok(())
+}
+
+fn show_model_statuses(output: Output, models: &[ModelRow], programs: &[ProgramState]) -> bool {
+    let mut reported = false;
+    for status in programs {
+        if models
+            .iter()
+            .any(|row| row.program == status.program && !row.models.is_empty())
+        {
+            continue;
+        }
+        let words = match status.state {
+            ListState::Listed => "The runner returned no models.",
+            ListState::Asking => "Model discovery is still running.",
+            ListState::Failed => "Model discovery failed. Retry after one minute.",
+            ListState::Missing => "Program executable not found.",
+            ListState::NotAsked => "The runner has not requested models yet.",
+        };
+        let program = program_words(program_key(status.program));
+        output.message(&format!("{program}: {words}"));
+        reported = true;
+    }
+    reported
 }
 
 fn model_table(rows: &[ModelRow]) -> Table {
     let mut table = Table::new(vec!["PROGRAM", "MODEL", "NAME", "EFFORTS", "SPEEDS"]);
     for row in rows {
-        let program = super::threads::shown::program_words(program_key(row.program));
+        let program = program_words(program_key(row.program));
         for model in &row.models {
             let efforts = if model.efforts.is_empty() {
                 "-".to_owned()
@@ -80,9 +108,7 @@ fn table(rows: &[AccountRow]) -> Table {
             None => "Account not known",
         };
         table.row(vec![
-            Cell::new(super::threads::shown::program_words(program_key(
-                row.program,
-            ))),
+            Cell::new(program_words(program_key(row.program))),
             Cell::new(name),
             Cell::new(row.facts.plan.as_deref().unwrap_or("-")),
             Cell::new(&limits_text(&row.facts.limits)),

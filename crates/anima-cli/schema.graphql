@@ -414,6 +414,9 @@ type Device {
   daemonVersion: String
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  # work/jobs (USE-004, ROU-006; R-756)
+  "The work state of the device's daemon for this hub. Null when the hub holds none: the machine never asked this hub for work and the operator never set its switch in the hub. Open to a read key."
+  work: DeviceWork
   transfer: TransferPolicy!
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
@@ -5668,6 +5671,20 @@ type WorkJobDetail {
   job: WorkJob!
   "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
   log: String!
+}
+
+# The work state of a device (task W5 of projects-and-builds-plan.md, USE-004, ROU-006). Status: approved by the
+# operator, 2026-12-05, ruling R-756 (CON-001). Read only: setDeviceWork and setDeviceWorkExcluded change it.
+"The work state of one device's daemon for this hub (USE-004, ROU-006)."
+type DeviceWork {
+  "The switch \"takes work\" at the machine, from its last claim; false before its first claim. The hub cannot set it on (USE-004)."
+  onAtMachine: Boolean!
+  "The operator's switch in the hub (setDeviceWork)."
+  onInHub: Boolean!
+  "The end of the hold after failed work; null when the hub does not hold the machine off (K10 Section 11)."
+  heldOffUntil: DateTime
+  "Excluded from work that names no device (setDeviceWorkExcluded, ROU-006)."
+  excluded: Boolean!
 }
 
 # The model key (model-request Section 3.1, task L1-9, R-539). The hub makes each value.

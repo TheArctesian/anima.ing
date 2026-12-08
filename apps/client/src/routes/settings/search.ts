@@ -11,6 +11,8 @@ const TERMS: Readonly<Record<string, string>> = {
   'settings-updates': 'app version updates update install command line cli log folder builds release stable nightly channel',
   'settings-mcp': 'agents permissions tools mcp',
   'settings-code-appearance': 'chat font contrast width code',
+  'settings-code-notifications': 'desktop alerts approvals questions failed finished turns quiet hours',
+  'settings-code-shortcuts': 'keyboard keys keybindings',
   'settings-notifications': 'alerts email quiet hours days channels',
   'settings-check-defaults': 'check interval timeout retry defaults',
   'settings-retention': 'history storage retention records logs',
