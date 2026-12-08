@@ -383,9 +383,10 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   `anima_code_session_import`, `anima_code_session_forget` and `anima_code_session_start` mark,
   unmark and start a new session on a node. The start tool always names a node; a start on the
   hub waits for TH210 (OD-THR151 A). A start by an agent or an API key needs "takes work" on the
-  node (OD-THR150 A). Only a person continues a session (OD-THR149 A): no tool takes the
+  node (OD-THR150 B). Only a person continues a session (OD-THR149 A): no tool takes the
   reference of a session to continue. OD-THR152 A: `anima_code_thread_prompt` and
-  `anima_code_thread_stop` may prompt and stop any thread, with a key of write scope; an answer
+  `anima_code_thread_stop` may prompt and stop any thread, with a key of write scope; the stop
+  tool takes the ID of the thread alone and never sees a process (R-NEW-codev6k); an answer
   stays person only, and no tool answers. No tool reads the content of a session. Built by TH211.
 - **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing. The tool
   passes it to the argument `confirm` of the mutation, and the hub makes the check (UI-033 of the
