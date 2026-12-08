@@ -31,6 +31,7 @@
   import { applyReader, storedReader } from '../settings/reader';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
   import type { DraftContext } from '../composer/context/context';
@@ -88,7 +89,7 @@
   const open = $derived(!selected || store.chosen === null ? undefined : ((store.listedRows ?? []).find((row) => row.id === store.chosen) ?? (store.thread?.id === store.chosen ? store.thread : undefined)));
   /** The run of the open thread, when the card has something real of it to show: only then is there a details toggle. */
   const details = new DetailsShown();
-  const dock = $state({ changes: false, files: false });
+  let panel = $state<PanelTab | null>(null);
   const lineageId = $derived(draft === null && selected ? store.chosen : null);
   let beside = $state<{ parent: string; child: string } | null>(null);
   let sideReturn: HTMLElement | null = null;
@@ -138,10 +139,13 @@
 
   function toggleLocalPreview(thread: string, port?: string): void {
     if (thread !== lineageId) return;
-    const next = port !== undefined ? { thread, port } : previewOpen ? null : { thread };
-    closeWorkspace();
-    Object.assign(dock, { files: false, changes: false });
-    preview = next;
+    closeBeside();
+    if (port === undefined && previewOpen && panel === 'browser') panel = null;
+    else {
+      // Hiding the Browser tab keeps the preview, so its page is still there when the person comes back.
+      if (port !== undefined || !previewOpen) preview = port === undefined ? { thread } : { thread, port };
+      panel = 'browser';
+    }
   }
 
   function closeWorkspace(): void {
@@ -155,7 +159,7 @@
     preview = null;
     beside = { parent: lineageId, child };
     sideReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    Object.assign(dock, { files: false, changes: false });
+    panel = null;
     said = 'Side Chat opened in the workspace pane.';
     if (!live.threads.has(child)) void live.readRows().catch(() => undefined);
   }
@@ -269,10 +273,9 @@
     if (detailed === undefined) return;
     const searching = find.shown(lineageId);
     if (searching) find.close(false);
-    if ((!searching && !dock.changes && !dock.files && sideOpen === null && !previewOpen) || !details.open(detailed.id)) details.toggle(detailed.id);
+    if ((!searching && panel === null && sideOpen === null) || !details.open(detailed.id)) details.toggle(detailed.id);
     closeWorkspace();
-    dock.changes = false;
-    dock.files = false;
+    panel = null;
   }
 
   function step(by: -1 | 1): void {
@@ -303,8 +306,8 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
-  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:changes={dock.changes} bind:files={dock.files} fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
-    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+  <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
+    sideThread={sideOpen?.child} onPreview={toggleLocalPreview} onSwitchWorkspace={closeBeside}
     onContext={addWorkspaceContext} onSideContext={addSideWorkspaceContext}>
     {#snippet header(toggles)}
       <ChatHeader
