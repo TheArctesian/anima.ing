@@ -42,7 +42,7 @@ fn refused_fields(draft: Draft) -> Vec<&'static str> {
     }
 }
 
-fn bot() -> Bot {
+pub(in crate::fleet::bots) fn bot() -> Bot {
     let at = Utc.with_ymd_and_hms(2026, 12, 8, 9, 0, 0).unwrap();
     Bot {
         id: Uuid::now_v7().into(),

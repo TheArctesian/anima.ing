@@ -5,8 +5,16 @@
 //!
 //! [`plan`] is pure: it turns a recipe into fixed steps (BOT-061) in a folder of the data volume
 //! that the version names. [`install`] is the I/O edge: it downloads the script of the vendor to
-//! a file, checks its SHA-256 before anything runs, and only then runs it (BOT-062), with a
-//! clean environment and a time limit. The recipe comes from the one catalogue of BOT-040 and
+//! a file, with a time limit and no redirect, checks its SHA-256 before anything runs, and only
+//! then runs it (BOT-062), with a clean environment, in a process group of its own, and a time
+//! limit at whose end the whole group is killed. The caller writes the audit entry of BOT-062
+//! (`trail::installed`: the source and the SHA-256 that the plan pins) before it calls
+//! [`install`]; nothing else runs, as the script must match that SHA-256.
+//!
+//! What this does not do (TH198, finding 7; the runner container lane): it pins the script, not
+//! the program that the script downloads, and it does not turn off the update of the program by
+//! itself. The script runs as the hub user, with what that user can read (TH198, finding 1), so
+//! nothing calls [`install`] until the runner container of R-NEW-codev6i runs it. The recipe comes from the one catalogue of BOT-040 and
 //! BOT-060; the hub keeps no catalogue of its own. The entries of Claude Code and Codex are the
 //! tasks `BI2a` and `BI2b` of bots.md, which wait for the approval `BI0`, so no recipe is built in
 //! yet.
@@ -25,6 +33,8 @@ mod tests;
 
 /// The largest script that the hub downloads.
 const LARGEST_SCRIPT: usize = 4 * 1024 * 1024;
+/// The longest time that the download of the script may take.
+const DOWNLOAD_LIMIT: Duration = Duration::from_secs(60);
 
 /// One recipe of the catalogue of BOT-040 for the hub: where the script of the vendor is, its
 /// checksum, the version that it installs, and its fixed arguments.
@@ -67,6 +77,18 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// The `https` address of the script, for the audit entry of BOT-062.
+    #[must_use]
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    /// The SHA-256 that the script must have, for the audit entry of BOT-062.
+    #[must_use]
+    pub const fn sha256(&self) -> &[u8; 32] {
+        &self.sha256
+    }
+
     /// The folder of the version; a later install of a different version gets a different one.
     #[must_use]
     pub fn folder(&self) -> &Path {
@@ -142,6 +164,8 @@ pub enum Failure {
     Root,
     #[error("the script cannot be downloaded")]
     Download(#[source] reqwest::Error),
+    #[error("the address of the script answered with a redirect, which the hub does not follow")]
+    Redirected,
     #[error("the script is larger than the hub accepts")]
     TooLarge,
     #[error("the checksum of the script is not the checksum of the recipe")]
@@ -157,8 +181,10 @@ pub enum Failure {
 }
 
 /// Runs `plan` as the hub user: download, checksum, then the script with `/bin/sh`, its home and
-/// working folder the folder of the version, an empty environment but `HOME` and `PATH`, and at
-/// most `limit` of time. The output of the script is not kept and not logged.
+/// working folder the folder of the version, an empty environment but `HOME` and `PATH`, in a
+/// process group of its own, and at most `limit` of time. When the script ends, or the time is
+/// over, each process that is left in its group is killed. The output of the script is not kept
+/// and not logged.
 ///
 /// # Errors
 /// A [`Failure`]; nothing runs before the checksum matches.
@@ -183,10 +209,12 @@ pub async fn install(plan: &Plan, http: &reqwest::Client, limit: Duration) -> Re
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
+        .process_group(0)
         .kill_on_drop(true);
     let mut child = command
         .spawn()
         .map_err(|error| Failure::Folder(error.kind()))?;
+    let _group = Group(child.id());
     let status = tokio::time::timeout(limit, child.wait())
         .await
         .map_err(|_| Failure::TimedOut)?
@@ -200,15 +228,37 @@ pub async fn install(plan: &Plan, http: &reqwest::Client, limit: Duration) -> Re
     Ok(())
 }
 
-/// The body at `source`, at most [`LARGEST_SCRIPT`] bytes; a redirect is not followed by the
-/// caller's client unless it says so.
+/// The process group of the script, which [`install`] started as its leader: dropped at the end
+/// of the install, it kills each process that is left in it, also a child that the script left
+/// in the background (TH198, finding 6).
+struct Group(Option<u32>);
+
+impl Drop for Group {
+    fn drop(&mut self) {
+        let group = (self.0)
+            .and_then(|id| i32::try_from(id).ok())
+            .and_then(rustix::process::Pid::from_raw);
+        if let Some(group) = group {
+            // A group that already ended is not an error of the install.
+            let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
+        }
+    }
+}
+
+/// The body at `source`, at most [`LARGEST_SCRIPT`] bytes, in at most [`DOWNLOAD_LIMIT`]. A
+/// client that follows a redirect has asked the new address already; the body of an address that
+/// is not `source` is refused all the same, so the recipe must name the final address.
 async fn download(http: &reqwest::Client, source: &str) -> Result<Vec<u8>, Failure> {
     let mut response = http
         .get(source)
+        .timeout(DOWNLOAD_LIMIT)
         .send()
         .await
         .and_then(reqwest::Response::error_for_status)
         .map_err(Failure::Download)?;
+    if response.status().is_redirection() || response.url().as_str() != source {
+        return Err(Failure::Redirected);
+    }
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(Failure::Download)? {
         if body.len() + chunk.len() > LARGEST_SCRIPT {

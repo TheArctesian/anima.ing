@@ -2,6 +2,9 @@
 //! only with the key, the program and the node that sealed it; the plain type prints nothing; and
 //! the size of a small hub (THR-290).
 
+#[cfg(unix)]
+mod isolation;
+
 use std::{fmt, io::Write as _, marker::PhantomData};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
