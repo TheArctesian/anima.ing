@@ -9434,3 +9434,34 @@ Steps, on a computer with Anima OS of this build, a monitor, and a second comput
    Expected: the console is locked.
 
 Result: Open.
+## HT-NEW-osvnc — Anima OS console over a real VNC or RDP link
+
+What was built: the console of the spare-computer OS draws from shared parts
+and a fluid layout (OS3-R19, `os/console/`). The hero animation stops while a
+remote connection is open and after three slow frames. The portrait layout is
+one column.
+
+What the tests did not cover: a real remote link, real display hardware and a
+portrait panel. The browser suite runs with synthetic data and no GPU.
+
+Steps, on a computer that runs Anima OS with this console:
+
+1. Connect with a VNC client (or RDP). Lock the console and unlock it.
+   Expected: no hero animation plays while you are connected; the still hero
+   shows. The pointer follows the mouse with no lag.
+2. In Display, turn motion off. Move between Overview, Workloads, Activity and
+   Network.
+   Expected: pages change at once, with no fade and no shift of the layout.
+3. Open the container log of a workload, then the restart dialog.
+   Expected: one scroll area, the buttons stay in view at the foot of the dialog.
+4. Press Tab from the start of a page.
+   Expected: "Skip to content" shows first and moves focus to the page.
+5. Turn the display to portrait (Display, orientation left or right) on a panel
+   of 1080x1920 or similar.
+   Expected: one column, the page list as a row at the top, the lock screen
+   fills the panel, and the battery badge does not touch the title.
+6. Disconnect all remote clients and lock the console again.
+   Expected: the hero animation plays again once.
+
+Result: Open.
+
