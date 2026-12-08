@@ -66,7 +66,10 @@ pub fn watch_events(watching: Watching, every: Duration) -> JoinHandle<()> {
 /// The bots that listen to an event, by their repository, in the order of the list.
 fn by_repository(bots: Vec<Bot>) -> Vec<(RepositoryId, Vec<Bot>)> {
     let mut groups: Vec<(RepositoryId, Vec<Bot>)> = Vec::new();
-    for bot in bots.into_iter().filter(|bot| !bot.definition.events.is_empty()) {
+    for bot in bots
+        .into_iter()
+        .filter(|bot| !bot.definition.events.is_empty())
+    {
         let repository = bot.definition.repository;
         match groups.iter_mut().find(|(id, _)| *id == repository) {
             Some((_, group)) => group.push(bot),
@@ -93,11 +96,7 @@ impl Watching {
             round.repositories += 1;
             let (activity, moves) = read::activity(s, (repository, &readable), &bots).await?;
             for bot in &bots {
-                for event in found::events_for(bot, &activity) {
-                    if taking::take(s, (bot.id, repository), &event).await?.is_some() {
-                        round.used += 1;
-                    }
-                }
+                round.used += used(s, (bot, repository), &activity).await?;
             }
             for moved in moves {
                 store::events::set_cursor(&s.pool, repository, moved.list, moved.since).await?;
@@ -105,4 +104,23 @@ impl Watching {
         }
         Ok(round)
     }
+}
+
+/// Takes each event of `activity` that `bot` listens to, and counts the events used for the
+/// first time.
+async fn used(
+    s: &Scheduling,
+    (bot, repository): (&Bot, RepositoryId),
+    activity: &found::Activity,
+) -> Result<usize, Error> {
+    let mut count = 0;
+    for event in found::events_for(bot, activity) {
+        if taking::take(s, (bot.id, repository), &event)
+            .await?
+            .is_some()
+        {
+            count += 1;
+        }
+    }
+    Ok(count)
 }

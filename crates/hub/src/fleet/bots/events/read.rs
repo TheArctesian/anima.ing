@@ -143,23 +143,23 @@ pub(super) async fn activity(
         repository: readable.external_id.parse().ok(),
         ..Activity::default()
     };
-    let mut moves = Vec::new();
+    let mut cursors = Vec::new();
     if listens(EventKind::Mention) {
         let since = store::cursor(&s.pool, repository, List::Comments).await?;
         let since = since.unwrap_or(first);
         if let Ok(read) = comments(s, readable, since).await {
             let at = (List::Comments, since, now);
-            let (new, moved) = kept(at, read, |c| (c.created_at, c.updated_at));
-            found.comments = new;
-            moves.push(moved);
+            let (fresh, moved) = kept(at, read, |c| (c.created_at, c.updated_at));
+            found.comments = fresh;
+            cursors.push(moved);
         }
         let since = store::cursor(&s.pool, repository, List::Opened).await?;
         let since = since.unwrap_or(first);
         if let Ok(read) = opened(s, readable, since).await {
             let at = (List::Opened, since, now);
-            let (new, moved) = kept(at, read, |o| (o.created_at, o.updated_at));
-            found.opened = new;
-            moves.push(moved);
+            let (fresh, moved) = kept(at, read, |o| (o.created_at, o.updated_at));
+            found.opened = fresh;
+            cursors.push(moved);
         }
     }
     if listens(EventKind::Label) {
@@ -168,5 +168,5 @@ pub(super) async fn activity(
     if listens(EventKind::FailedWorkflowRun) {
         found.failed = failed(s, readable).await.unwrap_or_default();
     }
-    Ok((found, moves))
+    Ok((found, cursors))
 }

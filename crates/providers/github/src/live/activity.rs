@@ -138,7 +138,12 @@ pub fn labels_request(repository: &str) -> Result<Request, Problem> {
 /// # Errors
 /// A [`Problem`] when the repository name cannot go into a path.
 pub fn failed_runs_request(repository: &str) -> Result<Request, Problem> {
-    get(repository, "/actions/runs", &[("status", "failure")], Some(1))
+    get(
+        repository,
+        "/actions/runs",
+        &[("status", "failure")],
+        Some(1),
+    )
 }
 
 /// The number at the end of `.../issues/<n>`.

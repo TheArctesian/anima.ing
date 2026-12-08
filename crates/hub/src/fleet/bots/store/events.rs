@@ -81,11 +81,15 @@ pub(in crate::fleet::bots) async fn take(
 }
 
 /// The count of the events of `bot` that wait for a run (THR-265).
-pub(in crate::fleet::bots) async fn pending(conn: &mut PgConnection, bot: BotId) -> Result<i64, Error> {
-    let count = sqlx::query_scalar("SELECT count(*) FROM bots.events WHERE bot_id = $1 AND pending")
-        .bind(bot)
-        .fetch_one(conn)
-        .await?;
+pub(in crate::fleet::bots) async fn pending(
+    conn: &mut PgConnection,
+    bot: BotId,
+) -> Result<i64, Error> {
+    let count =
+        sqlx::query_scalar("SELECT count(*) FROM bots.events WHERE bot_id = $1 AND pending")
+            .bind(bot)
+            .fetch_one(conn)
+            .await?;
     Ok(count)
 }
 
@@ -146,11 +150,16 @@ pub(in crate::fleet::bots) async fn add_trigger(
 
 /// Counts one trigger that came while `bot` was paused (THR-279). The revision stays: the
 /// count is not a change of the bot.
-pub(in crate::fleet::bots) async fn count_skipped(conn: &mut PgConnection, bot: BotId) -> Result<(), Error> {
-    sqlx::query("UPDATE bots.bots SET skipped_while_paused = skipped_while_paused + 1 WHERE id = $1")
-        .bind(bot)
-        .execute(conn)
-        .await?;
+pub(in crate::fleet::bots) async fn count_skipped(
+    conn: &mut PgConnection,
+    bot: BotId,
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE bots.bots SET skipped_while_paused = skipped_while_paused + 1 WHERE id = $1",
+    )
+    .bind(bot)
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

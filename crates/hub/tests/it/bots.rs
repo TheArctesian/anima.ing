@@ -3,6 +3,7 @@
 //! leaves it.
 
 mod access;
+mod events;
 mod record;
 mod secrecy;
 

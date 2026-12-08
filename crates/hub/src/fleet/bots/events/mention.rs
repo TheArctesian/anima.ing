@@ -17,10 +17,8 @@ pub(super) fn mentions(text: &str, handle: &str) -> bool {
             {
                 fence = None;
             }
-            (None, None) if !(indent <= 3 && body.starts_with('>')) => {
-                if in_line(line, handle) {
-                    return true;
-                }
+            (None, None) if !(indent <= 3 && body.starts_with('>')) && in_line(line, handle) => {
+                return true;
             }
             _ => {}
         }
@@ -28,7 +26,8 @@ pub(super) fn mentions(text: &str, handle: &str) -> bool {
     false
 }
 
-/// The character and length of a code fence that `body` starts with: 3 or more of "`" or "~".
+/// The character and length of a code fence that `body` starts with: 3 or more backticks or
+/// tildes.
 fn fence_marker(body: &str) -> Option<(char, usize)> {
     let first = body.chars().next().filter(|c| matches!(c, '`' | '~'))?;
     let count = body.chars().take_while(|c| *c == first).count();

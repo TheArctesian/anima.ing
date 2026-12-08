@@ -4,9 +4,7 @@
 mod fencing;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
-use provider_github::live::activity::{
-    Account, Comment, FailedRun, Labeled, Opened, Thread,
-};
+use provider_github::live::activity::{Account, Comment, FailedRun, Labeled, Opened, Thread};
 use uuid::Uuid;
 
 use super::{
@@ -208,12 +206,12 @@ fn thr_267_a_bot_hears_only_its_kinds_and_only_after_it_was_made() {
         comments: vec![comment(11, account(501, "octo"), "@anima-fix go", 2)],
         ..Activity::default()
     };
-    assert!(events_for(&only_labels, &activity).is_empty());
+    assert_eq!(events_for(&only_labels, &activity), []);
     let older = Activity {
         comments: vec![comment(11, account(501, "octo"), "@anima-fix go", -1)],
         ..Activity::default()
     };
-    assert!(events_for(&all_kinds(), &older).is_empty());
+    assert_eq!(events_for(&all_kinds(), &older), []);
 }
 
 #[test]
@@ -279,7 +277,10 @@ fn thr_268_an_account_not_on_the_list_starts_no_run() {
 fn thr_268_a_login_that_copies_an_account_on_the_list_starts_no_run() {
     let bot = confirmed(all_kinds(), Place::Hub);
     let spoof = event(Some(STRANGER), Some("octo"));
-    assert_eq!(verdict(&bot, &spoof, 0), Verdict::Refused(Reason::NotOnList));
+    assert_eq!(
+        verdict(&bot, &spoof, 0),
+        Verdict::Refused(Reason::NotOnList)
+    );
     let renamed = event(Some(ASKER), Some("someone-else"));
     assert_eq!(
         verdict(&bot, &renamed, 0),
@@ -291,7 +292,10 @@ fn thr_268_a_login_that_copies_an_account_on_the_list_starts_no_run() {
 fn thr_279_a_paused_bot_skips_an_event_of_an_account_on_the_list() {
     let mut bot = all_kinds();
     bot.paused = true;
-    assert_eq!(verdict(&bot, &event(Some(ASKER), None), 0), Verdict::Skipped);
+    assert_eq!(
+        verdict(&bot, &event(Some(ASKER), None), 0),
+        Verdict::Skipped
+    );
     assert_eq!(
         verdict(&bot, &event(Some(STRANGER), None), 0),
         Verdict::Refused(Reason::NotOnList)

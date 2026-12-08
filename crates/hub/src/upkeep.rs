@@ -112,15 +112,9 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
     jobs
 }
 
-/// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008), and the reader of
-/// the events of GitHub that start bots of Code (THR-267).
+/// Starts the loops that watch the devices and send (R-072, VPN-008).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
-    let source_schedule = sources::Scheduling::new(
-        (pool.clone(), bus.clone(), clock.clone()),
-        dependencies.vault.clone(),
-        dependencies.sources.clone(),
-    );
     let (probing, collecting, sending) = reaching(
         &dependencies.vault,
         &dependencies.policy,
@@ -152,22 +146,8 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
             clock.clone(),
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
-        sources::spawn_scheduler(source_schedule.clone()),
-        projects::follow_sources(projects::Following {
-            db: pool.clone(),
-            bus: bus.clone(),
-            clock: clock.clone(),
-            vault: dependencies.vault.clone(),
-            scheduling: source_schedule.clone(),
-        }),
-        bots::events::watch_events(
-            bots::events::Watching {
-                scheduling: source_schedule.clone(),
-            },
-            bots::events::EVENTS_EVERY,
-        ),
-        checkout::spawn(source_schedule),
     ];
+    loops.extend(source_loops(dependencies));
     loops.extend(routes::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
@@ -181,6 +161,35 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
         reading,
     ));
     loops
+}
+
+/// Starts the loops that read through the source accounts (SRC-021): the scheduler, the
+/// followers of the sources of projects, the reader of the events of GitHub that start bots of
+/// Code (THR-267) and the checkouts.
+fn source_loops(dependencies: &Dependencies) -> [tokio::task::JoinHandle<()>; 4] {
+    let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
+    let scheduling = sources::Scheduling::new(
+        (pool.clone(), bus.clone(), clock.clone()),
+        dependencies.vault.clone(),
+        dependencies.sources.clone(),
+    );
+    [
+        sources::spawn_scheduler(scheduling.clone()),
+        projects::follow_sources(projects::Following {
+            db: pool.clone(),
+            bus: bus.clone(),
+            clock: clock.clone(),
+            vault: dependencies.vault.clone(),
+            scheduling: scheduling.clone(),
+        }),
+        bots::events::watch_events(
+            bots::events::Watching {
+                scheduling: scheduling.clone(),
+            },
+            bots::events::EVENTS_EVERY,
+        ),
+        checkout::spawn(scheduling),
+    ]
 }
 
 /// Checks, metrics and notifications reach the outside through the one address policy (P2-004,
