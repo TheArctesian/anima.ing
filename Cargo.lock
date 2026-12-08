@@ -665,6 +665,7 @@ version = "0.1.0"
 dependencies = [
  "anima-runner-channel",
  "async-trait",
+ "base64 0.23.1",
  "getrandom 0.4.3",
  "proptest",
  "reqwest 0.12.28",

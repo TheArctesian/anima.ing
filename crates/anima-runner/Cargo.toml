@@ -29,6 +29,7 @@ uuid.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 proptest = "1.12"
 tempfile.workspace = true
 tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "test-util", "time"] }
