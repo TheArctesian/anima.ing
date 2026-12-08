@@ -13,7 +13,7 @@ use super::{
     admission::KEY,
     audit,
     control::{self, Action, Answer, StopTarget},
-    pace::Lane,
+    pace::{Caller, Lane},
     store,
 };
 
@@ -64,7 +64,7 @@ impl Payload {
     }
 }
 
-pub(super) fn valid_prompt(prompt: &str) -> bool {
+pub(in crate::fleet) fn valid_prompt(prompt: &str) -> bool {
     !prompt.trim().is_empty()
         && prompt.len() <= CONTENT_LIMIT
         && !prompt.contains('\0')
@@ -80,7 +80,7 @@ pub(in crate::fleet) struct CommandReceipt {
 }
 
 pub(in crate::fleet) async fn admit(
-    (db, actor, pace): (&PgPool, Actor, &MutationPace),
+    (db, actor, (pace, caller)): (&PgPool, Actor, (&MutationPace, Caller)),
     account: Uuid,
     (command, thread): (&str, Uuid),
     payload: Payload,
@@ -93,7 +93,7 @@ pub(in crate::fleet) async fn admit(
     let receipt = if let Some(prior) = retry(&mut tx, account, (command, thread), &payload).await? {
         prior
     } else {
-        pace.admit(account, payload.lane())?;
+        pace.admit(account, (caller, payload.lane()))?;
         let device = control::thread_device(&mut *tx, thread).await?;
         store::lock_device(&mut tx, device).await?;
         let at = store::now(&mut tx).await?;

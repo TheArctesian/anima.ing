@@ -1,4 +1,7 @@
+mod session_start;
 mod shape;
+
+pub use self::session_start::SessionStartMutation;
 
 pub(crate) use self::shape::AgentThreadLaunchProgram as LaunchProgram;
 
@@ -10,10 +13,13 @@ use self::shape::{
     AgentThreadAnswerPayload, AgentThreadCommandReceipt, AgentThreadControlView,
     AgentThreadLaunchProgram, AgentThreadLaunchReceipt, AgentThreadStopTargetInput,
 };
-use super::super::remote::{self, Error, Owner, Pair, Payload, Program, Start};
+use super::super::remote::{self, Caller, Error, Owner, Pair, Payload, Program, Start};
 use crate::{
     api_errors::{internal, pool, schema_dependency},
-    fleet::{access::person_only, events::ClientAddr},
+    fleet::{
+        access::{Identity, TokenKind, person_only},
+        events::{ActorKind, ClientAddr},
+    },
 };
 
 #[derive(Default)]
@@ -114,6 +120,8 @@ impl RemoteMutation {
                 },
                 access: input.access,
                 prompt: input.prompt,
+                resume: None,
+                unattended: false,
             },
             (actor(ctx)?, schema_dependency::<remote::MutationPace>(ctx)?),
         )
@@ -130,6 +138,7 @@ impl RemoteMutation {
     ) -> Result<AgentThreadCommandReceipt> {
         command(
             ctx,
+            writer(ctx)?,
             (input.command, input.thread),
             Payload::Prompt {
                 prompt: input.prompt,
@@ -144,14 +153,14 @@ impl RemoteMutation {
         ctx: &Context<'_>,
         input: AgentThreadAnswerInput,
     ) -> Result<AgentThreadCommandReceipt> {
-        account(ctx)?;
+        let person = (actor(ctx)?, account(ctx)?, Caller::Person);
         let payload = Payload::Answer {
             process: input.process.to_string(),
             revision: revision(input.revision)?,
             request: input.request.to_string(),
             answer: shape::input(&input.answer, "invalid_answer")?,
         };
-        command(ctx, (input.command, input.thread), payload).await
+        command(ctx, person, (input.command, input.thread), payload).await
     }
 
     #[graphql(guard = "crate::fleet::access::Authenticated")]
@@ -160,30 +169,52 @@ impl RemoteMutation {
         ctx: &Context<'_>,
         input: AgentThreadStopInput,
     ) -> Result<AgentThreadCommandReceipt> {
-        account(ctx)?;
+        let writer = writer(ctx)?;
         let target = shape::input(&input.target, "target_stale")?;
-        command(ctx, (input.command, input.thread), Payload::Stop { target }).await
+        command(
+            ctx,
+            writer,
+            (input.command, input.thread),
+            Payload::Stop { target },
+        )
+        .await
     }
 }
 
 async fn command(
     ctx: &Context<'_>,
+    (actor, account, caller): (remote::Actor, Uuid, Caller),
     (id, thread): (ID, ID),
     payload: Payload,
 ) -> Result<AgentThreadCommandReceipt> {
     let row = remote::admit(
         (
             pool(ctx)?,
-            actor(ctx)?,
-            schema_dependency::<remote::MutationPace>(ctx)?,
+            actor,
+            (schema_dependency::<remote::MutationPace>(ctx)?, caller),
         ),
-        account(ctx)?,
+        account,
         (id.as_str(), uuid(&thread)?),
         payload,
     )
     .await
     .map_err(|error| refusal(&error))?;
     shape::view(&row)
+}
+
+/// The actor, the account and the rate of a token of the Write tier (Section 6.16.1): a person,
+/// or an API key or a request that declares an AI agent, which spends buckets of its own.
+fn writer(ctx: &Context<'_>) -> Result<(remote::Actor, Uuid, Caller)> {
+    let identity = schema_dependency::<Identity>(ctx)?;
+    let operator = identity.operator().ok_or_else(|| refused("FORBIDDEN"))?;
+    let caller =
+        if identity.kind() == TokenKind::ApiKey || operator.actor.kind() == ActorKind::Agent {
+            Caller::Unattended
+        } else {
+            Caller::Person
+        };
+    let actor = (operator.clone(), *schema_dependency::<ClientAddr>(ctx)?);
+    Ok((actor, operator.id.into(), caller))
 }
 
 fn actor(ctx: &Context<'_>) -> Result<remote::Actor> {

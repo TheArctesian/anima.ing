@@ -61,6 +61,25 @@ pub(crate) async fn project_of_repository(
     store::project_of_repository(db, repository).await
 }
 
+/// The project of the repository that a K8 repository name `host/owner/name` names; `None` when
+/// the hub knows no such repository, or for a host that is not GitHub. A start of a session
+/// names its project so (Section 6.16.1, task TH208).
+///
+/// # Errors
+/// The database error.
+pub(crate) async fn project_of_repository_name(
+    db: &PgPool,
+    name: &str,
+) -> Result<Option<ProjectId>, sqlx::Error> {
+    let Some(full_name) = name.strip_prefix("github.com/") else {
+        return Ok(None);
+    };
+    if full_name.split('/').count() != 2 {
+        return Ok(None);
+    }
+    store::project_of_repository_name(db, full_name).await
+}
+
 /// Whether a project has this ID (PRO-001; a bot of Code names one, task TH189).
 ///
 /// # Errors

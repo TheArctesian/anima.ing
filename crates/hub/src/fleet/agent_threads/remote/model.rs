@@ -46,12 +46,38 @@ impl Pair {
     }
 }
 
+/// One start through the hub. The members of Section 6.16.1 are left out of the fingerprint
+/// when they are absent, so a retry of a start made before them keeps its fingerprint.
 #[derive(Serialize)]
 pub(in crate::fleet) struct Start {
     pub launch: Uuid,
     pub pair: Pair,
     pub access: String,
     pub prompt: String,
+    /// The imported session that the start continues (OD-THR149 A).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resume: Option<Resume>,
+    /// No person is present: an API key or a declared AI agent (OD-THR150 B).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unattended: bool,
+}
+
+/// An imported reference and the identifier of its session in its program (K10 Section 6.5 A,
+/// member `session`).
+#[derive(Serialize)]
+pub(in crate::fleet) struct Resume {
+    pub reference: Uuid,
+    pub session: String,
+}
+
+impl Resume {
+    fn valid(&self) -> bool {
+        (1..=64).contains(&self.session.len())
+            && self
+                .session
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    }
 }
 
 impl Start {
@@ -64,6 +90,7 @@ impl Start {
             )
             && !(self.access == "plan" && self.pair.program == Program::Codex)
             && super::commands::valid_prompt(&self.prompt)
+            && self.resume.as_ref().is_none_or(Resume::valid)
     }
 }
 
@@ -127,6 +154,10 @@ pub(in crate::fleet) struct LaunchReceipt {
 }
 
 #[derive(sqlx::FromRow)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "a row of agent_threads.launches: each flag is a column of its own"
+)]
 pub(super) struct Launch {
     #[sqlx(rename = "launch_id")]
     pub id: Uuid,
@@ -139,6 +170,8 @@ pub(super) struct Launch {
     pub folder: String,
     pub program: String,
     pub access: String,
+    pub session: Option<String>,
+    pub unattended: bool,
     pub deadline: DateTime<Utc>,
     pub claimed_at: Option<DateTime<Utc>>,
     pub lease_end: Option<DateTime<Utc>>,

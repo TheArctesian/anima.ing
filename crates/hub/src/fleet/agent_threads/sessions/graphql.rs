@@ -1,8 +1,11 @@
-//! `agentSessionReferences` and `agentSessionContent` (K1; THR-286 to THR-288, TH200).
+//! `agentSessionReferences` and `agentSessionContent` (K1; THR-286 to THR-288, TH200), and the
+//! import and the start of a session (TH208, Section 6.16.1, R-NEW-codev6h).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
+
+mod imports;
 
 use std::time::Duration;
 
@@ -26,11 +29,13 @@ use crate::{
     paging::PageEnd,
 };
 
+pub use imports::Mutation;
+
 /// How long a read waits for its node's content (K8 Section 13.2).
 const READ_WAIT: Duration = Duration::from_secs(15);
 
 #[derive(SimpleObject)]
-struct AgentSessionReference {
+pub(super) struct AgentSessionReference {
     id: ID,
     device_id: ID,
     program: String,
@@ -40,6 +45,10 @@ struct AgentSessionReference {
     title: String,
     started_at: DateTime<Utc>,
     activity_at: DateTime<Utc>,
+    /// When the session was imported into Code; null when it is not (OD-THR148 A).
+    imported_at: Option<DateTime<Utc>>,
+    /// False when the node no longer lists the session; the hub keeps it only while imported.
+    listed: bool,
 }
 
 #[derive(SimpleObject)]
@@ -85,6 +94,7 @@ impl Query {
         device: Option<ID>,
         program: Option<String>,
         project: Option<String>,
+        imported: Option<bool>,
         #[graphql(default = 50)] first: i32,
         after: Option<String>,
     ) -> Result<AgentSessionReferencePage> {
@@ -98,6 +108,7 @@ impl Query {
                 .transpose()?,
             program,
             project,
+            imported,
             after: after.as_deref().map(cursor).transpose()?,
         };
         let mut rows = store::list(pool(ctx)?, filter, i64::from(first) + 1)
@@ -205,6 +216,8 @@ impl From<Reference> for AgentSessionReference {
             title: row.title,
             started_at: row.started_at,
             activity_at: row.activity_at,
+            imported_at: row.imported_at,
+            listed: row.listed,
         }
     }
 }

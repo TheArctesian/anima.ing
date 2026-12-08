@@ -317,3 +317,19 @@ pub async fn rows_of(pool: &PgPool, table: &str, device: &str) -> i64 {
         .await
         .unwrap()
 }
+
+/// An API key of `scope` (READ or WRITE) made for a script of the person, valid for 30 days
+/// from `now` (TH208).
+pub async fn api_key(daemons: &Daemons, scope: &str, now: DateTime<Utc>) -> String {
+    let made = daemons
+        .operate(
+            "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }",
+            json!({ "input": { "name": format!("sessions-{scope}"), "scope": scope,
+                "madeFor": "USER", "expiresAt": now + TimeDelta::days(30) } }),
+        )
+        .await;
+    made["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no key: {made}"))
+        .to_owned()
+}

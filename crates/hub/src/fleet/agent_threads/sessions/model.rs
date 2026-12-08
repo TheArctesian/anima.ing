@@ -14,6 +14,10 @@ pub(super) struct Reference {
     pub title: String,
     pub started_at: DateTime<Utc>,
     pub activity_at: DateTime<Utc>,
+    /// When the session was imported into Code (OD-THR148 A); `None` when it is not.
+    pub imported_at: Option<DateTime<Utc>>,
+    /// False when the node no longer lists the session; only an imported one stays then.
+    pub listed: bool,
 }
 
 #[derive(Default)]
@@ -21,5 +25,6 @@ pub(super) struct Filter {
     pub device: Option<DeviceId>,
     pub program: Option<String>,
     pub project: Option<String>,
+    pub imported: Option<bool>,
     pub after: Option<(DateTime<Utc>, Uuid)>,
 }

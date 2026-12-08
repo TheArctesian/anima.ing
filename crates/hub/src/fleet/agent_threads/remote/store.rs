@@ -37,6 +37,18 @@ pub(super) async fn blocked(
         .map_err(Error::Jobs)
 }
 
+/// Whether the last claim of the device said that it takes work (USE-004), which a start with no
+/// person present needs (OD-THR150 B). The caller holds the device lock.
+pub(super) async fn takes_work(
+    conn: &mut PgConnection,
+    device: Uuid,
+    at: DateTime<Utc>,
+) -> Result<bool, Error> {
+    crate::work::jobs::takes_work(conn, DeviceId::from(device), at)
+        .await
+        .map_err(Error::Jobs)
+}
+
 pub(super) async fn credential_is_live(
     conn: &mut PgConnection,
     device: Uuid,

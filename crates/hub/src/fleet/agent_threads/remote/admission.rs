@@ -7,7 +7,9 @@ use uuid::Uuid;
 use crate::fleet::events::AuditAction;
 
 use super::{
-    Actor, Error, LaunchReceipt, MutationPace, Owner, Pair, Start, Target, audit, pace::Lane, store,
+    Actor, Error, LaunchReceipt, MutationPace, Owner, Pair, Start, Target, audit,
+    pace::{Caller, Lane},
+    store,
 };
 
 pub(super) const KEY: i16 = 1;
@@ -37,13 +39,19 @@ async fn admit_start(
     if let Some(receipt) = retry(conn, owner, request).await? {
         return Ok(receipt);
     }
-    pace.admit(owner.account, Lane::Prompt)?;
+    let caller = if request.unattended {
+        Caller::Unattended
+    } else {
+        Caller::Person
+    };
+    pace.admit(owner.account, (caller, Lane::Prompt))?;
     store::lock_device(conn, owner.device).await?;
     let at = store::now(conn).await?;
     store::expire_waiting(conn, owner.device, at).await?;
     store::capacity(conn, owner.device, true).await?;
     if store::blocked(conn, owner.device, at).await?
         || !eligible(conn, owner, &request.pair, at).await?
+        || (request.unattended && !store::takes_work(conn, owner.device, at).await?)
     {
         return Err(Error::Refused("target_unavailable"));
     }
@@ -52,12 +60,7 @@ async fn admit_start(
         conn,
         (owner, at),
         actor.clone(),
-        (
-            AuditAction::Start,
-            json!({
-                "launch": receipt.launch, "action": "launch", "outcome": "queued",
-            }),
-        ),
+        (AuditAction::Start, launched(request, &receipt)),
     )
     .await?;
     audit::write(
@@ -74,6 +77,19 @@ async fn admit_start(
     )
     .await?;
     Ok(receipt)
+}
+
+/// The audit change of a launch: never the prompt or a title (K10 Section 6.5 D), with the
+/// members of Section 6.16.1 when the start has them.
+fn launched(request: &Start, receipt: &LaunchReceipt) -> serde_json::Value {
+    let mut change = json!({ "launch": receipt.launch, "action": "launch", "outcome": "queued" });
+    if let Some(resume) = &request.resume {
+        change["continues"] = json!(resume.reference);
+    }
+    if request.unattended {
+        change["unattended"] = json!(true);
+    }
+    change
 }
 
 async fn retry(
@@ -106,8 +122,9 @@ async fn insert_start(
     let (first, work) = (Uuid::now_v7(), Uuid::now_v7());
     sqlx::query(
         "INSERT INTO agent_threads.launches (account_id, launch_id, work_id, device_id,
-            first_command, fingerprint, key_version, project, folder, program, access, admitted_at, deadline)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+            first_command, fingerprint, key_version, project, folder, program, access, admitted_at, deadline,
+            session, unattended)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
     )
     .bind(owner.account)
     .bind(request.launch)
@@ -122,6 +139,8 @@ async fn insert_start(
     .bind(&request.access)
     .bind(at)
     .bind(at + store::TEN_MINUTES)
+    .bind(request.resume.as_ref().map(|resume| &resume.session))
+    .bind(request.unattended)
     .execute(&mut *conn)
     .await?;
     let bytes: i32 = sqlx::query_scalar(

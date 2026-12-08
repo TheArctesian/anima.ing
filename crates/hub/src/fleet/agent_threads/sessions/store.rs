@@ -38,7 +38,9 @@ pub(super) async fn record(
     Ok(SessionReferencesReceipt { revision })
 }
 
-/// The rows of `list` replace the device's rows; a session that stays keeps its hub ID.
+/// The rows of `list` replace the device's rows; a session that stays keeps its hub ID. A
+/// session that the list leaves out goes, unless it is imported: then it stays as not listed
+/// (OD-THR148 A).
 async fn replace(
     tx: &mut PgConnection,
     device: DeviceId,
@@ -54,7 +56,17 @@ async fn replace(
     let active: Vec<DateTime<Utc>> = rows.iter().map(|row| row.activity_at).collect();
     sqlx::query(
         "DELETE FROM agent_threads.session_references
-         WHERE device_id = $1
+         WHERE device_id = $1 AND imported_at IS NULL
+           AND (program, session_id) NOT IN (SELECT * FROM unnest($2::text[], $3::text[]))",
+    )
+    .bind(device)
+    .bind(&programs)
+    .bind(&ids)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE agent_threads.session_references SET listed = false
+         WHERE device_id = $1 AND listed
            AND (program, session_id) NOT IN (SELECT * FROM unnest($2::text[], $3::text[]))",
     )
     .bind(device)
@@ -70,7 +82,7 @@ async fn replace(
             AS listed (program, session_id, repository, title, started_at, activity_at)
          ON CONFLICT (device_id, program, session_id) DO UPDATE SET
             repository = EXCLUDED.repository, title = EXCLUDED.title,
-            started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at",
+            started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at, listed = true",
     )
     .bind(device)
     .bind(&programs)
@@ -91,12 +103,14 @@ pub(super) async fn list(
 ) -> Result<Vec<Reference>, sqlx::Error> {
     let (at, id) = filter.after.unzip();
     sqlx::query_as(
-        "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at
+        "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
+                imported_at, listed
          FROM agent_threads.session_references
          WHERE ($1::uuid IS NULL OR device_id = $1)
            AND ($2::text IS NULL OR program = $2)
            AND ($3::text IS NULL OR repository = $3)
            AND ($4::timestamptz IS NULL OR (activity_at, id) < ($4, $5))
+           AND ($7::boolean IS NULL OR (imported_at IS NOT NULL) = $7)
          ORDER BY activity_at DESC, id DESC LIMIT $6",
     )
     .bind(filter.device)
@@ -105,16 +119,76 @@ pub(super) async fn list(
     .bind(at)
     .bind(id)
     .bind(limit)
+    .bind(filter.imported)
     .fetch_all(pool)
     .await
 }
 
-pub(super) async fn reference(pool: &PgPool, id: Uuid) -> Result<Option<Reference>, sqlx::Error> {
+pub(super) async fn reference(
+    conn: impl sqlx::PgExecutor<'_>,
+    id: Uuid,
+) -> Result<Option<Reference>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at
+        "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
+                imported_at, listed
          FROM agent_threads.session_references WHERE id = $1",
     )
     .bind(id)
-    .fetch_optional(pool)
+    .fetch_optional(conn)
     .await
+}
+
+/// Locks one reference for a change of its import mark.
+async fn locked(tx: &mut PgConnection, id: Uuid) -> Result<Option<Reference>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, device_id, program, session_id, repository, title, started_at, activity_at,
+                imported_at, listed
+         FROM agent_threads.session_references WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(tx)
+    .await
+}
+
+/// Marks the reference as imported at `at`, once (OD-THR148 A). Gives the reference and
+/// whether this call marked it; `None` for an unknown reference.
+pub(super) async fn import(
+    tx: &mut PgConnection,
+    id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<Option<(Reference, bool)>, sqlx::Error> {
+    let Some(mut reference) = locked(tx, id).await? else {
+        return Ok(None);
+    };
+    if reference.imported_at.is_some() {
+        return Ok(Some((reference, false)));
+    }
+    sqlx::query("UPDATE agent_threads.session_references SET imported_at = $2 WHERE id = $1")
+        .bind(id)
+        .bind(at)
+        .execute(&mut *tx)
+        .await?;
+    reference.imported_at = Some(at);
+    Ok(Some((reference, true)))
+}
+
+/// Takes the import mark off; a reference that its node no longer lists goes with it. Gives the
+/// reference and whether it was imported; `None` for an unknown reference.
+pub(super) async fn forget(
+    tx: &mut PgConnection,
+    id: Uuid,
+) -> Result<Option<(Reference, bool)>, sqlx::Error> {
+    let Some(reference) = locked(tx, id).await? else {
+        return Ok(None);
+    };
+    if reference.imported_at.is_none() {
+        return Ok(Some((reference, false)));
+    }
+    let change = if reference.listed {
+        "UPDATE agent_threads.session_references SET imported_at = NULL WHERE id = $1"
+    } else {
+        "DELETE FROM agent_threads.session_references WHERE id = $1"
+    };
+    sqlx::query(change).bind(id).execute(&mut *tx).await?;
+    Ok(Some((reference, true)))
 }

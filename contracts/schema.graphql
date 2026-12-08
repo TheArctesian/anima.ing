@@ -4944,6 +4944,10 @@ type AgentSessionReference {
   title: String!
   startedAt: DateTime!
   activityAt: DateTime!
+  "When the session was imported into Code. Null when it is not imported (THR-286, OD-THR148 A)."
+  importedAt: DateTime
+  "False when the node no longer lists the session (K8 Section 13.1). The hub keeps an imported reference that the node no longer lists; it removes a reference that is not imported."
+  listed: Boolean!
 }
 
 type AgentSessionReferencePage {
@@ -5078,8 +5082,8 @@ type Query {
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
-  "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200."
-  agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
+  "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200. imported true gives the sessions of the inbox of Code; false gives the others; absent gives all (TH208, OD-THR148 A)."
+  agentSessionReferences(device: ID, program: String, project: String, imported: Boolean, first: Int! = 50, after: String): AgentSessionReferencePage!
   "Read the content of one session from the node that has it (THR-288). Requires a person login, never an API key. The hub keeps none of it. Null when no reference has this ID."
   agentSessionContent(id: ID!, after: String): AgentSessionContent
 
@@ -5333,12 +5337,18 @@ type Mutation {
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
-  "Send a prompt to a remote Code thread. Requires a person login, never an API key."
+  "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
-  "Stop a remote Code thread. Requires a person login, never an API key."
+  "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
+  importAgentSession(reference: ID!): AgentSessionReference!
+  "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
+  removeAgentSessionImport(reference: ID!): Boolean!
+  "Start a session of an agent program on a node, or on the hub, with a first prompt (THR-281, THR-289). On a node it is a start through the hub (R-458, K10 Section 6.5) with the same launch, receipt and retry rules as startAgentThread. Write for a new session (OD-THR149 A). continues is Person only (OD-THR149 A). A start by an API key or a declared AI agent also needs the switch takes work on the node (OD-THR150 B). A start on the hub is UNAVAILABLE until task TH210 (OD-THR151 A). FORBIDDEN for an API key of scope READ."
+  startAgentSession(input: AgentSessionStartInput!): AgentThreadLaunchReceipt!
   "Make a bot (THR-261 to THR-263). The list 'Who may ask' starts with the GitHub account that owns the App of the hub, when it is a personal account; otherwise it starts empty. The bot is WAITING with TERMS_NOT_CONFIRMED until confirmBotTerms. Write."
   makeBot(input: BotInput!): Bot!
   "Replace the definition of a bot. revision must equal Bot.revision, or CONFLICT. Each change, by any token, clears the confirmation of the terms (THR-273, OD-THR142 C). 'Who may ask' does not change. Write."
@@ -5929,6 +5939,26 @@ enum AgentThreadValueKind { choice free_text }
 enum AgentThreadBinding { waiting bound unavailable }
 enum AgentThreadLaunchState { queued claimed reconciling started refused failed stopped expired retired }
 enum AgentThreadCommandState { waiting delivered recorded refused expired retired }
+
+# The start of a session (Section 6.16.1 of docs/proposals/agent-threads.md, R-NEW-codev6h).
+input AgentSessionStartInput {
+  "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
+  launch: ID!
+  "The node. Null means the hub (OD-THR151 A)."
+  device: ID
+  program: AgentThreadLaunchProgram!
+  "The repository of the project, host/owner/name (the K8 repository rule)."
+  project: String!
+  "The folder on the node. Absent: the hub takes the one fresh offer of agentThreadStartTargets for this node, program and project; none or more than one is VALIDATION. Must be absent on the hub: the hub makes a worktree (THR-271)."
+  folder: String
+  "The mode of THR-033. Absent: the first mode of THR-033. The ceiling that the owner set at the machine still applies (K10 Section 6.5 A)."
+  access: String
+  prompt: String!
+  "An imported reference to continue (THR-288). Its node and program must be device and program. Person only (OD-THR149 A)."
+  continues: ID
+  "True when the person or the tool saw the warning of THR-290 about the load of a small hub. Must be true for a start on the hub when Bot.hubLoadWarning would be true, or VALIDATION."
+  hubLoad: Boolean! = false
+}
 
 input AgentThreadStartInput {
   launch: ID!
