@@ -20,20 +20,17 @@ pub(in crate::fleet::bots) enum Verdict {
     Refused(Reason),
     /// The bot is paused: the event counts as skipped and is not kept (THR-279).
     Skipped,
-    /// The event is kept, and waits for a run (THR-265). The reason is the one that K1 has for
-    /// the wait; `None` when K1 has none: the runner of a run on a node is not built (TH193).
-    Waits(Option<Reason>),
+    /// The event is kept, and waits for a run (THR-265), for the reason that the Home shows.
+    Waits(Reason),
 }
 
 impl Verdict {
-    /// The outcome and the reason of the trigger that the Home shows; `None` when no trigger
-    /// can be written, because K1 needs a reason for each outcome but `STARTED`.
-    pub(in crate::fleet::bots) const fn trigger(self) -> Option<(TriggerOutcome, Reason)> {
+    /// The outcome and the reason of the trigger that the Home shows.
+    pub(in crate::fleet::bots) const fn trigger(self) -> (TriggerOutcome, Reason) {
         match self {
-            Self::Refused(reason) => Some((TriggerOutcome::Refused, reason)),
-            Self::Skipped => Some((TriggerOutcome::Skipped, Reason::Paused)),
-            Self::Waits(Some(reason)) => Some((TriggerOutcome::Waiting, reason)),
-            Self::Waits(None) => None,
+            Self::Refused(reason) => (TriggerOutcome::Refused, reason),
+            Self::Skipped => (TriggerOutcome::Skipped, Reason::Paused),
+            Self::Waits(reason) => (TriggerOutcome::Waiting, reason),
         }
     }
 }
@@ -61,14 +58,15 @@ pub(in crate::fleet::bots) fn verdict(bot: &Bot, event: &Event, pending: i64) ->
     Verdict::Waits(waits_for(bot))
 }
 
-/// Why an event that passed the gate waits, in the words of K1. No run starts in TH191: the
-/// runner is TH193, and the sign-in of the hub is TH204, so the hub holds no copy of one.
-const fn waits_for(bot: &Bot) -> Option<Reason> {
+/// Why an event that passed the gate waits, in the words of K1: the terms, then the copy of the
+/// sign-in of a bot on the hub (TH204), then the runner. No run starts before TH193, so an event
+/// of a bot that is ready waits with `RUNNER_NOT_READY` (R-NEW-codev6g).
+const fn waits_for(bot: &Bot) -> Reason {
     if bot.terms.is_none() {
-        Some(Reason::TermsNotConfirmed)
-    } else if matches!(bot.definition.place, Place::Hub) {
-        Some(Reason::HubSignInMissing)
+        Reason::TermsNotConfirmed
+    } else if matches!(bot.definition.place, Place::Hub) && !bot.hub_sign_in {
+        Reason::HubSignInMissing
     } else {
-        None
+        Reason::RunnerNotReady
     }
 }

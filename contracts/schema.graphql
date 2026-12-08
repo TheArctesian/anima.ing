@@ -4806,6 +4806,8 @@ enum BotReason {
   INSTALL_FAILED
   "BROKEN: the repository is gone or not connected (PRJ-032)."
   REPOSITORY_GONE
+  "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-NEW-codev6g). The event waits for the runner."
+  RUNNER_NOT_READY
 }
 
 "The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -4834,7 +4836,7 @@ type BotTrigger {
   reference: String!
   "The repository of an event. Null for SCHEDULE and MANUAL."
   repositoryId: ID
-  "The numeric GitHub account ID of the author of the event, as digits. Null for SCHEDULE, MANUAL and FAILED_WORKFLOW_RUN."
+  "The numeric GitHub account ID of the author of the event, as digits. For a REFUSED FAILED_WORKFLOW_RUN, the account that caused the run: its triggering actor, else its actor (R-NEW-codev6g). Null for SCHEDULE, MANUAL and a FAILED_WORKFLOW_RUN that was not refused."
   author: ID
   "The last login that the hub saw for the author. Data (MCP-008). The Home shows it under 'Not on the list' (THR-268)."
   authorLogin: String

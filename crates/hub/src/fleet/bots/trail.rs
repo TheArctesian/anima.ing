@@ -194,14 +194,8 @@ pub(in crate::fleet::bots) fn triggered(
     repository: RepositoryId,
     verdict: Verdict,
 ) -> TrailEntry {
-    let (outcome, reason, did) = match verdict.trigger() {
-        Some((outcome, reason)) => (outcome, Some(reason), outcome_words(outcome)),
-        None => (
-            TriggerOutcome::Waiting,
-            None,
-            outcome_words(TriggerOutcome::Waiting),
-        ),
-    };
+    let (outcome, reason) = verdict.trigger();
+    let did = outcome_words(outcome);
     let message = format!(
         "Bot {}: {} on {} {did}.",
         bot.definition.name,
@@ -214,7 +208,7 @@ pub(in crate::fleet::bots) fn triggered(
         "repositoryId": repository.to_string(),
         "author": event.asker.map(|id| id.to_string()),
         "outcome": outcome.as_str(),
-        "reason": reason.map(super::model::Reason::as_str),
+        "reason": reason.as_str(),
         "thread": Value::Null,
     });
     entry(bot, (AuditAction::Read, "bot.trigger"), message, change)

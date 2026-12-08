@@ -101,11 +101,17 @@ words!(
 );
 
 impl TriggerKind {
-    /// Whether a trigger of this kind names its author in K1: a mention or a label. A schedule,
-    /// a run by hand and a failed workflow run have none (`BotTrigger.author`).
+    /// Whether a trigger of this kind with this outcome names its author in K1
+    /// (`BotTrigger.author`): a mention, a label, and a refused failed workflow run, which names
+    /// the account that caused the run (R-NEW-codev6g). A schedule, a run by hand and a failed
+    /// run that was not refused have none.
     #[must_use]
-    pub const fn names_author(self) -> bool {
-        matches!(self, Self::Mention | Self::Label)
+    pub const fn names_author(self, outcome: TriggerOutcome) -> bool {
+        match self {
+            Self::Mention | Self::Label => true,
+            Self::FailedWorkflowRun => matches!(outcome, TriggerOutcome::Refused),
+            Self::Schedule | Self::Manual => false,
+        }
     }
 }
 
@@ -127,6 +133,7 @@ words!(
         NodeTermsNotConfirmed = "node_terms_not_confirmed", WorkOff = "work_off",
         ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
         InstallFailed = "install_failed", RepositoryGone = "repository_gone",
+        RunnerNotReady = "runner_not_ready",
     }
 );
 

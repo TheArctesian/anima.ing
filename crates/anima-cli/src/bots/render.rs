@@ -126,6 +126,15 @@ pub fn bots<T: Serialize>(bots: &[T]) -> Table {
     table
 }
 
+/// The GitHub account of a trigger: `<login> (<id>)`, or the ID alone. The login is data from
+/// GitHub; the table cleans its control characters.
+fn author(trigger: &Value) -> String {
+    match (&trigger["authorLogin"], &trigger["author"]) {
+        (Value::String(login), Value::String(id)) => format!("{login} ({id})"),
+        (_, id) => text(id),
+    }
+}
+
 /// The triggers of one page, newest first.
 pub fn triggers<T: Serialize>(triggers: &[T]) -> Table {
     let mut table = Table::new(vec![
@@ -134,6 +143,7 @@ pub fn triggers<T: Serialize>(triggers: &[T]) -> Table {
         "REFERENCE",
         "OUTCOME",
         "REASON",
+        "AUTHOR",
         "THREAD",
     ]);
     for trigger in triggers {
@@ -144,6 +154,7 @@ pub fn triggers<T: Serialize>(triggers: &[T]) -> Table {
             text(&trigger["reference"]).into(),
             text(&trigger["outcome"]).into(),
             text(&trigger["reason"]).into(),
+            author(&trigger).into(),
             text(&trigger["thread"]).into(),
         ]);
     }

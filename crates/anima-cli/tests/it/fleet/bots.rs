@@ -131,6 +131,29 @@ async fn thr_281_bot_triggers_filters_by_outcome() {
         .await;
     assert_eq!(run.code, 0, "{run:?}");
     assert_eq!(sent(&hub, "BotTriggers")["outcome"], "REFUSED");
+    assert!(run.stdout.contains("octocat (42)"), "{}", run.stdout);
+}
+
+#[tokio::test]
+async fn thr_268_bot_triggers_shows_the_account_of_a_refused_failed_run_and_the_runner_wait() {
+    let hub = FakeHub::start().await;
+    listed(&hub);
+    let mut refused = trigger("REFUSED", &Value::Null);
+    refused["kind"] = json!("FAILED_WORKFLOW_RUN");
+    refused["reference"] = json!("run#77");
+    refused["reason"] = json!("NOT_ON_LIST");
+    refused["author"] = json!("9001");
+    refused["authorLogin"] = json!("ci-\u{1b}[31mpusher");
+    let mut waiting = trigger("WAITING", &Value::Null);
+    waiting["reason"] = json!("RUNNER_NOT_READY");
+    hub.answer("BotTriggers", page(&[refused, waiting], false));
+    let run = signed_in()
+        .run(&["code", "bot", "triggers", "nightly", "--hub", &hub.origin])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert!(run.stdout.contains("(9001)"), "{}", run.stdout);
+    assert!(run.stdout.contains("RUNNER_NOT_READY"), "{}", run.stdout);
+    assert!(!run.stdout.contains('\u{1b}'), "{}", run.stdout);
 }
 
 #[tokio::test]

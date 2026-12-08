@@ -93,11 +93,11 @@ pub(in crate::fleet::bots) async fn pending(
     Ok(count)
 }
 
-/// Marks the event `key` of `bot` as waiting for a run, with its trigger when one was written.
+/// Marks the event `key` of `bot` as waiting for a run, with the trigger that the Home shows.
 pub(in crate::fleet::bots) async fn keep_pending(
     conn: &mut PgConnection,
     (bot, key): (BotId, &str),
-    trigger: Option<BotTriggerId>,
+    trigger: BotTriggerId,
 ) -> Result<(), Error> {
     sqlx::query(
         "UPDATE bots.events SET pending = true, trigger_id = $3 WHERE bot_id = $1 AND key = $2",

@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::{ASKER, STRANGER, all_kinds, confirmed, event};
 use crate::fleet::bots::{
     events::gate::{PENDING_MOST, Verdict, verdict},
-    model::{Place, Reason, TriggerOutcome},
+    model::{Place, Reason, TriggerKind, TriggerOutcome},
     trail,
 };
 
@@ -34,7 +34,7 @@ fn thr_268_a_login_that_copies_an_account_on_the_list_starts_no_run() {
     let renamed = event(Some(ASKER), Some("someone-else"));
     assert_eq!(
         verdict(&bot, &renamed, 0),
-        Verdict::Waits(Some(Reason::HubSignInMissing))
+        Verdict::Waits(Reason::HubSignInMissing)
     );
 }
 
@@ -52,7 +52,7 @@ fn thr_279_a_paused_bot_skips_an_event_of_an_account_on_the_list() {
     );
     assert_eq!(
         Verdict::Skipped.trigger(),
-        Some((TriggerOutcome::Skipped, Reason::Paused))
+        (TriggerOutcome::Skipped, Reason::Paused)
     );
 }
 
@@ -62,7 +62,7 @@ fn thr_265_a_bot_keeps_at_most_20_pending_events() {
     let asked = event(Some(ASKER), None);
     assert_eq!(
         verdict(&bot, &asked, PENDING_MOST - 1),
-        Verdict::Waits(Some(Reason::TermsNotConfirmed))
+        Verdict::Waits(Reason::TermsNotConfirmed)
     );
     assert_eq!(
         verdict(&bot, &asked, PENDING_MOST),
@@ -76,20 +76,62 @@ fn thr_265_an_event_that_passes_waits_with_the_reason_that_k1_has() {
     let unconfirmed = all_kinds();
     assert_eq!(
         verdict(&unconfirmed, &asked, 0).trigger(),
-        Some((TriggerOutcome::Waiting, Reason::TermsNotConfirmed))
+        (TriggerOutcome::Waiting, Reason::TermsNotConfirmed)
     );
-    let hub = confirmed(all_kinds(), Place::Hub);
+    let mut hub = confirmed(all_kinds(), Place::Hub);
     assert_eq!(
         verdict(&hub, &asked, 0).trigger(),
-        Some((TriggerOutcome::Waiting, Reason::HubSignInMissing))
+        (TriggerOutcome::Waiting, Reason::HubSignInMissing)
     );
+    hub.hub_sign_in = true;
+    assert_eq!(
+        verdict(&hub, &asked, 0).trigger(),
+        (TriggerOutcome::Waiting, Reason::RunnerNotReady)
+    );
+}
+
+#[test]
+fn thr_265_a_node_bot_with_confirmed_terms_waits_for_its_runner() {
+    let asked = event(Some(ASKER), None);
     let node = Place::Node {
         device: Uuid::now_v7().into(),
         folder: "/srv/repo".to_owned(),
     };
     let on_node = confirmed(all_kinds(), node);
-    assert_eq!(verdict(&on_node, &asked, 0), Verdict::Waits(None));
-    assert_eq!(verdict(&on_node, &asked, 0).trigger(), None);
+    assert_eq!(
+        verdict(&on_node, &asked, 0),
+        Verdict::Waits(Reason::RunnerNotReady)
+    );
+    assert_eq!(
+        verdict(&on_node, &asked, 0).trigger(),
+        (TriggerOutcome::Waiting, Reason::RunnerNotReady)
+    );
+    let entry = trail::triggered(
+        &on_node,
+        &asked,
+        Uuid::now_v7().into(),
+        verdict(&on_node, &asked, 0),
+    );
+    assert_eq!(entry.change["reason"], "runner_not_ready");
+}
+
+#[test]
+fn thr_268_only_a_refused_failed_run_names_the_account_that_caused_it() {
+    assert!(TriggerKind::FailedWorkflowRun.names_author(TriggerOutcome::Refused));
+    for outcome in [
+        TriggerOutcome::Started,
+        TriggerOutcome::Waiting,
+        TriggerOutcome::Skipped,
+    ] {
+        assert!(!TriggerKind::FailedWorkflowRun.names_author(outcome));
+    }
+    for kind in [TriggerKind::Mention, TriggerKind::Label] {
+        assert!(kind.names_author(TriggerOutcome::Waiting));
+        assert!(kind.names_author(TriggerOutcome::Refused));
+    }
+    for kind in [TriggerKind::Schedule, TriggerKind::Manual] {
+        assert!(!kind.names_author(TriggerOutcome::Refused));
+    }
 }
 
 #[test]

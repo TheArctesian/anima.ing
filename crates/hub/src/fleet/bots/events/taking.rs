@@ -38,23 +38,20 @@ pub(super) async fn take(
     }
     let pending = taken::pending(&mut tx, bot.id).await?;
     let verdict = gate::verdict(&bot, event, pending);
-    let trigger = match verdict.trigger() {
-        Some((outcome, reason)) => {
-            let row = NewTrigger {
-                bot: bot.id,
-                kind: event.kind,
-                reference: &event.reference,
-                repository,
-                author: event.asker.filter(|_| event.kind.names_author()),
-                author_login: (event.asker_login.as_deref()).filter(|_| event.kind.names_author()),
-                at: event.at,
-                outcome,
-                reason,
-            };
-            Some(taken::add_trigger(&mut tx, &row).await?)
-        }
-        None => None,
+    let (outcome, reason) = verdict.trigger();
+    let named = event.kind.names_author(outcome);
+    let row = NewTrigger {
+        bot: bot.id,
+        kind: event.kind,
+        reference: &event.reference,
+        repository,
+        author: event.asker.filter(|_| named),
+        author_login: (event.asker_login.as_deref()).filter(|_| named),
+        at: event.at,
+        outcome,
+        reason,
     };
+    let trigger = taken::add_trigger(&mut tx, &row).await?;
     match verdict {
         Verdict::Waits(_) => taken::keep_pending(&mut tx, (bot.id, &event.key), trigger).await?,
         Verdict::Skipped => taken::count_skipped(&mut tx, bot.id).await?,

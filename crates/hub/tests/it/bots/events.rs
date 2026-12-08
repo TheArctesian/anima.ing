@@ -191,6 +191,11 @@ async fn th191_an_account_off_the_list_a_copied_login_and_a_fork_start_no_run(po
         ]
     );
     assert_eq!(seen[0]["author"], json!(STRANGER.to_string()));
+    assert_eq!(
+        (&seen[2]["author"], &seen[2]["authorLogin"]),
+        (&json!(ASKER.to_string()), &json!("octo-now")),
+        "a refused failed run names the account that caused it (THR-268, R-NEW-codev6g)"
+    );
     let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM bots.events WHERE pending")
         .fetch_one(&pool)
         .await
