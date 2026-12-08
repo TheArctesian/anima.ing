@@ -53,13 +53,14 @@ pub enum RemoteCommand {
     Prompt,
     /// Answer the exact live request. Read `AgentThreadAnswerInput` JSON from stdin.
     Answer,
-    /// Stop a turn or end a process. Read `AgentThreadStopInput` JSON from stdin.
-    Stop,
+    /// Stop a thread. With `--thread`, the hub stops what runs now (R-NEW-codev6k); without
+    /// it, read `AgentThreadStopInput` JSON from stdin.
+    Stop(StopArgs),
 }
 
 impl RemoteCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = if matches!(self, Self::Prompt | Self::Stop) {
+        let hub = if matches!(self, Self::Prompt | Self::Stop(_)) {
             invocation.hub()?
         } else {
             person_hub(invocation)?
@@ -107,8 +108,24 @@ impl RemoteCommand {
                     .await?
                     .answer_agent_thread_request,
             ),
-            Self::Stop => print(
-                invocation,
+            Self::Stop(args) => print(invocation, &args.run(&hub).await?),
+        }
+    }
+}
+
+impl StopArgs {
+    async fn run(self, hub: &Hub) -> Result<serde_json::Value, Failure> {
+        match self.thread {
+            Some(thread) => {
+                stop(
+                    hub,
+                    self.command.unwrap_or_else(new_command),
+                    thread,
+                    self.end,
+                )
+                .await
+            }
+            None => encoded(
                 &hub.run::<RemoteStop>(remote_stop::Variables { input: read()? })
                     .await?
                     .stop_agent_thread,
@@ -139,36 +156,45 @@ pub(crate) async fn prompt(
     encoded(&receipt)
 }
 
-/// What a stop ends: the turn `turn` of `process`, or the whole process when `turn` is `None`.
-#[derive(Debug)]
-pub(crate) struct StopTarget {
-    pub process: String,
-    pub turn: Option<String>,
+#[derive(Debug, clap::Args)]
+pub struct StopArgs {
+    /// The ID of the thread; the hub stops the turn that runs now.
+    #[arg(long)]
+    thread: Option<String>,
+    /// End the process of the thread, not only its turn.
+    #[arg(long, requires = "thread")]
+    end: bool,
+    /// A UUID for this stop, to retry it; left out, a new one.
+    #[arg(long, requires = "thread")]
+    command: Option<String>,
 }
 
-/// Stops `target` of `thread` as the command `command` (OD-THR152 A).
+/// A new command ID.
+pub(crate) fn new_command() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+/// Stops `thread` as the command `command`: its turn, or its process when `end` (OD-THR152 A,
+/// R-NEW-codev6k). The hub takes the target from the live offer; no process ID is needed.
 ///
 /// # Errors
-/// The hub's refusal.
+/// The hub's refusal: `target_stale` when the thread runs nothing that it can stop.
 pub(crate) async fn stop(
     hub: &Hub,
     command: String,
     thread: String,
-    target: StopTarget,
+    end: bool,
 ) -> Result<serde_json::Value, Failure> {
-    let kind = if target.turn.is_some() {
-        remote_stop::AgentThreadStopKind::interrupt
-    } else {
+    let kind = if end {
         remote_stop::AgentThreadStopKind::end
+    } else {
+        remote_stop::AgentThreadStopKind::interrupt
     };
     let input = remote_stop::AgentThreadStopInput {
         command,
         thread,
-        target: remote_stop::AgentThreadStopTargetInput {
-            kind,
-            process: target.process,
-            turn: target.turn,
-        },
+        target: None,
+        kind: Some(kind),
     };
     let receipt = hub
         .run::<RemoteStop>(remote_stop::Variables { input })

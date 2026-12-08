@@ -11,7 +11,8 @@ use uuid::Uuid;
 
 use self::shape::{
     AgentThreadAnswerPayload, AgentThreadCommandReceipt, AgentThreadControlView,
-    AgentThreadLaunchProgram, AgentThreadLaunchReceipt, AgentThreadStopTargetInput,
+    AgentThreadLaunchProgram, AgentThreadLaunchReceipt, AgentThreadStopKind,
+    AgentThreadStopTargetInput,
 };
 use super::super::remote::{self, Caller, Error, Owner, Pair, Payload, Program, Start};
 use crate::{
@@ -170,14 +171,23 @@ impl RemoteMutation {
         input: AgentThreadStopInput,
     ) -> Result<AgentThreadCommandReceipt> {
         let writer = writer(ctx)?;
-        let target = shape::input(&input.target, "target_stale")?;
-        command(
-            ctx,
-            writer,
-            (input.command, input.thread),
-            Payload::Stop { target },
-        )
-        .await
+        let payload = match (&input.target, input.kind) {
+            (Some(target), None) => Payload::Stop {
+                target: shape::input(target, "target_stale")?,
+            },
+            (None, Some(kind)) => Payload::StopLive {
+                stop: shape::input(&kind, "target_stale")?,
+            },
+            _ => {
+                return Err(crate::api_errors::invalid(&[
+                    crate::api_errors::FieldError::new(
+                        "target",
+                        "Give exactly one of target and kind.",
+                    ),
+                ]));
+            }
+        };
+        command(ctx, writer, (input.command, input.thread), payload).await
     }
 }
 
@@ -308,5 +318,8 @@ struct AgentThreadAnswerInput {
 struct AgentThreadStopInput {
     command: ID,
     thread: ID,
-    target: AgentThreadStopTargetInput,
+    /// The exact target of the control offer (a person who read `agentThreadControl`).
+    target: Option<AgentThreadStopTargetInput>,
+    /// A stop by the thread alone: the hub takes the target from the live offer (R-NEW-codev6k).
+    kind: Option<AgentThreadStopKind>,
 }

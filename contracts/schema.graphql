@@ -5341,7 +5341,7 @@ type Mutation {
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
-  "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). answerAgentThreadRequest stays Person only."
+  "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-NEW-codev6k). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
   "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
   importAgentSession(reference: ID!): AgentSessionReference!
@@ -6016,7 +6016,14 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
-input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput! }
+input AgentThreadStopInput {
+  command: ID!
+  thread: ID!
+  "The exact target of the control offer of agentThreadControl. Exactly one of target and kind; both or neither is VALIDATION."
+  target: AgentThreadStopTargetInput
+  "A stop by the thread alone (R-NEW-codev6k): the hub takes the one target of this kind from the live offer of the thread, so the caller needs no process ID. With no live offer, or no such target, the stop is refused with target_stale."
+  kind: AgentThreadStopKind
+}
 input AgentThreadStopTargetInput { kind: AgentThreadStopKind!, process: ID!, turn: ID }
 
 input AgentThreadAnswerInput {

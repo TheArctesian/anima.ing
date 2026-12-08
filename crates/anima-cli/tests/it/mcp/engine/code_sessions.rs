@@ -141,7 +141,7 @@ async fn th211_start_sends_a_new_session_on_the_node_and_never_continues_one() {
 }
 
 #[tokio::test]
-async fn od_thr152_a_write_key_prompts_and_stops_a_thread() {
+async fn od_thr152_r_codev6k_a_write_key_prompts_and_stops_a_thread_by_its_id() {
     let hub = hub().await;
     hub.answer(
         "RemotePrompt",
@@ -164,14 +164,22 @@ async fn od_thr152_a_write_key_prompts_and_stops_a_thread() {
         "{input}"
     );
     let stopped = session
-        .call(
-            "anima_code_thread_stop",
-            json!({ "thread": THREAD, "process": "p-1", "turn": "t-1" }),
-        )
+        .call("anima_code_thread_stop", json!({ "thread": THREAD }))
         .await;
     assert_eq!(structured(&stopped)["command"]["state"], "waiting");
-    let target = &sent(&hub, "RemoteStop")[0]["input"]["target"];
-    assert_eq!(target["kind"], "interrupt");
-    assert_eq!(target["process"], "p-1");
+    let input = &sent(&hub, "RemoteStop")[0]["input"];
+    assert_eq!(input["thread"], THREAD);
+    assert_eq!(input["kind"], "interrupt");
+    assert!(
+        input["target"].is_null(),
+        "an agent sends no process: {input}"
+    );
+    let refused = session
+        .call(
+            "anima_code_thread_stop",
+            json!({ "thread": THREAD, "process": "p-1" }),
+        )
+        .await;
+    assert_eq!(refused["isError"], true, "{refused}");
     session.finish().await;
 }

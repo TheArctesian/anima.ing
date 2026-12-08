@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{ProgramName, program_word};
-use crate::agents::remote_threads::{self, StopTarget};
+use crate::agents::remote_threads;
 use crate::agents::session_changes::{self, StartAsk};
 use crate::hub::Hub;
 use crate::mcp::arguments::{object, parse};
@@ -75,11 +75,10 @@ struct PromptInput {
 struct StopInput {
     /// The ID of the thread.
     thread: String,
-    /// The ID of the process of the thread on the node.
-    process: String,
-    /// The ID of the turn to interrupt; left out, the whole process ends.
+    /// `true` ends the process of the thread; `false` (the default) interrupts the turn that
+    /// runs now.
     #[serde(default)]
-    turn: Option<String>,
+    end: bool,
     /// A UUID for this stop. Give the `command` of an earlier answer to retry it.
     #[serde(default)]
     command: Option<String>,
@@ -139,8 +138,9 @@ impl SessionTool {
                 "anima_code_thread_stop",
                 Access::Write,
                 Effect::Removes,
-                "Interrupts one turn of a thread, or ends its process when no turn is given. \
-                 Work that the turn did not finish is lost. Use it only when the operator asked. \
+                "Interrupts the turn that a thread runs now, or ends its process with `end`. It \
+                 needs no process ID: the hub stops what the thread runs. Work that the turn did \
+                 not finish is lost. Use it only when the operator asked. \
                  Returns the receipt.",
             )
             .returns(&[("command", "object", "command, state, cause.")]),
@@ -178,11 +178,7 @@ impl SessionTool {
             Self::Stop => {
                 let input: StopInput = parse(arguments)?;
                 let command = input.command.unwrap_or_else(new_id);
-                let target = StopTarget {
-                    process: input.process,
-                    turn: input.turn,
-                };
-                let receipt = remote_threads::stop(hub, command, input.thread, target).await?;
+                let receipt = remote_threads::stop(hub, command, input.thread, input.end).await?;
                 ("command", receipt)
             }
         };
@@ -207,5 +203,5 @@ async fn start(hub: &Hub, input: StartInput) -> Result<Value, ToolError> {
 }
 
 fn new_id() -> String {
-    uuid::Uuid::new_v4().to_string()
+    remote_threads::new_command()
 }
