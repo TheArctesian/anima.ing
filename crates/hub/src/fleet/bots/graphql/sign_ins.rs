@@ -1,7 +1,8 @@
 //! The K1 roots of the copies of sign-ins that the hub keeps (THR-264; Section 6.15.1 of
 //! agent-threads.md, R-NEW-codev6f): `hubAgentSignIns` and `removeHubAgentSignIn`. Both are for a
-//! person only: a login, browser or command-line token, never an API key, and never a request
-//! that declares an AI agent, so no MCP tool reaches them (MCP-004). `HubAgentSignIn` holds the
+//! person only, in the app or a browser: a login or browser token, never an API key, a token of
+//! the command line (R-NEW-codev6i) or a request that declares an AI agent, so no MCP tool reaches
+//! them (MCP-004). `HubAgentSignIn` holds the
 //! program, the node and the time: no value, no path, no account. `copyAgentSignInToHub` is not
 //! served: its transport from the node is a change of K8 and K10 that waits for its ruling.
 
@@ -13,12 +14,12 @@ use super::{
     types::{launch_program, program as bot_program},
 };
 use crate::{
-    api_errors::{ErrorCode, begin, coded, commit, internal, pool, schema_dependency},
+    api_errors::{begin, commit, internal, pool},
     fleet::{
-        access::{Authenticated, person_only},
+        access::Authenticated,
         agent_threads::graphql::LaunchProgram,
         bots::sign_ins::{self, CopiedSignIn, Removal},
-        events::{ActorKind, Operator, Trail},
+        events::Trail,
     },
 };
 
@@ -42,16 +43,17 @@ impl From<CopiedSignIn> for HubAgentSignIn {
     }
 }
 
-/// Refuses an API key and a request that declares an AI agent (Section 6.15.1, "Person only").
+/// Refuses each caller but the person in the app or a browser (Section 6.15.1, "Person only";
+/// R-NEW-codev6i).
 fn person_asks(ctx: &Context<'_>) -> Result<()> {
-    person_only(ctx)?;
-    if schema_dependency::<Operator>(ctx)?.actor.kind() == ActorKind::Agent {
-        return Err(coded(
-            "An AI agent cannot read or change the sign-ins of the hub. Ask the person.",
-            ErrorCode::Forbidden,
-        ));
-    }
-    Ok(())
+    super::person::in_app(
+        ctx,
+        &super::person::Refusal {
+            command_line: "Only the person in the Anima app or a browser can read or change the \
+                           sign-ins of the hub.",
+            agent: "An AI agent cannot read or change the sign-ins of the hub. Ask the person.",
+        },
+    )
 }
 
 #[derive(Default)]

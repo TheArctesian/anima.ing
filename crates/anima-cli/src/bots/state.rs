@@ -1,9 +1,9 @@
 //! `anima code bot pause`, `resume`, `stop`, `delete`, `askers` and `confirm`: the changes of a
-//! bot that are not its definition.
+//! bot that are not its definition. `askers` only says that the app changes the list.
 
 use super::documents::{
-    BotAskers, BotConfirm, BotDelete, BotPause, BotResume, BotStop, bot_askers, bot_confirm,
-    bot_delete, bot_pause, bot_resume, bot_stop,
+    BotConfirm, BotDelete, BotPause, BotResume, BotStop, bot_confirm, bot_delete, bot_pause,
+    bot_resume, bot_stop,
 };
 use super::read::{find, full};
 use super::render;
@@ -97,39 +97,12 @@ impl DeleteArgs {
     }
 }
 
+/// `askers` says that only the app or a browser changes "Who may ask" (R-NEW-codev6i, THR-268).
 #[derive(Debug, clap::Args)]
 pub struct AskersArgs {
-    /// The bot's ID or name.
-    bot: String,
-    /// The numeric GitHub account IDs that may ask the bot; replaces the list.
-    accounts: Vec<String>,
-    /// Nobody may ask the bot.
-    #[arg(long, conflicts_with = "accounts")]
-    none: bool,
-}
-
-impl AskersArgs {
-    /// Replaces "Who may ask" (login token only: never an API key or an AI agent, THR-268).
-    ///
-    /// # Errors
-    /// [`Failure::Usage`] with neither accounts nor `--none`; the hub's refusal.
-    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        if self.accounts.is_empty() && !self.none {
-            return Err(Failure::Usage {
-                message: "Give the account IDs, or --none.".to_owned(),
-                hint: Some(crate::failure::Hint::run("anima code bot askers --help")),
-            });
-        }
-        let hub = invocation.hub()?;
-        let bot = find(&hub, &self.bot).await?;
-        let variables = bot_askers::Variables {
-            id: bot.id,
-            revision: bot.revision,
-            accounts: self.accounts,
-        };
-        let answer = hub.run::<BotAskers>(variables).await?;
-        invocation.output.data(&answer.set_bot_askers, render::bot)
-    }
+    /// Not used: the command only says where to change the list.
+    #[arg(hide = true, trailing_var_arg = true, allow_hyphen_values = true)]
+    _given: Vec<String>,
 }
 
 #[derive(Debug, clap::Args)]

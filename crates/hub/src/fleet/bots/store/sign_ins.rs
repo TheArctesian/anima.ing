@@ -71,6 +71,21 @@ pub(in crate::fleet::bots) async fn remove(
     row.map(copied).transpose()
 }
 
+/// Deletes each copy that came from `device`. Returns the deleted copies.
+pub(in crate::fleet::bots) async fn remove_from_device(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<Vec<CopiedSignIn>, Error> {
+    let rows: Vec<(String, DeviceId, DateTime<Utc>)> = sqlx::query_as(
+        "DELETE FROM bots.hub_sign_ins WHERE device_id = $1 \
+         RETURNING program, device_id, copied_at",
+    )
+    .bind(device)
+    .fetch_all(conn)
+    .await?;
+    rows.into_iter().map(copied).collect()
+}
+
 /// The node of the copy of `program` and its sealed value; `None` when the hub holds none.
 pub(in crate::fleet::bots) async fn sealed(
     conn: impl PgExecutor<'_>,
