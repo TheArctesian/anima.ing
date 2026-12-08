@@ -8,6 +8,8 @@ mod person;
 pub mod sign_ins;
 mod types;
 
+use std::sync::Arc;
+
 use async_graphql::{Context, ID, Object, Result};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -24,6 +26,7 @@ use super::{
 };
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, internal, pool, schema_dependency},
+    clock::Clock,
     fleet::{access::Authenticated, events::Trail},
     ids::BotId,
     paging::PageEnd,
@@ -47,9 +50,11 @@ async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
     Ok(definition)
 }
 
-/// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290).
-fn small_hub(ctx: &Context<'_>) -> Result<bool> {
-    Ok(schema_dependency::<HubLoad>(ctx)?.small)
+/// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290), and the time at which
+/// a bot is shown (its next times, TH190).
+fn view(ctx: &Context<'_>) -> Result<(bool, DateTime<Utc>)> {
+    let small = schema_dependency::<HubLoad>(ctx)?.small;
+    Ok((small, schema_dependency::<Arc<dyn Clock>>(ctx)?.now()))
 }
 
 /// The cursor of a page of triggers: the time and the ID of its last trigger.
@@ -71,8 +76,8 @@ impl Query {
     #[graphql(guard = "Authenticated")]
     async fn bots(&self, ctx: &Context<'_>) -> Result<Vec<Bot>> {
         let bots = super::list(pool(ctx)?).await.map_err(to_graphql)?;
-        let small = small_hub(ctx)?;
-        Ok(bots.into_iter().map(|bot| Bot::shown(bot, small)).collect())
+        let view = view(ctx)?;
+        Ok(bots.into_iter().map(|bot| Bot::shown(bot, view)).collect())
     }
 
     /// One bot; null when no bot has this ID. Any token.
@@ -81,8 +86,8 @@ impl Query {
         let bot = super::get(pool(ctx)?, bot_id(&id)?)
             .await
             .map_err(to_graphql)?;
-        let small = small_hub(ctx)?;
-        Ok(bot.map(|bot| Bot::shown(bot, small)))
+        let view = view(ctx)?;
+        Ok(bot.map(|bot| Bot::shown(bot, view)))
     }
 
     /// What each trigger of one bot did, newest first (THR-277, THR-280). Any token.
@@ -143,7 +148,7 @@ impl Mutation {
             .await
             .map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 
     /// Replaces the definition at `revision`, and clears the confirmation (OD-THR142 C). Write.
@@ -169,7 +174,7 @@ impl Mutation {
         let entry = trail::changed(&before, &after);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(after, small_hub(ctx)?))
+        Ok(Bot::shown(after, view(ctx)?))
     }
 
     /// Stops new runs (THR-279). Write.
@@ -186,7 +191,7 @@ impl Mutation {
             .await
             .map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 
     /// Permits new runs again; starts no run for a trigger of the pause (THR-279). Write.
@@ -201,7 +206,7 @@ impl Mutation {
         let entry = trail::resumed(&bot, skipped);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 
     /// Ends the active run and each of its workers (THR-049, THR-279). Tier confirm. Write.
@@ -214,7 +219,7 @@ impl Mutation {
         let entry = trail::stopped(&bot, None, 0);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 
     /// Deletes the record of a bot; `confirm` is its name (MCP-007). Tier name. Write.
@@ -262,7 +267,7 @@ impl Mutation {
         let entry = trail::askers_set(&bot, (&added, &removed));
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 
     /// The confirmation before the first run (THR-273), by any write token (OD-THR141 B).
@@ -281,13 +286,13 @@ impl Mutation {
         let id = bot_id(&id)?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
-        let load = (hub_load, small_hub(ctx)?);
+        let load = (hub_load, view(ctx)?.0);
         let (bot, terms) = super::confirm_terms(&mut tx, (id, revision), load, trail.now)
             .await
             .map_err(to_graphql)?;
         let entry = trail::confirmed(&bot, &terms, hub_load);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
-        Ok(Bot::shown(bot, small_hub(ctx)?))
+        Ok(Bot::shown(bot, view(ctx)?))
     }
 }

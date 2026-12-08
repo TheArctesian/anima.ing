@@ -218,6 +218,24 @@ pub(in crate::fleet) async fn offered(
     .await
 }
 
+/// Whether the last claim of `device` said that "Threads may start here" (TH33) is on, with
+/// `pair` in its list (K10 Section 6.5): the switch of a node that a bot of Code needs (THR-264,
+/// OD-THR133). It reads the last offer, also one that expired, as the device last said it. `None`
+/// when the device never offered a start.
+pub(in crate::fleet) async fn threads_here(
+    db: &PgPool,
+    device: Uuid,
+    pair: &Pair,
+) -> Result<Option<bool>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT enabled AND pairs @> $2 FROM agent_threads.start_offers WHERE device_id = $1",
+    )
+    .bind(device)
+    .bind(json!([pair]))
+    .fetch_optional(db)
+    .await
+}
+
 pub(super) async fn eligible(
     conn: &mut PgConnection,
     owner: Owner,

@@ -11,6 +11,7 @@ use super::super::{
         Bot as Record, EventKind, Place, Program, Reason, Schedule, State, Terms, Trigger,
         TriggerKind, TriggerOutcome, WORKER_CAUTION, Weekday, When,
     },
+    schedule::planned,
 };
 use crate::{fleet::agent_threads::graphql::LaunchProgram, paging::PageEnd};
 
@@ -63,12 +64,14 @@ pub(super) struct Bot {
     changed_at: DateTime<Utc>,
 }
 
-/// The schedule (`nextAt`, `upcoming`), the facts of a node and of an account (`reasonUntil`)
-/// and the workers of a run are TH190 and TH193: until they land, a bot shows none.
+/// The facts of a node and of an account (`reasonUntil`) and the workers of a run are TH193:
+/// until it lands, a bot shows none.
 impl Bot {
-    /// The bot as K1 shows it, on a hub that is small or not (THR-290).
-    pub(super) fn shown(bot: Record, small_hub: bool) -> Self {
+    /// The bot as K1 shows it at `now`, on a hub that is small or not (THR-290), with the next
+    /// times of its schedule (TH190).
+    pub(super) fn shown(bot: Record, (small_hub, now): (bool, DateTime<Utc>)) -> Self {
         let (state, reason) = bot.state();
+        let upcoming = planned(&bot, now);
         let handle = bot.handle();
         let hub_load_warning = hub_load_warning(&bot, small_hub);
         let definition = bot.definition;
@@ -94,8 +97,8 @@ impl Bot {
             state,
             reason,
             reason_until: None,
-            next_at: None,
-            upcoming: Vec::new(),
+            next_at: upcoming.first().copied(),
+            upcoming,
             active_run: bot.active_run.map(|value| id(&value)),
             active_workers: 0,
             skipped_while_paused: bot.skipped_while_paused,

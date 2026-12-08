@@ -42,6 +42,31 @@ pub(in crate::fleet) async fn record_announced(
     }))
 }
 
+/// Whether "Threads may start here" (TH33) was on at the last claim of `device`, with `folder`
+/// of `project` for `program` (the K10 word, `claude_code` or `codex`) in its list: the switch
+/// of a node that a bot of Code needs (THR-264, OD-THR133). `None` when the device never offered a
+/// start; `Some(false)` for a program that K10 does not know.
+///
+/// # Errors
+/// Returns a store error if the offer cannot be read.
+pub async fn threads_here(
+    db: &sqlx::PgPool,
+    device: DeviceId,
+    (project, folder, program): (uuid::Uuid, &str, &str),
+) -> Result<Option<bool>, sqlx::Error> {
+    let program = match program {
+        "claude_code" => remote::Program::ClaudeCode,
+        "codex" => remote::Program::Codex,
+        _ => return Ok(Some(false)),
+    };
+    let pair = remote::Pair {
+        project,
+        folder: folder.to_owned(),
+        program,
+    };
+    remote::threads_here(db, device.into(), &pair).await
+}
+
 /// Expires pending remote work and resolves publication deadlines.
 ///
 /// # Errors

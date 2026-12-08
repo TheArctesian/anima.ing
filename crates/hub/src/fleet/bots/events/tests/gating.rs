@@ -44,14 +44,14 @@ fn thr_279_a_paused_bot_skips_an_event_of_an_account_on_the_list() {
     bot.paused = true;
     assert_eq!(
         verdict(&bot, &event(Some(ASKER), None), 0),
-        Verdict::Skipped
+        Verdict::Skipped(Reason::Paused)
     );
     assert_eq!(
         verdict(&bot, &event(Some(STRANGER), None), 0),
         Verdict::Refused(Reason::NotOnList)
     );
     assert_eq!(
-        Verdict::Skipped.trigger(),
+        Verdict::Skipped(Reason::Paused).trigger(),
         (TriggerOutcome::Skipped, Reason::Paused)
     );
 }

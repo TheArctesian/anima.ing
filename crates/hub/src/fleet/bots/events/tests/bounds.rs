@@ -54,5 +54,5 @@ fn th198_the_refusals_of_strangers_past_the_cap_are_not_recorded() {
     assert!(!recorded(fork, REFUSED_MOST + 5));
     assert!(recorded(full, REFUSED_MOST * 10));
     assert!(recorded(waits, REFUSED_MOST * 10));
-    assert!(recorded(Verdict::Skipped, REFUSED_MOST * 10));
+    assert!(recorded(Verdict::Skipped(Reason::Paused), REFUSED_MOST * 10));
 }
