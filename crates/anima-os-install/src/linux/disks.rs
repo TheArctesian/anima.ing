@@ -49,8 +49,6 @@ pub struct Identity {
     size: u64,
     model: Option<String>,
     serial: Option<String>,
-    #[serde(default)]
-    wwn: Option<String>,
 }
 
 impl Disk {
@@ -61,7 +59,6 @@ impl Disk {
             size: self.size,
             model: self.model.clone(),
             serial: self.serial.clone(),
-            wwn: self.wwn.clone(),
         }
     }
     pub fn children(&self) -> &[Self] {
@@ -123,7 +120,8 @@ pub fn validate(selected: &Disk, devices: &[Disk], labels: bool) -> Result<()> {
         .iter()
         .filter(|d| d.identity() == selected.identity())
         .collect();
-    if candidates.len() != 1 || !candidates[0].allowed() {
+    // The world-wide name tells apart disks that report no serial.
+    if candidates.len() != 1 || !candidates[0].allowed() || candidates[0].wwn != selected.wwn {
         return Err(Error::Refused(
             "Selected disk changed or became busy; review disk selection again.",
         ));

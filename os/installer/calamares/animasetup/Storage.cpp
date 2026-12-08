@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QScrollArea>
 #include <QHBoxLayout>
+#include <QMessageBox>
 
 static QString diskText(const QJsonObject& disk) {
     const auto model = disk["model"].toString().trimmed();
@@ -14,6 +15,15 @@ static QString diskText(const QJsonObject& disk) {
         .arg(disk["size"].toVariant().toLongLong() / (1024*1024*1024))
         .arg(disk["serial"].toString().isEmpty() ? "not reported" : disk["serial"].toString())
         .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString());
+}
+static bool needsRelease(const QJsonObject& disk) { return disk["release"].toBool(); }
+// The operator confirms before a disk with old LVM or RAID volumes is selected; they are stopped and erased.
+static bool confirmRelease(QWidget* parent, const QJsonObject& disk) {
+    if (!needsRelease(disk)) return true;
+    return QMessageBox::warning(parent, "Erase old volumes?",
+        diskText(disk) + "\n\n" + disk["reason"].toString() +
+        "\nThey are not used by another disk. Continue only if you do not need their data.",
+        QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel) == QMessageBox::Yes;
 }
 void Setup::storage() {
     QFile file("/run/anima-installer-disks.json");
@@ -25,7 +35,7 @@ void Setup::storage() {
     systemDisk->addItem("Choose an installation disk…", "");
     for (const auto& value : disks) {
         auto disk = value.toObject();
-        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk), disk["path"].toString());
+        if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (needsRelease(disk) ? " · Old volumes" : ""), disk["path"].toString());
     }
     systemDisk->setMaximumWidth(1100); layout->addWidget(systemDisk);
     layout->addWidget(description("This disk will be erased. Its remaining space is available for workloads.",page));
@@ -35,21 +45,32 @@ void Setup::storage() {
     scroll->setWidgetResizable(true); scroll->setWidget(rows); layout->addWidget(scroll);
     for (const auto& value : disks) {
         auto disk = value.toObject();
-        if (!disk["eligible"].toBool()) { if(disk["type"].toString() == "disk" || disk["type"].toString() == "rom") list->addWidget(description("Excluded — " + diskText(disk), rows)); continue; }
+        if (!disk["eligible"].toBool()) { if(disk["type"].toString() == "disk" || disk["type"].toString() == "rom") list->addWidget(description("Excluded — " + diskText(disk) + (disk["reason"].toString().isEmpty() ? QString{} : " · " + disk["reason"].toString()), rows)); continue; }
         auto* row = new QWidget(rows); row->setObjectName("animaDiskRow");
         auto* columns = new QHBoxLayout(row); columns->setContentsMargins(0,12,0,12);
         auto* check = new QCheckBox(row); columns->addWidget(check);
-        columns->addWidget(description(diskText(disk),row),1);
+        columns->addWidget(description(diskText(disk) + (needsRelease(disk) ? "\n" + disk["reason"].toString() : QString{}),row),1);
         auto* action = description("Leave untouched",row); action->setObjectName("diskAction"); columns->addWidget(action);
         list->addWidget(row);
         check->setProperty("disk", disk["path"].toString());
         check->setProperty("label", diskText(disk));
         dataDisks.append(check);
-        connect(check, &QCheckBox::toggled, this, [this] { selectionChanged(); });
+        connect(check, &QCheckBox::toggled, this, [this, check, disk] {
+            if (check->isChecked() && !confirmRelease(page, disk)) { QSignalBlocker blocker(check); check->setChecked(false); }
+            selectionChanged();
+        });
     }
     list->addStretch();
     layout->addWidget(description("Added drives become separate data volumes, not a RAID array. Unselected drives stay untouched. Disk encryption is not available.",page));
-    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { selectionChanged(); });
+    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
+        for (const auto& value : disks) {
+            const auto disk = value.toObject();
+            if (disk["path"].toString() == systemDisk->currentData().toString() && !confirmRelease(page, disk)) {
+                QSignalBlocker blocker(systemDisk); systemDisk->setCurrentIndex(0);
+            }
+        }
+        selectionChanged();
+    });
     selectionChanged();
 }
 void Setup::selectionChanged() {
