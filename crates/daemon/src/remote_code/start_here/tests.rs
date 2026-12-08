@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
 use super::*;
+use crate::cli::{CliError, Command, parse};
 use crate::remote_code::policy::Policy;
 
 struct Machine {
@@ -174,4 +175,36 @@ fn th33_a_settings_file_that_another_can_write_is_refused() {
             PrivateFileError::Exposed
         )))
     ));
+}
+
+#[test]
+fn th33_threads_here_takes_on_or_off_and_folders_takes_any_number() {
+    assert!(matches!(
+        parse(words("threads here on")),
+        Ok(Command::ThreadsHere { on: true })
+    ));
+    assert!(matches!(
+        parse(words("threads here off")),
+        Ok(Command::ThreadsHere { on: false })
+    ));
+    let Ok(Command::ThreadsFolders(folders)) = parse(words("threads folders /a /b")) else {
+        panic!("folders read");
+    };
+    assert_eq!(folders, [PathBuf::from("/a"), PathBuf::from("/b")]);
+    assert!(matches!(
+        parse(words("threads folders")),
+        Ok(Command::ThreadsFolders(none)) if none.is_empty()
+    ));
+    for line in [
+        "threads here",
+        "threads here yes",
+        "threads here on now",
+        "threads other",
+    ] {
+        assert!(matches!(parse(words(line)), Err(CliError::Usage)), "{line}");
+    }
+}
+
+fn words(text: &str) -> Vec<String> {
+    text.split_whitespace().map(str::to_owned).collect()
 }
