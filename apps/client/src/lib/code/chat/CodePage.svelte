@@ -140,12 +140,10 @@
   function toggleLocalPreview(thread: string, port?: string): void {
     if (thread !== lineageId) return;
     closeBeside();
-    if (port === undefined && previewOpen && panel === 'browser') panel = null;
-    else {
-      // Hiding the Browser tab keeps the preview, so its page is still there when the person comes back.
-      if (port !== undefined || !previewOpen) preview = port === undefined ? { thread } : { thread, port };
-      panel = 'browser';
-    }
+    // Hiding the Browser tab keeps the preview, so its page is still there when the person comes back.
+    const hide = port === undefined && previewOpen && panel === 'browser';
+    if (port !== undefined || !previewOpen) preview = port === undefined ? { thread } : { thread, port };
+    panel = hide ? null : 'browser';
   }
 
   function closeWorkspace(): void {

@@ -78,21 +78,24 @@
 
   const picking = $derived(sideChoice !== undefined && sideChoice.child === sideThread && destinations.includes(sideChoice.source) ? sideChoice : undefined);
 
+  /** Puts the source where it shows: the panel's tab, the Side Chat's picker, or the drawer beside a Side Chat. */
+  function place(source: ContextSource, recipient: string | undefined): void {
+    if (source === 'terminal' && sidePane !== undefined) {
+      terminalTarget = recipient;
+      drawerFor = terminalThread;
+    } else if (recipient !== undefined && source !== 'terminal') {
+      sideChoice = { child: recipient, source };
+    } else {
+      choose(source);
+    }
+  }
+
   async function showContext(source: ContextSource, recipient?: string): Promise<void> {
     if (!destinations.includes(source)) return;
     if (recipient !== undefined && recipient !== sideThread) return;
     const owner = thread;
     if (finding) find.close(false);
-    if (source === 'terminal' && sidePane === undefined) {
-      choose('terminal');
-    } else if (source === 'terminal') {
-      terminalTarget = recipient;
-      drawerFor = terminalThread;
-    } else if (recipient !== undefined) {
-      sideChoice = { child: recipient, source };
-    } else {
-      choose(source);
-    }
+    place(source, recipient);
     await tick();
     if (thread !== owner) return;
     if (source !== 'terminal' && recipient !== undefined) sidePicker?.focus();

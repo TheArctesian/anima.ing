@@ -5,7 +5,6 @@ import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { outcomeFrom, type Outcome } from '$lib/agent-threads/live/run';
 import { ThreadsStore } from '$lib/agent-threads/store.svelte';
 import type { TerminalRequest } from '$lib/agent-threads/workspace/terminal';
-import { RunnerShellError } from '$lib/desktop/agent-threads/runner';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { ScreenOpener } from '$lib/sessions/screen/screen';
 import CodePage from '../CodePage.svelte';
