@@ -15,6 +15,7 @@
 //! device is (MCP-008).
 
 mod git;
+mod runner;
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -36,6 +37,7 @@ pub enum AgentTool {
     SessionReferences,
     ManagedWorkspaces,
     Git(git::GitTool),
+    Runner,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -87,8 +89,9 @@ enum ProgramName {
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Threads,
+        Self::Runner,
         Self::SessionReferences,
         Self::ManagedWorkspaces,
         Self::Git(git::GitTool::Status),
@@ -104,6 +107,7 @@ impl AgentTool {
                 "List managed workspace IDs, generations, enablement and current readiness on an enrolled node. Gives no prompts, credentials or file paths; grants no execution permission.",
             ).returns(&[("workspaces", "array", "workspace, generation, enabled, ready, seenAt.")]),
             Self::Git(tool) => tool.definition(),
+            Self::Runner => runner::definition(),
             Self::SessionReferences => Definition::new::<SessionReferencesInput>(
                 "anima_code_sessions",
                 Access::Read,
@@ -157,6 +161,7 @@ impl AgentTool {
                 )]))))
             }
             Self::Git(tool) => tool.call(arguments).await,
+            Self::Runner => runner::call(hub, arguments).await,
             Self::SessionReferences => session_references(hub, parse(arguments)?).await,
             Self::Threads => {
                 let input: ThreadsInput = parse(arguments)?;

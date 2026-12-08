@@ -123,3 +123,12 @@ pub struct BotSignIns;
     variables_derives = "Debug"
 )]
 pub struct BotSignInRemove;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/runner.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct HubRunnerRead;

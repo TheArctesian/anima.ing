@@ -45,6 +45,7 @@ fn listed(hub: &FakeHub) {
 }
 
 mod changes;
+mod runner;
 
 #[tokio::test]
 async fn thr_281_the_read_tools_are_listed_and_the_change_tools_wait_for_allow_write() {

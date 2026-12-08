@@ -1,13 +1,17 @@
 //! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
 //! `run` comes with its hub task (TH193); the MCP tools are in `mcp/tools/bots`. The copies of
-//! sign-ins on the hub (TH204) have commands and no MCP tool (MCP-004).
+//! sign-ins on the hub (TH204) have commands and no MCP tool (MCP-004). `anima code runner` (TH215)
+//! reads the runner of the hub that runs the bots.
 
 pub mod definition;
 pub mod documents;
 pub mod read;
 pub mod render;
+pub mod runner;
 pub mod sign_ins;
 pub mod state;
+
+pub use runner::RunnerArgs;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
