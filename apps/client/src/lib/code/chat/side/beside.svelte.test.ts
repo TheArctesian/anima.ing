@@ -32,24 +32,27 @@ describe('TH80: the Side Chat beside its parent', () => {
     expect(beside.useForParent).toBe(false);
   });
 
-  it('returns focus to the control that opened it, or to the fallback when that control is gone', async () => {
+  it('returns focus to the control that opened it, or to the details toggle when that control is gone', async () => {
     const beside = new SideChatBeside();
     const opener = button('Open');
-    const fallback = button('Details');
+    const page = document.createElement('div');
+    page.innerHTML = '<span data-details-toggle><button>Details</button></span>';
+    document.body.append(page);
+    const fallback = page.querySelector('button');
     beside.open('parent', 'child', opener);
-    beside.close(() => fallback);
+    beside.close(true, page);
     await tick();
     expect(document.activeElement).toBe(opener);
     expect(beside.opened).toBeNull();
 
     beside.open('parent', 'child', opener);
     opener.remove();
-    beside.close(() => fallback);
+    beside.close(true, page);
     await tick();
     expect(document.activeElement).toBe(fallback);
   });
 
-  it('leaves focus in place when closed without a fallback', async () => {
+  it('leaves focus in place when closed without returning focus', async () => {
     const beside = new SideChatBeside();
     const opener = button('Open');
     const elsewhere = button('Elsewhere');

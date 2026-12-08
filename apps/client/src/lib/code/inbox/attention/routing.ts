@@ -43,20 +43,23 @@ export function threadAttention(
     else say(problem);
   }
 
-  function commands() {
-    const { view, id, ready } = selection();
+  /** The palette entries of the two actions; neither is offered while a new thread is being drafted. */
+  function palette(drafting: boolean) {
+    const { view, id } = selection();
     return {
-      nextNeedsYou: ready ? next : undefined,
-      doneNextNeedsYou: ready && view.canSettleCompleted(id) ? () => void done() : undefined,
+      nextNeedsYou: drafting ? undefined : next,
+      doneNextNeedsYou: !drafting && view.canSettleCompleted(id) ? () => void done() : undefined,
     };
   }
 
-  function key(kind: string, from: EventTarget | null): boolean {
-    if (kind === 'nextNeedsYou') next(from);
-    else if (kind === 'doneNextNeedsYou') void done(from);
+  /** Runs the key of the page when it is one of the two actions; true when it took the key. */
+  function key(kind: string, from: EventTarget | null, drafting: boolean): boolean {
+    if (kind === 'nextNeedsYou') {
+      if (!drafting) next(from);
+    } else if (kind === 'doneNextNeedsYou') void done(from);
     else return false;
     return true;
   }
 
-  return { commands, key };
+  return { next, done, palette, key };
 }

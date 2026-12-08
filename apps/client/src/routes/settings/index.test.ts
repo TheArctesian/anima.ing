@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { indexOf } from './index';
+import { matchingSections } from './search';
 
 const DESKTOP = { keyStore: true, agentThreads: true, stayAwake: true, desktopRows: true, mcpPermissions: true };
 
@@ -32,4 +33,14 @@ it('indexes conditional local sections only when their content is present', () =
   expect(shown.find((entry) => entry.id === 'settings-remote-access')?.group).toBe('This computer');
   expect(shown.find((entry) => entry.id === 'settings-local-hub')?.group).toBe('This computer');
   expect(shown.find((entry) => entry.id === 'settings-link-devices')?.group).toBe('Hub and account');
+});
+
+it.each([
+  ['keyboard', 'Code shortcuts'],
+  ['code quiet hours', 'Code notifications'],
+])('TC6, SET-004: finds the desktop Code setting for %s', (query, title) => {
+  const desktop = indexOf({ ...DESKTOP, vpn: false });
+  const web = indexOf({ ...DESKTOP, agentThreads: false, vpn: false });
+  expect(matchingSections(desktop, query).map((entry) => entry.title)).toContain(title);
+  expect(matchingSections(web, query).map((entry) => entry.title)).not.toContain(title);
 });

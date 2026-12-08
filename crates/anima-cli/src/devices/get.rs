@@ -117,6 +117,9 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
         let words = crate::daemons::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));
     }
+    if let Some(work) = &device.work {
+        table.pair("Takes work", work_words(work));
+    }
     table.pair(
         "Uptime 24 h",
         device
@@ -189,4 +192,22 @@ fn access(enabled: bool, port: i64, credential_stored: bool) -> String {
         "no credential"
     };
     format!("port {port}, {credential}")
+}
+
+/// The switch "takes work" in words: the machine wins over the hub (USE-004).
+fn work_words(work: &device_get::DeviceGetDeviceWork) -> String {
+    let state = if !work.on_at_machine {
+        "off at the machine".to_owned()
+    } else if !work.on_in_hub {
+        "off in the hub".to_owned()
+    } else if let Some(until) = &work.held_off_until {
+        format!("held off after failed work until {until}")
+    } else {
+        "on".to_owned()
+    };
+    if work.excluded {
+        format!("{state}; only work that names it")
+    } else {
+        state
+    }
 }

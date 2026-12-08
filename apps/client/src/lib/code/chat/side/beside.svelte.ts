@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { focusOpener } from '../page-keys';
 
 /** The Side Chat open beside its parent thread (TH80), and the place that focus goes back to when it closes. */
 export class SideChatBeside {
@@ -18,15 +19,12 @@ export class SideChatBeside {
     this.#returnTo = from instanceof HTMLElement ? from : null;
   }
 
-  /** Closes the Side Chat; with `fallback`, focus goes back to where it opened, or else to `fallback()`. */
-  close(fallback?: () => HTMLElement | null | undefined): void {
+  /** Closes the Side Chat; with `returnFocus`, focus goes back to where it opened, or else to the details toggle of `page`. */
+  close(returnFocus = false, page?: HTMLElement): void {
     this.opened = null;
     this.useForParent = false;
     const target = this.#returnTo;
     this.#returnTo = null;
-    if (fallback !== undefined) void tick().then(() => {
-      if (target?.isConnected) target.focus();
-      else fallback()?.focus();
-    });
+    if (returnFocus) void tick().then(() => focusOpener(target, page));
   }
 }

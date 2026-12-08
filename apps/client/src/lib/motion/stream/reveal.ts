@@ -6,6 +6,7 @@
  */
 
 const HORIZON_MS = 150;
+const ARRIVAL_BATCH_MS = 50;
 const FRAME_MS = 1000 / 60;
 // Browser frame timestamps can be rounded. A small tolerance keeps the nominal clock at 60 Hz.
 const FRAME_ROUNDING_MS = 0.75;
@@ -15,7 +16,7 @@ const segmenter = typeof Intl.Segmenter === 'function'
 
 interface Arrival {
   readonly at: number;
-  readonly length: number;
+  length: number;
 }
 
 export function canPaceStream(): boolean {
@@ -49,7 +50,7 @@ function visibleCut(text: string, available: number): number {
   return fence !== undefined && text[cut] === fence[0] ? start : cut;
 }
 
-/** Each arriving suffix reaches its full size within 150 ms, even when more text arrives in the meantime. */
+/** A batch keeps its first arrival’s deadline, so new text never prolongs a reveal already underway. */
 export class StreamReveal {
   #target: string;
   #complete: number;
@@ -70,7 +71,10 @@ export class StreamReveal {
   }
 
   append(text: string, at: number): void {
-    this.#arrivals.push({ at, length: text.length - this.#target.length });
+    const length = text.length - this.#target.length;
+    const latest = this.#arrivals.at(-1);
+    if (latest !== undefined && at - latest.at < ARRIVAL_BATCH_MS) latest.length += length;
+    else this.#arrivals.push({ at, length });
     this.#target = text;
   }
 

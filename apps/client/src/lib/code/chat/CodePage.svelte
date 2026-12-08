@@ -115,7 +115,7 @@
       codeActive: active,
       failed: store.listProblem !== null || live?.linked === false,
       chosen: selected ? store.chosen : null,
-      ...attention.commands(),
+      ...attention.palette(draft !== null),
       newThread: newOff === null ? newThread : undefined,
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
@@ -167,7 +167,7 @@
   }
 
   function closeBeside(returnFocus = false): void {
-    if (sideOpen !== null) beside.close(returnFocus ? () => page?.querySelector<HTMLElement>('[data-details-toggle] button') : undefined);
+    if (sideOpen !== null) beside.close(returnFocus, page);
   }
 
   function openRelated(row: (typeof related)[number], other: boolean): void {
@@ -252,7 +252,7 @@
     }
     const action = pageKey(event, mac, document);
     if (action === null) return;
-    if (attention.key(action.kind, event.target) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (attention.key(action.kind, event.target, draft !== null) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
   }
 
   /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
