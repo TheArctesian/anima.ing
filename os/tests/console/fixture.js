@@ -12,6 +12,7 @@ const consoleBridge={
  terminal(){fixture.terminalOpened=true;},
  applicationTerminal(container,name,user){fixture.terminalTarget={container,name,user};},
  request(text){fixture.pending++;const r=JSON.parse(text);fixture.calls.push(r.op);let value={};
+ if(r.op==='unlock')value={operations:fixture.operations??{}};
  if(r.op==='status')value=machine();
  if(r.op==='data-volumes')value=fixture.dataVolumes??[];
  if(r.op==='remote-disconnect')value={transportRestarted:true};

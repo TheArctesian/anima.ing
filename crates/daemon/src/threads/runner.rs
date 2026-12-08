@@ -180,6 +180,8 @@ pub async fn run(
     daemon_env: Vec<(String, String)>,
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
+    // Before the holder or any agent of this uid exists, so none can hold the name first.
+    let owner = socket::bind_owner()?;
     let dir = link::control_folder(daemon_dir)?;
     record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
@@ -231,7 +233,7 @@ pub async fn run(
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
-    let outcome = runner.listen(&mut stop).await;
+    let outcome = runner.listen(owner, &mut stop).await;
     runner.terminals.shutdown().await;
     outcome
 }
