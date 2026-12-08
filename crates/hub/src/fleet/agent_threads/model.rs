@@ -13,6 +13,16 @@ pub(super) struct Summary {
     pub started_at: DateTime<Utc>,
     pub activity_at: DateTime<Utc>,
     pub repository: Option<String>,
+    /// The newest `asked` entry that is still open while the thread needs the person (TH185).
+    pub asked: Option<serde_json::Value>,
+}
+
+/// The open question of a thread: the request it names, its text and its choices (TH185).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Question {
+    pub request: Uuid,
+    pub text: String,
+    pub choices: Vec<String>,
 }
 
 #[derive(sqlx::FromRow)]

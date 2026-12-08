@@ -16,9 +16,11 @@
     room?: number;
     changes?: Snippet | undefined;
     terminal?: Snippet | undefined;
+    /** The width in px that the person pulled the right panel to; its default is 42% of the row. */
+    panelWidth?: number | undefined;
   }
 
-  const { header, notice, children, composer, aside, changes, terminal, room = 0 }: Props = $props();
+  const { header, notice, children, composer, aside, changes, terminal, room = 0, panelWidth }: Props = $props();
   let changesPanel = $state<HTMLDivElement>();
   let terminalDrawer = $state<HTMLDivElement>();
 
@@ -34,7 +36,7 @@
 <section class="chat" aria-label="Thread">
   {@render header()}
   {@render notice?.()}
-  <div class="workspace" class:with-changes={changes !== undefined}>
+  <div class="workspace" class:with-changes={changes !== undefined} style:--panel-width={panelWidth === undefined ? undefined : `${panelWidth}px`}>
     <div class="canvas" style:--aside-room="{room}px">
       <div class="body">{@render children()}</div>
       {#if composer}<div class="composer">{@render composer()}</div>{/if}
@@ -68,7 +70,7 @@
   }
 
   .with-changes {
-    grid-template: "canvas changes" minmax(0, 1fr) / minmax(0, 1fr) minmax(18rem, 42%);
+    grid-template: "canvas changes" minmax(0, 1fr) / minmax(0, 1fr) minmax(18rem, min(var(--panel-width, 42%), 70%));
   }
 
   .changes {
