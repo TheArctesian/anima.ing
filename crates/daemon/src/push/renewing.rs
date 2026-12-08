@@ -86,4 +86,24 @@ impl Pusher {
             report::keychain_mark_refused(&error);
         }
     }
+
+    /// When the token store holds another token than the one in use, issued by the same hub,
+    /// takes it and resumes. A token bound to another hub is never taken: it would be sent
+    /// to this one. A renewed token whose save waited goes with it: the store holds either
+    /// that token, stored late, or a newer one.
+    pub(super) async fn adopt_changed_token(&mut self) -> bool {
+        let store = self.store.clone();
+        let Ok(Some(stored)) = keychain_wait::off_loop(move || store.load()).await else {
+            return false;
+        };
+        if stored.hub != self.credential.hub || stored.token.hash() == self.credential.token.hash()
+        {
+            return false;
+        }
+        self.credential = stored;
+        self.stopped_until = None;
+        self.unstored = None;
+        report::token_store_changed();
+        true
+    }
 }
