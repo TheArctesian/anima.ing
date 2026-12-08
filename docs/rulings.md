@@ -7267,6 +7267,21 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-756 — K1 reads the work state of a device (OD-W57)
+
+The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that
+records it (CON-001). The question was OD-W57 of [decisions.md](plan/decisions.md): task W5 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) must show and set "takes work" in the client
+(USE-004, USE-008), but K1 only sets it (`setDeviceWork`, `setDeviceWorkExcluded`, R-469). The only read was
+`DevicePolicy.stopReason`, which gives one cause: `OFF_IN_HUB` is the operator's switch or the hold of one hour after
+failed work, `SWITCH_OFF` hides the hub switch, and the exclusion has no read. The operator answered "Approve the
+field (Recommended)".
+
+It decides: K1 adds the read-only field `Device.work: DeviceWork` with `onAtMachine`, `onInHub`, `heldOffUntil` and
+`excluded`, as [schema.graphql](../contracts/schema.graphql) writes it. It is open to a read key. `anima device get`
+and the MCP tool `anima_device_get` show it (CMD-030).
+
+It does not decide: the "native jobs" switch of a Mac (PRO-024), or a change of what `setDeviceWork` does to the hold.
 ## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
 
 Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
@@ -7390,3 +7405,10 @@ resident memory stays. (3) The branch of W4-mac may merge into `dev` with these 
 It does not decide: the resolver of macOS for the build user, and the range of the ID of the build user
 (SF-NEW-macjobsnet, SF-NEW-macjobsids, both Low and open).
 
+## R-755 — Task B8u is approved: the hub image build on `dev` and the check of the bun patch files
+
+The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the chat of the planner. The planner explained task B8u of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (the hub image Docker build gate) and asked whether he approves it: "If you say something like 'approve B8u', I'll record that as the ruling and close the gap." The operator wrote: "yeah i approve it".
+
+It decides: task B8u is approved (PLN-007). The change of B8u was already on `dev` before this ruling (`e63688f9a`, test fix `31dbbc48e`): the web stage of `deploy/hub/Dockerfile` copies `apps/client/patches` before `bun install`, the gate `docker-patches` checks the bun patch files, and `.github/workflows/hub-image-check.yml` builds the hub image on a push. This ruling records the approval of the task. It is not evidence that the change is done or that each gate passed.
+
+It does not decide: the open item of version 2.21 (step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast`), and any other task.
