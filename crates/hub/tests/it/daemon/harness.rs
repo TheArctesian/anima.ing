@@ -57,11 +57,14 @@ impl Clock for SetClock {
 /// The hub's routes with the daemon routes, composed as the `main.rs` handoff is to mount them.
 pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
     let bus = Bus::new(64);
-    let schema = build_schema(dependencies(pool, clock.clone(), bus.clone()));
+    let parts = dependencies(pool, clock.clone(), bus.clone());
+    let reads = parts.session_reads.clone();
+    let schema = build_schema(parts);
     let daemon = daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
         Feed::new(),
         crate::hub::test_vault(),
+        reads,
     )
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,

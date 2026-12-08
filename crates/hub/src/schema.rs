@@ -40,6 +40,7 @@ pub struct Query(
     agent_threads::managed::graphql::Query,
     agent_threads::provisioning::graphql::Query,
     agent_threads::graphql::RemoteQuery,
+    agent_threads::sessions::graphql::Query,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
     builds::graphql::Query,
@@ -188,6 +189,9 @@ pub struct Dependencies {
     /// The hub's one way to the open applications (K-E6 Section 5): the sender of the reminders
     /// gets a clone of this same value, so it counts the open `reminderFirings`.
     pub reminders: reminders::Live,
+    /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
+    /// clone of this same value, or no read the schema asks reaches its node.
+    pub session_reads: agent_threads::sessions::Reads,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -215,6 +219,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         sources,
         files,
         reminders,
+        session_reads,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -232,12 +237,11 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(pool.clone())
     .data(bus)
     .data(vault)
-    .data(agent_threads::managed::provider_login::Replies::default())
     .data(link::Claims::default())
     .data(link::ComputerClaims::default())
     .data(link::CommandLineClaims::default())
-    .data(access::BrowserTickets::default())
-    .data(agent_threads::MutationPace::default());
+    .data(access::BrowserTickets::default());
+    let builder = with_agent_threads(builder, session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -272,6 +276,15 @@ pub fn engine_routes(parts: &Dependencies) -> Router {
 }
 
 type Builder = SchemaBuilder<Query, Mutation, Subscription>;
+
+/// The state the agent threads keep in memory: the provider sign-in replies, the pace of the
+/// thread mutations and the book of session reads that the daemon routes share (THR-288).
+fn with_agent_threads(builder: Builder, session_reads: agent_threads::sessions::Reads) -> Builder {
+    builder
+        .data(agent_threads::managed::provider_login::Replies::default())
+        .data(agent_threads::MutationPace::default())
+        .data(session_reads)
+}
 
 /// The state of the shared records of the engine (K-E3, K-E4, K-E6).
 fn with_shared_records(

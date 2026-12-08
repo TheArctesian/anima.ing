@@ -38,6 +38,7 @@ use super::{
 use crate::{
     clock::Clock,
     fleet::{
+        agent_threads,
         credentials::Vault,
         events::{Bus, ClientAddr},
         metrics::Feed,
@@ -78,13 +79,16 @@ pub(super) struct DaemonState {
     /// Opens the operational key a daemon fetches (K-E5 Section 2.1).
     pub(super) vault: Vault,
     pub(super) turns: Turns,
+    /// The reads of session content that wait for their node (K8 Section 13.2).
+    pub(super) reads: agent_threads::sessions::Reads,
     recorder: Recorder,
     pub(super) deadlines: Deadlines,
 }
 
 /// `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` and
 /// `POST /daemon/v1/keys/fetch`, each answering within ten seconds (K8). `vault` opens the
-/// operational keys a daemon fetches (R-147).
+/// operational keys a daemon fetches (R-147); `reads` is the book of session reads the schema
+/// shares (K8 Section 13.2).
 /// The caller mounts it inside `crate::logged` and behind the permitted-networks layer, whose
 /// client address every refusal event names (NET-002); without that layer each request is
 /// refused as `UNAVAILABLE`.
@@ -92,6 +96,7 @@ pub fn daemon_router(
     (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
     feed: Feed,
     vault: Vault,
+    reads: agent_threads::sessions::Reads,
 ) -> Router {
     let recorder = Recorder::new(db.clone(), bus.clone());
     routes(DaemonState {
@@ -101,6 +106,7 @@ pub fn daemon_router(
         clock,
         vault,
         turns: Turns::new(DAEMON_REQUESTS, Deadlines::HUB.request),
+        reads,
         recorder,
         deadlines: Deadlines::HUB,
     })
@@ -123,6 +129,7 @@ pub(in crate::fleet::metrics) fn daemon_router_within(
         clock,
         vault: crate::fleet::credentials::test_vault(),
         turns: Turns::new(DAEMON_REQUESTS, deadlines.request),
+        reads: agent_threads::sessions::Reads::default(),
         recorder,
         deadlines,
     })
@@ -135,6 +142,14 @@ fn routes(state: DaemonState) -> Router {
         .route(
             "/daemon/v1/threads/entries",
             post(push::thread_upload::serve),
+        )
+        .route(
+            "/daemon/v1/sessions/reads",
+            post(push::session_reads::reads),
+        )
+        .route(
+            "/daemon/v1/sessions/content",
+            post(push::session_reads::content),
         )
         .merge(managed_code::code_routes())
         .merge(managed_code::workspace_routes())
