@@ -11,9 +11,9 @@ use std::{
 };
 
 use anima_runner_channel::message::{
-    Cleaned, Code, Program, RunState,
+    Code, Program, RunState,
     from_hub::{Git, SignInCopy, Start, Workspace},
-    from_runner::{Cleanup, Ended, FromRunner, RunResult, State},
+    from_runner::{Ended, FromRunner, RunResult, State},
 };
 use anima_runner_channel::secret::Prompt;
 use async_trait::async_trait;
@@ -24,12 +24,13 @@ use tokio::{
 };
 use uuid::Uuid;
 
+mod cleanup;
+
 use super::runs::Runs;
 use crate::{
     children::Children,
     place::{self, Names},
     privilege::{self, Identity},
-    processes,
     slots::Slot,
 };
 
@@ -228,45 +229,6 @@ impl Life {
                 outcome: code("stopped"),
                 cause: Some(code("timed_out")),
             })
-    }
-
-    /// Step 7 of K12 Section 7.6: the end of each process, the clean-up as the run user, and the
-    /// checks by user and by name.
-    async fn clean(&self, user: Identity, names: Option<&Names>) -> (Cleanup, bool) {
-        let proc = self.proc.clone();
-        let ended =
-            tokio::task::spawn_blocking(move || processes::end_all(&proc, user.0, 50)).await;
-        let no_process = matches!(ended, Ok(Ok(true)));
-        let Some(names) = names else {
-            let cleanup = Cleanup {
-                home: Cleaned::Deleted,
-                workspace: Cleaned::Deleted,
-                sign_in: Cleaned::Deleted,
-            };
-            return (cleanup, no_process);
-        };
-        let mut command = self.children.helper(user, "clean");
-        command
-            .arg(&self.runs_folder)
-            .arg(&self.work_folder)
-            .arg(&names.home)
-            .arg(&names.workspace);
-        drop(command.status().await);
-        let home = place::absent(&self.runs_folder, &names.home);
-        let workspace = place::absent(&self.work_folder, &names.workspace);
-        let word = |deleted: bool| {
-            if deleted {
-                Cleaned::Deleted
-            } else {
-                Cleaned::Failed
-            }
-        };
-        let cleanup = Cleanup {
-            home: word(home),
-            workspace: word(workspace),
-            sign_in: word(home),
-        };
-        (cleanup, no_process && home && workspace)
     }
 }
 

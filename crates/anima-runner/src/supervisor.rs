@@ -12,6 +12,7 @@ use std::{
     net::SocketAddr,
     path::PathBuf,
     sync::{Arc, PoisonError},
+    time::Duration,
 };
 
 use anima_runner_channel::{
@@ -177,6 +178,43 @@ pub(crate) fn stop_all(context: &Context, word: &str) {
     }
 }
 
+/// The dial between two channels: the hub, the wait before the next dial and the orphan time.
+struct Dialer {
+    hub: Hub,
+    backoff: Backoff,
+    orphan: Orphan,
+}
+
+impl Dialer {
+    /// Dials once and serves the channel that it gives; the wait before the next dial, or `None`
+    /// when the channel ended for a shutdown.
+    async fn attempt(
+        &mut self,
+        context: &Context,
+        queues: session::Queues<'_>,
+    ) -> Option<Duration> {
+        let hub = &self.hub;
+        match dial(&hub.socket, hub.user, &hub.token, &context.version).await {
+            Ok((stream, _)) => {
+                self.backoff.reset();
+                self.orphan.joined();
+                let close = session::serve(stream, context, queues).await;
+                self.orphan.lost(Instant::now());
+                tracing::info!(close = ?close, "runner.channel.closed");
+                (close != Close::Shutdown).then(|| self.backoff.wait())
+            }
+            Err(DialError::Distrust(Distrust::Proof)) => {
+                tracing::warn!(cause = "proof", "runner.hub.refused");
+                Some(backoff::DISTRUST)
+            }
+            Err(error) => {
+                tracing::warn!(%error, "runner.dial.failed");
+                Some(self.backoff.wait())
+            }
+        }
+    }
+}
+
 /// Dials the hub and serves each channel until `shutdown`.
 pub async fn supervise(
     hub: Hub,
@@ -184,35 +222,21 @@ pub async fn supervise(
     mut outbound: mpsc::Receiver<FromRunner>,
     mut shutdown: watch::Receiver<bool>,
 ) {
-    let (mut backoff, mut orphan) = (Backoff::default(), Orphan::default());
-    orphan.lost(Instant::now());
+    let mut dialer = Dialer {
+        hub,
+        backoff: Backoff::default(),
+        orphan: Orphan::default(),
+    };
+    dialer.orphan.lost(Instant::now());
     loop {
-        let wait = match dial(&hub.socket, hub.user, &hub.token, &context.version).await {
-            Ok((stream, _)) => {
-                backoff.reset();
-                orphan.joined();
-                let queues = session::Queues {
-                    outbound: &mut outbound,
-                    shutdown: &mut shutdown,
-                };
-                let close = session::serve(stream, &context, queues).await;
-                orphan.lost(Instant::now());
-                tracing::info!(close = ?close, "runner.channel.closed");
-                if close == Close::Shutdown {
-                    return;
-                }
-                backoff.wait()
-            }
-            Err(DialError::Distrust(Distrust::Proof)) => {
-                tracing::warn!(cause = "proof", "runner.hub.refused");
-                backoff::DISTRUST
-            }
-            Err(error) => {
-                tracing::warn!(%error, "runner.dial.failed");
-                backoff.wait()
-            }
+        let queues = session::Queues {
+            outbound: &mut outbound,
+            shutdown: &mut shutdown,
         };
-        if orphan.expired(Instant::now()) {
+        let Some(wait) = dialer.attempt(&context, queues).await else {
+            return;
+        };
+        if dialer.orphan.expired(Instant::now()) {
             stop_all(&context, "orphan");
         }
         tokio::select! {

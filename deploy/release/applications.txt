@@ -60,6 +60,8 @@ cli out crates/anima-jobs/
 cli out crates/model-launcher/
 cli out crates/guac-protocol/
 cli out crates/hub/
+cli out crates/anima-runner/
+cli out crates/runner-channel/
 cli out crates/model-relay/
 cli out crates/route-proxy/
 cli out crates/providers/
@@ -113,6 +115,8 @@ ios out crates/model-launcher/
 ios in crates/daemon-core/
 ios out crates/guac-protocol/
 ios out crates/hub/
+ios out crates/anima-runner/
+ios out crates/runner-channel/
 ios out crates/model-relay/
 ios out crates/route-proxy/
 ios out crates/providers/
