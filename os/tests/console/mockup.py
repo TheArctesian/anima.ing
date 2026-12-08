@@ -9,7 +9,7 @@ html = (source / 'index.html').read_text()
 start = html.index('<meta http-equiv="Content-Security-Policy"')
 html = html[:start] + html[html.index('>', start) + 1:]
 html = html.replace('<title>Anima</title>', '<title>Anima OS · synthetic graphical preview</title>')
-for name in ('style.css', 'lock-screen.css'):
+for name in re.findall(r'<link rel="stylesheet" href="([^"]+)">', html):
     html = html.replace(f'<link rel="stylesheet" href="{name}">', '<style>\n' + (source / name).read_text() + '\n</style>')
 wordmark = base64.b64encode((source.parent / 'branding/wordmark.svg').read_bytes()).decode()
 html = html.replace('src="wordmark.svg"', 'src="data:image/svg+xml;base64,' + wordmark + '"')

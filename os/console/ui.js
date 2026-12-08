@@ -8,10 +8,11 @@ const savedMotion=localStorage.getItem('motion');
 let motionChoice=['system','reduced'].includes(savedMotion)?savedMotion:(window.animaInstallerReducedMotion?'reduced':'system');
 const activeMotion=new Set();
 const reduced=()=>motionChoice==='reduced'||(motionChoice==='system'&&preference.matches);
-const role={press:100,fast:150,base:200};
+const tokens=getComputedStyle(root),duration=name=>parseFloat(tokens.getPropertyValue('--duration-'+name));
+const role={press:duration('press'),fast:duration('fast'),base:duration('base')},easing=tokens.getPropertyValue('--ease-enter').trim();
 function animate(element,frames,duration=role.base){
  if(reduced())return Promise.resolve();
- const animation=element.animate(frames,{duration,easing:'cubic-bezier(.2,0,0,1)'});
+ const animation=element.animate(frames,{duration,easing});
  activeMotion.add(animation);
  return animation.finished.catch(()=>{}).finally(()=>activeMotion.delete(animation));
 }

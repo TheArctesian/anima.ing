@@ -1,5 +1,5 @@
 #anima-console .overlay.lock-screen {
-  background: var(--card);
+  background: var(--surface-base);
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 440px);
   gap: clamp(24px, 5vw, 88px);
@@ -22,7 +22,7 @@
   position: absolute;
   inset: 12%;
   z-index: -1;
-  background: radial-gradient(ellipse, #88c0d012, transparent 70%);
+  background: radial-gradient(ellipse, color-mix(in srgb,var(--accent) 7%,transparent), transparent 70%);
 }
 #anima-console .lock-screen .dialog {
   width: 100%;
@@ -34,7 +34,7 @@
   background: transparent;
 }
 #anima-console .lock-screen .dialog h2 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.2; }
-#anima-console .lock-screen .lock-summary { color: var(--foreground); margin: 20px 0 6px; }
+#anima-console .lock-screen .lock-summary { color: var(--text); margin: 20px 0 6px; }
 #anima-console .lock-screen .lock-description { max-width: 36ch; line-height: 1.6; }
 #anima-console .lock-screen form { margin-top: 28px; }
 #anima-console .lock-screen form button { width: 100%; min-height: 44px; }

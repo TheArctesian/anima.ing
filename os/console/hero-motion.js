@@ -8,7 +8,7 @@
   const scale=Math.max(canvas.width/artwork.width,canvas.height/artwork.height);
   context.setTransform(scale,0,0,scale,(canvas.width-artwork.width*scale)/2,(canvas.height-artwork.height*scale)/2);
   context.globalAlpha=1;
-  context.fillStyle='#1B1D21';
+  context.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--surface-base');
   context.fillRect(0,0,artwork.width,artwork.height);
   if(image.complete&&image.naturalWidth)context.drawImage(image,0,1780,3840,380,0,1780,3840,380);
   for(let index=0;index<points.length;index++){
