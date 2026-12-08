@@ -206,6 +206,11 @@
     min-inline-size: 100%;
   }
 
+  /* At the side, the heading of the accounts starts where the heading and the names of the repositories start. */
+  .accounts :global(.over) {
+    padding-inline: var(--space-2);
+  }
+
   .main {
     display: flex;
     flex-direction: column;
@@ -231,6 +236,10 @@
 
     .accounts {
       order: 1;
+    }
+
+    .accounts :global(.over) {
+      padding-inline: 0;
     }
   }
 </style>
