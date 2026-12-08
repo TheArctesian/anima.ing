@@ -218,6 +218,21 @@ pub(super) async fn project_of_repository(
         .await
 }
 
+/// The project of the GitHub repository `owner/name`, in any case, that the source still lists.
+pub(super) async fn project_of_repository_name(
+    db: &sqlx::PgPool,
+    full_name: &str,
+) -> Result<Option<ProjectId>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT project_id FROM projects.repositories
+         WHERE forge = 'github' AND lower(full_name) = lower($1) AND gone_at IS NULL
+         ORDER BY first_seen_at, id LIMIT 1",
+    )
+    .bind(full_name)
+    .fetch_optional(db)
+    .await
+}
+
 /// Whether a project has this ID.
 pub(super) async fn project_exists(
     db: &sqlx::PgPool,

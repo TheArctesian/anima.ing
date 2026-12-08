@@ -1,4 +1,4 @@
-//! `anima code sessions list`, `show` and `import` (TH201, THR-286 to THR-289).
+//! `anima code sessions list` and `show` (TH201, THR-286 to THR-289).
 
 use serde_json::{Value, json};
 
@@ -15,6 +15,7 @@ fn reference() -> Value {
         "id": SESSION, "deviceId": DEVICE, "program": "claude_code", "sessionId": "abc",
         "repository": "anima.ing", "title": "Fix the login",
         "startedAt": "2026-12-07T09:00:00Z", "activityAt": "2026-12-07T09:05:00Z",
+        "importedAt": null, "listed": true,
     })
 }
 
@@ -140,32 +141,6 @@ async fn th201_show_refuses_an_api_key_before_it_asks_the_hub() {
             .iter()
             .all(|request| request.operation != "HubSessionContent")
     );
-}
-
-#[tokio::test]
-async fn th201_import_prints_the_reference_and_asks_for_no_content() {
-    let hub = FakeHub::start().await;
-    hub.answer("HubSessionReferences", references(false));
-    let run = anima(&hub, API_KEY)
-        .run(&["code", "sessions", "import", SESSION])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("Fix the login"), "{}", run.stdout);
-    assert!(
-        hub.seen()
-            .iter()
-            .all(|request| request.operation != "HubSessionContent")
-    );
-
-    let missing = anima(&hub, API_KEY)
-        .run(&[
-            "code",
-            "sessions",
-            "import",
-            "0190a000-0000-7000-800a-0000000000ff",
-        ])
-        .await;
-    assert_eq!(missing.code, 3, "{missing:?}");
 }
 
 #[tokio::test]

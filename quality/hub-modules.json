@@ -140,7 +140,8 @@
       "devices",
       "events",
       "checkout",
-      "jobs"
+      "jobs",
+      "projects"
     ],
     "bots": [
       "access",

@@ -94,6 +94,8 @@ pub struct Mutation(
     os_updates::graphql::Mutation,
     access::graphql::Mutation,
     agent_threads::graphql::RemoteMutation,
+    agent_threads::graphql::SessionStartMutation,
+    agent_threads::sessions::graphql::Mutation,
     bots::graphql::Mutation,
     bots::graphql::sign_ins::Mutation,
     builds::graphql::Mutation,

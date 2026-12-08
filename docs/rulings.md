@@ -7649,3 +7649,19 @@ Later the same day, at about 4:40 PM PT, the session wrote that the daemon would
 It decides: the nightly app keeps its own folder, with its own state of the device link, its own copy of `anima-link` and its own unit of the user. The nightly joins its hub as a separate device and signs in through its own link. A start of one app does not change or restart the link of the other. The daemon of the computer stays one daemon for both apps, and the enrolment of the nightly comes first, with no step of the person: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, also when its device on the hub reports already. The stable app leaves the daemon alone while the link of the nightly serves its daemon socket, and enrols it again only when no link of the nightly serves it. Task B8w of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) builds this.
 
 It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.
+
+## R-NEW-codev6k — Code v6: a key stops a thread by its ID alone, and the K2 row records the import and the start of a session
+
+The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session; relayed to the session that records it. R-NEW-codev6h; OD-THR152 A; CON-001; tasks TH208 and TH211 of [agent-threads.md](proposals/agent-threads.md). The session that built TH211 found that `anima_code_thread_stop` needed the ID of a process, which only the Person-only read `agentThreadControl` gives, so a key could not stop a thread. His answers, as he selected them:
+
+- Card 1, the form of a stop for a key: "Stop by thread ID (Recommended)".
+- Card 2, the note of migration 1085 in the K2 row of the session draft: "Yes, add it".
+
+It decides:
+
+1. The K1 change of `stopAgentThread` is approved under CON-001: `AgentThreadStopInput` takes exactly one of `target` (the process form, kept for each caller that has it) and `kind` (`interrupt` or `end`, by the thread alone). With `kind`, the hub takes the one stop target of that kind that the live control offer of the thread lists. With no live offer, or with no such target, it refuses with `target_stale`; with both or neither member, with `VALIDATION`. The tier stays the Write tier of OD-THR152 A. A key never sees the ID of a process. The command that the hub keeps and gives to the daemon is always the process form, so K10 does not change.
+2. `anima code remote stop --thread <id>` (with `--end` for the end of the thread) and the MCP tool `anima_code_thread_stop` take the ID of the thread alone. TH208 and TH211 build it.
+3. The K2 row 1080 to 1099 of [database.md](../contracts/database.md) records migration 1085 of TH208: the mark of an import and the flag `listed` on `session_references`, and the members `session` and `unattended` on `launches`.
+4. The header of [agent-sessions.graphql](../contracts/agent-sessions.graphql) says that the hub serves the draft (built by TH208 and TH211), with this ruling and R-NEW-codev6h.
+
+It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).

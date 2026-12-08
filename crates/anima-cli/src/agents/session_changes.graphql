@@ -1,0 +1,13 @@
+# `anima code sessions import`, `forget` and `start` (TH211, Section 6.16.1, R-NEW-codev6h): a mark on a
+# reference, and a start on a node through the hub. No document reads the content of a session.
+mutation HubSessionImport($reference: ID!) {
+  importAgentSession(reference: $reference) { id deviceId program sessionId repository title importedAt listed }
+}
+
+mutation HubSessionForget($reference: ID!) {
+  removeAgentSessionImport(reference: $reference)
+}
+
+mutation HubSessionStart($input: AgentSessionStartInput!) {
+  startAgentSession(input: $input) { launch state cause thread binding firstCommand }
+}

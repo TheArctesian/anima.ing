@@ -2,6 +2,7 @@
 //! newer list replaces the older one, a malformed one refuses the batch, and the list filters and
 //! pages by the last activity.
 
+mod imports;
 mod not_shared;
 mod reads;
 
@@ -15,9 +16,9 @@ use crate::daemon::{
     harness::{DOCKER_HOST, Daemons, PVE_01, pushing_now, refusal},
 };
 
-const LIST: &str = "query($device: ID, $program: String, $project: String, $first: Int!, $after: String) { \
-    agentSessionReferences(device: $device, program: $program, project: $project, first: $first, after: $after) { \
-    nodes { id deviceId program sessionId repository title startedAt activityAt } \
+const LIST: &str = "query($device: ID, $program: String, $project: String, $imported: Boolean, $first: Int!, $after: String) { \
+    agentSessionReferences(device: $device, program: $program, project: $project, imported: $imported, first: $first, after: $after) { \
+    nodes { id deviceId program sessionId repository title startedAt activityAt importedAt listed } \
     pageInfo { hasNextPage endCursor } } }";
 
 fn reference(id: &str, repository: &str, at: &str) -> Value {

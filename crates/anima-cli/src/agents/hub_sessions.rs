@@ -1,7 +1,7 @@
-//! `anima code sessions list`, `show` and `import`: the agent sessions of every node of the hub
-//! (THR-286 to THR-289, TH201).
+//! `anima code sessions list` and `show`: the agent sessions of every node of the hub
+//! (THR-286 to THR-289, TH201). `import`, `forget` and `start` are in `session_changes` (TH211).
 //!
-//! The hub keeps references only. `list` and `import` read references, for a login or an API key.
+//! The hub keeps references only. `list` reads references, for a login or an API key.
 //! `show` reads the content through the hub from the node that has it, for a person login only
 //! (THR-029, THR-288). No MCP tool calls `show`: see `mcp::tools::agents`.
 
@@ -50,6 +50,8 @@ pub(crate) struct ReferenceAsk {
     pub program: Option<String>,
     /// The repository the session worked in.
     pub project: Option<String>,
+    /// Only the imported references (`true`) or only the others (`false`).
+    pub imported: Option<bool>,
     /// 1 to 200.
     pub first: i64,
     pub after: Option<String>,
@@ -68,6 +70,7 @@ pub(crate) async fn references(hub: &Hub, ask: ReferenceAsk) -> Result<Reference
         device,
         program: ask.program,
         project: ask.project,
+        imported: ask.imported,
         first: ask.first.clamp(1, MAX_PAGE),
         after: ask.after,
     };
@@ -84,9 +87,13 @@ pub enum SessionsCommand {
     List(ListArgs),
     /// Read the content of one session from the node that has it, through the hub (login only).
     Show(ShowArgs),
-    /// Show the reference of one session and how to open it in Code. The hub has no import
-    /// step: each reference of the index is already a thread of Code (THR-286).
-    Import(ImportArgs),
+    /// Put one session into the inbox of Code; the hub keeps it after its node drops it.
+    Import(super::session_changes::ImportArgs),
+    /// Take one imported session out of the inbox of Code. Its node keeps the session.
+    Forget(super::session_changes::ForgetArgs),
+    /// Start a new session of Claude Code or Codex on a node, or continue an imported one
+    /// (a person login only).
+    Start(super::session_changes::StartArgs),
 }
 
 impl SessionsCommand {
@@ -97,6 +104,8 @@ impl SessionsCommand {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
             Self::Import(args) => args.run(invocation).await,
+            Self::Forget(args) => args.run(invocation).await,
+            Self::Start(args) => args.run(invocation).await,
         }
     }
 }
@@ -112,6 +121,9 @@ pub struct ListArgs {
     /// Only the sessions of this repository.
     #[arg(long)]
     project: Option<String>,
+    /// Only the sessions in the inbox of Code.
+    #[arg(long)]
+    imported: bool,
     /// The most references to show (1 to 200).
     #[arg(long, default_value_t = 50, value_parser = clap::value_parser!(i64).range(1..=200))]
     first: i64,
@@ -126,6 +138,7 @@ impl ListArgs {
             device: self.node,
             program: self.program,
             project: self.project,
+            imported: self.imported.then_some(true),
             first: self.first,
             after: self.after,
         };
@@ -147,7 +160,7 @@ impl ListArgs {
 
 fn reference_table(page: &ReferencePage) -> Table {
     let mut table = Table::new(vec![
-        "ID", "NODE", "PROGRAM", "PROJECT", "TITLE", "ACTIVITY",
+        "ID", "NODE", "PROGRAM", "PROJECT", "TITLE", "ACTIVITY", "IMPORTED",
     ]);
     for row in &page.nodes {
         table.row(vec![
@@ -157,6 +170,7 @@ fn reference_table(page: &ReferencePage) -> Table {
             Cell::new(row.repository.as_deref().unwrap_or_default()),
             Cell::new(&row.title),
             Cell::new(&row.activity_at),
+            Cell::new(row.imported_at.as_deref().unwrap_or_default()),
         ]);
     }
     table
@@ -240,63 +254,9 @@ fn state_line(content: &Content) -> Option<String> {
     }
 }
 
-#[derive(Debug, clap::Args)]
-pub struct ImportArgs {
-    /// The ID of the reference, as `list` gives it.
-    id: String,
-}
-
-impl ImportArgs {
-    async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = invocation.hub()?;
-        let reference = find(&hub, &self.id).await?;
-        invocation.output.data(&reference, |reference| {
-            let mut table = Table::record();
-            table.pair("ID", reference.id.as_str());
-            table.pair("Node", reference.device_id.as_str());
-            table.pair("Program", reference.program.as_str());
-            table.pair("Session in the program", reference.session_id.as_str());
-            table.pair("Project", reference.repository.as_deref().unwrap_or("none"));
-            table.pair("Title", reference.title.as_str());
-            table.pair("Last activity", reference.activity_at.clone());
-            table
-        })?;
-        invocation.output.note(&format!(
-            "This session is already a thread of Code. Read it with `anima code sessions show {}`.",
-            reference.id
-        ));
-        Ok(())
-    }
-}
-
 fn not_found(id: &str) -> Failure {
     Failure::NotFound {
         message: format!("No session has the ID {id}."),
         hint: Some(Hint::run("anima code sessions list")),
     }
-}
-
-/// The reference with `id`: the hub has no lookup by ID, so this reads the pages of the index.
-async fn find(hub: &Hub, id: &str) -> Result<Reference, Failure> {
-    let mut after = None;
-    loop {
-        let ask = ReferenceAsk {
-            device: None,
-            program: None,
-            project: None,
-            first: MAX_PAGE,
-            after: after.take(),
-        };
-        let mut page = references(hub, ask).await?;
-        if let Some(found) = page.nodes.drain(..).find(|row| row.id == id) {
-            return Ok(found);
-        }
-        match page.page_info.end_cursor {
-            Some(cursor) if page.page_info.has_next_page && after.as_ref() != Some(&cursor) => {
-                after = Some(cursor);
-            }
-            _ => break,
-        }
-    }
-    Err(not_found(id))
 }

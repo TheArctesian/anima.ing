@@ -40,7 +40,7 @@
 /// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 100] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 98] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -132,10 +132,10 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 100] = [
     "agentThreadLaunch",
     "agentThreadControl",
     "agentThreadCommand",
+    // A key of scope WRITE may send a prompt to and stop a thread (OD-THR152 A); an answer to a
+    // request stays a trust decision of the person (MCP-005, THR-031).
     "startAgentThread",
-    "sendAgentThreadPrompt",
     "answerAgentThreadRequest",
-    "stopAgentThread",
     "stopJob",
     "setDeviceWork",
     "setProjectWorkDevices",
