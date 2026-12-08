@@ -145,6 +145,55 @@ find os -type f | sort > "$1/assembly-files"
                               for name, data in inputs.items()},
         })
 
+    def test_the_installed_release_version_must_be_the_chosen_one(self):
+        payload = self.source / 'os/payload'
+        payload.mkdir()
+        installed = self.generation / 'etc/anima-release-version'
+        installed.parent.mkdir()
+        cases = [
+            ('20261208120000\n', '20261208120000\n', None),
+            (None, None, None),
+            ('20261208120000\n', None, 'installed release version differs'),
+            (None, '20261208120000\n', 'installed release version differs'),
+            ('20261208120000\n', '20261101000000\n', 'installed release version differs'),
+            ('2026120812\n', '2026120812\n', 'release version is not 14 digits'),
+        ]
+        for chosen, image, reason in cases:
+            with self.subTest(chosen=chosen, image=image):
+                for path, text in ((payload / 'RELEASE-VERSION', chosen), (installed, image)):
+                    path.unlink(missing_ok=True)
+                    if text is not None:
+                        path.write_text(text)
+                result = self.run_verifier()
+                if reason is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(reason, result.stderr)
+
+    def test_the_input_manifest_records_the_chosen_release_version(self):
+        payload = self.source / 'os/payload'
+        payload.mkdir()
+        revision = self.git('rev-parse', 'HEAD').stdout
+        for name in ('anima-daemon', 'anima-link', 'SOURCE-SHA256', 'CARGO-LOCK-SHA256',
+                     'GO-SUM-SHA256', 'BINARY-SHA256', 'LINK-BINARY-SHA256'):
+            (payload / name).write_bytes(name.encode())
+        (payload / 'SOURCE-REVISION').write_bytes(revision)
+        manifest = self.root / 'build-inputs.json'
+
+        def record():
+            return subprocess.run([sys.executable, VERIFY, '--record-inputs', manifest],
+                                  cwd=self.source, capture_output=True, text=True, check=False)
+
+        (payload / 'RELEASE-VERSION').write_text('20261208120000\n')
+        result = record()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(manifest.read_text())['releaseVersion'], '20261208120000')
+        (payload / 'RELEASE-VERSION').write_text('next\n')
+        refused = record()
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('release version is not 14 digits', refused.stderr)
+
     def test_unsigned_preflight_requires_the_built_iso_and_source_revision(self):
         harness = self.source / 'os/tests/vm/gui_test.py'
         harness.parent.mkdir(parents=True)

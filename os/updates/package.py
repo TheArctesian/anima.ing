@@ -4,6 +4,7 @@ import base64
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import subprocess
 from feed import CHANNEL, LONGEST_VALIDITY, digest, validate
 
@@ -17,9 +18,20 @@ def lifetime(issued, days):
     return {'issuedAt': issued, 'expiresAt': issued + days * 86400}
 
 
-def build(system, destination, key, expires_in_days=None):
+def release_version(chosen, issued):
+    """The version that the release build chose before the build, or the issue time for a local package."""
+    if chosen is None:
+        return issued.strftime('%Y%m%d%H%M%S')
+    if not re.fullmatch(r'[0-9]{14}', chosen):
+        raise ValueError('The release version must be 14 digits (UTC YYYYMMDDHHMMSS)')
+    if chosen > issued.strftime('%Y%m%d%H%M%S'):
+        raise ValueError('The release version is later than the time of signing')
+    return chosen
+
+
+def build(system, destination, key, expires_in_days=None, chosen_version=None):
     issued = datetime.now(timezone.utc)
-    version = issued.strftime('%Y%m%d%H%M%S')
+    version = release_version(chosen_version, issued)
     folder = destination / version
     folder.mkdir(parents=True, exist_ok=False)
     paths = subprocess.check_output(['nix-store', '--query', '--requisites', str(system)], text=True).splitlines()
@@ -57,5 +69,7 @@ if __name__ == '__main__':
     parser.add_argument('--key', type=Path, required=True)
     parser.add_argument('--expires-in-days', type=int,
                         help='sign a feed lifetime; only after every device runs an updater that accepts it')
+    parser.add_argument('--version',
+                        help='the release version chosen before the build; the installed system records it')
     args = parser.parse_args()
-    build(args.system.resolve(), args.destination, args.key, args.expires_in_days)
+    build(args.system.resolve(), args.destination, args.key, args.expires_in_days, args.version)

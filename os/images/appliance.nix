@@ -1,6 +1,8 @@
 { config, lib, pkgs, daemonPackage, workspaceRoot ? ../.., ... }:
 let
   confine = import ../modules/confinement.nix { inherit lib; };
+  # Written by os/release/prepare-runtime.sh for a signed release only (OS3-R20).
+  releaseVersion = ../payload/RELEASE-VERSION;
 in {
   imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
@@ -8,6 +10,8 @@ in {
     publishConsoleSnapshot = true;
     package = import ../packages/control-package.nix { inherit pkgs workspaceRoot; };
   };
+  services.anima-os-updates.releaseVersion = lib.mkIf (builtins.pathExists releaseVersion)
+    (lib.removeSuffix "\n" (builtins.readFile releaseVersion));
   system.stateVersion = "26.05";
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 3;
