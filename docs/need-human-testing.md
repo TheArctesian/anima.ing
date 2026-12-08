@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-h58install | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
 | HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
 | HT-333 | Anima OS password lockout and the confined services: five wrong passwords on the console, SSH and xrdp; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
@@ -8659,7 +8660,7 @@ machines and ports; they did not read a real machine.
 4. The offline machine says Offline, "The machine is offline, so the hub cannot read it."
 5. In Hosting, select Install from the catalogue on a machine group. The picker has that machine chosen, and Install
    names it, whatever its fit.
-## HT-NEW — An install that runs is a row of its machine group
+## HT-NEW-h58install — An install that runs is a row of its machine group
 
 Status: Open. Requirement: HSE-025 (task H58 of hosted-applications-plan.md).
 
