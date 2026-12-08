@@ -123,7 +123,8 @@
       "sources",
       "extensions",
       "events",
-      "access"
+      "access",
+      "builds"
     ],
     "timeline": [
       "events"
