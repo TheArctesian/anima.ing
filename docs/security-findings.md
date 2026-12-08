@@ -328,6 +328,14 @@ that owns the area.
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
 | SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
+| SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-429 | An application that the operator removed came back at the next commit of its branch. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-431 | The check of a branch applied a commit from a source that the operator changed during the check. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-430 | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
+| SF-428 | The apply was queued before the source was recorded. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-432 | A symbolic link in the repository leads the read of the Compose file to a different file. Low | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-426 | The check of each branch reads 100 commits, and many sources can use the GitHub allowance of one account. Low | A Compose file from a repository (task H23, HOST-039) | Open (the read of the head is corrected on the branch `hosted/h23-repo-source`) |
+| SF-425 | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
 | SF-422 | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-420 | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
 | SF-419 | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
@@ -5240,6 +5248,146 @@ The correction: none. Option A of question c (no runner while the setting is on)
 ruling; it adds the read of the setting before each registration and in each clean-up.
 
 State: Accepted (R-757). The operator, 2026-12-06, relayed: question c, option C, "Single operator".
+## The security review of a Compose file from a repository (task H23, HOST-039, 2026-12-04)
+
+An independent reviewer read the diff of the branch `hosted/h23-repo-source` and the ruling R-760, not the reasoning of the session that
+built it. It found two High, three Medium and three Low findings. It found sound: the refusal of each API key and each
+agent request for the three mutations; the binding of an application to one device; the exception of the hub actor in
+the admission, which covers only `ApplicationApply`; the path and the commits in each GitHub request; the apply of the
+exact text that was checked, at the commit that was read; and the environment file, which is sealed and is in no
+answer, entry of the audit trail, log or error.
+
+### SF-427: A YAML escape makes a new variable that the hold for a new variable did not see. High
+
+Requirements: HOST-039; R-760 (c).
+
+What it is: The names that a file refers to were read from the raw text, but the rules fill the scalars after YAML
+decoded them. A double-quoted `\x24{DB_PASSWORD}`, or `$` and an escaped line break before `{DB_PASSWORD}`, is no
+reference in the raw text and is `${DB_PASSWORD}` after decoding.
+
+Where: `crates/compose-rules/src/variables.rs` (`referenced`).
+
+Effect, and who can cause it: A person who can push to a followed branch under AUTO. Effect: a value of the operator's
+environment file goes into a command or a label with no hold.
+
+Mitigation now: `referenced` also reads each scalar and each key as YAML decodes it. A test has both escapes.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-429: An application that the operator removed came back at the next commit of its branch. High
+
+Requirements: HOST-014; HOST-039.
+
+What it is: A removal that ended well unbinds the application from its machine, but its source stayed. The next check
+of the branch queued an apply, and the apply bound the application again.
+
+Where: `crates/hub/src/work/jobs/application_apply.rs` (`enqueue`); `compose_source/applying.rs` (`installed`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a removed application is installed again
+with no action of the operator.
+
+Mitigation now: An apply that the hub asks for is refused when the application is not bound to its machine. The check
+of a branch, `setApplicationFollow`, `applyPendingSource` and a new install forget the source of an application that is
+not bound. The source is forgotten at the next of these, not in the transaction of the removal, because the jobs domain
+does not write the tables of projects.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-431: The check of a branch applied a commit from a source that the operator changed during the check. Medium
+
+Requirements: R-760 (b), (d).
+
+What it is: A round reads up to 200 sources, then reads GitHub for each in turn. The move to the new commit compared
+only the commit. A source that the operator set to PINNED, or installed again with a different path or environment file,
+during the round, was applied as it was read.
+
+Where: `compose_source/store.rs` (`advance`).
+
+Effect, and who can cause it: A person who can push to the branch, while the operator acts. Effect: an apply that the
+operator had stopped.
+
+Mitigation now: For the hub, the move also needs AUTO, no held change and the same `updated_at` as at the read.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-430: Under REVIEW, `applyPendingSource` applies the commit that waits at the call. Medium
+
+Requirements: R-760 (b).
+
+What it is: `applyPendingSource(applicationId)` names no commit. Between the read of the commit that waits and the call,
+a check of the branch can put a newer commit in its place.
+
+Where: `compose_source/graphql.rs` (`apply_pending_source`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a commit that nobody read is applied. The
+rules and the holds still apply to it.
+
+Mitigation now: None. The correction is an argument with the expected commit, which changes K1.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "No, accept risk"; reason: "Single operator"). K1
+does not change.
+
+### SF-428: The apply was queued before the source was recorded. Medium
+
+Requirements: HOST-039.
+
+What it is: The apply is queued in its own transaction and the source is written after it. A source of the same
+application on a different machine refused the write after the apply was queued.
+
+Where: `compose_source/graphql/install.rs` (`queued`).
+
+Effect, and who can cause it: The operator, after a removal. Effect: an apply runs and its answer is an error.
+
+Mitigation now: The install reads the source of the application first and refuses a source on a different machine
+that is still installed; a source of a removed application is forgotten first. A race between two installs remains.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-432: A symbolic link in the repository leads the read of the Compose file to a different file. Low
+
+Requirements: R-760 (g).
+
+What it is: GitHub answers a request for a symbolic link to a file with that file. A `compose.yaml` that links to `.env`
+was read as the Compose file.
+
+Where: `compose_source/reading.rs` (`file_at`).
+
+Effect, and who can cause it: A person who can push to the repository. Effect: the hub reads a `.env` file; the rules
+most likely refuse it as Compose.
+
+Mitigation now: A file whose name is not the name that was asked for, or whose path is an environment file, is refused.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-426: The check of each branch used too much of the GitHub allowance. Low
+
+Requirements: HOST-039.
+
+What it is: The read of the head asked for a page of 100 commits. 200 sources and up to three reads each every
+5 minutes is up to 7,200 requests an hour, above the 5,000 of one account. Two sources of one branch are read twice.
+
+Where: `compose_source/reading.rs` (`head`); `compose_source/follow.rs`.
+
+Effect, and who can cause it: The operator, with many sources. Effect: other reads of GitHub wait for the allowance.
+
+Mitigation now: The head is one commit. One read for each repository and branch is not built.
+
+State: Open (the read of the head is corrected on the branch `hosted/h23-repo-source`).
+
+### SF-425: An AI agent with the `anima` command and a login token can switch AUTO on. Low
+
+Requirements: R-760 (e); D-23.
+
+What it is: The hub refuses a request that says it comes from an agent, but an agent that uses the login of the `anima`
+command and does not say so cannot be told apart.
+
+Where: `compose_source/graphql.rs` (`signed_in`).
+
+Effect, and who can cause it: An AI agent with a shell on the operator's computer. Effect: AUTO is switched on.
+
+Mitigation now: The ruling allows a login token. The command shows the warning.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "Keep as ruled"; reason: "Single operator").
 ## The security review of the Linux jobs (task W4, 2026-12-05)
 
 The task brief of W4 asks for a security review of the final diff of the branch `daemon/w4-linux-jobs`. A separate reviewer agent did it; it got the code, the design of Section 4 of the W2 isolation record and PRO-064 to PRO-070, and no opinion of the session that wrote the code. It found no defect of high severity that it could prove by reading. The branch corrects these findings before its merge, with tests: the jobs program lowers the limits that the daemon sends to the limits of its own settings, so a process of the user of the daemon cannot give a job a time with no end; the measure of the disk runs on a thread of its own; a failed accept of the socket does not end the program; `jobs on` stops when `/etc/subuid` or `/etc/subgid` cannot be read; `jobs off` removes `/var/lib/anima-jobs` with each folder and container that a killed program left; the daemon sets the flag `unclean` also when the hub takes no later report; a report that the hub refuses as not valid does not keep a `build` past its lease; the unit gives the jobs a low weight of processor and disk. The entries below are the findings that stay. Each is Open; only the operator closes one.
