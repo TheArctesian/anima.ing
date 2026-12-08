@@ -6,13 +6,15 @@
   import type { MenuEntry, MenuSide } from '../kit/menu';
   import MenuPanel from '../kit/MenuPanel.svelte';
   import ScrollArea from '../kit/ScrollArea.svelte';
-  import { intentOf, manyMenu, rowMenu, toggled } from './actions';
+  import { intentOf, manyMenu, pinnedTargets, rowMenu, toggled } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
+  import InboxFoot from './foot/InboxFoot.svelte';
   import RemoveDialog from './RemoveDialog.svelte';
   import type { InboxChange } from './engine';
   import { emptyWords, type InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
+  import { readOnly, READ_ONLY_WHY, remoteMenu, touchesRemote } from './nodes/remote';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -80,9 +82,10 @@
     const intent = intentOf(action, items, new Date());
     const [first] = items;
     if (intent === null || first === undefined) return;
+    if (readOnly(items, intent.kind)) { problem = READ_ONLY_WHY; return; }
     const place = view.order.findIndex((item) => item.row.id === first.row.id);
     const back = (): Promise<void> => refocus(first.row.id, place);
-    if (intent.kind === 'listing') void listing(intent.pinnedOnly === true ? items.filter((item) => item.row.pinned) : items, intent.change).then(back);
+    if (intent.kind === 'listing') void listing(pinnedTargets(intent, items), intent.change).then(back);
     else if (intent.kind === 'mark') void marks(items, intent.change).then(back);
     else if (intent.kind === 'copy') navigator.clipboard.writeText(intent.text).catch(() => (problem = 'The text was not copied.'));
     else if (intent.kind === 'rename') (headRename ?? startRename)(first.row.id);
@@ -105,6 +108,7 @@
     headRename = null;
     returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const chosen = view.selection.ids;
+    if (touchesRemote(item, chosen, view.order)) { menu = { entries: remoteMenu(), anchor, on: [item] }; return; }
     const able = { listing: live !== null, marks: view.engine.ready, why: view.engine.why };
     if (chosen.size > 1 && chosen.has(item.row.id)) {
       const many = view.order.filter((each) => chosen.has(each.row.id));
@@ -197,7 +201,8 @@
           parts={view.branches}
           onToggleBranch={(id) => view.toggleBranch(id)}
           now={view.moment}
-          chosen={store.chosen}
+          chosen={view.remoteOpen ?? store.chosen}
+          sections={view.sections}
           selected={view.selection.ids}
           {renaming}
           {marksOff}
@@ -223,10 +228,11 @@
       {/if}
     </ScrollArea>
   {/if}
-  {#if live !== null && (store.archived || store.archivedCount > 0)}
-    <button type="button" class="archived" onclick={() => (store.archived = !store.archived)}>{store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`}</button>
-  {/if}
-  {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if problem !== null || view.nodes.problem !== null}<p class="problem" role="alert">{problem ?? `The other nodes are not read: ${view.nodes.problem ?? ''}`}</p>{/if}
+  <InboxFoot
+    archived={live !== null && (store.archived || store.archivedCount > 0) ? (store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`) : null}
+    onArchived={() => (store.archived = !store.archived)}
+  />
 </div>
 
 {#if menu !== null}
@@ -330,12 +336,6 @@
 
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .archived {
-    align-self: flex-start;
-    margin: var(--space-1) var(--space-2) var(--space-2);
-    border: 0;
   }
 
   .problem {

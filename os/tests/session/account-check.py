@@ -1,5 +1,6 @@
 """Exercise consent, ownership and failure through the packaged Rust session."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,8 @@ INSTALL_INVITE = 'anima-invite.1.fixture-device.fixture-hub'
 CLAIM = 'A' * 43
 RECOVERY = 'B' * 43
 INSTALL = dict(code=f'anima-install.1.{CLAIM}.{INSTALL_INVITE}')
+# The session writes each failed step to its journal; the checks below make some steps fail on purpose.
+STEP_FAILURE = re.compile(r'anima-os-session: [a-z-]+ failed(?: without a message|: .+)')
 SECRET_WORDS = ('synthetic-device-secret', 'synthetic-access-secret', 'synthetic-hub-token',
                 'anima_enrol_synthetic', 'synthetic-link-invite', 'synthetic-claim',
                 INSTALL_INVITE, CLAIM, RECOVERY)
@@ -36,7 +39,8 @@ class Session:
             assert status == 0
             errors = self.child.stderr.read()
             assert all(secret not in errors for secret in SECRET_WORDS)
-            assert not errors, errors
+            unexpected = [line for line in errors.splitlines() if not STEP_FAILURE.fullmatch(line)]
+            assert not unexpected, unexpected
         self.child.stdout.close()
         self.child.stderr.close()
 

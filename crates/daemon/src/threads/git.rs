@@ -24,6 +24,8 @@ mod workspace;
 pub use place::wired;
 pub mod project;
 pub mod push;
+mod remote;
+mod restore;
 pub mod revert;
 pub mod run;
 pub mod status;
@@ -95,6 +97,12 @@ pub struct Target<'a> {
 /// runner.
 type Locks = HashMap<(Uuid, String), Arc<tokio::sync::Mutex<()>>>;
 
+enum PushRequest {
+    Direct { default_branch_allowed: bool },
+    Preview,
+    Confirm(Uuid),
+}
+
 /// The Git of the threads of this computer. A clone is cheap and is the same engine: the
 /// runner gives one to each task that does a call, and a call can take minutes (a hook).
 #[derive(Clone, Debug)]
@@ -104,6 +112,7 @@ pub struct Engine {
     /// One lock for each worktree: a commit of the person and the checkpoint of a turn that
     /// ended never change one worktree at the same time.
     locks: Arc<Mutex<Locks>>,
+    push_reviews: Arc<Mutex<push::review::Reviews>>,
     /// How a hook of the repository is started with the rights of a thread; `None` until the
     /// runner gives it, and then no hook runs for any thread.
     as_thread: Option<AsThread>,
@@ -119,6 +128,7 @@ impl Engine {
             git,
             home,
             locks: Arc::default(),
+            push_reviews: Arc::default(),
             as_thread: None,
             held: Arc::default(),
         }
@@ -164,13 +174,22 @@ impl Engine {
     /// # Errors
     /// A [`GitRefusal`] when the thread has no worktree or `git` fails.
     pub async fn turn_ended(&self, target: Target<'_>, turn: u32) -> Result<(), GitRefusal> {
+        self.turn_checkpoint(target, turn, None).await
+    }
+
+    pub(super) async fn turn_checkpoint(
+        &self,
+        target: Target<'_>,
+        turn: u32,
+        completion: Option<checkpoint::ReviewCompletion>,
+    ) -> Result<(), GitRefusal> {
         self.closed()?;
         let _alone = self.alone(target.thread, target.repository).await;
         let _index = self.index(target).await;
         self.closed()?;
         let worktree = self.home.worktree(target.thread, target.repository)?;
         let git = self.git.for_worktree(&worktree).await?;
-        checkpoint::capture(&git, &worktree, turn).await?;
+        checkpoint::capture(&git, &worktree, turn, completion).await?;
         Ok(())
     }
 
@@ -202,15 +221,9 @@ impl Engine {
             return GitOutcome::Refused { why };
         }
         let done = match self.home.worktree(target.thread, target.repository) {
-            Ok(worktree) if own_thread => match action {
-                GitAction::Push {
-                    default_branch_allowed,
-                } => {
-                    let asked = (caller, default_branch_allowed);
-                    self.push(asked, &worktree, index).await
-                }
-                action => self.act(caller, &worktree, action).await,
-            },
+            Ok(worktree) if own_thread => {
+                self.in_worktree((caller, index), &worktree, action).await
+            }
             Ok(_) => Err(GitRefusal::NoWorktree),
             // A worktree that is not whole is still removed, so that it holds nothing.
             Err(_) if own_thread && action == GitAction::Remove && !caller.running => {
@@ -222,29 +235,41 @@ impl Engine {
         done.unwrap_or_else(|why| GitOutcome::Refused { why })
     }
 
+    async fn in_worktree(
+        &self,
+        (caller, index): (Caller, tokio::sync::OwnedMutexGuard<()>),
+        worktree: &Worktree,
+        action: GitAction,
+    ) -> Result<GitOutcome, GitRefusal> {
+        match action {
+            GitAction::Push {
+                default_branch_allowed,
+            } => {
+                let asked = (
+                    caller,
+                    PushRequest::Direct {
+                        default_branch_allowed,
+                    },
+                );
+                self.push(asked, worktree, index).await
+            }
+            GitAction::PreviewPush => {
+                self.push((caller, PushRequest::Preview), worktree, index)
+                    .await
+            }
+            GitAction::ConfirmPush { review } => {
+                self.push((caller, PushRequest::Confirm(review)), worktree, index)
+                    .await
+            }
+            GitAction::AskRemote => self.ask_remote(caller, worktree, index).await,
+            action => self.act(caller, worktree, action).await,
+        }
+    }
+
     /// The lock of the index of the runner for the worktree of `target`.
     async fn index(&self, target: Target<'_>) -> tokio::sync::OwnedMutexGuard<()> {
         let name = format!("{}/index", target.repository);
         self.alone(target.thread, &name).await
-    }
-
-    /// A push: the checks with the index held, then the remote without it.
-    async fn push(
-        &self,
-        (caller, default_branch_allowed): (Caller, bool),
-        worktree: &Worktree,
-        index: tokio::sync::OwnedMutexGuard<()>,
-    ) -> Result<GitOutcome, GitRefusal> {
-        if caller.running {
-            return Err(GitRefusal::Running);
-        }
-        let git = &self.git.for_worktree(worktree).await?;
-        let listed = &project::settings(git, &worktree.layout(), worktree.folder()).await?;
-        let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, listed));
-        trust::accepted(worktree, listed, hooks.as_ref())?;
-        let ready = push::ready(git, worktree, listed, default_branch_allowed).await?;
-        drop(index);
-        push::send(git, worktree, (ready, listed), hooks.as_ref()).await
     }
 
     async fn act(
@@ -272,34 +297,29 @@ impl Engine {
                 let shown = (scope, ignore_whitespace);
                 GitOutcome::Changes(changes::shown(git, worktree, shown, !caller.agent).await?)
             }
+            GitAction::ReviewCommit => {
+                GitOutcome::Changes(workspace::review_commit(git, worktree).await?)
+            }
             GitAction::Revert { turn } => GitOutcome::Reverted {
                 turn,
                 undo: revert::to_turn(git, worktree, turn).await?,
             },
+            GitAction::RestoreFiles { restore } => restore::run(git, worktree, restore).await?,
             GitAction::Commit {
                 message,
                 reviewed,
                 files,
                 new_branch,
             } => {
-                let listed = listed().await?;
-                let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, &listed));
-                trust::accepted(worktree, &listed, hooks.as_ref())?;
-                let asked = commit::Asked {
-                    message: &message,
-                    reviewed: &reviewed,
-                    files: files.as_deref(),
-                    new_branch: new_branch.as_deref(),
-                    who: &run::settings::person(&listed),
-                    hooks: hooks.as_ref(),
-                };
-                // A branch that this call makes is written to the record as one of the thread.
-                let own = |name: &str| self.rewrite(worktree, |r| r.branches.push(name.to_owned()));
-                let (commit, branch) = commit::make(git, worktree, asked, &own).await?;
-                GitOutcome::Committed { commit, branch }
+                self.commit(
+                    (caller, git, worktree),
+                    (&message, &reviewed),
+                    (files.as_deref(), new_branch.as_deref()),
+                )
+                .await?
             }
             GitAction::PullRequest => GitOutcome::PullRequest(
-                pull_request::prepare(git, worktree, &listed().await?).await?,
+                pull_request::prepare(&self.home, git, worktree, &listed().await?).await?,
             ),
             GitAction::Forget { before } => GitOutcome::Checkpoints {
                 checkpoints: checkpoint::forget_before(git, worktree, before).await?,
@@ -310,7 +330,12 @@ impl Engine {
                     .await?
             }
             // A push has its own way through the locks ([`Engine::push`]).
-            GitAction::Push { .. } => return Err(GitRefusal::Running),
+            GitAction::Push { .. }
+            | GitAction::PreviewPush
+            | GitAction::ConfirmPush { .. }
+            | GitAction::AskRemote => {
+                return Err(GitRefusal::Running);
+            }
         })
     }
 
@@ -328,31 +353,9 @@ impl Engine {
             return self.trust(worktree, seen, shown);
         }
         let status = trust::status_with(git, worktree, listed, hooks.as_ref());
-        Ok(GitOutcome::Status(status.await?))
-    }
-
-    /// Writes down that the person accepts who a commit is from and where a push goes, as
-    /// they are now, when they are what the page showed (`shown`) and each could be shown.
-    fn trust(
-        &self,
-        worktree: &Worktree,
-        seen: std::collections::BTreeMap<String, String>,
-        shown: &str,
-    ) -> Result<GitOutcome, GitRefusal> {
-        let what = trust::changed(worktree.record().trusted.as_ref(), &seen);
-        if what.len() > trust::MOST_NAMES {
-            return Err(GitRefusal::Failed {
-                said: "too many settings changed to show them; nothing is accepted".to_owned(),
-            });
-        }
-        if trust::digest(&seen) != shown {
-            return Err(GitRefusal::Changed {
-                what: trust::first(what),
-            });
-        }
-        trust::keep_baseline(&self.home, &worktree.record().project, &seen)?;
-        self.rewrite(worktree, |record| record.trusted = Some(seen))?;
-        Ok(GitOutcome::Trusted)
+        let mut status = status.await?;
+        status.remote_check = remote::cached(&self.home, git, worktree, listed).await;
+        Ok(GitOutcome::Status(Box::new(status)))
     }
 
     /// Changes the record of the worktree and writes it: a branch that the runner made for the

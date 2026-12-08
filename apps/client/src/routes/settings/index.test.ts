@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { indexOf } from './index';
+import { matchingSections } from './search';
 
 const DESKTOP = { keyStore: true, agentThreads: true, stayAwake: true, desktopRows: true, mcpPermissions: true };
 
@@ -10,7 +11,7 @@ it('R-222: the index has VPN for a hub with a VPN, and leaves it out for a hub t
 
 it('R-224, OD-THR61: the index is in four groups, and each entry names its group', () => {
   const entries = indexOf({ ...DESKTOP, vpn: true });
-  expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Stay awake', 'Appearance', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Integrations', 'API keys', 'VPN']);
+  expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Stay awake', 'Appearance', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN']);
   expect([...new Set(entries.map((entry) => entry.group))]).toEqual(['Hub and account', 'This computer', 'Code', 'Connections']);
   expect(entries.find((entry) => entry.title === 'Appearance')?.group).toBe('This computer');
 });
@@ -18,6 +19,7 @@ it('R-224, OD-THR61: the index is in four groups, and each entry names its group
 it('HSE-010: the index still finds Routes, after Hub, and opens it in Hosting', () => {
   const browser = indexOf({ keyStore: false, stayAwake: false, desktopRows: false, mcpPermissions: false, vpn: false });
   expect(browser.map((entry) => entry.id)).not.toContain('settings-code-shortcuts');
+  expect(browser.map((entry) => entry.id)).not.toContain('settings-code-notifications');
   expect(browser.slice(0, 2).map((entry) => entry.title)).toEqual(['Account', 'Routes in Hosting']);
   expect(indexOf({ ...DESKTOP, vpn: true }).find((entry) => entry.title === 'Routes in Hosting')?.href).toBe('/hosting/routes');
 });
@@ -31,4 +33,14 @@ it('indexes conditional local sections only when their content is present', () =
   expect(shown.find((entry) => entry.id === 'settings-remote-access')?.group).toBe('This computer');
   expect(shown.find((entry) => entry.id === 'settings-local-hub')?.group).toBe('This computer');
   expect(shown.find((entry) => entry.id === 'settings-link-devices')?.group).toBe('Hub and account');
+});
+
+it.each([
+  ['keyboard', 'Code shortcuts'],
+  ['code quiet hours', 'Code notifications'],
+])('TC6, SET-004: finds the desktop Code setting for %s', (query, title) => {
+  const desktop = indexOf({ ...DESKTOP, vpn: false });
+  const web = indexOf({ ...DESKTOP, agentThreads: false, vpn: false });
+  expect(matchingSections(desktop, query).map((entry) => entry.title)).toContain(title);
+  expect(matchingSections(web, query).map((entry) => entry.title)).not.toContain(title);
 });

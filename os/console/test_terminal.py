@@ -108,6 +108,25 @@ class TerminalLifecycle(unittest.TestCase):
         wait_until(lambda: all(not Path(f'/proc/{pid}').exists() for pid in processes),
                    'Closing the terminal left its shell or foreground command alive')
 
+    def xterm_size(self):
+        shown = subprocess.check_output([
+            '/run/current-system/sw/bin/xdotool', 'getwindowgeometry', '--shell', self.window,
+        ], text=True)
+        values = dict(line.split('=', 1) for line in shown.splitlines() if '=' in line)
+        return int(values['WIDTH']), int(values['HEIGHT'])
+
+    def fills_surface(self):
+        scale = self.terminal.surface.devicePixelRatioF()
+        width, height = self.xterm_size()
+        return (abs(width - self.terminal.surface.width() * scale) < 32
+                and abs(height - self.terminal.surface.height() * scale) < 32)
+
+    def test_terminal_fills_the_window_and_follows_its_size(self):
+        wait_until(self.fills_surface, 'The terminal stayed at its default size inside the window')
+        self.terminal.showNormal()
+        self.terminal.resize(640, 400)
+        wait_until(self.fills_surface, 'The terminal did not follow a new window size')
+
     def test_shell_exit_dismisses_terminal(self):
         self.enter('exit')
         wait_until(lambda: not self.terminal.isVisible(), 'Shell exit left an empty terminal window')

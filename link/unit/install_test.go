@@ -128,8 +128,17 @@ func TestTheCommandShowsWhetherTheUnitIsInstalledAndRefusesAWrongUse(t *testing.
 	if !strings.HasPrefix(out.String(), `{"installed":false,"file":"`+home) {
 		t.Errorf("show = %q", out.String())
 	}
+	stable := out.String()
+	out.Reset()
+	if err := Command(context.Background(), []string{"show", "-channel", "nightly"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "nightly") || out.String() == stable {
+		t.Errorf("show -channel nightly = %q, the same unit as stable %q", out.String(), stable)
+	}
 	for _, args := range [][]string{
-		nil, {"sideways"}, {"show", "more"},
+		nil, {"sideways"}, {"show", "more"}, {"remove", "more"}, {"show", "-channel", "Nightly"},
+		{"install", "-state", "/s", "-listen", "127.0.0.1:41001", "-channel", "../x"},
 		{"install"}, {"install", "-state", "/s"}, {"install", "-state", "/s", "-listen", "0.0.0.0:41001"},
 		{"install", "-state", "/s", "-listen", "127.0.0.1:0"}, {"install", "-state", "relative", "-listen", "127.0.0.1:41001"},
 	} {

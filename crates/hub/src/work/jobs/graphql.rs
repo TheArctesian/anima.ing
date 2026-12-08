@@ -2,7 +2,7 @@ mod application_work;
 mod change;
 mod view;
 
-use async_graphql::{Context, ID, Object, Result};
+use async_graphql::{Context, ID, MergedObject, Object, Result};
 use daemon_core::wire::StopReason;
 
 use super::store::{admin, history};
@@ -16,15 +16,25 @@ use crate::{
     ids::JobId,
 };
 
-pub use change::Mutation;
-
 use view::{WorkJobDetail, WorkJobPage, WorkJobState};
 
+/// The job roots and the device lease roots of the work route, under the one name the schema
+/// merges (K10, TH140).
+#[derive(MergedObject, Default)]
+#[graphql(name = "WorkQueries")]
+pub struct Query(JobsQuery, super::device_work::graphql::Query);
+
+/// The job changes and the device lease changes of the work route, under the one name the
+/// schema merges (K10, TH140).
+#[derive(MergedObject, Default)]
+#[graphql(name = "WorkMutations")]
+pub struct Mutation(change::Mutation, super::device_work::graphql::Mutation);
+
 #[derive(Default)]
-pub struct Query;
+pub struct JobsQuery;
 
 #[Object(name = "JobsQuery")]
-impl Query {
+impl JobsQuery {
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,

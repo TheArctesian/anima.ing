@@ -70,7 +70,7 @@ fn child_exited(status: ExitStatus) -> io::Error {
     if status.code() == Some(i32::from(LOCK_BUSY_EXIT)) {
         io::Error::new(
             io::ErrorKind::WouldBlock,
-            "another holder owns the thread lock",
+            agent_threads::startup::StartupIssue::HolderLocked,
         )
     } else {
         invalid()
