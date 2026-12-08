@@ -9204,6 +9204,36 @@ a login token:
    Expected: a trigger with outcome SKIPPED and reason PAUSED; `anima code bot show <bot>` counts one skipped event.
 7. Read the log of the hub for the time of the steps.
    Expected: no line holds the text of a comment, a login or an email address.
+## HT-NEW-th190schedule — The schedule of a bot of Code against a real node and a real clock (TH190)
+
+Status: Open. Related: TH190 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-264 to THR-266,
+OD-THR133.
+
+Built on the branch `bots/th190-schedule`: the schedule `bots::schedule` of the hub reads each bot each 30 seconds and
+writes one trigger SCHEDULE for the last time of its schedule that came. The tests used a fixed clock and stand-in
+facts of the node. Nobody has run the schedule on a hub that runs for days, across a real change of daylight saving
+time, or with a real node whose daemon reports its switches. No run starts yet (TH193): a ready bot waits with
+RUNNER_NOT_READY.
+
+Steps, with a hub, `anima` signed in with a login token, and a node with the daemon whose switch "Threads may start
+here" is on with the folder of a repository of a project in its list:
+
+1. Make a bot on that node and folder with a schedule of each hour (`everyHours` 1) in your time zone, and confirm its
+   terms. Run `anima code bot show <bot>`.
+   Expected: the next time is the next full hour of your clock, and five times show, one hour apart.
+2. Wait until five minutes after the next full hour, and run `anima code bot triggers <bot>`.
+   Expected: one trigger SCHEDULE for that hour, outcome WAITING, reason RUNNER_NOT_READY.
+3. Wait one more hour and run the command again.
+   Expected: a second trigger for the next hour, outcome REFUSED, reason PENDING_FULL.
+4. On the node, run `anima-daemon threads here off`. Wait for the next full hour and five minutes.
+   Expected: no new WAITING trigger; the new trigger is REFUSED with THREADS_OFF (or PENDING_FULL while the first
+   time still waits).
+5. Stop the daemon of the node for more than 24 hours, then start it, and read the triggers.
+   Expected: the first trigger is REFUSED with WAITED_TOO_LONG; each hour wrote at most one trigger.
+6. Run `anima code bot pause <bot>`, wait for the next full hour and five minutes, and run `anima code bot show <bot>`.
+   Expected: a trigger SKIPPED with reason PAUSED, one skipped trigger counted, and no next time.
+7. Read the log of the hub for the time of the steps.
+   Expected: no line holds the instructions of the bot.
 ## HT-NEW-th204runner — The copy of a sign-in on the hub, its removal and the install of a program (TH204)
 
 Status: Open. Related: TH204 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-264, THR-290,
