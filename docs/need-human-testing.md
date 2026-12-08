@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-nightlylink | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
@@ -8801,5 +8802,45 @@ Steps, on a laptop with Anima OS of this build:
    Expected: the computer is added, or the dialog names the program that stopped and its reason. If it stops, run
    `journalctl -b -t anima-os-session -u anima-link -u anima-remote-access -u anima-daemon` in the administration
    terminal and record the lines, without tokens.
+
+Result: Open.
+
+## HT-NEW-nightlylink — The nightly and the stable app each keep their own device link
+
+Status: Open. Plan: B8w of projects-and-builds-plan.md. Ruling: R-NEW-nightlyapart.
+
+Built on the branch `fix/link-per-channel`. Before this change, the nightly and the stable app used one folder, one
+copy of `anima-link` and one unit (`ing.anima.link`): each start of the other app put in its own program and
+restarted the link, so the open app showed "Not on the network" for a moment. Now the nightly keeps the folder
+`~/Library/Application Support/ing.anima.nightly` (Linux: `~/.local/share/anima-nightly`) and the unit
+`ing.anima.link.nightly` (Linux: `anima-link-nightly.service`). Its link makes the daemon socket `link-nightly.sock`.
+The stable app keeps the names of before, so a stable app without B8w can be used for this check. The daemon stays one
+daemon for both apps. At each start the nightly enrols it through its own link when it goes through the link of the
+stable app; a stable app that holds B8w leaves it alone while the link of the nightly serves its socket.
+
+The tests prove the names with a stand-in for `anima-link` and the plans of the unit, and which app enrols the daemon
+for each state of the two links with a stand-in for the sockets and the hub. Nobody has run two real links, joined the
+hosted hub from the nightly, or seen the daemon move from one link to the other, on a real computer. A stable app
+without B8w makes a code for the daemon only when its own device does not report yet, so it does not take the daemon
+back from the nightly; the steps use such an app. A computer that had only the nightly keeps the unit
+`ing.anima.link` of before, which runs the link of the stable folder; these steps do not cover it.
+
+Steps, on a Mac:
+
+1. Open the stable app, signed in to the hosted hub. Then install and open the nightly that holds B8w.
+   Expected: the nightly asks you to sign in. After the sign-in, it opens the hosted hub, and Devices has one more
+   device for this computer. `launchctl list | grep ing.anima.link` shows `ing.anima.link` and
+   `ing.anima.link.nightly`.
+2. Run `launchctl print gui/$(id -u)/ing.anima.link | grep pid` and the same for `ing.anima.link.nightly`, and
+   write down the two numbers. Quit the nightly and open the stable app. Quit the stable app and open the nightly.
+   Expected: each app opens on the network, with no "Not on the network". The two numbers are the same as before.
+3. In the nightly, open the new device of this computer on Devices. Run
+   `grep hub "$HOME/Library/Application Support/anima-daemon/daemon.json"`.
+   Expected: no window of the app asked you to install or enrol the daemon (macOS can ask whether the daemon may read
+   its key in the Keychain: allow it). The metrics of the new device change each minute. The line names
+   `link-nightly.sock`.
+4. Quit the nightly. Quit and open the stable app. Run the `grep` of step 3 again.
+   Expected: the line still names `link-nightly.sock`. In the stable app, the device of this computer of before shows no
+   new metrics.
 
 Result: Open.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	unixpath "path"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -13,11 +14,31 @@ import (
 // ErrRefused means that the unit cannot be made from what was given; the message names the wrong value.
 var ErrRefused = errors.New("unit: refused")
 
-// Label is the name of the LaunchAgent, and ServiceName the name of the systemd unit.
-const (
-	Label       = "ing.anima.link"
-	ServiceName = "anima-link.service"
-)
+// Channel is the release channel of the application that keeps the unit. Each channel has its own unit,
+// so that two applications on one computer never replace each other's link (R-NEW-nightlyapart). The
+// stable channel is the empty one and keeps the names of before.
+type Channel string
+
+var channelName = regexp.MustCompile(`^[a-z]{1,16}$`)
+
+func (c Channel) check() error {
+	if c != "" && !channelName.MatchString(string(c)) {
+		return refused("the channel must be 1 to 16 lower-case letters, like nightly")
+	}
+	return nil
+}
+
+// suffix is the channel after separator, and nothing for the stable channel.
+func (c Channel) suffix(separator string) string {
+	if c == "" {
+		return ""
+	}
+	return separator + string(c)
+}
+
+// label is the name of the LaunchAgent, and service the name of the systemd unit.
+func (c Channel) label() string   { return "ing.anima.link" + c.suffix(".") }
+func (c Channel) service() string { return "anima-link" + c.suffix("-") + ".service" }
 
 // Settings is what the unit runs: `Program device -state State -listen 127.0.0.1:Port [-daemon-socket DaemonSocket]`.
 type Settings struct {
@@ -31,7 +52,7 @@ type Settings struct {
 	DaemonSocket string
 }
 
-// System is the computer and the user that the unit is for.
+// System is the computer, the user and the channel that the unit is for.
 type System struct {
 	// GOOS is a value of runtime.GOOS.
 	GOOS string
@@ -44,6 +65,8 @@ type System struct {
 	ConfigHome string
 	// RuntimeDir is the value of XDG_RUNTIME_DIR (empty when it is not set).
 	RuntimeDir string
+	// Channel is the release channel of the application whose unit it is.
+	Channel Channel
 }
 
 // Step is one fixed command: an absolute program, no shell and no input.
@@ -115,7 +138,7 @@ func (s Settings) arguments() []string {
 }
 
 // launchAgent needs no XML escaping: plainPath lets no such character through.
-func launchAgent(s Settings) string {
+func launchAgent(s Settings, label string) string {
 	var text strings.Builder
 	text.WriteString(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -123,7 +146,7 @@ func launchAgent(s Settings) string {
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>` + Label + `</string>
+    <string>` + label + `</string>
     <key>ProgramArguments</key>
     <array>
 `)
@@ -177,9 +200,10 @@ const (
 )
 
 func darwinPlace(on System) Plan {
-	file := unixpath.Join(on.Home, "Library", "LaunchAgents", Label+".plist")
+	label := on.Channel.label()
+	file := unixpath.Join(on.Home, "Library", "LaunchAgents", label+".plist")
 	domain := "gui/" + strconv.Itoa(on.UID)
-	bootout := Step{Program: launchctl, Args: []string{"bootout", domain + "/" + Label}, MayFail: true}
+	bootout := Step{Program: launchctl, Args: []string{"bootout", domain + "/" + label}, MayFail: true}
 	return Plan{
 		File: file,
 		// A loaded unit is taken out first, so that a new file or a new program is used.
@@ -206,18 +230,22 @@ func linuxPlace(on System) (Plan, error) {
 			Env: []string{"XDG_RUNTIME_DIR=" + runtimeDir}, MayFail: mayFail,
 		}
 	}
+	service := on.Channel.service()
 	return Plan{
-		File: unixpath.Join(config, "systemd", "user", ServiceName),
+		File: unixpath.Join(config, "systemd", "user", service),
 		// restart starts a stopped unit and restarts a running one, so a new program is used.
-		Start: []Step{user(false, "daemon-reload"), user(false, "enable", ServiceName), user(false, "restart", ServiceName)},
-		Stop:  []Step{user(true, "disable", "--now", ServiceName)},
+		Start: []Step{user(false, "daemon-reload"), user(false, "enable", service), user(false, "restart", service)},
+		Stop:  []Step{user(true, "disable", "--now", service)},
 		After: []Step{user(true, "daemon-reload")},
 	}, nil
 }
 
 // Place is where the user's unit is on the system on, with its start and stop commands and no content.
-// It returns ErrRefused for a system that has no unit of the user.
+// It returns ErrRefused for a system that has no unit of the user, and for a channel that cannot be a name.
 func Place(on System) (Plan, error) {
+	if err := on.Channel.check(); err != nil {
+		return Plan{}, err
+	}
 	if on.GOOS == "windows" {
 		return windowsPlace(on)
 	}
@@ -248,7 +276,7 @@ func PlanFor(s Settings, on System) (Plan, error) {
 		return Plan{}, err
 	}
 	if on.GOOS == "darwin" {
-		plan.Content = launchAgent(s)
+		plan.Content = launchAgent(s, on.Channel.label())
 	} else {
 		plan.Content = systemdUnit(s)
 	}

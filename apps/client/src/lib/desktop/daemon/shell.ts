@@ -104,6 +104,23 @@ export async function installDaemon(code: string, origin: string): Promise<Daemo
   }
 }
 
+/**
+ * What this app does with the daemon that each channel of the app shares (R-NEW-nightlyapart): `leave` it to the app
+ * of a channel that comes first, `take` it from the link of a different channel, or let the device of the hub decide.
+ */
+export type DaemonPrecedence = 'leave' | 'take' | 'as-before';
+
+/** An answer that the shell could not give lets the device of the hub decide, as before. */
+export async function daemonPrecedence(): Promise<DaemonPrecedence> {
+  if (!isTauri()) return 'as-before';
+  try {
+    const answer = await invoke('daemon_precedence');
+    return answer === 'leave' || answer === 'take' ? answer : 'as-before';
+  } catch {
+    return 'as-before';
+  }
+}
+
 export type DaemonRemoval = { readonly ok: true; readonly wasHere: boolean } | { readonly ok: false; readonly problem: DaemonShellProblem; readonly message: string };
 
 /** Removes the daemon's unit, token and copy (HMD-056). */

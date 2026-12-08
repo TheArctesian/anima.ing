@@ -20,11 +20,11 @@ pub(super) fn environment(
     .collect()
 }
 
-pub(super) fn private_socket() -> Option<PathBuf> {
+pub(super) fn private_socket(channel: super::Channel) -> Option<PathBuf> {
     let folder = crate::user_folders::of_this_user()?.join("daemon");
     anima_windows::files::directory(&folder).ok()?;
     let private = anima_windows::files::secure(&folder, true).ok()?;
-    let socket = folder.join(super::DAEMON_SOCKET);
+    let socket = folder.join(super::daemon_socket_name(channel));
     (private && socket.as_os_str().len() <= super::LONGEST_SOCKET).then_some(socket)
 }
 
