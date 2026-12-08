@@ -7,4 +7,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Screens: None in this repository yet. The docs site is not built: its code goes in `apps/docs/` (task UD4, OD-UD11).
 - State: Proposed
 - Compared: Not compared
-- Differences: None known. This mockup precedes the site. When UD4 is done, compare the mockup at 1040 px in both light and dark appearance.
+- Differences: None known. The mockup is drawn before the site. Compare it at 1040 px in the light and dark appearance when task UD4 is done.

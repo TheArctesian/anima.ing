@@ -7,4 +7,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Screens: None yet as specified. The client has no screen for the device policy; the stay-awake rows are in [stay-awake](../../../apps/client/src/lib/stay-awake).
 - State: Proposed
 - Compared: Not compared
-- Differences: None known. This mockup precedes the screens. Frame 1 shows the switch for other people off and disabled, as OD-THR125 and OD-LND3 are open. Frame 3 shows OD-LND2 option A and OD-LND4 option B, the recommendations. Names, times and counts are illustrative.
+- Differences: None known. The mockup is drawn before the screens. Frame 1 shows the switch for other people off and disabled, as OD-THR125 and OD-LND3 are open. Frame 3 shows OD-LND2 option A and OD-LND4 option B, the recommendations. Names, times and counts are illustrative.

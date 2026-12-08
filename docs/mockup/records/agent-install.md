@@ -7,4 +7,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Screens: [devices](../../../apps/client/src/routes/devices)
 - State: Proposed
 - Compared: Not compared
-- Differences: None known. This mockup precedes the page. The Agents section and BOT-022 to BOT-024 are open. When the page is built, compare the mockup at 1040 px in both light and dark appearance.
+- Differences: None known. The mockup is drawn before the page. The Agents section is not built, and BOT-022 to BOT-024 are not built. Compare it at 1040 px in the light and dark appearance when the page exists.
