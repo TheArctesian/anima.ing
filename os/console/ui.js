@@ -34,6 +34,8 @@ let state=null,available=[],signedIn=false,email='',locked=true,pending=0,bridge
 const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!locked&&!pending});
 const {close,modal}=dialog;
 const waiting=new Map();
+// The local session publishes the kind of each operation in its unlock reply (OS3-R18).
+let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enrollment=AnimaEnrollment.create({modal,button,icon,escape:esc,busy,refresh});
@@ -120,7 +122,7 @@ function call(op,args={}){
  if(!bridge)return Promise.reject(Error('The local service is starting.'));
  const id=op==='unlock'?'unlock':crypto.randomUUID();
  if(waiting.has(id))return Promise.reject(Error('Wait for the current request.'));
- const quiet=op==='code-attention'||op==='workloads'||op==='work-admission'||op==='data-volumes'||op==='workload-logs'||op==='workload-build-logs'||op==='remote-access-status'||op==='update-status';if(!quiet)pending++;
+ const quiet=operationKinds[op]==='background';if(!quiet)pending++;
  return new Promise((resolve,reject)=>{waiting.set(id,{resolve,reject,quiet});bridge.request(JSON.stringify({id,op,args}));});
 }
 function errorMessage(error){
@@ -250,7 +252,7 @@ root.addEventListener('submit',async e=>{
   if(form.id==='unlock-form'){
    const input=form.elements.password,feedback=form.querySelector('#unlock-feedback'),password=input.value;
    input.value='';feedback.textContent='';
-   try{await call('unlock',{password});}catch(error){
+   try{operationKinds=(await call('unlock',{password}))?.operations??{};}catch(error){
     if(epoch===lockEpoch&&form.isConnected){feedback.textContent=error.message;input.focus();}
     return;
    }

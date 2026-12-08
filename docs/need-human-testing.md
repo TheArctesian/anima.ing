@@ -9374,5 +9374,63 @@ Steps:
    Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
    client; an application installs through Hosting.
 5. Do the steps of HT-192 on this build. Expected: the result of HT-192.
+## HT-NEW-osscale — Anima OS console scale on a 4K panel and after a rotation
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the console no longer fixes its scale when it starts
+(`os/modules/console.nix`). It zooms its pages and scales the header of the administration terminal and the
+sign-in window from the live size of the shared display (`os/console/panel_scale.py`), which the physical viewer
+sets to the size of the panel, and again after each rotation. A new administration terminal uses a font of
+12 points times the scale (`os/console/terminal.py`). `os/console/test_panel_scale.py` proves the scale on
+offscreen screens of fixed sizes. No test used a real panel, a real resize of the shared display, a rotation
+or a terminal that was open before the rotation.
+
+Steps, on a computer with Anima OS of this build and a 3840×2160 panel:
+
+1. Start the computer and look at the lock screen.
+   Expected: the text and the password field are about 2.5 times the size that they have on a 1600×900 panel;
+   the text of the unlock button is easy to read from 60 cm.
+2. Unlock the console and open the administration terminal.
+   Expected: the header text and the × button have the same large size; the terminal text is large too
+   (about 30 points), and `tput cols` gives about 100 or fewer.
+3. Close the terminal. In Settings → Display, rotate the panel to Portrait left and keep the rotation.
+   Expected: after the screen turns, the console fits the portrait panel with no horizontal scroll bar, and the
+   text is smaller than in landscape (scale 1.5) but readable.
+4. Rotate back to Landscape and keep it.
+   Expected: the console returns to the size of step 1.
+5. Repeat steps 1 and 2 on a 1920×1080 panel.
+   Expected: the console looks as before this change (scale 1).
+
+Result: Open.
+
+## HT-NEW-oslock — Anima OS console locks itself after a remote unlock
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the shared console locks by itself after 10 minutes without input,
+when the last RDP or VNC connection ends, and when a physical screen attaches while it is unlocked
+(`os/console/auto_lock.py`, `os/console/app.py`, `os/console/input_idle.py`). The physical side records each new
+screen (`os/console/physical.py`). `os/console/test_auto_lock.py` and `os/console/test_bridge.py` prove the rules
+with a test clock and synthetic connection counts. No test used a real RDP or VNC client, xrdp, the physical
+viewer, `xprintidle` on the installed display, or a real monitor that is connected while the console is unlocked.
+
+Steps, on a computer with Anima OS of this build, a monitor, and a second computer with the Anima app:
+
+1. On the second computer, open RDP to the Anima OS computer. Unlock the console with the admin password and
+   open the administration terminal.
+   Expected: the physical monitor shows the same unlocked console and the terminal.
+2. Close the RDP window on the second computer. Wait 10 seconds and look at the physical monitor.
+   Expected: the console is locked; the administration terminal is closed; the lock screen asks for the password.
+3. Repeat steps 1 and 2 with VNC in place of RDP.
+   Expected: the same result.
+4. Unlock the console at the physical keyboard. Disconnect the monitor cable, wait 5 seconds, and connect it
+   again.
+   Expected: the console is locked when the monitor shows it again.
+5. Unlock the console at the physical keyboard, open the administration terminal and type in it for 2 minutes,
+   then rotate the display in Settings → Display and keep it.
+   Expected: the console stays unlocked while you type and after the rotation.
+6. Leave the unlocked console without input for 11 minutes.
+   Expected: the console is locked.
 
 Result: Open.
