@@ -9183,3 +9183,38 @@ Steps, on a Mac:
    new metrics.
 
 Result: Open.
+
+## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
+
+Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
+layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
+installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
+partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
+Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
+commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
+of OS3-R17).
+
+Steps, on a real computer that you can erase:
+
+1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
+   volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
+   can. Boot the computer from the Anima OS ISO.
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
+   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+   "Excluded" with no reason.
+3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
+   disk is not selected. Choose it again and confirm.
+4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
+   a layer also uses another disk.
+5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
+   starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
+6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
+   Expected: the lines name the failed command and its error text. They contain no password or hash.
+7. At the last step, click Restart and then Shut down in a second test. Expected: the buttons work. If the power
+   request does not finish in 10 seconds, the buttons turn on again.
+8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
+   and the previous orientation returns when it ends.
+
+Result: Open.
