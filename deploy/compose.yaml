@@ -188,7 +188,7 @@ services:
       # do not contain it: a service URL parameter such as `template` still makes Apprise fetch
       # any URL. Containment is the host firewall rule for 172.30.3.10, a required live step
       # before Apprise runs (README, Phase 3 operator changes).
-      ANIMA_PROBE_DENY: ${ANIMA_HUB_SUBNET:-172.30.0.0/24},${ANIMA_DATABASE_SUBNET:-172.30.1.0/24},${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32,${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24},${ANIMA_ACME_SUBNET:-172.30.4.0/24},${ANIMA_ROUTES_SUBNET:-172.30.5.0/24},172.17.0.0/16,172.30.3.0/29,172.30.3.8/31,172.30.3.11/32,172.30.3.12/30,172.30.3.16/28,172.30.3.32/27,172.30.3.64/26,172.30.3.128/25
+      ANIMA_PROBE_DENY: ${ANIMA_HUB_SUBNET:-172.30.0.0/24},${ANIMA_DATABASE_SUBNET:-172.30.1.0/24},${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32,${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24},${ANIMA_ACME_SUBNET:-172.30.4.0/24},${ANIMA_ROUTES_SUBNET:-172.30.5.0/24},${ANIMA_RUNNER_SUBNET:-172.30.6.0/24},172.17.0.0/16,172.30.3.0/29,172.30.3.8/31,172.30.3.11/32,172.30.3.12/30,172.30.3.16/28,172.30.3.32/27,172.30.3.64/26,172.30.3.128/25
       # Tailscale status and ping checks go through the proxy; empty makes them Unknown (K7).
       ANIMA_TAILSCALE_LOCALAPI: ${ANIMA_TAILSCALE_LOCALAPI:-localapi:8080}
       # The VPN broker's socket (R-055, VP-7): keys, registration and route approval. With no
@@ -210,12 +210,20 @@ services:
       # /run/anima-routes/routes.sock. The hub answers only the user ID of the proxy.
       ANIMA_ROUTES_SOCKET: ${ANIMA_ROUTES_SOCKET:-}
       ANIMA_ROUTES_PROXY_UID: "10002"
+      # The socket of the runner (K12, TH214): the hub serves it in the volume `runner_socket` and
+      # answers only the user ID of the supervisor, 10003, that proves the token (TH215). Empty means
+      # no runner (NOT_INSTALLED); the default is the socket of the service `runner`.
+      ANIMA_RUNNER_SOCKET: ${ANIMA_RUNNER_SOCKET:-/run/anima-runner/runner.sock}
+      ANIMA_RUNNER_UID: "10003"
+      ANIMA_RUNNER_TOKEN_FILE: /run/secrets/runner_token
     secrets:
       - source: hub_database_url
         target: database_url
       - anima_key
       - r2_access_key_id
       - r2_secret_access_key
+      - source: runner_token_hub
+        target: runner_token
     volumes:
       - certs:/certs:ro
       # The updater key and its password (R-117, D-44): a folder, not two `secrets:` entries,
@@ -236,6 +244,8 @@ services:
         read_only: true
       # The folder of the socket of the route proxy: 10001:10001 0750, from the image.
       - routes_socket:/run/anima-routes
+      # The folder of the socket of the runner: 10001:10003 2750, from the image (K12 Section 2.3).
+      - runner_socket:/run/anima-runner
     tmpfs: ["/tmp"]
     # `anima-hub health` asks GET /health over TLS on the listen address, pinned to tls.pem.
     # After a renewal it fails until the hub's hourly reload; unhealthy restarts nothing.
@@ -342,6 +352,60 @@ services:
         condition: service_started
     restart: on-failure
 
+  # The runner of the hub (task TH214, K12, R-NEW-codev6j): the programs of the bots run here,
+  # apart from the hub. It has no profile: it starts with each deployment (OD-THR159 B). It holds
+  # no secret of the hub and no route to PostgreSQL. It has only a route to the internet, and the
+  # host firewall closes the rest (`bin/runner-firewall`, README "Runner"). The hub dials nothing:
+  # the supervisor dials the socket of the hub in the volume `runner_socket` (OD-THR154).
+  runner:
+    <<: *hardened
+    image: anima-runner:local
+    build:
+      context: ..
+      dockerfile: deploy/runner/Dockerfile
+    # `anima-runner` changes to 10003 at once and keeps three capabilities (K12 Section 2.2).
+    user: "0:0"
+    cap_add: [SETUID, SETGID, KILL]
+    # Reaps the processes of the runs.
+    init: true
+    ulimits:
+      core: 0
+    # Placeholders until TH219 measures one run of each program (K12 Section 9).
+    pids_limit: ${ANIMA_RUNNER_PIDS:-1024}
+    cpus: ${ANIMA_RUNNER_CPUS:-1.0}
+    mem_limit: ${ANIMA_RUNNER_MEMORY:-2g}
+    # Equal to mem_limit: no swap, so no page of a home of a run reaches a disk.
+    memswap_limit: ${ANIMA_RUNNER_MEMORY:-2g}
+    environment:
+      ANIMA_RUNNER_HUB_SOCKET: /run/anima-runner/runner.sock
+      ANIMA_RUNNER_TOKEN_FILE: /run/secrets/runner_token
+      ANIMA_RUNNER_SLOTS: ${ANIMA_RUNNER_SLOTS:-2}
+      ANIMA_RUNNER_RUN_DISK: ${ANIMA_RUNNER_RUN_DISK:-4g}
+      ANIMA_LOG: ${ANIMA_LOG:-info}
+    secrets:
+      - source: runner_token_runner
+        target: runner_token
+    volumes:
+      - runner_data:/var/lib/anima-runner
+      - runner_socket:/run/anima-runner:ro
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,mode=1777
+      - /runs:rw,nosuid,nodev,size=${ANIMA_RUNNER_HOMES:-256m},mode=1733
+    networks:
+      runner:
+        ipv4_address: ${ANIMA_RUNNER_IP:-172.30.6.10}
+    healthcheck:
+      test: ["CMD", "anima-runner", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 30s
+    depends_on:
+      hub:
+        condition: service_started
+    restart: unless-stopped
+
 networks:
   # No route out: PostgreSQL has no reason to reach the internet (DB-001).
   database:
@@ -384,6 +448,14 @@ networks:
     ipam:
       config:
         - subnet: ${ANIMA_ACME_SUBNET:-172.30.4.0/24}
+  # The runner only, with a route out: the agent programs call their vendors (K12 Section 2.3). A
+  # fixed subnet, so the deny list of the hub and the host firewall can hold it. No other service
+  # joins it, and IPv6 is off.
+  runner:
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: ${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}
 
 volumes:
   postgres_data: {}
@@ -391,6 +463,8 @@ volumes:
   lego_state: {}
   gateway_drives: {}
   routes_socket: {}
+  runner_data: {}
+  runner_socket: {}
 
 secrets:
   postgres_password:
@@ -411,3 +485,9 @@ secrets:
     file: ./secrets/r2_access_key_id
   r2_secret_access_key:
     file: ./secrets/r2_secret_access_key
+  # One token in two files: a file secret keeps the owner and the mode of the host, and one
+  # group cannot hold both users (bin/make-secrets, K12 Section 2.3).
+  runner_token_hub:
+    file: ./secrets/runner_token_hub
+  runner_token_runner:
+    file: ./secrets/runner_token_runner
