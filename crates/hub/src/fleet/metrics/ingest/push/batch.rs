@@ -9,8 +9,8 @@ use daemon_core::{
     inventory::Inventory,
     readings::Drive,
     wire::{
-        RefusalCode, SessionReferences, SessionReferencesReceipt, ThreadSummaries,
-        ThreadSummariesReceipt, TokenHash,
+        RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
+        ThreadSummaries, ThreadSummariesReceipt, TokenHash,
     },
 };
 use sqlx::{PgConnection, PgPool};
@@ -19,6 +19,7 @@ use super::samples::Rows;
 use crate::{
     fleet::{
         agent_threads, agent_usage,
+        bots::sign_ins::{CopiedSignIn, sources},
         devices::{self, Distribution, MetricsSource},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
@@ -58,12 +59,19 @@ pub(super) struct Push<'a> {
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
     /// `None`: the session references are unchanged; `Some`: a greater revision replaces them.
     pub(super) session_references: Option<&'a SessionReferences>,
+    /// `None`: the sign-in states are unchanged; `Some`: a greater revision replaces them (K8
+    /// Section 14.2).
+    pub(super) sign_ins: Option<&'a SignIns>,
 }
 
 /// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
 pub(super) struct Receipts {
     pub(super) threads: Option<ThreadSummariesReceipt>,
     pub(super) sessions: Option<SessionReferencesReceipt>,
+    pub(super) sign_ins: Option<SignInsReceipt>,
+    /// The copies of sign-ins that a sign-out on the node deleted; their runs stop after the
+    /// commit (`forgetSignIn`).
+    pub(super) removed: Vec<CopiedSignIn>,
 }
 
 pub(super) enum Written {
@@ -120,7 +128,7 @@ pub(super) async fn write(
     if taken.needed {
         events::record(&mut tx, bus, now, need_gone(push.device, push.name)).await?;
     }
-    let receipts = record_agents(&mut tx, &push).await?;
+    let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
     Ok(Written::Kept(kept, receipts))
 }
@@ -203,12 +211,30 @@ fn fresh_again(device: DeviceId, name: &str) -> NewEvent {
     }
 }
 
-/// Stores the thread summaries and the session references the batch carries (K8 Sections 4.1
-/// and 13.1), each only when its revision is greater than the stored one.
-async fn record_agents(tx: &mut PgConnection, push: &Push<'_>) -> Result<Receipts, Error> {
+/// Stores the thread summaries, the session references and the sign-in states the batch carries
+/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one.
+async fn record_agents(
+    tx: &mut PgConnection,
+    bus: &Bus,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<Receipts, Error> {
+    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
+    let sessions =
+        agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
+    let (sign_ins, removed) = match push.sign_ins {
+        Some(report) => {
+            let reported = sources::record_reported(tx, (bus, push.device), report, now)
+                .await
+                .map_err(Error::SignIns)?;
+            (Some(reported.receipt), reported.removed)
+        }
+        None => (None, Vec::new()),
+    };
     Ok(Receipts {
-        threads: agent_threads::record_announced(tx, push.device, push.agent_threads).await?,
-        sessions: agent_threads::sessions::record_listed(tx, push.device, push.session_references)
-            .await?,
+        threads,
+        sessions,
+        sign_ins,
+        removed,
     })
 }

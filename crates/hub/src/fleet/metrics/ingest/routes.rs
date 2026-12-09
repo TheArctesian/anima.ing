@@ -138,6 +138,7 @@ fn routes(state: DaemonState) -> Router {
             post(push::thread_upload::serve),
         )
         .merge(push::session_reads::routes())
+        .merge(push::sign_ins::routes())
         .merge(managed_code::code_routes())
         .merge(managed_code::workspace_routes())
         .route("/daemon/v1/renew", post(renew))

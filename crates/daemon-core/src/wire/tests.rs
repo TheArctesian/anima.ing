@@ -13,6 +13,7 @@ mod secrets;
 mod series;
 mod sessions;
 mod shape;
+mod sign_ins;
 mod update;
 mod version;
 mod work;

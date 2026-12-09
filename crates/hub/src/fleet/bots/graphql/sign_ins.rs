@@ -3,8 +3,8 @@
 //! person only, in the app or a browser: a login or browser token, never an API key, a token of
 //! the command line (R-771) or a request that declares an AI agent, so no MCP tool reaches
 //! them (MCP-004). `HubAgentSignIn` holds the
-//! program, the node and the time: no value, no path, no account. `copyAgentSignInToHub` is not
-//! served: its transport from the node is a change of K8 and K10 that waits for its ruling.
+//! program, the node and the time: no value, no path, no account. `copyAgentSignInToHub` is in
+//! [`super::sign_in_copy`] (TH205): R-771 keeps the token of the command line for it.
 
 use async_graphql::{Context, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};

@@ -7,6 +7,7 @@
 mod batch;
 mod samples;
 pub(super) mod session_reads;
+pub(super) mod sign_ins;
 pub(super) mod thread_upload;
 
 use std::net::IpAddr;
@@ -35,7 +36,14 @@ use super::{
 };
 use crate::{
     fleet::metrics::{self, Battery, Gpu, MetricSample, MetricsAdded, Readings},
-    fleet::{agent_usage, devices::Distribution},
+    fleet::{
+        agent_usage,
+        bots::{
+            runner::{channel::Link, on_channel},
+            sign_ins::CopiedSignIn,
+        },
+        devices::Distribution,
+    },
     ids::DeviceId,
 };
 use batch::{Push, Receipts, Written};
@@ -57,7 +65,8 @@ pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response
         return busy();
     };
     let (parts, body) = request.into_parts();
-    match push(&state, (&parts.headers, body), address, now).await {
+    let runner = parts.extensions.get::<Link>();
+    match push(&state, (&parts.headers, body, runner), address, now).await {
         Ok(None) => StatusCode::NO_CONTENT.into_response(),
         Ok(Some(accepted)) => refusals::json(StatusCode::OK, &accepted),
         Err(stop) => state.stopped(stop, (Route::Push, client), now).await,
@@ -71,7 +80,7 @@ fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
 
 async fn push(
     state: &DaemonState,
-    (headers, body): (&HeaderMap, Body),
+    (headers, body, runner): (&HeaderMap, Body, Option<&Link>),
     address: Turn<IpAddr>,
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
@@ -117,6 +126,7 @@ async fn push(
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads: accepted.agent_threads.as_ref(),
         session_references: accepted.session_references.as_ref(),
+        sign_ins: accepted.sign_ins.as_ref(),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
@@ -125,6 +135,7 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
+            forget(runner, &receipts.removed);
             answer(state, device, (held, wants_salt, receipts), now).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
@@ -156,9 +167,19 @@ async fn answer(
         account_salt,
         agent_threads: receipts.threads,
         session_references: receipts.sessions,
+        sign_ins: receipts.sign_ins,
         screen_sharing,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
+}
+
+/// Stops the runs of each copy of a sign-in that a sign-out on the node deleted (OD-THR157 A).
+fn forget(runner: Option<&Link>, removed: &[CopiedSignIn]) {
+    if let Some(runner) = runner {
+        for copy in removed {
+            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        }
+    }
 }
 
 /// The account salt of the hub in standard base64, for the daemon to make the keys of its

@@ -40,7 +40,7 @@
 /// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 98] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 100] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -144,6 +144,9 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 98] = [
     "setBotAskers",
     "hubAgentSignIns",
     "removeHubAgentSignIn",
+    // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
+    "copyAgentSignInToHub",
+    "agentSignInSources",
     // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
     "agentSessionContent",
 ];

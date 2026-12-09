@@ -6,6 +6,7 @@
 mod error;
 mod person;
 pub mod runner;
+pub mod sign_in_copy;
 pub mod sign_ins;
 mod types;
 

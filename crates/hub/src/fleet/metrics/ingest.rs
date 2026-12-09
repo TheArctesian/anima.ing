@@ -92,6 +92,8 @@ pub enum Error {
     Keys(#[source] crate::fleet::credentials::operational::Error),
     #[error("the job cannot be given or changed")]
     Jobs(#[source] crate::work::jobs::Error),
+    #[error("the sign-in report cannot be stored")]
+    SignIns(#[source] crate::fleet::bots::Error),
 }
 
 impl From<devices::Error> for Error {

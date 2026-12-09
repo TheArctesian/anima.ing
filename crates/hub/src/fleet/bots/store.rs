@@ -10,6 +10,7 @@ use crate::ids::BotId;
 pub(in crate::fleet::bots) mod events;
 mod row;
 pub(in crate::fleet::bots) mod schedule;
+pub(super) mod sign_in_sources;
 pub(super) mod sign_ins;
 mod triggers;
 

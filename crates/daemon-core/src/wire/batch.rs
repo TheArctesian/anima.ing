@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::{
     BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, KeyVersion,
-    SessionReferences, ThreadSummaries,
+    SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -76,6 +76,10 @@ pub struct Batch {
         skip_serializing_if = "Option::is_none"
     )]
     pub session_references: Option<SessionReferences>,
+    /// The sign-in state of each agent program of the node, the whole list; absent means
+    /// unchanged (K8 Section 14.2, TH205). A daemon older than TH206 never sends it.
+    #[serde(rename = "signIns", default, skip_serializing_if = "Option::is_none")]
+    pub sign_ins: Option<SignIns>,
     /// The versions of the operational keys in the daemon's cache (K-E5 Section 2.1, R-147). A
     /// daemon without a key cache sends none and is told no keys; a hub older than R-147 ignores
     /// it (K8 Section 1).
@@ -231,6 +235,7 @@ impl Batch {
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,
             session_references: None,
+            sign_ins: None,
             keys: None,
             update: None,
         }
