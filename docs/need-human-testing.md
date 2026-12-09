@@ -9950,3 +9950,39 @@ Steps, on a disposable Linux host with Docker 28 or later, the built image `anim
    Expected: the memory and the swap are the same number (2 GiB), the limit of processes is 1024 and the processor is 1.0.
 
 Result: Open.
+
+## HT-NEW-th193run — A bot runs on the runner of the hub and on a node (TH193)
+
+Status: Open. Related: TH193 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, K12 Sections 5.4, 7.3 and
+7.5, OD-THR158, TH198 findings 2 and 8.
+
+Built on the branch `bots/th193-runs`: `crates/hub/src/fleet/bots/runs/` starts a waiting trigger as a run on the
+runner of the hub or on a node, mints a token that can push to the repository of the bot, renews it, and settles the
+end. The tests played the runner on the real socket of the hub and played GitHub with a fake. They did not mint a
+token from a real GitHub App, did not read a real comment again, did not start a real container, and did not start a
+run on a real node. The drive inside the runner is not built: on the hub a run ends `failed` with `step_failed` after
+its clone. That end is part of the expected result below.
+
+Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
+running (HT-346), Codex installed in the runner and its sign-in copied to the hub:
+
+1. Make a bot on the hub for that repository with a schedule of each hour, confirm its terms, and wait for the next
+   full hour and one minute more.
+   Expected: the trigger of the hour shows STARTED; the bot shows an active run; the audit log has `bot.run` with the
+   thread, the place `hub`, the program and the trigger, and no prompt, no token and no instructions.
+2. Within a minute, read `docker compose logs runner` and the logs of the hub.
+   Expected: no `ghs_` token, no content of the sign-in, no instructions and no prompt in either log.
+3. Wait for the end of the run (about one minute while the drive is not built).
+   Expected: the bot has no active run; the run ended `failed` with `step_failed`; in the GitHub App settings of the
+   repository no installation token of the run is still active (the hub revoked it).
+4. With the bot listening to mentions and with your account on "Who may ask", stop the runner container, write a
+   comment `@anima-<name> look at this` on an issue, wait two minutes, edit the comment, then start the runner again.
+   Expected: the trigger of the comment waits and never starts; after 24 hours it is REFUSED with `WAITED_TOO_LONG`.
+5. Start a run again (step 1) and press Stop on the bot while it runs.
+   Expected: the run ends with the reason `bot_stopped` and the bot has no active run.
+6. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
+   for its time.
+   Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has no
+   active run.
+
+Result: Open.
