@@ -10,10 +10,10 @@ mod inventory;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
+#[cfg(unix)]
+mod revised;
 #[cfg(target_os = "linux")]
 mod screen_sharing;
-#[cfg(unix)]
-mod session_references;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 #[cfg(unix)]
@@ -74,6 +74,9 @@ pub enum Event {
     /// The whole list of this computer's agent sessions, when it changed (K8 Section 13.1).
     #[cfg(unix)]
     SessionReferences(daemon_core::wire::SessionReferences),
+    /// The sign-in state of each agent program, when it changed (K8 Section 14.2).
+    #[cfg(unix)]
+    SignIns(daemon_core::wire::SignIns),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -91,7 +94,7 @@ pub struct Pusher {
     #[cfg(unix)]
     thread_summaries: thread_summaries::Pending,
     #[cfg(unix)]
-    session_references: session_references::Pending,
+    revised: revised::Lists,
     backoff: Backoff,
     /// The largest batch to try; smaller after `TOO_LARGE`.
     limit: usize,
@@ -129,7 +132,7 @@ impl Pusher {
             #[cfg(unix)]
             thread_summaries: thread_summaries::Pending::default(),
             #[cfg(unix)]
-            session_references: session_references::Pending::default(),
+            revised: revised::Lists::default(),
             backoff: Backoff::default(),
             limit: BATCH_POINTS,
             stopped_until: None,
@@ -195,7 +198,9 @@ impl Pusher {
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
             #[cfg(unix)]
-            Event::SessionReferences(list) => self.session_references.replace(list),
+            Event::SessionReferences(list) => self.revised.session_references.replace(list),
+            #[cfg(unix)]
+            Event::SignIns(list) => self.revised.sign_ins.replace(list),
         }
     }
 
@@ -274,7 +279,7 @@ impl Pusher {
                         self.clear_announcements(deferred_inventory);
                         self.usage.done();
                         #[cfg(unix)]
-                        self.session_references.drop_refused();
+                        self.revised.drop_refused();
                     }
                     return Round::Sent;
                 }
