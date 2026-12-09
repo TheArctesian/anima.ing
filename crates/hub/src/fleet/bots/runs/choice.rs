@@ -12,7 +12,7 @@ use super::super::runner::{
     from_channel,
 };
 use super::super::schedule::Node;
-use super::forge::Item;
+use super::forge::Posted;
 
 /// The hub sends a new git token this long before GitHub ends the old one (K12 Section 5.4).
 pub const RENEW_BEFORE: TimeDelta = TimeDelta::minutes(10);
@@ -54,11 +54,11 @@ pub fn node_takes(node: Node) -> bool {
     node.up && node.switched_off().is_none()
 }
 
-/// Whether the copy of an item that the hub read again holds the text that the gate saw: nobody
+/// Whether the copy of the issue or comment that the hub read again holds the text that the gate saw: nobody
 /// edited it (TH198, finding 2).
 #[must_use]
-pub fn unedited(item: &Item) -> bool {
-    found::unedited(item.created_at, item.updated_at)
+pub fn unedited(posted: &Posted) -> bool {
+    found::unedited(posted.created_at, posted.updated_at)
 }
 
 /// How long until the hub sends a new git token for a token that GitHub ends at `expires_at`.

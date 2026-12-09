@@ -4,35 +4,25 @@
 //! reaches the audit log (THR-264, THR-265, THR-280; K12 Sections 5.4, 7.3 and 7.5; OD-THR158 A).
 
 use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Arc, atomic::Ordering},
     time::Duration,
 };
 
 use anima_hub::{
     clock::{Clock, FixedClock},
-    fleet::{
-        bots::{
-            runner::channel::{
-                Link, RunnerState, Timing,
-                listen::{self, Listening},
-            },
-            runs::{
-                Forge, Item, PushToken, Repository, Round, Running, Starter, Unreached, Wanted,
-            },
+    fleet::bots::{
+        runner::channel::{
+            Link, RunnerState, Timing,
+            listen::{self, Listening},
         },
-        credentials::Secret,
+        runs::{Forge, Round, Running, Starter},
     },
-    ids::RepositoryId,
 };
 use anima_runner_channel::{
     admission::Need,
     frame, handshake,
     message::{FromHub, RunKind, StopReason, decode_from_hub},
 };
-use async_trait::async_trait;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tempfile::TempDir;
@@ -40,48 +30,15 @@ use tokio::net::UnixStream;
 
 use super::{
     Bots,
+    github::{GIT_TOKEN, Github},
     runner::{Silent, bots_with, token, version},
     schedule::{Facts, INSTRUCTIONS, READY, at, confirm, hourly, ticking, triggers},
 };
 use crate::hub::{start, test_vault};
 
-const GIT_TOKEN: &str = "ghs_th193pushtokensecret";
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
 const STOP: &str = "mutation($id: ID!) { stopBot(id: $id) { activeRun } }";
-
-/// GitHub as the test plays it: the repository `acme/repo-1` with the branch `main`.
-#[derive(Default)]
-struct Github {
-    minted: AtomicUsize,
-    revoked: AtomicUsize,
-}
-
-#[async_trait]
-impl Forge for Github {
-    async fn repository(&self, _: RepositoryId) -> Result<Repository, Unreached> {
-        Ok(Repository {
-            name: "acme/repo-1".to_owned(),
-            default_branch: Some("main".to_owned()),
-        })
-    }
-
-    async fn push_token(&self, _: RepositoryId) -> Result<PushToken, Unreached> {
-        self.minted.fetch_add(1, Ordering::SeqCst);
-        Ok(PushToken {
-            value: Secret::new(GIT_TOKEN.as_bytes().to_vec()),
-            expires_at: start() + chrono::TimeDelta::hours(1),
-        })
-    }
-
-    async fn item(&self, _: RepositoryId, _: Wanted) -> Result<Option<Item>, Unreached> {
-        Err(Unreached)
-    }
-
-    async fn revoke(&self, _: PushToken) {
-        self.revoked.fetch_add(1, Ordering::SeqCst);
-    }
-}
 
 /// The hub, its runner on a socket that the test speaks for, and GitHub.
 struct Scene {
@@ -91,10 +48,6 @@ struct Scene {
     github: Arc<Github>,
     starter: Starter,
     _folder: TempDir,
-}
-
-fn random() -> Option<[u8; 16]> {
-    Some([9; 16])
 }
 
 impl Scene {
@@ -130,7 +83,7 @@ impl Scene {
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes: Arc::new(Facts(READY)),
             clock,
-            random,
+            random: || Some([9; 16]),
         };
         let starter = Starter::new(running);
         let mut scene = Self {
@@ -332,7 +285,7 @@ async fn th193_thr_279_stop_bot_stops_the_run_on_the_hub_runner(pool: PgPool) {
     assert!(stopped["errors"].is_null(), "{stopped}");
     match scene.receive().await {
         FromHub::Stop(stop) => {
-            assert_eq!((stop.run, stop.reason), (start.run, StopReason::BotStopped))
+            assert_eq!((stop.run, stop.reason), (start.run, StopReason::BotStopped));
         }
         other => panic!("a stop, not {:?}", other.run()),
     }

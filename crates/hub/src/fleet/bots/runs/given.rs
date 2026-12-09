@@ -1,6 +1,6 @@
 //! The trigger that a run takes, and what the hub hands it (THR-265, THR-269; TH198, finding 2):
-//! the oldest waiting trigger of the bot whose item, read again from GitHub, nobody edited since
-//! the gate read it. An edited or a gone item starts nothing; its trigger waits until the hub
+//! the oldest waiting trigger of the bot whose issue or comment, read again from GitHub, nobody edited since
+//! the gate read it. An edited or a gone issue or comment starts nothing; its trigger waits until the hub
 //! refuses it after 24 hours.
 
 use super::super::{
@@ -12,14 +12,14 @@ use super::super::{
 use super::{
     Running, choice,
     compose::{self, Given},
-    forge::{Item, Repository, Wanted},
+    forge::{Posted, Repository, Wanted},
 };
 
-/// A trigger that can become a run, with its repository and, for an event with text, its item.
+/// A trigger that can become a run, with its repository and, for an event with text, its issue or comment.
 pub(super) struct Picked {
     pub trigger: Waiting,
     pub repository: Repository,
-    pub item: Option<Item>,
+    pub posted: Option<Posted>,
 }
 
 /// The oldest waiting trigger of `bot` that can start now; `None` when none waits, when none can
@@ -39,16 +39,16 @@ pub(super) async fn pick(running: &Running, bot: &Bot) -> Result<Option<Picked>,
             return Ok(Some(Picked {
                 trigger,
                 repository,
-                item: None,
+                posted: None,
             }));
         };
-        match running.forge.item(repository_id, wanted).await {
+        match running.forge.posted(repository_id, wanted).await {
             Err(_) => return Ok(None),
-            Ok(Some(item)) if choice::unedited(&item) => {
+            Ok(Some(posted)) if choice::unedited(&posted) => {
                 return Ok(Some(Picked {
                     trigger,
                     repository,
-                    item: Some(item),
+                    posted: Some(posted),
                 }));
             }
             Ok(_) => {}
@@ -72,9 +72,9 @@ pub(super) fn prompt(
         author_login: trigger.author_login.as_deref(),
         on_list: may_ask(bot, trigger.author),
     };
-    let given = (picked.item.as_ref()).map(|item| Given {
+    let given = (picked.posted.as_ref()).map(|posted| Given {
         header,
-        text: &item.text,
+        text: &posted.text,
     });
     let opening = (
         bot.definition.instructions.as_str(),

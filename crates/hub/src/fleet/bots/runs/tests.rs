@@ -8,7 +8,7 @@ use proptest::prelude::*;
 use super::{
     choice::{self, Lack},
     compose::{self, Given},
-    forge::{Item, Wanted},
+    forge::{Posted, Wanted},
 };
 use crate::fleet::bots::{
     events::{Header, Mark},
@@ -144,13 +144,13 @@ fn k12_5_4_a_workspace_takes_only_plain_names() {
 #[test]
 fn th198_2_an_item_is_handed_only_while_nobody_edited_it() {
     let at: DateTime<Utc> = "2030-05-05T12:00:00Z".parse().unwrap();
-    let item = |updated| Item {
+    let posted = |updated| Posted {
         text: String::new(),
         created_at: at,
         updated_at: updated,
     };
-    assert!(choice::unedited(&item(at)));
-    assert!(!choice::unedited(&item(at + TimeDelta::seconds(1))));
+    assert!(choice::unedited(&posted(at)));
+    assert!(!choice::unedited(&posted(at + TimeDelta::seconds(1))));
 }
 
 #[test]

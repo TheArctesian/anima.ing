@@ -35,7 +35,7 @@ use tokio::{task::JoinHandle, time::MissedTickBehavior};
 use uuid::Uuid;
 
 pub use self::compose::HUB_PROMPT_MOST;
-pub use self::forge::{Forge, Item, Live, PushToken, Repository, Unreached, Wanted};
+pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
 use super::{
     Error,
     model::{Bot, Place, Reason, TriggerOutcome},

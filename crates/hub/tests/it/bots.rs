@@ -5,6 +5,7 @@
 mod access;
 mod events;
 mod forgetting;
+mod github;
 mod in_app;
 mod record;
 mod refreshes;

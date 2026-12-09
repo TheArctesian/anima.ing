@@ -1,5 +1,5 @@
 //! What a run needs of GitHub (THR-269, THR-271, OD-THR158 A): the repository that it clones, a
-//! token that can push to that one repository, and the item of its event, read again. The trait is
+//! token that can push to that one repository, and the issue or comment of its event, read again. The trait is
 //! the port that the tests fill; [`Live`] reads through the GitHub App of the hub, with the live
 //! reads of K-E1 Section 13. No text of GitHub and no token reaches a log or an error.
 
@@ -35,16 +35,16 @@ pub struct PushToken {
     pub expires_at: DateTime<Utc>,
 }
 
-/// The item of an event, read again just before the run: its text and its two times, so that the
+/// The issue or comment of an event, read again just before the run: its text and its two times, so that the
 /// hub hands only text that nobody edited since the gate read it (TH198, finding 2).
 #[derive(Clone, PartialEq, Eq)]
-pub struct Item {
+pub struct Posted {
     pub text: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-/// Which item of GitHub an event names: a comment by its ID, or the issue or pull request that
+/// Which issue or comment of GitHub an event names: a comment by its ID, or the issue or pull request that
 /// was opened, by its number. A label and a failed run hand no text: the header line holds their
 /// facts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +54,7 @@ pub enum Wanted {
 }
 
 impl Wanted {
-    /// The item of the event `key` (`comment:<id>`, `opened:<id>`) with the hub's `reference`
+    /// The issue or comment of the event `key` (`comment:<id>`, `opened:<id>`) with the hub's `reference`
     /// (`issue#3`, `pull#12`); `None` for an event that hands no text.
     #[must_use]
     pub fn of(key: &str, reference: &str) -> Option<Self> {
@@ -83,8 +83,8 @@ pub trait Forge: Send + Sync {
     async fn repository(&self, id: RepositoryId) -> Result<Repository, Unreached>;
     /// A new token that can push to `id` only.
     async fn push_token(&self, id: RepositoryId) -> Result<PushToken, Unreached>;
-    /// The item `wanted` of `id`, read again; `None` when it is gone.
-    async fn item(&self, id: RepositoryId, wanted: Wanted) -> Result<Option<Item>, Unreached>;
+    /// The issue or comment `wanted` of `id`, read again; `None` when it is gone.
+    async fn posted(&self, id: RepositoryId, wanted: Wanted) -> Result<Option<Posted>, Unreached>;
     /// Ends a token before its time, at the end of its run.
     async fn revoke(&self, token: PushToken);
 }
@@ -127,7 +127,7 @@ impl Forge for Live {
         })
     }
 
-    async fn item(&self, id: RepositoryId, wanted: Wanted) -> Result<Option<Item>, Unreached> {
+    async fn posted(&self, id: RepositoryId, wanted: Wanted) -> Result<Option<Posted>, Unreached> {
         let readable = self.readable(id).await?;
         let s = &self.scheduling;
         let read = match wanted {
@@ -145,7 +145,7 @@ impl Forge for Live {
             }
         };
         match read {
-            Ok((text, created_at, updated_at)) => Ok(Some(Item {
+            Ok((text, created_at, updated_at)) => Ok(Some(Posted {
                 text,
                 created_at,
                 updated_at,
