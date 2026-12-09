@@ -1,0 +1,149 @@
+//! The life of one run on the hub after its start (K12 Sections 5.2, 5.4, 7.3 and 7.6).
+//!
+//! The task reads the reports of the run until it ends. It acknowledges each batch of events, so
+//! the runner frees its buffer. It sends a new git token 10 minutes before GitHub ends the one the
+//! run holds, and tries again each minute while GitHub cannot give one. At the end it clears the
+//! active run of the bot and ends the token; when the runner refused the start (`egress_open`,
+//! `too_small`, `slots_full`), the trigger waits again with `RUNNER_NOT_READY`.
+//!
+//! The events are not stored as entries of a thread yet: `agent_threads.summaries` needs a device
+//! (K2), and a run on the hub has none. The change of K2 that lets them in is reported with TH193.
+
+use std::{
+    collections::HashSet,
+    sync::{Arc, Mutex, PoisonError},
+};
+
+use anima_runner_channel::message::{RunState, from_hub::Command};
+use chrono::SecondsFormat;
+use serde_json::json;
+use tokio::{sync::mpsc, time::Instant};
+use uuid::Uuid;
+
+use super::super::{Error, runner::channel::RunReport, store::runs as stored};
+use super::{Running, choice, forge::PushToken};
+use crate::ids::{BotId, BotTriggerId, RepositoryId};
+
+/// One run that the hub follows.
+pub(super) struct Followed {
+    pub run: Uuid,
+    pub bot: BotId,
+    pub trigger: BotTriggerId,
+    pub repository: RepositoryId,
+    pub token: PushToken,
+}
+
+/// What a report does to the run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Step {
+    Go,
+    /// The run ended; `refused` when the runner refused its start.
+    End {
+        refused: bool,
+    },
+}
+
+/// The step of one report; `None` is the end of the feed. An `events` batch is acknowledged here.
+pub(super) fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
+    match report {
+        None | Some(RunReport::Lost) => Step::End { refused: false },
+        Some(RunReport::Ended(ended)) => Step::End {
+            refused: ended.result.outcome.as_str() == "refused",
+        },
+        Some(RunReport::State(state)) if state.state == RunState::Refused => {
+            Step::End { refused: true }
+        }
+        Some(RunReport::Events(events)) => {
+            if running.link.ack(run, events.sequence).is_err() {
+                tracing::info!(
+                    job = "bot_runs",
+                    "the events of a run were not acknowledged"
+                );
+            }
+            Step::Go
+        }
+        Some(_) => Step::Go,
+    }
+}
+
+/// Follows `run` until it ends, then settles it.
+pub(super) async fn follow(
+    running: Arc<Running>,
+    followed: Arc<Mutex<HashSet<Uuid>>>,
+    mut run: Followed,
+    mut reports: mpsc::Receiver<RunReport>,
+) {
+    let refused = watch(&running, &mut run, &mut reports).await;
+    if let Err(error) = settle(&running, &run, refused).await {
+        tracing::warn!(job = "bot_runs", %error, "the end of a run was not recorded");
+    }
+    followed
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(&run.run);
+    running.forge.revoke(run.token).await;
+}
+
+/// Reads the reports of `run` and renews its token until it ends; `true` when the runner refused
+/// the start.
+async fn watch(
+    running: &Running,
+    run: &mut Followed,
+    reports: &mut mpsc::Receiver<RunReport>,
+) -> bool {
+    let mut renew_at = Instant::now() + choice::renew_in(run.token.expires_at, running.clock.now());
+    loop {
+        tokio::select! {
+            report = reports.recv() => {
+                if let Step::End { refused } = step(running, run.run, report) {
+                    return refused;
+                }
+            }
+            () = tokio::time::sleep_until(renew_at) => {
+                renew_at = renew(running, run).await;
+            }
+        }
+    }
+}
+
+/// Sends a new git token to the run (K12 Sections 5.4 and 7.4), and gives the time of the next
+/// renewal. The old token ends by itself within 10 minutes: a push that holds it may still be
+/// running.
+async fn renew(running: &Running, run: &mut Followed) -> Instant {
+    let retry = Instant::now() + choice::RENEW_RETRY;
+    let Ok(token) = running.forge.push_token(run.repository).await else {
+        return retry;
+    };
+    let Ok(text) = std::str::from_utf8(token.value.expose()) else {
+        return retry;
+    };
+    let payload = json!({
+        "kind": "git",
+        "token": text,
+        "expiresAt": token.expires_at.to_rfc3339_opts(SecondsFormat::Secs, true),
+    });
+    let command = Command {
+        run: run.run,
+        id: Uuid::now_v7(),
+        payload,
+    };
+    if running.link.command(command).is_err() {
+        running.forge.revoke(token).await;
+        return retry;
+    }
+    let next = Instant::now() + choice::renew_in(token.expires_at, running.clock.now());
+    run.token = token;
+    next
+}
+
+/// Clears the active run of the bot; a start that the runner refused gives its trigger back to
+/// the wait.
+async fn settle(running: &Running, run: &Followed, refused: bool) -> Result<(), Error> {
+    let mut tx = running.pool.begin().await?;
+    if refused {
+        stored::unstarted(&mut tx, run.trigger).await?;
+    }
+    stored::release(&mut *tx, run.bot, run.run).await?;
+    tx.commit().await?;
+    Ok(())
+}

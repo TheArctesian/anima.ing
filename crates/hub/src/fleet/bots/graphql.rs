@@ -216,8 +216,9 @@ impl Mutation {
         let id = bot_id(&id)?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
-        let bot = super::stop(&mut tx, id).await.map_err(to_graphql)?;
-        let entry = trail::stopped(&bot, None, 0);
+        let link = schema_dependency::<Link>(ctx)?;
+        let (bot, run) = super::stop(&mut tx, id, link).await.map_err(to_graphql)?;
+        let entry = trail::stopped(&bot, run, 0);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
         Ok(Bot::shown(bot, view(ctx)?))

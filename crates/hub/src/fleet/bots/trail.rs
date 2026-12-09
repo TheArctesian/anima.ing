@@ -258,3 +258,17 @@ const fn outcome_words(outcome: TriggerOutcome) -> &'static str {
         TriggerOutcome::Refused => "was refused",
     }
 }
+
+/// `bot.run`: the thread (or the launch on a node), the place, the program and the trigger; never
+/// the prompt or a text of GitHub (Section 6.15.1, THR-280).
+#[must_use]
+pub fn ran(bot: &Bot, run: uuid::Uuid, trigger: crate::ids::BotTriggerId) -> TrailEntry {
+    let message = format!("Bot {} started a run.", bot.definition.name);
+    let change = json!({
+        "thread": run.to_string(),
+        "place": place(&bot.definition.place),
+        "program": bot.definition.program.as_str(),
+        "trigger": trigger.to_string(),
+    });
+    entry(bot, (AuditAction::Start, "bot.run"), message, change)
+}

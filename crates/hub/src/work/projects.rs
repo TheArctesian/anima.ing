@@ -97,6 +97,8 @@ pub(crate) struct Readable {
     pub name: String,
     /// GitHub's numeric ID of the repository, as digits.
     pub external_id: String,
+    /// The default branch that the hub last read; the base of the branch of a bot's run (THR-271).
+    pub default_branch: Option<String>,
 }
 
 /// The repository `id` when Projects is on and the repository can be read now, for a caller
@@ -110,6 +112,7 @@ pub(crate) async fn readable(db: &PgPool, id: RepositoryId) -> Option<Readable> 
         account: target.account,
         name: target.name,
         external_id: target.external_id,
+        default_branch: target.default_branch,
     })
 }
 

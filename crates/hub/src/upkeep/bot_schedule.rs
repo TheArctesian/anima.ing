@@ -24,17 +24,21 @@ use tokio::task::JoinHandle;
 
 /// Starts the schedule of the bots.
 pub fn spawn(dependencies: &Dependencies) -> JoinHandle<()> {
+    let ticking = Ticking {
+        pool: dependencies.pool.clone(),
+        bus: dependencies.bus.clone(),
+        nodes: node_facts(dependencies),
+    };
+    tick_schedules(ticking, dependencies.clock.clone(), SCHEDULE_EVERY)
+}
+
+/// The facts of the nodes, for the schedule and for the runs of the bots (TH193).
+pub fn node_facts(dependencies: &Dependencies) -> Arc<dyn Nodes> {
     let (pool, clock) = (&dependencies.pool, &dependencies.clock);
-    let nodes = NodeFacts {
+    Arc::new(NodeFacts {
         db: pool.clone(),
         work: MachineWork::new(pool.clone(), clock.clone()),
-    };
-    let ticking = Ticking {
-        pool: pool.clone(),
-        bus: dependencies.bus.clone(),
-        nodes: Arc::new(nodes),
-    };
-    tick_schedules(ticking, clock.clone(), SCHEDULE_EVERY)
+    })
 }
 
 /// Reads the facts of a node from the domains that hold them.

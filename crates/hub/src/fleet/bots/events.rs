@@ -13,10 +13,10 @@
 //! error (THR-280, LOG-007). A run gets the text later, in the fence of [`fenced`] (THR-269).
 
 mod fence;
-mod found;
+pub(in crate::fleet::bots) mod found;
 mod gate;
 mod mention;
-mod read;
+pub(in crate::fleet::bots) mod read;
 mod taking;
 #[cfg(test)]
 mod tests;
@@ -29,7 +29,7 @@ use tokio::{task::JoinHandle, time::MissedTickBehavior};
 pub use self::fence::{Handed, Header, Mark, TEXT_MOST, fenced, handed, header_line};
 pub(in crate::fleet::bots) use self::{
     found::Event,
-    gate::{Verdict, waits_for},
+    gate::{Verdict, may_ask, waits_for},
 };
 use super::{Error, model::Bot, store};
 use crate::{engine::sources::Scheduling, ids::RepositoryId, work::projects};

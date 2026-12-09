@@ -35,7 +35,7 @@ pub(in crate::fleet::bots) enum Unread {
 
 /// One read: a fresh answer of status 200, parsed. A held answer of an earlier read is never
 /// used, so nothing is read twice as new and nothing is missed for a stale reply.
-pub(super) async fn ask<T>(
+pub(in crate::fleet::bots) async fn ask<T>(
     s: &Scheduling,
     repository: &Readable,
     request: Result<Request, Problem>,
