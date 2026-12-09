@@ -26,6 +26,10 @@ use super::{
 /// The source of a line of the runner log for a start of the hub (THR-044).
 const HUB: &str = "hub";
 
+/// The word of the refusal of a resume that would leave the folder of Anima writable (THR-041,
+/// THR-044, LOG-007): never a folder or a session.
+const RESUME_REFUSED: &str = "hub start refused: resume would leave the folder of Anima writable";
+
 impl Runner {
     pub(in crate::threads::runner) async fn remote_holder(&mut self, frame: &str) {
         let Ok(frame) = serde_json::from_str::<ToRunner>(frame) else {
@@ -167,9 +171,13 @@ impl Runner {
         // The thread continues the session that the hub named and the policy found in the list
         // of this computer (TH209): its row names that session from the start.
         let session = parameters.session.as_ref().map(|id| id.as_str().to_owned());
-        row.session.clone_from(&session);
-        let codex = Codex::for_row(&row, None, self.remote_home().dir())
-            .map(|codex| codex.resuming(session));
+        row.session = session;
+        // THR-041: a resumed Codex thread cannot keep the folder of Anima read-only yet, so the
+        // start is refused before the program starts, with a fixed word only.
+        let Ok(codex) = Codex::continuing(&row, self.remote_home().dir()) else {
+            self.remote.refused = Some((request, RESUME_REFUSED));
+            return None;
+        };
         self.rights_copy(request.runner, path);
         self.threads
             .insert(request.runner, Thread::new(row, None, codex));

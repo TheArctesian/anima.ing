@@ -29,7 +29,7 @@ impl Codex {
             };
         }
         match call {
-            Call::Initialize => Ok(self.initialized(result)),
+            Call::Initialize => self.initialized(result),
             Call::ThreadStart => self.thread_started(result),
             Call::SideChatConfig if result["sideChatToolsInactive"] == true => {
                 Ok(vec![self.ask_to_fork()?])
@@ -81,9 +81,16 @@ impl Codex {
             .collect())
     }
 
-    fn initialized(&mut self, result: &Value) -> Vec<String> {
+    fn initialized(&mut self, result: &Value) -> Result<Vec<String>, String> {
         if self.side_chat {
-            return vec![CodexInput::initialized(), self.read_side_chat_config()];
+            return Ok(vec![
+                CodexInput::initialized(),
+                self.read_side_chat_config(),
+            ]);
+        }
+        // THR-041: a folder kept after `resuming` would go to `thread/resume` with no profile.
+        if self.resume.is_some() && self.keeps_anima() {
+            return Err(super::ResumeRefused.to_string());
         }
         let mcp = self
             .thread_mcp
@@ -109,7 +116,7 @@ impl Codex {
                 self.model.as_ref(),
             ),
         };
-        vec![
+        Ok(vec![
             CodexInput::initialized(),
             thread,
             // The account and its limits stay at the machine (THR-051, THR-132).
@@ -117,6 +124,6 @@ impl Codex {
             CodexInput::account_limits_read(limits),
             CodexInput::model_list(models),
             CodexInput::skills_list(skills, &self.folder),
-        ]
+        ])
     }
 }

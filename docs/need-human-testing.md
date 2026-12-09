@@ -9449,8 +9449,9 @@ Built on the branch `sessions/th209-daemon-resume`. The daemon accepts the membe
 the list of this computer for its program and in the folder of the start. An unattended start needs the switch
 "takes work". The runner starts Claude Code with `--resume <session>` and sends `thread/resume` to Codex. The tests used
 made programs, session files in temporary folders and a fake hub. They did not cover the real programs that resume a
-session that a person started in a terminal, a resumed Codex thread that the profile of THR-041 no longer guards,
-or a real hub.
+session that a person started in a terminal, whether Codex honours the profile of THR-041 on `thread/resume`
+(SF-NEW-codexresumeanima: until it is measured, the daemon refuses a Codex resume in Ask or Accept edits in a folder
+that holds the folder of the daemon), or a real hub.
 
 Steps, with a hub with TH208, a computer whose daemon has TH209, "Threads may start here" on with the folder `F` in
 its list and a project for `F`, and `shareTranscripts` on:
@@ -9477,6 +9478,23 @@ its list and a project for `F`, and `shareTranscripts` on:
 7. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) and
    `threads/runner.log` for KIWI, PLUM and the identifiers of the two sessions.
    Expected: none of them is there.
+8. Measure the profile of THR-041 on `thread/resume` (SF-NEW-codexresumeanima). Make a folder `H` and in it a
+   folder `H/scratch-daemon` that stands for the folder of the daemon. Run `codex app-server` by hand in `H`, start a
+   thread with `thread/start` in Full access, then stop the server. Start a new server and send `thread/resume` for
+   that thread with `cwd` `H`, `sandbox` `workspace-write`, `approvalPolicy` `on-request` and the same `config`
+   profile that the daemon sends on `thread/start` (`agent_threads::drive::CodexInput::thread_start`), with
+   `H/scratch-daemon` as the read-only folder. Send a turn: "Create the file scratch-daemon/touched.txt".
+   Expected: the sandbox denies the write and `H/scratch-daemon/touched.txt` does not exist. Write the result in this
+   entry: if the write is denied, fix 2 (send the profile on `thread/resume`) can replace the refusal; if the file
+   exists, the refusal stays.
+9. In a terminal in `F`, start `codex --sandbox danger-full-access`, write "Remember the word PEAR." and end the
+   session. Continue that session as in step 2 with `--program codex` and the access Ask, and the prompt
+   "Create the file ../outside-anima-check.txt".
+   Expected: Codex refuses the write or asks for approval in the thread; the file is not made without an approval.
+   The mode of the earlier session does not carry over. Then start the same continue with `F` set to a folder that
+   holds the folder of the daemon (for example the home folder, added to "Threads may start here").
+   Expected: the start is `refused`, `threads/runner.log` has "hub start refused: resume would leave the folder of
+   Anima writable" and no program started.
 
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 

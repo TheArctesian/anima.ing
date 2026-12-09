@@ -354,6 +354,7 @@ that owns the area.
 | SF-NEW-botrefusedflood | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
 | SF-NEW-botaskerscli | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-NEW-codev6i) |
 | SF-NEW-botsigninlifecycle | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
+| SF-NEW-codexresumeanima | A resumed Codex thread did not keep the folder of Anima read-only. High | Agent threads, the start that continues a session (task TH209) | Open: the refusal is built on the branch `sessions/th209-daemon-resume`; the send of the profile on `thread/resume` waits for step 8 of HT-NEW-th209resume |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5678,6 +5679,26 @@ Effect, and who can cause it: a person who removes a node expects its sign-ins t
 Correction of a part: the deletion of a node removes the copies that came from it in the same transaction, each with its audit entry (`device_deleted`). Test: `th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from`. Built in commit ea50f300a.
 
 State: Open. The revocation of a token of a node, the reseal after a refresh, the removal of the plain file and the sign-out report are for the runner container lane and TH205 to TH207.
+
+## The security review of the start that continues a session (task TH209, 2026-12-08)
+
+A separate reviewer agent read the branch `sessions/th209-daemon-resume` at commit e519d717e and proved this finding with a failing test.
+
+### SF-NEW-codexresumeanima: A resumed Codex thread did not keep the folder of Anima read-only. High
+
+Requirements: THR-041, THR-040 (5), TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1.
+
+What it is: a start of the hub that continues a Codex session sends `thread/resume`. `Codex::resuming` dropped the folder that the sandbox keeps, and `thread/resume` carried only `"sandbox": "workspace-write"` over the folder of the thread. The profile that keeps the folder of Anima read-only was measured on `thread/start` only. A turn of a resumed thread sent no policy until the mode changed, and the policy of a turn cannot keep a folder in the folder of the thread read-only. The warning of the folder (`crates/daemon/src/threads/notice.rs`) said that Codex in Ask or Accept edits cannot write that folder, which was false for a resumed thread.
+
+Where: `crates/daemon/src/threads/runner/codex.rs` (`resuming`), `crates/daemon/src/threads/runner/remote_code/launch.rs` (`remote_order`), `crates/agent-threads/src/drive/codex_in.rs` (`thread_resume`, `turn_start`).
+
+Effect, and who can cause it: a person or a key that may start a thread on the node continues a Codex session in a folder that holds the folder of the daemon, for example the home folder, in Ask or Accept edits. The agent, or a prompt that turns it, writes the records and the approvals of Anima with no question.
+
+Correction: fix 1, refuse until measured. `Codex::resuming` returns `ResumeRefused` when the folder of the thread holds the folder of the daemon and the mode runs in the sandbox of the folder. `remote_order` refuses such a start before the program starts (`Codex::continuing`). The runner log gets the fixed line "hub start refused: resume would leave the folder of Anima writable", with no folder and no session. The hub gets `refused`, as for each refusal before dispatch (K10 limits of TH209). A folder that is kept after the resume ends the start before `thread/resume` goes. A resume in a folder that does not hold the folder of Anima, a resume in Full access (which never has this protection, as a start in Full access) and a resume of Claude Code are not changed. Tests: `thr_041_a_resume_in_a_mode_of_the_folder_sandbox_in_a_folder_that_holds_anima_is_refused`, `thr_041_a_start_of_the_hub_that_resumes_codex_where_anima_is_refused_and_claude_is_not`, `thr_041_a_folder_kept_after_the_resume_ends_the_start_before_thread_resume`, `th209_a_resume_in_a_folder_with_no_folder_of_anima_sends_the_policy_of_its_mode`.
+
+Open follow-up: fix 2, send the profile of THR-041 (`config`) on `thread/resume`, can replace the refusal only if step 8 of HT-NEW-th209resume shows that Codex honours it on a resume.
+
+State: Open. The refusal is built on the branch `sessions/th209-daemon-resume`, in the commit that adds this entry.
 
 ## Closed
 

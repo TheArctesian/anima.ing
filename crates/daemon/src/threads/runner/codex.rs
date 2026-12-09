@@ -34,6 +34,12 @@ enum Call {
     Other,
 }
 
+/// A resume of a Codex thread that would leave the folder of Anima writable (THR-041, TH209):
+/// `thread/resume` does not carry the profile that keeps it read-only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("a resumed Codex thread cannot keep the folder of Anima read-only")]
+pub struct ResumeRefused;
+
 /// The state of the calls to one Codex server.
 #[derive(Debug)]
 pub struct Codex {
@@ -123,18 +129,31 @@ impl Codex {
         self
     }
 
-    /// A server that continues the thread `thread` of Codex (TH209), when one is named. The
-    /// profile of THR-041 was measured on `thread/start` only, so a resumed thread never counts
-    /// on it: each turn sends its own policy.
-    #[must_use]
-    pub fn resuming(mut self, thread: Option<String>) -> Self {
+    /// A server that continues the thread `thread` of Codex (TH209), when one is named. Call it
+    /// after [`Self::keeping`]. The profile of THR-041 was measured on `thread/start` only, and a
+    /// policy of a turn cannot keep a folder in the folder of the thread read-only, so a resume in
+    /// a folder that holds the folder of Anima, in a mode of the sandbox of the folder, is refused
+    /// until a resume is measured to keep it.
+    ///
+    /// # Errors
+    /// [`ResumeRefused`] when the folder of the thread holds the folder of Anima and the mode runs
+    /// in the sandbox of the folder.
+    pub fn resuming(mut self, thread: Option<String>) -> Result<Self, ResumeRefused> {
         if thread.is_some() {
+            if self.keeps_anima() {
+                return Err(ResumeRefused);
+            }
             self.kept = None;
             self.keeps = false;
             self.thread_mcp = None;
             self.resume = thread;
         }
-        self
+        Ok(self)
+    }
+
+    /// The folder of the thread holds the folder of Anima and the mode should keep it read-only.
+    fn keeps_anima(&self) -> bool {
+        self.kept.is_some() && self.mode.folder_sandbox()
     }
 
     /// A server that the holder kept while the daemon started again: its thread is known.
