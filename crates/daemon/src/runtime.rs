@@ -1,10 +1,10 @@
 //! `anima-daemon run`: sampling, probing, usage reading and pushing are separate tasks, so a slow one never delays sampling (MET-014, K8 Section 7).
 
 mod agent_usage;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-mod jobs;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod device_work;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod jobs;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
