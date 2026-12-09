@@ -9492,3 +9492,27 @@ Steps, after the next signed Anima OS release from the workflow `os-release`:
    Expected: the machine offers no release older than the version of step 1.
 
 Result: Open.
+
+### HT-NEW-devicescreen: a leased simulator or emulator shows its screen in Code (TH140, TH142, TH143, TH144, TH145)
+
+Built on `code/device-workspace-screen-cleanup` (leases, the K10 device lane, the device pane of Code) and
+`code/device-screen-revocation-fence` (the iOS and Android publishers and the fencing of a returned lease). The hub
+tests use a fake daemon and synthetic AVCC packets; the daemon tests use fixtures. They do not cover a real Xcode
+simulator, a real Android emulator, the desktop decoder, or a lease that lapses while a person watches.
+
+1. On a Mac with Xcode and the daemon of this build, open a Code thread in the desktop app of this build and press
+   "Toggle test devices". Choose a version and a device, then "Request simulator".
+   Expected: the pane shows the stages of the request, then "Ready" with the time the lease ends.
+2. Press "View screen".
+   Expected: the screen of the simulator shows within a few seconds and follows the simulator. No input reaches the
+   simulator from the pane.
+3. Press "Add screenshot to draft".
+   Expected: the image is in the unsent draft of the thread; nothing is sent.
+4. Press "Release" while the screen shows.
+   Expected: the screen stops at once and shows no frame after the release; the simulator is deleted on the Mac.
+5. On a Linux machine with an Android emulator system image, repeat steps 1 to 4 with "Android emulator".
+   Expected: as in steps 1 to 4; the image keeps its orientation when the emulator rotates.
+6. Make an API key without the permission `DEVICE_LEASE` and run `anima device lease request` with it.
+   Expected: a refusal that names the permission. With a key that holds it, the request succeeds.
+
+Result: Open.
