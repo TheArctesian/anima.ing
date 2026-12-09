@@ -21,12 +21,15 @@
 //! They are public values of the catalogue. The frame `installed` carries them too, so the audit
 //! entry `agent.install` of the hub names what ran (K12 Section 5.2).
 //!
+//! The recipe pins the SHA-256 of the program that the script leaves (TH193): a program that is
+//! present, or that the script left, with a different SHA-256 is `failed` with `checksum`, and the
+//! drive checks the pin again before each run. The recipe module is [`recipe`]; the script is
+//! [`script`].
+//!
 //! The entries of Claude Code and Codex are `BI2a` and `BI2b` of bots.md, which wait for `BI0`, so
 //! the catalogue is empty: an install gives `failed` with the cause `no_recipe`.
 
 use std::{
-    io::{self, Write as _},
-    os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _},
     path::{Path, PathBuf},
     process::Stdio,
     sync::Arc,
@@ -34,24 +37,24 @@ use std::{
 };
 
 use anima_runner_channel::message::{
-    Code, InstallOutcome, Program, Version,
+    Code, InstallOutcome, Version,
     from_hub::Install,
     from_runner::{FromRunner, Installed},
 };
-use sha2::{Digest, Sha256};
 use tokio::{io::AsyncWriteExt as _, sync::mpsc};
 
 use crate::{children::Children, privilege::Identity, processes};
 
 mod download;
+mod recipe;
+mod script;
 #[cfg(test)]
 mod tests;
 
 use download::download;
 pub use download::{DOWNLOAD_LIMIT, client, client_builder};
-
-/// The largest script that the runner downloads.
-pub const LARGEST_SCRIPT: usize = 4 * 1024 * 1024;
+pub use recipe::{CATALOGUE, Plan, Recipe, pinned, plan, recipe};
+pub use script::{LARGEST_SCRIPT, parse_sha256, read_script, stage, verify};
 
 /// The longest install (K12 Section 6).
 pub const LIMIT: Duration = Duration::from_secs(600);
@@ -62,32 +65,6 @@ pub const QUEUE: usize = 4;
 
 /// The rounds of `SIGKILL` to the processes of the install user at the end of an install.
 const SWEEP_ROUNDS: u32 = 10;
-
-/// One recipe of the catalogue.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Recipe {
-    pub program: Program,
-    /// An `https` address of the vendor.
-    pub source: &'static str,
-    pub sha256: [u8; 32],
-    pub version: &'static str,
-    /// The fixed arguments of the script; never text of a person or an agent.
-    pub arguments: &'static [&'static str],
-    /// The program that the install leaves, below the folder of the version.
-    pub binary: &'static str,
-}
-
-/// The catalogue of the runner (BOT-040, BOT-060): empty until `BI2a` and `BI2b`.
-pub const CATALOGUE: &[Recipe] = &[];
-
-/// The recipe of `program` in `catalogue`.
-#[must_use]
-pub fn recipe(catalogue: &[Recipe], program: Program) -> Option<Recipe> {
-    catalogue
-        .iter()
-        .copied()
-        .find(|recipe| recipe.program == program)
-}
 
 /// Why an install failed: the fixed causes of K12 Section 6, and `no_recipe` for a program that
 /// the catalogue does not name.
@@ -111,97 +88,6 @@ pub enum Cause {
     Disk,
     #[error("no_recipe")]
     NoRecipe,
-}
-
-/// The fixed steps of one install, in the folder of its version.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Plan {
-    pub recipe: Recipe,
-    /// `<programs>/<program>/<version>`: also the home of the install.
-    pub folder: PathBuf,
-    pub binary: PathBuf,
-}
-
-fn plain_version(version: &str) -> bool {
-    (1..=64).contains(&version.len())
-        && !version.starts_with('.')
-        && version
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b".+-".contains(&byte))
-}
-
-fn plain_relative(path: &str) -> bool {
-    let path = Path::new(path);
-    !path.as_os_str().is_empty()
-        && path
-            .components()
-            .all(|part| matches!(part, std::path::Component::Normal(_)))
-}
-
-fn fixed_argument(argument: &str) -> bool {
-    !argument.chars().any(char::is_control)
-        && !argument
-            .split_whitespace()
-            .any(|word| word == "sudo" || word == "su")
-}
-
-/// The plan of `recipe` below `programs`, or `None` for a recipe that breaks BOT-061 or BOT-063.
-#[must_use]
-pub fn plan(recipe: Recipe, programs: &Path) -> Option<Plan> {
-    let sound = recipe.source.starts_with("https://")
-        && !recipe.source.contains(char::is_whitespace)
-        && plain_version(recipe.version)
-        && recipe
-            .arguments
-            .iter()
-            .all(|argument| fixed_argument(argument))
-        && plain_relative(recipe.binary);
-    let folder = programs.join(recipe.program.as_str()).join(recipe.version);
-    sound.then(|| Plan {
-        recipe,
-        binary: folder.join(recipe.binary),
-        folder,
-    })
-}
-
-/// Checks the script against the checksum of the recipe.
-///
-/// # Errors
-/// [`Cause::Checksum`] on a difference.
-pub fn verify(script: &[u8], sha256: &[u8; 32]) -> Result<(), Cause> {
-    if Sha256::digest(script).as_slice() == sha256 {
-        Ok(())
-    } else {
-        Err(Cause::Checksum)
-    }
-}
-
-/// The helper `stage`, as the install user: checks the script of `input` again and writes it,
-/// mode `0500`, into the folder of the version, which it makes `0755`.
-///
-/// # Errors
-/// [`Cause::Checksum`] or [`Cause::Folder`].
-pub fn stage(folder: &Path, sha256: &[u8; 32], script: &[u8]) -> Result<(), Cause> {
-    verify(script, sha256)?;
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o755)
-        .create(folder)
-        .map_err(|_| Cause::Folder)?;
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o500)
-        .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits().cast_signed())
-        .open(folder.join(".install.sh"))
-        .map_err(|error| {
-            if error.raw_os_error() == Some(28) {
-                Cause::Disk
-            } else {
-                Cause::Folder
-            }
-        })?;
-    file.write_all(script).map_err(|_| Cause::Disk)
 }
 
 /// What an install needs (K12 Section 6).
@@ -274,7 +160,7 @@ pub async fn install(
     limit: Duration,
 ) -> Result<InstallOutcome, Cause> {
     if std::fs::symlink_metadata(&plan.binary).is_ok() {
-        return Ok(InstallOutcome::Present);
+        return checked(plan).await.map(|()| InstallOutcome::Present);
     }
     let script = download(&installer.http, plan.recipe.source).await?;
     verify(&script, &plan.recipe.sha256)?;
@@ -313,7 +199,17 @@ pub async fn install(
     if std::fs::symlink_metadata(&plan.binary).is_err() {
         return Err(Cause::NoBinary);
     }
-    Ok(InstallOutcome::Installed)
+    checked(plan).await.map(|()| InstallOutcome::Installed)
+}
+
+/// The program of `plan` has the SHA-256 of its recipe (TH193). The read runs off the runtime: a
+/// program can be hundreds of MiB.
+async fn checked(plan: &Plan) -> Result<(), Cause> {
+    let (binary, sha256) = (plan.binary.clone(), plan.recipe.binary_sha256);
+    let pinned = tokio::task::spawn_blocking(move || pinned(&binary, &sha256))
+        .await
+        .unwrap_or(false);
+    if pinned { Ok(()) } else { Err(Cause::Checksum) }
 }
 
 /// The install of `program`, as the frame `installed`.
@@ -358,37 +254,5 @@ pub async fn serve(
         {
             return;
         }
-    }
-}
-
-/// The SHA-256 that the helper `stage` gets as 64 hex digits.
-#[must_use]
-pub fn parse_sha256(hex: &str) -> Option<[u8; 32]> {
-    if hex.len() != 64 {
-        return None;
-    }
-    let mut bytes = [0_u8; 32];
-    for (at, byte) in bytes.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(hex.get(at * 2..at * 2 + 2)?, 16).ok()?;
-    }
-    Some(bytes)
-}
-
-/// Reads at most [`LARGEST_SCRIPT`] bytes of a script from `input`.
-///
-/// # Errors
-/// [`Cause::TooLarge`] or [`Cause::Folder`].
-pub fn read_script(input: &mut impl io::Read) -> Result<Vec<u8>, Cause> {
-    use io::Read as _;
-    let mut script = Vec::new();
-    let limit = u64::try_from(LARGEST_SCRIPT + 1).unwrap_or(u64::MAX);
-    input
-        .take(limit)
-        .read_to_end(&mut script)
-        .map_err(|_| Cause::Folder)?;
-    if script.len() > LARGEST_SCRIPT {
-        Err(Cause::TooLarge)
-    } else {
-        Ok(script)
     }
 }

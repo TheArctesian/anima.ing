@@ -259,7 +259,10 @@ fn k12_7_4_a_new_token_replaces_the_old_one_and_never_follows_a_link() {
         b"ghs_third"
     );
     let left = std::fs::read_dir(&home).expect("listed").count();
-    assert_eq!(left, 2, "the folder of the login, the token and no temporary file");
+    assert_eq!(
+        left, 2,
+        "the folder of the login, the token and no temporary file"
+    );
 
     assert!(renew_token(&runs, &names.home, &mut &b""[..]).is_err());
     assert!(renew_token(&runs, "../escape", &mut &b"ghs_x"[..]).is_err());
