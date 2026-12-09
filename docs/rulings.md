@@ -7728,3 +7728,25 @@ It does not decide: the Asahi kernel in a signed image, the update and fallback 
 the Snapdragon models, CI runners for aarch64, or the authorization of a task. OD-AOS15 holds these questions. OS3-R22
 and OS3-R23 are not authorized.
 
+## R-777 — Anima OS gets the system of its GPU profiles as one signed closure for each set; the operator's Macs are not test machines
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+OD-AOS14 and OD-AOS15; R-775; R-774). The questions: (1) for OD-AOS14, does CI build and sign one system closure for
+each set of GPU profiles (A, recommended), or does each device build its own system from the flake (B)? (2) for
+OD-AOS15, may a signed image hold the Asahi kernel, which Macs does the operator have, and where do aarch64 builds run?
+(3) which Snapdragon laptop? The operator wrote: "1. yes" and "2. I think so but do more reasearch as to the state of
+it i don't have a snap dragon machine i have an m3 and an m5 chip but would rather not test it out on myself"
+
+It decides:
+
+1. OD-AOS14 is A. CI builds and signs one system closure for each set of the first GPU profiles (no GPU profile, AMD,
+   Intel, NVIDIA and their combinations). The feed lists them, and each device installs and follows the closure of its
+   set. The offline install and the one signed system of AOS-036 do not change. B is decided again when R-697 (c)
+   defines the review of other modules.
+2. The operator has an M3 Mac and an M5 Mac and does not test Anima OS on them. A test of the Apple Silicon preview
+   uses a different machine.
+3. The operator has no Snapdragon laptop.
+
+It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
+Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
+
