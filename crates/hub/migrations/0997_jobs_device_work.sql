@@ -1,4 +1,5 @@
--- TH133, K10. A device item uses the existing queue with no job isolation.
+-- TH133, K10. A device item uses the existing queue with no job isolation. The host clause of
+-- `jobs_work_shape` is that of 0996 (with `docker_prune`); the device clause is new.
 -- The durable binding authorizes its account and one effect per lease generation.
 alter table jobs.jobs
     drop constraint jobs_work_shape,
@@ -14,6 +15,8 @@ alter table jobs.jobs
                     secrets in (array['compose_file'], array['compose_file', 'environment_file'])
                     and limit_seconds <= 1800)
                 or (work_type = 'application_remove' and cardinality(secrets) = 0
+                    and limit_seconds <= 600)
+                or (work_type = 'docker_prune' and cardinality(secrets) = 0
                     and limit_seconds <= 600)
             ))
         or (kind = 'host' and work_type in ('device_prepare', 'device_reclaim')
