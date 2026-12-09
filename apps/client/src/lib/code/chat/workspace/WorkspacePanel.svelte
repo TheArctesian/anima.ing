@@ -1,27 +1,29 @@
-<script lang="ts">
+<script lang="ts" generics="Tab extends string = PanelTab">
   import { tick, type Snippet } from 'svelte';
   import PanelEdge from '../../panel/PanelEdge.svelte';
   import { clamped, maxWidth } from '../../panel/width';
   import { PANEL_TABS, tabAfterKey, type PanelTab } from './panel-tabs';
 
   interface Props {
-    tabs: readonly PanelTab[];
-    active: PanelTab;
-    onselect: (tab: PanelTab) => void;
+    tabs: readonly Tab[];
+    active: Tab;
+    onselect: (tab: Tab) => void;
     /** The width that the person pulled to; held to the limits of the row that the panel is in. */
     onresize: (width: number) => void;
-    surface: Snippet<[PanelTab]>;
+    surface: Snippet<[Tab]>;
+    /** The words of a tab; the plain words of the Code panel when none is given, for example the name of a bot for its Home. */
+    labelOf?: ((tab: Tab) => string) | undefined;
   }
 
   /** The chat column puts the panel under the chat at this width of the row (46rem, ChatColumn). */
   const STACKED_AT = 736;
-  const { tabs, active, onselect, onresize, surface }: Props = $props();
+  const { tabs, active, onselect, onresize, surface, labelOf }: Props = $props();
   let frame = $state<HTMLElement>();
   let measured = $state({ own: 0, row: 0 });
   /** A tab that has shown stays mounted while the panel is open, so its drafts, scroll and address are kept. */
-  let shown = $state<readonly PanelTab[]>([]);
+  let shown = $state<readonly Tab[]>([]);
   const stacked = $derived(measured.row > 0 && measured.row <= STACKED_AT);
-  const label = (tab: PanelTab): string => PANEL_TABS.find((each) => each.tab === tab)?.label ?? tab;
+  const label = (tab: Tab): string => labelOf?.(tab) ?? PANEL_TABS.find((each) => each.tab === tab)?.label ?? tab;
 
   $effect(() => {
     if (!shown.includes(active)) shown = [...shown, active];

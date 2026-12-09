@@ -1,0 +1,126 @@
+/**
+ * The words of the screens of bots (THR-265 to THR-284): fixed words for each state, reason, kind and outcome of the
+ * hub. Pure, with the clock and the time zone as parameters, so a test reads the same words on each computer. No text
+ * of GitHub or of a run comes in here except a login, which the caller shows as data (MCP-008).
+ */
+import type { Bot } from './api';
+import type { BotEventKind, BotReason, BotState, BotTriggerKind, BotTriggerOutcome, BotWeekday } from '$lib/hub/generated/graphql';
+
+export const STATE_WORDS: Readonly<Record<BotState, string>> = {
+  ACTIVE: 'Active',
+  PAUSED: 'Paused',
+  WAITING: 'Waits',
+  BROKEN: 'Broken',
+};
+
+export const KIND_WORDS: Readonly<Record<BotTriggerKind, string>> = {
+  SCHEDULE: 'Schedule',
+  MENTION: 'Mention',
+  LABEL: 'Label',
+  FAILED_WORKFLOW_RUN: 'Failed run',
+  MANUAL: 'Run by hand',
+};
+
+export const OUTCOME_WORDS: Readonly<Record<BotTriggerOutcome, string>> = {
+  STARTED: 'Started',
+  WAITING: 'Waits',
+  SKIPPED: 'Skipped',
+  REFUSED: 'Refused',
+};
+
+const DAY_WORDS: Readonly<Record<BotWeekday, string>> = {
+  MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun',
+};
+
+export const WEEKDAYS: readonly BotWeekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
+/** Where a run goes, in words: "the hub", or the name of the node. */
+export function placeName(bot: Pick<Bot, 'place'>, nodes: ReadonlyMap<string, string>): string {
+  const device = bot.place.deviceId;
+  return device === null ? 'the hub' : (nodes.get(device) ?? 'its node');
+}
+
+/** HH:MM on the clock of `zone`. */
+export function clock(at: Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone }).format(at);
+}
+
+function dayKey(at: Date, zone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zone }).format(at);
+}
+
+/** "09:00" for a time of today, "Tue 09:00" for a time of another day. */
+export function dayClock(at: Date, now: Date, zone: string): string {
+  if (dayKey(at, zone) === dayKey(now, zone)) return clock(at, zone);
+  const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: zone }).format(at);
+  return `${day} ${clock(at, zone)}`;
+}
+
+/** Where the words of a reason come from: the place of the bot, and the end of a limit. */
+interface ReasonFacts {
+  readonly place: string;
+  readonly until: Date | null;
+  readonly zone: string;
+}
+
+const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
+  TERMS_NOT_CONFIRMED: () => 'Waits for your confirmation',
+  NODE_DOWN: ({ place }) => `Waits for ${place}`,
+  LIMITED: ({ until, zone }) => (until === null ? 'Waits for the limit' : `Waits for the limit: resets at ${clock(until, zone)}`),
+  CAP: () => 'Waits: a limit of threads is full',
+  ACTIVE_RUN: () => 'Skipped: the last run is still working',
+  PAUSED: () => 'Skipped: the bot is paused',
+  NOT_ON_LIST: () => 'Not on the list',
+  FORK: () => 'Refused: the run is on a branch of a fork',
+  PENDING_FULL: () => 'Refused: too many triggers wait',
+  WAITED_TOO_LONG: () => 'Refused: it waited 24 hours',
+  PROGRAM_MISSING: ({ place }) => `The program is not installed on ${place}`,
+  NOT_SIGNED_IN: ({ place }) => `The program is not signed in on ${place}`,
+  NODE_TERMS_NOT_CONFIRMED: ({ place }) => `The terms of the program are not confirmed on ${place}`,
+  WORK_OFF: ({ place }) => `"Takes work" is off on ${place}`,
+  THREADS_OFF: ({ place }) => `"Threads may start here" is off on ${place}, or the folder is not in its list`,
+  HUB_SIGN_IN_MISSING: () => 'The hub has no copy of the sign-in',
+  INSTALL_FAILED: () => 'The hub could not install the program',
+  REPOSITORY_GONE: () => 'The repository is gone or not connected',
+  RUNNER_NOT_READY: ({ place }) => `Waits for the runner of ${place}`,
+};
+
+/** Why a bot or a trigger waits, was skipped or was refused, or why a bot is broken; the fixed words of each reason. */
+export function reasonWords(reason: BotReason, place: string, until: Date | null, zone: string): string {
+  return REASONS[reason]({ place, until, zone });
+}
+
+/** The words of one event of GitHub that starts a run (THR-267, OD-THR129). */
+export function eventWords(kind: BotEventKind, handle: string): string {
+  switch (kind) {
+    case 'MENTION': return `A comment that names ${handle}`;
+    case 'LABEL': return `The label ${handle.replace(/^@/, '')} on an issue or a pull request`;
+    case 'FAILED_WORKFLOW_RUN': return 'A failed workflow run on a branch of the repository';
+  }
+}
+
+/** The words of a schedule (THR-266): a time on days, or an interval, in its time zone. */
+export function scheduleWords(schedule: NonNullable<Bot['schedule']>): string {
+  if (schedule.everyHours !== null) {
+    return `Every ${schedule.everyHours === 1 ? 'hour' : `${String(schedule.everyHours)} hours`} (${schedule.timeZone})`;
+  }
+  const days = schedule.days.length === WEEKDAYS.length ? 'Each day' : WEEKDAYS.filter((day) => schedule.days.includes(day)).map((day) => DAY_WORDS[day]).join(', ');
+  return `${days} at ${schedule.time ?? '--:--'} (${schedule.timeZone})`;
+}
+
+/** Each trigger of the bot in words, for "Starts on": the schedule first, then each event. */
+export function startsOn(bot: Pick<Bot, 'schedule' | 'events' | 'handle'>): readonly string[] {
+  return [...(bot.schedule === null ? [] : [scheduleWords(bot.schedule)]), ...bot.events.map((kind) => eventWords(kind, bot.handle))];
+}
+
+/** The warning of the picker for each program (Section 4.19.5 of agent-threads.md), shown by the form and the confirmation (THR-273). */
+export const TERMS_COPY: Readonly<Record<Bot['program'], string>> = {
+  claude_code: "Anima.ing starts the Claude Code you installed, signed in with your own account. Claude plans are meant for one person's ordinary use. For heavy or unattended runs, Anthropic recommends an API key.",
+  codex: "Anima.ing runs the Codex you installed, with your own sign-in. For scripted or unattended work, OpenAI recommends an API key. Don't start Codex runs from things other people can trigger, such as public issues.",
+};
+
+/** The warning of a run on a small hub (THR-290). */
+export const HUB_LOAD_COPY = 'A run on the hub uses the processor and the memory of the hub, which also runs the database and the hub program. On this hub, a run can make the hub slow.';
+
+/** The caution at 16 active workers of one run (THR-272), in the words of THR-114. */
+export const WORKER_CAUTION_COPY = 'Each worker is a full agent session, with its processor, its memory and the use of the account, not a build job. You are over the recommended guidance and at risk of cyberpsychosis from running this many sessions.';

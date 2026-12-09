@@ -9950,3 +9950,60 @@ Steps, on a disposable Linux host with Docker 28 or later, the built image `anim
    Expected: the memory and the swap are the same number (2 GiB), the limit of processes is 1024 and the processor is 1.0.
 
 Result: Open.
+
+## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
+
+Status: Open. Related: TH196 and TH197 of [agent-threads.md](proposals/agent-threads.md), R-766 to R-773, the mockup
+[code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th196-bots`: `apps/client/src/lib/code/bots/` (the list, the form, the page of a bot, its
+Home, "Who may ask", the place of the runner) and `apps/client/src/lib/code/mobile/bots/` (the phone section and the Home
+sheet). The tests mount the screens in jsdom against a fake hub. They did not use a real hub, a real runner, a real
+window of the operating system, a phone, or a window of 720 pixels, so they did not show the layout, the motion of the
+dialogs, or the answers of a real hub.
+
+Steps, with the desktop client signed in to a hub that serves the bots (TH190 and later), and the phone client:
+
+1. In Code, open the inbox list. Select "New bot". Give a name, a schedule "Every day at 08:00" and a computer. Save.
+   Expected: the bot is in the list "Bots" with its next time in the zone of the hub.
+2. Select the bot. Expected: its page opens in the place of the chat, with the schedule, the next three times, the
+   triggers with their outcome and reason, "Who may ask" and the place of the runner. The runner status agrees with
+   `anima runner status`.
+3. In "Who may ask", add a GitHub account number and save. Change the same bot from a second window first.
+   Expected: the second save says that the bot changed, and the page reloads; no data is lost without a message.
+4. Pause and resume the bot. Delete it: the dialog asks for the name; a wrong name keeps the button off.
+   Expected: the bot is gone from the list after the right name.
+5. Open the Home of a bot. Expected: the groups, the people that are not known, and the sign-ins of the hub with
+   "Copy" and "Remove". "Copy" says that the hub does not serve the copy yet (see the report of TH196).
+6. Make the window 720 pixels wide. Expected: the list is a sheet, and the page of a bot is readable with no clipped
+   text.
+7. On the phone, open the Code tab. Expected: the section "Bots" is under "Needs you" and opens the Home as a sheet.
+8. Give the bot a title with `<img src=x onerror=alert(1)>`. Expected: the text is drawn as text, in each place.
+
+Result: Open.
+
+## HT-353 — Import and read the sessions of other computers in Code (TH203)
+
+Status: Open. Related: TH203 of [agent-threads.md](proposals/agent-threads.md), the mockup
+[code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th196-bots`: `apps/client/src/lib/code/sessions/` (the section "Sessions", the import
+dialog, the sheet that reads a session, and the dialog that starts a session on a computer). The tests use a fake hub
+in jsdom. They did not use two real computers with Link, a computer that is down, a session that is not shared, or a
+hub that serves `startAgentSession` (TH210), so they did not show the real list, the read of a long session, or a start.
+
+Steps, with a hub and two computers with Link that each hold Claude Code or Codex sessions:
+
+1. In Code, open "Import". Expected: the sessions of both computers, grouped by computer, with the program, the
+   title and the time.
+2. Import one session of each computer. Expected: both are in the section "Sessions" of the inbox list.
+3. Open one. Expected: the sheet shows the content as text, and "Read more" adds the next part with no entry two times.
+4. Stop Link on one computer and open its session. Expected: "On <computer>, which is down".
+5. Turn off the share of sessions on a computer and open its session. Expected: "Not shared on <computer>".
+6. Forget a session. Expected: a confirmation, then the session is gone from the list, and the file on the computer is
+   not changed.
+7. Select "Start" and choose a computer. Expected: with a hub before TH210, the dialog says that the hub cannot start
+   a session yet; with TH210, one session starts, also after a double select.
+8. Expected: no action continues a session of a different computer; that stays person-only in the terminal.
+
+Result: Open.
