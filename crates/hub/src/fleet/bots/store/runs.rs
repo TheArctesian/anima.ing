@@ -226,3 +226,22 @@ pub(in crate::fleet::bots) async fn bind_thread(
         .await?;
     Ok(())
 }
+
+/// Gives each waiting trigger of `bot` the reason `to` where it has `from`: `LIMITED` while the
+/// account of its program is Limited, and `RUNNER_NOT_READY` again after the reset (THR-276).
+pub(in crate::fleet::bots) async fn rewait(
+    db: &PgPool,
+    bot: BotId,
+    (from, to): (Reason, Reason),
+) -> Result<(), Error> {
+    sqlx::query(
+        "UPDATE bots.triggers SET reason = $3 \
+         WHERE bot_id = $1 AND outcome = 'waiting' AND reason = $2",
+    )
+    .bind(bot)
+    .bind(from.as_str())
+    .bind(to.as_str())
+    .execute(db)
+    .await?;
+    Ok(())
+}

@@ -14,7 +14,7 @@ use crate::fleet::bots::{
     events::{Header, Mark},
     model::{Place, TriggerKind},
     runner::channel::{RunnerProgram, RunnerState, RunnerView},
-    schedule::Node,
+    schedule::{Node, Window},
     tests::bot,
 };
 
@@ -279,4 +279,26 @@ proptest! {
             prop_assert!(body[1..close].iter().all(|line| line.starts_with("| ")));
         }
     }
+}
+
+#[test]
+fn thr_276_an_account_is_limited_until_the_last_reset_of_a_reached_window() {
+    let now = DateTime::<Utc>::UNIX_EPOCH + TimeDelta::days(20_000);
+    let window = |reached, hours: Option<i64>| Window {
+        reached,
+        resets_at: hours.map(|hours| now + TimeDelta::hours(hours)),
+    };
+    assert_eq!(choice::limited(&[window(false, Some(2))], now), None);
+    assert_eq!(
+        choice::limited(&[window(true, Some(-1))], now),
+        None,
+        "the reset passed"
+    );
+    let until = choice::limited(&[window(true, Some(2)), window(true, Some(5))], now);
+    assert_eq!(
+        until.map(|limited| limited.until),
+        Some(Some(now + TimeDelta::hours(5)))
+    );
+    let unknown = choice::limited(&[window(true, Some(2)), window(true, None)], now);
+    assert_eq!(unknown.map(|limited| limited.until), Some(None));
 }

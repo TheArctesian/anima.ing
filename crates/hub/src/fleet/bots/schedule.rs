@@ -25,7 +25,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
-pub use self::node::{Node, NodeUnreadable, Nodes, Start};
+pub use self::node::{Node, NodeUnreadable, Nodes, Start, Window};
 use super::{
     Error,
     model::{Bot, Place},

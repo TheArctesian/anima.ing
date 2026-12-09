@@ -1,16 +1,20 @@
 //! The schedule of bots of Code (THR-264 to THR-266, task TH190), with the facts of a node that
 //! the domains of the hub hold: the daemon that reports (`metrics`, MET-018), "takes work"
-//! (`jobs`, USE-004) and "Threads may start here" (`agent_threads`, TH33). This file only reads
-//! and hands them over; the rules are in `bots::schedule`.
+//! (`jobs`, USE-004), "Threads may start here" (`agent_threads`, TH33) and the limit windows of
+//! the account of a program (`agent_usage`, TH180, THR-276). This file only reads and hands them
+//! over; the rules are in `bots::schedule` and `bots::runs`.
 
 use std::{collections::HashMap, sync::Arc};
 
 use anima_hub::{
     clock::Clock,
     fleet::{
-        agent_threads,
-        bots::schedule::{
-            Node, NodeUnreadable, Nodes, SCHEDULE_EVERY, Start, Ticking, tick_schedules,
+        agent_threads, agent_usage,
+        bots::{
+            model::Program,
+            schedule::{
+                Node, NodeUnreadable, Nodes, SCHEDULE_EVERY, Start, Ticking, Window, tick_schedules,
+            },
         },
         devices::{DeviceWork, WorkStates},
         metrics,
@@ -20,6 +24,7 @@ use anima_hub::{
     work::jobs::MachineWork,
 };
 use async_trait::async_trait;
+use daemon_core::agent_usage::Source;
 use sqlx::PgPool;
 use tokio::task::JoinHandle;
 
@@ -73,5 +78,27 @@ impl Nodes for NodeFacts {
             takes_work: takes_work(&work, device),
             threads_here,
         })
+    }
+
+    async fn windows(
+        &self,
+        device: DeviceId,
+        program: Program,
+    ) -> Result<Vec<Window>, NodeUnreadable> {
+        let reports = agent_usage::accounts::list(&self.db)
+            .await
+            .map_err(unreadable)?;
+        let source = Source::parse(program.as_str());
+        let account = agent_usage::accounts::grouped(reports)
+            .into_iter()
+            .find(|group| Some(group.source) == source && group.devices.contains(&device));
+        Ok(account
+            .map_or_else(Vec::new, |group| group.limits)
+            .into_iter()
+            .map(|limit| Window {
+                reached: limit.reached,
+                resets_at: limit.resets_at,
+            })
+            .collect())
     }
 }

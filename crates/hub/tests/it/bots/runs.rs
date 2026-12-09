@@ -16,6 +16,7 @@ use anima_hub::{
             listen::{self, Listening},
         },
         runs::{Forge, Round, Running, Starter},
+        schedule::Window,
     },
 };
 use anima_runner_channel::{
@@ -56,6 +57,11 @@ struct Scene {
 
 impl Scene {
     async fn new(pool: &PgPool) -> Self {
+        Self::with_windows(pool, Vec::new()).await
+    }
+
+    /// A scene whose accounts have `windows` (THR-276).
+    async fn with_windows(pool: &PgPool, windows: Vec<Window>) -> Self {
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;
         let folder = tempfile::tempdir().expect("a folder");
@@ -85,7 +91,7 @@ impl Scene {
             link: link.clone(),
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
-            nodes: Arc::new(Facts(READY)),
+            nodes: Arc::new(Facts(READY, windows)),
             clock,
             random: || Some([9; 16]),
         };

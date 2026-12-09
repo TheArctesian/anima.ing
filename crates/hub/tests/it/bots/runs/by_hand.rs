@@ -1,11 +1,14 @@
 //! Task TH193: `runBot` writes one trigger of the kind MANUAL that the gates decide, a retry gives
 //! the same trigger, and the next round starts it (THR-264, THR-276, THR-279; R-NEW-botruns).
 
+use anima_hub::fleet::bots::schedule::Window;
+use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{Scene, confirm, hourly, started, triggers};
 use crate::bots::code;
+use crate::hub::start;
 
 const RUN: &str = "mutation($input: RunBotInput!) { runBot(input: $input) { id bot kind outcome reason thread } }";
 const PAUSE: &str = "mutation($id: ID!) { pauseBot(id: $id) { skippedWhilePaused } }";
@@ -110,4 +113,46 @@ async fn th193_thr_279_run_bot_of_a_paused_bot_is_skipped_and_counted(pool: PgPo
     let counted = scene.bots.post(PAUSE, json!({ "id": bot })).await;
     assert_eq!(counted["data"]["pauseBot"]["skippedWhilePaused"], 1);
     assert_eq!(scene.round(1).await.started, 0);
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn th193_thr_276_a_limited_account_starts_no_run_and_its_trigger_says_limited(pool: PgPool) {
+    let reached = Window {
+        reached: true,
+        resets_at: Some(start() + TimeDelta::hours(3)),
+    };
+    let scene = Scene::with_windows(&pool, vec![reached]).await;
+    let bot = hourly(&scene.bots, "by-hand", None).await;
+    confirm(&scene.bots, &bot).await;
+    let made = run_bot(&scene, &bot, REQUEST).await;
+    assert_eq!(
+        answer(&made).1,
+        json!("WAITING"),
+        "the trigger waits for the reset"
+    );
+    assert_eq!(
+        scene.round(1).await.started,
+        0,
+        "OD-THR135 B: no run while Limited"
+    );
+    let shown = triggers(&scene.bots, &bot).await;
+    assert_eq!(
+        (&shown[0]["outcome"], &shown[0]["reason"]),
+        (&json!("WAITING"), &json!("LIMITED")),
+        "{shown:?}"
+    );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn th193_thr_276_a_window_whose_reset_passed_limits_nothing(pool: PgPool) {
+    let passed = Window {
+        reached: true,
+        resets_at: Some(start() - TimeDelta::minutes(1)),
+    };
+    let mut scene = Scene::with_windows(&pool, vec![passed]).await;
+    let bot = hourly(&scene.bots, "by-hand", None).await;
+    confirm(&scene.bots, &bot).await;
+    run_bot(&scene, &bot, REQUEST).await;
+    assert_eq!(scene.round(1).await.started, 1);
+    started(&mut scene).await;
 }

@@ -11,7 +11,7 @@ use super::super::runner::{
     channel::{RunnerState, RunnerView},
     from_channel,
 };
-use super::super::schedule::Node;
+use super::super::schedule::{Node, Window};
 use super::forge::Posted;
 
 /// The hub sends a new git token this long before GitHub ends the old one (K12 Section 5.4).
@@ -25,6 +25,33 @@ pub const RENEW_RETRY: Duration = Duration::from_secs(60);
 #[must_use]
 pub fn may_start(bot: &Bot) -> bool {
     !bot.paused && bot.active_run.is_none() && waits_for(bot) == Reason::RunnerNotReady
+}
+
+/// The account of the program is Limited (THR-191, THR-276): no run starts until `until`, the
+/// last reset of a window that it reached; `None` when the program gave no time of a reset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limited {
+    pub until: Option<DateTime<Utc>>,
+}
+
+/// Whether the account with `windows` is Limited at `now` (OD-THR135 B: only when Limited, with
+/// no reserve). A window whose reset has passed limits nothing, as its report is older than the
+/// reset.
+#[must_use]
+pub fn limited(windows: &[Window], now: DateTime<Utc>) -> Option<Limited> {
+    let reached: Vec<&Window> = windows
+        .iter()
+        .filter(|window| window.reached && window.resets_at.is_none_or(|at| at > now))
+        .collect();
+    if reached.is_empty() {
+        return None;
+    }
+    let until = if reached.iter().all(|window| window.resets_at.is_some()) {
+        reached.iter().filter_map(|window| window.resets_at).max()
+    } else {
+        None
+    };
+    Some(Limited { until })
 }
 
 /// What the runner of the hub lacks for a run of `bot`, or `None` when it can take one now.

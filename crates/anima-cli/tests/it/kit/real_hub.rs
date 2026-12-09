@@ -113,6 +113,7 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
                 takes_work: Some(true),
                 threads_here: Some(true),
             },
+            Vec::new(),
         )),
     }
 }

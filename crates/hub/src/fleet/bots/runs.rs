@@ -128,16 +128,56 @@ impl Starter {
             round.ended += usize::from(self.settle(&bot, run).await?);
         }
         for bot in store::list(pool).await? {
-            if !choice::may_start(&bot) {
-                continue;
-            }
-            let started = match &bot.definition.place {
-                Place::Hub => hub::start(self, &bot, now).await?,
-                Place::Node { .. } => node::start(self, &bot, now).await?,
-            };
-            round.started += usize::from(started);
+            round.started += usize::from(self.start(&bot, now).await?);
         }
         Ok(round)
+    }
+
+    /// Starts the oldest waiting trigger of `bot` when it may start and its account is not
+    /// Limited. Returns whether a run started.
+    async fn start(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
+        if !choice::may_start(bot) || self.waits_for_limit(bot, now).await? {
+            return Ok(false);
+        }
+        match &bot.definition.place {
+            Place::Hub => hub::start(self, bot, now).await,
+            Place::Node { .. } => node::start(self, bot, now).await,
+        }
+    }
+
+    /// Whether the account of the program of `bot` is Limited now (THR-276, OD-THR135 B): its
+    /// waiting triggers then say `LIMITED`, and `RUNNER_NOT_READY` again after the reset. The
+    /// account is the one of its node, or of the node that the copy of the hub came from. When the
+    /// facts cannot be read, the trigger waits for the next round.
+    async fn waits_for_limit(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
+        let program = bot.definition.program;
+        let device = match &bot.definition.place {
+            Place::Node { device, .. } => Some(*device),
+            Place::Hub => {
+                let mut tx = self.running.pool.begin().await?;
+                store::sign_ins::current(&mut tx, program)
+                    .await?
+                    .map(|(device, _)| device)
+            }
+        };
+        let Some(device) = device else {
+            return Ok(false);
+        };
+        let windows = match self.running.nodes.windows(device, program).await {
+            Ok(windows) => windows,
+            Err(error) => {
+                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
+                return Ok(true);
+            }
+        };
+        let limited = choice::limited(&windows, now).is_some();
+        let change = if limited {
+            (Reason::RunnerNotReady, Reason::Limited)
+        } else {
+            (Reason::Limited, Reason::RunnerNotReady)
+        };
+        stored::rewait(&self.running.pool, bot.id, change).await?;
+        Ok(limited)
     }
 
     /// Settles the run of `bot` when it ended: a run on the hub that no task follows (the hub

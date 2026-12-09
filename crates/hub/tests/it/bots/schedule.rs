@@ -8,7 +8,10 @@ use std::sync::Arc;
 use anima_hub::{
     fleet::{
         agent_threads::threads_here,
-        bots::schedule::{Node, NodeUnreadable, Nodes, Start, Tick, Ticking},
+        bots::{
+            model::Program,
+            schedule::{Node, NodeUnreadable, Nodes, Start, Tick, Ticking, Window},
+        },
     },
     ids::DeviceId,
 };
@@ -28,13 +31,17 @@ const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { 
 const PLANNED: &str =
     "query($id: ID!) { bot(id: $id) { state nextAt upcoming skippedWhilePaused } }";
 
-/// The facts that the test gives for each node.
-pub(super) struct Facts(pub(super) Node);
+/// The facts that the test gives for each node, and the limit windows of each account.
+pub(super) struct Facts(pub(super) Node, pub(super) Vec<Window>);
 
 #[async_trait]
 impl Nodes for Facts {
     async fn node(&self, _: DeviceId, _: Start<'_>) -> Result<Node, NodeUnreadable> {
         Ok(self.0)
+    }
+
+    async fn windows(&self, _: DeviceId, _: Program) -> Result<Vec<Window>, NodeUnreadable> {
+        Ok(self.1.clone())
     }
 }
 
@@ -48,7 +55,7 @@ pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
     Ticking {
         pool: pool.clone(),
         bus: bots.hub.bus.clone(),
-        nodes: Arc::new(Facts(node)),
+        nodes: Arc::new(Facts(node, Vec::new())),
     }
 }
 
