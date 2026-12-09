@@ -39,6 +39,7 @@ use crate::hub::{start, test_vault};
 
 mod by_hand;
 mod refusals;
+mod replies;
 mod sessions;
 
 const SIGN_IN: &str = "harness";

@@ -1,5 +1,6 @@
-//! What a run needs of GitHub (THR-269, THR-271, OD-THR158 A): the repository that it clones, a
-//! token that can push to that one repository, and the issue or comment of its event, read again. The trait is
+//! What a run needs of GitHub (THR-269 to THR-271, OD-THR158 A): the repository that it clones, a
+//! token that can push to that one repository, the issue or comment of its event, read again, and
+//! the post of its reply. The trait is
 //! the port that the tests fill; [`Live`] reads through the GitHub App of the hub, with the live
 //! reads of K-E1 Section 13. No text of GitHub and no token reaches a log or an error.
 
@@ -10,8 +11,9 @@ use chrono::{DateTime, Utc};
 use provider_github::live::{comments, issues};
 
 use crate::engine::sources::{self, Scheduling};
-use crate::fleet::bots::events::read::ask;
+use crate::fleet::bots::{events::read::ask, trail::HUB_CLIENT};
 use crate::fleet::credentials::Secret;
+use crate::fleet::events::Operator;
 use crate::ids::RepositoryId;
 use crate::work::projects;
 
@@ -87,6 +89,9 @@ pub trait Forge: Send + Sync {
     async fn posted(&self, id: RepositoryId, wanted: Wanted) -> Result<Option<Posted>, Unreached>;
     /// Ends a token before its time, at the end of its run.
     async fn revoke(&self, token: PushToken);
+    /// Posts `body` once as one comment on the issue or pull request `number` of `id`, as the hub
+    /// (THR-270); never sent again, also after [`Unreached`].
+    async fn reply(&self, id: RepositoryId, number: u64, body: &str) -> Result<(), Unreached>;
 }
 
 /// The reads through the GitHub App of the hub.
@@ -164,5 +169,12 @@ impl Forge for Live {
                 "GitHub did not revoke the token of an ended run"
             );
         }
+    }
+
+    async fn reply(&self, id: RepositoryId, number: u64, body: &str) -> Result<(), Unreached> {
+        let who = (Operator::hub(), HUB_CLIENT);
+        projects::post_comment(&self.scheduling, who, id, (number, body))
+            .await
+            .map_err(|_| Unreached)
     }
 }

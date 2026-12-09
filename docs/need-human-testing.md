@@ -10172,5 +10172,43 @@ Steps, on a hub with Projects on, a GitHub App connected to a repository of a pr
    launch, the place `hub` and the program only.
 8. Remove the copy of the sign-in of Claude Code from the hub and start a session on the hub again.
    Expected: the start is refused with `HUB_SIGN_IN_MISSING`, and no session starts.
+## HT-357 — A bot run replies once on its issue or pull request through the GitHub App (TH192)
+
+Status: Open. Related: TH192 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-270, OD-THR134
+(R-765), K-E1 Sections 13.2 and 13.6, HT-356.
+
+Built on the branch `bots/th192-replies`: `crates/hub/src/fleet/bots/runs/reply.rs` and `reply/body.rs` post the final
+message of a run whose trigger was an issue or a pull request as one comment of the GitHub App of the hub, through the
+named change `AddComment` of `crates/hub/src/work/projects.rs` (`post_comment`). Only the task that cleared the active run
+of the bot posts, and the change is never sent again. The text is redacted, loses control and direction characters, has
+a zero-width space after the `@` of each mention, the `!` of each image and the `<` of each tag of HTML, and is cut to
+39,000 characters with a line that says so. The tests played the runner on the real socket of the hub, played GitHub
+with a fake and with the loopback GitHub of the hub, and wrote the entries of a thread by hand. They did not post to a
+real GitHub, did not check how GitHub draws a broken mention, image or tag, and did not run a bot on a real node, whose
+reply depends on the share of its entries (OD-THR19) and on the end of its launch.
+
+Steps, on a hub where HT-356 passes (a bot on the hub that runs to its end), with a second GitHub account that is not on
+"Who may ask" and a test repository connected to the GitHub App:
+
+1. Give the bot "Who may ask" with your account and the event "Mention". In an issue of the repository, write a comment
+   that mentions the bot and asks: "Reply with the words: done, thanks @<second account>, and the image
+   `![x](https://example.com/a.png)` and the text `<!-- hidden -->`".
+   Expected: within a few minutes the run starts and ends `succeeded`; one comment of the App (`<app>[bot]`) appears on
+   the issue with the final message of the run.
+2. Look at the comment on GitHub.
+   Expected: the `@<second account>` shows as plain text and the second account gets no notification; the image is not
+   drawn (a "!" and a link show); the text `<!-- hidden -->` shows as text.
+3. Read the audit log of the hub (the table `events.audit_log`).
+   Expected: one entry `create` with the function `add_issue_comment`, the repository, the target `issue#<n>` and the
+   outcome `done`, written by the hub; no entry, no event and no log line of the hub holds the text of the reply.
+4. Restart the hub, wait two minutes, and read the issue again.
+   Expected: no second comment of the run.
+5. Mention the bot again and ask: "Ask me a question with your question tool before you answer".
+   Expected: the run ends with a question to the person; no comment of the App appears on the issue for that run.
+6. Mention the bot in a pull request of the repository.
+   Expected: one comment of the App on the pull request (in its conversation), as in step 1.
+7. With a bot on a node whose share of entries (OD-THR19) is on, repeat step 1.
+   Expected: after the end of the launch on the node, one comment of the App on the issue; with the share off, no
+   comment, and the hub log says "the run ended with no final message to post".
 
 Result: Open.

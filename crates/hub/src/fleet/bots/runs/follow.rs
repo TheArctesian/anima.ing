@@ -4,7 +4,8 @@
 //! of the thread of the run, then acknowledges it, so the runner frees its buffer. It sends a new
 //! git token 10 minutes before GitHub ends the one the run holds, and tries again each minute while GitHub cannot give one. At the end it clears the
 //! active run of the bot and ends the token; when the runner refused the start (`egress_open`,
-//! `too_small`, `slots_full`), the trigger waits again with `RUNNER_NOT_READY`.
+//! `too_small`, `slots_full`), the trigger waits again with `RUNNER_NOT_READY`. A run that
+//! succeeded then posts its reply ([`reply`]).
 
 use std::{
     collections::HashSet,
@@ -24,7 +25,12 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::super::{Error, runner::channel::RunReport, store::runs as stored};
-use super::{Running, choice, forge::PushToken, thread};
+use super::{
+    Running, choice,
+    forge::PushToken,
+    reply::{self, Ended},
+    thread,
+};
 use crate::ids::{BotId, BotTriggerId, RepositoryId};
 
 /// One run that the hub follows.
@@ -36,27 +42,36 @@ pub(super) struct Followed {
     pub token: PushToken,
 }
 
+/// How a run ended.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct End {
+    /// The runner refused its start.
+    pub refused: bool,
+    /// The runner reported the outcome `succeeded` (K12 Section 7.6): only then is its final
+    /// message the reply (THR-270).
+    pub succeeded: bool,
+}
+
 /// What a report does to the run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Step {
     Go,
-    /// The run ended; `refused` when the runner refused its start.
-    End {
-        refused: bool,
-    },
+    End(End),
 }
 
 /// The step of one report; `None` is the end of the feed. An `events` batch is written and
 /// acknowledged here.
 pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
     match report {
-        None | Some(RunReport::Lost) => Step::End { refused: false },
-        Some(RunReport::Ended(ended)) => Step::End {
+        None | Some(RunReport::Lost) => Step::End(End::default()),
+        Some(RunReport::Ended(ended)) => Step::End(End {
             refused: ended.result.outcome.as_str() == "refused",
-        },
-        Some(RunReport::State(state)) if state.state == RunState::Refused => {
-            Step::End { refused: true }
-        }
+            succeeded: ended.result.outcome.as_str() == "succeeded",
+        }),
+        Some(RunReport::State(state)) if state.state == RunState::Refused => Step::End(End {
+            refused: true,
+            succeeded: false,
+        }),
         Some(RunReport::Events(events)) => {
             keep(running, run, events).await;
             Step::Go
@@ -86,37 +101,51 @@ fn acknowledge(running: &Running, run: Uuid, sequence: u64) {
     }
 }
 
-/// Follows `run` until it ends, then settles it.
+/// Follows `run` until it ends, then settles it, ends its token and, when this task cleared the
+/// active run of a run that succeeded, posts its reply (THR-270).
 pub(super) async fn follow(
     running: Arc<Running>,
     followed: Arc<Mutex<HashSet<Uuid>>>,
     mut run: Followed,
     mut reports: mpsc::Receiver<RunReport>,
 ) {
-    let refused = watch(&running, &mut run, &mut reports).await;
-    if let Err(error) = settle(&running, &run, refused).await {
-        tracing::warn!(job = "bot_runs", %error, "the end of a run was not recorded");
-    }
+    let end = watch(&running, &mut run, &mut reports).await;
+    let released = match settle(&running, &run, end.refused).await {
+        Ok(released) => released,
+        Err(error) => {
+            tracing::warn!(job = "bot_runs", %error, "the end of a run was not recorded");
+            false
+        }
+    };
     followed
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .remove(&run.run);
+    let (bot, id) = (run.bot, run.run);
     running.forge.revoke(run.token).await;
+    if released && end.succeeded {
+        let ended = Ended {
+            bot,
+            run: id,
+            thread: id,
+            device: None,
+        };
+        reply::post(&running, ended).await;
+    }
 }
 
-/// Reads the reports of `run` and renews its token until it ends; `true` when the runner refused
-/// the start.
+/// Reads the reports of `run` and renews its token until it ends.
 async fn watch(
     running: &Running,
     run: &mut Followed,
     reports: &mut mpsc::Receiver<RunReport>,
-) -> bool {
+) -> End {
     let mut renew_at = Instant::now() + choice::renew_in(run.token.expires_at, running.clock.now());
     loop {
         tokio::select! {
             report = reports.recv() => {
-                if let Step::End { refused } = step(running, run.run, report).await {
-                    return refused;
+                if let Step::End(end) = step(running, run.run, report).await {
+                    return end;
                 }
             }
             () = tokio::time::sleep_until(renew_at) => {
@@ -172,13 +201,13 @@ fn git_of(token: &PushToken) -> Option<Git> {
 }
 
 /// Clears the active run of the bot; a start that the runner refused gives its trigger back to
-/// the wait.
-async fn settle(running: &Running, run: &Followed, refused: bool) -> Result<(), Error> {
+/// the wait. Returns whether this call cleared it.
+async fn settle(running: &Running, run: &Followed, refused: bool) -> Result<bool, Error> {
     let mut tx = running.pool.begin().await?;
     if refused {
         stored::unstarted(&mut tx, run.trigger).await?;
     }
-    stored::release(&mut *tx, run.bot, run.run).await?;
+    let released = stored::release(&mut *tx, run.bot, run.run).await?;
     tx.commit().await?;
-    Ok(())
+    Ok(released)
 }

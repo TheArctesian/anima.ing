@@ -205,6 +205,39 @@ pub(super) async fn snapshot(
     Ok(Some((summary, entries)))
 }
 
+/// The text of the last message of the agent itself (not of a sub agent) in the thread `id` of
+/// `device` (`None` for a thread on the hub), when no request to the person comes after it: a
+/// node's `asked`, or the `request` that the runner of the hub keeps as said.
+pub(super) async fn final_message(
+    pool: &PgPool,
+    id: Uuid,
+    device: Option<Uuid>,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT m.content #>> '{event,text}'
+         FROM agent_threads.summaries s
+         JOIN LATERAL (
+            SELECT e.sequence, e.content FROM agent_threads.entries e
+            WHERE e.thread_id = s.id AND e.content ->> 'change' = 'said'
+              AND e.content #>> '{event,kind}' = 'message'
+              AND e.content #>> '{event,parent}' IS NULL
+            ORDER BY e.sequence DESC LIMIT 1
+         ) m ON true
+         WHERE s.id = $1 AND s.device_id IS NOT DISTINCT FROM $2
+           AND NOT EXISTS (
+            SELECT 1 FROM agent_threads.entries later
+            WHERE later.thread_id = s.id AND later.sequence > m.sequence
+              AND (later.content ->> 'change' = 'asked'
+                OR (later.content ->> 'change' = 'said'
+                    AND later.content #>> '{event,kind}' = 'request')))",
+    )
+    .bind(id)
+    .bind(device)
+    .fetch_optional(pool)
+    .await
+    .map(Option::flatten)
+}
+
 pub(super) async fn last_sequence(conn: &mut PgConnection, id: Uuid) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT COALESCE(max(sequence), 0) FROM agent_threads.entries WHERE thread_id = $1",
