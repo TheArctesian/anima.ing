@@ -13,7 +13,7 @@ use anima_runner_channel::{
     frame,
     message::{
         RunState, StopReason, decode_from_hub,
-        from_hub::{FromHub, Start},
+        from_hub::{FromHub, Install, Start},
         from_runner::{CommandResult, FromRunner, State},
     },
 };
@@ -132,9 +132,7 @@ fn react(
             None
         }
         FromHub::Install(install) => {
-            if context.installs.try_send(install).is_err() {
-                tracing::warn!(cause = "queue", "runner.install.dropped");
-            }
+            queue_install(context, install);
             None
         }
         FromHub::Command(command) => Some(FromRunner::CommandResult(CommandResult {
@@ -143,6 +141,13 @@ fn react(
             cause: Some(code("no_process")),
         })),
     })
+}
+
+/// Hands an install to the one install task; a full queue drops it (K12 Section 6).
+fn queue_install(context: &Context, install: Install) {
+    if context.installs.try_send(install).is_err() {
+        tracing::warn!(cause = "queue", "runner.install.dropped");
+    }
 }
 
 /// The queues of one channel: the frames of the reader, the reports of the runs, and the stop of

@@ -261,7 +261,8 @@
       "access"
     ],
     "metrics": [
-      "access"
+      "access",
+      "bots"
     ],
     "trust": [
       "access"
