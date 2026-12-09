@@ -23,7 +23,7 @@ export function shownTab(asked: PanelTab | null, offered: readonly PanelTab[]): 
 }
 
 /** The tab that an arrow key or Home or End moves to, in a tab list that wraps; undefined for any other key. */
-export function tabAfterKey(key: string, offered: readonly PanelTab[], from: PanelTab): PanelTab | undefined {
+export function tabAfterKey<Tab>(key: string, offered: readonly Tab[], from: Tab): Tab | undefined {
   const at = offered.indexOf(from);
   if (key === 'Home') return offered[0];
   if (key === 'End') return offered.at(-1);

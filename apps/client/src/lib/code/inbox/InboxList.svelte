@@ -1,6 +1,7 @@
 <script lang="ts">
   import { needsYou } from '$lib/agent-threads/state';
   import type { Anchor } from '$lib/overlay/helptip/placement';
+  import BotSection from '../bots/BotSection.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import type { RowAction } from './actions';
   import { SHELF_ORDER, SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
@@ -87,6 +88,8 @@
     {#if needing > 0}<li class="heading" aria-hidden="true">Needs you<span class="count">{needing}</span></li>{/if}
     {#each parts.active as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
   {/if}
+  <!-- One order on each size: Needs you, Bots, then the dock (R-761, THR-278). -->
+  <BotSection />
   {#each keys as key, at (key)}
     <Shelf
       title={SHELF_TITLES[key]}

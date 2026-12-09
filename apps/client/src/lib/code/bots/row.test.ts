@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import { aBot, NODES, NOW, ZONE } from './bots.fixture';
+import { botOrder, botRow } from './row';
+import { reasonWords } from './words';
+
+const FACTS = { now: NOW, zone: ZONE, nodes: NODES };
+
+it('THR-278: a working bot shows the count of its workers and says so on its second line', () => {
+  const row = botRow(aBot({ activeRun: 'th-9', activeWorkers: 2 }), FACTS);
+  expect(row.end).toEqual({ kind: 'working', count: 2 });
+  expect(row.line).toBe('A run with 2 workers');
+  expect(row.attention).toBe(false);
+  expect(row.quiet).toBe(false);
+});
+
+it('THR-278: an idle bot shows its next time, today as a clock and another day with the day', () => {
+  expect(botRow(aBot(), FACTS)).toMatchObject({ end: { kind: 'time', text: '09:00' }, line: 'Next run 09:00 on studio-mac', quiet: true });
+  expect(botRow(aBot({ nextAt: '2026-12-09T09:00:00Z' }), FACTS).end).toEqual({ kind: 'time', text: 'Wed 09:00' });
+});
+
+it('THR-284: a waiting or broken bot draws the eye and gives its reason', () => {
+  const waiting = botRow(aBot({ state: 'WAITING', reason: 'TERMS_NOT_CONFIRMED', terms: null }), FACTS);
+  expect(waiting).toMatchObject({ end: { kind: 'state', text: 'Waits' }, line: 'Waits for your confirmation', attention: true });
+  const broken = botRow(aBot({ state: 'BROKEN', reason: 'NOT_SIGNED_IN' }), FACTS);
+  expect(broken.line).toBe('The program is not signed in on studio-mac');
+});
+
+it('THR-279: a paused bot counts the triggers that it skipped', () => {
+  expect(botRow(aBot({ state: 'PAUSED', skippedWhilePaused: 3 }), FACTS).line).toBe('Paused · 3 skipped');
+});
+
+it('a bot on the hub names the hub, and a node that is not known is "its node"', () => {
+  expect(botRow(aBot({ place: { deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on the hub');
+  expect(botRow(aBot({ place: { deviceId: 'gone', folder: '/w' } }), FACTS).line).toBe('Next run 09:00 on its node');
+});
+
+it('THR-278: the section puts working bots first, then those that need the person, then by name', () => {
+  const order = botOrder([aBot({ id: 'a', name: 'alpha' }), aBot({ id: 'b', name: 'beta', state: 'BROKEN', reason: 'WORK_OFF' }), aBot({ id: 'c', name: 'gamma', activeRun: 'th' })]);
+  expect(order.map((bot) => bot.name)).toEqual(['gamma', 'beta', 'alpha']);
+});
+
+it('THR-284: the limit says when it resets, on the clock of the zone', () => {
+  expect(reasonWords('LIMITED', 'the hub', new Date('2026-12-08T13:45:00Z'), 'Europe/Berlin')).toBe('Waits for the limit: resets at 14:45');
+  expect(reasonWords('LIMITED', 'the hub', null, ZONE)).toBe('Waits for the limit');
+});

@@ -18,6 +18,9 @@
   import { provideNodes } from '$lib/code/inbox/nodes/context';
   import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import { useHub } from '$lib/hub/context';
+  import { botsApi } from '$lib/code/bots/api';
+  import { BotsState } from '$lib/code/bots/bots.svelte';
+  import { provideBots } from '$lib/code/bots/context';
 
   const client = capabilities();
   const here = client.agentThreads;
@@ -27,6 +30,7 @@
   const hub = useHub();
   provideLimits(() => readLimits(hub));
   provideNodes(nodesRead(hub, () => thisComputerDevice.id));
+  provideBots(new BotsState(botsApi(hub)));
   let remote = $state(!here && !mobile);
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
