@@ -142,6 +142,55 @@ export function keptGoing(gates: Gate[]): Gate[] {
   });
 }
 
+// The gate rust-test in two halves on GitHub (B8x): one job compiles the test binaries into a
+// nextest archive, and each shard runs one part of that archive on a runner of its own.
+
+/** One part of the tests: `index` of `count`, both counted from 1. */
+export interface Shard {
+  index: number;
+  count: number;
+}
+
+/** Reads `K/N`, for example `2/4`; undefined for any other text. */
+export function parseShard(text: string): Shard | undefined {
+  const match = /^(\d+)\/(\d+)$/.exec(text);
+  if (match === null) return undefined;
+  const index = Number(match[1]);
+  const count = Number(match[2]);
+  return index >= 1 && index <= count ? { index, count } : undefined;
+}
+
+/** The tests that the gate selects: `--workspace`, or `-p` for each crate. */
+function selection(test: Gate): string[] {
+  const at = test.argv.indexOf("run");
+  return test.argv.slice(at + 1).filter((arg) => arg !== "--no-tests=pass" && arg !== "--no-fail-fast");
+}
+
+/** Compiles the tests of the gate into `file`; it starts no database, because it runs no test. */
+export function archiveGate(test: Gate, file: string): Gate {
+  return { ...test, argv: ["cargo", "nextest", "archive", ...selection(test), "--archive-file", file] };
+}
+
+/**
+ * Runs one part of the archive against the checkout. The archive goes into the checkout, so the
+ * paths that the compile wrote into the binaries (the target folder of the same checkout path on
+ * each runner) exist. `cargo-nextest` itself, not `cargo`: no Rust toolchain is installed for it.
+ */
+export function shardGate(test: Gate, file: string, shard: Shard): Gate {
+  const at = test.argv.indexOf("cargo");
+  const extra = test.argv.filter((arg) => arg === "--no-tests=pass" || arg === "--no-fail-fast");
+  return {
+    ...test,
+    argv: [
+      ...test.argv.slice(0, at),
+      "cargo-nextest", "nextest", "run",
+      "--archive-file", file, "--workspace-remap", ".", "--extract-to", ".", "--extract-overwrite",
+      "--partition", `hash:${String(shard.index)}/${String(shard.count)}`,
+      ...extra,
+    ],
+  };
+}
+
 /** A missing tool fails its gate, never skips it (CQ-024). */
 export function missingRequirement(gate: Gate, pathEnv: string, exists: (path: string) => boolean): string | undefined {
   const dirs = pathEnv.split(delimiter).filter((dir) => dir !== "");

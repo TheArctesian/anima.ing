@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { checkAlone } from "../src/gates/alone.ts";
 import { cpus, loadavg } from "node:os";
 import { compileCache } from "../src/gates/cache.ts";
-import { formatGateEvent, gateList, GROUPS, keptGoing, missingRequirement, ofGroups, runGates, type Gate, type Group } from "../src/gates/gates.ts";
+import { archiveGate, formatGateEvent, gateList, GROUPS, keptGoing, missingRequirement, ofGroups, parseShard, runGates, shardGate, type Gate, type Group } from "../src/gates/gates.ts";
 import { changedGates } from "../src/gates/changed.ts";
 import { devJobs, EACH_JOB, jobLines, jobsFor, trainMacos } from "../src/gates/jobs.ts";
 import { changedPaths, cratesHolding, readLayout } from "../src/gates/layout.ts";
@@ -13,7 +13,7 @@ import { REPO_ROOT } from "../src/repository.ts";
 import { changed } from "../src/merge/carry.ts";
 import { LEFT_OUT, windowsLintArgv } from "../src/gates/windows-lint.ts";
 
-const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,quality] [--gate name,name] [--keep-going]";
+const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,quality] [--gate name,name] [--archive file [--shard K/N]] [--keep-going]";
 let leftOut: string | undefined;
 
 function option(name: string): string | undefined {
@@ -137,9 +137,19 @@ function changedList(full: Gate[]): Gate[] {
   return run.gates;
 }
 
-const unknown = process.argv.slice(2).filter((each, at, all) => each.startsWith("--") ? !["--fast", "--whole", "--changed", "--group", "--gate", "--keep-going"].includes(each) : !["--group", "--gate"].includes(all[at - 1] ?? ""));
+const unknown = process.argv.slice(2).filter((each, at, all) => each.startsWith("--") ? !["--fast", "--whole", "--changed", "--group", "--gate", "--archive", "--shard", "--keep-going"].includes(each) : !["--group", "--gate", "--archive", "--shard"].includes(all[at - 1] ?? ""));
 if (unknown.length > 0) {
   console.error(`gates: unknown argument: ${unknown.join(" ")}\n${USAGE}`);
+  process.exit(2);
+}
+
+// `--archive <file>`: the gate rust-test only compiles its tests into a nextest archive; with
+// `--shard K/N` it runs part K of N of that archive instead (the jobs rust-build and rust-test on GitHub, B8x).
+const archive = option("--archive");
+const shardText = option("--shard");
+const shard = shardText === undefined ? undefined : parseShard(shardText);
+if (shardText !== undefined && (shard === undefined || archive === undefined)) {
+  console.error(`gates: --shard takes K/N, with 1 <= K <= N, and needs --archive\n${USAGE}`);
   process.exit(2);
 }
 
@@ -164,7 +174,12 @@ if (rustCrates.length > 0) console.log(`gates: the branch changed only tests of 
 const chosen = rustCrates.length > 0 ? crateGates(picked, rustCrates) : picked;
 const keepGoing = process.argv.includes("--keep-going");
 if (keepGoing) console.log("gates: --keep-going: each gate runs after a failure; the failures are listed at the end. Not for a merge");
-const gates = keepGoing ? keptGoing(chosen) : chosen;
+const kept = keepGoing ? keptGoing(chosen) : chosen;
+if (archive !== undefined) console.log(shard === undefined ? `gates: rust-test compiles its tests into ${archive} and runs none` : `gates: rust-test runs part ${String(shard.index)} of ${String(shard.count)} of ${archive}`);
+const gates = archive === undefined ? kept : kept.map((gate) => {
+  if (gate.name !== "rust-test") return gate;
+  return shard === undefined ? archiveGate(gate, archive) : shardGate(gate, archive, shard);
+});
 
 const outcome = runGates(
   gates,

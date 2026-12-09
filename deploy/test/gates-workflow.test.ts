@@ -19,7 +19,7 @@ interface Job {
   uses?: string;
   "runs-on": string;
   if?: string;
-  needs?: string[];
+  needs?: string | string[];
   environment?: string;
   permissions?: Record<string, string>;
   steps: Step[];
@@ -45,7 +45,10 @@ function gatesThatRun(): string[] {
     if (command === undefined || /^\s*--(alone|jobs|dev-push|train-macos|windows-lint)\b/.test(command)) return [];
     const groups = /--group (\S+)/.exec(command)?.[1]?.split(",");
     const named = /--gate (\S+)/.exec(command)?.[1]?.split(",");
+    // `--archive` alone compiles the tests of rust-test into an archive; `--shard` runs them (B8x).
+    const compiles = command.includes("--archive") && !command.includes("--shard");
     return full
+      .filter((gate) => !(compiles && gate.name === "rust-test"))
       .filter((gate) => groups === undefined || groups.includes(gate.group))
       .filter((gate) => named === undefined || named.includes(gate.name))
       .map((gate) => gate.name);
@@ -97,7 +100,8 @@ describe("the gates workflow (gates.yml)", () => {
     expect(workflow.jobs["base"]?.steps.find((step) => step.with?.["name"] === "tested-base")?.with?.["path"]).toBe("${{ runner.temp }}/tested-base");
     expect(workflow.jobs["base"]?.steps.find((step) => step.id === "dev")?.run).toContain('> "$RUNNER_TEMP/tested-base"');
     for (const [name, job] of gateJobs) {
-      expect(job.needs, name).toEqual("base" as unknown as string[]);
+      // The parts of rust-test also wait for the archive of rust-build.
+      expect(job.needs, name).toEqual(name === "rust-test" ? ["base", "rust-build"] : "base");
       const merge = job.steps.find((step) => step.run?.includes("gates-merge.sh"));
       expect(merge?.env?.["DEV_SHA"], name).toBe("${{ needs.base.outputs.dev_sha }}");
       const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
@@ -143,7 +147,7 @@ describe("the gates workflow: the tests that only a Mac runs", () => {
 
 test("the job `passed` waits for each job and fails when one did not pass", () => {
   const passed = workflow.jobs["passed"];
-  expect(passed?.needs?.sort()).toEqual(["base", "macos", ...gateJobs.map(([name]) => name)].sort());
+  expect([...(passed?.needs ?? [])].sort()).toEqual(["base", "macos", ...gateJobs.map(([name]) => name)].sort());
   expect(passed?.if).toBe("always()");
   expect(steps.some((step) => step.run?.includes("--windows-lint"))).toBe(false);
 });
@@ -156,7 +160,8 @@ test.skipIf(process.platform === "win32")("the train rejects failed native check
       stdout: "pipe", stderr: "pipe",
     }).exitCode;
   expect(gate("true", { macos: { result: "success" }, "rust-test": { result: "success" } })).toBe(0);
-  expect(gate("false", { macos: { result: "skipped" }, "rust-test": { result: "skipped" }, "rust-lint": { result: "skipped" } })).toBe(0);
+  expect(gate("false", { macos: { result: "skipped" }, "rust-build": { result: "skipped" }, "rust-test": { result: "skipped" }, "rust-lint": { result: "skipped" } })).toBe(0);
+  expect(gate("true", { macos: { result: "success" }, "rust-build": { result: "failure" }, "rust-test": { result: "skipped" } })).not.toBe(0);
   for (const result of ["failure", "cancelled"]) {
     expect(gate("true", { macos: { result }, "rust-test": { result: "success" } })).not.toBe(0);
   }
@@ -171,7 +176,7 @@ describe("the gates workflow: a branch that changed only tests", () => {
   test("each step of the Rust jobs that runs the gates takes the crates that the job `base` named", () => {
     const base = workflow.jobs["base"] as unknown as { outputs?: Record<string, string> };
     expect(base.outputs?.["rust_crates"]).toBe("${{ steps.jobs.outputs.rust_crates }}");
-    for (const name of ["rust-lint", "rust-test"]) {
+    for (const name of ["rust-lint", "rust-build", "rust-test"]) {
       const runs = workflow.jobs[name]?.steps.filter((step) => step.run?.includes("quality/bin/gates.ts")) ?? [];
       expect(runs.length, name).toBeGreaterThan(0);
       for (const step of runs) expect(step.env?.["GATES_RUST_CRATES"], `${name}: ${step.name ?? ""}`).toBe("${{ needs.base.outputs.rust_crates }}");

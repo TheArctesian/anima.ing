@@ -54,3 +54,11 @@ test("only a GitHub runner fault qualifies, including across annotation pages", 
   expect(runnerDisconnected([[{ ...hung, message: `${hung.message} Compilation failed.` }]])).toBe(false);
   expect(runnerDisconnected([[lost], [{ ...lost, message: "Compilation failed." }]])).toBe(false);
 });
+
+test("each part of the matrix job rust-test is a required job of its own (B8x)", () => {
+  const shard: GateJob = { name: "rust-test (3)", databaseId: 45, status: "completed", conclusion: "failure", steps: [] };
+  const done = { ...macos, status: "completed", conclusion: "success" };
+  expect(failedGate([done, { ...shard, name: "rust-test (1)", databaseId: 46, conclusion: "success" }, shard])).toEqual({ failedJob: "rust-test (3)", interruptedJob: 45 });
+  expect(failedGate([done, { ...shard, name: "rust-build" }])).toEqual({ failedJob: "rust-build", interruptedJob: 45 });
+  expect(failedGate([done, { ...shard, name: "deploy (3)" }])).toBeUndefined();
+});

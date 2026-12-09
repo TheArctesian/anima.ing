@@ -123,6 +123,15 @@ describe.skipIf(process.platform === "win32")("full staging evidence", () => {
     expect(passed(jobs.filter(({ name }) => name !== "gates / macos"))).not.toBe(0);
     expect(passed(jobs.map((job) => job.name === "gates / macos" ? { ...job, conclusion: "skipped" } : job))).not.toBe(0);
     expect(passed([...jobs, jobs[0]])).not.toBe(0);
+    // B8x: the Rust tests in parts after the job rust-build; each part that ran must pass.
+    const unsharded = jobs.filter(({ name }) => name !== "gates / rust-test");
+    const parts = ["gates / rust-build", "gates / rust-test (1)", "gates / rust-test (2)"].map((name) => ({ name, status: "completed", conclusion: "success" }));
+    expect(passed([...unsharded, ...parts])).toBe(0);
+    expect(passed(unsharded)).not.toBe(0);
+    expect(passed([...unsharded, ...parts.slice(0, 1)])).not.toBe(0);
+    expect(passed([...unsharded, ...parts.map((job) => job.name === "gates / rust-test (2)" ? { ...job, conclusion: "failure" } : job)])).not.toBe(0);
+    expect(passed([...unsharded, ...parts.map((job) => job.name === "gates / rust-build" ? { ...job, conclusion: "cancelled" } : job)])).not.toBe(0);
+    expect(passed([...unsharded, ...parts, parts[1]])).not.toBe(0);
   });
 });
 
