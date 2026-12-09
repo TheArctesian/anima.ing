@@ -1,0 +1,2 @@
+2026-12-09T05:59:30.087Z
+a conflict in contracts/agent-sessions.graphql, contracts/database.md, contracts/hub-runner.md, contracts/schema.graphql, contracts/work-route.md, crates/anima-cli/schema.graphql, crates/hub/src/fleet/bots/events/gate.rs, crates/hub/src/fleet/bots/graphql/sign_ins.rs, crates/hub/src/fleet/bots/runner.rs, crates/hub/src/fleet/bots/runner/install.rs, crates/hub/src/fleet/bots/runner/load.rs, docs/plans/cli-mcp-plan.md, docs/proposals/agent-threads.md
