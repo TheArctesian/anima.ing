@@ -222,6 +222,7 @@ table.tbl th { color: #a4a8b0; font-weight: 500; }
   <symbol id="arrowr" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
   <symbol id="rows" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="compose" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol>
   <symbol id="sidebar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -427,6 +428,61 @@ else it asks), then Changes, Files, Terminal and Browser.</figcaption></figure>
 <figcaption><b>Grouped by node, and the limits.</b> The layout button of the sidebar head groups the list by node; each node is a
 section with its mark and its state, and a node that is down stays visible. The tool row holds Settings and the nearest limit;
 the limit opens the account cards of the Agent usage page, and its link opens that page.</figcaption></figure>
+
+<figure><p class="label">Desktop app · 1440 × 900 · the page of a bot, its Home, and the imported sessions (TH196, TH203)</p><div class="frame-wrap"><div class="app desk dock" style="width:1440px;height:900px">
+<aside class="inbox"><div class="shead"><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><b>Code</b><span class="ib" title="Group by"><svg class="i"><use href="#rows"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowl"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowr"/></svg></span></div>
+<div class="sbox"><svg class="i"><use href="#search"/></svg><span class="ph">Search</span><span class="ib"><svg class="i"><use href="#filter"/></svg></span><span class="ib"><svg class="i"><use href="#compose"/></svg></span></div>
+<div class="up">
+<div class="sec">Needs you<span class="n">1</span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">framework · anima.ing</span></div>
+<div class="sec">Bots<span class="end"><svg class="i"><use href="#plus"/></svg></span></div>
+<div class="row sel"><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">A run with 2 workers</span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">releases</span><span class="st need">Waits</span><span class="d">Waits for your confirmation</span></div>
+<div class="sec">Sessions<span class="end"><svg class="i"><use href="#download"/></svg> <svg class="i"><use href="#plus"/></svg></span></div>
+<div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Trace the slow login query</span><span class="st ">40m</span><span class="d">pop-os · github.com/acme/api</span></div>
+<div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Move the charts to WebGPU</span><span class="st ">2h</span><span class="d">studio-mac · github.com/acme/web · no longer on the node</span></div>
+</div>
+<div class="low"><div class="lowh">Working<span class="n">2 <svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Settled<span class="n">26 <svg class="i"><use href="#right"/></svg></span></div></div>
+<div class="tools"><span class="ib" title="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="sp"></span><span class="use" title="Limits"><svg class="i"><use href="#chart"/></svg>82 %</span></div>
+</aside>
+<main class="main">
+<div class="bar"><div class="tt"><span class="sub">Bots /</span><span class="title">triage</span></div><span class="sp"></span><span class="btn q">Close</span><span class="wc"><svg class="i"><use href="#wmin"/></svg><svg class="i"><use href="#wmax"/></svg><svg class="i"><use href="#wx"/></svg></span></div>
+<div class="tx col">
+<div class="ask"><div class="h"><svg class="i glyph"><use href="#bot"/></svg>triage<span class="m">@anima-triage · Claude Code · Active</span></div>
+<div class="btns"><span class="btn q">Change</span><span class="btn q">Pause</span><span class="btn q">Stop the run</span><span class="sp"></span><span class="btn">Delete</span></div></div>
+<div class="fact">Runs on studio-mac · /Users/you/acme-web. On the hub, this place shows the runner of the hub and its copy of the sign-in, with "Remove the copy".</div>
+<p class="msg"><b>Starts on</b><br>Mon to Fri at 09:00 (UTC) · A comment that names @anima-triage · The label anima-triage</p>
+<p class="msg"><b>Instructions</b><br>Read each new issue, label it, and ask the author for the missing steps. At most 4 workers in one run.</p>
+<p class="msg"><b>Who may ask</b><br>octocat #583231 <span class="btn q">Remove</span></p>
+<div class="fact">A numeric account ID, for example 1234567 · Add</div>
+</div>
+</main>
+<aside class="insp"><div class="tabs"><span class="on">triage</span></div>
+<div class="pane">
+<div class="sec">Active · next run 09:00 on studio-mac</div>
+<div class="sec">In progress<span class="n">1</span></div>
+<div class="row "><span class="lead"><svg class="i glyph"><use href="#bolt"/></svg></span><span class="t">Mention acme/web#41</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg></span><span class="d">22:50 · studio-mac · Started</span></div>
+<div class="sec">Waiting<span class="n">1</span></div>
+<div class="row "><span class="lead"><svg class="i wt"><use href="#clock"/></svg></span><span class="t">Label acme/web#44</span><span class="d">23:05 · studio-mac · Waits: a limit of threads is full</span></div>
+<div class="sec">Not on the list<span class="n">1</span></div>
+<div class="row "><span class="lead"></span><span class="t">drive-by #99120</span><span class="st "><span class="btn">Add to Who may ask</span></span><span class="d">Asked 1 time</span></div>
+<div class="lowh">Planned 2<span class="n"><svg class="i"><use href="#right"/></svg></span></div>
+<div class="lowh">Closed 1<span class="n"><svg class="i"><use href="#right"/></svg></span></div>
+<div class="sec">Starts on</div>
+<div class="trig"><svg class="i"><use href="#bolt"/></svg>Mon to Fri at 09:00 (UTC)</div><div class="trig"><svg class="i"><use href="#bolt"/></svg>A comment that names @anima-triage</div>
+</div></aside>
+</div>
+</div>
+<figcaption><b>A bot open, and imported sessions (version 7, built).</b> A row of Bots opens the page of the bot in the main
+column and its Home in the right panel, under one tab named for the bot; a thread row closes it. The page holds Change, Pause or
+Resume, Stop the run (while a run works) and Delete (the name is written to confirm), the confirmation of the terms when it is
+needed, the caution at 16 workers, the place, Starts on, the instructions and Who may ask (numeric IDs only). The Home has its
+state and next time, then Needs you, In progress, Waiting, the accounts that are not on the list, Planned and Closed folded, and
+Starts on. The form of a bot, the confirmation of the terms, the sessions to import, the start of a session and the content of a
+session open as dialogs over the page. Sessions lists the imported sessions of other computers, with the node first on the second
+line; a session whose node is down opens to "On &lt;node&gt;, which is down", and one that the node does not share to "Not shared on
+&lt;node&gt;". The phone shows Bots after Needs you, and a row opens its Home as a sheet.</figcaption></figure>
 
 <figure><p class="label">Phone · 430 × 932 · the Code tab, and a thread</p><div class="row3"><div class="app phone">
 <div class="sbar">9:41</div>
