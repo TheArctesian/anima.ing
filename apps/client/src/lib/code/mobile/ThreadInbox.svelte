@@ -12,6 +12,7 @@
   import { onReturn } from './live.svelte';
   import { dockShelves, phoneParts } from './order';
   import type { RecoveryScope } from './remote/recovery';
+  import MobileBots from './bots/MobileBots.svelte';
   import RowQuestion from './RowQuestion.svelte';
   import ThreadState from './ThreadState.svelte';
   import { threadTitle } from './transcript.svelte';
@@ -122,6 +123,7 @@
   {#if !loaded && busy}
     <p class="notice" role="status">Loading threads…</p>
   {:else if loaded && threads.length === 0}
+    <MobileBots />
     <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
   {:else if query.trim() !== ''}
     <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
@@ -131,6 +133,8 @@
       <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>
       <ul aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
+    <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
+    <MobileBots />
     {#if parts.active.length > 0}
       <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
