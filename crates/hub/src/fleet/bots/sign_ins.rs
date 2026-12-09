@@ -5,7 +5,13 @@
 //! the credential key of the hub before it reaches the database (SEC-003), and only the runner of
 //! the hub opens it ([`super::runner`]). What this module gives out is [`CopiedSignIn`]: the
 //! program, the node and the time, never a byte of the sign-in, its path or its account. Its
-//! audit entries name the program, the node and the cause only (Section 6.15.1, LOG-007).
+//! audit entries name the program, the node, the cause and the revision only (Section 6.15.1,
+//! LOG-007).
+//!
+//! Each copy has a revision (K12 Section 8.1, task TH218): a new copy and a refresh that the hub
+//! keeps take the next value of one sequence, so a revision never repeats, also after a removal
+//! and a new copy. A run carries the revision that it holds, so of two runs that refresh one
+//! revision the first wins ([`refresh`], OD-THR156).
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -27,15 +33,18 @@ pub struct CopiedSignIn {
     /// The node from which the hub copied it.
     pub device: DeviceId,
     pub copied_at: DateTime<Utc>,
+    /// The revision of the copy (K12 Section 8.1).
+    pub copy: u64,
 }
 
-/// Why the hub deleted a copy: the person removed it in Code, signed out on the node, or deleted
-/// the node (TH198, finding 5).
+/// Why the hub deleted a copy: the person removed it in Code, signed out on the node, deleted the
+/// node (TH198, finding 5) or revoked its daemon token (K8 Section 14.2, TH218).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Removal {
     Person,
     SignedOut,
     DeviceDeleted,
+    DeviceRevoked,
 }
 
 impl Removal {
@@ -43,7 +52,8 @@ impl Removal {
         match self {
             Self::Person => "person",
             Self::SignedOut => "signed_out",
-            Self::DeviceDeleted => "device_deleted",
+            Self::DeviceDeleted => "device_removed",
+            Self::DeviceRevoked => "device_revoked",
         }
     }
 }
@@ -71,11 +81,12 @@ pub async fn keep(
     let sealed = sign_in
         .seal(vault, (program, device))
         .map_err(Error::Sealing)?;
-    store::keep(conn, (program, device), &sealed, now).await?;
+    let copy = store::keep(conn, (program, device), &sealed, now).await?;
     Ok(CopiedSignIn {
         program,
         device,
         copied_at: now,
+        copy,
     })
 }
 
@@ -92,13 +103,14 @@ pub async fn remove(
 ) -> Result<Option<CopiedSignIn>, Error> {
     let only_from = match cause {
         (Removal::Person, _) => None,
-        (Removal::SignedOut | Removal::DeviceDeleted, device) => device,
+        (Removal::SignedOut | Removal::DeviceDeleted | Removal::DeviceRevoked, device) => device,
     };
     store::remove(conn, program, only_from).await
 }
 
-/// Deletes each copy that came from `device`, in the transaction that deletes the device, so no
-/// copy outlives its node (TH198, finding 5). Each bot on the hub with that program is then Broken.
+/// Deletes each copy that came from `device`, in the transaction that deletes the device or
+/// revokes its daemon token, so no copy outlives its node or the trust in it (TH198, finding 5;
+/// K8 Section 14.2). Each bot on the hub with that program is then Broken.
 ///
 /// # Errors
 /// `Database` or `Unreadable`.
@@ -107,6 +119,73 @@ pub async fn remove_from_device(
     device: DeviceId,
 ) -> Result<Vec<CopiedSignIn>, Error> {
     store::remove_from_device(conn, device).await
+}
+
+/// What became of a refresh (K12 Section 8.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refreshed {
+    /// The hub replaced its copy, which came from `device`, and set the revision to `copy`.
+    Kept { device: DeviceId, copy: u64 },
+    /// A different run refreshed this revision first; the hub keeps its copy.
+    Stale,
+    /// The copy is gone, or the revision is not one that the hub gave: the bytes are dropped.
+    Refused,
+}
+
+/// Replaces the copy of `program` with the refreshed `sign_in` of a run that holds revision
+/// `copy`, when that revision is still the current one; the first refresh of a revision
+/// wins (OD-THR156). The row is locked, so two refreshes of one revision cannot both pass. The
+/// sign-in is sealed with the context of the node that the copy came from. Run it in the
+/// transaction that writes [`refreshed_entry`].
+///
+/// # Errors
+/// `Sealing` when the OS random source fails, `Database` or `Unreadable`.
+pub async fn refresh(
+    conn: &mut PgConnection,
+    (vault, sign_in): (&Vault, &SignIn),
+    (program, copy): (Program, u64),
+) -> Result<Refreshed, Error> {
+    let Some((device, current)) = store::current(conn, program).await? else {
+        return Ok(Refreshed::Refused);
+    };
+    if current > copy {
+        return Ok(Refreshed::Stale);
+    }
+    if current < copy {
+        return Ok(Refreshed::Refused);
+    }
+    let sealed = sign_in
+        .seal(vault, (program, device))
+        .map_err(Error::Sealing)?;
+    Ok(
+        match store::refresh(conn, (program, copy), &sealed).await? {
+            Some(next) => Refreshed::Kept { device, copy: next },
+            None => Refreshed::Stale,
+        },
+    )
+}
+
+/// `agent.sign_in.refresh`: the program, the node and the new revision; never a byte of the
+/// sign-in (K12 Section 8.2).
+#[must_use]
+pub fn refreshed_entry(program: Program, (device, copy): (DeviceId, u64)) -> TrailEntry {
+    TrailEntry {
+        source: Source::Hub,
+        severity: Severity::Info,
+        device: None,
+        message: format!(
+            "The hub kept the refreshed sign-in of {} from a run.",
+            program.as_str()
+        ),
+        action: AuditAction::Update,
+        target: AuditTarget::Device(device),
+        change: json!({
+            "action": "agent.sign_in.refresh",
+            "program": program.as_str(),
+            "deviceId": device.to_string(),
+            "revision": copy,
+        }),
+    }
 }
 
 fn entry(

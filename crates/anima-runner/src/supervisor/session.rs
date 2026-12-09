@@ -13,7 +13,7 @@ use anima_runner_channel::{
     frame,
     message::{
         RunState, StopReason, decode_from_hub,
-        from_hub::{FromHub, Start},
+        from_hub::{FromHub, Install, Start},
         from_runner::{CommandResult, FromRunner, State},
     },
 };
@@ -117,7 +117,11 @@ fn react(
     Ok(match frame {
         FromHub::Hello(_) | FromHub::Welcome(_) => return Err(Close::Malformed),
         FromHub::Ping => Some(FromRunner::Pong),
-        FromHub::Pong | FromHub::Ack(_) | FromHub::RefreshAck(_) => None,
+        FromHub::Pong | FromHub::Ack(_) => None,
+        FromHub::RefreshAck(ack) => {
+            record().answered(ack.run, ack.outcome, ack.copy);
+            None
+        }
         FromHub::Start(frame) => start(context, frame, surroundings),
         FromHub::Stop(stop) => {
             record().stop(stop.run, code(stop_word(stop.reason)));
@@ -128,12 +132,7 @@ fn react(
             None
         }
         FromHub::Install(install) => {
-            tokio::spawn(super::install(
-                Arc::clone(&context.installer),
-                context.life.outbound.clone(),
-                install.request,
-                install.program,
-            ));
+            queue_install(context, install);
             None
         }
         FromHub::Command(command) => Some(FromRunner::CommandResult(CommandResult {
@@ -142,6 +141,13 @@ fn react(
             cause: Some(code("no_process")),
         })),
     })
+}
+
+/// Hands an install to the one install task; a full queue drops it (K12 Section 6).
+fn queue_install(context: &Context, install: Install) {
+    if context.installs.try_send(install).is_err() {
+        tracing::warn!(cause = "queue", "runner.install.dropped");
+    }
 }
 
 /// The queues of one channel: the frames of the reader, the reports of the runs, and the stop of

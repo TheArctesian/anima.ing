@@ -1,6 +1,7 @@
 //! `anima-runner`: the supervisor (no argument), the health check of the container (`health`),
 //! and the helpers that the supervisor starts as a run user or the install user (`prepare`,
-//! `clean`, `stage`, and `credential` for git). Main wires; the rules are in the library.
+//! `clean`, `read-sign-in`, `stage`, and `credential` for git). Main wires; the rules are in the
+//! library.
 
 use std::{
     collections::BTreeMap,
@@ -13,10 +14,11 @@ use std::{
 use anima_runner::{
     children::Children,
     config::{self, Config},
-    credential, health, install,
+    credential, health,
+    install::{self, Installer},
     place::{self, Names},
     privilege::{self, Identity},
-    supervisor::{self, Context, Host, Hub, Installer, Life, Runs, Unbuilt},
+    supervisor::{self, Context, Host, Hub, Life, Runs, Unbuilt},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -31,22 +33,34 @@ fn program(word: &str) -> Option<Program> {
         .find(|program| program.as_str() == word)
 }
 
+/// The helper `credential`: the answer of git's credential protocol with the token of the home.
+fn git_credential(operation: &str) -> Option<ExitCode> {
+    let mut request = String::new();
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    std::io::stdin()
+        .take(64 * 1024)
+        .read_to_string(&mut request)
+        .ok()?;
+    let token = credential::token(&home).ok()?;
+    if let Some(answer) = credential::answer(operation, &request, &token) {
+        std::io::stdout().write_all(answer.as_bytes()).ok()?;
+    }
+    Some(ExitCode::SUCCESS)
+}
+
+/// The helper `read-sign-in`: the checked login file of a run on the output, and nothing else.
+fn read_sign_in(program: Program, runs: &Path, home: &str) -> Option<ExitCode> {
+    let bytes = place::read_sign_in(program, runs, home).ok()?;
+    let mut output = std::io::stdout().lock();
+    output.write_all(&bytes).ok()?;
+    output.flush().ok()?;
+    Some(ExitCode::SUCCESS)
+}
+
 fn helper(arguments: &[String]) -> Option<ExitCode> {
     let argument = |at: usize| arguments.get(at).map(String::as_str);
     match argument(1)? {
-        "credential" => {
-            let mut request = String::new();
-            let home = PathBuf::from(std::env::var_os("HOME")?);
-            std::io::stdin()
-                .take(64 * 1024)
-                .read_to_string(&mut request)
-                .ok()?;
-            let token = credential::token(&home).ok()?;
-            if let Some(answer) = credential::answer(argument(2)?, &request, &token) {
-                std::io::stdout().write_all(answer.as_bytes()).ok()?;
-            }
-            Some(ExitCode::SUCCESS)
-        }
+        "credential" => git_credential(argument(2)?),
         "prepare" => {
             let names = place::prepare(
                 program(argument(2)?)?,
@@ -70,6 +84,11 @@ fn helper(arguments: &[String]) -> Option<ExitCode> {
                 ExitCode::FAILURE
             })
         }
+        "read-sign-in" => read_sign_in(
+            program(argument(2)?)?,
+            Path::new(argument(3)?),
+            argument(4)?,
+        ),
         "stage" => {
             let sha256 = install::parse_sha256(argument(3)?)?;
             let script = install::read_script(&mut std::io::stdin()).ok()?;
@@ -105,22 +124,25 @@ fn context(
         first_run: config.users.first_run,
         drive: Arc::new(Unbuilt),
         record: Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER))),
-        outbound,
+        outbound: outbound.clone(),
+        refresh_every: supervisor::life::REFRESH_EVERY,
     };
-    let installer = Installer {
+    let installer = Arc::new(Installer {
         children,
         user: Identity(config.users.install),
         programs: config.data.join("programs"),
-        http: reqwest::Client::builder().https_only(true).build().ok()?,
+        http: install::client().ok()?,
         catalogue: install::CATALOGUE,
-    };
+        proc: PathBuf::from("/proc"),
+    });
     Some(Context {
         life: Arc::new(life),
         survey: Arc::new(Host {
             volume: config.data.clone(),
             probes: config.probes.clone(),
         }),
-        installer: Arc::new(installer),
+        installs: supervisor::installing(&installer, outbound),
+        installer,
         version: Version::new(env!("CARGO_PKG_VERSION"))?,
         data: config.data.clone(),
     })

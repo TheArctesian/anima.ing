@@ -123,6 +123,10 @@ pub struct Ack {
 pub struct RefreshAck {
     pub run: Uuid,
     pub outcome: RefreshOutcome,
+    /// The revision of the copy after a `kept` refresh, and only then: the next refresh of the
+    /// run names it (K12 Section 8.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy: Option<u64>,
 }
 
 /// One message from the hub. Its `Debug` shows the type and the run only (LOG-007).

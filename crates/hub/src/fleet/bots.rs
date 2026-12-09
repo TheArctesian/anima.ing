@@ -71,9 +71,6 @@ pub enum Error {
     /// The source names the fault of the key or of the value, never a byte of the sign-in.
     #[error("the copy of the sign-in cannot be sealed or opened")]
     Sealing(#[source] credentials::Error),
-    /// Names neither the path nor the sign-in (LOG-007).
-    #[error("the home folder of the run cannot be written ({0:?})")]
-    RunnerFiles(std::io::ErrorKind),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }

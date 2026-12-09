@@ -64,7 +64,11 @@ pub struct Peer {
 impl Peer {
     /// A session that has taken its queue, so a start can go out at once.
     pub async fn admitted() -> Self {
-        let link = Link::new(Need::PLACEHOLDER);
+        Self::admitted_with(Link::new(Need::PLACEHOLDER)).await
+    }
+
+    /// A session of `link`, which may hold what an earlier channel left.
+    pub async fn admitted_with(link: Link) -> Self {
         let clock = Stepped::at_start();
         let (hub_end, end) = duplex(1 << 20);
         let (replace, replaced) = oneshot::channel();

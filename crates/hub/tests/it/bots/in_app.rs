@@ -70,5 +70,5 @@ async fn th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from(pool: Pg
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert_eq!(cause, "device_deleted");
+    assert_eq!(cause, "device_removed");
 }

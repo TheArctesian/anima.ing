@@ -73,7 +73,8 @@ fn hub_limit(kind: &str) -> Option<usize> {
 /// The limit of each type from the runner (K12 Section 5.2); `None` for an unknown type.
 fn runner_limit(kind: &str) -> Option<usize> {
     Some(match kind {
-        "hello" | "installed" | "state" | "commandResult" | "ended" => SMALL,
+        "hello" | "state" | "commandResult" | "ended" => SMALL,
+        "installed" => 4 * KIB,
         "ready" | "offer" => 64 * KIB,
         "events" => 512 * KIB,
         "refresh" => 96 * KIB,

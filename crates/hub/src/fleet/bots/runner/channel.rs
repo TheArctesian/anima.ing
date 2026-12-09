@@ -3,9 +3,11 @@
 //! The hub serves a Unix socket ([`listen`]) that only the user of the runner may use
 //! (`SO_PEERCRED`), proves itself with the runner token and checks the runner's proof
 //! (`anima_runner_channel::handshake`). One channel at a time: a second admitted runner ends the
-//! first. [`Link`] is the one handle of the rest of the hub: `hubRunner` reads it, and TH193 starts
-//! runs through it. No run starts before TH193; until then a bot on the hub waits with
-//! `RUNNER_NOT_READY`.
+//! first. [`Link`] is the one handle of the rest of the hub: `hubRunner` reads it, the removal of
+//! a copied sign-in sends `forgetSignIn` through it, and TH193 starts runs through it. No run
+//! starts before TH193; until then a bot on the hub waits with `RUNNER_NOT_READY`. A `refresh`
+//! that passes the checks of the channel, and each `installed`, go to the one task that writes
+//! them to the store ([`super::refreshes`], TH217, TH218).
 //!
 //! Concurrency (Section 6.15.3 of agent-threads.md): one task for the channel, a bounded queue to
 //! the runner ([`QUEUE`] frames; a full queue is [`Unavailable::Full`]) and a bounded queue from
@@ -31,8 +33,9 @@ use std::{
 use anima_runner_channel::{
     admission::Need,
     message::{
-        FromHub, Program, RefreshOutcome, StopReason, Version,
+        Egress, FromHub, Program, RefreshOutcome, StopReason, Version,
         from_hub::{Command, ForgetSignIn, Install, RefreshAck, Start, Stop},
+        from_runner::{Installed, Ready, Refresh},
     },
 };
 use chrono::{DateTime, Utc};
@@ -40,6 +43,9 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use self::{record::Record, runs::Runs};
+/// The figures of a runner, for [`Link::reported`].
+pub use anima_runner_channel::message::Limits;
+
 pub use self::{
     record::{RunnerProgram, RunnerState, RunnerView},
     runs::RunReport,
@@ -87,6 +93,17 @@ struct Shared {
     runs: Mutex<Runs>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
+    /// The queue to the task that writes frames to the store, once it serves.
+    to_store: Mutex<Option<mpsc::Sender<StoreFrame>>>,
+}
+
+/// A frame of the runner that the hub writes to its store, through the one task that does it
+/// ([`super::refreshes::serve`]).
+pub enum StoreFrame {
+    /// A refreshed sign-in that passed the checks of the channel (K12 Section 8.2).
+    Refresh(Refresh),
+    /// The end of an install, for the audit entry `agent.install` (BOT-062).
+    Installed(Installed),
 }
 
 /// The hub's handle of its runner. Cheap to clone; registered as schema data.
@@ -102,6 +119,7 @@ impl Link {
                 record: Mutex::new(record),
                 runs: Mutex::default(),
                 outbound: Mutex::default(),
+                to_store: Mutex::default(),
             }),
         }
     }
@@ -116,6 +134,29 @@ impl Link {
     #[must_use]
     pub fn new(need: Need) -> Self {
         Self::with(Record::new(true, need))
+    }
+
+    /// A hub whose runner is up and sent `ready` with `limits` and `slots`, a closed route out and
+    /// an empty catalogue, but with no channel to send on: the state that the K1 reads of a test
+    /// of a hub with a runner need (`hubRunner` READY, no `hubLoadWarning` for a roomy runner).
+    #[must_use]
+    pub fn reported(limits: Limits, slots: u32) -> Self {
+        let link = Self::new(Need::PLACEHOLDER);
+        let version = Version::new("0").unwrap_or_else(|| unreachable!("a fixed version"));
+        let mut record = link.record();
+        record.admitted(version.clone(), DateTime::UNIX_EPOCH);
+        record.ready(Ready {
+            protocol: anima_runner_channel::PROTOCOL,
+            runner_version: version,
+            catalogue: Vec::new(),
+            installed: Vec::new(),
+            slots,
+            limits: Some(limits),
+            egress: Egress::Restricted,
+            runs: Vec::new(),
+        });
+        drop(record);
+        link
     }
 
     fn record(&self) -> std::sync::MutexGuard<'_, Record> {
@@ -145,6 +186,12 @@ impl Link {
         self.record().view()
     }
 
+    /// Whether a bot on the hub needs `hubLoad` now (K12 Section 9, THR-290).
+    #[must_use]
+    pub fn load_warning(&self) -> bool {
+        self.record().load_warning()
+    }
+
     fn queue(&self, message: FromHub) -> Result<(), Unavailable> {
         let outbound = self.outbound().clone().ok_or(Unavailable::NoChannel)?;
         outbound.try_send(message).map_err(|error| match error {
@@ -154,11 +201,13 @@ impl Link {
     }
 
     /// Starts a run (K12 Section 5.4); the reports of the run come on the receiver. TH193 is the
-    /// one caller. The sign-in and the git token in `start` are wiped when the frame is written.
+    /// one caller. The sign-in and the git token in `start` are wiped when the frame is written. A
+    /// `forgetSignIn` that waits for a channel goes first (K12 Section 8.3).
     ///
     /// # Errors
     /// [`Unavailable`]: no channel, a full queue, or a run that the hub started already.
     pub fn start(&self, start: Start) -> Result<mpsc::Receiver<RunReport>, Unavailable> {
+        self.send_forgets()?;
         let (run, program, copy) = (start.run, start.program, start.sign_in.copy);
         let reports = {
             let mut runs = self.runs();
@@ -199,20 +248,91 @@ impl Link {
         self.queue(FromHub::Install(Install { request, program }))
     }
 
-    /// Ends each run of `program` that started with revision `copy` or before (K12 Section 8.3).
-    ///
-    /// # Errors
-    /// [`Unavailable`].
-    pub fn forget_sign_in(&self, program: Program, copy: u64) -> Result<(), Unavailable> {
-        self.queue(FromHub::ForgetSignIn(ForgetSignIn { program, copy }))
+    /// Ends each run of `program` that started with revision `copy` or before, after the hub
+    /// removed that copy (K12 Section 8.3, OD-THR157 A). From now on the hub refuses a refresh of
+    /// such a run. With no channel, or a full queue, the frame waits and goes first on the next
+    /// channel, before any `start`.
+    pub fn forget_sign_in(&self, program: Program, copy: u64) {
+        self.runs().forget(program, copy);
+        if self.send_forgets().is_err() {
+            tracing::info!(
+                job = "runner",
+                program = program.as_str(),
+                "forgetSignIn waits for the channel"
+            );
+        }
     }
 
-    /// Answers a `refresh` once the store decided (K12 Section 8.2, TH218).
+    /// Queues each `forgetSignIn` that waits; the ones that do not fit wait again.
+    fn send_forgets(&self) -> Result<(), Unavailable> {
+        let waiting = self.runs().take_forgets();
+        let mut outcome = Ok(());
+        for (program, copy) in waiting {
+            let forget = FromHub::ForgetSignIn(ForgetSignIn { program, copy });
+            if let Err(unavailable) = outcome.and_then(|()| self.queue(forget)) {
+                self.runs().forget(program, copy);
+                outcome = Err(unavailable);
+            }
+        }
+        outcome
+    }
+
+    /// The `forgetSignIn` frames that wait, for the first `ready` of a channel; they leave the
+    /// record.
+    fn waiting_forgets(&self) -> Vec<ForgetSignIn> {
+        self.runs()
+            .take_forgets()
+            .into_iter()
+            .map(|(program, copy)| ForgetSignIn { program, copy })
+            .collect()
+    }
+
+    /// Answers a `refresh` once the store decided (K12 Section 8.2, TH218). A `kept` refresh names
+    /// the new revision of the copy: the run holds it from now on, and its next refresh names it.
     ///
     /// # Errors
     /// [`Unavailable`].
-    pub fn refresh_ack(&self, run: Uuid, outcome: RefreshOutcome) -> Result<(), Unavailable> {
-        self.queue(FromHub::RefreshAck(RefreshAck { run, outcome }))
+    pub fn refresh_ack(
+        &self,
+        run: Uuid,
+        (outcome, copy): (RefreshOutcome, Option<u64>),
+    ) -> Result<(), Unavailable> {
+        if let (RefreshOutcome::Kept, Some(copy)) = (outcome, copy) {
+            self.runs().kept(run, copy);
+        }
+        self.queue(FromHub::RefreshAck(RefreshAck { run, outcome, copy }))
+    }
+
+    /// The queue of the frames for the store, for the one task that writes them
+    /// ([`super::refreshes::serve`]). A second call replaces the first queue.
+    #[must_use]
+    pub fn store_frames(&self) -> mpsc::Receiver<StoreFrame> {
+        let (sender, receiver) = mpsc::channel(QUEUE);
+        *self
+            .shared
+            .to_store
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(sender);
+        receiver
+    }
+
+    /// Hands a frame to the task that writes it; gives it back when no task serves or its queue
+    /// is full. A refresh is then answered `refused`.
+    fn to_store(&self, frame: StoreFrame) -> Result<(), Box<StoreFrame>> {
+        let sender = self
+            .shared
+            .to_store
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(sender) = sender else {
+            return Err(Box::new(frame));
+        };
+        sender.try_send(frame).map_err(|error| match error {
+            mpsc::error::TrySendError::Full(frame) | mpsc::error::TrySendError::Closed(frame) => {
+                Box::new(frame)
+            }
+        })
     }
 
     fn admitted(&self, version: Version, now: DateTime<Utc>) {

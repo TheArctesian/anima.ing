@@ -1,7 +1,10 @@
 //! The runs that the hub started on its runner, and the checks of a frame that names one (K12
 //! Sections 4.4, 5.2 and 8.2). The hub drops a frame of a run that it did not start and counts
 //! it: ten in one minute end the channel. A `refresh` passes only for the program and the revision
-//! that the run started with, at most once in four minutes. The time is a parameter (CQ-021).
+//! that the run holds (the one of `start`, or of its last `kept` refresh), at most once in four
+//! minutes, and never after a `forgetSignIn` of that revision. The `last` refresh of a run, read at
+//! its end, passes once also within the four minutes; no refresh of the run passes after it. A `forgetSignIn` that found no channel waits here for the next one (K12 Section
+//! 8.3). The time is a parameter (CQ-021).
 
 use std::collections::{HashMap, VecDeque};
 
@@ -27,8 +30,6 @@ pub enum RunReport {
     Events(Events),
     Offer(Offer),
     CommandResult(CommandResult),
-    /// A changed login file that passed the checks of the channel; TH218 seals it.
-    Refresh(Refresh),
     Ended(Ended),
     /// The runner no longer lists the run (K12 Section 4.4): it ends with the cause `lost`.
     Lost,
@@ -39,11 +40,16 @@ struct Known {
     copy: u64,
     feed: mpsc::Sender<RunReport>,
     last_refresh: Option<DateTime<Utc>>,
+    /// The run sent its `last` refresh.
+    ended_refreshes: bool,
+    /// The hub removed the copy that the run started with: its refreshes are refused.
+    forgotten: bool,
 }
 
 /// What a `refresh` gets.
 pub enum RefreshVerdict {
-    Forward(mpsc::Sender<RunReport>),
+    /// The store decides: it seals the sign-in when the revision is still the current one.
+    Keep,
     /// The bytes are dropped and the runner gets `refreshAck` `refused`.
     Refused,
     /// The run is not one of this runner: dropped and counted.
@@ -63,6 +69,8 @@ pub struct Runs {
     known: HashMap<Uuid, Known>,
     commands: HashMap<Uuid, Uuid>,
     strikes: VecDeque<DateTime<Utc>>,
+    /// The `forgetSignIn` frames that found no channel, the highest revision of each program.
+    forgets: Vec<(Program, u64)>,
 }
 
 impl Runs {
@@ -78,6 +86,8 @@ impl Runs {
             copy,
             feed,
             last_refresh: None,
+            ended_refreshes: false,
+            forgotten: false,
         };
         self.known.insert(run, known);
         reports
@@ -127,14 +137,47 @@ impl Runs {
         let Some(known) = self.known.get_mut(&refresh.run) else {
             return RefreshVerdict::Unknown;
         };
-        let too_soon = known
-            .last_refresh
-            .is_some_and(|last| now - last < REFRESH_EVERY);
-        if known.program != refresh.program || known.copy != refresh.copy || too_soon {
+        let too_soon = !refresh.last
+            && known
+                .last_refresh
+                .is_some_and(|last| now - last < REFRESH_EVERY);
+        if known.program != refresh.program
+            || known.copy != refresh.copy
+            || known.forgotten
+            || known.ended_refreshes
+            || too_soon
+        {
             return RefreshVerdict::Refused;
         }
         known.last_refresh = Some(now);
-        RefreshVerdict::Forward(known.feed.clone())
+        known.ended_refreshes = refresh.last;
+        RefreshVerdict::Keep
+    }
+
+    /// Records the revision that a `kept` refresh gave `run`: its next refresh names it.
+    pub fn kept(&mut self, run: Uuid, copy: u64) {
+        if let Some(known) = self.known.get_mut(&run) {
+            known.copy = copy;
+        }
+    }
+
+    /// Marks each run of `program` that holds revision `copy` or an older one, so its refreshes
+    /// are refused, and keeps the `forgetSignIn` until [`Runs::take_forgets`] (K12 Section 8.3).
+    pub fn forget(&mut self, program: Program, copy: u64) {
+        for known in self.known.values_mut() {
+            if known.program == program && known.copy <= copy {
+                known.forgotten = true;
+            }
+        }
+        match self.forgets.iter_mut().find(|(of, _)| *of == program) {
+            Some((_, highest)) => *highest = (*highest).max(copy),
+            None => self.forgets.push((program, copy)),
+        }
+    }
+
+    /// Each `forgetSignIn` that waits for a channel; they leave the record.
+    pub fn take_forgets(&mut self) -> Vec<(Program, u64)> {
+        std::mem::take(&mut self.forgets)
     }
 
     /// Compares the runs of a `ready` with the runs that the hub started (K12 Section 4.4).

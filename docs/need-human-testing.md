@@ -95,6 +95,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
 | HT-NEW-th214firewall | The host firewall rule of the runner: no VPN address, no host address, no private range, the internet reached (TH214, K12 Section 2.4) | A Linux host with Docker 28 or later and nftables, the branch `runner/th214-deploy` with the crate of the runner (TH216), a VPN peer and a second Docker network | Open |
 | HT-NEW-th214users | The users and the capabilities of the runner container: the three capabilities, no read of the token or the other homes, the socket folder (TH214, K12 Section 2.2) | The same host, the built `anima-runner` image and its volume | Open |
+| HT-NEW-th217install | The install of an agent program in the runner container as user 10004: a real recipe, the end of each process of the install user, a refused redirect (TH217, K12 Section 6) | A test hub with the service `runner` (TH214), a recipe of BI2a or BI2b, and a web server that answers with a redirect | Open |
+| HT-NEW-th218signin | A copied sign-in over one day on the hub: the refresh, a removal, a sign-out on the node and a revoke (TH218, K12 Section 8) | A test hub with the service `runner`, a run on the hub (TH193), a computer with the daemon signed in to Codex or Claude Code, and the copy of TH205 | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
 | HT-NEW-th33switch | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
@@ -9331,6 +9333,72 @@ Steps, on a test hub with the service `runner`:
    Expected: the egress is RESTRICTED and the state is READY.
 3. From the container of the runner, as a run user, try `curl -m 5 https://github.com` and `curl -m 5 http://169.254.169.254`.
    Expected: the first answers; the second times out.
+
+Result: Open.
+
+## HT-NEW-th217install — The install of an agent program in the runner container (TH217)
+
+Status: Open. Related: TH217 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Section 6, BOT-062, BOT-063, R-NEW-codev6j.
+
+Built on the branch `runner/th217-th218`: the install in `crates/anima-runner/src/install.rs` (moved from the hub), one
+install at a time from a bounded queue, the end of the process group and then of each process of the install user through
+`/proc` at each end of an install, and a client that follows no redirect and refuses a 3xx before the body. The hub holds no
+install code. The tests ran the install as the user of the test against a local server, with a fake `/proc`; they did not
+cover the change to user 10004, a real `/proc` of the container, a real vendor recipe (the catalogue is empty until BI2a and
+BI2b land), or a real redirect of a vendor address.
+
+Steps, on a test hub with the service `runner` and a recipe in the catalogue:
+
+1. Ask the hub to install the program of the recipe, then run `anima code runner`.
+   Expected: the program and its version are listed as installed; the log of the runner has one line
+   `runner.install.script` with the source address and the SHA-256, and no other content of the script. The audit
+   log of the hub holds `agent.install` with the program, the version, the outcome, the same source and the same
+   SHA-256.
+2. In the container of the runner, run `ls -ln /var/lib/anima-runner/programs`.
+   Expected: the folder of the version is owned by 10004.
+3. Change the recipe in a test build so that its script starts `setsid sleep 600 &` and then exits, and install again.
+   Expected: after the install, `ps -e -o user,pid,comm` in the container shows no process of user 10004.
+4. Point the source of a test recipe at a web server that answers `302` to a second address, and install.
+   Expected: the install fails with the cause `download`; the log of the second server shows no request.
+
+Result: Open.
+
+## HT-NEW-th218signin — A copied sign-in on the hub over one day (TH218)
+
+Status: Open. Related: TH218 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Section 8, OD-THR156, OD-THR157, R-NEW-codev6j.
+
+Built on the branch `runner/th217-th218`: the revision `copy` of `bots.hub_sign_ins` (migration 1103), the opened copy for
+the frame `start` (`runner::start_sign_in`), the read of the login file of a run each 5 minutes and at its end through the
+helper `read-sign-in`, the frame `refresh` and the task of the hub that seals it again with the first-wins rule and the
+audit entry `agent.sign_in.refresh`, the new revision in `refreshAck` that the next refresh of the run names, a revision
+from a sequence that never repeats, the last refresh of a run that passes within the 4 minutes, the frame `forgetSignIn` after a removal, a deletion of the node and a revoke of its
+daemon token (cause `device_revoked`). The tests used a marker in place of a sign-in, a drive that writes the login file,
+and a hub played by the test. They did not cover a real program that refreshes its tokens, a vendor that replaces the
+refresh token, two runs of one program at one time, or a day of use. A run on the hub needs TH193; until then only steps 5
+and 6 can be done.
+
+Steps, on a test hub with the service `runner`, with a computer that runs the daemon and is signed in:
+
+1. Copy the sign-in of the program from that computer to the hub (TH205), and start a bot run on the hub that lasts at
+   least 15 minutes.
+   Expected: the run starts signed in. `SELECT copy FROM bots.hub_sign_ins` gives the revision of the copy.
+2. Leave the run for a day of normal use, with runs started each few hours, and one run that lasts more than an hour.
+   Expected: each run starts signed in. When the program refreshed its tokens, the audit log holds
+   `agent.sign_in.refresh` with the program, the node and the new revision, and no token; a long run that refreshes
+   twice writes two entries with increasing revisions, and the next run starts signed in. No log line of the hub or the
+   runner holds a token.
+3. Start two runs of the same program at one time and let both refresh.
+   Expected: one `agent.sign_in.refresh` entry for that revision; the next run starts signed in.
+4. While a run lives, remove the sign-in in Code in the Anima app.
+   Expected: the run ends at once with the cause `sign_in_removed`; the bot is BROKEN (HUB_SIGN_IN_MISSING).
+5. Copy the sign-in again, then sign out of the program on the computer.
+   Expected: the copy is gone (TH205), with the cause `signed_out`.
+6. Copy the sign-in again, then revoke the daemon token of the computer in the Anima app.
+   Expected: the copy is gone; the audit log holds `agent.sign_in.remove` with the cause `device_revoked`.
+7. After each end of a run, run `find /runs -type f` in the container of the runner.
+   Expected: nothing; no login file is left.
 
 Result: Open.
 

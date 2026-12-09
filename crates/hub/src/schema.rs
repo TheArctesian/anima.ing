@@ -2,6 +2,7 @@
 
 mod device_removal;
 mod loaders;
+mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
 
@@ -10,6 +11,7 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
+pub use token_revocation::TokenRevocation;
 
 use loaders::with_devices_loaders;
 
@@ -122,6 +124,7 @@ pub struct Mutation(
     links::graphql::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::Mutation,
+    TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,
     projects::graphql::Mutation,
@@ -199,11 +202,9 @@ pub struct Dependencies {
     /// The hub's one way to the open applications (K-E6 Section 5): the sender of the reminders
     /// gets a clone of this same value, so it counts the open `reminderFirings`.
     pub reminders: reminders::Live,
-    /// Whether the hub is small, so that a bot on it needs `hubLoad` (THR-290). `main.rs`
-    /// measures the hub once at start.
-    pub hub_load: bots::runner::load::HubLoad,
-    /// The hub's one handle of its runner (K12, TH215): `hubRunner` reads it and `main.rs` gives
-    /// the socket of the channel this same value.
+    /// The hub's one handle of its runner (K12, TH215): `hubRunner` and the warning of a small
+    /// hub (`Bot.hubLoadWarning`, K12 Section 9) read it, and `main.rs` gives the socket of the
+    /// channel this same value.
     pub runner: bots::runner::channel::Link,
     /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
     /// clone of this same value, or no read the schema asks reaches its node.
@@ -235,7 +236,6 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         sources,
         files,
         reminders,
-        hub_load,
         runner,
         session_reads,
     } = dependencies;
@@ -255,7 +255,6 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(pool.clone())
     .data(bus)
     .data(vault)
-    .data(hub_load)
     .data(runner);
     let builder = with_pending_requests(builder).data(session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock)

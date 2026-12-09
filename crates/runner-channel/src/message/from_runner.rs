@@ -55,6 +55,13 @@ pub struct Installed {
     pub outcome: InstallOutcome,
     #[serde(default)]
     pub cause: Option<Code>,
+    /// The `https` address of the script of the recipe, absent when the catalogue has no recipe
+    /// of the program (BOT-062). A public value of the catalogue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The SHA-256 of that script, 64 lower-case hexadecimal digits; absent with `source`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -95,9 +102,14 @@ pub struct CommandResult {
 pub struct Refresh {
     pub run: Uuid,
     pub program: Program,
+    /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
     pub copy: u64,
     #[serde(with = "sign_in_base64")]
     pub sign_in: SignIn,
+    /// The read at the end of the run: the hub takes it once, also within four minutes of the
+    /// refresh before it (K12 Section 8.2).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub last: bool,
 }
 
 /// What the clean-up of a run did (K12 Section 7.6).

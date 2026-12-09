@@ -7,6 +7,7 @@ mod events;
 mod forgetting;
 mod in_app;
 mod record;
+mod refreshes;
 mod runner;
 mod schedule;
 mod secrecy;

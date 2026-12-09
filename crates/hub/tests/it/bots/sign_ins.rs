@@ -1,20 +1,14 @@
 //! The copies of sign-ins that the hub keeps for its bots (THR-264, task TH204): who may read or
-//! remove them, what the read shows, what a removal does, how the runner writes one, and the
-//! value that never leaves the store (LOG-007, Section 6.15.1).
+//! remove them, what the read shows, what a removal does, and the value that never leaves the store (LOG-007, Section 6.15.1).
 
-use std::{
-    fmt::Write as _,
-    os::unix::fs::{PermissionsExt as _, symlink},
-    sync::Arc,
-};
+use std::{fmt::Write as _, sync::Arc};
 
 use anima_hub::{
     clock::{Clock, FixedClock},
     fleet::{
         bots::{
-            Error,
             model::Program,
-            runner::{home::write_sign_in, load::HubLoad},
+            runner::channel::Link,
             sign_ins::{self, Removal},
         },
         events::{Bus, process_log},
@@ -26,7 +20,7 @@ use sqlx::PgPool;
 
 use super::{Bots, DEVICE, code, confirm_query, plant};
 use crate::{
-    hub::{Hub, dependencies, start, test_vault},
+    hub::{Hub, dependencies, start},
     logs::Capture,
 };
 
@@ -176,55 +170,10 @@ async fn th204_a_sign_out_removes_only_a_copy_from_that_node(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn th204_the_runner_writes_the_copy_for_the_hub_user_alone(pool: PgPool) {
-    plant(&pool, Program::ClaudeCode, DEVICE, b"{\"claudeAiOauth\":1}").await;
-    let home = tempfile::tempdir().unwrap();
-    write_sign_in(&pool, &test_vault(), Program::ClaudeCode, home.path())
-        .await
-        .unwrap();
-    let file = home.path().join(".claude/.credentials.json");
-    assert_eq!(std::fs::read(&file).unwrap(), b"{\"claudeAiOauth\":1}");
-    let mode =
-        |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode(&file), 0o600);
-    assert_eq!(mode(&home.path().join(".claude")), 0o700);
-
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
-    write_sign_in(&pool, &test_vault(), Program::ClaudeCode, home.path())
-        .await
-        .unwrap();
-    assert_eq!(mode(&file), 0o600, "a second write sets the mode again");
-
-    let missing = write_sign_in(&pool, &test_vault(), Program::Codex, home.path()).await;
-    assert!(matches!(missing, Err(Error::NoHubSignIn)), "{missing:?}");
-}
-
-#[sqlx::test(migrations = "./migrations")]
-async fn th204_the_runner_never_follows_a_link_that_a_run_left_in_its_home(pool: PgPool) {
-    plant(&pool, Program::Codex, DEVICE, b"{}").await;
-    let home = tempfile::tempdir().unwrap();
-    let elsewhere = tempfile::tempdir().unwrap();
-    symlink(elsewhere.path(), home.path().join(".codex")).unwrap();
-    let folder = write_sign_in(&pool, &test_vault(), Program::Codex, home.path()).await;
-    assert!(matches!(folder, Err(Error::RunnerFiles(_))), "{folder:?}");
-
-    std::fs::remove_file(home.path().join(".codex")).unwrap();
-    std::fs::create_dir(home.path().join(".codex")).unwrap();
-    let target = elsewhere.path().join("taken");
-    symlink(&target, home.path().join(".codex/auth.json")).unwrap();
-    let file = write_sign_in(&pool, &test_vault(), Program::Codex, home.path()).await;
-    assert!(matches!(file, Err(Error::RunnerFiles(_))), "{file:?}");
-    assert!(
-        !target.exists(),
-        "the sign-in never reached the target of the link"
-    );
-}
-
-#[sqlx::test(migrations = "./migrations")]
 async fn th204_a_hub_bot_on_a_small_hub_needs_the_load_confirmed(pool: PgPool) {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let mut parts = dependencies(&pool, clock, Bus::new(16));
-    parts.hub_load = HubLoad { small: true };
+    parts.runner = Link::absent();
     let bots = Bots::serving(&pool, Hub::serving(&pool, parts)).await;
     let made = bots.make("heavy", "Build it.").await;
     assert_eq!(made["hubLoadWarning"], true, "{made}");
@@ -267,13 +216,6 @@ async fn th204_no_log_event_error_audit_entry_or_answer_holds_the_sign_in(pool: 
         )
         .await,
     ];
-    let home = tempfile::tempdir().unwrap();
-    let elsewhere = tempfile::tempdir().unwrap();
-    symlink(elsewhere.path(), home.path().join(".claude")).unwrap();
-    let refused = write_sign_in(&pool, &test_vault(), Program::ClaudeCode, home.path())
-        .await
-        .unwrap_err();
-    writeln!(written, "{refused} {refused:?}").unwrap();
     let removed = bots.post(REMOVE, claude).await;
     assert_eq!(removed["data"]["removeHubAgentSignIn"], true, "{removed}");
 

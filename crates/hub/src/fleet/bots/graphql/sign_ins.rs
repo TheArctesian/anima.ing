@@ -18,7 +18,10 @@ use crate::{
     fleet::{
         access::Authenticated,
         agent_threads::graphql::LaunchProgram,
-        bots::sign_ins::{self, CopiedSignIn, Removal},
+        bots::{
+            runner::{channel::Link, on_channel},
+            sign_ins::{self, CopiedSignIn, Removal},
+        },
         events::Trail,
     },
 };
@@ -77,8 +80,8 @@ pub struct Mutation;
 #[Object(name = "HubSignInMutation")]
 impl Mutation {
     /// Deletes the copy of the sign-in of a program on the hub. Each bot on the hub with that
-    /// program becomes Broken with `HUB_SIGN_IN_MISSING`. False when the hub held no copy.
-    /// Person only.
+    /// program becomes Broken with `HUB_SIGN_IN_MISSING`, and each of its runs stops at once
+    /// (`forgetSignIn`, OD-THR157 A). False when the hub held no copy. Person only.
     #[graphql(guard = "Authenticated")]
     async fn remove_hub_agent_sign_in(
         &self,
@@ -97,6 +100,9 @@ impl Mutation {
         let entry = sign_ins::removed_entry(&copy, Removal::Person);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
+        if let Some(runner) = ctx.data_opt::<Link>() {
+            runner.forget_sign_in(on_channel(copy.program), copy.copy);
+        }
         Ok(true)
     }
 }
