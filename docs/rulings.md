@@ -7791,3 +7791,47 @@ schedule with two days.
 
 It does not decide: a different hour, a different time zone, or a promotion with no qualified staging tree.
 
+## R-NEW-nightlychannel — The nightly channel: the hub, its devices and the `anima` command line
+
+The operator, 2026-12-09, first-hand in the chat of a coding session. The session found that only the desktop
+application (macOS and Linux) and the daemon of the computer (R-764) are built each night from the qualified `staging`
+tree (`.github/workflows/staging.yml`, then `nightly.yml`). The hub, the hosted hubs, the daemons of the other
+machines (U6 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)) and `anima` with `anima mcp`
+are stable only. A nightly application on a stable hub shows "This hub is older than this application. Update the hub
+to use this." The session also found that the job of the stable hub image (`release.yml`, then `hub-image.yml`) failed
+in 0.8.31, 0.8.32 and 0.8.34 on a bun patch file that was not in the image; B8u (`e63688f9a`) corrects the Dockerfile
+on `dev` and `staging`, not yet on `main`.
+
+It decides:
+
+1. The hub gets nightly releases. The nightly hub is built from the same qualified `staging` commit as the nightly
+   desktop application.
+2. The channel is one setting for the whole hub. When one device of a hub takes the nightly release, the hub and each
+   device of that hub (its daemon) go to the nightly release.
+3. `anima` and its MCP server (`anima mcp`) get nightly releases.
+4. Windows: no nightly. Windows stays stable only, as today (R-542).
+5. Android: no nightly. Android is stable only.
+6. iOS: no change. Internal TestFlight comes from `staging` (B8n) and TestFlight comes from `main`.
+7. Anima OS: the build from `staging`, today the "OS preview" release of `.github/workflows/os-release.yml` (B8n), gets
+   the name "Anima Nightly". A normal Anima OS release also comes from `main`, as the other stable releases do.
+
+What it changes, and what stays (R-139, R-541). R-541 published hub images for stable versions only; this ruling adds
+a nightly hub image and archive from `staging`. Item 2 adds a channel to the hub. The daemons of a hub follow the
+channel of their hub through the rollout of stage B (U6), which already brings each machine to the version of its hub.
+The hub itself moves to the nightly by the path that each kind of hub has today: the pool replaces a hosted hub
+(R-189), the desktop application replaces the hub on the computer of the operator (ROL-020), and a person replaces a
+self-hosted hub by hand from the nightly archive. Stage C stays deferred (R-139): no daemon replaces a self-hosted hub
+(ROL-019, U10), and the automatic update value "Machines and hub" is not built (OD-ROL-5). The work of the pool is in
+the private repository; its plan must take the channel of a hub.
+
+Tasks: U15-nightly and U16 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); B8h-nightly,
+B8n-nightly and B8n-stable of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md). They are not started.
+
+It does not decide (open decisions OD-ROL-20 to OD-ROL-24 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and OD-AOS16 of
+[spare-computer-os.md](proposals/spare-computer-os.md)): whether a hub moves to the nightly with no question when one
+device takes it, or asks the operator first; how a hub and its devices go back from the nightly to stable, when the
+migrations of the database go only forward; a hub that more than one person uses; whether a failed hub image stops the
+stable release (a proposal of the session, not of the operator); the version numbers of the nightly (`0.0.N`, lower
+than the stable `0.8.N`, R-764) in the version rules of a rollout; and whether the Anima OS release from `main` has the
+label "stable" before the evidence of AOS-023.
