@@ -20,7 +20,7 @@ use sqlx::PgPool;
 use super::{Bots, DEVICE, PROJECT, confirm_query, input, make_query};
 use crate::hub::start;
 
-const INSTRUCTIONS: &str = "INSTRUCTIONS-MARKER-th190-it";
+pub(super) const INSTRUCTIONS: &str = "INSTRUCTIONS-MARKER-th190-it";
 
 const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { nodes { \
     kind reference repositoryId author outcome reason } } }";
@@ -29,7 +29,7 @@ const PLANNED: &str =
     "query($id: ID!) { bot(id: $id) { state nextAt upcoming skippedWhilePaused } }";
 
 /// The facts that the test gives for each node.
-struct Facts(Node);
+pub(super) struct Facts(pub(super) Node);
 
 #[async_trait]
 impl Nodes for Facts {
@@ -38,13 +38,13 @@ impl Nodes for Facts {
     }
 }
 
-const READY: Node = Node {
+pub(super) const READY: Node = Node {
     up: true,
     takes_work: Some(true),
     threads_here: Some(true),
 };
 
-fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
+pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
     Ticking {
         pool: pool.clone(),
         bus: bots.hub.bus.clone(),
@@ -52,12 +52,12 @@ fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
     }
 }
 
-fn at(minutes: i64) -> DateTime<Utc> {
+pub(super) fn at(minutes: i64) -> DateTime<Utc> {
     start() + TimeDelta::minutes(minutes)
 }
 
 /// A bot of Codex with a schedule of each hour in UTC, on the hub or on `place`.
-async fn hourly(bots: &Bots, name: &str, place: Option<Value>) -> String {
+pub(super) async fn hourly(bots: &Bots, name: &str, place: Option<Value>) -> String {
     let mut value = input(name, INSTRUCTIONS);
     value["schedule"] = json!({ "everyHours": 1, "timeZone": "UTC" });
     if let Some(place) = place {
@@ -70,14 +70,14 @@ async fn hourly(bots: &Bots, name: &str, place: Option<Value>) -> String {
         .to_owned()
 }
 
-async fn confirm(bots: &Bots, id: &str) {
+pub(super) async fn confirm(bots: &Bots, id: &str) {
     let confirmed = bots
         .post(&confirm_query(), json!({ "id": id, "revision": 1 }))
         .await;
     assert!(confirmed["errors"].is_null(), "{confirmed}");
 }
 
-async fn triggers(bots: &Bots, bot: &str) -> Vec<Value> {
+pub(super) async fn triggers(bots: &Bots, bot: &str) -> Vec<Value> {
     let page = bots.post(TRIGGERS, json!({ "bot": bot })).await;
     let mut nodes = page["data"]["botTriggers"]["nodes"]
         .as_array()
