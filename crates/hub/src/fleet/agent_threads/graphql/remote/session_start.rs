@@ -2,19 +2,23 @@
 //! the one start path of `startAgentThread` (R-458, K10 Section 6.5), with the same launch,
 //! receipt, retry, capacity and audit rules. Write for a new session (OD-THR149 A); `continues`
 //! is Person only. A start with no person present also needs "takes work" on the node
-//! (OD-THR150 B). A start on the hub (OD-THR151 A) waits for the runner of the hub (TH210) and the
-//! security read (TH198): until then it is `UNAVAILABLE`.
+//! (OD-THR150 B). A start on the hub (OD-THR151 A) is a run of kind `session` on the runner of the
+//! hub, with the gates of a run of a bot there (TH210, R-NEW-hubsessions; [`super::on_hub`]).
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
 use uuid::Uuid;
 
 use super::{
     AgentThreadLaunchProgram, AgentThreadLaunchReceipt, Caller, Owner, Pair, Program, Start,
-    refusal, refused, remote, shape, uuid, writer,
+    on_hub, refusal, refused, remote, shape, uuid, writer,
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
-    fleet::{access::Authenticated, agent_threads::sessions, devices},
+    fleet::{
+        access::Authenticated,
+        agent_threads::{remote::hub::HubStart, sessions},
+        devices,
+    },
     ids::DeviceId,
     work::projects,
 };
@@ -43,7 +47,7 @@ impl SessionStartMutation {
             ));
         }
         let Some(device) = &input.device else {
-            return Err(on_hub(&input));
+            return start_on_hub(ctx, (actor, account, caller), input).await;
         };
         let device = uuid(device)?;
         let db = pool(ctx)?;
@@ -86,24 +90,46 @@ struct AgentSessionStartInput {
     access: Option<String>,
     prompt: String,
     continues: Option<ID>,
-    /// Read by the start on the hub, TH210 (THR-290); a start on a node does not need it.
+    /// Read by the start on the hub (THR-290, TH210); a start on a node does not need it.
     #[graphql(default = false)]
     hub_load: bool,
 }
 
-/// A start on the hub: `folder` is `VALIDATION` there, and each other start is `UNAVAILABLE`
-/// until the runner of the hub can take it (TH210, OD-THR151 A).
-fn on_hub(input: &AgentSessionStartInput) -> async_graphql::Error {
+/// A start on the hub: `folder` and `continues` are `VALIDATION` there; the runner of the hub
+/// checks the rest (TH210, OD-THR151 A).
+async fn start_on_hub(
+    ctx: &Context<'_>,
+    (actor, account, caller): (remote::Actor, Uuid, Caller),
+    input: AgentSessionStartInput,
+) -> Result<AgentThreadLaunchReceipt> {
     if input.folder.is_some() {
-        return field(
+        return Err(field(
             "folder",
             "A session on the hub gets a new worktree; leave out the folder.",
-        );
+        ));
     }
-    coded(
-        "A session cannot start on the hub yet: the runner of the hub is not built. Choose a node.",
-        ErrorCode::Unavailable,
+    if input.continues.is_some() {
+        return Err(field(
+            "continues",
+            "A session on the hub starts new; continue a session on its node.",
+        ));
+    }
+    let start = HubStart {
+        launch: uuid(&input.launch)?,
+        project: project(pool(ctx)?, &input.project).await?,
+        program: program_of(input.program),
+        access: access(input.access)?,
+        prompt: prompt(input.prompt)?,
+        unattended: caller == Caller::Unattended,
+    };
+    let receipt = on_hub::start(
+        ctx,
+        (account, actor),
+        (start, input.project),
+        input.hub_load,
     )
+    .await?;
+    shape::view(&receipt)
 }
 
 fn field(name: &'static str, message: &str) -> async_graphql::Error {

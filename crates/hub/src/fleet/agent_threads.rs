@@ -6,7 +6,7 @@ pub mod managed;
 mod model;
 pub mod provisioning;
 pub(in crate::fleet) mod remote;
-pub(crate) use remote::MutationPace;
+pub(crate) use remote::{HubPlace, MutationPace};
 mod question;
 pub mod sessions;
 mod store;

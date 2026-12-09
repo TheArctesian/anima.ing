@@ -311,7 +311,11 @@ fn with_bots(
     nodes: Arc<dyn bots::schedule::Nodes>,
     copies: bots::sign_ins::requests::CopyRequests,
 ) -> Builder {
-    builder.data(runner).data(nodes).data(copies)
+    builder
+        .data(runner.hub_place())
+        .data(runner)
+        .data(nodes)
+        .data(copies)
 }
 
 /// The state that the hub starts empty and keeps in memory only: the open sign-in replies,

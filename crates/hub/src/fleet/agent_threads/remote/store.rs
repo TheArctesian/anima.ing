@@ -1,6 +1,6 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Serialize;
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{Error, Launch, Owner};
@@ -76,13 +76,18 @@ pub(super) async fn launch(
         .ok_or(Error::Refused("LAUNCH_UNKNOWN"))
 }
 
-pub(super) async fn launch_device(db: &PgPool, account: Uuid, id: Uuid) -> Result<Uuid, Error> {
+/// The device of a launch; `None` for a launch on the hub (R-NEW-hubsessions).
+pub(super) async fn launch_device(
+    conn: &mut PgConnection,
+    account: Uuid,
+    id: Uuid,
+) -> Result<Option<Uuid>, Error> {
     sqlx::query_scalar(
         "SELECT device_id FROM agent_threads.launches WHERE account_id = $1 AND launch_id = $2",
     )
     .bind(account)
     .bind(id)
-    .fetch_optional(db)
+    .fetch_optional(conn)
     .await?
     .ok_or(Error::Refused("LAUNCH_UNKNOWN"))
 }

@@ -1,6 +1,6 @@
 //! `startAgentSession` (TH208, Section 6.16.1, R-770): a write token starts a new session on a node through the start path of
 //! `startAgentThread`; only the person continues one (OD-THR149 A); a start with no person
-//! present needs "takes work" (OD-THR150 B); a start on the hub waits for TH210 (OD-THR151 A);
+//! present needs "takes work" (OD-THR150 B); a start on the hub with no runner that serves it is UNAVAILABLE (OD-THR151 A, TH210);
 //! no prompt reaches the audit log, the events or the process log.
 
 use axum::{

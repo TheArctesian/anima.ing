@@ -162,7 +162,9 @@ pub(super) struct Launch {
     #[sqlx(rename = "launch_id")]
     pub id: Uuid,
     pub work_id: Uuid,
-    pub device_id: Uuid,
+    /// `None` exactly for a launch on the hub: the column `placement` is `hub` then
+    /// (R-NEW-hubsessions).
+    pub device_id: Option<Uuid>,
     pub first_command: Uuid,
     pub fingerprint: Vec<u8>,
     pub key_version: i16,

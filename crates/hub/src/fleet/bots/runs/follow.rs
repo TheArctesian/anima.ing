@@ -67,7 +67,7 @@ pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>
 
 /// Writes one batch of events as entries of the thread of `run`, then acknowledges it. A batch
 /// that the database did not take is not acknowledged: the runner keeps it and sends it again.
-async fn keep(running: &Running, run: Uuid, events: Events) {
+pub(super) async fn keep(running: &Running, run: Uuid, events: Events) {
     match thread::keep(running, run, events).await {
         Ok(kept) => acknowledge(running, run, kept),
         Err(error) => {
@@ -130,24 +130,35 @@ async fn watch(
 /// renewal. The old token ends by itself within 10 minutes: a push that holds it may still be
 /// running.
 async fn renew(running: &Running, run: &mut Followed) -> Instant {
+    renew_token(running, (run.run, run.repository), &mut run.token).await
+}
+
+/// Sends a new git token of `repository` to the run `run` and keeps it in `token`, and gives the
+/// time of the next renewal (K12 Sections 5.4 and 7.4): for a run of a bot and for a session on the
+/// hub (TH210).
+pub(super) async fn renew_token(
+    running: &Running,
+    (run, repository): (Uuid, RepositoryId),
+    token: &mut PushToken,
+) -> Instant {
     let retry = Instant::now() + choice::RENEW_RETRY;
-    let Ok(token) = running.forge.push_token(run.repository).await else {
+    let Ok(new) = running.forge.push_token(repository).await else {
         return retry;
     };
-    let Some(git) = git_of(&token) else {
+    let Some(git) = git_of(&new) else {
         return retry;
     };
     let command = Command {
-        run: run.run,
+        run,
         id: Uuid::now_v7(),
         payload: Payload::Git(git),
     };
     if running.link.command(command).is_err() {
-        running.forge.revoke(token).await;
+        running.forge.revoke(new).await;
         return retry;
     }
-    let next = Instant::now() + choice::renew_in(token.expires_at, running.clock.now());
-    run.token = token;
+    let next = Instant::now() + choice::renew_in(new.expires_at, running.clock.now());
+    *token = new;
     next
 }
 

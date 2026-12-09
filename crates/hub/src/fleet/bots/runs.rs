@@ -21,6 +21,7 @@ pub mod forge;
 mod given;
 mod hub;
 mod node;
+mod sessions;
 #[cfg(test)]
 mod tests;
 mod thread;
@@ -89,19 +90,27 @@ pub struct Round {
 pub struct Starter {
     running: Arc<Running>,
     followed: Arc<Mutex<HashSet<Uuid>>>,
-    installs: Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>,
+    installs: Arc<Installs>,
     pace: MutationPace,
 }
 
+/// When the hub last asked the runner to install each program.
+type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>;
+
 impl Starter {
     #[must_use]
+    /// The runs of `running`. The sessions on the hub (TH210) start through the same runner, so
+    /// the link of the runner serves them from now on.
     pub fn new(running: Running) -> Self {
-        Self {
+        let starter = Self {
             running: Arc::new(running),
             followed: Arc::default(),
-            installs: Mutex::default(),
+            installs: Arc::default(),
             pace: MutationPace::default(),
-        }
+        };
+        let sessions = sessions::HubSessions::new(&starter.running, &starter.installs);
+        starter.running.link.hub_place().serve(Arc::new(sessions));
+        starter
     }
 
     fn follows(&self, run: Uuid) -> bool {
@@ -228,6 +237,7 @@ async fn audit(
 #[must_use]
 pub fn start_runs(starter: Starter, every: Duration) -> JoinHandle<()> {
     tokio::spawn(async move {
+        sessions::end_orphans(&starter.running).await;
         let mut ticks = tokio::time::interval(every);
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {

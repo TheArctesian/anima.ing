@@ -1,3 +1,4 @@
+mod on_hub;
 mod session_start;
 mod shape;
 
@@ -69,9 +70,13 @@ impl RemoteQuery {
         ctx: &Context<'_>,
         thread: ID,
     ) -> Result<AgentThreadControlView> {
-        let offer = remote::control(pool(ctx)?, account(ctx)?, uuid(&thread)?)
-            .await
-            .map_err(|error| refusal(&error))?;
+        let (account, id) = (account(ctx)?, uuid(&thread)?);
+        let offer = match on_hub::offer(ctx, account, id).await? {
+            Some(offer) => offer,
+            None => remote::control(pool(ctx)?, account, id)
+                .await
+                .map_err(|error| refusal(&error))?,
+        };
         Ok(AgentThreadControlView {
             thread,
             offer: offer.as_ref().map(shape::view).transpose()?,
@@ -197,6 +202,12 @@ async fn command(
     (id, thread): (ID, ID),
     payload: Payload,
 ) -> Result<AgentThreadCommandReceipt> {
+    let writer = (actor.clone(), account, caller);
+    let payload =
+        match on_hub::command(ctx, writer, (id.to_string(), uuid(&thread)?), payload).await? {
+            Ok(row) => return shape::view(&row),
+            Err(payload) => payload,
+        };
     let row = remote::admit(
         (
             pool(ctx)?,

@@ -7766,3 +7766,19 @@ It decides:
 It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
 Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
 
+
+## R-NEW-hubsessions — Code v6: a start on the hub is a launch with a placement, has the gates of a run of a bot, and TH210 builds the commands of the runner
+
+The operator, 2026-12-09, first-hand on question cards in the chat of the coordinating session; relayed to the session that builds TH210 of [agent-threads.md](proposals/agent-threads.md). R-770 (OD-THR151 A), R-772, R-773, R-778; CON-001. The session found that K2 has no place for the receipt of a start on the hub (`agent_threads.launches.device_id` is NOT NULL, and `remote_commands` names a device), that the hub had no rule for a start by an API key or a declared agent on the hub, and that the runner refuses the commands `prompt`, `answer` and `stop` of a person with `no_process` (the row of TH193). His answers, as he selected them:
+
+- Storage: "Placement on launches (Recommended)".
+- The gate of a start on the hub by an API key or a declared agent: "Same gates as bot runs (Recommended)".
+- The commands of the runner: TH210 builds them.
+
+It decides:
+
+1. The K2 change is approved under CON-001: `agent_threads.launches` and `agent_threads.remote_commands` get the column `placement` (`node` or `hub`), and their `device_id` can be NULL, with the same check as `summaries` (R-778): `device_id` is set exactly when `placement` is `node`. A start on the hub keeps its receipt there, so `agentThreadLaunch` and `agentThreadCommand` read it, with the same retry and `LAUNCH_CONFLICT` rules as a start on a node. The K2 row of [database.md](../contracts/database.md) records the migration, and its text for migration 1086 no longer says that a thread on the hub is only a run of a bot.
+2. A start on the hub by each token of the Write tier, also an API key or a request that declares an AI agent, has the gates of a run of a bot on the hub and no other switch: a copied sign-in of the program, a worktree of the project, a runner whose state is READY, and the confirmation `hubLoad` when the warning of THR-290 applies.
+3. TH210 also builds, in the runner, the `offer` of K12 Section 7.3 and the commands `prompt`, `answer` and `stop` of K12 Section 7.4. K12 already permits them, so this is no change of a contract. The answer to a request stays Person only (MCP-005). A stop by kind (R-773) takes its target from the offer when the runner sends one; until then the hub maps no stop by kind to a different form.
+
+It does not decide: the measured size limit of the runner (TH219); the workers of a run (TH82); the state of agent-threads.md as a whole, which stays Direction decided.

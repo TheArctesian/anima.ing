@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 pub(in crate::fleet) use delivery::{poll, result};
 pub(in crate::fleet) use live_stop::LiveStop;
+pub(super) use live_stop::pick;
 
 use super::{
     Actor, Error, MutationPace, Owner,
@@ -45,7 +46,7 @@ pub(in crate::fleet) enum Payload {
 }
 
 impl Payload {
-    const fn kind(&self) -> &'static str {
+    pub(super) const fn kind(&self) -> &'static str {
         match self {
             Self::Prompt { .. } => "prompt",
             Self::Answer { .. } => "answer",
@@ -53,7 +54,7 @@ impl Payload {
         }
     }
 
-    const fn lane(&self) -> Lane {
+    pub(super) const fn lane(&self) -> Lane {
         match self {
             Self::Prompt { .. } => Lane::Prompt,
             Self::Answer { .. } => Lane::Answer,
@@ -61,7 +62,7 @@ impl Payload {
         }
     }
 
-    fn validate(&self) -> Result<(), Error> {
+    pub(super) fn validate(&self) -> Result<(), Error> {
         match self {
             Self::Prompt { prompt } if !valid_prompt(prompt) => Err(Error::malformed()),
             Self::Answer { .. } if serde_json::to_vec(self)?.len() > CONTENT_LIMIT => {
@@ -121,7 +122,7 @@ async fn retry(
     (command, thread): (&str, Uuid),
     payload: &Payload,
 ) -> Result<Option<CommandReceipt>, Error> {
-    let row: Option<(Uuid, Vec<u8>, i16)> = sqlx::query_as(
+    let row: Option<(Option<Uuid>, Vec<u8>, i16)> = sqlx::query_as(
         "SELECT device_id, fingerprint, key_version FROM agent_threads.remote_commands
          WHERE account_id = $1 AND command_id = $2",
     )
@@ -136,6 +137,9 @@ async fn retry(
     if !bool::from(fingerprint.as_slice().ct_eq(digest.as_slice())) {
         return Err(Error::Refused("COMMAND_CONFLICT"));
     }
+    let Some(device) = device else {
+        return receipt(conn, account, command).await.map(Some);
+    };
     store::lock_receipt_device(conn, device).await?;
     let at = store::now(conn).await?;
     store::expire_waiting(conn, device, at).await?;
@@ -196,7 +200,7 @@ async fn check_offer(
     Ok(())
 }
 
-fn offered(offer: &control::Offer, payload: &Payload) -> bool {
+pub(super) fn offered(offer: &control::Offer, payload: &Payload) -> bool {
     match payload {
         Payload::Prompt { .. } => offer.actions.contains(&Action::Prompt),
         Payload::Answer {
@@ -266,23 +270,25 @@ pub(in crate::fleet) async fn command_receipt(
     id: &str,
 ) -> Result<CommandReceipt, Error> {
     let mut tx = db.begin().await?;
-    let device: Option<Uuid> = sqlx::query_scalar(
+    let device: Option<Option<Uuid>> = sqlx::query_scalar(
         "SELECT device_id FROM agent_threads.remote_commands WHERE account_id = $1 AND command_id = $2",
     )
     .bind(account)
     .bind(id)
     .fetch_optional(&mut *tx)
     .await?;
-    let device = device.ok_or(Error::Refused("COMMAND_UNKNOWN"))?;
-    store::lock_receipt_device(&mut tx, device).await?;
-    let at = store::now(&mut tx).await?;
-    store::expire_waiting(&mut tx, device, at).await?;
+    // A command of a thread on the hub has no device to lock (R-NEW-hubsessions).
+    if let Some(device) = device.ok_or(Error::Refused("COMMAND_UNKNOWN"))? {
+        store::lock_receipt_device(&mut tx, device).await?;
+        let at = store::now(&mut tx).await?;
+        store::expire_waiting(&mut tx, device, at).await?;
+    }
     let receipt = receipt(&mut tx, account, id).await?;
     tx.commit().await?;
     Ok(receipt)
 }
 
-async fn receipt(
+pub(super) async fn receipt(
     conn: &mut PgConnection,
     account: Uuid,
     id: &str,

@@ -39,6 +39,7 @@ use crate::hub::{start, test_vault};
 
 mod by_hand;
 mod refusals;
+mod sessions;
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";

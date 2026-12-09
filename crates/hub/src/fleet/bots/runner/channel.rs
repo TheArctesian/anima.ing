@@ -43,6 +43,7 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use self::{record::Record, runs::Runs};
+use crate::fleet::agent_threads::HubPlace;
 /// The figures of a runner, for [`Link::reported`].
 pub use anima_runner_channel::message::Limits;
 
@@ -95,6 +96,8 @@ struct Shared {
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
     /// The queue to the task that writes frames to the store, once it serves.
     to_store: Mutex<Option<mpsc::Sender<StoreFrame>>>,
+    /// The sessions on the hub that start through this runner (TH210), once the runs serve them.
+    hub_place: HubPlace,
 }
 
 /// A frame of the runner that the hub writes to its store, through the one task that does it
@@ -120,6 +123,7 @@ impl Link {
                 runs: Mutex::default(),
                 outbound: Mutex::default(),
                 to_store: Mutex::default(),
+                hub_place: HubPlace::default(),
             }),
         }
     }
@@ -178,6 +182,13 @@ impl Link {
             .outbound
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Where `startAgentSession` and the commands of a thread on the hub find the runner (TH210):
+    /// the schema holds it, and the runs serve it.
+    #[must_use]
+    pub(crate) fn hub_place(&self) -> HubPlace {
+        self.shared.hub_place.clone()
     }
 
     /// What `hubRunner` shows.

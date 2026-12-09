@@ -6,7 +6,7 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::super::events::{found, waits_for};
-use super::super::model::{Bot, Reason};
+use super::super::model::{Bot, Program, Reason};
 use super::super::runner::{
     channel::{RunnerState, RunnerView},
     from_channel,
@@ -66,12 +66,19 @@ pub enum Lack {
 /// What the runner lacks for `bot`, from the view that `hubRunner` shows.
 #[must_use]
 pub fn hub_lacks(bot: &Bot, runner: &RunnerView) -> Option<Lack> {
+    runner_lacks(bot.definition.program, runner)
+}
+
+/// What the runner lacks for a run of `program` (a bot, or a session on the hub, TH210).
+#[must_use]
+pub fn runner_lacks(program: Program, runner: &RunnerView) -> Option<Lack> {
     if runner.state != RunnerState::Ready || runner.active_runs >= runner.slots {
         return Some(Lack::Runner);
     }
-    let installed = runner.programs.iter().any(|offered| {
-        from_channel(offered.program) == bot.definition.program && offered.installed
-    });
+    let installed = runner
+        .programs
+        .iter()
+        .any(|offered| from_channel(offered.program) == program && offered.installed);
     (!installed).then_some(Lack::Program)
 }
 
