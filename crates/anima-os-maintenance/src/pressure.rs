@@ -7,16 +7,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::{Error, read_small_receipt};
+use crate::{Error, durable, read_small_receipt};
 
 const HOSTING_PSI: &str = "/sys/fs/cgroup/anima.slice/anima-hosting.slice/memory.pressure";
 const AGENT_HIGH: &str = "/sys/fs/cgroup/anima.slice/anima-agents.slice/memory.high";
 const THROTTLED: &str = "/run/anima-hosting-pressure/active";
 const LOCK: &str = "/run/anima-hosting-pressure/lock";
-const PENDING: &str = "/run/anima-hosting-pressure/pending";
 
 const CLEAR_SAMPLE: &str = "/run/anima-hosting-pressure/clear";
-const CLEAR_PENDING: &str = "/run/anima-hosting-pressure/clear.pending";
 const SAMPLE_MAX_AGE: u64 = 15;
 
 const START_PERCENT: f64 = 2.0;
@@ -67,16 +65,11 @@ fn boot_seconds() -> Result<u64, Error> {
 }
 
 fn publish_clear(sampled_at: u64) -> Result<(), Error> {
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(CLEAR_PENDING)?;
-    write!(file, "{sampled_at}")?;
-    fs::rename(CLEAR_PENDING, CLEAR_SAMPLE)?;
-    Ok(())
+    Ok(durable::replace(
+        Path::new(CLEAR_SAMPLE),
+        sampled_at.to_string().as_bytes(),
+        0o600,
+    )?)
 }
 
 fn lock_controller() -> Result<fs::File, Error> {
@@ -128,8 +121,11 @@ pub async fn watch() -> Result<(), Error> {
         if pressure >= START_PERCENT && throttle.is_none() {
             let original = fs::read_to_string(AGENT_HIGH)?;
             let limit = Throttle::parse(&original, page_size)?;
-            fs::write(PENDING, limit.normal.to_string())?;
-            fs::rename(PENDING, THROTTLED)?;
+            durable::replace(
+                Path::new(THROTTLED),
+                limit.normal.to_string().as_bytes(),
+                0o600,
+            )?;
             throttle = Some(limit);
             eprintln!("Hosting memory pressure paused new agent and build reservations.");
         }

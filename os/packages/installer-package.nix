@@ -7,7 +7,7 @@ let
   };
 in pkgs.writeShellApplication {
   name = "anima-os-install";
-  runtimeInputs = with pkgs; [ util-linux parted btrfs-progs dosfstools systemd nixos-install-tools nix coreutils ];
+  runtimeInputs = with pkgs; [ util-linux parted btrfs-progs dosfstools lvm2 mdadm systemd nixos-install-tools nix coreutils ];
   text = ''
     exec ${binary}/bin/anima-os-install "$@"
   '';

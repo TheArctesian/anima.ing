@@ -62,6 +62,7 @@ async fn exchange(container: &str, call: Call, seconds: u64) -> Result<Outcome> 
 }
 
 fn runner_transport(container: &str, guest_limit: &str) -> Result<tokio::process::Child> {
+    let address = crate::linux::workspace::runtime::runner_address();
     Ok(Command::new("/run/current-system/sw/bin/docker")
         .args([
             "--config",
@@ -78,7 +79,7 @@ fn runner_transport(container: &str, guest_limit: &str) -> Result<tokio::process
             guest_limit,
             "/bin/socat",
             "STDIO",
-            "UNIX-CONNECT:/run/anima/owner.sock",
+            address.as_str(),
         ])
         .env_clear()
         .stdin(Stdio::piped())
