@@ -317,12 +317,12 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
 4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
    commit or exact source input. It computes the merge with `main` first and `staging`
    second. A conflict, changed tree, or missing full qualification stops it. Manual runs
-   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Sunday Pacific. It selects the latest qualified staging tree available when the run starts.
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Pacific time on Sunday and on Wednesday (R-NEW-twiceweekly; the name of the variable is historical). It selects the latest qualified staging tree available when the run starts.
 5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
    `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
    permission and permission to advance protected `main`. Keep the environment limited
    to `main`. Enable `ANIMA_SUNDAY_PROMOTION` only when the operator commissions the
-   schedule. The job refuses a changed parent at Git's push negotiation. The normal
+   schedule. It switches the promotion on both days, Sunday and Wednesday. The job refuses a changed parent at Git's push negotiation. The normal
    push workflows publish, including the private hosted canary and fleet handoff. Check
    each publication's outcome and rerun its failed jobs on the same commit if necessary.
    `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.

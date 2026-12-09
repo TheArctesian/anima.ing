@@ -7766,3 +7766,28 @@ It decides:
 It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
 Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
 
+
+## R-NEW-twiceweekly — Stable promotion runs on Sunday and on Wednesday
+
+The operator, 2026-12-09, first-hand in the chat of a coding session. Task B8o of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) scheduled the promotion from `staging` to `main` once
+each week, on Sunday at 03:00 Pacific time (R-198, R-201, R-252). The operator decides that the promotion runs two
+times each week.
+
+It decides:
+
+1. The workflow **Stable promotion** runs on Sunday and on Wednesday, at 03:00 in the time zone America/Los_Angeles
+   (`cron: '0 3 * * 0,3'`). Each run keeps the rules of B8l: a fully qualified `staging` tree, `main` as the first
+   parent, the pinned candidate as the second parent, and the switches of the
+   [release procedure](procedures/releases.md#staged-release-cutover-b8l).
+2. The repository variables `ANIMA_SUNDAY_PROMOTION` and `ANIMA_SUNDAY_REHEARSAL` keep their names. The names are
+   historical: each one switches the runs of both days. Only the operator can rename a variable.
+3. The README, the release procedure, AGENTS.md and CONTRIBUTING.md say "Sunday and Wednesday".
+
+The first scheduled Wednesday run is after this change lands on `main`. The run of Wednesday 2026-12-09 does not
+occur; the operator starts that promotion by hand. The live countdown at `www.anima.ing/releases` uses the schedule
+of the workflow on `main` (B8o). Its source is not in this repository, and no session has checked that it reads a
+schedule with two days.
+
+It does not decide: a different hour, a different time zone, or a promotion with no qualified staging tree.
+
