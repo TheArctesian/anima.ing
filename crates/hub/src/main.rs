@@ -226,12 +226,25 @@ async fn stop_signal(copies: CopyRequests) {
     copies.close();
 }
 
+/// The ways in of the hub: its network address behind the edge, the socket of the link and the
+/// socket of its own daemon.
+fn entrance(
+    listening: listen::Listening,
+    edge: access::Edge,
+    (link, own_daemon): (Option<listen::LinkSocket>, Option<listen::LinkSocket>),
+) -> listen::Entrance {
+    listening
+        .admitting(edge)
+        .with_link(link)
+        .with_own_daemon(own_daemon)
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
     // Bind check and certificate first: a refused address needs no key or database (NET-003).
     let listening = listen::listen(config.listen, tls_files(&config), clock.clone()).await?;
-    let (link, own_daemon) = private_sockets(&config)?;
+    let sockets = private_sockets(&config)?;
     warn_without_probe_deny(&config);
     let vault = vault(&config)?;
     let files = file_store(&config, &vault)?;
@@ -252,6 +265,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         sources: source_reach(&files, &policy)?,
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
         runner: runner_link(config.runner.is_some()),
+        bot_nodes: upkeep::bot_schedule::node_facts(&pool, &clock),
         config,
         clock: clock.clone(),
         pool: pool.clone(),
@@ -281,10 +295,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         clock,
         drain_limit: DRAIN_LIMIT,
     };
-    let entrance = listening
-        .admitting(edge)
-        .with_link(link)
-        .with_own_daemon(own_daemon);
+    let entrance = entrance(listening, edge, sockets);
     serve_until(entrance, app, shutdown, stop_signal(copies)).await;
     background.iter().for_each(tokio::task::JoinHandle::abort);
     Ok(())

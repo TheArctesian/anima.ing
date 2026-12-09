@@ -45,6 +45,7 @@ extend type Mutation {
   pauseBot(id: ID!): Bot!
   "NEW. Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
   resumeBot(id: ID!): Bot!
+  # MOVED by TH193 (R-778): runBot and RunBotInput are in contracts/schema.graphql.
   "NEW. Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger. Write."
   runBot(input: RunBotInput!): BotTrigger!
   "NEW. End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."
@@ -204,6 +205,8 @@ enum BotReason {
   REPOSITORY_GONE
   "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
   RUNNER_NOT_READY
+  "NEW (R-778). Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2)."
+  EDITED
 }
 
 "NEW. The confirmation of THR-273, as the audit entry bot.terms records it."
@@ -306,12 +309,10 @@ extend type AgentThreadSummary {
   trigger: BotTrigger
   "NEW. The thread that started this worker (THR-066, THR-272). Null for each other thread."
   parent: ID
-  "NEW (OD-THR140). True when the run is on the hub."
-  onHub: Boolean!
 }
 
-# CHANGED (OD-THR140 A, R-768): AgentThreadSummary.deviceId: ID! becomes deviceId: ID.
-# It is null only when onHub is true.
+# MOVED by TH193 (R-778): AgentThreadSummary.onHub and the change of deviceId to ID (null only
+# when onHub is true, OD-THR140 A) are in schema.graphql.
 
 "NEW. The bot of a thread, as the thread keeps it."
 type AgentThreadBot {

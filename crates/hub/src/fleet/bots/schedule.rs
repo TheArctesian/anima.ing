@@ -12,7 +12,7 @@
 //! The clock is a parameter of each round (CQ-021). No instructions, prompt or text of GitHub
 //! reach a log line, an audit entry or an error (THR-280, LOG-007).
 
-mod gate;
+pub(in crate::fleet::bots) mod gate;
 pub mod node;
 #[cfg(test)]
 mod tests;
@@ -25,7 +25,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
-pub use self::node::{Node, NodeUnreadable, Nodes, Start};
+pub use self::node::{Node, NodeUnreadable, Nodes, Start, Window};
 use super::{
     Error,
     model::{Bot, Place},

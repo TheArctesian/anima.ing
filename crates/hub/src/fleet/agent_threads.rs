@@ -1,4 +1,4 @@
-//! Thread summaries from enrolled devices (TH21).
+//! Thread summaries from enrolled devices (TH21), and of the runs of bots on the hub (TH193).
 
 pub mod graphql;
 pub(crate) mod handoffs;
@@ -12,7 +12,7 @@ pub mod sessions;
 mod store;
 mod upload;
 
-pub(in crate::fleet) use upload::append;
+pub(in crate::fleet) use upload::{append, append_on_hub};
 
 use daemon_core::wire::{ThreadSummaries, ThreadSummariesReceipt};
 use sqlx::PgConnection;

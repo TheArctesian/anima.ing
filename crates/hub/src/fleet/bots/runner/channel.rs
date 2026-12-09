@@ -34,7 +34,7 @@ use anima_runner_channel::{
     admission::Need,
     message::{
         Egress, FromHub, Program, RefreshOutcome, StopReason, Version,
-        from_hub::{Command, ForgetSignIn, Install, RefreshAck, Start, Stop},
+        from_hub::{Ack, Command, ForgetSignIn, Install, RefreshAck, Start, Stop},
         from_runner::{Installed, Ready, Refresh},
     },
 };
@@ -238,6 +238,15 @@ impl Link {
     /// [`Unavailable`].
     pub fn stop(&self, run: Uuid, reason: StopReason) -> Result<(), Unavailable> {
         self.queue(FromHub::Stop(Stop { run, reason }))
+    }
+
+    /// Acknowledges the events of a run up to `sequence`, so the runner frees them from its
+    /// buffer (K12 Sections 5.2 and 7.3).
+    ///
+    /// # Errors
+    /// [`Unavailable`].
+    pub fn ack(&self, run: Uuid, sequence: u64) -> Result<(), Unavailable> {
+        self.queue(FromHub::Ack(Ack { run, sequence }))
     }
 
     /// Asks the runner to install `program` (K12 Section 6).

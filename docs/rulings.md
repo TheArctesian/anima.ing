@@ -7683,6 +7683,22 @@ It decides:
 
 It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).
 
+## R-778 — Bot runs: a thread can be on the hub, an edited item refuses its trigger, and runBot moves into the schema
+
+The operator, 2026-12-09, first-hand on question cards in the chat of the coordinating session; relayed to the session that builds TH193 of [agent-threads.md](proposals/agent-threads.md). R-768, R-772; CON-001. The session that built the hub side of TH193 found three gaps in the contracts: a run on the hub has no thread (K2: `agent_threads.summaries.device_id` is NOT NULL), K1 has no reason for an issue or comment that changed after the gate read it, and `runBot` was only in [code-bots.graphql](../contracts/code-bots.graphql). His answers, as he selected them:
+
+- Hub threads: "Placement column (Recommended)".
+- Edited item: "Add EDITED (Recommended)".
+- `runBot`: no card. [code-bots.graphql](../contracts/code-bots.graphql) is approved as drafted (R-768), so moving `runBot` into `schema.graphql` builds an approved contract.
+
+It decides:
+
+1. The K2 change is approved under CON-001: `agent_threads.summaries.device_id` can be NULL, and a new column `placement` (`node` or `hub`) says where the thread runs. A check requires `device_id` when `placement` is `node` and forbids it when `placement` is `hub`. The events of a run on the hub are stored as the entries of its thread. Each read that assumed a device takes the placement, and the client shows a hub thread as "on the hub". The K2 row of [database.md](../contracts/database.md) records the migration.
+2. The K1 change is approved under CON-001: the reason `EDITED` of a refused trigger. When the issue or comment of a waiting trigger is edited or deleted after the gate read it, the hub refuses the trigger at once with `EDITED`. Both copies of the schema and [code-bots.graphql](../contracts/code-bots.graphql) carry it, and the client has its words.
+3. `runBot` moves into `schema.graphql` as [code-bots.graphql](../contracts/code-bots.graphql) drafts it, with its `anima` command, and with an MCP tool only if Section 7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) allows it.
+4. TH193 continues with the drive of the runner, the git command of the runner, the renewal payload with no plain copy of the token, the pin of the vendor binary and self-update off, and the limit gate of THR-276. The workers wait for TH82.
+
+It does not decide: the workers and the caution at 16 (they wait for TH82); the measured size limit of the runner (TH219).
 ## R-775 — Anima OS keeps the GPU drivers in the base image and installs only the profiles of the hardware it finds
 
 The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)

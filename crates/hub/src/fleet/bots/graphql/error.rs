@@ -37,9 +37,17 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             "A run of the bot is active: stop it first.",
             ErrorCode::Conflict,
         ),
-        Error::NoRunner => coded(
-            "The runner of bots is not built yet, so the hub cannot stop this run.",
+        Error::RunnerBusy => coded(
+            "The runner of the hub cannot take the stop now. Try again.",
             ErrorCode::Unavailable,
+        ),
+        Error::NodeRun => coded(
+            "This run is on a node: stop it from its thread.",
+            ErrorCode::Conflict,
+        ),
+        Error::RequestTaken => coded(
+            "This request started a run of a different bot.",
+            ErrorCode::Conflict,
         ),
         Error::NoHubSignIn => coded(
             "The hub holds no copy of the sign-in of this program.",

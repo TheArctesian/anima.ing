@@ -83,6 +83,7 @@ const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
   INSTALL_FAILED: () => 'The hub could not install the program',
   REPOSITORY_GONE: () => 'The repository is gone or not connected',
   RUNNER_NOT_READY: ({ place }) => `Waits for the runner of ${place}`,
+  EDITED: () => 'Refused: the issue or comment changed after the check',
 };
 
 /** Why a bot or a trigger waits, was skipped or was refused, or why a bot is broken; the fixed words of each reason. */

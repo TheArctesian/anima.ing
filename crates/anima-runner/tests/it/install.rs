@@ -79,6 +79,8 @@ fn local_plan(programs: &Path, source: &'static str, script: &str) -> Plan {
             version: "0.71.0",
             arguments: &["fixed"],
             binary: "bin/codex",
+            binary_sha256: Sha256::digest(b"").into(),
+            environment: &[],
         },
         binary: folder.join("bin/codex"),
         folder,
@@ -134,6 +136,13 @@ async fn bot_063_a_script_with_its_checksum_runs_in_the_folder_of_its_version() 
     assert_eq!(ran.trim(), format!("fixed {}", plan.folder.display()));
     let again = install::install(&plan, &installer, install::LIMIT).await;
     assert_eq!(again, Ok(InstallOutcome::Present));
+    std::fs::write(&plan.binary, b"changed").expect("tampered");
+    let tampered = install::install(&plan, &installer, install::LIMIT).await;
+    assert_eq!(
+        tampered,
+        Err(Cause::Checksum),
+        "a present program with a different SHA-256 than its pin (TH193)"
+    );
 }
 
 #[tokio::test]
@@ -232,6 +241,8 @@ static CLOSED_VENDOR: &[Recipe] = &[Recipe {
     version: "0.71.0",
     arguments: &[],
     binary: "bin/codex",
+    binary_sha256: [0xcd; 32],
+    environment: &[],
 }];
 
 /// The frame `installed` that `serve` sends for one install of `program`.

@@ -99,6 +99,37 @@ pub(super) async fn record_summary(
     })
 }
 
+/// Writes the summary of the thread of a run on the hub: its ID is the ID of the run (its runner
+/// ID), and it has no device (R-778). An older revision changes nothing.
+pub(super) async fn record_hub_summary(
+    tx: &mut PgConnection,
+    row: &ThreadSummary,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO agent_threads.summaries AS old (
+            id, device_id, placement, runner_id, program, state, title, started_at, activity_at,
+            repository, revision, first_published_at
+        )
+        VALUES ($1, NULL, 'hub', $1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp())
+        ON CONFLICT (runner_id) WHERE placement = 'hub' DO UPDATE SET
+            program = EXCLUDED.program, state = EXCLUDED.state, title = EXCLUDED.title,
+            started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at,
+            repository = EXCLUDED.repository, revision = EXCLUDED.revision
+        WHERE old.revision < EXCLUDED.revision",
+    )
+    .bind(row.runner_id)
+    .bind(&row.program)
+    .bind(&row.state)
+    .bind(&row.title)
+    .bind(row.started_at)
+    .bind(row.activity_at)
+    .bind(row.repository.as_deref())
+    .bind(row.revision)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 pub(super) async fn list(
     pool: &PgPool,
     filter: Filter,

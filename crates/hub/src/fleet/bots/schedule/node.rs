@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 
 use crate::{
     fleet::bots::model::{Program, Reason},
@@ -53,6 +54,16 @@ pub struct Start<'a> {
     pub program: Program,
 }
 
+/// One limit window of the account that a node uses for a program (`agentUsage.accounts`, TH180;
+/// THR-276).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Window {
+    /// The program said that the account reached the limit of this window (THR-191).
+    pub reached: bool,
+    /// When the window starts again; `None` when the program gave no time.
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
 /// The facts of a node could not be read; the cause is kept for the log of the wiring.
 #[derive(Clone, Debug, thiserror::Error)]
 #[error("the facts of the node cannot be read: {0}")]
@@ -66,4 +77,31 @@ pub trait Nodes: Send + Sync {
     /// # Errors
     /// [`NodeUnreadable`] when a fact cannot be read.
     async fn node(&self, device: DeviceId, start: Start<'_>) -> Result<Node, NodeUnreadable>;
+
+    /// The limit windows of the account that `device` uses for `program`, as its newest report
+    /// gave them; empty when the node reported no account (THR-276).
+    ///
+    /// # Errors
+    /// [`NodeUnreadable`] when the reports cannot be read.
+    async fn windows(
+        &self,
+        device: DeviceId,
+        program: Program,
+    ) -> Result<Vec<Window>, NodeUnreadable>;
+}
+
+/// The facts of a test: each node is the same `Node`, and each account has the same windows.
+#[cfg(feature = "test-support")]
+pub struct Fixed(pub Node, pub Vec<Window>);
+
+#[cfg(feature = "test-support")]
+#[async_trait]
+impl Nodes for Fixed {
+    async fn node(&self, _: DeviceId, _: Start<'_>) -> Result<Node, NodeUnreadable> {
+        Ok(self.0)
+    }
+
+    async fn windows(&self, _: DeviceId, _: Program) -> Result<Vec<Window>, NodeUnreadable> {
+        Ok(self.1.clone())
+    }
 }

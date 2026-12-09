@@ -107,6 +107,14 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
             2,
         ),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
+            anima_hub::fleet::bots::schedule::Node {
+                up: true,
+                takes_work: Some(true),
+                threads_here: Some(true),
+            },
+            Vec::new(),
+        )),
         sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
     }
 }

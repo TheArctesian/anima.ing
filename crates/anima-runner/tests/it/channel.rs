@@ -1,8 +1,8 @@
 //! K12 Sections 4.4 and 5: what the runner sends and answers on a live channel.
 
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
-use anima_runner::supervisor::{Close, Surroundings, UNKNOWN, Unbuilt};
+use anima_runner::supervisor::{Close, Surroundings, UNKNOWN};
 use anima_runner_channel::message::{
     Code, Egress, InstallOutcome, RunState, from_runner::FromRunner,
 };
@@ -12,7 +12,7 @@ use crate::given::{self, RESTRICTED, RUN};
 
 #[tokio::test]
 async fn k12_5_3_the_first_frame_is_ready_with_the_slots_and_the_egress() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     let FromRunner::Ready(ready) = runner.next().await else {
         panic!("ready first")
     };
@@ -26,7 +26,7 @@ async fn k12_5_3_the_first_frame_is_ready_with_the_slots_and_the_egress() {
 
 #[tokio::test]
 async fn k12_4_4_a_ping_gets_a_pong_and_a_command_is_refused_with_no_process() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     runner.send(&json!({"type": "ping"})).await;
     assert!(matches!(runner.next_frame().await, FromRunner::Pong));
@@ -41,6 +41,21 @@ async fn k12_4_4_a_ping_gets_a_pong_and_a_command_is_refused_with_no_process() {
         (result.id.to_string().as_str(), result.outcome.as_str()),
         (id, "refused")
     );
+    let git = json!({"kind": "git", "token": "ghs_renewed", "expiresAt": "2026-12-09T13:00:00Z"});
+    runner
+        .send(&json!({"type": "command", "run": RUN, "id": id, "payload": git}))
+        .await;
+    let FromRunner::CommandResult(result) = runner.next_frame().await else {
+        panic!("a command result")
+    };
+    assert_eq!(
+        (
+            result.outcome.as_str(),
+            result.cause.as_ref().map(Code::as_str)
+        ),
+        ("refused", Some("thread_unknown")),
+        "a new token for a run that the runner does not hold"
+    );
 }
 
 #[tokio::test]
@@ -50,7 +65,7 @@ async fn k12_2_4_an_open_egress_and_a_small_slice_refuse_each_start() {
         ..RESTRICTED
     };
     for (surroundings, cause) in [(open, "egress_open"), (UNKNOWN, "too_small")] {
-        let mut runner = given::runner(Arc::new(Unbuilt), surroundings);
+        let mut runner = given::runner_with(given::vendor(&[]), surroundings);
         runner.next().await;
         runner.send(&given::start(RUN)).await;
         let FromRunner::State(state) = runner.next_frame().await else {
@@ -68,7 +83,7 @@ async fn k12_2_4_an_open_egress_and_a_small_slice_refuse_each_start() {
 
 #[tokio::test]
 async fn k12_6_an_install_with_no_recipe_fails_with_its_cause() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     let request = "0190a000-0000-7000-8000-0000000000d1";
     runner
@@ -86,7 +101,7 @@ async fn k12_6_an_install_with_no_recipe_fails_with_its_cause() {
 
 #[tokio::test]
 async fn k12_4_3_a_second_hello_closes_the_channel_as_malformed() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     runner.send(&json!({"type": "hello", "protocol": 1, "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})).await;
     assert_eq!(runner.served.await.expect("served"), Close::Malformed);
@@ -94,7 +109,7 @@ async fn k12_4_3_a_second_hello_closes_the_channel_as_malformed() {
 
 #[tokio::test]
 async fn k12_4_3_a_frame_over_its_limit_closes_the_channel() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     let padding = "x".repeat(2048);
     runner
@@ -105,7 +120,7 @@ async fn k12_4_3_a_frame_over_its_limit_closes_the_channel() {
 
 #[tokio::test(start_paused = true)]
 async fn k12_4_4_forty_five_seconds_of_silence_end_the_channel() {
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     let served = tokio::time::timeout(Duration::from_secs(120), &mut runner.served).await;
     assert_eq!(

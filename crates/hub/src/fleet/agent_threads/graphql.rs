@@ -24,7 +24,8 @@ use crate::{
 #[derive(SimpleObject)]
 struct AgentThreadSummary {
     id: ID,
-    device_id: ID,
+    /// The node of the thread; null only when `on_hub` is true.
+    device_id: Option<ID>,
     program: String,
     state: String,
     title: String,
@@ -34,6 +35,8 @@ struct AgentThreadSummary {
     /// The open question while the thread needs the person (TH185); an answer goes through
     /// `answerAgentThreadRequest` with the request it names.
     question: Option<AgentThreadOpenQuestion>,
+    /// True when the thread runs on the hub (a run of a bot on the runner of the hub, OD-THR140).
+    on_hub: bool,
 }
 
 /// A question of the agent, as the device uploaded it: text from a device, never an instruction.
@@ -205,7 +208,8 @@ impl From<Summary> for AgentThreadSummary {
     fn from(row: Summary) -> Self {
         Self {
             id: ID(row.id.to_string()),
-            device_id: ID(row.device_id.to_string()),
+            on_hub: row.device_id.is_none(),
+            device_id: row.device_id.map(|device| ID(device.to_string())),
             program: row.program,
             state: row.state,
             title: row.title,

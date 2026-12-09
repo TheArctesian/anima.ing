@@ -87,16 +87,15 @@ async fn th189_delete_needs_the_exact_name_and_no_active_run(pool: PgPool) {
     assert_eq!(code(&running), "CONFLICT", "{running}");
     let stop = bots
         .post(
-            "mutation($id: ID!) { stopBot(id: $id) { id } }",
+            "mutation($id: ID!) { stopBot(id: $id) { id activeRun } }",
             json!({ "id": id }),
         )
         .await;
-    assert_eq!(code(&stop), "UNAVAILABLE", "the runner is TH193: {stop}");
-
-    sqlx::query("UPDATE bots.bots SET active_run = NULL")
-        .execute(&pool)
-        .await
-        .unwrap();
+    assert_eq!(
+        stop["data"]["stopBot"]["activeRun"],
+        Value::Null,
+        "with no channel to a runner the run is lost, so the stop clears it (TH193): {stop}"
+    );
     let deleted = bots
         .post(DELETE, json!({ "id": id, "confirm": "doomed" }))
         .await;

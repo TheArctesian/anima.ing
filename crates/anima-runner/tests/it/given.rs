@@ -10,9 +10,9 @@ use std::{
 
 use anima_runner::{
     children::Children,
-    install::{self, Installer},
+    install::{self, Installer, Recipe},
     privilege::Identity,
-    supervisor::{self, Close, Context, Drive, Life, Runs, Surroundings, session::Queues},
+    supervisor::{self, Close, Context, Drive, Life, Runs, Surroundings, Vendor, session::Queues},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -121,6 +121,35 @@ impl Runner {
 
 /// A runner with two slots that serves one channel with `drive`.
 pub fn runner(drive: Arc<dyn Drive>, surroundings: Surroundings) -> Runner {
+    runner_with(|_| drive, surroundings)
+}
+
+/// What a drive of a test may share with the runner.
+pub struct Parts<'runner> {
+    pub children: &'runner Children,
+    pub programs: PathBuf,
+    pub record: &'runner Arc<Mutex<Runs>>,
+    pub outbound: &'runner mpsc::Sender<FromRunner>,
+}
+
+/// The drive of the runner with `catalogue`, as `main` makes it.
+pub fn vendor(catalogue: &'static [Recipe]) -> impl FnOnce(Parts<'_>) -> Arc<dyn Drive> {
+    move |parts| {
+        Arc::new(Vendor {
+            children: parts.children.clone(),
+            programs: parts.programs,
+            catalogue,
+            record: Arc::clone(parts.record),
+            outbound: parts.outbound.clone(),
+        })
+    }
+}
+
+/// A runner with two slots that serves one channel with the drive that `drive` makes.
+pub fn runner_with(
+    drive: impl FnOnce(Parts<'_>) -> Arc<dyn Drive>,
+    surroundings: Surroundings,
+) -> Runner {
     let folder = tempfile::tempdir().expect("a folder");
     for name in ["runs", "work", "proc", "programs"] {
         std::fs::create_dir(folder.path().join(name)).expect("a folder");
@@ -131,6 +160,13 @@ pub fn runner(drive: Arc<dyn Drive>, surroundings: Surroundings) -> Runner {
         switch: false,
     };
     let (outbound, mut reports) = mpsc::channel(supervisor::session::QUEUE);
+    let record = Arc::new(Mutex::new(Runs::new(2, Need::PLACEHOLDER)));
+    let drive = drive(Parts {
+        children: &children,
+        programs: folder.path().join("programs"),
+        record: &record,
+        outbound: &outbound,
+    });
     let life = Life {
         children: children.clone(),
         runs_folder: folder.path().join("runs"),
@@ -139,7 +175,7 @@ pub fn runner(drive: Arc<dyn Drive>, surroundings: Surroundings) -> Runner {
         proc: folder.path().join("proc"),
         first_run: me,
         drive,
-        record: Arc::new(Mutex::new(Runs::new(2, Need::PLACEHOLDER))),
+        record,
         outbound: outbound.clone(),
         refresh_every: REFRESH_EVERY,
     };

@@ -1,8 +1,9 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
-//! `runBot` is not served: the run is TH193. The roots of the sign-ins of the hub are
+//! `runBot` is [`by_hand`] (TH193). The roots of the sign-ins of the hub are
 //! [`sign_ins`] (TH204).
 
+pub mod by_hand;
 mod error;
 mod person;
 pub mod runner;
@@ -217,8 +218,9 @@ impl Mutation {
         let id = bot_id(&id)?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
-        let bot = super::stop(&mut tx, id).await.map_err(to_graphql)?;
-        let entry = trail::stopped(&bot, None, 0);
+        let link = schema_dependency::<Link>(ctx)?;
+        let (bot, run) = super::stop(&mut tx, id, link).await.map_err(to_graphql)?;
+        let entry = trail::stopped(&bot, run, 0);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;
         Ok(Bot::shown(bot, view(ctx)?))

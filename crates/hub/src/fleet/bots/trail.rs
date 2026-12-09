@@ -230,16 +230,26 @@ pub(in crate::fleet::bots) fn triggered(
 pub(in crate::fleet::bots) fn scheduled(
     bot: &Bot,
     reference: &str,
+    verdict: (TriggerOutcome, Reason),
+) -> TrailEntry {
+    decided(bot, (TriggerKind::Schedule, reference), verdict)
+}
+
+/// The audit entry of a trigger of `kind` that the hub decided on by itself: a time of the
+/// schedule, a run by hand, or an event that waited 24 hours or whose item changed (TH193).
+pub(in crate::fleet::bots) fn decided(
+    bot: &Bot,
+    (kind, reference): (TriggerKind, &str),
     (outcome, reason): (TriggerOutcome, Reason),
 ) -> TrailEntry {
     let did = outcome_words(outcome);
     let message = format!(
         "Bot {}: {} at {reference} {did}.",
         bot.definition.name,
-        kind_words(TriggerKind::Schedule),
+        kind_words(kind),
     );
     let change = json!({
-        "kind": TriggerKind::Schedule.as_str(),
+        "kind": kind.as_str(),
         "reference": reference,
         "repositoryId": Value::Null,
         "author": Value::Null,
@@ -257,4 +267,18 @@ const fn outcome_words(outcome: TriggerOutcome) -> &'static str {
         TriggerOutcome::Skipped => "was skipped",
         TriggerOutcome::Refused => "was refused",
     }
+}
+
+/// `bot.run`: the thread (or the launch on a node), the place, the program and the trigger; never
+/// the prompt or a text of GitHub (Section 6.15.1, THR-280).
+#[must_use]
+pub fn ran(bot: &Bot, run: uuid::Uuid, trigger: crate::ids::BotTriggerId) -> TrailEntry {
+    let message = format!("Bot {} started a run.", bot.definition.name);
+    let change = json!({
+        "thread": run.to_string(),
+        "place": place(&bot.definition.place),
+        "program": bot.definition.program.as_str(),
+        "trigger": trigger.to_string(),
+    });
+    entry(bot, (AuditAction::Start, "bot.run"), message, change)
 }

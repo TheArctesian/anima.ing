@@ -109,6 +109,15 @@ pub struct HubRunnerRead;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/bots/run.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct BotRun;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/bots/copy_sign_in.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"

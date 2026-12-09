@@ -16,13 +16,15 @@ use std::{future::Future, process::Stdio, time::Duration};
 use anima_runner_channel::{
     message::{
         Program,
+        from_hub::Git,
         from_runner::{FromRunner, Refresh},
     },
     secret::{self, SIGN_IN_LARGEST},
 };
 use sha2::{Digest as _, Sha256};
 use tokio::{
-    io::AsyncReadExt as _,
+    io::{AsyncReadExt as _, AsyncWriteExt as _},
+    sync::mpsc,
     time::{Instant, MissedTickBehavior, interval_at, sleep, timeout},
 };
 use uuid::Uuid;
@@ -46,6 +48,8 @@ pub struct Watch {
     /// The name of the home in `/runs`.
     pub home: String,
     pub last: [u8; 32],
+    /// The new git tokens of the run (K12 Section 7.4).
+    pub renewals: mpsc::Receiver<Git>,
 }
 
 /// The SHA-256 of a sign-in.
@@ -65,6 +69,7 @@ impl Life {
             tokio::select! {
                 done = &mut work => return done,
                 _ = tick.tick() => self.look(watch, false).await,
+                Some(git) = watch.renewals.recv() => self.renewed(watch, git).await,
             }
         }
     }
@@ -101,6 +106,32 @@ impl Life {
             last,
         };
         drop(self.outbound.send(FromRunner::Refresh(refresh)).await);
+    }
+
+    /// Writes a new git token. A token that is not written leaves the old one, which GitHub ends
+    /// within 10 minutes; the hub sends the next one each minute until then.
+    async fn renewed(&self, watch: &Watch, git: Git) {
+        if self.renew_token(watch, git).await.is_none() {
+            tracing::warn!(cause = "renew_token", "runner.git");
+        }
+    }
+
+    /// Replaces the git token in the home through the helper `renew-token`, as the run user, with
+    /// the token through a pipe (K12 Sections 7.1 and 7.4). The token leaves this memory when the
+    /// pipe is written.
+    async fn renew_token(&self, watch: &Watch, git: Git) -> Option<()> {
+        let mut command = self.children.helper(watch.user, "renew-token");
+        command
+            .arg(&self.runs_folder)
+            .arg(&watch.home)
+            .stdin(Stdio::piped());
+        let mut child = command.spawn().ok()?;
+        let mut input = child.stdin.take()?;
+        let written = input.write_all(git.token.expose().as_bytes()).await;
+        drop((input, git));
+        written.ok()?;
+        let status = timeout(READ_LIMIT, child.wait()).await.ok()?.ok()?;
+        status.success().then_some(())
     }
 
     /// The bytes that the helper gave, checked again here: the helper runs as the run user, so

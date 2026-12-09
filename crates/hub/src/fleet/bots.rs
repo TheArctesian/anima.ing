@@ -4,8 +4,7 @@
 //! This domain keeps the record of a bot and serves its K1 roots: make, change, pause, resume,
 //! stop, delete, "Who may ask", the confirmation of the terms and the reads. It reads the
 //! events of GitHub that start a run ([`events`], TH191) and the times of the schedule
-//! ([`schedule`], TH190), and keeps them waiting; it starts no run: `runBot` and the run (TH193)
-//! come later. The copies of the
+//! ([`schedule`], TH190), and keeps them waiting until [`runs`] starts them (TH193). The copies of the
 //! sign-ins that the hub keeps are [`sign_ins`], and the runner of the hub that reads them is
 //! [`runner`] (TH204). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
@@ -16,6 +15,7 @@ pub mod events;
 pub mod graphql;
 pub mod model;
 pub mod runner;
+pub mod runs;
 pub mod schedule;
 pub mod sign_ins;
 mod store;
@@ -58,8 +58,12 @@ pub enum Error {
     Stale,
     #[error("a run of the bot is active")]
     RunActive,
-    #[error("the runner of bots is not built yet, so no run can be stopped")]
-    NoRunner,
+    #[error("the runner of the hub cannot take the stop now")]
+    RunnerBusy,
+    #[error("a run on a node stops from its thread")]
+    NodeRun,
+    #[error("this request started a run of a different bot")]
+    RequestTaken,
     #[error("a stored bot cannot be read")]
     Unreadable,
     #[error("device store error")]
@@ -217,15 +221,33 @@ pub async fn set_paused(
     Ok((reread(conn, id).await?, before.skipped_while_paused))
 }
 
-/// Stops the active run of a bot. With no active run it stops nothing and changes nothing.
+/// Stops the active run of a bot (THR-049, THR-279) and gives the bot and the run that it
+/// stopped. A run on the hub gets `stop` with the reason `bot_stopped` (K12 Section 7.5), and its
+/// `ended` clears the active run; with no channel to the runner the run is lost, so the active run
+/// clears at once. With no active run it stops nothing and changes nothing.
 ///
 /// # Errors
-/// `NotFound`; `NoRunner` while a run is active, because the runner that ends it is TH193.
-pub async fn stop(conn: &mut PgConnection, id: BotId) -> Result<Bot, Error> {
+/// `NotFound`; `RunnerBusy` when the queue of the channel is full; `NodeRun` for a run on a node,
+/// which stops from its thread.
+pub async fn stop(
+    conn: &mut PgConnection,
+    id: BotId,
+    link: &runner::channel::Link,
+) -> Result<(Bot, Option<Uuid>), Error> {
     let bot = locked(conn, id, None).await?;
-    match bot.active_run {
-        Some(_) => Err(Error::NoRunner),
-        None => Ok(bot),
+    let Some(run) = bot.active_run else {
+        return Ok((bot, None));
+    };
+    if !matches!(bot.definition.place, Place::Hub) {
+        return Err(Error::NodeRun);
+    }
+    match link.stop(run, anima_runner_channel::message::StopReason::BotStopped) {
+        Ok(()) => Ok((bot, Some(run))),
+        Err(runner::channel::Unavailable::NoChannel) => {
+            store::runs::release(&mut *conn, id, run).await?;
+            Ok((reread(conn, id).await?, Some(run)))
+        }
+        Err(_) => Err(Error::RunnerBusy),
     }
 }
 

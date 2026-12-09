@@ -1,0 +1,241 @@
+//! The runs of bots of Code (THR-263 to THR-275, THR-279; task TH193 of
+//! docs/proposals/agent-threads.md; K1 by R-768, K12 by R-772).
+//!
+//! Each round the hub refuses each event that waited 24 hours (THR-265), settles the runs that
+//! ended, and turns the oldest waiting trigger of each bot that may start into a run: on its runner
+//! ([`hub`], K12 Section 5.4) or on its node through the remote start of K10 Section 6.5 ([`node`]).
+//! A run on the hub gets the copy of the sign-in that the hub opens for it, a token that can push
+//! to its one repository for at most one hour, renewed while the run lives (OD-THR158 A), and the
+//! text of its event read again and handed in the fence of THR-269 only while nobody edited it
+//! (TH198, finding 2). The reports of the run come back on the channel ([`follow`]).
+//!
+//! The clock is a parameter of each round, and the random bytes are a parameter of the hub
+//! (CQ-021). No prompt, sign-in, token or text of GitHub reaches a log line, an audit entry or an
+//! error (THR-280, LOG-007).
+
+mod by_hand;
+mod choice;
+mod compose;
+mod follow;
+pub mod forge;
+mod given;
+mod hub;
+mod node;
+#[cfg(test)]
+mod tests;
+mod thread;
+
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, Mutex, PoisonError},
+    time::Duration,
+};
+
+use chrono::{DateTime, Utc};
+use sqlx::PgPool;
+use tokio::{task::JoinHandle, time::MissedTickBehavior};
+use uuid::Uuid;
+
+pub use self::by_hand::{ByHand, run_by_hand};
+pub use self::compose::HUB_PROMPT_MOST;
+pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
+use super::{
+    Error,
+    model::{Bot, Place, Reason, TriggerOutcome},
+    runner::channel::Link,
+    schedule::{Nodes, WAIT_MOST},
+    store::{self, runs as stored},
+    trail::{self, HUB_CLIENT},
+};
+use crate::{
+    clock::Clock,
+    fleet::{
+        agent_threads::MutationPace,
+        credentials::Vault,
+        events::{Bus, Operator, Trail, TrailEntry},
+    },
+};
+
+/// How often the hub looks for a trigger that can become a run.
+pub const RUNS_EVERY: Duration = Duration::from_secs(15);
+
+/// What the runs need of the hub.
+pub struct Running {
+    pub pool: PgPool,
+    pub bus: Bus,
+    pub link: Link,
+    pub vault: Vault,
+    pub forge: Arc<dyn Forge>,
+    /// The facts of the nodes, which the wiring reads from their domains.
+    pub nodes: Arc<dyn Nodes>,
+    pub clock: Arc<dyn Clock>,
+    /// 16 random bytes from the random source of the OS, for each mark of a fence; `None` when
+    /// the source fails, and then no run starts.
+    pub random: fn() -> Option<[u8; 16]>,
+}
+
+/// What one round did.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Round {
+    pub started: usize,
+    /// The events that the round refused after 24 hours.
+    pub refused: usize,
+    /// The runs whose end the round settled.
+    pub ended: usize,
+}
+
+/// The hub's side of the runs: the shared parts, the runs on the hub that it follows, and the
+/// programs that it asked the runner to install.
+pub struct Starter {
+    running: Arc<Running>,
+    followed: Arc<Mutex<HashSet<Uuid>>>,
+    installs: Mutex<HashMap<anima_runner_channel::message::Program, DateTime<Utc>>>,
+    pace: MutationPace,
+}
+
+impl Starter {
+    #[must_use]
+    pub fn new(running: Running) -> Self {
+        Self {
+            running: Arc::new(running),
+            followed: Arc::default(),
+            installs: Mutex::default(),
+            pace: MutationPace::default(),
+        }
+    }
+
+    fn follows(&self, run: Uuid) -> bool {
+        self.followed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .contains(&run)
+    }
+
+    /// One round at `now`.
+    ///
+    /// # Errors
+    /// `Database`, `Unreadable` or `Audit`: the round stops, and the next round tries again.
+    pub async fn round(&self, now: DateTime<Utc>) -> Result<Round, Error> {
+        let pool = &self.running.pool;
+        let mut round = Round::default();
+        for bot in store::list(pool).await? {
+            round.refused += self.refuse_waited(&bot, now).await?;
+        }
+        for (id, run) in stored::active(pool).await? {
+            let Some(bot) = store::get(&mut *pool.acquire().await?, id, false).await? else {
+                continue;
+            };
+            round.ended += usize::from(self.settle(&bot, run).await?);
+        }
+        for bot in store::list(pool).await? {
+            round.started += usize::from(self.start(&bot, now).await?);
+        }
+        Ok(round)
+    }
+
+    /// Starts the oldest waiting trigger of `bot` when it may start and its account is not
+    /// Limited. Returns whether a run started.
+    async fn start(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
+        if !choice::may_start(bot) || self.waits_for_limit(bot, now).await? {
+            return Ok(false);
+        }
+        match &bot.definition.place {
+            Place::Hub => hub::start(self, bot, now).await,
+            Place::Node { .. } => node::start(self, bot, now).await,
+        }
+    }
+
+    /// Whether the account of the program of `bot` is Limited now (THR-276, OD-THR135 B): its
+    /// waiting triggers then say `LIMITED`, and `RUNNER_NOT_READY` again after the reset. The
+    /// account is the one of its node, or of the node that the copy of the hub came from. When the
+    /// facts cannot be read, the trigger waits for the next round.
+    async fn waits_for_limit(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
+        let program = bot.definition.program;
+        let device = match &bot.definition.place {
+            Place::Node { device, .. } => Some(*device),
+            Place::Hub => {
+                let mut tx = self.running.pool.begin().await?;
+                store::sign_ins::current(&mut tx, program)
+                    .await?
+                    .map(|(device, _)| device)
+            }
+        };
+        let Some(device) = device else {
+            return Ok(false);
+        };
+        let windows = match self.running.nodes.windows(device, program).await {
+            Ok(windows) => windows,
+            Err(error) => {
+                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
+                return Ok(true);
+            }
+        };
+        let limited = choice::limited(&windows, now).is_some();
+        let change = if limited {
+            (Reason::RunnerNotReady, Reason::Limited)
+        } else {
+            (Reason::Limited, Reason::RunnerNotReady)
+        };
+        stored::rewait(&self.running.pool, bot.id, change).await?;
+        Ok(limited)
+    }
+
+    /// Settles the run of `bot` when it ended: a run on the hub that no task follows (the hub
+    /// restarted; the runner stops it at its next `ready`, K12 Section 4.4), or a launch on a node
+    /// whose receipt says that it ended. Returns whether the round released it.
+    async fn settle(&self, bot: &Bot, run: Uuid) -> Result<bool, Error> {
+        match &bot.definition.place {
+            Place::Hub if !self.follows(run) => {
+                stored::release(&self.running.pool, bot.id, run).await
+            }
+            Place::Hub => Ok(false),
+            Place::Node { .. } => node::settle(self, bot, run).await,
+        }
+    }
+
+    /// Refuses each event of `bot` that waited 24 hours (THR-265), with its audit entry.
+    async fn refuse_waited(&self, listed: &Bot, now: DateTime<Utc>) -> Result<usize, Error> {
+        let mut tx = self.running.pool.begin().await?;
+        let Some(bot) = store::get(&mut tx, listed.id, true).await? else {
+            return Ok(0);
+        };
+        let references = stored::refuse_waited_events(&mut tx, bot.id, now - WAIT_MOST).await?;
+        let refused = (TriggerOutcome::Refused, Reason::WaitedTooLong);
+        for (kind, reference) in &references {
+            let entry = trail::decided(&bot, (*kind, reference), refused);
+            audit(&self.running, &mut tx, entry, now).await?;
+        }
+        tx.commit().await?;
+        Ok(references.len())
+    }
+}
+
+/// Writes one audit entry of the hub in the transaction of its change.
+async fn audit(
+    running: &Running,
+    conn: &mut sqlx::PgConnection,
+    entry: TrailEntry,
+    now: DateTime<Utc>,
+) -> Result<(), Error> {
+    Trail::new(&running.bus, (Operator::hub(), HUB_CLIENT), now)
+        .write(conn, entry)
+        .await
+        .map_err(Error::Audit)
+}
+
+/// Starts the runs: a round each `every`, the first at once. A round that fails is logged by its
+/// fixed words, and the next round tries again.
+#[must_use]
+pub fn start_runs(starter: Starter, every: Duration) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut ticks = tokio::time::interval(every);
+        ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        loop {
+            ticks.tick().await;
+            let now = starter.running.clock.now();
+            if let Err(error) = starter.round(now).await {
+                tracing::warn!(job = "bot_runs", %error, "the runs of the bots were not started");
+            }
+        }
+    })
+}

@@ -10,8 +10,8 @@
 # Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
 # R-768 (operator, 2026-12-08; CON-001) approves the K1 text of bots of Code (contracts/code-bots.graphql).
 # TH189 moves the parts that the hub serves into this file; TH204 moves hubAgentSignIns, removeHubAgentSignIn and
-# HubAgentSignIn. runBot (TH193) and the changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in
-# code-bots.graphql until their tasks serve them.
+# HubAgentSignIn. TH193 moves runBot, RunBotInput and AgentThreadSummary.onHub (R-778). The other changes
+# of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks serve them.
 # R-770 (operator, 2026-12-08; CON-001) approves the copy of a sign-in from a node (contracts/agent-sign-in-copy.md).
 # TH205 moves copyAgentSignInToHub, agentSignInSources, AgentSignInSource, AgentSignInState and AgentSignInCopy
 # into this file; R-771 keeps the command-line token for copyAgentSignInToHub.
@@ -4812,6 +4812,8 @@ enum BotReason {
   REPOSITORY_GONE
   "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
   RUNNER_NOT_READY
+  "Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2, R-778)."
+  EDITED
 }
 
 "The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -4935,11 +4937,18 @@ input BotScheduleInput {
   timeZone: String!
 }
 
+"request is a UUID that the caller makes once for one press of 'Run now' and keeps for each retry."
+input RunBotInput {
+  request: ID!
+  bot: ID!
+}
+
 # ---------------------------------------------------------------- root types
 
 type AgentThreadSummary {
   id: ID!
-  deviceId: ID!
+  # The node of the thread. Null only when onHub is true (OD-THR140 A, R-768, R-778).
+  deviceId: ID
   program: String!
   state: String!
   title: String!
@@ -4950,6 +4959,8 @@ type AgentThreadSummary {
   # thread does not wait for an answer or the device shares no transcript. An answer goes through
   # answerAgentThreadRequest with the request it names (R-429); no new path answers it.
   question: AgentThreadOpenQuestion
+  # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
+  onHub: Boolean!
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an
@@ -5410,6 +5421,8 @@ type Mutation {
   pauseBot(id: ID!): Bot!
   "Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
   resumeBot(id: ID!): Bot!
+  "Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger; a request that started a run of a different bot is CONFLICT. Write (TH193, R-778)."
+  runBot(input: RunBotInput!): BotTrigger!
   "End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."
   stopBot(id: ID!): Bot!
   "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."

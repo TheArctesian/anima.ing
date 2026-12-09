@@ -1,5 +1,8 @@
 use std::os::unix::fs::PermissionsExt as _;
 
+use anima_runner_channel::message::Program;
+use sha2::{Digest as _, Sha256};
+
 use super::*;
 
 const SCRIPT: &[u8] =
@@ -13,6 +16,8 @@ fn recipe(source: &'static str) -> Recipe {
         version: "0.71.0",
         arguments: &["--prefix", "."],
         binary: "bin/codex",
+        binary_sha256: Sha256::digest(b"#!/bin/sh\n").into(),
+        environment: &[("DISABLE_AUTOUPDATER", "1")],
     }
 }
 
@@ -173,4 +178,19 @@ fn th198_the_end_of_an_install_ends_a_process_that_left_its_group() {
     });
     let status = escaped.wait().expect("reaped");
     assert!(!status.success(), "the escaped process was killed");
+}
+
+#[test]
+fn th193_a_program_runs_only_with_the_sha256_of_its_pin() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let binary = folder.path().join("codex");
+    std::fs::write(&binary, b"#!/bin/sh\n").expect("written");
+    let pin: [u8; 32] = Sha256::digest(b"#!/bin/sh\n").into();
+    assert!(pinned(&binary, &pin));
+    std::fs::write(&binary, b"#!/bin/sh\necho changed\n").expect("written");
+    assert!(!pinned(&binary, &pin), "a changed program");
+    assert!(
+        !pinned(&folder.path().join("absent"), &pin),
+        "a missing program"
+    );
 }

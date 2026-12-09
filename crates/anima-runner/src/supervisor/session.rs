@@ -13,7 +13,7 @@ use anima_runner_channel::{
     frame,
     message::{
         RunState, StopReason, decode_from_hub,
-        from_hub::{FromHub, Install, Start},
+        from_hub::{Command, FromHub, Install, Payload, Start},
         from_runner::{CommandResult, FromRunner, State},
     },
 };
@@ -26,7 +26,7 @@ use tokio::{
 use super::{
     Context,
     life::{self, code},
-    runs::{Surroundings, Taken},
+    runs::{Runs, Surroundings, Taken},
 };
 use crate::{health, limits};
 
@@ -93,8 +93,17 @@ fn start(context: &Context, start: Box<Start>, surroundings: Surroundings) -> Op
             state: RunState::Refused,
             cause: Some(cause),
         })),
-        Taken::Started { slot, stopped } => {
-            tokio::spawn(life::live(Arc::clone(&context.life), start, slot, stopped));
+        Taken::Started {
+            slot,
+            stopped,
+            renewals,
+        } => {
+            let held = life::Held {
+                slot,
+                stopped,
+                renewals,
+            };
+            tokio::spawn(life::live(Arc::clone(&context.life), start, held));
             None
         }
     }
@@ -117,7 +126,11 @@ fn react(
     Ok(match frame {
         FromHub::Hello(_) | FromHub::Welcome(_) => return Err(Close::Malformed),
         FromHub::Ping => Some(FromRunner::Pong),
-        FromHub::Pong | FromHub::Ack(_) => None,
+        FromHub::Pong => None,
+        FromHub::Ack(ack) => {
+            record().ack(ack.run, ack.sequence);
+            None
+        }
         FromHub::RefreshAck(ack) => {
             record().answered(ack.run, ack.outcome, ack.copy);
             None
@@ -135,12 +148,26 @@ fn react(
             queue_install(context, install);
             None
         }
-        FromHub::Command(command) => Some(FromRunner::CommandResult(CommandResult {
-            id: command.id,
-            outcome: code("refused"),
-            cause: Some(code("no_process")),
-        })),
+        FromHub::Command(command) => Some(FromRunner::CommandResult(commanded(&record(), command))),
     })
+}
+
+/// The answer to a command (K12 Section 7.4): a new git token goes to its run; the drive takes no
+/// prompt, answer or stop of a person yet, so each other kind is refused with `no_process`.
+fn commanded(record: &Runs, command: Command) -> CommandResult {
+    let cause = match command.payload {
+        Payload::Git(git) => record.renew(command.run, git).err(),
+        Payload::Other(_) => Some("no_process"),
+    };
+    CommandResult {
+        id: command.id,
+        outcome: code(if cause.is_none() {
+            "recorded"
+        } else {
+            "refused"
+        }),
+        cause: cause.map(code),
+    }
 }
 
 /// Hands an install to the one install task; a full queue drops it (K12 Section 6).

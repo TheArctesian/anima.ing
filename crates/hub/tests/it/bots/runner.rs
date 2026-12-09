@@ -32,23 +32,23 @@ use crate::hub::{Hub, dependencies, start};
 const READ: &str = "{ hubRunner { state version slots activeRuns \
     programs { program version installed } memoryMib processors seenAt egress } }";
 
-fn token() -> Token {
+pub(super) fn token() -> Token {
     Token::from_file_text(STANDARD.encode([7_u8; 32]).as_bytes()).expect("a token")
 }
 
-fn version() -> Version {
+pub(super) fn version() -> Version {
     Version::new("0.9.3").expect("a version")
 }
 
 /// A hub whose runner is `link`.
-async fn bots_with(pool: &PgPool, link: Link) -> Bots {
+pub(super) async fn bots_with(pool: &PgPool, link: Link) -> Bots {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let mut parts = dependencies(pool, clock, Bus::new(16));
     parts.runner = link;
     Bots::serving(pool, Hub::serving(pool, parts)).await
 }
 
-struct Silent;
+pub(super) struct Silent;
 
 #[async_trait]
 impl Refusals for Silent {
