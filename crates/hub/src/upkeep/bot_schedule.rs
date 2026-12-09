@@ -6,6 +6,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use anima_hub::{
+    clock::Clock,
     fleet::{
         agent_threads,
         bots::schedule::{
@@ -27,14 +28,13 @@ pub fn spawn(dependencies: &Dependencies) -> JoinHandle<()> {
     let ticking = Ticking {
         pool: dependencies.pool.clone(),
         bus: dependencies.bus.clone(),
-        nodes: node_facts(dependencies),
+        nodes: dependencies.bot_nodes.clone(),
     };
     tick_schedules(ticking, dependencies.clock.clone(), SCHEDULE_EVERY)
 }
 
-/// The facts of the nodes, for the schedule and for the runs of the bots (TH193).
-pub fn node_facts(dependencies: &Dependencies) -> Arc<dyn Nodes> {
-    let (pool, clock) = (&dependencies.pool, &dependencies.clock);
+/// The facts of the nodes, for the schedule, the runs of the bots and `runBot` (TH193).
+pub fn node_facts(pool: &PgPool, clock: &Arc<dyn Clock>) -> Arc<dyn Nodes> {
     Arc::new(NodeFacts {
         db: pool.clone(),
         work: MachineWork::new(pool.clone(), clock.clone()),

@@ -54,6 +54,7 @@ fn page(nodes: &[Value], more: bool) -> Value {
 }
 
 mod changes;
+mod run;
 mod runner;
 
 #[tokio::test]

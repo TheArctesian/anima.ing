@@ -7,7 +7,7 @@ import type { Hub } from '$lib/hub/hub';
 import type { ControlOffer, ThreadSummary } from './api';
 import MobileCode from './MobileCode.svelte';
 import { dockShelves, phoneParts } from './order';
-import { threadPlace } from './place';
+import { threadPlace } from '../inbox/nodes/place';
 import { choiceAnswer, stillOffered } from './remote/choice';
 import { button } from './remote/write.fixture';
 

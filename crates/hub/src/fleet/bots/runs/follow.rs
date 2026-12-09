@@ -1,8 +1,8 @@
 //! The life of one run on the hub after its start (K12 Sections 5.2, 5.4, 7.3 and 7.6).
 //!
 //! The task reads the reports of the run until it ends. It writes each batch of events as entries
-//! of the thread of the run, then acknowledges it, so the runner frees its buffer. It sends a new git token 10 minutes before GitHub ends the one the
-//! run holds, and tries again each minute while GitHub cannot give one. At the end it clears the
+//! of the thread of the run, then acknowledges it, so the runner frees its buffer. It sends a new
+//! git token 10 minutes before GitHub ends the one the run holds, and tries again each minute while GitHub cannot give one. At the end it clears the
 //! active run of the bot and ends the token; when the runner refused the start (`egress_open`,
 //! `too_small`, `slots_full`), the trigger waits again with `RUNNER_NOT_READY`.
 
@@ -11,7 +11,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use anima_runner_channel::message::{RunState, from_hub::Command};
+use anima_runner_channel::message::{RunState, from_hub::Command, from_runner::Events};
 use chrono::SecondsFormat;
 use serde_json::json;
 use tokio::{sync::mpsc, time::Instant};
@@ -52,22 +52,31 @@ pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>
             Step::End { refused: true }
         }
         Some(RunReport::Events(events)) => {
-            let kept = match thread::keep(running, run, events).await {
-                Ok(sequence) => sequence,
-                Err(error) => {
-                    tracing::warn!(job = "bot_runs", %error, "the events of a run were not stored");
-                    return Step::Go;
-                }
-            };
-            if running.link.ack(run, kept).is_err() {
-                tracing::info!(
-                    job = "bot_runs",
-                    "the events of a run were not acknowledged"
-                );
-            }
+            keep(running, run, events).await;
             Step::Go
         }
         Some(_) => Step::Go,
+    }
+}
+
+/// Writes one batch of events as entries of the thread of `run`, then acknowledges it. A batch
+/// that the database did not take is not acknowledged: the runner keeps it and sends it again.
+async fn keep(running: &Running, run: Uuid, events: Events) {
+    match thread::keep(running, run, events).await {
+        Ok(kept) => acknowledge(running, run, kept),
+        Err(error) => {
+            tracing::warn!(job = "bot_runs", %error, "the events of a run were not stored");
+        }
+    }
+}
+
+/// Frees the buffer of `run` up to `sequence` on the runner.
+fn acknowledge(running: &Running, run: Uuid, sequence: u64) {
+    if running.link.ack(run, sequence).is_err() {
+        tracing::info!(
+            job = "bot_runs",
+            "the events of a run were not acknowledged"
+        );
     }
 }
 

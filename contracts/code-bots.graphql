@@ -45,6 +45,7 @@ extend type Mutation {
   pauseBot(id: ID!): Bot!
   "NEW. Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
   resumeBot(id: ID!): Bot!
+  # MOVED by TH193 (R-NEW-botruns): runBot and RunBotInput are in contracts/schema.graphql.
   "NEW. Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger. Write."
   runBot(input: RunBotInput!): BotTrigger!
   "NEW. End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."

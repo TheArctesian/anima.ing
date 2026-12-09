@@ -13,7 +13,7 @@
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
   import { createConversation, threadTitle } from './transcript.svelte';
-  import { threadPlace } from './place';
+  import { threadPlace } from '../inbox/nodes/place';
 
   interface Props {
     api: MobileCodeApi;

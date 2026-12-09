@@ -227,6 +227,13 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
             2,
         ),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
+            anima_hub::fleet::bots::schedule::Node {
+                up: true,
+                takes_work: Some(true),
+                threads_here: Some(true),
+            },
+        )),
     }
 }
 

@@ -67,3 +67,15 @@ pub trait Nodes: Send + Sync {
     /// [`NodeUnreadable`] when a fact cannot be read.
     async fn node(&self, device: DeviceId, start: Start<'_>) -> Result<Node, NodeUnreadable>;
 }
+
+/// The facts of a test: each node is the same `Node`.
+#[cfg(feature = "test-support")]
+pub struct Fixed(pub Node);
+
+#[cfg(feature = "test-support")]
+#[async_trait]
+impl Nodes for Fixed {
+    async fn node(&self, _: DeviceId, _: Start<'_>) -> Result<Node, NodeUnreadable> {
+        Ok(self.0)
+    }
+}

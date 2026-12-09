@@ -101,6 +101,7 @@ pub struct Mutation(
     agent_threads::sessions::graphql::Mutation,
     bots::graphql::Mutation,
     bots::graphql::sign_ins::Mutation,
+    bots::graphql::by_hand::Mutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
@@ -167,6 +168,9 @@ pub type HubSchema = Schema<Query, Mutation, Subscription>;
 /// What `main.rs` builds once and the schema hands to resolvers as context data (R-002).
 pub struct Dependencies {
     pub config: Arc<Config>,
+    /// The facts of the nodes for the gate of `runBot` (TH193); `main.rs` reads them from the
+    /// domains that hold them, as the schedule does.
+    pub bot_nodes: Arc<dyn bots::schedule::Nodes>,
     pub clock: Arc<dyn Clock>,
     pub pool: PgPool,
     pub bus: Bus,
@@ -238,6 +242,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         reminders,
         runner,
         session_reads,
+        bot_nodes,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -255,7 +260,8 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(pool.clone())
     .data(bus)
     .data(vault)
-    .data(runner);
+    .data(runner)
+    .data(bot_nodes);
     let builder = with_pending_requests(builder).data(session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))

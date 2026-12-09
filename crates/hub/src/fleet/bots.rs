@@ -62,6 +62,8 @@ pub enum Error {
     RunnerBusy,
     #[error("a run on a node stops from its thread")]
     NodeRun,
+    #[error("this request started a run of a different bot")]
+    RequestTaken,
     #[error("a stored bot cannot be read")]
     Unreadable,
     #[error("device store error")]

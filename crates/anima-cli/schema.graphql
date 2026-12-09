@@ -10,9 +10,10 @@
 # Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
 # R-768 (operator, 2026-12-08; CON-001) approves the K1 text of bots of Code (contracts/code-bots.graphql).
 # TH189 moves the parts that the hub serves into this file; TH204 moves hubAgentSignIns, removeHubAgentSignIn and
-# HubAgentSignIn. runBot (TH193), copyAgentSignInToHub (TH204: its transport from the node is a change of K8 and K10
-# that waits for its ruling) and the changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in
-# code-bots.graphql until their tasks serve them.
+# HubAgentSignIn. TH193 moves runBot, RunBotInput and AgentThreadSummary.onHub (R-NEW-botruns).
+# copyAgentSignInToHub (TH204: its transport from the node is a change of K8 and K10 that waits for its ruling) and the
+# other changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks
+# serve them.
 # R-772 (operator, 2026-12-08; CON-001) approves K12 (contracts/hub-runner.md). TH215 moves hubRunner and its
 # types from Section 12 of K12 into this file.
 # Conventions: contracts/conventions.md.
@@ -4920,6 +4921,12 @@ input BotScheduleInput {
   timeZone: String!
 }
 
+"request is a UUID that the caller makes once for one press of 'Run now' and keeps for each retry."
+input RunBotInput {
+  request: ID!
+  bot: ID!
+}
+
 # ---------------------------------------------------------------- root types
 
 type AgentThreadSummary {
@@ -5396,6 +5403,8 @@ type Mutation {
   pauseBot(id: ID!): Bot!
   "Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
   resumeBot(id: ID!): Bot!
+  "Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger; a request that started a run of a different bot is CONFLICT. Write (TH193, R-NEW-botruns)."
+  runBot(input: RunBotInput!): BotTrigger!
   "End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."
   stopBot(id: ID!): Bot!
   "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."

@@ -12,7 +12,7 @@
 //! The clock is a parameter of each round (CQ-021). No instructions, prompt or text of GitHub
 //! reach a log line, an audit entry or an error (THR-280, LOG-007).
 
-mod gate;
+pub(in crate::fleet::bots) mod gate;
 pub mod node;
 #[cfg(test)]
 mod tests;

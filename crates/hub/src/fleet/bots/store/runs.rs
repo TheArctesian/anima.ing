@@ -68,23 +68,23 @@ pub(in crate::fleet::bots) async fn waiting(
 }
 
 /// Refuses each event of `bot` that waits since `before` or earlier, with `WAITED_TOO_LONG`
-/// (THR-265), frees its place among the 20 that may wait, and gives the references.
+/// (THR-265), frees its place among the 20 that may wait, and gives their kinds and references.
 pub(in crate::fleet::bots) async fn refuse_waited_events(
     conn: &mut PgConnection,
     bot: BotId,
     before: DateTime<Utc>,
-) -> Result<Vec<String>, Error> {
-    let refused: Vec<(Uuid, String)> = sqlx::query_as(
+) -> Result<Vec<(TriggerKind, String)>, Error> {
+    let refused: Vec<(Uuid, String, String)> = sqlx::query_as(
         "UPDATE bots.triggers SET outcome = 'refused', reason = $3 \
          WHERE bot_id = $1 AND kind <> 'schedule' AND outcome = 'waiting' AND at <= $2 \
-         RETURNING id, reference",
+         RETURNING id, kind, reference",
     )
     .bind(bot)
     .bind(before)
     .bind(Reason::WaitedTooLong.as_str())
     .fetch_all(&mut *conn)
     .await?;
-    let ids: Vec<Uuid> = refused.iter().map(|(id, _)| *id).collect();
+    let ids: Vec<Uuid> = refused.iter().map(|(id, _, _)| *id).collect();
     sqlx::query(
         "UPDATE bots.events SET pending = false WHERE bot_id = $1 AND trigger_id = ANY($2)",
     )
@@ -92,10 +92,15 @@ pub(in crate::fleet::bots) async fn refuse_waited_events(
     .bind(&ids)
     .execute(conn)
     .await?;
-    Ok(refused
+    refused
         .into_iter()
-        .map(|(_, reference)| reference)
-        .collect())
+        .map(|(_, kind, reference)| {
+            Ok((
+                TriggerKind::parse(&kind).ok_or(Error::Unreadable)?,
+                reference,
+            ))
+        })
+        .collect()
 }
 
 /// Sets the active run of `bot` when it has none; `false` when a run is already active.

@@ -12,7 +12,7 @@ mod row;
 pub(in crate::fleet::bots) mod runs;
 pub(in crate::fleet::bots) mod schedule;
 pub(super) mod sign_ins;
-mod triggers;
+pub(in crate::fleet::bots) mod triggers;
 
 use row::Row;
 pub(in crate::fleet::bots) use triggers::triggers;

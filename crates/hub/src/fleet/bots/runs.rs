@@ -13,6 +13,7 @@
 //! (CQ-021). No prompt, sign-in, token or text of GitHub reaches a log line, an audit entry or an
 //! error (THR-280, LOG-007).
 
+mod by_hand;
 mod choice;
 mod compose;
 mod follow;
@@ -35,6 +36,7 @@ use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 use uuid::Uuid;
 
+pub use self::by_hand::{ByHand, run_by_hand};
 pub use self::compose::HUB_PROMPT_MOST;
 pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
 use super::{
@@ -159,14 +161,9 @@ impl Starter {
         };
         let references = stored::refuse_waited_events(&mut tx, bot.id, now - WAIT_MOST).await?;
         let refused = (TriggerOutcome::Refused, Reason::WaitedTooLong);
-        for reference in &references {
-            audit(
-                &self.running,
-                &mut tx,
-                trail::scheduled(&bot, reference, refused),
-                now,
-            )
-            .await?;
+        for (kind, reference) in &references {
+            let entry = trail::decided(&bot, (*kind, reference), refused);
+            audit(&self.running, &mut tx, entry, now).await?;
         }
         tx.commit().await?;
         Ok(references.len())

@@ -1,9 +1,9 @@
-//! `anima code bot pause`, `resume`, `stop`, `delete`, `askers` and `confirm`: the changes of a
-//! bot that are not its definition. `askers` only says that the app changes the list.
+//! `anima code bot run`, `pause`, `resume`, `stop`, `delete`, `askers` and `confirm`: the changes
+//! of a bot that are not its definition. `askers` only says that the app changes the list.
 
 use super::documents::{
-    BotConfirm, BotDelete, BotPause, BotResume, BotStop, bot_confirm, bot_delete, bot_pause,
-    bot_resume, bot_stop,
+    BotConfirm, BotDelete, BotPause, BotResume, BotRun, BotStop, bot_confirm, bot_delete,
+    bot_pause, bot_resume, bot_run, bot_stop,
 };
 use super::read::{find, full};
 use super::render;
@@ -56,6 +56,34 @@ impl BotArgs {
             .run::<BotStop>(bot_stop::Variables { id: bot.id })
             .await?;
         invocation.output.data(&answer.stop_bot, render::bot)
+    }
+}
+
+#[derive(Debug, clap::Args)]
+pub struct RunArgs {
+    /// The bot's ID or name.
+    bot: String,
+    /// The UUID of an earlier `run` whose answer did not come: the hub gives the same trigger
+    /// again and starts no second run.
+    #[arg(long)]
+    request: Option<uuid::Uuid>,
+}
+
+impl RunArgs {
+    /// Starts one run now, as a trigger of the kind MANUAL. A wait or a refusal is the answer:
+    /// the trigger shows its outcome and reason.
+    ///
+    /// # Errors
+    /// As [`BotArgs::pause`]; CONFLICT when `--request` started a run of a different bot.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let hub = invocation.hub()?;
+        let bot = find(&hub, &self.bot).await?.id;
+        let request = self.request.unwrap_or_else(uuid::Uuid::now_v7).to_string();
+        let input = bot_run::RunBotInput { request, bot };
+        let answer = hub.run::<BotRun>(bot_run::Variables { input }).await?;
+        invocation.output.data(&answer.run_bot, |trigger| {
+            render::triggers(std::slice::from_ref(trigger))
+        })
     }
 }
 

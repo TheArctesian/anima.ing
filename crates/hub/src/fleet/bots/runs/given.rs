@@ -70,7 +70,7 @@ async fn refuse_edited(running: &Running, bot: &Bot, trigger: &Waiting) -> Resul
     };
     if stored::refuse(&mut tx, bot.id, trigger.id, Reason::Edited).await? {
         let refused = (TriggerOutcome::Refused, Reason::Edited);
-        let entry = trail::scheduled(&locked, &trigger.reference, refused);
+        let entry = trail::decided(&locked, (trigger.kind, &trigger.reference), refused);
         super::audit(running, &mut tx, entry, running.clock.now()).await?;
     }
     tx.commit().await?;

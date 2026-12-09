@@ -11,7 +11,7 @@
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
   import { dockShelves, phoneParts } from './order';
-  import { threadPlace } from './place';
+  import { threadPlace } from '../inbox/nodes/place';
   import type { RecoveryScope } from './remote/recovery';
   import MobileBots from './bots/MobileBots.svelte';
   import RowQuestion from './RowQuestion.svelte';

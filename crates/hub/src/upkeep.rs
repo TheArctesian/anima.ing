@@ -1,6 +1,6 @@
 //! Starts the hub's background work; each job only calls its domains (R-072, D-4, DB-004).
 
-mod bot_schedule;
+pub mod bot_schedule;
 mod hub_device;
 mod link_presence;
 mod routes;

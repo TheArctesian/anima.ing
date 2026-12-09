@@ -45,6 +45,10 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
             "This run is on a node: stop it from its thread.",
             ErrorCode::Conflict,
         ),
+        Error::RequestTaken => coded(
+            "This request started a run of a different bot.",
+            ErrorCode::Conflict,
+        ),
         Error::NoHubSignIn => coded(
             "The hub holds no copy of the sign-in of this program.",
             ErrorCode::NotFound,

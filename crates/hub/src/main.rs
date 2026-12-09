@@ -244,6 +244,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let dependencies = Dependencies {
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
         runner: runner_link(config.runner.is_some()),
+        bot_nodes: upkeep::bot_schedule::node_facts(&pool, &clock),
         config,
         clock: clock.clone(),
         pool: pool.clone(),

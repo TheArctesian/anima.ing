@@ -9,7 +9,7 @@ import { needsYou } from '$lib/agent-threads/state';
 import { folderName, type Program, type Tail } from '$lib/agent-threads/thread';
 import type { ThreadSummary } from '../../mobile/api';
 import { sortParts, statusOf, type InboxParts, type InboxRow } from '../inbox';
-import { ON_HUB } from '../../mobile/place';
+import { ON_HUB } from './place';
 import type { ListedNode, NodeTag } from './tag';
 
 /** The tag of a thread on the hub, which has no node (R-NEW-botruns). */

@@ -1,5 +1,5 @@
 //! `anima code bot`: the bots of Code that the hub keeps (THR-261 to THR-285, CMD-030, CMD-031).
-//! `run` comes with its hub task (TH193); the MCP tools are in `mcp/tools/bots`. "Who may ask" and
+//! `run` starts one run by hand (TH193); the MCP tools are in `mcp/tools/bots`. "Who may ask" and
 //! the copies of sign-ins on the hub (TH204) are for the person in the Anima app or a browser only
 //! (R-771): their commands say so and send nothing, and they have no MCP tool (MCP-004,
 //! MCP-005).
@@ -34,6 +34,8 @@ pub enum BotCommand {
     Make(definition::MakeArgs),
     /// Change a bot; flags you leave out keep their value. It clears the confirmation.
     Change(definition::ChangeArgs),
+    /// Start one run of a bot now; the gates of a trigger apply.
+    Run(state::RunArgs),
     /// Stop new runs of a bot; an active run continues.
     Pause(state::BotArgs),
     /// Permit new runs of a bot again.
@@ -65,6 +67,7 @@ impl BotCommand {
             Self::Runs(args) => args.run(invocation).await,
             Self::Make(args) => args.run(invocation).await,
             Self::Change(args) => args.run(invocation).await,
+            Self::Run(args) => args.run(invocation).await,
             Self::Pause(args) => args.pause(invocation).await,
             Self::Resume(args) => args.resume(invocation).await,
             Self::Stop(args) => args.stop(invocation).await,
