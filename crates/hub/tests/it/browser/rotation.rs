@@ -41,7 +41,7 @@ fn signed_in(answer: &Answer) -> String {
     answer.token()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_second_sign_in_deletes_the_token_its_cookie_held(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -63,7 +63,7 @@ async fn sec_002_a_second_sign_in_deletes_the_token_its_cookie_held(pool: PgPool
     assert_eq!(audit_actions(&pool).await, ["login", "login", "logout"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_failed_or_throttled_second_sign_in_keeps_the_first_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -105,7 +105,7 @@ async fn wait_for_lock_wait(pool: &PgPool) {
     panic!("the sign-in never waited for the operator lock");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_sign_in_refused_inside_its_transaction_keeps_the_cookie_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -136,7 +136,7 @@ async fn sec_002_a_sign_in_refused_inside_its_transaction_keeps_the_cookie_token
     assert_eq!(audit_actions(&pool).await, ["login"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_4_a_cross_origin_second_sign_in_is_refused_and_keeps_the_first_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -154,7 +154,7 @@ async fn a_4_a_cross_origin_second_sign_in_is_refused_and_keeps_the_first_token(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_a_sign_in_under_a_bearer_replaces_neither_token(pool: PgPool) {
     set_operator(&pool).await;
     let login = Hub::new(&pool, start()).token().await;
@@ -176,7 +176,7 @@ async fn a_3_a_sign_in_under_a_bearer_replaces_neither_token(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_socket_on_the_replaced_token_closes_at_the_next_recheck(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());

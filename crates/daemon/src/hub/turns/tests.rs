@@ -57,6 +57,10 @@ async fn ordinary_calls_share_a_turn_across_clients_without_blocking_command_pol
             "/work/v1/commands",
             post(|| async { StatusCode::NO_CONTENT }),
         )
+        .route(
+            "/daemon/v1/sessions/reads",
+            post(|| async { StatusCode::NO_CONTENT }),
+        )
         .with_state(hub.clone());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let client = HubClient::new(url.clone(), std::time::Duration::from_secs(5)).unwrap();
@@ -75,6 +79,11 @@ async fn ordinary_calls_share_a_turn_across_clients_without_blocking_command_pol
     );
     assert_eq!(
         call(&other, &token, "work/v1/commands").await,
+        Answer::Accepted(())
+    );
+    // The long request for the reads of sessions (K8 Section 13.2, TH202) takes no turn either.
+    assert_eq!(
+        call(&other, &token, crate::hub::sessions::READS).await,
         Answer::Accepted(())
     );
     hub.release.notify_one();

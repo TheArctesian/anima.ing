@@ -108,7 +108,10 @@ export type AgentThreadStartInput = {
 
 export type AgentThreadStopInput = {
   command: string;
-  target: AgentThreadStopTargetInput;
+  /** A stop by the thread alone (R-773): the hub takes the one target of this kind from the live offer of the thread, so the caller needs no process ID. With no live offer, or no such target, the stop is refused with target_stale. */
+  kind?: AgentThreadStopKind | null | undefined;
+  /** The exact target of the control offer of agentThreadControl. Exactly one of target and kind; both or neither is VALIDATION. */
+  target?: AgentThreadStopTargetInput | null | undefined;
   thread: string;
 };
 

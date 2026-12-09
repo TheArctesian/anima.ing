@@ -4,7 +4,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn operator_apply_returns_status_without_either_input_file(pool: PgPool) {
@@ -89,7 +89,7 @@ async fn check_result(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn h60_a_catalogue_install_queues_the_entry_with_a_new_value_for_each_generated_variable(

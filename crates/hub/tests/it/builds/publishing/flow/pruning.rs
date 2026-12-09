@@ -20,7 +20,7 @@ fn objects(version: &str, files: &[File]) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_086_a_fourth_publish_removes_only_the_oldest_build_files(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let mut releases = Vec::new();
@@ -61,7 +61,7 @@ async fn bld_086_a_fourth_publish_removes_only_the_oldest_build_files(pool: PgPo
     assert_eq!(recorded, [("0.1.2".to_owned(), "published".to_owned())]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_086_the_next_publish_retries_a_delete_fault(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (_, oldest) = uploaded_linux(&publishing, "0.1.1").await;
@@ -101,7 +101,7 @@ async fn bld_086_the_next_publish_retries_a_delete_fault(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_086_keeps_an_old_version_restored_to_latest_json(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (_, files) = uploaded_linux(&publishing, "0.1.1").await;

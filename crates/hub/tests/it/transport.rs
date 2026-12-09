@@ -32,7 +32,7 @@ async fn answer(hub: &Hub, request: Request<Body>) -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_r_020_http_takes_the_token_only_from_a_bearer_header(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -55,7 +55,7 @@ async fn sec_002_r_020_http_takes_the_token_only_from_a_bearer_header(pool: PgPo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_r_020_connection_init_takes_a_bearer_authorization(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -85,7 +85,7 @@ async fn api_003_r_020_connection_init_takes_a_bearer_authorization(pool: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_read_key_may_read_but_not_sign_out_on_the_real_schema(pool: PgPool) {
     set_operator(&pool).await;
     // Only an API key may be read-only (K2 0010-0029), and it is spelled `anima_` + token.

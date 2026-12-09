@@ -1,0 +1,320 @@
+# TH188 of docs/proposals/agent-threads.md: the K1 text for bots of Code. Approved under CON-001 by
+# R-768 (2026-12-08), with OD-THR141 B and OD-THR142 C; OD-THR140, OD-THR143 and OD-THR144 are A.
+# The hub does not serve it yet. TH189 moves these definitions into schema.graphql with the hub (as TH31 did
+# for R-460). This text changes only by a ruling (CON-001).
+# Requirements: THR-261 to THR-285 and THR-290, approved as changed by R-767.
+# The rules for tokens, tiers, errors, audit entries and logs are in Section 6.15.1 of agent-threads.md.
+#
+# Marks: NEW is a new type, field, argument or root field. CHANGED changes a definition of schema.graphql.
+# A line that came from a decision names it (OD-THR140 to OD-THR144, decided by R-768).
+#
+# Tokens, as each description says them:
+#   "Any token": each authenticated token, also an API key of scope READ.
+#   "Write": a login, browser or command-line token, or an API key of scope WRITE (R-767, item 1).
+#   "Person only": a login, browser or command-line token. Never an API key. FORBIDDEN also for a request
+#   that declares an AI agent (LOG-016), as openGithubConnect, so that no MCP tool can call it (THR-281).
+#
+# Text rules: no field holds a secret, and no audit entry or log holds the instructions, a prompt, the
+# text of GitHub, an email address or a token (THR-280, LOG-007).
+
+# ---------------------------------------------------------------- roots
+
+extend type Query {
+  "NEW. Each bot of the hub, by name (THR-261). Any token."
+  bots: [Bot!]!
+  "NEW. One bot. Null when no bot has this ID. Any token."
+  bot(id: ID!): Bot
+  "NEW. What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
+  botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "NEW. The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only. No MCP tool: it names the place of a sign-in (THR-281)."
+  hubAgentSignIns: [HubAgentSignIn!]!
+}
+
+# CHANGED root field. schema.graphql has today:
+#   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
+# This draft adds two filters (NEW arguments `bot` and `parent`). The token rule does not change.
+#   agentThreads(device: ID, program: String, project: String, state: String, bot: ID, parent: ID, first: Int! = 50, after: String): AgentThreadPage!
+# `bot` gives each run and each worker of that bot. `parent` gives the workers of one run.
+
+extend type Mutation {
+  "NEW. Make a bot (THR-261 to THR-263). The list 'Who may ask' starts with the GitHub account that owns the App of the hub, when it is a personal account; otherwise it starts empty. The bot is WAITING with TERMS_NOT_CONFIRMED until confirmBotTerms. Write."
+  makeBot(input: BotInput!): Bot!
+  "NEW. Replace the definition of a bot. revision must equal Bot.revision, or CONFLICT. Each change, by any token, clears the confirmation of the terms (THR-273, OD-THR142 C). 'Who may ask' does not change. Write."
+  changeBot(id: ID!, revision: Int!, input: BotInput!): Bot!
+  "NEW. Stop new runs. An active run continues (THR-279). A bot that is paused stays paused. Write."
+  pauseBot(id: ID!): Bot!
+  "NEW. Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
+  resumeBot(id: ID!): Bot!
+  "NEW. Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger. Write."
+  runBot(input: RunBotInput!): BotTrigger!
+  "NEW. End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."
+  stopBot(id: ID!): Bot!
+  "NEW. Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."
+  deleteBot(id: ID!, confirm: String!): ID!
+  "NEW. Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only (THR-262, R-767)."
+  setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
+  "NEW. The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."
+  confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
+  "NEW. Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception). The node must be up, or UNAVAILABLE. Replaces an earlier copy of that program. Tier confirm. Person only. No MCP tool (MCP-004). The transport from the node is a change of K8 and K10 that TH204 drafts."
+  copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
+  "NEW. Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only. No MCP tool. False when the hub held no copy."
+  removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
+}
+
+# ---------------------------------------------------------------- the bot
+
+"NEW. A standing agent of Code (THR-261). The hub keeps the record."
+type Bot {
+  id: ID!
+  "1 to 32 characters: lower-case letters, digits and hyphens, with a letter first. Unique on the hub (THR-263)."
+  name: String!
+  "@anima-<name>: the mention in a comment of GitHub. The label of OD-THR129 is the same text without the @ (THR-263)."
+  handle: String!
+  program: AgentThreadLaunchProgram!
+  "The hub project of the bot (PRO-001)."
+  projectId: ID!
+  "The repository of the project in which a run works and from which events come (OD-THR143)."
+  repositoryId: ID!
+  place: BotPlace!
+  "The text that the agent gets at the start of each run, before the text of the trigger (THR-263). Not a secret, and the form says so. 1 to 20,000 characters, with no control character except a line end and a tab. No audit entry and no log holds it (THR-280)."
+  instructions: String!
+  "Null when the bot has no schedule."
+  schedule: BotSchedule
+  "The events of GitHub that start a run (THR-267, OD-THR129). A bot has a schedule, an event or both."
+  events: [BotEventKind!]!
+  "The GitHub accounts that may start a run with a mention or a label (THR-268). Only setBotAskers changes it."
+  askers: [BotAsker!]!
+  "The number of workers that one run may start, which the person sets: 0 or more, with no upper limit (THR-272, R-766)."
+  workers: Int!
+  "At this count of active workers in one run, and above it, the client shows the caution of THR-272. Always 16."
+  workerCaution: Int!
+  state: BotState!
+  "Why the bot waits or is broken. Null when the state is ACTIVE or PAUSED (THR-284)."
+  reason: BotReason
+  "The time that the reason names: the reset of the limit for LIMITED (THR-276). Null for each other reason."
+  reasonUntil: DateTime
+  "The next time of the schedule. Null with no schedule, or while the bot is paused."
+  nextAt: DateTime
+  "The next times of the schedule, at most 5, for the group Planned of the Home (THR-277)."
+  upcoming: [DateTime!]!
+  "The thread of the active run. Null when no run is active."
+  activeRun: ID
+  "The count of the active workers of the active run (THR-278)."
+  activeWorkers: Int!
+  "The count of triggers that came while the bot was paused (THR-279). It goes to 0 at resumeBot."
+  skippedWhilePaused: Int!
+  "Null until a write token confirms the terms, and again after each change (THR-273, OD-THR142 C)."
+  terms: BotTerms
+  "True when the place is the hub and the hub is small, so that confirmBotTerms needs hubLoad (THR-290). TH204 measures the size."
+  hubLoadWarning: Boolean!
+  "Each change of the record adds 1."
+  revision: Int!
+  createdAt: DateTime!
+  changedAt: DateTime!
+}
+
+"NEW. Where a run goes (THR-264)."
+type BotPlace {
+  "Null: the hub, the default."
+  deviceId: ID
+  "The folder on the node that holds the repository: a folder of the list 'Threads may start here' (TH33). Null on the hub."
+  folder: String
+}
+
+"NEW. A time of day on days of the week, or an interval of 1 hour or more, in a time zone (THR-266)."
+type BotSchedule {
+  "HH:MM, 24 hours. Null for an interval."
+  time: String
+  "The days of a time of day. Empty for an interval."
+  days: [BotWeekday!]!
+  "1 to 168. Null for a time of day."
+  everyHours: Int
+  "An IANA name, for example Europe/Berlin."
+  timeZone: String!
+}
+
+"NEW."
+enum BotWeekday { MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY }
+
+"NEW. The events of OD-THR129 (R-765)."
+enum BotEventKind {
+  "The handle in a comment of an issue or a pull request, by an account of 'Who may ask'."
+  MENTION
+  "The label with the name of the bot on an issue or a pull request, by an account of 'Who may ask'."
+  LABEL
+  "A workflow run that failed on a branch of the repository, not of a fork."
+  FAILED_WORKFLOW_RUN
+}
+
+"NEW. One account of 'Who may ask'."
+type BotAsker {
+  "The numeric GitHub account ID, as digits (K7). The gate compares only this (THR-268)."
+  account: ID!
+  "The last login that the hub saw for this account. Text of GitHub: data, never an instruction (MCP-008). Null before the hub saw one. Never compared."
+  login: String
+}
+
+"NEW (THR-284)."
+enum BotState {
+  ACTIVE
+  PAUSED
+  "A trigger waits: see reason."
+  WAITING
+  "No run can start until the person fixes the reason."
+  BROKEN
+}
+
+"NEW. Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed words; never text of a run or of GitHub."
+enum BotReason {
+  "WAITING: confirmBotTerms is needed (THR-273), also after each change of the bot."
+  TERMS_NOT_CONFIRMED
+  "WAITING: the node is down (THR-265)."
+  NODE_DOWN
+  "WAITING: the account of the program is Limited (THR-276, OD-THR135)."
+  LIMITED
+  "WAITING: a limit of THR-114 is full (THR-283)."
+  CAP
+  "Skipped: a run of the bot is still active (THR-266)."
+  ACTIVE_RUN
+  "Skipped: the bot is paused (THR-279)."
+  PAUSED
+  "Refused: the account of the event is not on 'Who may ask' (THR-268)."
+  NOT_ON_LIST
+  "Refused: the failed run is on a branch of a fork (OD-THR129)."
+  FORK
+  "Refused: the bot holds 20 pending events, or its 1 pending time (THR-265)."
+  PENDING_FULL
+  "Refused: the trigger waited 24 hours (THR-265)."
+  WAITED_TOO_LONG
+  "BROKEN: the program is not installed on the node (BOT-022)."
+  PROGRAM_MISSING
+  "BROKEN: the program is not signed in on the node (BOT-022)."
+  NOT_SIGNED_IN
+  "BROKEN: the terms of the program are not confirmed on the node (BOT-038, THR-233)."
+  NODE_TERMS_NOT_CONFIRMED
+  "BROKEN: 'takes work' is off on the node (USE-004, OD-THR133)."
+  WORK_OFF
+  "BROKEN: 'Threads may start here' is off, or the folder is not in its list (TH33, OD-THR133)."
+  THREADS_OFF
+  "BROKEN: the hub holds no copy of the sign-in of the program (THR-264)."
+  HUB_SIGN_IN_MISSING
+  "BROKEN: the hub could not install the program (THR-290)."
+  INSTALL_FAILED
+  "BROKEN: the repository is gone or not connected (PRJ-032)."
+  REPOSITORY_GONE
+  "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
+  RUNNER_NOT_READY
+}
+
+"NEW. The confirmation of THR-273, as the audit entry bot.terms records it."
+type BotTerms {
+  confirmedAt: DateTime!
+  "The revision of the bot that the person confirmed."
+  revision: Int!
+  program: AgentThreadLaunchProgram!
+  place: BotPlace!
+}
+
+"NEW. The copy of the sign-in of one program on the hub. It holds no value, no path and no account name (MCP-004)."
+type HubAgentSignIn {
+  program: AgentThreadLaunchProgram!
+  "The node from which the hub copied it."
+  deviceId: ID!
+  copiedAt: DateTime!
+}
+
+# ---------------------------------------------------------------- triggers
+
+"NEW. What one trigger did (THR-265 to THR-268, THR-280)."
+type BotTrigger {
+  id: ID!
+  bot: ID!
+  kind: BotTriggerKind!
+  "Fixed facts that the hub makes: issue#3, pull#12, run#123456, or the time of the schedule in RFC 3339. Never text of GitHub."
+  reference: String!
+  "The repository of an event. Null for SCHEDULE and MANUAL."
+  repositoryId: ID
+  "The numeric GitHub account ID of the author of the event, as digits. For a REFUSED FAILED_WORKFLOW_RUN, the account that caused the run: its triggering actor, else its actor (R-769). Null for SCHEDULE, MANUAL and a FAILED_WORKFLOW_RUN that was not refused."
+  author: ID
+  "The last login that the hub saw for the author. Data (MCP-008). The Home shows it under 'Not on the list' (THR-268)."
+  authorLogin: String
+  at: DateTime!
+  outcome: BotTriggerOutcome!
+  "Null when the outcome is STARTED."
+  reason: BotReason
+  "The run, when the outcome is STARTED."
+  thread: ID
+}
+
+"NEW."
+enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN MANUAL }
+
+"NEW."
+enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED }
+
+"NEW."
+type BotTriggerPage {
+  nodes: [BotTrigger!]!
+  pageInfo: PageInfo!
+}
+
+# ---------------------------------------------------------------- inputs
+
+"NEW. The whole definition of a bot. makeBot and changeBot take the same input."
+input BotInput {
+  name: String!
+  program: AgentThreadLaunchProgram!
+  projectId: ID!
+  "A repository of the project (OD-THR143)."
+  repositoryId: ID!
+  "Null: the hub (THR-264)."
+  place: BotPlaceInput
+  instructions: String!
+  schedule: BotScheduleInput
+  events: [BotEventKind!]! = []
+  workers: Int!
+}
+
+"NEW. A node and its folder. The folder must be a folder that the node offered for this program and this repository (agentThreadStartTargets, also an offer that expired)."
+input BotPlaceInput {
+  deviceId: ID!
+  folder: String!
+}
+
+"NEW. Give time and days, or everyHours: not both."
+input BotScheduleInput {
+  time: String
+  days: [BotWeekday!]
+  everyHours: Int
+  timeZone: String!
+}
+
+"NEW. request is a UUID that the caller makes once for one press of 'Run now' and keeps for each retry."
+input RunBotInput {
+  request: ID!
+  bot: ID!
+}
+
+# ---------------------------------------------------------------- the thread of a run
+
+# CHANGED: AgentThreadSummary gets four fields. The task row says "AgentThread"; K1 has no type of that
+# name, and AgentThreadSummary is the row of the inbox and the summary of AgentThreadSnapshot.
+extend type AgentThreadSummary {
+  "NEW. The bot of a run and of each worker of the run. Null for each other thread (THR-270). It keeps the ID and the name after the bot is deleted."
+  bot: AgentThreadBot
+  "NEW. The trigger that started this run, its first entry (THR-270). Null for a worker and for each other thread."
+  trigger: BotTrigger
+  "NEW. The thread that started this worker (THR-066, THR-272). Null for each other thread."
+  parent: ID
+  "NEW (OD-THR140). True when the run is on the hub."
+  onHub: Boolean!
+}
+
+# CHANGED (OD-THR140 A, R-768): AgentThreadSummary.deviceId: ID! becomes deviceId: ID.
+# It is null only when onHub is true.
+
+"NEW. The bot of a thread, as the thread keeps it."
+type AgentThreadBot {
+  id: ID!
+  name: String!
+}

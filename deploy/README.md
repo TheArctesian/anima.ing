@@ -20,6 +20,7 @@ and reloads it when the file changes; WP-05 adds this too.
 | `localapi` | built from `localapi/` | Two Tailscale LocalAPI calls for the hub. No published port. | `localapi` |
 | `hub` | `anima-hub:local` | The hub and the web client. The only published port: `ANIMA_HUB_ADDRESS:443`. | `database`, `gateway`, `localapi`, `notify` |
 | `apprise` | `caronc/apprise` (pinned, with digest) | Optional. Sends notifications to cloud services for the hub. Starts only with `--profile apprise`. No published port. | `notify` |
+| `runner` | built from `runner/` | The programs of the bots on the hub run here, apart from the hub (K12). Starts with each deployment, with no profile. No published port, no secret of the hub. See "Runner". | `runner` |
 
 The `notify` network holds the hub (fixed address `172.30.3.2`) and Apprise (fixed address
 `172.30.3.10`). It has a route out, because Apprise sends to the internet. The hub joins it
@@ -33,7 +34,8 @@ which the VPS firewall and sshd admit (VP-13).
 All containers have a read-only root file system, no Linux capability and
 `no-new-privileges`. Two exceptions: `postgres` runs as user 999 (no capability needed), and
 `certs` runs as root with the one capability `CHOWN`, because it gives the certificate
-file to the hub user (10001).
+file to the hub user (10001), and `runner` starts as root with the three capabilities `SETUID`,
+`SETGID` and `KILL`, and changes to user 10003 at once (K12).
 Each service writes its log as JSON files, 10 MB each, 10 files.
 
 ## Prerequisites
@@ -84,6 +86,9 @@ Each service writes its log as JSON files, 10 MB each, 10 files.
    | `ANIMA_LOG` | no | `info` | Hub log filter. |
    | `ANIMA_PUBLIC_ORIGIN` | no | `https://hub.anima.ing` | The origin clients use. The hub checks the browser cookie's `Origin` against it, and the web client's security headers use it. |
    | `ANIMA_PREVIEW_ORIGIN` | no | empty (previews off) | Dedicated HTTPS DNS suffix for managed Code previews, for example `https://preview.anima.ing`. Compose uses port 443; omit a port, path and trailing slash. The certificate service orders its wildcard SAN. |
+   | `ANIMA_RUNNER_SUBNET` | no | `172.30.6.0/24` | Subnet of the `runner` network; in `ANIMA_PROBE_DENY`, and in the host firewall rule of the runner (`bin/runner-firewall`). Inside `172.30.0.0/16`. |
+   | `ANIMA_RUNNER_SLOTS`, `ANIMA_RUNNER_MEMORY`, `ANIMA_RUNNER_CPUS`, `ANIMA_RUNNER_PIDS`, `ANIMA_RUNNER_RUN_DISK`, `ANIMA_RUNNER_HOMES` | no | `2`, `2g`, `1.0`, `1024`, `4g`, `256m` | The limits of the runner. These are placeholders until task TH219 measures one run of each program (K12 Section 9). |
+   | `ANIMA_RUNNER_SOCKET` | no | `/run/anima-runner/runner.sock` | The socket that the hub serves for the runner. Empty: the hub has no runner. |
    | `APPRISE_ALLOW_SERVICES` | no | `discord,tgram,slack` | The services Apprise may send to. See "Apprise". |
    | `ANIMA_ACME_SERVER` | no | Let's Encrypt production | Use the staging URL to test. |
    | `ANIMA_RELEASES_ENDPOINT` | no | empty (publishing off) | The R2 S3 API origin, `https://<account>.r2.cloudflarestorage.com`. See "Release publishing". |
@@ -102,6 +107,7 @@ Each service writes its log as JSON files, 10 MB each, 10 files.
    sh bin/preflight host
    sudo sh bin/preflight docker
    sudo sh bin/preflight secrets
+   sudo sh bin/preflight firewall
    ```
 
    It refuses an address outside 100.64.0.0/10 (so never `0.0.0.0`), a Docker Engine older
@@ -109,9 +115,22 @@ Each service writes its log as JSON files, 10 MB each, 10 files.
    could hand out (VP-13), and a missing secret file. `host` reads `.env` and runs as you. The
    `docker` and `secrets` checks read nothing from `.env` and run as root, so root never reads
    your `.env`: only root and the hub's group can search `secrets/updater/`, and without sudo
-   preflight refuses to guess.
+   preflight refuses to guess. `firewall` says "pending" until the host firewall rule of the
+   runner is in place (step 4); it never fails.
 
-4. Start:
+4. Apply the host firewall rule of the runner (K12 Section 2.4) **before** the start. The
+   runner starts with each deployment, and its network has a route out:
+
+   ```sh
+   sudo sh bin/runner-firewall apply
+   sudo sh bin/runner-firewall check
+   ```
+
+   On the VPS use the rule in `headscale/vps/nftables.conf` instead, through `harden.sh firewall`
+   (see "Runner"). Until the rule is in place the runner finds its route out open (`EGRESS_OPEN`)
+   and takes no run.
+
+5. Start:
 
    ```sh
    docker compose up -d
@@ -280,6 +299,65 @@ Without `ANIMA_ROUTE_PROXY_LISTEN` the proxy says that it is off and stops. If a
 exists with a different owner, the hub logs `fault="socket"`: remove the volume with the hub stopped
 (`docker volume rm deploy_routes_socket`) so that Docker makes it again from the image.
 
+## Runner
+
+The runner is a second container beside the hub, with its own image (`deploy/runner/Dockerfile`),
+its own users, volume and network (K12, task TH214, R-772). The programs of the bots on the
+hub run in it, so that a run never runs as the hub user in the hub container. It starts with each
+deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts it.
+
+- **Image.** `ca-certificates`, `git`, `bash`, `curl`, `tar`, `gzip`, `xz-utils`, `coreutils` and the
+  program `anima-runner`. It holds no `claude`, no `codex` and no `node`: the program goes into the
+  volume `runner_data` when a run needs it (BOT-031). `sh bin/runner-image-check` lists the files of
+  the built image and fails when one of those programs is in it. The image builds the binary
+  `anima-runner` of the crate `crates/anima-runner` (task TH216).
+- **Users.** Supervisor 10003, install user 10004, run users 10100 to 10163. The container starts as
+  root with `cap_drop: [ALL]` and `SETUID`, `SETGID`, `KILL`; `anima-runner` changes to 10003 at once.
+- **Secret.** One token, made by `bin/make-secrets`: 32 bytes from the random source of the system, in
+  base64, in two files with one value, `secrets/runner_token_hub` (`root:10001 0440`) and
+  `secrets/runner_token_runner` (`root:10003 0440`). Each side reads only its own file, as
+  `/run/secrets/runner_token`. The value is in no repository file, no environment variable and no log.
+  `bin/preflight secrets` refuses a file of another owner, mode or size, and two different values.
+  To change the token, remove both files, run `bin/make-secrets`, and restart `hub` and `runner`.
+- **Network.** `runner` (172.30.6.0/24, address 172.30.6.10). It has a route to the internet, no IPv6,
+  and no other service joins it. The hub and the runner share no network: they meet only in the
+  volume `runner_socket`. `ANIMA_PROBE_DENY` holds the subnet, so a check of a device cannot reach the
+  runner. The runner has no route to PostgreSQL.
+- **Firewall (required).** The network has a route out, so without a rule a run could reach the
+  host, the other Docker networks, the VPN (and each device of the hub), and the address of the cloud
+  metadata. `sh bin/runner-firewall print` shows the rule. It drops each packet from the subnet to
+  `tailscale0`, to `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12` and
+  `192.168.0.0/16`, and each packet to an address of the host. `sudo sh bin/runner-firewall apply`
+  loads it as the table `inet anima_runner` (no other table changes). It does not survive a reboot:
+  put the output of `print` in the boot file of nftables of the host. The runner checks its own route
+  out when it starts (`egress` in `ready`) and takes no run while it finds the route open.
+  Docker's resolver asks the nameservers of the host from the address of the container, so those
+  nameservers must be public addresses; a private one is in the deny list and the runner then cannot
+  resolve a name.
+- **Limits.** `ANIMA_RUNNER_MEMORY`, `ANIMA_RUNNER_CPUS`, `ANIMA_RUNNER_PIDS` and `ANIMA_RUNNER_SLOTS`
+  are placeholders until task TH219. A hub on a slice that is too small for a run still starts a runner;
+  it takes no run (`TOO_SMALL`).
+
+### The live VPS step (needs the confirmation of the operator, VPS-005)
+
+**Not done by task TH214. No session changes the VPS before the operator confirms it in chat.** Until
+then the runner of the VPS reports `EGRESS_OPEN` and takes no run. When the operator confirms:
+
+1. On the Mac, in the repository root, at the commit that you deploy, install the new files as in
+   "The VPS as a device (VP-13)": `deploy/headscale/vps/` (it holds the rules for `runner_network`) and
+   `deploy/` (`bin/make-secrets`, `bin/preflight`, `bin/runner-firewall`, `compose.yaml`, `runner/`).
+2. On the VPS, in an SSH session over the VPN, run `harden.sh firewall`. It applies
+   `nftables.conf` with the rollback of 180 seconds. Then, in a new SSH session over the VPN, run
+   `harden.sh confirm`. Do not start the runner before this.
+3. On the VPS, in `/opt/anima/deploy`: `sudo sh bin/make-secrets` (it adds the two token files and
+   changes no other file), `sudo sh bin/preflight secrets`, `sudo sh bin/preflight firewall` (it must say
+   "applied"), then `sudo docker compose build runner` and `sudo docker compose up -d`.
+4. Run the entries of the runner in [need-human-testing.md](../docs/need-human-testing.md): the egress
+   check from inside the runner, and the separation of the users.
+
+On a hub that is not the VPS, steps 2 and 3 are `sudo sh bin/runner-firewall apply` and the same
+`make-secrets` and `preflight` lines.
+
 ## Use a released hub image
 
 Each stable release publishes a `hub-<version>` entry on
@@ -296,6 +374,11 @@ sha256sum -c anima-hub-<short>.tar.zst.sha256
 zstd -dc anima-hub-<short>.tar.zst | docker load
 docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' anima-hub:<short>
 ```
+
+Before an upgrade that starts the runner for the first time, make the token files and apply the
+firewall rule of the runner: `sudo sh bin/make-secrets`, `sudo sh bin/preflight secrets` and
+`sudo sh bin/preflight firewall` (it must say "applied"; see "Runner"). The upgrade path never starts
+the runner on a host where the last command says "pending".
 
 The inspect command prints the full release commit. Use steps 4 and 5 of
 [Build the hub image on GitHub](#build-the-hub-image-on-github) to select the
@@ -481,7 +564,8 @@ step (VPS-005): agents do not create the R2 token or change `deploy/.env` on the
 ## Deny list
 
 `ANIMA_PROBE_DENY` lists the addresses that checks and notification targets must never reach
-(NET-001, R-030). It holds the hub's own networks, lego's `acme` network, docker0
+(NET-001, R-030). It holds the hub's own networks, lego's `acme` network, the `routes` and `runner`
+networks, docker0
 (`172.17.0.0/16`, whose gateway is the host) and the VPS public address. It also holds the
 `notify` network, except the one address of Apprise. It does not hold the hub's VPN address
 (`ANIMA_HUB_ADDRESS`): the VPS is a device at that address (VP-13), and the host firewall lets only

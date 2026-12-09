@@ -75,7 +75,7 @@ async fn access_warnings(pool: &PgPool) -> Vec<String> {
     sqlx::query_scalar(query).fetch_all(pool).await.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn net_002_d_11_a_peer_refused_at_accept_is_written_once_a_minute(pool: PgPool) {
     let permitted = ["10.0.0.0/8".parse().unwrap()];
     crate::fleet::access::permit_networks(&pool, &permitted)

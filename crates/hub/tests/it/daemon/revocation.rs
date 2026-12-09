@@ -14,7 +14,7 @@ const REVOKE: &str =
     "mutation($id: ID!) { revokeDaemonToken(deviceId: $id) { id name metricsSource } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_revoked_token_is_refused_and_the_source_stays_daemon(pool: PgPool) {
@@ -59,7 +59,7 @@ async fn met_013_a_revoked_token_is_refused_and_the_source_stays_daemon(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_revoking_needs_a_signed_in_operator_and_a_device(pool: PgPool) {
@@ -79,7 +79,7 @@ async fn met_013_revoking_needs_a_signed_in_operator_and_a_device(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_011_deleting_a_device_removes_its_token_and_codes(pool: PgPool) {
@@ -105,7 +105,7 @@ async fn met_011_deleting_a_device_removes_its_token_and_codes(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_011_r_092_d_7_the_operator_cannot_choose_the_daemon_source(pool: PgPool) {
@@ -184,7 +184,7 @@ async fn push_across(pool: &PgPool, change: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_18_a_push_cannot_land_after_a_switch_away_from_the_daemon(pool: PgPool) {
@@ -196,7 +196,7 @@ async fn cr_18_a_push_cannot_land_after_a_switch_away_from_the_daemon(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_push_cannot_land_after_its_token_is_replaced(pool: PgPool) {

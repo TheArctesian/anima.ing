@@ -57,12 +57,15 @@ impl Clock for SetClock {
 /// The hub's routes with the daemon routes, composed as the `main.rs` handoff is to mount them.
 pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
     let bus = Bus::new(64);
-    let schema = build_schema(dependencies(pool, clock.clone(), bus.clone()));
+    let parts = dependencies(pool, clock.clone(), bus.clone());
+    let reads = parts.session_reads.clone();
+    let schema = build_schema(parts);
     let daemon = daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
         Feed::new(),
         crate::hub::test_vault(),
     )
+    .layer(axum::Extension(reads))
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
     ))
@@ -313,4 +316,20 @@ pub async fn rows_of(pool: &PgPool, table: &str, device: &str) -> i64 {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+/// An API key of `scope` (READ or WRITE) made for a script of the person, valid for 30 days
+/// from `now` (TH208).
+pub async fn api_key(daemons: &Daemons, scope: &str, now: DateTime<Utc>) -> String {
+    let made = daemons
+        .operate(
+            "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }",
+            json!({ "input": { "name": format!("sessions-{scope}"), "scope": scope,
+                "madeFor": "USER", "expiresAt": now + TimeDelta::days(30) } }),
+        )
+        .await;
+    made["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no key: {made}"))
+        .to_owned()
 }

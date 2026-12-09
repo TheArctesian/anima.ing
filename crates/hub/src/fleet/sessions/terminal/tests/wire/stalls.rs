@@ -48,7 +48,7 @@ fn pattern(len: usize) -> Vec<u8> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_device_that_stops_taking_input_is_gateway_error_and_pings_go_on(pool: PgPool) {
@@ -83,7 +83,7 @@ async fn k4_8_5_a_device_that_stops_taking_input_is_gateway_error_and_pings_go_o
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_one_write_at_a_time_keeps_client_input_whole_and_in_order(pool: PgPool) {
@@ -112,7 +112,7 @@ async fn k4_8_5_one_write_at_a_time_keeps_client_input_whole_and_in_order(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_pty_request_the_device_does_not_answer_is_gateway_error(pool: PgPool) {
@@ -152,7 +152,7 @@ async fn k4_8_5_a_pty_request_the_device_does_not_answer_is_gateway_error(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_10_end_session_while_the_pty_request_waits_is_operator(pool: PgPool) {

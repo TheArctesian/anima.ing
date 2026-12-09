@@ -19,9 +19,16 @@ use crate::{
 };
 
 use super::{
-    super::{Runner, codex::Codex, login, start::NewThread, thread::Thread},
+    super::{Runner, codex::Codex, log::Kind, login, start::NewThread, thread::Thread},
     Event,
 };
+
+/// The source of a line of the runner log for a start of the hub (THR-044).
+const HUB: &str = "hub";
+
+/// The word of the refusal of a resume that would leave the folder of Anima writable (THR-041,
+/// THR-044, LOG-007): never a folder or a session.
+const RESUME_REFUSED: &str = "hub start refused: resume would leave the folder of Anima writable";
 
 impl Runner {
     pub(in crate::threads::runner) async fn remote_holder(&mut self, frame: &str) {
@@ -101,6 +108,7 @@ impl Runner {
         };
         let candidates = self.remote_targets(&policy);
         let access = policy.check_launch(saved.project(), saved.parameters(), &candidates);
+        self.remote.refused = access.err().map(|refusal| (request, refusal.word()));
         let start = access
             .ok()
             .and_then(|access| self.remote_order(&saved, access, candidates));
@@ -156,11 +164,20 @@ impl Runner {
             attachments: Vec::new(),
             worktree: None,
         };
-        let (row, action) = self.prepared(&new, request.runner, &path).ok()?;
+        let (mut row, action) = self.prepared(&new, request.runner, &path).ok()?;
         let Action::Start { program, env, .. } = action else {
             return None;
         };
-        let codex = Codex::for_row(&row, None, self.remote_home().dir());
+        // The thread continues the session that the hub named and the policy found in the list
+        // of this computer (TH209): its row names that session from the start.
+        let session = parameters.session.as_ref().map(|id| id.as_str().to_owned());
+        row.session = session;
+        // THR-041: a resumed Codex thread cannot keep the folder of Anima read-only yet, so the
+        // start is refused before the program starts, with a fixed word only.
+        let Ok(codex) = Codex::continuing(&row, self.remote_home().dir()) else {
+            self.remote.refused = Some((request, RESUME_REFUSED));
+            return None;
+        };
         self.rights_copy(request.runner, path);
         self.threads
             .insert(request.runner, Thread::new(row, None, codex));
@@ -229,7 +246,15 @@ impl Runner {
 
     fn remote_refused(&mut self) {
         self.remote.reserving = false;
+        let said = self.remote.refused.take();
         if let Some(request) = self.remote.active.take() {
+            // THR-129: a refused claim leaves a line in the log, with a fixed word only. The
+            // holder checks the switch and the folder again at the start, with its own refusal.
+            let word = said.filter(|(refused, _)| *refused == request).map_or(
+                "hub start refused before the program started",
+                |(_, word)| word,
+            );
+            self.note_from(HUB, (Kind::Refusal, Some(request.runner)), word);
             self.threads.remove(&request.runner);
             self.rights_now();
             self.save();

@@ -1,0 +1,219 @@
+//! `startAgentSession` (K1, Section 6.16.1, R-770): the start of a session on a node through
+//! the one start path of `startAgentThread` (R-458, K10 Section 6.5), with the same launch,
+//! receipt, retry, capacity and audit rules. Write for a new session (OD-THR149 A); `continues`
+//! is Person only. A start with no person present also needs "takes work" on the node
+//! (OD-THR150 B). A start on the hub (OD-THR151 A) waits for the runner of the hub (TH210) and the
+//! security read (TH198): until then it is `UNAVAILABLE`.
+
+use async_graphql::{Context, ID, InputObject, Object, Result};
+use uuid::Uuid;
+
+use super::{
+    AgentThreadLaunchProgram, AgentThreadLaunchReceipt, Caller, Owner, Pair, Program, Start,
+    refusal, refused, remote, shape, uuid, writer,
+};
+use crate::{
+    api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
+    fleet::{access::Authenticated, agent_threads::sessions, devices},
+    ids::DeviceId,
+    work::projects,
+};
+
+/// The modes of THR-033, the first one the default.
+const MODES: [&str; 4] = ["full_access", "accept_edits", "ask", "plan"];
+
+#[derive(Default)]
+pub struct SessionStartMutation;
+
+#[Object(name = "AgentSessionStartMutation")]
+impl SessionStartMutation {
+    /// Starts a session of an agent program on a node with a first prompt (THR-281, THR-289).
+    #[graphql(guard = "Authenticated")]
+    async fn start_agent_session(
+        &self,
+        ctx: &Context<'_>,
+        input: AgentSessionStartInput,
+    ) -> Result<AgentThreadLaunchReceipt> {
+        let (actor, account, caller) = writer(ctx)?;
+        let unattended = caller == Caller::Unattended;
+        if unattended && input.continues.is_some() {
+            return Err(coded(
+                "Only the person can continue a session. Start a new session instead.",
+                ErrorCode::Forbidden,
+            ));
+        }
+        let Some(device) = &input.device else {
+            return Err(on_hub(&input));
+        };
+        let device = uuid(device)?;
+        let db = pool(ctx)?;
+        known_device(db, device).await?;
+        let program = program_of(input.program);
+        let pair = Pair {
+            project: project(db, &input.project).await?,
+            folder: String::new(),
+            program,
+        };
+        let resume = resume(db, input.continues.as_ref(), (device, program)).await?;
+        let pair = Pair {
+            folder: folder(db, (account, device), input.folder, &pair).await?,
+            ..pair
+        };
+        let start = Start {
+            launch: uuid(&input.launch)?,
+            pair,
+            access: access(input.access)?,
+            prompt: prompt(input.prompt)?,
+            resume,
+            unattended,
+        };
+        let pace = schema_dependency::<remote::MutationPace>(ctx)?;
+        let row = remote::start(db, Owner { account, device }, start, (actor, pace))
+            .await
+            .map_err(|error| refusal(&error))?;
+        shape::view(&row)
+    }
+}
+
+/// The start of a session (Section 6.16.1).
+#[derive(InputObject)]
+struct AgentSessionStartInput {
+    launch: ID,
+    device: Option<ID>,
+    program: AgentThreadLaunchProgram,
+    project: String,
+    folder: Option<String>,
+    access: Option<String>,
+    prompt: String,
+    continues: Option<ID>,
+    /// Read by the start on the hub, TH210 (THR-290); a start on a node does not need it.
+    #[graphql(default = false)]
+    hub_load: bool,
+}
+
+/// A start on the hub: `folder` is `VALIDATION` there, and each other start is `UNAVAILABLE`
+/// until the runner of the hub can take it (TH210, OD-THR151 A).
+fn on_hub(input: &AgentSessionStartInput) -> async_graphql::Error {
+    if input.folder.is_some() {
+        return field(
+            "folder",
+            "A session on the hub gets a new worktree; leave out the folder.",
+        );
+    }
+    coded(
+        "A session cannot start on the hub yet: the runner of the hub is not built. Choose a node.",
+        ErrorCode::Unavailable,
+    )
+}
+
+fn field(name: &'static str, message: &str) -> async_graphql::Error {
+    invalid(&[FieldError::new(name, message)])
+}
+
+const fn program_of(program: AgentThreadLaunchProgram) -> Program {
+    match program {
+        AgentThreadLaunchProgram::ClaudeCode => Program::ClaudeCode,
+        AgentThreadLaunchProgram::Codex => Program::Codex,
+    }
+}
+
+/// `DEVICE_NOT_FOUND` for a device that the hub does not have, before any other check of it.
+async fn known_device(db: &sqlx::PgPool, device: Uuid) -> Result<()> {
+    match devices::get(db, DeviceId::from(device)).await {
+        Ok(_) => Ok(()),
+        Err(devices::Error::NotFound(_)) => Err(refused("DEVICE_NOT_FOUND")),
+        Err(error) => Err(internal(error)),
+    }
+}
+
+/// The project of the repository `host/owner/name`.
+async fn project(db: &sqlx::PgPool, name: &str) -> Result<Uuid> {
+    projects::project_of_repository_name(db, name)
+        .await
+        .map_err(internal)?
+        .map(Uuid::from)
+        .ok_or_else(|| {
+            field(
+                "project",
+                "Name a repository of a project of the hub, host/owner/name.",
+            )
+        })
+}
+
+/// The session that `continues` names: an imported reference of this node and program.
+async fn resume(
+    db: &sqlx::PgPool,
+    continues: Option<&ID>,
+    (device, program): (Uuid, Program),
+) -> Result<Option<remote::Resume>> {
+    let Some(reference) = continues else {
+        return Ok(None);
+    };
+    let not_found = || coded("No session reference has this ID.", ErrorCode::NotFound);
+    let reference: Uuid = reference.parse().map_err(|_| not_found())?;
+    let imported = sessions::imported(db, reference)
+        .await
+        .map_err(internal)?
+        .ok_or_else(|| field("continues", "Import the session before you continue it."))?;
+    let word = match program {
+        Program::ClaudeCode => "claude_code",
+        Program::Codex => "codex",
+    };
+    if Uuid::from(imported.device) != device || imported.program != word {
+        return Err(field(
+            "continues",
+            "The session is on a different node or of a different program.",
+        ));
+    }
+    Ok(Some(remote::Resume {
+        reference,
+        session: imported.session,
+    }))
+}
+
+/// The folder given, or the one fresh offer of the node for this program and project.
+async fn folder(
+    db: &sqlx::PgPool,
+    (account, device): (Uuid, Uuid),
+    given: Option<String>,
+    pair: &Pair,
+) -> Result<String> {
+    if let Some(folder) = given {
+        return Ok(folder);
+    }
+    let offers = remote::targets(db, account)
+        .await
+        .map_err(|error| refusal(&error))?;
+    let mut matching = offers.into_iter().filter(|target| {
+        target.device == device
+            && target.pair.program == pair.program
+            && target.pair.project == pair.project
+    });
+    match (matching.next(), matching.next()) {
+        (Some(only), None) => Ok(only.pair.folder),
+        _ => Err(field(
+            "folder",
+            "Name the folder: the node offers no single folder for this program and project.",
+        )),
+    }
+}
+
+fn access(given: Option<String>) -> Result<String> {
+    let access = given.unwrap_or_else(|| MODES[0].to_owned());
+    if MODES.contains(&access.as_str()) {
+        Ok(access)
+    } else {
+        Err(field(
+            "access",
+            "Choose full_access, accept_edits, ask or plan.",
+        ))
+    }
+}
+
+fn prompt(prompt: String) -> Result<String> {
+    if remote::valid_prompt(&prompt) {
+        Ok(prompt)
+    } else {
+        Err(field("prompt", "Write a first prompt of at most 64 KiB."))
+    }
+}

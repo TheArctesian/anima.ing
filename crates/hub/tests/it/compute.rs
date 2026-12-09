@@ -63,7 +63,7 @@ fn input(mains_only: bool, idle_only: bool) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn cmp_002_a_machine_whose_switch_is_off_gets_no_model_work(pool: PgPool) {
@@ -88,7 +88,7 @@ async fn cmp_002_a_machine_whose_switch_is_off_gets_no_model_work(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn cap_011_cap_012_battery_and_an_active_operator_stop_model_work_as_the_policy_says(
@@ -120,7 +120,7 @@ async fn cap_011_cap_012_battery_and_an_active_operator_stop_model_work_as_the_p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn cap_010_quiet_hours_are_stored_and_a_value_out_of_range_is_refused(pool: PgPool) {
@@ -154,7 +154,7 @@ async fn cap_010_quiet_hours_are_stored_and_a_value_out_of_range_is_refused(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn r_new_devicepolicy_an_api_key_cannot_set_a_device_policy(pool: PgPool) {
@@ -185,7 +185,7 @@ async fn r_new_devicepolicy_an_api_key_cannot_set_a_device_policy(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn r_335_a_write_key_with_the_device_policy_permission_sets_a_policy(pool: PgPool) {

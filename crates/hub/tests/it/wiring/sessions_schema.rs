@@ -26,7 +26,7 @@ async fn ready(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_032_start_session_returns_a_ticket_the_hubs_one_live_redeems(pool: PgPool) {
@@ -55,7 +55,7 @@ async fn r_032_start_session_returns_a_ticket_the_hubs_one_live_redeems(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_session_ends_the_started_session(pool: PgPool) {
@@ -84,7 +84,7 @@ async fn ra_008_end_session_ends_the_started_session(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_a_devices_host_key_resolves_through_the_hub_schema(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn sec_006_a_devices_host_key_resolves_through_the_hub_schema(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_013_test_connection_and_accept_host_key_are_reachable(pool: PgPool) {

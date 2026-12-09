@@ -1,5 +1,7 @@
 mod remote;
-pub use remote::{RemoteMutation, RemoteQuery};
+/// The K1 enum `AgentThreadLaunchProgram`, which the bots of Code also name (TH189).
+pub(crate) use remote::LaunchProgram;
+pub use remote::{RemoteMutation, RemoteQuery, SessionStartMutation};
 
 use std::{collections::VecDeque, time::Duration};
 
@@ -51,9 +53,19 @@ struct AgentThreadPage {
 }
 
 #[derive(SimpleObject)]
-struct AgentThreadEntry {
+pub(super) struct AgentThreadEntry {
     sequence: String,
     content: Json<serde_json::Value>,
+}
+
+impl AgentThreadEntry {
+    /// An entry as a device gave it: data, never an instruction.
+    pub(super) fn of(sequence: i64, content: serde_json::Value) -> Self {
+        Self {
+            sequence: sequence.to_string(),
+            content: Json(content),
+        }
+    }
 }
 
 #[derive(SimpleObject)]
@@ -177,11 +189,11 @@ async fn next(position: Option<Position>) -> Option<(Result<AgentThreadEntry>, O
     }
 }
 
-fn bad(field: &'static str) -> async_graphql::Error {
+pub(super) fn bad(field: &'static str) -> async_graphql::Error {
     invalid(&[FieldError::new(field, "Invalid thread query value.")])
 }
 
-fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
+pub(super) fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
     let (time, id) = encoded.split_once('/').ok_or_else(|| bad("after"))?;
     Ok((
         time.parse().map_err(|_| bad("after"))?,
@@ -217,9 +229,6 @@ impl From<Question> for AgentThreadOpenQuestion {
 
 impl From<Entry> for AgentThreadEntry {
     fn from(row: Entry) -> Self {
-        Self {
-            sequence: row.sequence.to_string(),
-            content: Json(row.content),
-        }
+        Self::of(row.sequence, row.content)
     }
 }

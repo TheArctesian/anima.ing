@@ -45,7 +45,7 @@ fn names(page: &Value) -> Vec<&str> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_001_sorts_and_filters_synced_metadata_before_paging(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = kit.connect().await;

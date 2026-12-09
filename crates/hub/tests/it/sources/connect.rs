@@ -22,7 +22,7 @@ async fn stored(pool: &PgPool) -> (i64, i64) {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_003_connect_proves_the_key_then_stores_the_account_and_its_sealed_key(pool: PgPool) {
     let kit = kit(&pool).await;
     let (response, id) = kit.connect().await;
@@ -62,7 +62,7 @@ async fn src_003_connect_proves_the_key_then_stores_the_account_and_its_sealed_k
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_018_the_proving_token_is_kept_only_while_a_consumer_is_on(pool: PgPool) {
     let kit = kit(&pool).await;
     let tokens = kit.reach.transport.tokens();
@@ -81,7 +81,7 @@ async fn prj_018_the_proving_token_is_kept_only_while_a_consumer_is_on(pool: PgP
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_003_the_same_app_and_installation_again_keeps_the_account_and_replaces_the_key(
     pool: PgPool,
 ) {
@@ -109,7 +109,7 @@ async fn src_003_the_same_app_and_installation_again_keeps_the_account_and_repla
     assert_eq!(actions, ["create", "update"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_018_a_bad_key_is_validation_and_nothing_is_sent_or_stored(pool: PgPool) {
     let kit = kit(&pool).await;
     for (bad, field) in [
@@ -137,7 +137,7 @@ async fn prj_018_a_bad_key_is_validation_and_nothing_is_sent_or_stored(pool: PgP
     assert_eq!(kit.stub.paths(), Vec::<String>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_018_a_key_the_source_refuses_is_validation_and_nothing_is_stored(pool: PgPool) {
     let kit = kit(&pool).await;
     kit.stub.with(|s| s.mint_status = 401);
@@ -149,7 +149,7 @@ async fn prj_018_a_key_the_source_refuses_is_validation_and_nothing_is_stored(po
     assert_eq!(stored(&pool).await, (0, 0));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_018_an_unreachable_source_is_unavailable_and_nothing_is_stored(pool: PgPool) {
     let stub = Stub::start(&pool).await;
     let kit = kit_with(&pool, stub, unreachable()).await;
@@ -161,7 +161,7 @@ async fn prj_018_an_unreachable_source_is_unavailable_and_nothing_is_stored(pool
     assert_eq!(stored(&pool).await, (0, 0));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_an_api_key_is_forbidden_on_connect_and_remove(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -220,7 +220,7 @@ async fn left_behind(pool: &PgPool, id: SourceAccountId) -> (Value, Value, Value
     (account, audit.0, audit.1, event)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_establish_leaves_what_connect_github_app_leaves(pool: PgPool) {
     let kit = kit(&pool).await;
     let mut feed = kit.reach.feed.subscribe();

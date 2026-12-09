@@ -98,25 +98,6 @@ async fn list(home: &Home) -> Option<Outcome> {
     runner::call(env, Action::List).await
 }
 
-impl crate::push::Pusher {
-    /// Starts thread publications for this pusher and the runner at its enrolled home.
-    #[must_use]
-    pub fn publish_threads(
-        &self,
-        home: Home,
-        events: mpsc::Sender<Event>,
-        env: impl Fn(&str) -> Option<String>,
-    ) -> tokio::task::JoinHandle<()> {
-        let target = self.runtime_target();
-        let user = user_home(env);
-        tokio::spawn(async move {
-            if let Some(user) = user {
-                publish(home, events, target, user).await;
-            }
-        })
-    }
-}
-
 async fn offer(
     events: &mpsc::Sender<Event>,
     batch: ThreadSummaries,
@@ -232,16 +213,22 @@ fn same(row: &ThreadSummary, old: &ThreadSummary) -> bool {
 }
 
 pub(crate) fn revision(home: &Home) -> Option<i64> {
+    next_revision(home, REVISION)
+}
+
+/// The next revision of the list kept in the private file `name` of `home`: greater than each
+/// before it, also across restarts, and at most 2⁵³ − 1. `None` when it cannot be stored.
+pub(crate) fn next_revision(home: &Home, name: &str) -> Option<i64> {
     use rustix::fs::{FlockOperation, Mode, OFlags, flock, open};
     let writing = open(
-        home.dir().join("thread-summary-revision.lock"),
+        home.dir().join(format!("{name}.lock")),
         OFlags::CREATE | OFlags::WRONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         Mode::RUSR | Mode::WUSR,
     )
     .ok()?;
     flock(&writing, FlockOperation::NonBlockingLockExclusive).ok()?;
 
-    let stored = private_file::read(&home.dir().join(REVISION)).ok()?;
+    let stored = private_file::read(&home.dir().join(name)).ok()?;
     let previous = stored.as_ref().map_or(Some(0_i64), |bytes| {
         std::str::from_utf8(bytes).ok()?.parse().ok()
     })?;
@@ -249,7 +236,7 @@ pub(crate) fn revision(home: &Home) -> Option<i64> {
     if revision > (1_i64 << 53) - 1 {
         return None;
     }
-    private_file::write(home.dir(), REVISION, revision.to_string().as_bytes()).ok()?;
+    private_file::write(home.dir(), name, revision.to_string().as_bytes()).ok()?;
     Some(revision)
 }
 

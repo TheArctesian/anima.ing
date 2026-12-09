@@ -13,7 +13,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_011_passwords_alone_are_no_ssh_secret(pool: PgPool) {
@@ -37,7 +37,7 @@ async fn dev_011_passwords_alone_are_no_ssh_secret(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_011_ssh_store_and_clear_leave_passwords(pool: PgPool) {
@@ -67,7 +67,7 @@ async fn dev_011_ssh_store_and_clear_leave_passwords(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_011_ssh_with_passwords_still_loads_as_ssh(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn dev_011_ssh_with_passwords_still_loads_as_ssh(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_011_password_functions_leave_ssh_and_the_other_kind(pool: PgPool) {
@@ -155,7 +155,7 @@ async fn dev_011_password_functions_leave_ssh_and_the_other_kind(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_011_ssh_rows_are_no_password(pool: PgPool) {

@@ -6,7 +6,7 @@ use sqlx::PgPool;
 
 use super::{kit, last_run, set_projects, stub::Reply};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_a_path_naming_another_address_is_refused_before_it_is_sent(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -30,7 +30,7 @@ async fn src_008_a_path_naming_another_address_is_refused_before_it_is_sent(pool
     assert_eq!(kit.stub.gets(), Vec::<String>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_a_redirect_is_not_followed(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;

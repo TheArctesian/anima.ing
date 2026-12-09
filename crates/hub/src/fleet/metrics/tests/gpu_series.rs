@@ -21,7 +21,7 @@ async fn stored(pool: &PgPool, kind: &str, label: &str, gpu_index: Option<i32>) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_099_a_gpu_series_has_its_index_as_label_and_no_other_kind_has_an_index(pool: PgPool) {
@@ -58,7 +58,7 @@ async fn r_099_a_gpu_series_has_its_index_as_label_and_no_other_kind_has_an_inde
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_092_d_6_gpu_memory_bytes_is_stored_and_read_back_per_gpu(pool: PgPool) {

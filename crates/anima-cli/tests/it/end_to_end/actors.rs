@@ -55,7 +55,7 @@ fn created_id(outcome: &crate::kit::Outcome) -> String {
     outcome.json()["id"].as_str().expect("an id").to_owned()
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_012_each_change_is_recorded_with_who_made_it(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let login = hub.login_token().await;

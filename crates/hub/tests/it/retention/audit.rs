@@ -16,7 +16,7 @@ async fn rows(pool: &PgPool, table: &str) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_set_retention_writes_the_period_one_audit_entry_and_one_event(pool: PgPool) {
     let response = with_variables(
         &schema_for(&pool),
@@ -54,7 +54,7 @@ async fn log_005_set_retention_writes_the_period_one_audit_entry_and_one_event(p
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_refused_period_leaves_no_entry(pool: PgPool) {
     let response = with_variables(
         &schema_for(&pool),

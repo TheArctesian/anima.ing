@@ -78,6 +78,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "daemon-core",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
@@ -409,6 +410,7 @@ dependencies = [
  "anima-gateway",
  "anima-hub",
  "anima-route-proxy",
+ "anima-runner-channel",
  "anima-windows",
  "argon2",
  "async-graphql",
@@ -655,6 +657,47 @@ dependencies = [
  "tokio-rustls",
  "tracing",
  "tracing-subscriber",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-runner"
+version = "0.1.0"
+dependencies = [
+ "anima-runner-channel",
+ "async-trait",
+ "base64 0.23.1",
+ "getrandom 0.4.3",
+ "proptest",
+ "reqwest 0.12.28",
+ "rustix",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-runner-channel"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "subtle",
+ "thiserror 2.0.21",
+ "tokio",
  "uuid",
  "zeroize",
 ]

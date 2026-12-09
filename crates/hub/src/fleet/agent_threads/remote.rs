@@ -11,12 +11,13 @@ mod pace;
 mod store;
 mod sweep;
 
-pub(in crate::fleet) use admission::{launch_receipt, start, targets};
+pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets, threads_here};
 pub(in crate::fleet) use attempt::{candidate, claim, dispatch, evidence, replace_targets, report};
 pub(in crate::fleet) use audit::Actor;
-pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result};
+pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result, valid_prompt};
 pub(in crate::fleet) use control::{control, upload};
 pub(in crate::fleet) use model::*;
+pub(in crate::fleet) use pace::Caller;
 pub(crate) use pace::MutationPace;
 
 #[derive(Debug, thiserror::Error)]

@@ -11,6 +11,8 @@ mod managed_transcripts;
 #[cfg(unix)]
 pub mod model_work;
 #[cfg(unix)]
+pub(crate) mod node_sessions;
+#[cfg(unix)]
 pub mod old_origin;
 #[cfg(target_os = "linux")]
 pub(crate) mod owner_socket;
@@ -58,7 +60,7 @@ pub(crate) struct HubTarget {
     pub(crate) tokens: TokenStore,
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(unix)]
 impl HubTarget {
     /// The token of this hub, while it is not expired; `None` when it cannot be read.
     pub(crate) async fn credential(&self) -> Option<Credential> {
@@ -143,7 +145,7 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     #[cfg(unix)]
-    let publishing = pusher.publish_threads(home.clone(), sender.clone(), |name| {
+    let mut sharing = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), |name| {
         std::env::var(name).ok()
     });
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -172,7 +174,7 @@ pub async fn run(
     stopping.store(true, Ordering::Relaxed);
     usage.abort();
     #[cfg(unix)]
-    publishing.abort();
+    sharing.abort_all();
     #[cfg(unix)]
     model_work::end(model).await;
     #[cfg(any(target_os = "linux", target_os = "macos"))]

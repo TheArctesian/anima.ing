@@ -8,7 +8,7 @@ use super::{database_now, enrolled_pve, token_hashes};
 use crate::fleet::metrics::ingest::{TOKEN_LIFETIME, renewal::renew};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_013_a_token_at_its_expiry_renews_nothing(pool: PgPool) {

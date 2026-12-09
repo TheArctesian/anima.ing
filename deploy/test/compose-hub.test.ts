@@ -140,11 +140,11 @@ describe("hub deny list, notify network and mounts", () => {
     expect(Object.keys(environment).filter((name) => name.startsWith("ANIMA_RECORDING_"))).toEqual([]);
   });
 
-  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folder of the route proxy and /tmp", () => {
+  test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner and /tmp", () => {
     const hub = compose.services["hub"] as Container & { tmpfs?: string[] };
     expect(hub.read_only).toBe(true);
-    // R-747 adds the named volume of the socket folder.
-    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER, "routes_socket:/run/anima-routes"]);
+    // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner.
+    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
   });
 
@@ -160,7 +160,7 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
 
   test("VP-13 the deny list holds exactly the Docker subnets, the carved notify network and the public address", () => {
     const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(deny.slice(0, 7)).toEqual([
+    expect(deny.slice(0, 8)).toEqual([
       "${ANIMA_HUB_SUBNET:-172.30.0.0/24}",
       "${ANIMA_DATABASE_SUBNET:-172.30.1.0/24}",
       "${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32",
@@ -169,9 +169,11 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
       "${ANIMA_ACME_SUBNET:-172.30.4.0/24}",
       // R-747: the network of the route proxy.
       "${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}",
+      // K12 (TH214): the network of the runner.
+      "${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}",
       "172.17.0.0/16",
     ]);
-    expect(deny.slice(7).every((entry) => entry.startsWith("172.30.3."))).toBe(true);
+    expect(deny.slice(8).every((entry) => entry.startsWith("172.30.3."))).toBe(true);
   });
 
   test("VP-13 the hub's default route is the gateway network, by gw_priority, at its fixed address", () => {

@@ -28,7 +28,7 @@ const BYTES: [u8; 1536] = [b'z'; 1536];
 const POLL: &str = "/daemon/v1/workspace-handoffs/poll";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn only_the_confirmed_recipient_can_download_a_workspace_checkpoint(pool: PgPool) {
@@ -194,7 +194,7 @@ async fn transfer_state(fixture: &Fixture) -> serde_json::Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn workspace_checkpoint_expires_mid_upload_without_holding_the_source_turn(pool: PgPool) {

@@ -35,7 +35,7 @@ fn instant(value: &Value) -> DateTime<Utc> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_session_on_a_pending_ticket_ends_the_row_operator_once(pool: PgPool) {
@@ -68,7 +68,7 @@ async fn ra_008_end_session_on_a_pending_ticket_ends_the_row_operator_once(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_session_tells_the_open_tunnel_and_returns_the_row_it_ended(pool: PgPool) {
@@ -120,7 +120,7 @@ async fn ra_008_end_session_tells_the_open_tunnel_and_returns_the_row_it_ended(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k7_end_session_on_an_unknown_or_malformed_id_is_refused(pool: PgPool) {
@@ -136,7 +136,7 @@ async fn k7_end_session_on_an_unknown_or_malformed_id_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_009_the_sweep_ends_expired_unredeemed_tickets_timeout_once(pool: PgPool) {
@@ -190,7 +190,7 @@ async fn api_009_the_sweep_ends_expired_unredeemed_tickets_timeout_once(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_session_returns_the_live_row_when_the_tunnel_does_not_finish(pool: PgPool) {
@@ -212,7 +212,7 @@ async fn ra_008_end_session_returns_the_live_row_when_the_tunnel_does_not_finish
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_session_on_a_ticket_spent_by_a_refusal_ends_it_once(pool: PgPool) {
@@ -244,7 +244,7 @@ async fn ra_008_end_session_on_a_ticket_spent_by_a_refusal_ends_it_once(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_009_a_late_sweep_ends_the_row_at_the_tickets_expiry_not_at_now(pool: PgPool) {
@@ -263,7 +263,7 @@ async fn api_009_a_late_sweep_ends_the_row_at_the_tickets_expiry_not_at_now(pool
 
 /// By decision, an end without a tunnel writes no event (K4 §5 describes tunnel ends).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_004_ends_without_a_tunnel_write_audit_and_no_event(pool: PgPool) {

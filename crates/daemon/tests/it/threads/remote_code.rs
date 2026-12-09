@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 mod commands;
+mod continued;
 mod fixture;
 mod k8;
 mod protected;
@@ -84,6 +85,8 @@ struct Launch {
     withdrawn: bool,
     refusal: Option<String>,
     poll_gate: Option<Arc<commands::PollGate>>,
+    /// The members that a continue of a session adds to `parameters` (TH209).
+    continued: Value,
 }
 
 #[tokio::test]
@@ -143,13 +146,18 @@ async fn claim(State(hub): State<Hub>, Json(body): Json<Value>) -> Response {
     assert_eq!(body["threads"], "on");
     assert_eq!(body["threadTargets"][0]["project"], PROJECT.to_string());
     state.claim = Claim::Taken;
+    let mut parameters = json!({ "launch": LAUNCH, "account": ACCOUNT, "program": "claude_code",
+        "folder": state.folder, "access": "ask" });
+    if let (Some(all), Some(continued)) = (parameters.as_object_mut(), state.continued.as_object())
+    {
+        all.extend(continued.clone());
+    }
     Json(json!({
         "id": WORK, "type": "agent_thread", "kind": "person", "attempt": 1,
         "lease": lease(),
         "limits": { "seconds": 120, "idleSeconds": 0, "memoryBytes": 0, "diskBytes": 0, "orphanSeconds": 0 },
         "project": PROJECT,
-        "parameters": { "launch": LAUNCH, "account": ACCOUNT, "program": "claude_code",
-            "folder": state.folder, "access": "ask" },
+        "parameters": parameters,
     })).into_response()
 }
 

@@ -52,7 +52,7 @@ fn field(response: &Value) -> String {
         .to_owned()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_hostile_path_or_ref_is_refused_and_nothing_is_sent(pool: PgPool) {
     let forge = forge(&pool).await;
     for path in hostile_paths() {
@@ -73,7 +73,7 @@ async fn prj_033_a_hostile_path_or_ref_is_refused_and_nothing_is_sent(pool: PgPo
     assert_eq!(forge.live_reads(), 0, "nothing reached GitHub");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_names_reach_github_encoded_one_segment_at_a_time(pool: PgPool) {
     let forge = forge(&pool).await;
     let encoded = "/contents/my%20dir/a%23b%3Fc/caf%C3%A9%20%E2%98%83.md/%252e";
@@ -99,7 +99,7 @@ async fn prj_033_names_reach_github_encoded_one_segment_at_a_time(pool: PgPool) 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_directory_is_kept_and_a_file_never(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/contents/src", &json!([]));
@@ -125,7 +125,7 @@ async fn prj_033_a_directory_is_kept_and_a_file_never(pool: PgPool) {
 }
 
 /// K-E1 Section 13.1: GitHub answers a directory read of a file with the file, content included.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_directory_read_of_a_file_never_keeps_its_content(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok(
@@ -152,7 +152,7 @@ async fn prj_033_a_directory_read_of_a_file_never_keeps_its_content(pool: PgPool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_commits_directory_is_kept_an_hour(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/contents/src", &json!([]));
@@ -173,7 +173,7 @@ async fn prj_033_a_commits_directory_is_kept_an_hour(pool: PgPool) {
     assert_eq!(heard(&sha(7)), 2, "after an hour, read again");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_file_is_closed_to_both_key_scopes_and_the_rest_open(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/contents/a.txt", &file("a.txt", b"a"));
@@ -226,7 +226,7 @@ async fn d_23_a_file_is_closed_to_both_key_scopes_and_the_rest_open(pool: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_002_the_history_and_code_roots_are_conflict_while_projects_is_off(pool: PgPool) {
     let forge = forge(&pool).await;
     set_projects(&pool, false).await;
@@ -244,7 +244,7 @@ async fn ext_002_the_history_and_code_roots_are_conflict_while_projects_is_off(p
     assert_eq!(forge.live_reads(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_files_content_and_path_reach_no_log_line_and_no_error(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

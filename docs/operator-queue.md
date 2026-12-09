@@ -16,7 +16,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 <!-- generated from the planning documents: bun run quality:register -->
 
-## 1. In the order of the priorities (16)
+## 1. In the order of the priorities (15)
 
 | Row | Work | Waits for |
 | --- | --- | --- |
@@ -31,13 +31,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker. OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246); the third read of the text of the container work types found changes of the text only (SF-049 to SF-069), and the text is in its fourth form for the owner of the contract of the work route. Agent: hosted-applications-plan.md, tasks H28, H29 and H30; version 0.4 of the contract of the work route (task H14) with the owner of that contract |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
-| 4.21 | Agent tools as extensions (Hermes Agent in a pane; Code replaces Herdr and T3 Code) | Operator: the approval of AXT-079 to AXT-088, the preview of a dev server (AX40), after the record AX39. Operator: the approval of wave 2 of the shared project folder (AXT-073 to AXT-078), after the review AX31. OD-AXT35 and OD-AXT36 are decided (R-718: the operator starts the thread of Code with one click; R-720 and R-738: each tool, Hermes Agent first, is a row of its own in the registry of extensions, and there is no switch "Agent tools"). Operator: the approval of the agent exception of AXT-096, after F1, F2, F4 and F6 of the review AX63 (a remote file drop; AXT-090 to AXT-102 approved for the operator, R-708; OD-AXT37 to OD-AXT43 decided, R-435; OD-AXT44 and OD-AXT45 decided, R-695 and R-696: a granted agent only uploads into the inbox of one named device, at most 100 MiB a file and 500 MiB a grant each day). Agent: AX2 (documents only) in agent-tools-as-extensions.md Section 10; the records AX0, AX20, AX51 and AX63 are done; AX3 to AX16 wait for row 4.7; AX22 (documents only) may start; AX23 to AX31 wait for AX3 and row 4.7; AX32 to AX38 wait for AX31 and the approval of wave 2; AX53 to AX62 wait for row 4.7; AX64 waits for the approval of the agent exception |
-| 4.25 | Agents: named assistants on Hermes Agent, with routines, each on a computer that the operator chooses | Operator: OD-HAG1 to OD-HAG17 and the approval of HAG-001 to HAG-042 (task HG1) in agents.md |
+| 4.21 | Agent tools as extensions (a tool of another vendor in a pane; Code replaces Herdr and T3 Code; Hermes Agent later, R-766) | Operator: the approval of AXT-079 to AXT-088, the preview of a dev server (AX40), after the record AX39. Operator: the approval of wave 2 of the shared project folder (AXT-073 to AXT-078), after the review AX31. OD-AXT35 and OD-AXT36 are decided (R-718: the operator starts the thread of Code with one click; R-720 and R-738: each tool is a row of its own in the registry of extensions, and there is no switch "Agent tools"; the row of Hermes Agent waits for it as a later extension, R-766). Operator: the approval of the agent exception of AXT-096, after F1, F2, F4 and F6 of the review AX63 (a remote file drop; AXT-090 to AXT-102 approved for the operator, R-708; OD-AXT37 to OD-AXT43 decided, R-435; OD-AXT44 and OD-AXT45 decided, R-695 and R-696: a granted agent only uploads into the inbox of one named device, at most 100 MiB a file and 500 MiB a grant each day). Agent: AX2 (documents only) in agent-tools-as-extensions.md Section 10; the records AX0, AX20, AX51 and AX63 are done; AX3 to AX16 wait for row 4.7; AX22 (documents only) may start; AX23 to AX31 wait for AX3 and row 4.7; AX32 to AX38 wait for AX31 and the approval of wave 2; AX53 to AX62 wait for row 4.7; AX64 waits for the approval of the agent exception |
 | 4.23 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | Operator: the acceptance run WP-53 of row 4.1, which R-144 waits for (OD-OBS13), and the rest of OD-OBS25 when the general rule of R-249 is written, in extensions-plan.md Section 4.17. OBS-001 to OBS-066 are approved (R-725); OD-OBS21 to OD-OBS24 are decided (R-248, R-249, R-250, R-709). Agent: nothing until WP-53 (R-144); then the tasks OB0 to OB19 of extensions-plan.md Section 4.17.9 |
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (173)
+## 2. Open decisions (149)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -110,30 +109,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR125 | May a machine of one person run container jobs for another person's hub through a broker that Anima.ing runs, without joining that person's network, as a bounde… | Open. Recommendation: yes as a direction only, with the requirements written in other-operators.md, and no task before OD-THR124 is B or C and a per-job VM is a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR126 | Should STO-001 name the shared project folder of AXT-054 as a bounded exception, limited by the size of a hosted folder that AXT-054 leaves to the hosted offeri… | Open. Recommendation: yes. STO-001 (R-675) keeps bulk data off the hub's disk; AXT-055 (R-714) needs a live directory on the hub's disk because the hub syncs a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR127 | Should the last sentence of THR-023 ("Under OD-THR4 option B the hub asks the daemon ... and does not keep them") be marked as not in force, since R-292 decided… | Open. Recommendation: yes, as an editorial fix. It changes no behaviour: THR-012 as changed already governs. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR128 | Bots of Code (Section 4.22) and the routines of the assistant Hermes (agents.md HAG-021) both run on a schedule or an event. Do they stay two subjects, with thi… | Open. Recommendation: A, yes. R-762 (item 4) already puts bots in Code. The build should reuse one scheduler on the hub where it can. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR130 | How does the hub find an event of GitHub for a bot (THR-267)? The webhook of the App is inactive at the hub (K-E1 Section 1), and the sync runs each 900 seconds… | Open. Recommendation: A now, and C when the receiver exists (WHK-006 then keeps the poll as a slow repair). | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR131 | How many workers may a run start (THR-272)? BOT-032 says that a bot runs one `claude` task at a time for each login, by default. | Open. Recommendation: A. The mockup shows two workers. One run at a time stops a burst of events from making many threads. B makes workers almost useless. C is… | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR133 | Which switches of the node must permit a run (THR-264)? | Open. Recommendation: A. A person who sets a machine off expects that nothing from the hub starts there. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR135 | At which limit does a bot stop starting runs (THR-276)? | Open. Recommendation: A, 80 %. The bot and the person share one account. A night of runs must not leave the person with no limit in the morning. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR136 | Where does a run go (THR-264)? | Open. Recommendation: A first. B after TH170 and its security read (TH178). C is a small step after A if a node is often down. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR137 | May the MCP tools pause a bot and stop a run (THR-281)? Both only reduce what runs. | Open. Recommendation: A. A stop is the same kind of power as the stop of a child in THR-069. It lets an agent of the person stop a bot that does wrong work. | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-HAG1 | Own document and row? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG2 | Default month budget of a new agent? | (a), shown on the review screen | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG4 | Messaging platforms? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG5 | The sandbox of a routine on a Mac? | (a), (b) only for chat | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG6 | A user account for each agent? | (a) in version 1 | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG7 | May an agent hold a forge token? | (b) from stage 2 | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG8 | May the chat change a skill at once? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG9 | Agents in the pool? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG3 | What may a routine do with no person present? | (b), with no name allowed by default | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG10 | May an MCP tool or API key send a message to, or start, an agent? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG11 | The bar: "Agents" with tabs Agents, Threads, Usage? | (a); it needs the agreement of the Threads session | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG12 | Which model provider by default? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG13 | The first routines? | Those three | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG14 | The harness work: when? | (b) for the eval tasks only | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG15 | Does stage 1's held install branch wait for W4? | (a) | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG16 | Name of the requirement prefix and the page | Keep | [proposals/agents.md](proposals/agents.md) |
-| OD-HAG17 | Hermes on a Mac can read the Keychain item of the Claude Code login, with the person's user. What to do? | (a), and stage 1 on `pop-os` first if the upstream change is slow | [proposals/agents.md](proposals/agents.md) |
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in agent-runs.md and comes later. The daemon gets one new function, the session se… | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. | [proposals/ai-direction.md](proposals/ai-direction.md) |
@@ -215,7 +190,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (34)
+## 3. Documents that wait for an approval (33)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -228,7 +203,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/agent-runs.md](proposals/agent-runs.md) | Proposal | Draft |
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
-| [proposals/agents.md](proposals/agents.md) | Proposal, with a task table | Draft |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
 | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-612 keeps the family a preview and approves AOR-024; R-545 authorizes OR1a; R-578 authorizes the experiments FO1 to FO4 on one J71b; R-607 approves AOR-005 as changed; R-605 names the boards J71b, J71t and J81; R-608 keeps Orchard's kernel and amends AOR-024; R-611 keeps the image on Orchard alone; R-609 approves AOR-025 and AOR-026; R-610 keeps "iPhone and iPad" as the working label until OR4; R-606 approves AOR-020, AOR-021 and AOR-023 as changed; no other requirement is approved and no other task or experiment is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |

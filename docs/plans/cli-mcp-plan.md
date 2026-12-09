@@ -1,12 +1,20 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
+evidence: Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.13 (2026-12-08): R-770 records OD-THR152 A in the exception of MCP-006 (Section 7). Built by TH211.
+
+Version 0.12 (2026-12-08): R-768 (operator, first-hand: "Any write token") lets a tool of the MCP-006 exception confirm the terms of a bot of Code. Not built.
+
+Version 0.11 (2026-12-08): R-767 (operator, first-hand: "also the API key") lets an API key of write scope use the tools of the MCP-006 exception for agent sessions and bots; "Who may ask" stays with a login token. Not built.
+
+Version 0.10 (2026-12-08): R-766 (operator, first-hand: "MCPs should be able to manage sessions") adds an exception to MCP-006 for agent sessions and bots of Code (Section 7). Not built.
 
 Version 0.9 (2026-12-04): Section 11 (`anima tui`) is approved (R-739). R-740 decided OD-TUI6 and R-741 decided OD-TUI7. TU2 to TU10 are named and start when R8d is Done (R-168).
 
@@ -358,6 +366,28 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   thread's own worktree. The tool has no device selector and no command line. It must not
   confirm the wipe of a phone (THR-187). Each start, end and install is audited (THR-174).
   No effect before the security review TH145 passes with no High finding open.
+  Exception (R-766, OD-THR137, THR-281 and THR-289 of
+  [agent-threads.md](../proposals/agent-threads.md)): the MCP tools may manage agent sessions.
+  Change tools under MCP-002 list, start, run, pause, resume, stop and import a session of an
+  agent program, and make, change, confirm and delete a bot of Code (delete with `confirm`, MCP-007;
+  the confirmation of the terms of THR-273 by R-768, OD-THR141 B). A
+  start goes through the hub as a start of a thread does (R-458); a tool takes no command line.
+  No tool answers an approval or a question of a session (MCP-005), changes "Who may ask" of a
+  bot (MCP-005), or reads, copies or returns a sign-in (MCP-004). No tool returns the content of
+  a session; a tool gives a reference only (THR-018). An API key of write scope may use these
+  tools, also to make, change and delete a bot (R-767); INT-003 names no mutation of a bot.
+  The audit entry names the MCP client. Not built: tasks TH195 and TH201 of that document, which
+  R-767 names; the security read TH198 comes before the merge of the code of bots.
+  Import and start (R-770, OD-THR148 to OD-THR152 of
+  [agent-threads.md](../proposals/agent-threads.md) Section 6.16.1): the tools
+  `anima_code_session_import`, `anima_code_session_forget` and `anima_code_session_start` mark,
+  unmark and start a new session on a node. The start tool always names a node; a start on the
+  hub waits for TH210 (OD-THR151 A). A start by an agent or an API key needs "takes work" on the
+  node (OD-THR150 B). Only a person continues a session (OD-THR149 A): no tool takes the
+  reference of a session to continue. OD-THR152 A: `anima_code_thread_prompt` and
+  `anima_code_thread_stop` may prompt and stop any thread, with a key of write scope; the stop
+  tool takes the ID of the thread alone and never sees a process (R-773); an answer
+  stays person only, and no tool answers. No tool reads the content of a session. Built by TH211.
 - **MCP-007.** A tool that deletes takes `confirm`, which must be the name of the thing. The tool
   passes it to the argument `confirm` of the mutation, and the hub makes the check (UI-033 of the
   [design specification](../spec/design-spec.md), R-565), so that the client, `anima`,
@@ -528,6 +558,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 | `extensions` | `anima_extensions_list` | `anima_extension_set` L (it can only turn an extension off: turning one on needs the second step of SET-007, R-647, and a tool cannot take it) |
 | `timeline` | `anima_timeline_list` | |
 | `records` | `anima_record_links_list`, `anima_files_list`, `anima_extractions_list`, `anima_locations_list`, `anima_location_context`, `anima_reminders_list`, `anima_reminder_get`, `anima_reminder_firings` | `anima_location_import`, `anima_reminder_add`, `anima_reminder_set`, `anima_reminder_remove`, `anima_reminder_set_enabled`, `anima_reminder_test`, `anima_reminder_snooze`, `anima_reminder_ack`. The three `anima location token` commands have no tool: an ingest token is a secret (K-E4 Section 13). `anima source connect dawarich` has no tool: it takes the API key of the server (R-261). `anima_record_link_add`, `anima_record_link_remove`, `anima_file_remove`, `anima_file_archive_add`, `anima_file_archive_remove`, `anima_extraction_propose`, `anima_extraction_confirm`, `anima_extraction_reject`. `anima file upload` and `anima file download` have no tool: a tool does not carry the bytes of a file (K-E4 Section 13) |
+| `bots` | `anima_bot_list`, `anima_bot_get` (the instructions come in their own field), `anima_bot_triggers` (`outcome` `STARTED` gives the runs) | `anima_bot_make`, `anima_bot_change`, `anima_bot_confirm` (it names the `revision` that `anima_bot_get` showed), `anima_bot_pause`, `anima_bot_resume`, `anima_bot_stop` (destructive hint), `anima_bot_delete` (`confirm` must equal the name, MCP-007). Any write token, also an API key of write scope (THR-262, R-767). No tool sets "Who may ask" (`setBotAskers`), answers an approval or a question of a run, starts a run (`runBot` waits for TH193), or reads, copies or names the place of a sign-in (THR-281). Built in TH195. |
 | `sources` | `anima_sources_overview` (declarations, accounts and their last runs; covers `Query.sources` and `Query.sourceAccounts`) | `anima_source_account_sync`, `anima_source_account_set_paused`, `anima_source_account_remove` L (`confirm` must equal the account label, MCP-007), `anima_github_connect_start` L, `anima_github_connect_cancel` L, and the read tool `anima_github_connect_state` (any token; phase, failure, message, `appSlug`, `ownerLogin`, `installUrl`, `appSettingsUrl`, and the account id, label and health). The start tool returns `{ attempt: { id, phase, expiresAt }, link }` where `link` is the fixed `https://<hub>/connect/github`: no state, no ticket, no attempt id. Alone it does nothing until a signed-in operator presses Continue. The start tool's description tells the agent to give the link to the operator and not to open it. `appSlug`, `ownerLogin` and the label go through `mcp/untrusted.rs` (operator, 2026-11-14; ruling number to be assigned) |
 | `projects` | `anima_projects_search` (with `group` and `ungrouped`), `anima_project_get`, `anima_project_groups_list` (PRO-059) | `anima_repository_set_left_out` (one tool, `leftOut: bool`), `anima_project_resource_confirm`, `anima_project_group_create`, `anima_project_group_rename`, `anima_project_group_delete`, `anima_projects_set_group` (PRO-060 to PRO-063) |
 | `repositories` (operator, 2026-11-14; ruling number to be assigned; PRJ-027 to PRJ-035, OD-E14) | `anima_pull_requests_list` (`pullRequests`; `detail: true` adds mergeability and checks), `anima_pull_request_get` (`pullRequest`, `issueComments`), `anima_issues_list` (`issues`), `anima_issue_get` (`issue`, `issueComments`), `anima_workflows_list` (`workflows`), `anima_workflow_runs_list` (`workflowRuns`), `anima_workflow_run_get` (`workflowRun`, with jobs), `anima_commits_list` (`commits`), `anima_branches_list` (`branches`), `anima_repository_releases_list` (`repositoryReleases`), `anima_code_directory_list` (`codeDirectory`; names only) | `anima_issue_create` (`createIssue`), `anima_issue_comment_add` (`addIssueComment`), `anima_issue_set_open` (`setIssueOpen`). A write key may call them; they return the issue or the comment without its body. The other GitHub changes have no tool (below) |

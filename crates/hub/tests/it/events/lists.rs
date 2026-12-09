@@ -78,7 +78,7 @@ async fn messages(hub: &Hub, token: &str, filter: Value) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_004_events_filter_by_severity_source_device_and_since(pool: PgPool) {
     let (hub, token) = filter_fixtures(&pool).await;
     let since = hours_ago(2).to_rfc3339();
@@ -126,7 +126,7 @@ async fn log_004_events_filter_by_severity_source_device_and_since(pool: PgPool)
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_004_an_event_shows_every_k1_field(pool: PgPool) {
     let (hub, token) = filter_fixtures(&pool).await;
     let response = hub.post(Some(&token), EVENTS, json!({ "first": 1 })).await;
@@ -153,7 +153,7 @@ async fn log_004_an_event_shows_every_k1_field(pool: PgPool) {
     assert_eq!(node["source"], "ACCESS");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_event_pages_are_newest_first_without_gaps_or_repeats(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -180,7 +180,7 @@ async fn api_006_event_pages_are_newest_first_without_gaps_or_repeats(pool: PgPo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_a_page_after_the_last_entry_is_empty(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -199,7 +199,7 @@ async fn api_006_a_page_after_the_last_entry_is_empty(pool: PgPool) {
     assert_eq!(after["data"]["events"], empty);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_004_an_event_from_the_metrics_source_round_trips_through_the_store_and_the_api(
     pool: PgPool,
 ) {

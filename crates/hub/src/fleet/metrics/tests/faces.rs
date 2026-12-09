@@ -49,7 +49,7 @@ fn assert_points(series: &MetricSeries, expected: &[MetricPoint]) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_003_hour_reads_minute_rows_of_the_last_60_minutes(pool: PgPool) {
@@ -76,7 +76,7 @@ async fn met_003_hour_reads_minute_rows_of_the_last_60_minutes(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_003_day_bins_minutes_to_ten_minutes_weighting_the_mean_by_count(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn met_003_day_bins_minutes_to_ten_minutes_weighting_the_mean_by_count(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_003_week_reads_hour_rows_of_the_last_168_hours(pool: PgPool) {
@@ -153,7 +153,7 @@ async fn met_003_week_reads_hour_rows_of_the_last_168_hours(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_003_series_come_one_per_kind_and_label_and_only_for_the_device(pool: PgPool) {
@@ -200,7 +200,7 @@ async fn met_003_series_come_one_per_kind_and_label_and_only_for_the_device(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_004_readings_hold_the_latest_values_and_the_fullest_disk(pool: PgPool) {
@@ -252,7 +252,7 @@ async fn met_004_readings_hold_the_latest_values_and_the_fullest_disk(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_004_a_device_with_only_old_samples_has_no_readings(pool: PgPool) {
@@ -287,7 +287,7 @@ async fn met_004_a_device_with_only_old_samples_has_no_readings(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_006_gpus_are_the_stored_rows_by_index_per_device(pool: PgPool) {

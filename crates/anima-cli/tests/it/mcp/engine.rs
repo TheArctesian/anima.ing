@@ -1,6 +1,7 @@
 //! The `extensions`, `sources` and `projects` tool sets against the scripted hub (MCP-002,
 //! MCP-004, MCP-007, MCP-008, MCP-017).
 
+mod code_sessions;
 mod connect;
 
 use serde_json::{Value, json};

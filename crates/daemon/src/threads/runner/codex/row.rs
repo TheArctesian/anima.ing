@@ -4,7 +4,7 @@ use agent_threads::{
     drive::{Effort, KeptFolder, Model, Program},
 };
 
-use super::Codex;
+use super::{Codex, ResumeRefused};
 
 impl Codex {
     /// The Codex calls of a thread of Codex.
@@ -24,5 +24,20 @@ impl Codex {
             codex.change_speed(row.speed.clone());
             codex
         })
+    }
+
+    /// The Codex calls of a thread that continues the session of its row (TH209), as
+    /// [`Self::for_row`]; none for a different program.
+    ///
+    /// # Errors
+    /// [`ResumeRefused`] when the row names a session, its folder holds the folder of the daemon
+    /// and its mode runs in the sandbox of the folder (THR-041).
+    pub(in crate::threads::runner) fn continuing(
+        row: &ThreadRow,
+        daemon: &std::path::Path,
+    ) -> Result<Option<Self>, ResumeRefused> {
+        Self::for_row(row, None, daemon)
+            .map(|codex| codex.resuming(row.session.clone()))
+            .transpose()
     }
 }

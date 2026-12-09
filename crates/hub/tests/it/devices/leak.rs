@@ -111,7 +111,7 @@ fn malformed() -> Vec<(Request, &'static str)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_a_credential_that_does_not_parse_is_refused_without_quoting_it(pool: PgPool) {
@@ -140,7 +140,7 @@ async fn secret_rows(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_010_without_the_vault_or_a_loader_the_operator_gets_internal(pool: PgPool) {
@@ -205,7 +205,7 @@ const REFUSED_SHAPES: [(&str, &str); 7] = [
 ];
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_inline_credentials_of_the_wrong_shape_are_refused_without_quoting_them(
@@ -226,7 +226,7 @@ async fn log_007_inline_credentials_of_the_wrong_shape_are_refused_without_quoti
 /// the API boundary replaces that text with a fixed one and keeps the position, so a secret
 /// written inline next to a syntax error reaches neither its sender nor the log (H-6 (e)).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_h_6_e_a_query_with_a_syntax_error_is_not_echoed_to_the_sender_or_the_log(

@@ -9,7 +9,7 @@ use super::{PVE_01_PING, body, database_now, of_check, rig, scrape, set_statuses
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices", "checks"))
         )]
         async fn $name($pool: PgPool) $body

@@ -99,14 +99,17 @@ export const REFUSED_ROOTS: readonly string[] = [
   "agentThreadControl",
   "agentThreadCommand",
   "startAgentThread",
-  "sendAgentThreadPrompt",
   "answerAgentThreadRequest",
-  "stopAgentThread",
   "stopJob",
   "setDeviceWork",
   "setProjectWorkDevices",
   "setProjectWorkMachine",
   "setDeviceWorkExcluded",
+  "setBotAskers",
+  "hubAgentSignIns",
+  "removeHubAgentSignIn",
+  // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
+  "agentSessionContent",
 ];
 
 /**
@@ -118,7 +121,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
-  "applicationWork",
+  "applicationWork", "hubAgentSignIns", "agentSessionContent",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

@@ -1,4 +1,5 @@
 mod delivery;
+mod live_stop;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -7,13 +8,14 @@ use subtle::ConstantTimeEq as _;
 use uuid::Uuid;
 
 pub(in crate::fleet) use delivery::{poll, result};
+pub(in crate::fleet) use live_stop::LiveStop;
 
 use super::{
     Actor, Error, MutationPace, Owner,
     admission::KEY,
     audit,
     control::{self, Action, Answer, StopTarget},
-    pace::Lane,
+    pace::{Caller, Lane},
     store,
 };
 
@@ -34,6 +36,12 @@ pub(in crate::fleet) enum Payload {
     Stop {
         target: StopTarget,
     },
+    /// A stop by the thread alone (R-773): the hub takes the target from the live offer,
+    /// so the caller never sees a process ID. Only the request has this form; the command that
+    /// the hub stores and delivers is `Stop`.
+    StopLive {
+        stop: LiveStop,
+    },
 }
 
 impl Payload {
@@ -41,7 +49,7 @@ impl Payload {
         match self {
             Self::Prompt { .. } => "prompt",
             Self::Answer { .. } => "answer",
-            Self::Stop { .. } => "stop",
+            Self::Stop { .. } | Self::StopLive { .. } => "stop",
         }
     }
 
@@ -49,7 +57,7 @@ impl Payload {
         match self {
             Self::Prompt { .. } => Lane::Prompt,
             Self::Answer { .. } => Lane::Answer,
-            Self::Stop { .. } => Lane::Stop,
+            Self::Stop { .. } | Self::StopLive { .. } => Lane::Stop,
         }
     }
 
@@ -64,7 +72,7 @@ impl Payload {
     }
 }
 
-pub(super) fn valid_prompt(prompt: &str) -> bool {
+pub(in crate::fleet) fn valid_prompt(prompt: &str) -> bool {
     !prompt.trim().is_empty()
         && prompt.len() <= CONTENT_LIMIT
         && !prompt.contains('\0')
@@ -80,7 +88,7 @@ pub(in crate::fleet) struct CommandReceipt {
 }
 
 pub(in crate::fleet) async fn admit(
-    (db, actor, pace): (&PgPool, Actor, &MutationPace),
+    (db, actor, (pace, caller)): (&PgPool, Actor, (&MutationPace, Caller)),
     account: Uuid,
     (command, thread): (&str, Uuid),
     payload: Payload,
@@ -93,7 +101,7 @@ pub(in crate::fleet) async fn admit(
     let receipt = if let Some(prior) = retry(&mut tx, account, (command, thread), &payload).await? {
         prior
     } else {
-        pace.admit(account, payload.lane())?;
+        pace.admit(account, (caller, payload.lane()))?;
         let device = control::thread_device(&mut *tx, thread).await?;
         store::lock_device(&mut tx, device).await?;
         let at = store::now(&mut tx).await?;
@@ -144,6 +152,10 @@ async fn admit_new(
     let row = control::bound(conn, owner, thread, at)
         .await?
         .ok_or(Error::Refused("thread_unknown"))?;
+    // The retry identity is the request as the caller sent it, also for a stop by the thread.
+    let fingerprint = store::fingerprint(conn, KEY, "command", &(thread, payload)).await?;
+    let resolved = live_stop::resolve(conn, (owner, at), row.id, payload).await?;
+    let payload = resolved.as_ref().unwrap_or(payload);
     check_offer(conn, (owner, at), row.id, payload).await?;
     store::expire_waiting(conn, owner.device, at).await?;
     if matches!(payload, Payload::Stop { .. }) {
@@ -155,7 +167,6 @@ async fn admit_new(
         matches!(payload, Payload::Prompt { .. }),
     )
     .await?;
-    let fingerprint = store::fingerprint(conn, KEY, "command", &(thread, payload)).await?;
     insert(conn, (owner, row.id, command, at), payload, fingerprint).await?;
     receipt(conn, owner.account, command).await
 }
@@ -171,7 +182,7 @@ async fn check_offer(
         return Err(Error::Refused(match payload {
             Payload::Prompt { .. } => "thread_unknown",
             Payload::Answer { .. } => "invalid_answer",
-            Payload::Stop { .. } => "target_stale",
+            Payload::Stop { .. } | Payload::StopLive { .. } => "target_stale",
         }));
     }
     if matches!(payload, Payload::Prompt { .. }) {
@@ -197,6 +208,7 @@ fn offered(offer: &control::Offer, payload: &Payload) -> bool {
         Payload::Stop { target } => {
             offer.actions.contains(&Action::Stop) && offer.stop_targets.contains(target)
         }
+        Payload::StopLive { .. } => false,
     }
 }
 

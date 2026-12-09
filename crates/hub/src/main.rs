@@ -20,6 +20,7 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
+        bots::runner::channel::Link,
         builds,
         events::{self, Bus, process_log},
         metrics, sessions,
@@ -30,6 +31,7 @@ use anima_hub::{
     serve_until,
     work::projects,
 };
+use anima_runner_channel::admission::Need;
 use sqlx::PgPool;
 
 /// Signals buffered for each live subscriber (LOG-010).
@@ -199,6 +201,24 @@ fn private_sockets(
     ))
 }
 
+/// One deny list for every outbound connection; `tunnels` says which path takes it how.
+/// A hub with a link reaches the computers of the link through its dial socket (HMD-048).
+fn address_policy(config: &Config) -> AddressPolicy {
+    let link_dial = config.link_control.as_deref();
+    AddressPolicy::new(config.probe_deny.clone())
+        .reaching_link(link_dial.and_then(anima_hub::config::dial_socket))
+}
+
+/// The handle of the runner: `NOT_INSTALLED` without a socket (K12 Section 12). The size rule
+/// takes the placeholders of K12 Section 9 until TH219 measures a run.
+fn runner_link(installed: bool) -> Link {
+    if installed {
+        Link::new(Need::PLACEHOLDER)
+    } else {
+        Link::absent()
+    }
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
@@ -212,11 +232,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     #[cfg(unix)]
     let artifacts = artifact_store(config.artifact_storage.clone(), clock.clone()).await?;
     let pool = database(&config).await?;
-    // One deny list for every outbound connection; `tunnels` says which path takes it how.
-    // A hub with a link reaches the computers of the link through its dial socket (HMD-048).
-    let link_dial = config.link_control.as_deref();
-    let policy = AddressPolicy::new(config.probe_deny.clone())
-        .reaching_link(link_dial.and_then(anima_hub::config::dial_socket));
+    let policy = address_policy(&config);
     let live = open_sessions(&pool, clock.now())
         .await?
         .denying(policy.clone());
@@ -224,10 +240,10 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.
     let hosted = upkeep::hosted(&config, &pool, &bus, &clock).await;
-    let feed = metrics::Feed::new();
     let sources = source_reach(&files, &policy)?;
     let dependencies = Dependencies {
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
+        runner: runner_link(config.runner.is_some()),
         config,
         clock: clock.clone(),
         pool: pool.clone(),
@@ -235,13 +251,14 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         vault,
         live: live.clone(),
         policy,
-        metrics_feed: feed,
+        metrics_feed: metrics::Feed::new(),
         build_updates: builds::Updates::new(),
         bucket,
         vpn_feed: vpn::Feed::new(),
         sources,
         files,
         reminders: reminders::Live::default(),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).
@@ -290,7 +307,7 @@ async fn open_sessions(
 /// Migrates as the owner role; serving never migrates (R-016).
 async fn migrate(config: &Config) -> Result<(), StartError> {
     let pool = connect(config).await?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    anima_hub::MIGRATIONS.run(&pool).await?;
     Ok(())
 }
 

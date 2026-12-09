@@ -39,7 +39,7 @@ async fn upload(hub: &Daemons, token: &str, summary: &Value, sequence: i64) -> (
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn thread_handoff_replays_a_commit_between_snapshot_and_resume(pool: PgPool) {
