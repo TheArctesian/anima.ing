@@ -33,6 +33,7 @@ pub mod conversation;
 #[cfg(test)]
 mod drive_tests;
 pub mod refresh;
+mod repository;
 mod session;
 mod talk;
 pub mod transcript;
@@ -168,55 +169,6 @@ impl Life {
             }
             _ => Err(failed("secret_failed")),
         }
-    }
-
-    /// Step 5: the clone and the branch, with the token through the credential helper only.
-    async fn clone_repository(&self, prepared: &Prepared) -> Result<(), Ending> {
-        let Some(workspace) = &prepared.repository else {
-            return Ok(());
-        };
-        let helper = format!("!{} credential", self.children.program.display());
-        let git = |arguments: &[&str]| {
-            let mut command = self
-                .children
-                .command(std::path::Path::new("git"), prepared.user);
-            command
-                .env("HOME", &prepared.home)
-                .env("GIT_TERMINAL_PROMPT", "0")
-                .env("GIT_CONFIG_NOSYSTEM", "1")
-                .args([
-                    "-c",
-                    "credential.helper=",
-                    "-c",
-                    &format!("credential.helper={helper}"),
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                ])
-                .args(arguments)
-                .current_dir(&prepared.workspace);
-            command
-        };
-        let clone = [
-            "clone",
-            "--quiet",
-            "--single-branch",
-            "--branch",
-            &workspace.base,
-            "--",
-            &workspace.repository,
-            ".",
-        ];
-        let switch = ["switch", "--quiet", "--create", &workspace.branch];
-        for arguments in [&clone[..], &switch[..]] {
-            let status = git(arguments)
-                .status()
-                .await
-                .map_err(|_| failed("step_failed"))?;
-            if !status.success() {
-                return Err(failed("step_failed"));
-            }
-        }
-        Ok(())
     }
 
     /// Steps 5 to 7: the clone, then the program until it ends, is stopped or reaches the

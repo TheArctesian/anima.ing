@@ -130,14 +130,13 @@ pub(super) async fn command(
         .map_err(|error| refusal(&error))
 }
 
-/// The live offer of a thread on the hub: `Some(None)` when it has none now; `None` when the
-/// thread is not on the hub.
-pub(super) async fn offer(
-    ctx: &Context<'_>,
-    account: Uuid,
-    thread: Uuid,
-) -> Result<Option<Option<Offer>>> {
-    Ok(hub_thread(ctx, account, thread)
-        .await?
-        .map(|runner| runner.offer(thread)))
+/// The live offer of a thread: from the runner when the thread is on the hub, else the last offer
+/// that its node reported.
+pub(super) async fn offer(ctx: &Context<'_>, account: Uuid, thread: Uuid) -> Result<Option<Offer>> {
+    if let Some(runner) = hub_thread(ctx, account, thread).await? {
+        return Ok(runner.offer(thread));
+    }
+    remote::control(pool(ctx)?, account, thread)
+        .await
+        .map_err(|error| refusal(&error))
 }

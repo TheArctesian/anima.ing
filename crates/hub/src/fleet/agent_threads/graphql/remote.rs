@@ -70,13 +70,7 @@ impl RemoteQuery {
         ctx: &Context<'_>,
         thread: ID,
     ) -> Result<AgentThreadControlView> {
-        let (account, id) = (account(ctx)?, uuid(&thread)?);
-        let offer = match on_hub::offer(ctx, account, id).await? {
-            Some(offer) => offer,
-            None => remote::control(pool(ctx)?, account, id)
-                .await
-                .map_err(|error| refusal(&error))?,
-        };
+        let offer = on_hub::offer(ctx, account(ctx)?, uuid(&thread)?).await?;
         Ok(AgentThreadControlView {
             thread,
             offer: offer.as_ref().map(shape::view).transpose()?,
