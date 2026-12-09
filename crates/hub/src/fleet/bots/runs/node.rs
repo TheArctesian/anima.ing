@@ -17,7 +17,10 @@ use super::super::{
     store::{self, runs as stored},
     trail::{self, HUB_CLIENT},
 };
-use super::{Starter, audit, choice, given};
+use super::{
+    Starter, audit, choice, given,
+    reply::{self, Ended},
+};
 use crate::fleet::{
     agent_threads::remote::{self, Owner, Pair},
     events::Operator,
@@ -119,7 +122,8 @@ async fn launch(
 }
 
 /// Reads the receipt of the launch `run` of `bot`: names its thread on the trigger when the node
-/// bound one, and clears the active run when the launch ended. Returns whether it ended.
+/// bound one, and clears the active run when the launch ended; the call that cleared it posts the
+/// reply of a bound thread (THR-270). Returns whether it ended.
 ///
 /// # Errors
 /// `Database`.
@@ -138,8 +142,20 @@ pub(super) async fn settle(starter: &Starter, bot: &Bot, run: Uuid) -> Result<bo
     if let Some(thread) = receipt.thread {
         stored::bind_thread(pool, run, thread).await?;
     }
-    if choice::ended_on_node(receipt.state, receipt.binding) {
-        return stored::release(pool, bot.id, run).await;
+    if !choice::ended_on_node(receipt.state, receipt.binding) {
+        return Ok(false);
     }
-    Ok(false)
+    let released = stored::release(pool, bot.id, run).await?;
+    if let (true, Some(thread), Place::Node { device, .. }) =
+        (released, receipt.thread, &bot.definition.place)
+    {
+        let ended = Ended {
+            bot: bot.id,
+            run,
+            thread,
+            device: Some(*device),
+        };
+        reply::post(&starter.running, ended).await;
+    }
+    Ok(released)
 }

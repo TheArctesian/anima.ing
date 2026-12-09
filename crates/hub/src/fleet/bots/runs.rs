@@ -7,7 +7,9 @@
 //! A run on the hub gets the copy of the sign-in that the hub opens for it, a token that can push
 //! to its one repository for at most one hour, renewed while the run lives (OD-THR158 A), and the
 //! text of its event read again and handed in the fence of THR-269 only while nobody edited it
-//! (TH198, finding 2). The reports of the run come back on the channel ([`follow`]).
+//! (TH198, finding 2). The reports of the run come back on the channel ([`follow`]). When the
+//! trigger was an issue or a pull request, the final message of the run is posted there once as
+//! its reply ([`reply`], THR-270, task TH192).
 //!
 //! The clock is a parameter of each round, and the random bytes are a parameter of the hub
 //! (CQ-021). No prompt, sign-in, token or text of GitHub reaches a log line, an audit entry or an
@@ -21,6 +23,7 @@ pub mod forge;
 mod given;
 mod hub;
 mod node;
+mod reply;
 #[cfg(test)]
 mod tests;
 mod thread;

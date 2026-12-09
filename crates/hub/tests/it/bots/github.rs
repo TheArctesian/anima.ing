@@ -1,7 +1,11 @@
 //! GitHub as the bot runs of task TH193 see it in a test: one repository, a push token that the
-//! test can find in the frames, and a count of the tokens minted and revoked (OD-THR158 A).
+//! test can find in the frames, a count of the tokens minted and revoked (OD-THR158 A), and each
+//! reply that a run posted (THR-270, task TH192).
 
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{
+    Mutex, PoisonError,
+    atomic::{AtomicBool, AtomicUsize, Ordering},
+};
 
 use anima_hub::{
     fleet::{
@@ -24,6 +28,7 @@ pub(super) struct Github {
     pub(super) revoked: AtomicUsize,
     /// Each issue or comment changed after the gate read it; else GitHub cannot be reached.
     pub(super) edited: AtomicBool,
+    replies: Mutex<Vec<(u64, String)>>,
 }
 
 #[async_trait]
@@ -56,5 +61,23 @@ impl Forge for Github {
 
     async fn revoke(&self, _: PushToken) {
         self.revoked.fetch_add(1, Ordering::SeqCst);
+    }
+
+    async fn reply(&self, _: RepositoryId, number: u64, body: &str) -> Result<(), Unreached> {
+        self.replies
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((number, body.to_owned()));
+        Ok(())
+    }
+}
+
+impl Github {
+    /// Each reply that the hub posted: the issue or pull request, and the body.
+    pub(super) fn replies(&self) -> Vec<(u64, String)> {
+        self.replies
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }
