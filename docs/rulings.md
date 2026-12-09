@@ -7766,3 +7766,20 @@ It decides:
 It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
 Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
 
+## R-NEW-buildprofiles — Build the GPU hardware profiles and the aarch64 CI lane now, untested on real hardware
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+OS3-R21; R-775; R-777; OD-AOS15 (4)). The session asked for a yes or no on two things: (1) buy a used Mac mini M1 now and
+a ThinkPad T14s Gen 6 later; (2) start building the hardware profiles (OS3-R21) and the virtual-machine CI checks for
+ARM. The operator wrote: "Just start building it an mention that it is untested"
+
+It decides:
+
+1. OS3-R21 is authorized. The session builds it and says, in the task row, the human check and the message, that it is
+   not tested on real hardware.
+2. The aarch64 CI lane of OD-AOS15 (4) A is authorized as OS3-R24: the free `ubuntu-24.04-arm` runner builds and tests
+   the daemon, the link and the OS controllers. Its QEMU boot lanes wait for the image of OS3-R22.
+
+It does not decide: the test machines (the Mac mini M1 and the ThinkPad), the Asahi kernel in a signed image, or the
+authorization of OS3-R22 or OS3-R23.
+
