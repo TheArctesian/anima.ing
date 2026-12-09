@@ -13,15 +13,24 @@ test("an interrupted gate can wait for macOS and retry even after the aggregate 
   });
 });
 
-test("a failed step, a failed base, or another unsuccessful gate disallows a targeted retry", () => {
-  expect(failedGate([{ ...lint, steps: [{ conclusion: "failure" }] }, macos])).toEqual({ failedJob: "rust-lint" });
+test("a runner lost inside a step still leaves the retry to the annotations of the job", () => {
+  expect(failedGate([{ ...lint, steps: [{ conclusion: "failure" }] }, macos])).toEqual({ failedJob: "rust-lint", interruptedJob: 42 });
+});
+
+test("a macOS job that GitHub cancelled without a runner is the one candidate for a retry", () => {
+  const unstarted: GateJob = { ...macos, status: "completed", conclusion: "cancelled" };
+  expect(failedGate([unstarted, { ...lint, conclusion: "success" }, aggregate])).toEqual({ failedJob: "macos", interruptedJob: 43 });
+});
+
+test("a failed base, a lone aggregate failure, or another unsuccessful gate disallows a targeted retry", () => {
   expect(failedGate([{ ...lint, name: "base" }])).toEqual({ failedJob: "base" });
+  expect(failedGate([{ ...lint, conclusion: "success" }, aggregate])).toEqual({ failedJob: "passed" });
   for (const conclusion of ["failure", "cancelled", "timed_out"]) {
     expect(failedGate([lint, { ...macos, status: "completed", conclusion }, aggregate])).toEqual({ failedJob: "rust-lint" });
   }
 });
 
-test("only the GitHub disconnect annotation qualifies, including across annotation pages", () => {
+test("only a GitHub runner fault qualifies, including across annotation pages", () => {
   const lost = {
     annotation_level: "failure",
     path: ".github",
@@ -37,5 +46,11 @@ test("only the GitHub disconnect annotation qualifies, including across annotati
     expect(runnerDisconnected([[failure]])).toBe(false);
   }
   expect(runnerDisconnected([[]])).toBe(false);
+  const unacquired = { ...lost, message: "The job was not acquired by Runner of type hosted even after multiple attempts" };
+  const capacity = { ...lost, annotation_level: "notice", message: "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." };
+  expect(runnerDisconnected([[unacquired, capacity]])).toBe(true);
+  const hung = { ...lost, message: "The job running on runner GitHub Actions 1000001234 has exceeded the maximum execution time of 30 minutes." };
+  expect(runnerDisconnected([[hung]])).toBe(true);
+  expect(runnerDisconnected([[{ ...hung, message: `${hung.message} Compilation failed.` }]])).toBe(false);
   expect(runnerDisconnected([[lost], [{ ...lost, message: "Compilation failed." }]])).toBe(false);
 });

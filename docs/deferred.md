@@ -31,7 +31,7 @@ Rules:
 | 7. Deployment, VPN, network and the agent | 5 | 25 | Before the next change to the VPS, and before the hosted launch. |
 | 8. Client | 19 | 57 | With the redesign of the interface (ui-redesign-plan.md). |
 | 9. Desktop shell | 2 | 9 | With the packaging of the one-click work. |
-| 10. Quality, gates and tests | 6 | 6 | Before the Phase 3 acceptance run, and at the next work on the gates. |
+| 10. Quality, gates and tests | 7 | 7 | Before the Phase 3 acceptance run, and at the next work on the gates. |
 | 11. Lists that mix many packages | 2 | 70 | Split each list into the areas above when its items are read next. They are not split in this version. |
 | 12. Notes on the sources | 3 | 0 | These lines came with the lists. They hold no item. |
 
@@ -911,6 +911,12 @@ Added 2026-11-12.
 - The motion audit file reads "NOT MET as worded" until the acceptance run re-runs it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+### The merge train (R-252)
+
+Added 2026-12-08 (operator, parked).
+
+- [ ] Split the merge train by area of the code: `dev` takes four or five lanes (for example the hub, the client and the documents), and each lane has a train of its own. Many sessions on one screen made each landing on that screen a new conflict for the other branches of that screen. The operator parked the idea on 2026-12-08: few sessions run now. Revisit when many sessions work on one area again.
 
 ## 11. Lists that mix many packages
 
