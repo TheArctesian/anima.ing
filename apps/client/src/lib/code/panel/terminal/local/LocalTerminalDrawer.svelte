@@ -2,7 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { checkLink, linkRefusalText } from '$lib/sessions/screen/remote/links';
   import type { ScreenHooks } from '$lib/sessions/screen/screen';
-  import type { ScriptRunStatus } from '$lib/agent-threads/workspace/project-scripts';
+  import type { ScriptRunStatus } from '$lib/agent-threads/workspace/execution/project-scripts';
   import { observeScriptResult, scriptResultWords } from './script-result';
   import FindBar from '$lib/sessions/view/pane/FindBar.svelte';
   import LinkConfirm from '$lib/sessions/view/pane/LinkConfirm.svelte';

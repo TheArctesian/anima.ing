@@ -1,4 +1,4 @@
-import type { ScriptRunStatus } from '$lib/agent-threads/workspace/project-scripts';
+import type { ScriptRunStatus } from '$lib/agent-threads/workspace/execution/project-scripts';
 import type { TerminalCalls } from '../../../panel/terminal/local/calls';
 
 interface WorkflowTerminal {

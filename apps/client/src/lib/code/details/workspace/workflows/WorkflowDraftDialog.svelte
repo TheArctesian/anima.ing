@@ -4,8 +4,8 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
-  import type { ProjectScript } from '$lib/agent-threads/workspace/project-scripts';
-  import type { StepDraft } from '$lib/agent-threads/workspace/workflows';
+  import type { ProjectScript } from '$lib/agent-threads/workspace/execution/project-scripts';
+  import type { StepDraft } from '$lib/agent-threads/workspace/execution/workflows';
 
   interface Props {
     scripts: readonly ProjectScript[];

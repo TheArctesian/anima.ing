@@ -1,4 +1,4 @@
-import type { ScriptRunStatus } from '$lib/agent-threads/workspace/project-scripts';
+import type { ScriptRunStatus } from '$lib/agent-threads/workspace/execution/project-scripts';
 import type { TerminalReply } from '$lib/agent-threads/workspace/terminal';
 
 const RECEIPT_POLL_MS = 200;

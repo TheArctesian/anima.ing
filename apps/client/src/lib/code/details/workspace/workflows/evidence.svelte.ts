@@ -1,4 +1,4 @@
-import type { Workflow } from '$lib/agent-threads/workspace/workflows';
+import type { Workflow } from '$lib/agent-threads/workspace/execution/workflows';
 import type { TerminalScriptContext } from '../../../panel/terminal/local/script-context';
 import { workflowEvidence, workflowTerminalStatus } from './workflow-terminal';
 

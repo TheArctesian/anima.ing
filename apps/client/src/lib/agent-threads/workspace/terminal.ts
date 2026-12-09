@@ -1,5 +1,5 @@
-import { projectScriptsFrom, scriptPreparedFrom, scriptStatusFrom, type ProjectScriptsReply, type ProjectScriptsRequest, type ScriptPreparedReply, type ScriptStatusReply } from './project-scripts';
-import { terminalIdentifier } from './terminal-id';
+import { projectScriptsFrom, scriptPreparedFrom, scriptStatusFrom, type ProjectScriptsReply, type ProjectScriptsRequest, type ScriptPreparedReply, type ScriptStatusReply } from './execution/project-scripts';
+import { terminalIdentifier } from './execution/terminal-id';
 
 export const TERMINAL_WRITE_LIMIT = 4096;
 export const LIVE_TERMINAL_LIMIT = 4;

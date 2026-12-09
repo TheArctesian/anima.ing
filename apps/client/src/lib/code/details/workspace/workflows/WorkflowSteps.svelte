@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Workflow, WorkflowStep } from '$lib/agent-threads/workspace/workflows';
+  import type { Workflow, WorkflowStep } from '$lib/agent-threads/workspace/execution/workflows';
   import Control from '../../row/Control.svelte';
 
   interface Props {

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
-  import type { ProjectScript } from '$lib/agent-threads/workspace/project-scripts';
-  import type { StepDraft, Workflow, WorkflowAction, WorkflowReply, WorkflowStep } from '$lib/agent-threads/workspace/workflows';
+  import type { ProjectScript } from '$lib/agent-threads/workspace/execution/project-scripts';
+  import type { StepDraft, Workflow, WorkflowAction, WorkflowReply, WorkflowStep } from '$lib/agent-threads/workspace/execution/workflows';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';

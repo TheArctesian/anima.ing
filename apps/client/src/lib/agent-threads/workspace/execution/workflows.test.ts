@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { outcomeFrom } from '../live/run';
+import { outcomeFrom } from '../../live/run';
 
 const WORKFLOW = '0190f000-0000-7000-8000-000000000010';
 const SCRIPT = '0190f000-0000-7000-8000-000000000011';

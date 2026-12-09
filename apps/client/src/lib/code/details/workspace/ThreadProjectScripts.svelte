@@ -5,7 +5,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { isMac } from '$lib/platform/mac';
-  import type { ProjectScript, ProjectScriptsReply, ProjectScriptsRequest } from '$lib/agent-threads/workspace/project-scripts';
+  import type { ProjectScript, ProjectScriptsReply, ProjectScriptsRequest } from '$lib/agent-threads/workspace/execution/project-scripts';
   import type { TerminalReply } from '$lib/agent-threads/workspace/terminal';
   import type { TerminalCalls } from '../../panel/terminal/local/calls';
   import CodeIcon from '../../icons/CodeIcon.svelte';
