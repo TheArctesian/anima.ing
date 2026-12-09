@@ -30,11 +30,11 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-osgpu | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
-| HT-NEW-osboot | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
-| HT-NEW-oslockout | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
+| HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
+| HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
+| HT-333 | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
-| HT-NEW-ossocket | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
+| HT-336 | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
@@ -9220,7 +9220,7 @@ Steps, on a real computer that you can erase:
    request does not finish in 10 seconds, the buttons turn on again.
 8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
    and the previous orientation returns when it ends.
-## HT-NEW-osupdate — Anima OS updates keep their free space and roll back with work running
+## HT-337 — Anima OS updates keep their free space and roll back with work running
 
 Status: Open. Plan: OS3-R15 of spare-computer-os.md.
 
@@ -9257,7 +9257,7 @@ the installed one:
 5. Unplug the network cable (or turn off Wi-Fi) and restart into a good release that you staged before.
    Expected: the boot menu shows for about one second. The console comes up and the update is kept (status
    `current`); it is not rolled back because the hub cannot be reached.
-## HT-NEW-ossocket — The agent cannot take the owner socket of the runner on Anima OS
+## HT-336 — The agent cannot take the owner socket of the runner on Anima OS
 
 Status: Open. Plan: OS3-R16 of spare-computer-os.md.
 
@@ -9286,7 +9286,7 @@ Steps, on an Anima OS node with a build of the branch:
    Expected: each try fails as in the steps 2 and 3.
 5. In the console of the node, press Stop on the thread.
    Expected: the thread stops in a few seconds, and the console shows it as stopped.
-## HT-NEW-osgpu — Anima OS on real PCs with PC firmware only
+## HT-331 — Anima OS on real PCs with PC firmware only
 
 Status: Open. Plan: OS3-R13 of spare-computer-os.md.
 
@@ -9312,7 +9312,7 @@ Steps, for each PC that you have (one with an Intel GPU, one with an AMD GPU, on
 
 Result: Open.
 
-## HT-NEW-osboot — Anima OS boot waits and the shared console
+## HT-329 — Anima OS boot waits and the shared console
 
 Status: Open. Plan: OS3-R14 of spare-computer-os.md.
 
@@ -9347,7 +9347,7 @@ Steps:
 
 Result: Open.
 
-## HT-NEW-oslockout — Anima OS password lockout and the confined services
+## HT-333 — Anima OS password lockout and the confined services
 
 Status: Open. Plan: OS3-R14 of spare-computer-os.md. Related: HT-192.
 
@@ -9377,7 +9377,7 @@ Steps:
    Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
    client; an application installs through Hosting.
 5. Do the steps of HT-192 on this build. Expected: the result of HT-192.
-## HT-NEW-osscale — Anima OS console scale on a 4K panel and after a rotation
+## HT-335 — Anima OS console scale on a 4K panel and after a rotation
 
 Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
@@ -9407,7 +9407,7 @@ Steps, on a computer with Anima OS of this build and a 3840×2160 panel:
 
 Result: Open.
 
-## HT-NEW-oslock — Anima OS console locks itself after a remote unlock
+## HT-332 — Anima OS console locks itself after a remote unlock
 
 Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
@@ -9437,7 +9437,7 @@ Steps, on a computer with Anima OS of this build, a monitor, and a second comput
    Expected: the console is locked.
 
 Result: Open.
-## HT-NEW-osvnc — Anima OS console over a real VNC or RDP link
+## HT-338 — Anima OS console over a real VNC or RDP link
 
 What was built: the console of the spare-computer OS draws from shared parts
 and a fluid layout (OS3-R19, `os/console/`). The hero animation stops while a
@@ -9469,7 +9469,7 @@ Steps, on a computer that runs Anima OS with this console:
 Result: Open.
 
 
-## HT-NEW-osfloor — Anima OS fresh install has the update floor of its release
+## HT-330 — Anima OS fresh install has the update floor of its release
 
 What was built: a signed Anima OS release build chooses its version once,
 before the build, and writes it into the installed system as

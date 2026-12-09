@@ -26,7 +26,7 @@ answers at once. The causes found by the review (a scrollbar that appears, a
 header that fills in late) are removed in the CSS: `scrollbar-gutter: stable`
 on `main`, a reserved height for the header status, and `content-visibility`
 with `contain-intrinsic-size` on the workload lists. A run on the installed
-computer is in HT-NEW-osvnc.
+computer is in HT-338.
 
 The hero stops while a remote connection is open, while the page is hidden, in
 reduced motion, and after three frames longer than 24 ms.
