@@ -94,8 +94,7 @@
       "agent_threads",
       "jobs",
       "artifacts",
-      "checkout",
-      "bots"
+      "checkout"
     ],
     "notifications": [
       "events",

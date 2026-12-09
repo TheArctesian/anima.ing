@@ -1,5 +1,6 @@
 //! Compose the hub routes under the shared network and origin policy.
 mod graphql;
+mod sign_in_copies;
 pub mod web_client;
 
 use std::{path::Path, sync::Arc};
@@ -35,8 +36,11 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         vault.clone(),
     )
     .layer(axum::Extension(session_reads.clone()))
-    .layer(axum::Extension(sign_in_copies.clone()))
-    .layer(axum::Extension(runner.clone()))
+    .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {
+        book: sign_in_copies.clone(),
+        runner: runner.clone(),
+    })
+        as Arc<dyn fleet::metrics::SignInCopies>))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))

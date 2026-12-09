@@ -22,6 +22,7 @@ use axum::{
     body::Body,
     extract::ConnectInfo,
     http::{Request, StatusCode, header},
+    response::Response,
 };
 use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use http_body_util::BodyExt as _;
@@ -137,11 +138,16 @@ impl Daemons {
         self
     }
 
-    /// Sends `request` from `from`; the status and the body text.
-    pub async fn send(&self, mut request: Request<Body>, from: &str) -> (StatusCode, String) {
+    /// Sends `request` from `from`; the whole answer, with its headers.
+    pub async fn answer(&self, mut request: Request<Body>, from: &str) -> Response {
         let peer: SocketAddr = format!("{from}:50000").parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        let response = self.router.clone().oneshot(request).await.unwrap();
+        self.router.clone().oneshot(request).await.unwrap()
+    }
+
+    /// Sends `request` from `from`; the status and the body text.
+    pub async fn send(&self, request: Request<Body>, from: &str) -> (StatusCode, String) {
+        let response = self.answer(request, from).await;
         let status = response.status();
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         (status, String::from_utf8_lossy(&bytes).into_owned())

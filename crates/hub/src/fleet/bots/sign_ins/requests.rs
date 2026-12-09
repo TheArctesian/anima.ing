@@ -185,6 +185,26 @@ impl CopyRequests {
         })
     }
 
+    /// Holds the long request of `device` for at most `longest` (K8 Section 14.3): `None`
+    /// while another is open or the hub stops, else the request that came in that time, if one did.
+    /// It takes the time of the clock; the lock is never held across the wait.
+    pub async fn wait(&self, device: DeviceId, longest: Duration) -> Option<Option<SignInRequest>> {
+        let hold = self.hold(device, Instant::now())?;
+        let ringing = async {
+            loop {
+                if let Some(request) = self.offer(device, Instant::now()) {
+                    return request;
+                }
+                // `notify_one` keeps a permit when no request waits, so a copy asked between the
+                // offer and this wait still rings.
+                hold.bell.notified().await;
+            }
+        };
+        let request = tokio::time::timeout(longest, ringing).await.ok();
+        drop(hold);
+        Some(request)
+    }
+
     /// Gives `copy` from `device` to the live request that it names, for its program. The checks
     /// of the body run outside the lock, before the search, so a broken body is
     /// [`Delivery::Broken`] whether or not a request matches: the answer tells nothing about a

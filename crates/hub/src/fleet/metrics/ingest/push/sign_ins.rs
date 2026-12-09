@@ -3,8 +3,9 @@
 //! table, event or log line of these routes holds a byte, its base64, a path or a `request`
 //! value (LOG-007), and a refusal never echoes the body. The body buffers are wiped on drop.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
+use async_trait::async_trait;
 use axum::{
     Extension, Router,
     extract::{Request, State},
@@ -12,10 +13,12 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{
-    MAX_SIGN_IN_COPY, RefusalCode, SignInCopy, SignInRequests, SignInRequestsPoll,
+    MAX_SIGN_IN_COPY, RefusalCode, SignInCopy, SignInRequest, SignInRequests, SignInRequestsPoll,
+    SignIns, SignInsReceipt,
 };
-use tokio::time::Instant;
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
@@ -26,15 +29,49 @@ use super::{
     },
     session_reads::node,
 };
-use crate::fleet::bots::sign_ins::requests::{CopyRequests, Delivery};
+use crate::{fleet::events::Bus, ids::DeviceId};
 
 /// How long the hub holds a request with no copy for the node (K8 Section 14.3).
 const HELD: Duration = Duration::from_secs(25);
 /// The largest body of a long request (K8 Section 14).
 const MAX_POLL: usize = 4096;
 
-/// The two routes of K8 Sections 14.3 and 14.5. The book comes as an extension that the hub's
-/// router layers on, the same value the schema holds.
+/// What runs after the commit of a push that deleted copies of sign-ins: their runs stop.
+pub type AfterCommit = Box<dyn FnOnce() + Send>;
+/// The failure of the owner of the copies, kept only as the source of [`super::super::Error`].
+pub type CopiesError = Box<dyn std::error::Error + Send + Sync>;
+/// The value that the hub's router layers on the daemon routes.
+pub(in crate::fleet::metrics::ingest) type Copies = Arc<dyn SignInCopies>;
+
+/// What the long request, the copy and the push ask of the owner of the copies of sign-ins (K8
+/// Section 14). `bots` owns the book of requests and the table of the reported states; wiring
+/// implements this over them (`routing::sign_in_copies`), so that `metrics` does not import
+/// `bots` (K3).
+#[async_trait]
+pub trait SignInCopies: Send + Sync {
+    /// Holds the long request of `device` for at most `held`: `None` while another is open or
+    /// the hub stops, else the request that came, if one did.
+    async fn wait(&self, device: DeviceId, held: Duration) -> Option<Option<SignInRequest>>;
+
+    /// Gives `copy` from `device` to the request that it names; `true` when the body broke K8
+    /// Section 14.5, whether or not a request matched.
+    fn deliver(&self, device: DeviceId, copy: &SignInCopy) -> bool;
+
+    /// Stores the sign-in states of `device` in the push transaction; the step that it returns
+    /// runs after the commit.
+    ///
+    /// # Errors
+    /// The store or the audit entry failed.
+    async fn record(
+        &self,
+        conn: &mut PgConnection,
+        (bus, device, now): (&Bus, DeviceId, DateTime<Utc>),
+        report: &SignIns,
+    ) -> Result<(SignInsReceipt, AfterCommit), CopiesError>;
+}
+
+/// The two routes of K8 Sections 14.3 and 14.5. The copies come as an extension that the hub's
+/// router layers on.
 pub(in crate::fleet::metrics::ingest) fn routes() -> Router<DaemonState> {
     Router::new()
         .route("/daemon/v1/sign-ins/requests", post(requests))
@@ -54,14 +91,14 @@ fn empty() -> Response {
 /// when none came within 25 seconds. Not wrapped in the ten-second answer deadline.
 async fn requests(
     State(state): State<DaemonState>,
-    Extension(book): Extension<CopyRequests>,
+    Extension(copies): Extension<Copies>,
     request: Request,
 ) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
     };
     let now = state.clock.now();
-    match held(&state, &book, request).await {
+    match held(&state, copies.as_ref(), request).await {
         Ok(answer) => answer,
         Err(stop) => {
             state
@@ -75,7 +112,7 @@ async fn requests(
 /// `MALFORMED` when it breaks K8 Section 14.5, and the request that it names then ends.
 async fn copy(
     State(state): State<DaemonState>,
-    Extension(book): Extension<CopyRequests>,
+    Extension(copies): Extension<Copies>,
     request: Request,
 ) -> Response {
     within(state.deadlines.answer, async {
@@ -83,7 +120,7 @@ async fn copy(
             return unmounted();
         };
         let now = state.clock.now();
-        match deliver(&state, &book, request).await {
+        match deliver(&state, copies.as_ref(), request).await {
             Ok(()) => empty(),
             Err(stop) => state.stopped(stop, (Route::SignInCopy, client), now).await,
         }
@@ -93,7 +130,7 @@ async fn copy(
 
 async fn held(
     state: &DaemonState,
-    book: &CopyRequests,
+    copies: &dyn SignInCopies,
     request: Request,
 ) -> Result<Response, Stop> {
     let (device, headers, body) = node(state, request).await?;
@@ -106,33 +143,23 @@ async fn held(
     if poll.device != Uuid::from(device) {
         return Err(refused(RefusalCode::WrongDevice));
     }
-    let Some(hold) = book.hold(device, Instant::now()) else {
-        return Ok(busy());
-    };
-    let wait = async {
-        loop {
-            if let Some(request) = book.offer(device, Instant::now()) {
-                return request;
-            }
-            // `notify_one` keeps a permit when no request waits, so a copy asked between the
-            // offer and this wait still rings.
-            hold.bell.notified().await;
-        }
-    };
-    let answer = match tokio::time::timeout(HELD, wait).await {
-        Ok(request) => refusals::json(
+    Ok(match copies.wait(device, HELD).await {
+        None => busy(),
+        Some(Some(request)) => refusals::json(
             StatusCode::OK,
             &SignInRequests {
                 requests: vec![request],
             },
         ),
-        Err(_) => empty(),
-    };
-    drop(hold);
-    Ok(answer)
+        Some(None) => empty(),
+    })
 }
 
-async fn deliver(state: &DaemonState, book: &CopyRequests, request: Request) -> Result<(), Stop> {
+async fn deliver(
+    state: &DaemonState,
+    copies: &dyn SignInCopies,
+    request: Request,
+) -> Result<(), Stop> {
     let (device, headers, body) = node(state, request).await?;
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, &headers, body, MAX_SIGN_IN_COPY)
@@ -144,8 +171,8 @@ async fn deliver(state: &DaemonState, book: &CopyRequests, request: Request) -> 
     if copy.device != Uuid::from(device) {
         return Err(refused(RefusalCode::WrongDevice));
     }
-    match book.deliver(device, &copy, Instant::now()) {
-        Delivery::Taken | Delivery::Unasked => Ok(()),
-        Delivery::Broken => Err(refused(RefusalCode::Malformed)),
+    if copies.deliver(device, &copy) {
+        return Err(refused(RefusalCode::Malformed));
     }
+    Ok(())
 }

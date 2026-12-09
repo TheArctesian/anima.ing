@@ -15,11 +15,13 @@ use daemon_core::{
 };
 use sqlx::{PgConnection, PgPool};
 
-use super::samples::Rows;
+use super::{
+    samples::Rows,
+    sign_ins::{AfterCommit, SignInCopies},
+};
 use crate::{
     fleet::{
         agent_threads, agent_usage,
-        bots::sign_ins::{CopiedSignIn, sources},
         devices::{self, Distribution, MetricsSource},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
@@ -62,6 +64,9 @@ pub(super) struct Push<'a> {
     /// `None`: the sign-in states are unchanged; `Some`: a greater revision replaces them (K8
     /// Section 14.2).
     pub(super) sign_ins: Option<&'a SignIns>,
+    /// The owner of the copies of sign-ins; a router without it (a test of metrics alone) keeps
+    /// no sign-in state and names no receipt, so the daemon sends the states again.
+    pub(super) copies: Option<&'a dyn SignInCopies>,
 }
 
 /// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
@@ -69,9 +74,9 @@ pub(super) struct Receipts {
     pub(super) threads: Option<ThreadSummariesReceipt>,
     pub(super) sessions: Option<SessionReferencesReceipt>,
     pub(super) sign_ins: Option<SignInsReceipt>,
-    /// The copies of sign-ins that a sign-out on the node deleted; their runs stop after the
+    /// Stops the runs of each copy of a sign-in that a sign-out on the node deleted, after the
     /// commit (`forgetSignIn`).
-    pub(super) removed: Vec<CopiedSignIn>,
+    pub(super) after: Option<AfterCommit>,
 }
 
 pub(super) enum Written {
@@ -222,19 +227,20 @@ async fn record_agents(
     let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
     let sessions =
         agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
-    let (sign_ins, removed) = match push.sign_ins {
-        Some(report) => {
-            let reported = sources::record_reported(tx, (bus, push.device), report, now)
+    let (sign_ins, after) = match (push.sign_ins, push.copies) {
+        (Some(report), Some(copies)) => {
+            let (receipt, after) = copies
+                .record(tx, (bus, push.device, now), report)
                 .await
                 .map_err(Error::SignIns)?;
-            (Some(reported.receipt), reported.removed)
+            (Some(receipt), Some(after))
         }
-        None => (None, Vec::new()),
+        _ => (None, None),
     };
     Ok(Receipts {
         threads,
         sessions,
         sign_ins,
-        removed,
+        after,
     })
 }

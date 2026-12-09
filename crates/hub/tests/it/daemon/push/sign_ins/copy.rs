@@ -9,7 +9,10 @@ use std::{
 };
 
 use anima_hub::fleet::events::process_log;
-use axum::http::StatusCode;
+use axum::{
+    body::Body,
+    http::{Request, StatusCode, header},
+};
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -17,7 +20,7 @@ use super::{
     SECRET, asked, base64, code, copied_with, copy_body, held, login_file, message, request_of,
     send_copy,
 };
-use crate::daemon::harness::{DOCKER_HOST, Daemons, PVE_01, pushing_now};
+use crate::daemon::harness::{DOCKER_HOST, Daemons, PERMITTED, PVE_01, pushing_now};
 
 #[derive(Clone, Default)]
 struct Capture(Arc<Mutex<Vec<u8>>>);
@@ -258,4 +261,29 @@ async fn th205_one_long_request_for_each_node_and_a_foreign_device_is_refused(po
         .unwrap();
     assert_eq!(stranger.0, StatusCode::UNAUTHORIZED);
     first.abort();
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn th205_the_empty_answer_is_never_stored_by_a_cache(pool: PgPool) {
+    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let token = daemons.token_for(PVE_01).await;
+    let unasked = json!({ "request": "00000000-0000-4000-8000-000000000001", "program": "codex" });
+    let file = login_file();
+    let body = copy_body(PVE_01, &unasked, "sent", Some(&file));
+    let request = Request::post("/daemon/v1/sign-ins/copy")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(body.to_string()))
+        .unwrap();
+
+    let answer = daemons.answer(request, PERMITTED).await;
+
+    assert_eq!(answer.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        answer.headers().get(header::CACHE_CONTROL).unwrap(),
+        "no-store"
+    );
 }
