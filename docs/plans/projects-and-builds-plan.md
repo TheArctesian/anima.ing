@@ -1508,7 +1508,7 @@ Group B: runners.
 | B8s | Retry a gate once for a confirmed GitHub-hosted runner fault (R-252, CQ-010). | The operator approved keeping the other gates of the same train. | Keep the train ref while the other jobs finish. Retry only the interrupted job on the same run and commit. Require the aggregate gate to pass. A second or distinct failure follows the normal split rule. A runner fault is the one failure annotation of the job: the runner lost communication (also inside a step), GitHub did not acquire a runner (a cancelled macOS job), or the job reached its limit. The job `rust-lint` stops at 30 minutes, so that a hung runner does not hold the train for an hour (operator, 2026-12-08). | Built on `quality/train-runner-retry`; the wider faults on `fix/train-runner-faults`. | [HT-307](../need-human-testing.md#ht-new-trainrunnerretry--retry-a-disconnected-runner-on-the-same-train) |
 | B8t | Start the Linux AppImage and the bundled CLI with FUSE 3-only hosts (BLD-043, INS-005, INS-007). | The operator asked to fix direct Omarchy startup as well as the launcher. | Run the actual AppImage on Linux with only `fusermount3`, including a helper without setuid, and prove launcher migration, MCP initialize and extract-and-run. | Built at `e405fdba3` with launcher `effddbaaa`. The rebuilt amd64 AppImage passed bare startup and MCP initialize with only a capability-only FUSE 3 helper in a Linux container. The published runtime exited 127 in the same fixture. The desktop window opened in Xvfb. Native Omarchy and signed-update acceptance remain in HT-036. |
 | B8u | Build the hub image on `dev` before a release, and fail fast when a bun patch file is missing in the image (the failure of the hub image build of the release 0.8.34). One PR, a few hours. (1) `deploy/hub/Dockerfile`: the web stage copies `apps/client/patches` before `RUN bun install --frozen-lockfile --filter @anima/client`. (2) `deploy/bin/docker-patches-check.ts` reads `patchedDependencies` of `package.json`, `deploy/hub/Dockerfile` and its ignore file. It fails unless each patch file is in the image, at its own path, before the first `bun install` of each stage that installs, and is in the build context. The quality group of the gates runs it, so each push runs it (gate 17 of 22). (3) `.github/workflows/hub-image-check.yml` builds `deploy/hub/Dockerfile` for linux/amd64 with the build step of `hub-image.yml`, on a push of a branch other than `main`, `staging`, `train/*` and `image/*`, only when `deploy/hub/**`, `package.json`, `bun.lock`, `**/patches/**` or the workflow file changes. It is a build only: no registry, no artifact, no secret. Out of scope: the TestFlight beta-group step, the OS preview railpack check, the timing-sensitive Mac streaming test of staging qualification, a route proxy build in this workflow, and the text of AGENTS.md. Always: build only. Ask: before a change of the triggers of `release.yml` or `hub-image.yml`. Never: push an image to a registry from this workflow, use a secret, or push to `main`. | Approved: R-755. The operator wrote, first-hand in the chat of the planner on 2026-12-07 at 2:57 PM PT: "yeah i approve it". This answers the question of the planner whether he approves B8u. Stephen asked for this task on a voice call earlier on 2026-12-07; that request was relayed. | Pass: `bun deploy/bin/docker-patches-check.ts` prints `docker-patches: ok` on the tree; it fails with `patch-not-copied` on the Dockerfile before the fix; `bun test deploy/test/docker-patches-check.test.ts` passes; `bun run quality:register` and `bun run quality:documents` pass; `actionlint .github/workflows/hub-image-check.yml` passes; a run of `hub-image-check` on a push that changes `deploy/hub/Dockerfile` builds the image. Fail: a patch file that is not copied before the install passes the check, or the workflow publishes an image or uses a secret. The `docker build` itself is Not verified on the planner box, which has no Docker. A staged copy of exactly the files that the web stage copies before the install installed 444 packages (exit 0); without the patches, `bun install` failed with `patch file not found`. | Built on `dev` (`e63688f9a`, test fix `31dbbc48e`). Approved: R-755 (2026-12-07, 2:57 PM PT). The GitHub run `hub-image-check` 47908307849 for `e63688f9a` passed, so a real `docker build` of the hub image passed. The gates run 47910567829 for `31dbbc48e` failed: the job `macos` was cancelled because GitHub did not give it a hosted runner ("The job was not acquired by Runner of type hosted even after multiple attempts"), and the job `passed` failed on that result. The jobs `base`, `bun`, `rust-lint`, `rust-test` and `go` succeeded. A full gates pass for `31dbbc48e` is Not verified. | `e63688f9a`, `31dbbc48e` |
-| B8v | Reuse proof of selected gates on a branch push after a mockup documentation fix (follow-up to B8m, R-252, R-254). | Operator requested this task on 2026-12-07. | For each branch push, publish the branch commit, pinned dev commit, merged tree, coverage, and sources in the run summary and an Actions artifact. Always run the repository quality and document gates. Require equal merged inputs and coverage from a successful run of this repository's gates workflow. Run the normal checks when proof is absent. Keep the train and staging rules. Record GitHub runs for reuse and invalidation, with runner time saved. | Not started | |
+| B8v | Reuse proof of selected gates on a branch push after a mockup documentation fix (follow-up to B8m, R-252, R-254). | Operator requested this task on 2026-12-07. | For each branch push, publish the branch commit, pinned dev commit, merged tree, coverage, and sources in the run summary and an Actions artifact. Always run the repository quality and document gates. Require equal merged inputs and coverage from a successful run of this repository's gates workflow. Run the normal checks when proof is absent. Keep the train and staging rules. Record GitHub runs for reuse and invalidation, with runner time saved. | Built. See [GitHub Actions evidence](#task-b8v-github-actions-evidence). | `8c93beb0a`, `e14896dde` |
 | B8w | Give the nightly desktop app its own folder and its own device link (R-764). The app reads its channel from the identifier that it was built with (`deploy/bin/nightly-config` adds `.nightly`). The folder of the nightly is `ing.anima.nightly` on macOS (as long as the stable name, so that the sockets of the link keep their 103 bytes, D-5) and `anima-nightly` on Linux. `anima-link unit install|remove|show -channel nightly` names its unit: `ing.anima.link.nightly`, `anima-link-nightly.service` or the Windows task `Anima.ing-Link-nightly-<SID>`. Its link takes the daemon socket `link-nightly.sock`. The enrolment of the daemon by the nightly comes first: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, and the stable app leaves the daemon alone while the link of the nightly serves its socket (`daemon_precedence`). The local hub stays in the folder of the stable app. | R-764 | The gates prove the names of the folder, the unit and the daemon socket of each channel, and which app enrols the daemon for each state of the two links. A nightly and a stable app on one computer each keep their own link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (HT-323). | Built on `fix/link-per-channel`. The installed apps wait for HT-323. | |
 | B8x | Split the Linux job `rust-test` of the workflow `gates` into parallel shards, so that a train run takes about 20 minutes, not about 42 (R-252, R-254). | Requested by the operator through the planning session on 2026-12-08. Train run 48143761845: the job `rust-test` compiled for 11 min 34 s and ran 8751 tests in 26.6 min with 2 threads; more threads or more compile jobs overload the hosted runner. | One job `rust-build` compiles the test binaries one time into a nextest archive, uploads it, and runs `doctest`, `pinning` and the mobile-inventory tests. A matrix job `rust-test` runs the archive in 4 shards (`--partition hash:K/4`), each on its own runner with PostgreSQL 17, through `quality/bin/with-postgres.ts`. A branch that changed only tests of some crates runs one shard. The job `passed`, the merge train (`train-gates.ts`, the retry of one interrupted shard) and the staging evidence (`deploy/bin/gated-run`) accept the shards. A full run on GitHub passes, the test counts of the shards add up to the count of one unsharded run, and the time of the Rust test path is measured. | Built on `quality/rust-test-shards`, with 6 parts, not 4: run 48159242269 (4 parts) had 8 to 9 minutes of tests in each part. The mobile-inventory tests moved to `rust-lint`, because the parts wait for the end of `rust-build`; the parts install only the libraries of the Tauri shell, because one part of run 48159242269 waited 14 minutes for the Ubuntu package mirror. Full run 48167384359 (`workflow_dispatch`, `f192578db`): each job passed, `macos` and `passed` too. From the start of `base` to the end of the last part: 24 min 6 s (before: about 42 min; train run 48143761845). `rust-build` 16 min 41 s, of which 14 min 58 s is the compile of the archive (CARGO_BUILD_JOBS 1); each part 5 min 55 s to 6 min 58 s, of which 4 min 6 s to 5 min 8 s is tests. The test counts: the 6 parts ran 1429 + 1476 + 1463 + 1447 + 1491 + 1431 = 8737 tests, and each part listed 8792; the unsharded run 48157068934 on the same `dev` ran 8737 and skipped 55. The aim of about 20 minutes is not reached: the compile of the archive is now the longest part. | `2a88b0cee`, `f192578db` |
 
@@ -1862,3 +1862,73 @@ A signed-in human operator can use `anima project build download <build-id> <att
 ### Verify a retained build image for Hosting
 
 The build owner and the hub use the same OCI archive verifier. The hub opens the exact receipt and archive of the completed job and attempt. `anima project build inspect-image <build-id> <attempt>` shows the verified manifest or index digest and runtime platforms without downloading the archive. The operator and private network authorization are the same as for the download. The shared reader hashes each descriptor and verifies its graph without unpacking filesystem layers. Registry publication and deployment are separate operations.
+
+### Task B8v: GitHub Actions evidence
+
+The workflow keeps `tested-base` and adds `branch-proof-1` for the first attempt of a branch push.
+The proof lists the branch, the pinned commit of `dev`, the merged tree, the coverage of each
+selected group, and the run that did the checks. The workflow uses the proof of an earlier
+successful push of the same branch only when the coverage and tracked inputs agree.
+The first push rule covers Markdown records of the mockups and their generated index.
+The repository and document gates run on the current branch. The train and staging use
+their current qualification rules.
+
+- [Failed source run 47947708849](https://github.com/TheArctesian/anima.ing/actions/runs/47947708849)
+  published [its proof](https://github.com/TheArctesian/anima.ing/actions/runs/47947708849/artifacts/16120894891).
+  The Rust lint runner lost communication. The next push, which changed only a mockup
+  record and its index, ran Rust lint, Rust tests, Go and Bun.
+- [Successful source run 47956080555](https://github.com/TheArctesian/anima.ing/actions/runs/47956080555)
+  tested branch `4a0b7719d` with `dev` at `aa30e375d` and merged tree
+  `d4ffe0e608debf703f66e210c559af2be5e8a32a`. Each selected group ran and passed.
+- [Changed-input run 47963506263](https://github.com/TheArctesian/anima.ing/actions/runs/47963506263)
+  tested the next mockup-only push at `61142263a`. It pinned `d3b35ac93` after the
+  train at `a741d2f06` brought in client and Rust changes. The workflow scheduled
+  Rust lint, Rust tests, Go and Bun again even though the earlier run passed.
+  Rust lint, Go and Bun passed. The next verification push canceled the Rust
+  test job after it started. That push took the new `dev` at `8585231f4`
+  as the base for a new timing pair.
+
+- [Timing baseline 47969081550](https://github.com/TheArctesian/anima.ing/actions/runs/47969081550)
+  also lost its Rust lint runner. The branch lint job then limited Rust to two compile
+  jobs. Its lint commands and coverage are the same. The limit applies to branch
+  pushes. Rust lint passed with this limit in
+  [run 47976102158](https://github.com/TheArctesian/anima.ing/actions/runs/47976102158).
+  The run failed when the existing TH32 daemon test for remote code claim,
+  publication and withdrawal timed out. The workflow rejected this run as a
+  proof source. The next run 47979038693 passed Rust lint, Go and Bun. The train
+  advanced `dev` from `8585231f4` to `41069c557` while Rust tests ran.
+  The next push canceled that run and started the timing baseline on the new tree.
+
+- [Timing baseline 47983867325](https://github.com/TheArctesian/anima.ing/actions/runs/47983867325)
+  tested branch `8e909ffbb` at `dev` commit `41069c557`, merged tree
+  `2427fde6746a1c0c71dcc61145ee8f905d8757af`. It ran and passed each selected group.
+- [Mockup-only follow-up 47989554479](https://github.com/TheArctesian/anima.ing/actions/runs/47989554479)
+  tested `53bafa4e8` at the same `dev` commit, merged tree
+  `e170ee701ad27f49b77ddb647f23820e67f159f3`. The workflow skipped the Rust lint,
+  Rust test and Go jobs. It reused Bun checks inside the Bun job, which ran and passed
+  all six repository quality gates, including the documents gate.
+  [The proof artifact](https://github.com/TheArctesian/anima.ing/actions/runs/47989554479/artifacts/16135444390)
+  links each of the four reused groups to run 47983867325.
+
+The sum of GitHub's reported Linux job durations was 64 min 12 s for the baseline
+and 1 min 45 s for the follow-up. The follow-up saved **62 min 27 s of runner
+time (97.3%)**. The sum includes the base, Bun and aggregate jobs and excludes
+skipped jobs. It measures job time rather than elapsed workflow time.
+
+After the plan merge, both attempts of
+[run 48016654700](https://github.com/TheArctesian/anima.ing/actions/runs/48016654700)
+lost the Rust lint runner during fmt and Clippy. The branch lint job now uses one
+compile job and turns off dev-profile debug information, as the Linux Rust test
+job does. The lint commands and coverage stay the same.
+
+A local replay of the proof planner for `61142263a` pinned the same `dev` commit as
+run 47956080555. The planner downloaded the real Actions artifact and selected the
+original Rust lint, Rust test, Go and Bun results. This replay checks proof selection.
+Admission still uses GitHub Actions.
+
+The compatibility check examined 342 recent remote tips. It compared the active
+train batches and the branches with workflow, train, native Mac or hub image
+changes. There was no conflict in the gate files that B8v changes. In the
+train with tip `141c9b789`, the branch and the train both changed the generated
+mockup index. The existing merge script regenerated the index, and the document
+gate passed on the resulting tree.
