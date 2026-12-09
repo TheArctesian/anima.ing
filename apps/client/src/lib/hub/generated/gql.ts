@@ -74,6 +74,7 @@ type Documents = {
     "\n  query CodeBotTriggers($bot: ID!) {\n    botTriggers(bot: $bot, first: 100) { nodes { ...CodeBotTriggerFields } }\n  }\n": typeof types.CodeBotTriggersDocument,
     "\n  query CodeHubRunner {\n    hubRunner { state version slots activeRuns programs { program version installed } memoryMib processors seenAt egress }\n  }\n": typeof types.CodeHubRunnerDocument,
     "\n  query CodeHubSignIns {\n    hubAgentSignIns { program deviceId copiedAt }\n  }\n": typeof types.CodeHubSignInsDocument,
+    "\n  query CodeSignInSources($program: AgentThreadLaunchProgram) {\n    agentSignInSources(program: $program) { deviceId program state copy reportedAt }\n  }\n": typeof types.CodeSignInSourcesDocument,
     "\n  query CodeBotChoices {\n    projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name } } }\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.CodeBotChoicesDocument,
     "mutation CodeBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeBotFields } }": typeof types.CodeBotMakeDocument,
     "\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n": typeof types.CodeBotChangeDocument,
@@ -83,6 +84,7 @@ type Documents = {
     "mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }": typeof types.CodeBotStopDocument,
     "mutation CodeBotDelete($id: ID!, $confirm: String!) { deleteBot(id: $id, confirm: $confirm) }": typeof types.CodeBotDeleteDocument,
     "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n": typeof types.CodeBotAskersDocument,
+    "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": typeof types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": typeof types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
@@ -371,6 +373,7 @@ const documents: Documents = {
     "\n  query CodeBotTriggers($bot: ID!) {\n    botTriggers(bot: $bot, first: 100) { nodes { ...CodeBotTriggerFields } }\n  }\n": types.CodeBotTriggersDocument,
     "\n  query CodeHubRunner {\n    hubRunner { state version slots activeRuns programs { program version installed } memoryMib processors seenAt egress }\n  }\n": types.CodeHubRunnerDocument,
     "\n  query CodeHubSignIns {\n    hubAgentSignIns { program deviceId copiedAt }\n  }\n": types.CodeHubSignInsDocument,
+    "\n  query CodeSignInSources($program: AgentThreadLaunchProgram) {\n    agentSignInSources(program: $program) { deviceId program state copy reportedAt }\n  }\n": types.CodeSignInSourcesDocument,
     "\n  query CodeBotChoices {\n    projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name } } }\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.CodeBotChoicesDocument,
     "mutation CodeBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeBotFields } }": types.CodeBotMakeDocument,
     "\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n": types.CodeBotChangeDocument,
@@ -380,6 +383,7 @@ const documents: Documents = {
     "mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }": types.CodeBotStopDocument,
     "mutation CodeBotDelete($id: ID!, $confirm: String!) { deleteBot(id: $id, confirm: $confirm) }": types.CodeBotDeleteDocument,
     "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n": types.CodeBotAskersDocument,
+    "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
     "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": types.MobileThreadSummaryFragmentDoc,
@@ -865,6 +869,10 @@ export function graphql(source: "\n  query CodeHubSignIns {\n    hubAgentSignIns
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query CodeSignInSources($program: AgentThreadLaunchProgram) {\n    agentSignInSources(program: $program) { deviceId program state copy reportedAt }\n  }\n"): (typeof documents)["\n  query CodeSignInSources($program: AgentThreadLaunchProgram) {\n    agentSignInSources(program: $program) { deviceId program state copy reportedAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query CodeBotChoices {\n    projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name } } }\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"): (typeof documents)["\n  query CodeBotChoices {\n    projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }\n    devices(first: 200) { edges { node { id name } } }\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -898,6 +906,10 @@ export function graphql(source: "mutation CodeBotDelete($id: ID!, $confirm: Stri
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n"): (typeof documents)["\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n"): (typeof documents)["\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

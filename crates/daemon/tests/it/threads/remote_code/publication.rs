@@ -103,6 +103,7 @@ async fn push(
     Json(PushAccepted {
         agent_threads: Some(receipt),
         session_references: None,
+        sign_ins: None,
         keys: None,
         update: None,
         account_salt: None,

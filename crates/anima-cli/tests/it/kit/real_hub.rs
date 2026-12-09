@@ -115,6 +115,7 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
             },
             Vec::new(),
         )),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
     }
 }
 

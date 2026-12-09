@@ -7699,3 +7699,48 @@ It decides:
 4. TH193 continues with the drive of the runner, the git command of the runner, the renewal payload with no plain copy of the token, the pin of the vendor binary and self-update off, and the limit gate of THR-276. The workers wait for TH82.
 
 It does not decide: the workers and the caution at 16 (they wait for TH82); the measured size limit of the runner (TH219).
+## R-775 — Anima OS keeps the GPU drivers in the base image and installs only the profiles of the hardware it finds
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+AOS-050, AOS-051 and OD-AOS14). The question: after the GPU research of 2026-12-08, do GPU drivers and compute runtimes
+go in the base image or only in add-ons? The facts given with it: the image keeps the firmware of AMD, Intel and NVIDIA
+GPUs and the full Mesa, with no compute runtime; Intel video decode adds about 190 MiB and a Vulkan `llama-server`
+about 135 MiB; ROCm adds several GiB; the installer installs one prebuilt, signed system closure
+(`crates/anima-os-install/src/linux/install.rs:68-78`). The operator wrote: "base img but some form or check for the
+hardware and then enablwi'm jt it can drop the unused ones (maybw flake or somethijt idk) we can also start enavleing
+flakw profiles as wxtensions"
+
+It decides:
+
+1. The base image keeps the support of each standard GPU, so that the live system and the offline installer work on
+   each of them.
+2. A hardware check finds the GPUs of the machine. The installed system enables the profiles of the hardware that the
+   check finds and does not keep the drivers and firmware of the other GPUs (AOS-050).
+3. A profile is a NixOS module of `os/` that the flake exports. Anima starts to offer such profiles as extensions
+   (AOS-051), inside the limits of R-697: a module that Anima reviews is a supported input.
+
+It does not decide: how the device gets the system of its profiles (OD-AOS14), the list of the first profiles, whether a
+compute runtime (ROCm, Intel compute, CUDA) is a profile of the first set, or the authorization of a task. OS3-R21 is not
+authorized.
+
+## R-774 — The ARM families of Anima OS are Apple Silicon Macs and Snapdragon laptops
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+Section 1, AOS-052, AOS-053, OD-AOS4 and OD-AOS15). The question: which ARM machines does the operator have for the ARM
+families? The facts given with it: the ARM research of 2026-12-08 found that Raspberry Pi 5 is not supported on the
+pinned NixOS 26.05, that RK3588 boards and UEFI servers are the cheapest first family, that Snapdragon X laptops need a
+device tree for each model and firmware from Windows, and that Apple Silicon needs the Asahi kernel, 16 KiB pages and a
+boot path with no EFI variables; Section 1 puts Apple Silicon outside the first version. The operator wrote: "I hage
+only m chips but would like to support snap dragon too"
+
+It decides:
+
+1. The only ARM machines that the operator has are Apple Silicon Macs (M chips). They are the first ARM family to test
+   (AOS-052). Section 1 no longer puts Apple Silicon outside the scope; it is a preview family until it has the
+   evidence of Section 7.
+2. Snapdragon laptops are a wanted ARM family (AOS-053). It is a preview family after Apple Silicon.
+
+It does not decide: the Asahi kernel in a signed image, the update and fallback path on a boot with no EFI variables,
+the Snapdragon models, CI runners for aarch64, or the authorization of a task. OD-AOS15 holds these questions. OS3-R22
+and OS3-R23 are not authorized.
+

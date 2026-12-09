@@ -20,7 +20,7 @@ use anima_hub::{
     engine::{files, locations, reminders},
     fleet::{
         access::{self, listen},
-        bots::runner::channel::Link,
+        bots::{runner::channel::Link, sign_ins::requests::CopyRequests},
         builds,
         events::{self, Bus, process_log},
         metrics, sessions,
@@ -219,6 +219,13 @@ fn runner_link(installed: bool) -> Link {
     }
 }
 
+/// The first stop signal. Each open copy of a sign-in then ends, and no new one starts, so no
+/// `copyAgentSignInToHub` holds the drain (K8 Section 14.3).
+async fn stop_signal(copies: CopyRequests) {
+    first_stop_signal().await;
+    copies.close();
+}
+
 async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     process_log::init(&config.log)?;
     let clock: Arc<dyn anima_hub::clock::Clock> = Arc::new(SystemClock);
@@ -240,8 +247,9 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.
     let hosted = upkeep::hosted(&config, &pool, &bus, &clock).await;
-    let sources = source_reach(&files, &policy)?;
+    let copies = CopyRequests::default();
     let dependencies = Dependencies {
+        sources: source_reach(&files, &policy)?,
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
         runner: runner_link(config.runner.is_some()),
         bot_nodes: upkeep::bot_schedule::node_facts(&pool, &clock),
@@ -256,10 +264,10 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         build_updates: builds::Updates::new(),
         bucket,
         vpn_feed: vpn::Feed::new(),
-        sources,
         files,
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        sign_in_copies: copies.clone(),
     };
     let background = upkeep::spawn(&dependencies, hosted);
     // Every route is behind the same permitted-networks check (K3, NET-002).
@@ -278,7 +286,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         .admitting(edge)
         .with_link(link)
         .with_own_daemon(own_daemon);
-    serve_until(entrance, app, shutdown, first_stop_signal()).await;
+    serve_until(entrance, app, shutdown, stop_signal(copies)).await;
     background.iter().for_each(tokio::task::JoinHandle::abort);
     Ok(())
 }

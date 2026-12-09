@@ -7,6 +7,7 @@
 mod batch;
 mod samples;
 pub(super) mod session_reads;
+pub(super) mod sign_ins;
 pub(super) mod thread_upload;
 
 use std::net::IpAddr;
@@ -40,6 +41,7 @@ use crate::{
 };
 use batch::{Push, Receipts, Written};
 use samples::Rows;
+use sign_ins::Copies;
 
 /// The push body limit (K8 Section 1, MET-017).
 const BODY_LIMIT: usize = 512 * 1024;
@@ -57,7 +59,15 @@ pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response
         return busy();
     };
     let (parts, body) = request.into_parts();
-    match push(&state, (&parts.headers, body), address, now).await {
+    let copies = parts.extensions.get::<Copies>().cloned();
+    match push(
+        &state,
+        (&parts.headers, body, copies.as_deref()),
+        address,
+        now,
+    )
+    .await
+    {
         Ok(None) => StatusCode::NO_CONTENT.into_response(),
         Ok(Some(accepted)) => refusals::json(StatusCode::OK, &accepted),
         Err(stop) => state.stopped(stop, (Route::Push, client), now).await,
@@ -71,7 +81,7 @@ fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
 
 async fn push(
     state: &DaemonState,
-    (headers, body): (&HeaderMap, Body),
+    (headers, body, copies): (&HeaderMap, Body, Option<&dyn sign_ins::SignInCopies>),
     address: Turn<IpAddr>,
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
@@ -117,6 +127,8 @@ async fn push(
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads: accepted.agent_threads.as_ref(),
         session_references: accepted.session_references.as_ref(),
+        sign_ins: accepted.sign_ins.as_ref(),
+        copies,
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
@@ -139,6 +151,10 @@ async fn answer(
     (held, wants_salt, receipts): (Option<Vec<KeyVersion>>, bool, Receipts),
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
+    // The runs of each copy that a sign-out on the node deleted stop (OD-THR157 A).
+    if let Some(after) = receipts.after {
+        after();
+    }
     let keys = match held {
         Some(held) => keys::current(state, device, &held, now).await,
         None => None,
@@ -156,6 +172,7 @@ async fn answer(
         account_salt,
         agent_threads: receipts.threads,
         session_references: receipts.sessions,
+        sign_ins: receipts.sign_ins,
         screen_sharing,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))

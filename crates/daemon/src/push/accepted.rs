@@ -22,7 +22,13 @@ impl Pusher {
         self.usage.take_salt(accepted.account_salt.as_deref());
         #[cfg(unix)]
         if let Some(receipt) = accepted.session_references {
-            self.session_references.acknowledge(receipt);
+            self.revised
+                .session_references
+                .acknowledge(receipt.revision);
+        }
+        #[cfg(unix)]
+        if let Some(receipt) = accepted.sign_ins {
+            self.revised.sign_ins.acknowledge(receipt.revision);
         }
         #[cfg(unix)]
         self.accept_thread_summaries(batch, &accepted).await;

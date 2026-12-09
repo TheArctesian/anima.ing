@@ -10,10 +10,11 @@
 # Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
 # R-768 (operator, 2026-12-08; CON-001) approves the K1 text of bots of Code (contracts/code-bots.graphql).
 # TH189 moves the parts that the hub serves into this file; TH204 moves hubAgentSignIns, removeHubAgentSignIn and
-# HubAgentSignIn. TH193 moves runBot, RunBotInput and AgentThreadSummary.onHub (R-NEW-botruns).
-# copyAgentSignInToHub (TH204: its transport from the node is a change of K8 and K10 that waits for its ruling) and the
-# other changes of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks
-# serve them.
+# HubAgentSignIn. TH193 moves runBot, RunBotInput and AgentThreadSummary.onHub (R-NEW-botruns). The other changes
+# of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks serve them.
+# R-770 (operator, 2026-12-08; CON-001) approves the copy of a sign-in from a node (contracts/agent-sign-in-copy.md).
+# TH205 moves copyAgentSignInToHub, agentSignInSources, AgentSignInSource, AgentSignInState and AgentSignInCopy
+# into this file; R-771 keeps the command-line token for copyAgentSignInToHub.
 # R-772 (operator, 2026-12-08; CON-001) approves K12 (contracts/hub-runner.md). TH215 moves hubRunner and its
 # types from Section 12 of K12 into this file.
 # Conventions: contracts/conventions.md.
@@ -4823,6 +4824,21 @@ type HubAgentSignIn {
   copiedAt: DateTime!
 }
 
+"What one node reports about one program (K8 Section 14.2, R-770). No account, address, path or token."
+type AgentSignInSource {
+  deviceId: ID!
+  program: AgentThreadLaunchProgram!
+  state: AgentSignInState!
+  copy: AgentSignInCopy!
+  reportedAt: DateTime!
+}
+
+"From the status command of the program (BOT-022)."
+enum AgentSignInState { SIGNED_IN SIGNED_OUT UNKNOWN }
+
+"PERMITTED: the switch at the machine permits it (OD-THR145). OFF: it does not. UNSUPPORTED: Claude Code on macOS (the Keychain), or a daemon of the system unit."
+enum AgentSignInCopy { PERMITTED OFF UNSUPPORTED }
+
 "What the hub knows of its runner (K12 Section 12, TH215)."
 type HubRunner {
   state: HubRunnerState!
@@ -5126,6 +5142,8 @@ type Query {
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
+  "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
+  agentSignInSources(program: AgentThreadLaunchProgram): [AgentSignInSource!]!
   "The state of the runner of this hub (K12, TH215). Any token. It holds no sign-in, path or token. Command: `anima code runner`. MCP read tool: `anima_code_runner`."
   hubRunner: HubRunner!
   "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200. imported true gives the sessions of the inbox of Code; false gives the others; absent gives all (TH208, OD-THR148 A)."
@@ -5413,6 +5431,8 @@ type Mutation {
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."
   confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
+  "Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception; K8 Section 14, R-770). The node must be up and its switch must permit the program, or UNAVAILABLE; the hub waits at most 20 seconds. A refusal of the node is VALIDATION on the field device; NOT_FOUND for an unknown device. Replaces an earlier copy of that program. Tier confirm. Person only: a login, browser or command-line token (R-771); never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). Command: `anima code bot copy-sign-in`."
+  copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
   "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!

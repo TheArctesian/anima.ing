@@ -56,6 +56,7 @@ fn page(nodes: &[Value], more: bool) -> Value {
 mod changes;
 mod run;
 mod runner;
+mod sign_ins;
 
 #[tokio::test]
 async fn thr_281_bot_list_and_show_print_the_bot_and_its_instructions() {

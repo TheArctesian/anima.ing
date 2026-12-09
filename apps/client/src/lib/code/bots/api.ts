@@ -1,7 +1,7 @@
 import { graphql } from '$lib/hub/generated';
 import type {
   AgentThreadLaunchProgram, BotInput, CodeBotFieldsFragment, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
-  CodeHubSignInsQuery,
+  CodeHubSignInsQuery, CodeSignInSourcesQuery,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -79,6 +79,12 @@ const SignIns = graphql(`
   }
 `);
 
+const Sources = graphql(`
+  query CodeSignInSources($program: AgentThreadLaunchProgram) {
+    agentSignInSources(program: $program) { deviceId program state copy reportedAt }
+  }
+`);
+
 const Choices = graphql(`
   query CodeBotChoices {
     projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }
@@ -101,12 +107,16 @@ const Delete = graphql(`mutation CodeBotDelete($id: ID!, $confirm: String!) { de
 const Askers = graphql(`
   mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }
 `);
+const CopySignIn = graphql(`
+  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }
+`);
 const RemoveSignIn = graphql(`mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }`);
 
 export type Bot = CodeBotFieldsFragment;
 export type BotTrigger = CodeBotTriggerFieldsFragment;
 export type HubRunner = CodeHubRunnerQuery['hubRunner'];
 export type HubSignIn = CodeHubSignInsQuery['hubAgentSignIns'][number];
+export type SignInSource = CodeSignInSourcesQuery['agentSignInSources'][number];
 export type BotChoices = CodeBotChoicesQuery;
 export type { AgentThreadLaunchProgram, BotInput };
 
@@ -141,6 +151,10 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
     remove: async (id: string, confirm: string) => pick(await hub.request(Delete, { id, confirm }), 'deleteBot'),
     /** Person only, in the app (THR-268, R-771): numeric GitHub account IDs as digits. */
     askers: async (id: string, revision: number, accounts: readonly string[]) => pick(await hub.request(Askers, { id, revision, accounts: [...accounts] }), 'setBotAskers'),
+    /** Person only: the nodes that report this program, and whether the hub can copy its sign-in (K8 Section 14.2). */
+    sources: async (program: AgentThreadLaunchProgram) => pick(await hub.request(Sources, { program }), 'agentSignInSources'),
+    /** Person only: the hub asks the node and keeps a sealed copy; it waits at most 20 seconds (K8 Section 14, R-770). */
+    copySignIn: async (program: AgentThreadLaunchProgram, device: string) => pick(await hub.request(CopySignIn, { program, device }), 'copyAgentSignInToHub'),
     /** Person only, in the app (R-771). */
     removeSignIn: async (program: AgentThreadLaunchProgram) => pick(await hub.request(RemoveSignIn, { program }), 'removeHubAgentSignIn'),
   };

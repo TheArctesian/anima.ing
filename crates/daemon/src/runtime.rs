@@ -17,6 +17,8 @@ pub mod old_origin;
 #[cfg(target_os = "linux")]
 pub(crate) mod owner_socket;
 mod sampling;
+#[cfg(unix)]
+mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 #[cfg(unix)]
@@ -145,9 +147,7 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     #[cfg(unix)]
-    let mut sharing = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), |name| {
-        std::env::var(name).ok()
-    });
+    let mut sharing = shared_tasks(home, &sender, &pusher);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     let mut sampling = tokio::spawn(sampling::sample(source, sender));
@@ -180,6 +180,23 @@ pub async fn run(
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     managed.abort_all();
     outcome
+}
+
+/// The tasks that share what the node holds for the person: sessions and sign-ins (K8 13, 14).
+#[cfg(unix)]
+fn shared_tasks(
+    home: &Home,
+    sender: &mpsc::Sender<Event>,
+    pusher: &Pusher,
+) -> tokio::task::JoinSet<()> {
+    let env = |name: &str| std::env::var(name).ok();
+    let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
+    sign_ins::begin(
+        &mut tasks,
+        (home, sender.clone(), pusher.runtime_target()),
+        env,
+    );
+    tasks
 }
 
 #[cfg(target_os = "linux")]

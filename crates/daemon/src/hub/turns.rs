@@ -1,5 +1,6 @@
 //! Share the K8 ordinary-request turn across clients of one enrollment; the long requests (K10
-//! polling and the reads of sessions, K8 Section 13.2) stay independent.
+//! polling, the reads of sessions and the requests for sign-ins, K8 Sections 13.2 and 14.3) stay
+//! independent.
 
 use std::{
     collections::BTreeMap,
@@ -13,6 +14,10 @@ static TURNS: Mutex<BTreeMap<[u8; 32], Weak<Turn>>> = Mutex::new(BTreeMap::new()
 
 pub(super) fn for_call(call: &Call<'_>) -> Option<Arc<Turn>> {
     if matches!(call.route, "work/v1/commands" | super::sessions::READS) {
+        return None;
+    }
+    #[cfg(unix)]
+    if call.route == super::sign_ins::REQUESTS {
         return None;
     }
     let key = call.bearer?.hash().to_bytes();

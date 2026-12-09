@@ -144,7 +144,10 @@ async fn deliver(state: &DaemonState, book: &Reads, request: Request) -> Result<
 /// The device whose daemon token the request presents, while the device takes its metrics from
 /// the daemon. Holds the address and request turns only while it looks; never the device turn,
 /// which a push needs while a poll is held.
-async fn node(state: &DaemonState, request: Request) -> Result<(DeviceId, HeaderMap, Body), Stop> {
+pub(super) async fn node(
+    state: &DaemonState,
+    request: Request,
+) -> Result<(DeviceId, HeaderMap, Body), Stop> {
     let client: ClientAddr = client_of(&request).ok_or(Stop::Busy)?;
     let address = state.turns.address(client.0).ok_or(Stop::Busy)?;
     let (parts, body) = request.into_parts();
