@@ -227,6 +227,35 @@ pub(in crate::fleet::bots) async fn bind_thread(
     Ok(())
 }
 
+/// The trigger that a run started, by its reference and its repository.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::fleet::bots) struct Started {
+    /// `issue#3`, `pull#12`, `run#123456` or a time: made by the hub.
+    pub reference: String,
+    pub repository: Option<RepositoryId>,
+}
+
+/// The started trigger of `bot` whose thread is one of `threads` (the run, or the thread that its
+/// node bound); `None` when none is.
+pub(in crate::fleet::bots) async fn started_by(
+    db: &PgPool,
+    bot: BotId,
+    threads: &[Uuid],
+) -> Result<Option<Started>, Error> {
+    let row: Option<(String, Option<Uuid>)> = sqlx::query_as(
+        "SELECT reference, repository_id FROM bots.triggers \
+         WHERE bot_id = $1 AND outcome = 'started' AND thread = ANY($2) LIMIT 1",
+    )
+    .bind(bot)
+    .bind(threads)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|(reference, repository)| Started {
+        reference,
+        repository: repository.map(Into::into),
+    }))
+}
+
 /// Gives each waiting trigger of `bot` the reason `to` where it has `from`: `LIMITED` while the
 /// account of its program is Limited, and `RUNNER_NOT_READY` again after the reset (THR-276).
 pub(in crate::fleet::bots) async fn rewait(
