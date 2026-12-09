@@ -47,6 +47,10 @@ struct Entry {
     asked: Option<Instant>,
     /// The new git tokens for the life of the run (K12 Section 7.4).
     renewals: mpsc::Sender<Git>,
+    /// The last sequence of `events` that the run sent, and the last that the hub acknowledged
+    /// (K12 Section 7.3).
+    sent: u64,
+    acked: u64,
 }
 
 /// The answer to a `start`.
@@ -115,6 +119,8 @@ impl Runs {
             refreshes: true,
             asked: None,
             renewals,
+            sent: 0,
+            acked: 0,
         };
         self.entries.insert(start.run, entry);
         Taken::Started {
@@ -153,6 +159,29 @@ impl Runs {
                 mpsc::error::TrySendError::Full(_) => "busy",
                 mpsc::error::TrySendError::Closed(_) => "thread_ended",
             })
+    }
+
+    /// Records that `run` sent its events up to `sequence`.
+    pub fn sent(&mut self, run: Uuid, sequence: u64) {
+        if let Some(entry) = self.entries.get_mut(&run) {
+            entry.sent = entry.sent.max(sequence);
+        }
+    }
+
+    /// Records the `ack` of the hub: each event of `run` up to `sequence` is held there. An `ack`
+    /// of a sequence that the run did not send, or of an older one, changes nothing.
+    pub fn ack(&mut self, run: Uuid, sequence: u64) {
+        if let Some(entry) = self.entries.get_mut(&run)
+            && sequence <= entry.sent
+        {
+            entry.acked = entry.acked.max(sequence);
+        }
+    }
+
+    /// The last sequence of `run` that the hub acknowledged.
+    #[must_use]
+    pub fn acked(&self, run: Uuid) -> u64 {
+        self.entries.get(&run).map_or(0, |entry| entry.acked)
     }
 
     /// Stops each run of `program` that holds revision `copy` or an older one
@@ -231,7 +260,7 @@ impl Runs {
             .map(|(run, entry)| ReadyRun {
                 run: *run,
                 state: entry.state,
-                last_sequence: 0,
+                last_sequence: entry.sent,
             })
             .collect()
     }

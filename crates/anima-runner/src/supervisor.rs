@@ -34,7 +34,7 @@ use tokio::{
 pub use self::{
     backoff::{Backoff, Orphan},
     dial::{DialError, dial},
-    life::{Drive, Life, Unbuilt},
+    life::{Drive, Life, Vendor},
     runs::{Runs, Surroundings},
     session::Close,
 };

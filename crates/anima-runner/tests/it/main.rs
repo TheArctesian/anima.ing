@@ -4,6 +4,7 @@
 
 mod channel;
 mod dial;
+mod drive;
 mod given;
 mod install;
 mod refresh;

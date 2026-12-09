@@ -1,6 +1,6 @@
 //! The life of one run (K12 Sections 7.1, 7.5, 7.6 and 8.2): the place as the run user with the
 //! secrets through a pipe, the clone with the credential helper, the drive of the program with the
-//! refresh of its sign-in, and the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
+//! refresh of its sign-in ([`Vendor`]), and the clean-up with its checks by name and by user. The secrets leave the supervisor's memory
 //! when the pipe is written. No step logs a name, a path, a secret or the prompt.
 
 use std::{
@@ -25,10 +25,15 @@ use tokio::{
 use uuid::Uuid;
 
 mod cleanup;
+pub mod conversation;
+#[cfg(test)]
+mod drive_tests;
 pub mod refresh;
+pub mod transcript;
+pub mod vendor;
 
-pub use self::refresh::REFRESH_EVERY;
 use self::refresh::Watch;
+pub use self::{refresh::REFRESH_EVERY, vendor::Vendor};
 
 use super::runs::Runs;
 use crate::{
@@ -66,19 +71,6 @@ pub trait Drive: Send + Sync {
         prompt: &Prompt,
         stopped: oneshot::Receiver<Code>,
     ) -> Ending;
-}
-
-/// The drive of TH193, which is not built: each run ends at step 6 with `step_failed`.
-pub struct Unbuilt;
-
-#[async_trait]
-impl Drive for Unbuilt {
-    async fn drive(&self, _: &Prepared, _: &Prompt, _: oneshot::Receiver<Code>) -> Ending {
-        Ending {
-            outcome: code("failed"),
-            cause: Some(code("step_failed")),
-        }
-    }
 }
 
 pub(super) fn code(word: &str) -> Code {

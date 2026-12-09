@@ -14,8 +14,11 @@ name = "anima-runner"
 path = "src/main.rs"
 
 [dependencies]
+agent-threads = { path = "../agent-threads" }
 anima-runner-channel = { path = "../runner-channel" }
 async-trait = "0.1"
+chrono.workspace = true
+redaction = { path = "../redaction" }
 serde_json.workspace = true
 getrandom.workspace = true
 reqwest.workspace = true

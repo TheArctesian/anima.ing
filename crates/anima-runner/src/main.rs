@@ -18,7 +18,7 @@ use anima_runner::{
     install::{self, Installer},
     place::{self, Names},
     privilege::{self, Identity},
-    supervisor::{self, Context, Host, Hub, Life, Runs, Unbuilt},
+    supervisor::{self, Context, Host, Hub, Life, Runs, Vendor},
 };
 use anima_runner_channel::{
     admission::Need,
@@ -123,14 +123,22 @@ fn context(
         program: std::env::current_exe().ok()?,
         switch: true,
     };
+    let record = Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER)));
+    let drive = Vendor {
+        children: children.clone(),
+        programs: config.data.join("programs"),
+        catalogue: install::CATALOGUE,
+        record: Arc::clone(&record),
+        outbound: outbound.clone(),
+    };
     let life = Life {
         children: children.clone(),
         runs_folder: config.runs.clone(),
         work_folder: config.data.join("work"),
         proc: PathBuf::from("/proc"),
         first_run: config.users.first_run,
-        drive: Arc::new(Unbuilt),
-        record: Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER))),
+        drive: Arc::new(drive),
+        record,
         outbound: outbound.clone(),
         refresh_every: supervisor::life::REFRESH_EVERY,
     };

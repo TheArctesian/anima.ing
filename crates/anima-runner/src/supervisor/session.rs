@@ -126,7 +126,11 @@ fn react(
     Ok(match frame {
         FromHub::Hello(_) | FromHub::Welcome(_) => return Err(Close::Malformed),
         FromHub::Ping => Some(FromRunner::Pong),
-        FromHub::Pong | FromHub::Ack(_) => None,
+        FromHub::Pong => None,
+        FromHub::Ack(ack) => {
+            record().ack(ack.run, ack.sequence);
+            None
+        }
         FromHub::RefreshAck(ack) => {
             record().answered(ack.run, ack.outcome, ack.copy);
             None

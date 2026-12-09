@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use anima_runner::supervisor::{
-    Drive, Unbuilt,
+    Drive,
     life::{Ending, Prepared},
 };
 use anima_runner_channel::{
@@ -42,7 +42,7 @@ impl Drive for Waits {
 #[tokio::test]
 async fn k12_7_6_a_run_ends_with_its_home_and_workspace_deleted() {
     given::clear_inheritable();
-    let mut runner = given::runner(Arc::new(Unbuilt), RESTRICTED);
+    let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
     runner.send(&given::start(RUN)).await;
     let FromRunner::State(preparing) = runner.next_frame().await else {
@@ -60,7 +60,7 @@ async fn k12_7_6_a_run_ends_with_its_home_and_workspace_deleted() {
     assert_eq!(
         ended.result.cause.as_ref().map(Code::as_str),
         Some("step_failed"),
-        "the drive is TH193"
+        "the catalogue has no recipe of the program"
     );
     let cleanup = &ended.result.cleanup;
     assert_eq!(
