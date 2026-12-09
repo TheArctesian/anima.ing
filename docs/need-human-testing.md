@@ -9953,37 +9953,59 @@ Result: Open.
 
 ## HT-NEW-th193run — A bot runs on the runner of the hub and on a node (TH193)
 
-Status: Open. Related: TH193 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, K12 Sections 5.4, 7.3 and
-7.5, OD-THR158, TH198 findings 2 and 8.
+Status: Open. Related: TH193 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, K12 Sections 5.4, 7.1,
+7.3, 7.4 and 7.5, OD-THR135, OD-THR158, TH198 findings 2 and 8, R-NEW-botruns.
 
 Built on the branch `bots/th193-runs`: `crates/hub/src/fleet/bots/runs/` starts a waiting trigger as a run on the
-runner of the hub or on a node, mints a token that can push to the repository of the bot, renews it, and settles the
-end. The tests played the runner on the real socket of the hub and played GitHub with a fake. They did not mint a
-token from a real GitHub App, did not read a real comment again, did not start a real container, and did not start a
-run on a real node. The drive inside the runner is not built: on the hub a run ends `failed` with `step_failed` after
-its clone. That end is part of the expected result below.
+runner of the hub or on a node, mints a token that can push to the repository of the bot, renews it with the `command`
+of the kind `git`, holds the runs of a Limited account (THR-276), and settles the end. `crates/anima-runner` drives the
+program (`supervisor/life/vendor.rs`): only a binary with the SHA-256 of its recipe runs, with the environment of the
+recipe that turns its self-update off; its events become the entries of the thread of the run. The tests played the
+runner on the real socket of the hub, played GitHub with a fake, and played Claude Code with a script. They did not mint
+a token from a real GitHub App, did not read a real comment again, did not start a real container, did not run a real
+Claude Code or Codex, did not run longer than one hour, and did not start a run on a real node. The catalogue of the
+runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its environment is there, a run on the hub
+ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
+yet; the recipe of BI2b names it, and step 4 checks it.
 
 Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
-running (HT-346), Codex installed in the runner and its sign-in copied to the hub:
+running (HT-346), a catalogue with the recipes of Claude Code and Codex, Codex installed in the runner and its sign-in
+copied to the hub:
 
-1. Make a bot on the hub for that repository with a schedule of each hour, confirm its terms, and wait for the next
-   full hour and one minute more.
+1. Make a bot on the hub for that repository with a schedule of each hour, the instructions "Add a line to README.md
+   and push the branch", confirm its terms, and wait for the next full hour and one minute more.
    Expected: the trigger of the hour shows STARTED; the bot shows an active run; the audit log has `bot.run` with the
    thread, the place `hub`, the program and the trigger, and no prompt, no token and no instructions.
-2. Within a minute, read `docker compose logs runner` and the logs of the hub.
+2. Open the thread of the run in the client while it runs.
+   Expected: the replies and tool calls of Codex come in, in order; no `ghs_` token and no content of the sign-in is in
+   an entry.
+3. Within a minute, read `docker compose logs runner` and the logs of the hub.
    Expected: no `ghs_` token, no content of the sign-in, no instructions and no prompt in either log.
-3. Wait for the end of the run (about one minute while the drive is not built).
-   Expected: the bot has no active run; the run ended `failed` with `step_failed`; in the GitHub App settings of the
-   repository no installation token of the run is still active (the hub revoked it).
-4. With the bot listening to mentions and with your account on "Who may ask", stop the runner container, write a
+4. In the runner container, run `sha256sum` on the program of the recipe and compare with the recipe; read the
+   environment of the running program (`cat /proc/<pid>/environ | tr '\0' '\n'` as root in the container).
+   Expected: the SHA-256 is the one of the recipe; the environment holds `HOME`, `PATH`, `LANG` and the variables of
+   the recipe only; after the run the program in `programs/` is unchanged (no self-update).
+5. Replace the program in `programs/` with a different file of the same name and start a run by hand
+   (`anima code bot run <name>`).
+   Expected: the run ends `failed` with `program_mismatch`, and the different program never ran.
+6. Wait for the end of a run.
+   Expected: the run ended `succeeded`; the branch `bot/<name>/<run>` is on GitHub with the commit of the run; the bot
+   has no active run; in the GitHub App settings no installation token of the run is still active.
+7. Give a bot instructions that take more than one hour (for example "wait 70 minutes with `sleep`, then push").
+   Expected: after about 50 minutes the hub sends a new token (`commandResult` recorded in the hub log by type only);
+   the push at the end succeeds.
+8. With the bot listening to mentions and with your account on "Who may ask", stop the runner container, write a
    comment `@anima-<name> look at this` on an issue, wait two minutes, edit the comment, then start the runner again.
    Expected: the trigger of the comment waits and never starts; after 24 hours it is REFUSED with `WAITED_TOO_LONG`.
-5. Start a run again (step 1) and press Stop on the bot while it runs.
-   Expected: the run ends with the reason `bot_stopped` and the bot has no active run.
-6. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
-   for its time.
-   Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has no
-   active run.
+9. Start a run again (step 1) and press Stop on the bot while it runs.
+   Expected: the run ends with the reason `bot_stopped` within 10 seconds; the bot has no active run.
+10. Use the account of the program until the client shows it Limited (THR-191), then start a run by hand.
+    Expected: the trigger waits with LIMITED and no run starts; after the reset of the window the next round starts it.
+11. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
+    for its time.
+    Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has
+    no active run.
+
 ## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
 
 Status: Open. Related: TH196 and TH197 of [agent-threads.md](proposals/agent-threads.md), R-766 to R-773, the mockup
