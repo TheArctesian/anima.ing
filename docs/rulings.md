@@ -7835,3 +7835,32 @@ migrations of the database go only forward; a hub that more than one person uses
 stable release (a proposal of the session, not of the operator); the version numbers of the nightly (`0.0.N`, lower
 than the stable `0.8.N`, R-764) in the version rules of a rollout; and whether the Anima OS release from `main` has the
 label "stable" before the evidence of AOS-023.
+
+## R-NEW-nightlyanswers — The nightly channel: the move, the way back, a shared hub, the hub image, the version and the Anima OS label
+
+The operator, 2026-12-09, first-hand in chat; relayed by the coordinating session to the session that records it. He
+answered the six open decisions that R-NEW-nightlychannel left open.
+
+It decides:
+
+1. OD-ROL-20 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): when one device of a hub takes the
+   nightly release, the hub moves to the nightly by itself. It does not ask first.
+2. OD-ROL-21: when a hub leaves the nightly for stable, what the stable version does not support is dropped. The hub
+   warns the operator before the move, and the warning names what it drops. No migration is undone. ROL-012 gets
+   this move as its second exception.
+3. OD-ROL-22: a hub that more than one person uses moves as one. One channel for the hub, each person who uses it
+   and each device.
+4. OD-ROL-23: a failed hub image stops the stable release, so that the application never goes out ahead of the hub.
+   Task U15-required makes the job `hub-image` of `release.yml` a condition of the stable publication.
+5. OD-ROL-24: a nightly version is not lower than the stable version that it comes after, so that a move from stable
+   to the nightly is an update under ROL-012 and ROL-041. Task U17 builds it. The form `0.A.B-nightly.R` (`0.A.B` is
+   the next stable version from `deploy/bin/commit-version`, `R` the number of the staging run, ordered by SemVer
+   2.0.0) is the design of the recording session under this decision; the operator did not select the form. The
+   section "The version of a nightly" of the plan holds it.
+6. OD-AOS16 of [spare-computer-os.md](proposals/spare-computer-os.md): the Anima OS release from `main` has the label
+   "stable". Each Anima OS release is "beta": its name and its notes say so (task B8n-stable of
+   [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)).
+
+It does not decide: the list of functions and data that a given move back drops (U16 makes it from the migrations of
+the nightly); a different form of the nightly version, if U17 finds that a tool refuses `-nightly.R`; when "beta"
+leaves the names of Anima OS (the evidence of AOS-023 and OS7).
