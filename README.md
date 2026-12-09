@@ -83,7 +83,7 @@ Self-hosting is free. The hosted mode is planned to be the default first run: yo
 | | Today | Planned |
 | --- | --- | --- |
 | Self-host the hub and client | Yes, see the installation and build options below | — |
-| Desktop client | macOS 14.2+ (Apple Silicon and Intel), Linux AppImage (x86-64). Linux ARM64 support. Windows 11 x86-64 local trial. | — |
+| Desktop client | macOS 14.2+ (Apple Silicon and Intel), Linux AppImage (x86-64); a local build for Linux ARM64 (no signed release yet). Windows 11 x86-64 local trial. | — |
 | Web client | Served by the hub to browsers on the VPN ([guide](docs/procedures/setup/web-client.md)) | iOS |
 | Remote desktops | VNC and RDP through `guacd`; native VNC via `anima-gateway` | Native RDP |
 | Private network | Headscale / WireGuard; `anima-link` by hand | An Anima.ing-operated Tailcat relay; app-started `anima-link` |
