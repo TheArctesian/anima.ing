@@ -11,7 +11,7 @@ const QUEUE: &str = "mutation($input: ApplicationApplyInput!) { queueApplication
 const WORK: &str = "query($id: ID!, $first: Int, $after: String) { applicationWork(applicationId: $id, first: $first, after: $after) { nodes { id kind state reason queuedAt endedAt actorName } pageInfo { hasNextPage endCursor } } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn host_036_each_item_has_its_result_and_actor_and_a_failed_update_notifies(pool: PgPool) {

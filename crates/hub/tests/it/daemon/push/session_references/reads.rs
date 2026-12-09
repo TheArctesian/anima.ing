@@ -83,7 +83,7 @@ pub(super) async fn rows_holding(pool: &PgPool, needle: &str) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th200_an_api_key_lists_references_but_never_reads_content(pool: PgPool) {
@@ -114,7 +114,7 @@ async fn th200_an_api_key_lists_references_but_never_reads_content(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn thr_288_a_node_that_is_down_gives_the_state_and_no_error(pool: PgPool) {
@@ -164,7 +164,7 @@ impl io::Write for Capture {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn thr_288_content_passes_through_the_hub_and_no_table_or_log_line_holds_it(pool: PgPool) {
@@ -258,7 +258,7 @@ async fn thr_288_content_passes_through_the_hub_and_no_table_or_log_line_holds_i
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn k8_13_content_for_no_waiting_read_is_dropped_and_a_second_poll_is_refused(pool: PgPool) {

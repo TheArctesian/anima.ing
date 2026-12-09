@@ -38,7 +38,7 @@ fn messages(response: &Value) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_one_api_key_request_asks_github_at_most_100_times(pool: PgPool) {
     let forge = forge(&pool).await;
     listed(&forge, 50);
@@ -67,7 +67,7 @@ async fn prj_032_one_api_key_request_asks_github_at_most_100_times(pool: PgPool)
     assert_eq!(codes, "UNAVAILABLE");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_one_login_request_asks_github_at_most_200_times(pool: PgPool) {
     let forge = forge(&pool).await;
     listed(&forge, 50);
@@ -83,7 +83,7 @@ async fn prj_032_one_login_request_asks_github_at_most_200_times(pool: PgPool) {
     assert!(messages(&response).iter().all(|m| m == SPENT), "{response}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_page_of_30_pull_requests_with_checks_fits_a_login_request(pool: PgPool) {
     let forge = forge(&pool).await;
     listed(&forge, 30);

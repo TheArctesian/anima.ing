@@ -70,7 +70,7 @@ async fn entries(pool: &PgPool, action: &str) -> Vec<Value> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
@@ -97,7 +97,7 @@ async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(poo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let keeping = keeping(&pool);
@@ -130,7 +130,7 @@ async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn th218_a_revoke_of_the_daemon_token_removes_the_copy_of_that_node(pool: PgPool) {
@@ -159,7 +159,7 @@ async fn th218_a_revoke_of_the_daemon_token_removes_the_copy_of_that_node(pool: 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -208,7 +208,7 @@ async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_two_refreshes_of_one_run_are_kept_in_order_and_an_old_revision_is_stale(
     pool: PgPool,
 ) {
@@ -238,7 +238,7 @@ async fn th218_two_refreshes_of_one_run_are_kept_in_order_and_an_old_revision_is
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
     let mut conn = pool.acquire().await.unwrap();
@@ -265,7 +265,7 @@ async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bot_062_an_install_writes_agent_install_with_its_source_and_sha256(pool: PgPool) {
     let sha256 = "ab".repeat(32);
     let installed = Installed {

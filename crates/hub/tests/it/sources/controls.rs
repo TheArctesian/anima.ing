@@ -52,7 +52,7 @@ async fn ended(pool: &PgPool) {
     panic!("the run did not end");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_004_a_paused_account_refuses_sync_now_until_it_is_resumed(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -91,7 +91,7 @@ async fn src_004_a_paused_account_refuses_sync_now_until_it_is_resumed(pool: PgP
     assert_eq!(kit.stub.gets(), ["/pages/1"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn itg_004_removing_an_account_keeps_or_forgets_its_records(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -151,7 +151,7 @@ async fn itg_004_removing_an_account_keeps_or_forgets_its_records(pool: PgPool) 
     assert_eq!(change["recordsDeleted"], 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_removing_an_account_never_deletes_another_accounts_key(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, a) = kit.connect().await;
@@ -199,7 +199,7 @@ async fn src_008_removing_an_account_never_deletes_another_accounts_key(pool: Pg
     assert_eq!(kit.run(b).await, Some(Outcome::Ok), "B's key still opens");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_004_an_unknown_account_is_not_found(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = Uuid::now_v7();

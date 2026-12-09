@@ -38,7 +38,7 @@ fn says_no_sign_in(test: &Value) -> bool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_an_rdp_test_reads_the_certificate_and_sends_nothing_after_the_handshake(
@@ -72,7 +72,7 @@ async fn sec_007_an_rdp_test_reads_the_certificate_and_sends_nothing_after_the_h
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate(pool: PgPool) {
@@ -117,7 +117,7 @@ async fn sec_007_a_saved_device_reports_a_new_an_equal_and_a_changed_certificate
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_an_ignored_certificate_is_still_read_and_reported(pool: PgPool) {
@@ -134,7 +134,7 @@ async fn sec_007_an_ignored_certificate_is_still_read_and_reported(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_server_without_tls_is_a_result_with_no_certificate(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn sec_007_a_server_without_tls_is_a_result_with_no_certificate(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_standard_security_asks_for_no_tls(pool: PgPool) {
@@ -174,7 +174,7 @@ async fn sec_007_standard_security_asks_for_no_tls(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_reply_that_is_not_rdp_is_an_unreachable_result(pool: PgPool) {
@@ -203,7 +203,7 @@ async fn sec_007_a_reply_that_is_not_rdp_is_an_unreachable_result(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_a_legacy_vnc_test_negotiates_the_version_without_credentials(pool: PgPool) {
@@ -235,7 +235,7 @@ async fn dev_013_a_legacy_vnc_test_negotiates_the_version_without_credentials(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_032_the_target_rule_refuses_rdp_and_vnc_before_any_connection(pool: PgPool) {
@@ -261,7 +261,7 @@ async fn r_032_the_target_rule_refuses_rdp_and_vnc_before_any_connection(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_settings_of_another_protocol_or_with_a_device_are_refused(pool: PgPool) {

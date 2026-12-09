@@ -14,7 +14,7 @@ fn said() -> String {
     json!({ "message": GITHUB_TEXT }).to_string()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_each_failure_has_its_code_and_fixed_words(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply("/pulls", reply(404, &[], &said()));
@@ -73,7 +73,7 @@ async fn prj_032_each_failure_has_its_code_and_fixed_words(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_rate_limit_says_until_when_and_stops_the_reads(pool: PgPool) {
     let forge = forge(&pool).await;
     let reset = (start() + TimeDelta::minutes(15)).timestamp().to_string();
@@ -105,7 +105,7 @@ async fn prj_032_a_rate_limit_says_until_when_and_stops_the_reads(pool: PgPool) 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_429_lasts_its_retry_after(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply("/issues", reply(429, &[("retry-after", "120")], &said()));

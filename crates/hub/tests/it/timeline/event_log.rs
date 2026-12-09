@@ -8,7 +8,7 @@ use anima_hub::fleet::events::Source;
 
 use super::{seed, signed_in, timeline, titles};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn tml_007_an_event_shows_as_evidence_with_each_field_of_tml_002(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let id = seed(&pool, &hub, (Source::Check, "Ping failed."), 10).await;
@@ -32,7 +32,7 @@ async fn tml_007_an_event_shows_as_evidence_with_each_field_of_tml_002(pool: PgP
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn tml_004_a_session_event_is_a_session_and_a_category_filter_selects_it(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     seed(&pool, &hub, (Source::Session, "SSH session started."), 20).await;
@@ -56,7 +56,7 @@ async fn tml_004_a_session_event_is_a_session_and_a_category_filter_selects_it(p
     assert_eq!(titles(&sleep), Vec::<&str>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_pages_follow_each_other_and_events_of_one_instant_are_not_lost(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for (message, minutes) in [("one", 30), ("two", 20), ("three", 20), ("four", 5)] {
@@ -78,7 +78,7 @@ async fn api_006_pages_follow_each_other_and_events_of_one_instant_are_not_lost(
     assert_eq!(seen, ["four", "three", "two", "one"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn tml_001_reading_the_timeline_stores_nothing(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     seed(
@@ -113,7 +113,7 @@ async fn tml_001_reading_the_timeline_stores_nothing(pool: PgPool) {
     assert!(no_timeline_schema);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn tml_008_one_span_written_in_two_time_zones_gives_the_same_entries_in_utc(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     seed(&pool, &hub, (Source::Hub, "Kept at one instant."), 10).await;

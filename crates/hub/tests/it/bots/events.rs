@@ -108,7 +108,7 @@ async fn triggers(forge: &Forge, bot: &str) -> Vec<Value> {
     nodes
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_a_mention_a_label_and_a_failed_run_by_an_account_on_the_list_wait(pool: PgPool) {
     let forge = forge(&pool).await;
     let bot = bot(&forge, "fix").await;
@@ -139,7 +139,7 @@ async fn th191_a_mention_a_label_and_a_failed_run_by_an_account_on_the_list_wait
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_a_second_delivery_of_one_event_starts_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     let bot = bot(&forge, "fix").await;
@@ -162,7 +162,7 @@ async fn th191_a_second_delivery_of_one_event_starts_nothing(pool: PgPool) {
     assert_eq!(pending, 3);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_an_account_off_the_list_a_copied_login_and_a_fork_start_no_run(pool: PgPool) {
     let forge = forge(&pool).await;
     let bot = bot(&forge, "fix").await;
@@ -212,7 +212,7 @@ async fn th191_an_account_off_the_list_a_copied_login_and_a_fork_start_no_run(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_a_paused_bot_counts_the_event_as_skipped(pool: PgPool) {
     let forge = forge(&pool).await;
     let bot = bot(&forge, "fix").await;
@@ -246,7 +246,7 @@ async fn th191_a_paused_bot_counts_the_event_as_skipped(pool: PgPool) {
     assert_eq!(read["data"]["bot"]["skippedWhilePaused"], 1, "{read}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_a_bot_keeps_at_most_20_pending_events(pool: PgPool) {
     let forge = forge(&pool).await;
     let bot = bot(&forge, "fix").await;
@@ -264,7 +264,7 @@ async fn th191_a_bot_keeps_at_most_20_pending_events(pool: PgPool) {
     assert_eq!(refused.len(), 1, "{seen:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th191_no_log_line_audit_entry_or_event_holds_github_text_or_a_login(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -323,7 +323,7 @@ async fn th191_no_log_line_audit_entry_or_event_holds_github_text_or_a_login(poo
 /// audit entry, with no cap and no retention (THR-265 caps only the waiting events), so a stranger
 /// who comments on a public repository grew three tables of the hub without end. It failed before
 /// the fix: past `REFUSED_MOST` refusals of strangers in an hour, only the key of the event is kept.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th198_the_refused_events_of_a_stranger_are_bounded(pool: PgPool) {
     let forge = forge(&pool).await;
     let _bot = bot(&forge, "fix").await;

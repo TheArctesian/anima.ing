@@ -44,7 +44,7 @@ async fn set_host(pool: &PgPool, id: &str, host: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn hmd_047_a_hosted_hub_reports_a_connected_computer_of_its_link_as_up(pool: PgPool) {

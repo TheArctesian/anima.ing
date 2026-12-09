@@ -19,7 +19,7 @@ fn fields(response: &Value) -> Vec<&str> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_each_change_clears_the_confirmation_and_a_stale_revision_is_refused(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("keeper", "Keep it tidy.").await["id"].clone();
@@ -64,7 +64,7 @@ async fn th189_each_change_clears_the_confirmation_and_a_stale_revision_is_refus
     assert_eq!(cleared, json!(1));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_delete_needs_the_exact_name_and_no_active_run(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("doomed", "Go.").await["id"].clone();
@@ -110,7 +110,7 @@ async fn th189_delete_needs_the_exact_name_and_no_active_run(pool: PgPool) {
     assert_eq!(gone["data"]["bot"], Value::Null);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_the_instructions_hold_1_to_20000_characters(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let longest = "é".repeat(20_000);
@@ -138,7 +138,7 @@ async fn th189_the_instructions_hold_1_to_20000_characters(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn th189_what_a_definition_names_must_exist_and_fit(pool: PgPool) {
@@ -203,7 +203,7 @@ async fn th189_what_a_definition_names_must_exist_and_fit(pool: PgPool) {
     assert_eq!(code(&twin), "CONFLICT", "the name is taken: {twin}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_a_pause_keeps_the_bot_and_a_resume_counts_the_skipped_triggers(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("sleeper", "Wait.").await["id"].clone();
@@ -230,7 +230,7 @@ async fn th189_a_pause_keeps_the_bot_and_a_resume_counts_the_skipped_triggers(po
     assert_eq!(skipped, json!(4));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_triggers_come_newest_first_one_page_at_a_time(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("paged", "Page.").await["id"].clone();

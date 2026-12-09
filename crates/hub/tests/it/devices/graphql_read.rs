@@ -72,7 +72,7 @@ pub(crate) async fn add_bulk(pool: &PgPool, sites: i32, devices: i32) {
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body
@@ -303,7 +303,7 @@ async fn k7_missing_schema_data_is_internal_without_rust_type_names() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_010_a_missing_site_devices_loader_is_internal_without_rust_type_names(pool: PgPool) {

@@ -22,7 +22,7 @@ fn opus_and_haiku(day: NaiveDate) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_a_resent_entry_changes_nothing_and_changed_counts_replace_its_day(pool: PgPool) {
@@ -66,7 +66,7 @@ async fn ais_020_a_resent_entry_changes_nothing_and_changed_counts_replace_its_d
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_a_session_takes_its_start_end_and_repository_from_the_entry_stored_last(
@@ -120,7 +120,7 @@ async fn ais_020_a_session_takes_its_start_end_and_repository_from_the_entry_sto
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_024_an_unknown_source_is_dropped_and_an_unknown_state_keeps_the_stored_one(
@@ -169,7 +169,7 @@ async fn ais_024_an_unknown_source_is_dropped_and_an_unknown_state_keeps_the_sto
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_018_an_entry_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
@@ -204,7 +204,7 @@ async fn ais_018_an_entry_that_breaks_k8_is_malformed_and_stores_nothing(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_deleting_a_device_deletes_its_sessions_and_its_state(pool: PgPool) {

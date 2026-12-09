@@ -65,7 +65,7 @@ fn ids(page: &Value) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th200_a_newer_list_replaces_the_older_one_and_an_older_one_is_ignored(pool: PgPool) {
@@ -127,7 +127,7 @@ async fn th200_a_newer_list_replaces_the_older_one_and_an_older_one_is_ignored(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th200_a_malformed_list_refuses_the_whole_batch(pool: PgPool) {
@@ -146,7 +146,7 @@ async fn th200_a_malformed_list_refuses_the_whole_batch(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th200_references_filter_by_node_and_project_and_page_by_activity(pool: PgPool) {

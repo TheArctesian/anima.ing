@@ -41,7 +41,7 @@ async fn fleet(hub: &RealHub, reader: &str) -> [String; 2] {
     [ids[0].clone(), ids[1].clone()]
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn mcp_002_read_tools_find_the_fleet_and_an_off_tool_changes_nothing(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -121,7 +121,7 @@ async fn asking_session(hub: &RealHub, desk: &Desk, token: &str, approve: bool) 
     session
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn mcp_013_an_asking_tool_changes_the_hub_only_when_the_person_approves(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -168,7 +168,7 @@ async fn mcp_013_an_asking_tool_changes_the_hub_only_when_the_person_approves(po
     approved.finish().await;
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

@@ -34,7 +34,7 @@ async fn stored(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn a_claim_of_the_thread_runner_keeps_the_stored_takes_work_switch(pool: PgPool) {

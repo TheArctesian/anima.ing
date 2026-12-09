@@ -19,7 +19,7 @@ async fn links_of(pool: &PgPool, place: &str) -> Vec<(String, String, String)> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_merge_moves_every_reference_to_the_remaining_place(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let mut input = top("Old flat");
@@ -58,7 +58,7 @@ async fn plc_004_a_merge_moves_every_reference_to_the_remaining_place(pool: PgPo
     assert_eq!(place(&hub, &token, &room).await["parentId"], json!(into));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_merged_place_is_not_listed_cannot_change_and_its_reference_resolves(
     pool: PgPool,
 ) {
@@ -92,7 +92,7 @@ async fn plc_004_a_merged_place_is_not_listed_cannot_change_and_its_reference_re
     assert_eq!(titled["data"]["recordLinks"][0]["targetTitle"], "New");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_merge_removes_a_link_to_itself_and_a_repeated_link(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let from = id(&add(&hub, &token, top("Old")).await);
@@ -114,7 +114,7 @@ async fn plc_004_a_merge_removes_a_link_to_itself_and_a_repeated_link(pool: PgPo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_place_cannot_merge_into_itself_or_into_its_own_child(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -125,7 +125,7 @@ async fn plc_004_a_place_cannot_merge_into_itself_or_into_its_own_child(pool: Pg
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_split_moves_only_the_named_references(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -153,7 +153,7 @@ async fn plc_004_a_split_moves_only_the_named_references(pool: PgPool) {
     assert_eq!(links_of(&pool, &home).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_004_a_split_that_names_a_foreign_child_changes_nothing(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);

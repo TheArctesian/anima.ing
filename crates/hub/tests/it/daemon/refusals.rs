@@ -14,7 +14,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_15_refusals_without_a_credential_are_written_once_a_minute_per_address(pool: PgPool) {
@@ -45,7 +45,7 @@ async fn cr_15_refusals_without_a_credential_are_written_once_a_minute_per_addre
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_21_refusals_with_a_valid_token_are_written_once_a_minute_per_device(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn cr_21_refusals_with_a_valid_token_are_written_once_a_minute_per_device(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_18_cr_21_a_token_of_a_device_switched_away_cannot_flood_the_event_log(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn cr_18_cr_21_a_token_of_a_device_switched_away_cannot_flood_the_event_lo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_21_one_devices_refusals_do_not_hold_back_anothers(pool: PgPool) {
@@ -123,7 +123,7 @@ async fn cr_21_one_devices_refusals_do_not_hold_back_anothers(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_18_a_token_of_a_device_switched_away_cannot_renew(pool: PgPool) {
@@ -165,7 +165,7 @@ async fn device_warnings(pool: &PgPool) -> Vec<(Option<String>, String)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn net_002_a_daemon_request_from_outside_the_permitted_networks_never_reaches_the_route(

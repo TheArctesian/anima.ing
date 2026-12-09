@@ -55,7 +55,7 @@ impl Refusals for Silent {
     async fn refused(&self, _: &Refusal, _: Option<&Version>) {}
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th215_a_hub_with_no_runner_shows_not_installed_to_any_token(pool: PgPool) {
     let bots = bots_with(&pool, Link::absent()).await;
     let expected = json!({
@@ -73,7 +73,7 @@ async fn th215_a_hub_with_no_runner_shows_not_installed_to_any_token(pool: PgPoo
     assert_eq!(anonymous["data"], Value::Null, "{anonymous}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th215_a_runner_with_no_channel_shows_down(pool: PgPool) {
     let bots = bots_with(&pool, Link::new(Need::PLACEHOLDER)).await;
     let read = bots.hub.post(Some(&bots.token), READ, json!({})).await;
@@ -81,7 +81,7 @@ async fn th215_a_runner_with_no_channel_shows_down(pool: PgPool) {
     assert_eq!(read["data"]["hubRunner"]["egress"], "UNKNOWN", "{read}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th215_a_runner_that_proves_itself_on_the_socket_shows_ready(pool: PgPool) {
     let link = Link::new(Need::PLACEHOLDER);
     let bots = bots_with(&pool, link.clone()).await;

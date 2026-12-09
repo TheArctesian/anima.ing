@@ -70,7 +70,7 @@ async fn write_both(conn: &mut PgConnection) -> Result<(), String> {
         .map_err(|error| format!("audit: {error:?}"))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_006_runtime_role_appends_but_cannot_change_or_remove_entries(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap().detach();
 
@@ -90,7 +90,7 @@ async fn log_006_runtime_role_appends_but_cannot_change_or_remove_entries(pool: 
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_006_runtime_role_cannot_run_code_as_the_partition_owner_through_pg_temp(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap().detach();
 
@@ -122,7 +122,7 @@ async fn log_006_runtime_role_cannot_run_code_as_the_partition_owner_through_pg_
 }
 
 /// Schema-qualified bodies also stop the `pg_temp` attack, so this pins the search path on its own.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_006_partition_functions_run_as_owner_with_pg_temp_searched_last(pool: PgPool) {
     let functions: Vec<(String, bool, Vec<String>)> = sqlx::query_as(
         "select p.oid::pg_catalog.regprocedure::pg_catalog.text, p.prosecdef, p.proconfig \
@@ -147,7 +147,7 @@ async fn log_006_partition_functions_run_as_owner_with_pg_temp_searched_last(poo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_default_privileges_reach_objects_created_after_migration_0001(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let schema = format!("zz_test_{}", Uuid::now_v7().simple());

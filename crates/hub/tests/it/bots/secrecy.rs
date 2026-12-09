@@ -12,7 +12,7 @@ use crate::logs::Capture;
 
 const MARKER: &str = "zq-instructions-7731";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_no_audit_entry_event_log_line_or_error_holds_the_instructions(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

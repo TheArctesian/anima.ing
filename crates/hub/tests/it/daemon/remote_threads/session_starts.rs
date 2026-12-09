@@ -106,7 +106,7 @@ async fn logged(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th208_a_write_key_starts_a_new_session_and_cannot_continue_one(pool: PgPool) {
@@ -176,7 +176,7 @@ async fn th208_a_write_key_starts_a_new_session_and_cannot_continue_one(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th208_a_start_with_no_person_present_needs_takes_work(pool: PgPool) {
@@ -212,7 +212,7 @@ async fn th208_a_start_with_no_person_present_needs_takes_work(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th208_a_start_on_the_hub_is_unavailable_and_a_read_key_is_refused(pool: PgPool) {
@@ -259,7 +259,7 @@ async fn th208_a_start_on_the_hub_is_unavailable_and_a_read_key_is_refused(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn th208_the_person_continues_an_imported_session_of_that_node(pool: PgPool) {

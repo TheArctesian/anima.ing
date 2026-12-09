@@ -9,7 +9,7 @@ use crate::hub::error;
 const BOOK: &str = "book:isbn-9780141439518";
 const PERSON: &str = "person:0192f5a0-7c3e-7a52-9d1b-3f4e5a6b7c8d";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_002_a_link_to_a_target_that_does_not_exist_keeps_its_label(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let made = link(
@@ -44,7 +44,7 @@ async fn rlk_002_a_link_to_a_target_that_does_not_exist_keeps_its_label(pool: Pg
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_001_the_same_link_again_is_one_row_and_a_new_label_replaces_the_old(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let first = link(&hub, &token, (BOOK, "lent_to", PERSON), json!("Ada")).await;
@@ -68,7 +68,7 @@ async fn rlk_001_the_same_link_again_is_one_row_and_a_new_label_replaces_the_old
     assert_eq!(stored(&pool).await, 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_001_unlink_removes_the_link_once(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let made = link(&hub, &token, (BOOK, "lent_to", PERSON), Value::Null).await;
@@ -82,7 +82,7 @@ async fn rlk_001_unlink_removes_the_link_once(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_001_input_that_is_not_a_link_is_a_validation_error_and_stores_nothing(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let long = "x".repeat(201);

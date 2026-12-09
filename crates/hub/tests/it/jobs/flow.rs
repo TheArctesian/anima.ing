@@ -17,7 +17,7 @@ fn id_of(job: &serde_json::Value) -> JobId {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_4_a_machine_claims_the_oldest_job_and_holds_it_by_its_lease(pool: PgPool) {
@@ -54,7 +54,7 @@ async fn k10_4_a_machine_claims_the_oldest_job_and_holds_it_by_its_lease(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_7_the_reports_of_the_holder_take_a_job_to_its_end_with_its_log(pool: PgPool) {
@@ -106,7 +106,7 @@ async fn k10_7_the_reports_of_the_holder_take_a_job_to_its_end_with_its_log(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_7_a_build_whose_machine_went_silent_goes_to_a_different_machine(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn k10_7_a_build_whose_machine_went_silent_goes_to_a_different_machine(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_7_a_runner_whose_machine_went_silent_fails_and_is_not_given_again(pool: PgPool) {
@@ -158,7 +158,7 @@ async fn k10_7_a_runner_whose_machine_went_silent_fails_and_is_not_given_again(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sf_011_a_claim_that_does_not_name_a_held_job_ends_that_attempt_with_no_lost_lease(
@@ -177,7 +177,7 @@ async fn sf_011_a_claim_that_does_not_name_a_held_job_ends_that_attempt_with_no_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_7_a_stop_reaches_the_holder_in_the_answer_to_its_next_report(pool: PgPool) {
@@ -200,7 +200,7 @@ async fn k10_7_a_stop_reaches_the_holder_in_the_answer_to_its_next_report(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sf_011_an_attempt_that_reports_with_no_end_is_ended_at_its_limit(pool: PgPool) {
@@ -226,7 +226,7 @@ async fn sf_011_an_attempt_that_reports_with_no_end_is_ended_at_its_limit(pool: 
 
 #[cfg(unix)]
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_build_placement_requires_an_explicit_recipe_capability(pool: PgPool) {

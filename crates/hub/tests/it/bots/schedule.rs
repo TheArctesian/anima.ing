@@ -110,7 +110,7 @@ fn instants(values: &Value) -> Vec<DateTime<Utc>> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th190_a_due_time_writes_one_trigger_and_a_pending_time_waits_at_most_24_hours(
     pool: PgPool,
 ) {
@@ -159,7 +159,7 @@ async fn th190_a_due_time_writes_one_trigger_and_a_pending_time_waits_at_most_24
     assert!(entries.iter().all(|entry| !entry.contains(INSTRUCTIONS)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th190_a_paused_bot_counts_its_skipped_times_and_plans_none(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let bot = hourly(&bots, "sleeper", None).await;
@@ -185,7 +185,7 @@ async fn th190_a_paused_bot_counts_its_skipped_times_and_plans_none(pool: PgPool
     assert_eq!(shown["upcoming"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th190_k1_serves_the_next_time_and_the_next_five(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let hourly = hourly(&bots, "hourly", None).await;
@@ -226,7 +226,7 @@ async fn offer(pool: &PgPool, enabled: bool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn th190_a_switch_of_the_node_that_is_off_refuses_the_time_and_a_down_node_waits(
@@ -256,7 +256,7 @@ async fn th190_a_switch_of_the_node_that_is_off_refuses_the_time_and_a_down_node
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn th190_the_hub_reads_threads_may_start_here_from_the_last_claim(pool: PgPool) {

@@ -41,7 +41,7 @@ fn install(entry: &str, device: &str) -> Value {
     json!({ "entry": entry, "device": device })
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h38_the_hub_lists_and_describes_the_entries_that_pass_the_static_test(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let answer = hub.post(Some(&token), LIST, json!({})).await;
@@ -87,7 +87,7 @@ async fn h38_the_hub_lists_and_describes_the_entries_that_pass_the_static_test(p
     assert_eq!(answer["data"]["catalogueEntry"], Value::Null, "{answer}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_234_a_write_key_asks_for_an_install_and_gets_the_fixed_refusal(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let write = key(&hub, &token, "WRITE").await;
@@ -120,7 +120,7 @@ async fn r_234_a_write_key_asks_for_an_install_and_gets_the_fixed_refusal(pool: 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h38_a_read_key_lists_but_does_not_ask_for_an_install(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let read = key(&hub, &token, "READ").await;
@@ -135,7 +135,7 @@ async fn h38_a_read_key_lists_but_does_not_ask_for_an_install(pool: PgPool) {
     assert_eq!(answer["errors"][0]["extensions"]["code"], "UNAUTHENTICATED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h39_an_entry_gives_its_class_tier_streams_and_optional_parts(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let answer = hub
@@ -172,7 +172,7 @@ async fn h39_an_entry_gives_its_class_tier_streams_and_optional_parts(pool: PgPo
     assert_eq!(postgresql["reviewedBy"], Value::Null);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sf_revlsform_a_login_token_and_a_key_install_no_shell_and_no_untested_entry(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let agent = key(&hub, &token, "WRITE").await;

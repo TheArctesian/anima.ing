@@ -39,7 +39,7 @@ fn calls() -> Vec<(&'static str, serde_json::Value)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_003_every_check_root_field_refuses_a_request_without_an_operator(pool: PgPool) {
@@ -63,7 +63,7 @@ async fn api_003_every_check_root_field_refuses_a_request_without_an_operator(po
     assert_eq!(state, (28, "Ping".to_owned(), false, 0));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_both_subscriptions_refuse_a_request_without_an_operator(pool: PgPool) {
     let schema = schema_for(&pool);
     let queries = [

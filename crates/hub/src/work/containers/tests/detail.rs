@@ -199,7 +199,7 @@ fn host_017_an_unknown_container_and_an_answer_that_is_not_the_format_are_told_a
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_017_the_command_asks_for_the_names_of_the_environment_and_never_a_value(

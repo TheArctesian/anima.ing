@@ -42,7 +42,7 @@ async fn polled_read(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th202_a_node_that_does_not_share_its_content_says_so_and_is_not_down(pool: PgPool) {

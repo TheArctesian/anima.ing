@@ -26,7 +26,7 @@ fn status(status: u16, headers: Vec<(&'static str, String)>) -> Reply {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_021_a_rate_limit_puts_the_next_sync_after_its_end(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -68,7 +68,7 @@ async fn src_021_a_rate_limit_puts_the_next_sync_after_its_end(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_021_failures_back_off_from_the_poll_interval(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -107,7 +107,7 @@ async fn src_021_failures_back_off_from_the_poll_interval(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_009_a_refused_token_needs_a_reconnect_and_warns_once(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;

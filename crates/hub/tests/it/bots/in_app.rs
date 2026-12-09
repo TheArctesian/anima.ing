@@ -19,7 +19,7 @@ async fn copies(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app(
     pool: PgPool,
 ) {
@@ -49,7 +49,7 @@ async fn r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from(pool: PgPool) {

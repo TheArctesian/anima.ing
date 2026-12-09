@@ -31,7 +31,7 @@ fn sent(kit: &crate::sources::Kit, path: &str) -> Vec<Heard> {
         .with(|s| s.heard.iter().filter(|h| h.path == path).cloned().collect())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_the_stub_hears_exactly_the_verb_path_body_and_headers(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     // The longest text, every character escaped: past the 64 KiB a smaller cap would allow.
@@ -71,7 +71,7 @@ async fn od_e14_the_stub_hears_exactly_the_verb_path_body_and_headers(pool: PgPo
     assert!(!String::from_utf8_lossy(&one.body).contains(&token));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_the_verb_is_the_changes_own(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let repository = RepositoryName::parse(REPOSITORY).unwrap();
@@ -99,7 +99,7 @@ async fn od_e14_the_verb_is_the_changes_own(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_every_status_reaches_settle_and_a_401_drops_the_token(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let s = striding(&kit, kit.reach.transport.clone());
@@ -172,7 +172,7 @@ fn hand_token(transport: &Transport, id: anima_hub::ids::SourceAccountId) {
     drop(transport.tokens().keep(id, minted, ticket));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_change_whose_answer_was_lost_is_unknown_and_sent_once(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let (base, count) = hang_up().await;
@@ -192,7 +192,7 @@ async fn od_e14_a_change_whose_answer_was_lost_is_unknown_and_sent_once(pool: Pg
     assert_eq!(count.load(Ordering::SeqCst), 1, "sent once, never again");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_change_that_could_not_connect_is_unreachable(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let transport = unreachable();
@@ -209,7 +209,7 @@ async fn od_e14_a_change_that_could_not_connect_is_unreachable(pool: PgPool) {
     assert_eq!(failed.unwrap_err(), LiveFailure::Unreachable);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_source_that_declares_no_changes_is_refused_before_sending(pool: PgPool) {
     let stub = Stub::start(&pool).await;
     let transport = Transport::to_stub(

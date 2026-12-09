@@ -37,7 +37,7 @@ async fn audit_and_events(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th208_an_imported_reference_stays_when_the_node_no_longer_lists_it(pool: PgPool) {
@@ -125,7 +125,7 @@ async fn th208_an_imported_reference_stays_when_the_node_no_longer_lists_it(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th208_a_listed_reference_keeps_its_row_when_forgotten_and_a_read_key_cannot_import(

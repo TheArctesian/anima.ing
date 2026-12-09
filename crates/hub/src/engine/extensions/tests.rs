@@ -168,7 +168,7 @@ mod writing {
         Ok(changed)
     }
 
-    #[sqlx::test(migrations = "./migrations")]
+    #[sqlx::test(migrator = "crate::MIGRATIONS")]
     async fn ext_011_on_from_empty_sets_each_need_on_and_returns_what_changed(pool: PgPool) {
         let changed = set(&pool, key("model_gateway"), true).await.unwrap();
         assert_eq!(changed, [key("model_gateway"), key("secrets")]);
@@ -177,7 +177,7 @@ mod writing {
         assert_eq!(set(&pool, key("model_gateway"), true).await.unwrap(), []);
     }
 
-    #[sqlx::test(migrations = "./migrations")]
+    #[sqlx::test(migrator = "crate::MIGRATIONS")]
     async fn ext_012_off_while_needed_is_refused_naming_the_dependant_and_changes_nothing(
         pool: PgPool,
     ) {

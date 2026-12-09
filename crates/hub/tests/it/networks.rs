@@ -137,7 +137,7 @@ fn refusal_of(client: &str) -> (String, String, String) {
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_an_address_outside_every_network_gets_403_and_one_access_warning(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     let mut signals = edge.bus.subscribe();
@@ -154,7 +154,7 @@ async fn net_002_an_address_outside_every_network_gets_403_and_one_access_warnin
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_11_refusal_events_are_limited_to_one_a_minute_per_address(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     for _ in 0..20 {
@@ -176,7 +176,7 @@ async fn d_11_refusal_events_are_limited_to_one_a_minute_per_address(pool: PgPoo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_inside_a_network_passes_with_its_client_address(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10", "fd7a:115c:a1e0::/48"]).await;
     let (status, body) = edge.send_from("100.64.0.7:40000", typename()).await;
@@ -198,7 +198,7 @@ async fn net_002_inside_a_network_passes_with_its_client_address(pool: PgPool) {
     assert_eq!(events(&pool).await, vec![refusal_of("fd7a:115c:a1e1::5")]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_11_an_ipv4_mapped_peer_is_checked_and_passed_on_as_ipv4(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     let inside = edge
@@ -213,7 +213,7 @@ async fn d_11_an_ipv4_mapped_peer_is_checked_and_passed_on_as_ipv4(pool: PgPool)
     assert_eq!(events(&pool).await, vec![refusal_of("8.8.8.8")]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_a_refused_login_never_reaches_graphql(pool: PgPool) {
     crate::hub::set_operator(&pool).await;
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
@@ -236,7 +236,7 @@ async fn net_002_a_refused_login_never_reaches_graphql(pool: PgPool) {
     assert_eq!(attempts, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_without_a_peer_address_the_request_is_refused(pool: PgPool) {
     let edge = edge(&pool, &["0.0.0.0/0", "::/0"]).await;
     let (status, body) = edge.send(get_path("/client")).await;
@@ -244,7 +244,7 @@ async fn net_002_without_a_peer_address_the_request_is_refused(pool: PgPool) {
     assert!(!body.contains("0.0.0.0"), "{body}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_an_unreadable_list_refuses_the_request(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     pool.close().await;
@@ -256,7 +256,7 @@ async fn net_002_an_unreadable_list_refuses_the_request(pool: PgPool) {
     assert_eq!(body["errors"][0]["extensions"]["code"], "UNAVAILABLE");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_10_a_changed_list_is_used_after_30_seconds(pool: PgPool) {
     let edge = edge(&pool, &["10.0.0.0/8"]).await;
     assert_forbidden(

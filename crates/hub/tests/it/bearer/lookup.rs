@@ -29,7 +29,7 @@ fn guarded(pool: &PgPool, now: DateTime<Utc>) -> (Router, Arc<AtomicUsize>) {
     (router, reached)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_9_a_token_expires_by_the_hubs_clock_not_the_machines(pool: PgPool) {
     let now = database_now(&pool).await;
     // Unexpired by the machine's time, expired by a hub clock three hours ahead.
@@ -45,7 +45,7 @@ async fn a_9_a_token_expires_by_the_hubs_clock_not_the_machines(pool: PgPool) {
     assert_eq!(scrape_with(&behind, &early).await.status, StatusCode::OK);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_9_a_lookup_fault_gets_an_empty_500_and_no_route(pool: PgPool) {
     let now = database_now(&pool).await;
     let key = stored(&pool, READ_KEY, now + TimeDelta::days(1)).await;

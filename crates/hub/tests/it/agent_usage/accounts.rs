@@ -42,7 +42,7 @@ fn salt_of(body: &str) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_022_each_device_of_a_hub_gets_the_same_salt(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn ais_022_each_device_of_a_hub_gets_the_same_salt(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_022_the_devices_of_one_key_are_one_account_with_the_newest_limits(pool: PgPool) {
@@ -127,7 +127,7 @@ async fn ais_022_the_devices_of_one_key_are_one_account_with_the_newest_limits(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_022_an_account_that_could_name_a_person_is_refused(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn ais_022_an_account_that_could_name_a_person_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_an_address_that_is_not_one_is_refused(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn thr_149_an_address_that_is_not_one_is_refused(pool: PgPool) {
 
 /// The address is personal data (DEV-015).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_deleting_the_device_deletes_its_address(pool: PgPool) {
@@ -188,7 +188,7 @@ async fn thr_149_deleting_the_device_deletes_its_address(pool: PgPool) {
 
 /// A present list is the device's whole set (THR-149).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_a_list_that_no_longer_names_the_source_deletes_its_address(pool: PgPool) {
@@ -215,7 +215,7 @@ async fn thr_149_a_list_that_no_longer_names_the_source_deletes_its_address(pool
 
 /// The database checks only the length, so its locale cannot refuse a row and stop the pushes.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_each_address_that_the_wire_takes_is_stored(pool: PgPool) {
@@ -245,7 +245,7 @@ async fn thr_149_each_address_that_the_wire_takes_is_stored(pool: PgPool) {
 
 /// THR-149 point 7: no log line holds the address, even at TRACE.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_the_hub_logs_no_address(pool: PgPool) {

@@ -29,7 +29,7 @@ async fn count_with_lock_timeout(pool: &PgPool) -> Result<i64, sqlx::Error> {
         .await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_record_creates_a_day_partition_for_any_date(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(4);
@@ -55,7 +55,7 @@ async fn db_004_record_creates_a_day_partition_for_any_date(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_create_partitions_ahead_covers_today_and_the_next_days(pool: PgPool) {
     create_partitions_ahead(&pool, day(2030, 12, 31), 1)
         .await
@@ -70,7 +70,7 @@ async fn db_004_create_partitions_ahead_covers_today_and_the_next_days(pool: PgP
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_open_writer_on_a_day_created_ahead_does_not_block_readers(pool: PgPool) {
     let bus = Bus::new(4);
     create_partitions_ahead(&pool, day(2030, 1, 14), 1)
@@ -97,7 +97,7 @@ async fn db_004_open_writer_on_a_day_created_ahead_does_not_block_readers(pool: 
     writer.rollback().await.unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_ensure_partition_succeeds_after_a_racing_creator_commits(pool: PgPool) {
     let at = day(2029, 2, 28);
     let mut first = pool.begin().await.unwrap();
@@ -140,7 +140,7 @@ async fn db_004_ensure_partition_succeeds_after_a_racing_creator_commits(pool: P
     assert!(table_exists(&mut observer, "events.event_log_20290228").await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_concurrent_records_on_a_new_day_all_succeed(pool: PgPool) {
     let bus = Bus::new(16);
     let at = day(2029, 2, 28);
@@ -206,14 +206,14 @@ async fn write_in_opposite_orders(pool: &PgPool) -> [Option<String>; 2] {
     [first, second]
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_writes_in_opposite_orders_deadlock_on_a_new_day(pool: PgPool) {
     let mut codes = write_in_opposite_orders(&pool).await;
     codes.sort();
     assert_eq!(codes, [None, Some("40P01".to_owned())]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_writes_in_opposite_orders_succeed_on_a_day_created_ahead(pool: PgPool) {
     create_partitions_ahead(&pool, day(2030, 3, 1), 0)
         .await

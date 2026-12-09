@@ -42,7 +42,7 @@ fn refused(answer: &Value, code: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rtr_004_listener_credentials_remain_bound_and_isolated_through_reissue_and_revocation(
@@ -144,7 +144,7 @@ async fn rtr_004_listener_credentials_remain_bound_and_isolated_through_reissue_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rtr_037_usage_is_bound_atomic_idempotent_and_keeps_only_catalog_names(pool: PgPool) {

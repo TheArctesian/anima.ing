@@ -22,7 +22,7 @@ async fn set_host(pool: &PgPool, device: &str, host: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn gw_011_start_session_refuses_a_host_literal_that_is_not_one_remote_host(pool: PgPool) {
@@ -69,7 +69,7 @@ async fn gw_011_start_session_refuses_a_host_literal_that_is_not_one_remote_host
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn k4_1_start_session_reports_display_and_host_problems_together(pool: PgPool) {

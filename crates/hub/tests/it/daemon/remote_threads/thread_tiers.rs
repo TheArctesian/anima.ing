@@ -13,7 +13,7 @@ use crate::daemon::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn od_thr152_a_write_key_may_prompt_and_stop_a_thread_but_not_answer(pool: PgPool) {
@@ -101,7 +101,7 @@ fn by_thread(command: &str, thread: &Value, kind: &str) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_codev6k_a_write_key_stops_a_thread_by_its_id_and_never_names_a_process(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn r_codev6k_a_write_key_stops_a_thread_by_its_id_and_never_names_a_proces
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_codev6k_a_stop_by_id_of_a_thread_that_runs_nothing_is_target_stale(pool: PgPool) {

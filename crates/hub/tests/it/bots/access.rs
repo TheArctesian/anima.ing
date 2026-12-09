@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use super::{Bots, DELETE, askers_query, change_query, code, confirm_query, input, make_query};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_a_write_key_makes_changes_confirms_and_deletes_a_bot(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let key = bots.key("WRITE").await;
@@ -61,7 +61,7 @@ async fn th189_a_write_key_makes_changes_confirms_and_deletes_a_bot(pool: PgPool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_who_may_ask_is_refused_to_an_api_key_and_to_a_declared_agent(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("asked", "Answer the issue.").await["id"].clone();
@@ -93,7 +93,7 @@ async fn th189_who_may_ask_is_refused_to_an_api_key_and_to_a_declared_agent(pool
     assert_eq!(change["added"], json!(["9", "583231"]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th189_a_read_key_reads_bots_and_changes_none(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("reader", "Read the logs.").await["id"].clone();

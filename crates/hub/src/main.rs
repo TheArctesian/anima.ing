@@ -307,7 +307,7 @@ async fn open_sessions(
 /// Migrates as the owner role; serving never migrates (R-016).
 async fn migrate(config: &Config) -> Result<(), StartError> {
     let pool = connect(config).await?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    anima_hub::MIGRATIONS.run(&pool).await?;
     Ok(())
 }
 

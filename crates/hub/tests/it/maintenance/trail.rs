@@ -17,7 +17,7 @@ const SUNDAY_UPDATES: &str = "0190a000-0000-7000-8004-000000000001";
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../fixtures", scripts("maintenance"))
         )]
         async fn $name($pool: PgPool) $body
@@ -220,7 +220,7 @@ fixture_test! {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("maintenance"))
 )]
 async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {

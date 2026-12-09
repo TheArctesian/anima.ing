@@ -24,7 +24,7 @@ const PROJECT: &str = "anima-0190a0000000700080020000000000ab";
 const OTHER_NODE: &str = "0190a000-0000-7000-8002-000000000001";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn hosting_marks_only_the_completed_apply_on_the_observed_device(pool: PgPool) {

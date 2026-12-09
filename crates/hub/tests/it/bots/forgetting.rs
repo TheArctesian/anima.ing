@@ -12,7 +12,7 @@ async fn count(pool: &PgPool, sql: &str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th198_old_event_keys_and_old_refusals_are_forgotten(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id: String = bots.make("kept", "Fix it.").await["id"]

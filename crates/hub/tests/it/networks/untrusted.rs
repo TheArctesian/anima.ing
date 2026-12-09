@@ -20,7 +20,7 @@ fn untrusted_refusal(client: &str) -> (String, String, String) {
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_2_a_container_or_proxy_peer_is_refused_even_inside_a_permitted_network(pool: PgPool) {
     let edge = edge(&pool, &["0.0.0.0/0", "::/0"]).await;
     assert_forbidden(&edge.send_from("172.30.0.1:40000", typename()).await);
@@ -56,7 +56,7 @@ async fn h_2_a_container_or_proxy_peer_is_refused_even_inside_a_permitted_networ
     assert_eq!(status, StatusCode::OK);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_2_only_get_health_passes_the_layer_unchecked(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     for peer in ["172.30.0.10:40000", "203.0.113.9:40000"] {

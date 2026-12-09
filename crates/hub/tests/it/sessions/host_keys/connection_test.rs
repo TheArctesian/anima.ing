@@ -19,7 +19,7 @@ fn saved() -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_sec_006_a_first_seen_key_is_shown_and_the_server_gets_no_auth_attempt(
@@ -54,7 +54,7 @@ async fn dev_013_sec_006_a_first_seen_key_is_shown_and_the_server_gets_no_auth_a
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_the_accepted_key_signs_in_with_the_stored_password(pool: PgPool) {
@@ -79,7 +79,7 @@ async fn dev_013_the_accepted_key_signs_in_with_the_stored_password(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_the_accepted_key_signs_in_with_a_private_key_stored_or_given(pool: PgPool) {
@@ -120,7 +120,7 @@ async fn dev_013_the_accepted_key_signs_in_with_a_private_key_stored_or_given(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_a_refused_password_is_a_result_with_a_fixed_message(pool: PgPool) {
@@ -141,7 +141,7 @@ async fn dev_013_a_refused_password_is_a_result_with_a_fixed_message(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_changed_key_is_flagged_and_no_credential_is_sent(pool: PgPool) {
@@ -170,7 +170,7 @@ async fn sec_007_a_changed_key_is_flagged_and_no_credential_is_sent(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_the_probe_reads_the_key_type_libssh2_would_choose(pool: PgPool) {
@@ -189,7 +189,7 @@ async fn sec_007_the_probe_reads_the_key_type_libssh2_would_choose(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_unsaved_values_are_tested_without_sending_a_credential(pool: PgPool) {
@@ -211,7 +211,7 @@ async fn dev_013_unsaved_values_are_tested_without_sending_a_credential(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_a_closed_port_is_unreachable_not_an_error(pool: PgPool) {
@@ -228,7 +228,7 @@ async fn dev_013_a_closed_port_is_unreachable_not_an_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_032_the_hub_refuses_to_test_a_host_that_is_the_gateway_itself(pool: PgPool) {
@@ -248,7 +248,7 @@ async fn r_032_the_hub_refuses_to_test_a_host_that_is_the_gateway_itself(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_the_input_names_one_subject(pool: PgPool) {

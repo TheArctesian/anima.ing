@@ -79,7 +79,7 @@ fn met_007_a_gpu_without_vram_never_beats_one_with_vram() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_099_a_chart_series_of_a_gpu_is_labelled_from_the_stored_gpu(pool: PgPool) {

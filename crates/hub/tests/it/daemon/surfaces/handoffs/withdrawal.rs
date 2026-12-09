@@ -8,7 +8,7 @@ use axum::http::{HeaderValue, header};
 use serde_json::{Value, json};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn withdrawal_releases_the_source_only_after_the_destination_seals_the_import(pool: PgPool) {
@@ -75,7 +75,7 @@ async fn withdrawal_releases_the_source_only_after_the_destination_seals_the_imp
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn withdrawal_accepts_an_already_committed_activation_and_keeps_the_source_fenced(
@@ -107,7 +107,7 @@ async fn withdrawal_accepts_an_already_committed_activation_and_keeps_the_source
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn withdrawal_recovers_the_source_while_an_unactivated_destination_is_offline(pool: PgPool) {

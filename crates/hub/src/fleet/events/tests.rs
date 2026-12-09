@@ -151,7 +151,7 @@ async fn partition_of(conn: &mut PgConnection, id: EventId) -> String {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_004_record_stores_the_event_with_the_copied_device_name(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(4);
@@ -171,7 +171,7 @@ async fn log_004_record_stores_the_event_with_the_copied_device_name(pool: PgPoo
     assert_eq!(stored.message, "Ping lost");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_010_record_publishes_exactly_the_stored_event(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(4);
@@ -187,7 +187,7 @@ async fn log_010_record_publishes_exactly_the_stored_event(pool: PgPool) {
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_004_record_without_a_device_or_subscriber_succeeds(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let event = NewEvent {
@@ -211,7 +211,7 @@ async fn log_004_record_without_a_device_or_subscriber_succeeds(pool: PgPool) {
     assert_eq!(device, None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_004_every_severity_and_source_round_trips_through_its_stored_text(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(1);
@@ -233,7 +233,7 @@ async fn log_004_every_severity_and_source_round_trips_through_its_stored_text(p
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_005_audit_records_operator_client_and_change(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let change = json!({ "name": { "from": "lab-router", "to": "core-router" } });

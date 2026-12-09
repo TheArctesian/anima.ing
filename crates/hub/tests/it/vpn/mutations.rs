@@ -74,7 +74,7 @@ async fn written(pool: &PgPool) -> String {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_create_router_key_returns_the_key_once_and_writes_an_audit_entry_without_it(
     pool: PgPool,
 ) {
@@ -117,7 +117,7 @@ async fn vp_7_create_router_key_returns_the_key_once_and_writes_an_audit_entry_w
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_003_adr_005_an_invite_gives_the_steps_on_the_named_login_server(pool: PgPool) {
     let fake = answering(|_| new_key());
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;
@@ -142,7 +142,7 @@ async fn vpn_003_adr_005_an_invite_gives_the_steps_on_the_named_login_server(poo
     assert!(written(&pool).await.contains("vpn create"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_closed_connection_with_no_reply_is_unavailable(pool: PgPool) {
     // The broker drops a request that waits too long behind its audit: no line at all.
     let fake = start(Duration::ZERO, |line| {
@@ -157,7 +157,7 @@ async fn vp_7_a_closed_connection_with_no_reply_is_unavailable(pool: PgPool) {
     assert!(!written(&pool).await.contains("vpn create"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_router_key_for_a_served_subnet_says_why_it_is_not_allowed(pool: PgPool) {
     let detail = "another router already serves this site's subnet";
     let fake = answering(move |_| refusal("not-allowed", detail));
@@ -177,7 +177,7 @@ async fn vp_7_a_router_key_for_a_served_subnet_says_why_it_is_not_allowed(pool: 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_rate_limited_broker_gives_a_conflict_error(pool: PgPool) {
     let fake = answering(|_| {
         refusal(
@@ -195,7 +195,7 @@ async fn vp_7_a_rate_limited_broker_gives_a_conflict_error(pool: PgPool) {
     assert!(!written(&pool).await.contains("vpn create"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_register_undone_gives_a_validation_error_that_says_the_node_had_a_tag(pool: PgPool) {
     let fake = answering(|_| refusal("undone", "the new node was deleted: the node had a tag"));
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;
@@ -216,7 +216,7 @@ async fn vp_7_register_undone_gives_a_validation_error_that_says_the_node_had_a_
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_an_auth_id_of_another_form_is_refused_before_the_broker(pool: PgPool) {
     let fake = answering(|_| refusal("bad-request", "-"));
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;
@@ -230,7 +230,7 @@ async fn vp_7_an_auth_id_of_another_form_is_refused_before_the_broker(pool: PgPo
     assert_eq!(asked(&fake), Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_10_renew_sends_the_broker_id_of_the_named_operator_node(pool: PgPool) {
     let fake = answering(|_| {
         ok(&json!({ "name": "mac", "address": "100.64.0.2",
@@ -268,7 +268,7 @@ async fn office1(hub: &Hub, token: &str) -> String {
     found.unwrap()["id"].as_str().unwrap().to_owned()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_approve_route_writes_an_audit_entry_with_the_broker_node(pool: PgPool) {
     let fake = answering(|_| ok(&json!({ "node": 9, "site": "office1" })));
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;
@@ -291,7 +291,7 @@ async fn vp_7_approve_route_writes_an_audit_entry_with_the_broker_node(pool: PgP
     assert!(stored.contains("vpn accept"), "{stored}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_055_approve_route_refuses_a_router_of_another_site(pool: PgPool) {
     let fake = answering(|_| refusal("not-allowed", "the node does not qualify for this verb"));
     let (hub, token, home, reader) = hub_over(&pool, &fake).await;

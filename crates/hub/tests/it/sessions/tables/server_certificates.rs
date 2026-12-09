@@ -46,7 +46,7 @@ async fn certified_devices(pool: &PgPool) -> Vec<String> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k2_server_certificates_has_the_contract_columns(pool: PgPool) {
     let (time, text, uuid) = ("timestamp with time zone", "text", "uuid");
     assert_eq!(
@@ -63,7 +63,7 @@ async fn k2_server_certificates_has_the_contract_columns(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_certificate_row_holds_a_sha_256_fingerprint_and_a_plain_subject(pool: PgPool) {
@@ -113,7 +113,7 @@ async fn sec_007_a_certificate_row_holds_a_sha_256_fingerprint_and_a_plain_subje
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_certificate_goes_with_its_device_even_for_the_runtime_role(pool: PgPool) {
@@ -144,7 +144,7 @@ async fn sec_007_a_certificate_goes_with_its_device_even_for_the_runtime_role(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_runtime_role_upserts_certificates_but_cannot_delete_or_move_them(pool: PgPool) {

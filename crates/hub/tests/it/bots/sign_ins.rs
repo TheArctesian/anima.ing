@@ -39,7 +39,7 @@ async fn copies(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_only_a_person_with_the_login_token_reads_or_removes_a_copied_sign_in(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let codex = json!({ "program": "codex" });
@@ -69,7 +69,7 @@ async fn th204_only_a_person_with_the_login_token_reads_or_removes_a_copied_sign
     assert_eq!(copied_at, start());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_the_read_of_a_copy_has_no_field_that_could_hold_the_sign_in(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let query = "{ __type(name: \"HubAgentSignIn\") { fields { name } } }";
@@ -92,7 +92,7 @@ async fn th204_the_read_of_a_copy_has_no_field_that_could_hold_the_sign_in(pool:
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_a_removal_deletes_the_copy_and_breaks_each_bot_on_the_hub(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let id = bots.make("nightly", "Read the logs.").await["id"].clone();
@@ -138,7 +138,7 @@ async fn th204_a_removal_deletes_the_copy_and_breaks_each_bot_on_the_hub(pool: P
     assert_eq!(bot["data"]["bot"]["state"], "ACTIVE", "{bot}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_a_sign_out_removes_only_a_copy_from_that_node(pool: PgPool) {
     plant(&pool, Program::Codex, DEVICE, b"{}").await;
     let mut conn = pool.acquire().await.unwrap();
@@ -169,7 +169,7 @@ async fn th204_a_sign_out_removes_only_a_copy_from_that_node(pool: PgPool) {
     assert_eq!(copies(&pool).await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_a_hub_bot_on_a_small_hub_needs_the_load_confirmed(pool: PgPool) {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let mut parts = dependencies(&pool, clock, Bus::new(16));
@@ -192,7 +192,7 @@ async fn th204_a_hub_bot_on_a_small_hub_needs_the_load_confirmed(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn th204_no_log_event_error_audit_entry_or_answer_holds_the_sign_in(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

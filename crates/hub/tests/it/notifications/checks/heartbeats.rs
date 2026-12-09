@@ -154,7 +154,7 @@ pub(super) fn kinds(rows: &[(String, Value)]) -> Vec<&str> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn not_001_a_pushed_down_queues_one_row_per_selected_channel_and_up_follows(pool: PgPool) {
@@ -183,7 +183,7 @@ async fn not_001_a_pushed_down_queues_one_row_per_selected_channel_and_up_follow
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn not_001_a_pushed_down_under_maintenance_queues_nothing(pool: PgPool) {
@@ -198,7 +198,7 @@ async fn not_001_a_pushed_down_under_maintenance_queues_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn not_001_an_up_pushed_once_maintenance_starts_queues_nothing(pool: PgPool) {
@@ -223,7 +223,7 @@ async fn not_001_an_up_pushed_once_maintenance_starts_queues_nothing(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn not_007_a_pushed_message_is_cut_at_500_characters_and_a_200_character_name_is_kept(
