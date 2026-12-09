@@ -98,6 +98,7 @@ mod launcher;
 mod profile;
 mod queue;
 mod restart;
+mod resume;
 mod settings;
 
 #[test]

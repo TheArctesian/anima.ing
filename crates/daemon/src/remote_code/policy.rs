@@ -10,6 +10,7 @@ use super::wire::LaunchParameters;
 use crate::{
     config::{agent_usage::UsageSettings, home::Home, private_file},
     readers::agent_sessions::shared_repository,
+    runtime::node_sessions::listed_folder,
 };
 
 /// The settings file of the owner in the daemon folder; [`super::start_here`] writes it.
@@ -33,6 +34,10 @@ pub enum Refusal {
     ProgramNotPermitted,
     FolderNotPermitted,
     TargetUnavailable,
+    /// An unattended start with the switch "takes work" off (USE-004, OD-THR150 B).
+    SwitchOff,
+    /// A continue of a session that the list of this computer does not hold in `folder`.
+    SessionUnknown,
 }
 
 impl Refusal {
@@ -44,6 +49,8 @@ impl Refusal {
             Self::ProgramNotPermitted => "hub start refused: program not permitted",
             Self::FolderNotPermitted => "hub start refused: folder not permitted",
             Self::TargetUnavailable => "hub start refused: target unavailable",
+            Self::SwitchOff => "hub start refused: this machine takes no work",
+            Self::SessionUnknown => "hub start refused: session unknown here",
         }
     }
 }
@@ -61,6 +68,8 @@ pub struct Policy {
     sharing: Option<UsageSettings>,
     roots: Vec<PathBuf>,
     user: PathBuf,
+    /// The switch "takes work" (USE-004); a file that does not read counts as off.
+    takes_work: bool,
 }
 
 impl Policy {
@@ -85,6 +94,7 @@ impl Policy {
             sharing,
             roots,
             user,
+            takes_work: crate::work_switch::is_on(home.dir()).unwrap_or(false),
         }
     }
 
@@ -146,11 +156,35 @@ impl Policy {
         }) {
             return Err(Refusal::TargetUnavailable);
         }
+        if launch.unattended && !self.takes_work {
+            return Err(Refusal::SwitchOff);
+        }
+        if launch.session.is_some() && !self.continues(launch) {
+            return Err(Refusal::SessionUnknown);
+        }
         let mode = lower(launch.access, self.ceiling());
         if mode == Mode::Plan && launch.program != Program::ClaudeCode {
             return Err(Refusal::ProgramNotPermitted);
         }
         Ok(mode)
+    }
+
+    /// The session of `launch` is in the list of this computer for its program, its folder made
+    /// real is `folder`, and its program can resume it (K10 Section 6.5, TH209). Only the list of
+    /// this computer names a session; the hub never names a path.
+    fn continues(&self, launch: &LaunchParameters) -> bool {
+        let (Some(session), Some(settings)) = (&launch.session, &self.sharing) else {
+            return false;
+        };
+        launch.session_start(Uuid::nil()).is_some()
+            && listed_folder(
+                &self.user,
+                settings,
+                program_name(launch.program),
+                session.as_str(),
+            )
+            .and_then(|folder| real(&folder))
+            .is_some_and(|folder| folder == launch.folder)
     }
 
     #[must_use]
@@ -173,6 +207,15 @@ impl Policy {
             return Err(Refusal::TargetUnavailable);
         }
         Ok(())
+    }
+}
+
+/// The name of `program` in the list of sessions (K8 Section 13).
+const fn program_name(program: Program) -> &'static str {
+    match program {
+        Program::ClaudeCode => "claude_code",
+        Program::Codex => "codex",
+        Program::Grok => "grok",
     }
 }
 

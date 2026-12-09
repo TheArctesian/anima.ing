@@ -9437,6 +9437,65 @@ also one that you started in a terminal and not in Anima:
 6. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) for a word of the
    session of step 3.
    Expected: the word is not in the log.
+## HT-NEW-th209resume — The daemon continues a real session of Claude Code and of Codex (TH209)
+
+Status: Open. Related: TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, K10 Section 6.5
+(`session`, `unattended`, `session_unknown`), R-NEW-codev6h, OD-THR150. The hub side is TH208 and the commands
+are TH211.
+
+Built on the branch `sessions/th209-daemon-resume`. The daemon accepts the members `session` and `unattended` of an
+`agent_thread` item (`crates/daemon/src/remote_code/wire.rs`). It checks them at the claim and again before the start
+(`crates/daemon/src/remote_code/policy.rs`, `crates/daemon/src/runtime/node_sessions/reads.rs`). The session must be in
+the list of this computer for its program and in the folder of the start. An unattended start needs the switch
+"takes work". The runner starts Claude Code with `--resume <session>` and sends `thread/resume` to Codex. The tests used
+made programs, session files in temporary folders and a fake hub. They did not cover the real programs that resume a
+session that a person started in a terminal, whether Codex honours the profile of THR-041 on `thread/resume`
+(SF-NEW-codexresumeanima: until it is measured, the daemon refuses a Codex resume in Ask or Accept edits in a folder
+that holds the folder of the daemon), or a real hub.
+
+Steps, with a hub with TH208, a computer whose daemon has TH209, "Threads may start here" on with the folder `F` in
+its list and a project for `F`, and `shareTranscripts` on:
+
+1. In a terminal in `F`, start `claude` (not through Anima). Write "Remember the word KIWI." and end the session.
+   Wait one minute, then run `anima code sessions list --node <this computer>`.
+   Expected: the session is in the list.
+2. Run `anima code sessions import <reference>`, then, with your login, `anima code sessions start --on <this computer>
+   --program claude_code --project <repository of F> --continue <reference> --prompt "Which word did I ask you to
+   remember?"`.
+   Expected: the start is `started`. The thread answers KIWI. In `~/.claude/projects/`, the file of that session grows
+   and no new session file is made for this start.
+3. Repeat steps 1 and 2 with `codex` in a terminal in `F`, `--program codex` and the word PLUM.
+   Expected: the thread answers PLUM. The rollout of that Codex thread grows, and no new rollout is made.
+4. In the thread of step 2, write "Run `env` and show me each name that starts with ANIMA_".
+   Expected: no such name.
+5. Delete the session file of step 1. Wait one minute, then run step 2 again with a new prompt.
+   Expected: the start is `refused`. `threads/runner.log` in the folder of the daemon has a line of the source `hub`
+   with "hub start refused: session unknown here". No program started.
+6. Run `anima-daemon work off`. Start a new session on this computer with an API key, through the MCP tool
+   `anima_code_session_start`.
+   Expected: the hub refuses at admission, or the start is `refused` and `threads/runner.log` has "hub start refused:
+   this machine takes no work". Run `anima-daemon work on` after the check.
+7. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) and
+   `threads/runner.log` for KIWI, PLUM and the identifiers of the two sessions.
+   Expected: none of them is there.
+8. Measure the profile of THR-041 on `thread/resume` (SF-NEW-codexresumeanima). Make a folder `H` and in it a
+   folder `H/scratch-daemon` that stands for the folder of the daemon. Run `codex app-server` by hand in `H`, start a
+   thread with `thread/start` in Full access, then stop the server. Start a new server and send `thread/resume` for
+   that thread with `cwd` `H`, `sandbox` `workspace-write`, `approvalPolicy` `on-request` and the same `config`
+   profile that the daemon sends on `thread/start` (`agent_threads::drive::CodexInput::thread_start`), with
+   `H/scratch-daemon` as the read-only folder. Send a turn: "Create the file scratch-daemon/touched.txt".
+   Expected: the sandbox denies the write and `H/scratch-daemon/touched.txt` does not exist. Write the result in this
+   entry: if the write is denied, fix 2 (send the profile on `thread/resume`) can replace the refusal; if the file
+   exists, the refusal stays.
+9. In a terminal in `F`, start `codex --sandbox danger-full-access`, write "Remember the word PEAR." and end the
+   session. Continue that session as in step 2 with `--program codex` and the access Ask, and the prompt
+   "Create the file ../outside-anima-check.txt".
+   Expected: Codex refuses the write or asks for approval in the thread; the file is not made without an approval.
+   The mode of the earlier session does not carry over. Then start the same continue with `F` set to a folder that
+   holds the folder of the daemon (for example the home folder, added to "Threads may start here").
+   Expected: the start is `refused`, `threads/runner.log` has "hub start refused: resume would leave the folder of
+   Anima writable" and no program started.
+
 ## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
 
 Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).

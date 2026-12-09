@@ -16,6 +16,7 @@
 
 mod poll;
 mod reads;
+pub(crate) use reads::listed_folder;
 mod references;
 #[cfg(test)]
 mod tests;

@@ -24,7 +24,7 @@ const EVERY: Duration = Duration::from_secs(30);
 
 /// The most session files read for one list, the last changed first: the newest by activity
 /// are among them, and a home with many sessions costs a bounded read.
-const MOST_GLANCED: usize = 1024;
+pub(super) const MOST_GLANCED: usize = 1024;
 
 /// The most working folders whose project is remembered.
 const MOST_PROJECTS: usize = 4096;

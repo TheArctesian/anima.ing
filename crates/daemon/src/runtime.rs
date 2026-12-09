@@ -11,7 +11,7 @@ mod managed_transcripts;
 #[cfg(unix)]
 pub mod model_work;
 #[cfg(unix)]
-mod node_sessions;
+pub(crate) mod node_sessions;
 #[cfg(unix)]
 pub mod old_origin;
 #[cfg(target_os = "linux")]
