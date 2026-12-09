@@ -1,0 +1,2 @@
+2026-12-09T01:27:46.191Z
+a conflict in crates/daemon-core/src/device_screen.rs, crates/daemon-core/src/wire.rs, crates/daemon-core/src/wire/work.rs, crates/hub/src/fleet/access/guard/refused.rs, crates/hub/src/fleet/sessions/device_screen.rs, crates/hub/src/fleet/sessions/device_screen/tests.rs, crates/hub/src/fleet/sessions/live.rs, crates/hub/src/routing.rs, crates/hub/src/schema.rs, crates/hub/src/work/jobs/claiming.rs, deploy/acceptance/refusals.ts
