@@ -32,7 +32,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
 | HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
-| HT-333 | Anima OS password lockout and the confined services: five wrong passwords on the console, SSH and xrdp; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
+| HT-333 | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
 | HT-336 | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
@@ -9353,9 +9353,11 @@ Status: Open. Plan: OS3-R14 of spare-computer-os.md. Related: HT-192.
 
 Built on the branch `os/image-size-boot`:
 
-- `os/modules/password-lockout.nix` adds pam_faillock to `login`, `sudo` (the console unlock and its terminal),
-  `sshd` and `xrdp-sesman`: five wrong passwords lock the account for 5 minutes. A restart clears the lock.
-  anima-vnc has no lockout: its server runs as admin and cannot write the tally of root.
+- `os/modules/password-lockout.nix` adds pam_faillock to `sshd` and `xrdp-sesman` only: five wrong passwords over
+  SSH or RDP lock the account for 5 minutes for those two services. A restart clears the lock. The console sign-in,
+  the console unlock and its terminal (`login` and `sudo`) have no lockout (operator, 2026-12-09), so a guess from
+  the network cannot lock the owner out of the physical console. anima-vnc has no lockout: its server runs as admin
+  and cannot write the tally of root.
 - `os/modules/confinement.nix` gives all Anima services one set of systemd protections. anima-link now runs with no
   capability and a system-call filter; anima-applications gets only the kernel protections, because its Podman
   migration runs rootless Podman.
@@ -9365,10 +9367,11 @@ ran the link to a real hub or ran a Podman migration under the new protections.
 
 Steps:
 
-1. On the console, try to unlock with a wrong password five times, then with the right password. Expected: the sixth
-   try fails. After 5 minutes, the right password unlocks.
+1. On the console, try to unlock with a wrong password five times, then with the right password. Expected: each wrong
+   try fails, and the right password unlocks at once.
 2. From a second computer, run `ssh admin@<device>` through Anima with a wrong password five times, then the right
-   one. Expected: the right one is refused until 5 minutes have passed. The console unlock is also refused in that time.
+   one. Expected: the right one is refused until 5 minutes have passed. In that time, the console unlocks with the
+   right password.
 3. Open RDP from the client with a wrong password. Expected: the xrdp sign-in window, no session.
 4. Run `systemctl status anima-link anima-daemon anima-applications anima-execution-broker anima-workspace-broker anima-source-jobs anima-build-leases anima-os-control`.
    Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
