@@ -1,7 +1,8 @@
-//! The one turn of a run (K12 Section 7.1 step 6; THR-275): the lines that go to the program, and
+//! The first turn of a run (K12 Section 7.1 step 6; THR-275): the lines that go to the program, and
 //! when the turn ends, through the drive of `crates/agent-threads`. Pure. A bot run has one prompt
 //! and no person: the conversation answers no request of the program (THR-275, THR-031); a
-//! request stays open until the run is stopped or reaches its longest time.
+//! request stays open until the run is stopped or reaches its longest time. A session goes on
+//! after the turn with the commands of a person ([`super::control`]).
 //!
 //! Claude Code: `initialize`, then the prompt. Codex: `initialize`; on its answer `initialized`
 //! and `thread/start` in the workspace; when Codex names the thread, `turn/start` with the
@@ -48,6 +49,8 @@ enum Stage {
 pub struct Conversation {
     stage: Stage,
     workspace: PathBuf,
+    /// The mode of THR-033 of the thread of Codex: Full access for a run of a bot.
+    mode: Mode,
 }
 
 impl Conversation {
@@ -59,6 +62,7 @@ impl Conversation {
                 Self {
                     stage: Stage::Claude,
                     workspace,
+                    mode: Mode::FullAccess,
                 },
                 vec![
                     ClaudeInput::initialize(CLAUDE_INITIALIZE),
@@ -69,10 +73,18 @@ impl Conversation {
                 Self {
                     stage: Stage::CodexStarting,
                     workspace,
+                    mode: Mode::FullAccess,
                 },
                 vec![CodexInput::initialize(CODEX_INITIALIZE)],
             ),
         }
+    }
+
+    /// The same conversation with its thread of Codex in `mode` (a session, R-NEW-hubsessions).
+    #[must_use]
+    pub const fn in_mode(mut self, mode: Mode) -> Self {
+        self.mode = mode;
+        self
     }
 
     /// The lines that answer `event`, and the end of the turn when it came.
@@ -117,7 +129,7 @@ impl Conversation {
         };
         let lines = vec![
             CodexInput::initialized(),
-            CodexInput::thread_start(CODEX_THREAD, place, Mode::FullAccess, None),
+            CodexInput::thread_start(CODEX_THREAD, place, self.mode, None),
         ];
         (lines, None)
     }
