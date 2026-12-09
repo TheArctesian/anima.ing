@@ -8,12 +8,42 @@ use super::definition::choices::ProgramArg;
 use super::documents::{
     AgentSignInCopy, AgentSignInSourcesRead, agent_sign_in_copy, agent_sign_in_sources_read,
 };
+use super::in_app;
 use crate::devices::get::resolve;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::{Cell, Table};
 
 type Source = agent_sign_in_sources_read::AgentSignInSourcesReadAgentSignInSources;
+
+/// The commands of `anima code bot` about the sign-ins that the bots of the hub use.
+#[derive(Debug, clap::Subcommand)]
+pub enum SignInCommand {
+    /// The copies of sign-ins on the hub: only the Anima app or a browser shows them.
+    SignIns(SignInsArgs),
+    /// A copy of a sign-in on the hub: only the Anima app or a browser removes it.
+    RemoveSignIn(RemoveSignInArgs),
+    /// Copy the sign-in of a program from a node to the hub, for the bots that run on the hub.
+    CopySignIn(CopySignInArgs),
+    /// For each node and program: the sign-in state and whether the hub can copy it.
+    SignInSources(SignInSourcesArgs),
+}
+
+impl SignInCommand {
+    /// Runs the command.
+    ///
+    /// # Errors
+    /// [`Failure`] for a command that only the Anima app or a browser runs, an unknown node, a
+    /// refusal or a missing token.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::SignIns(_) => Err(in_app::refused("see the copies of the sign-ins on the hub")),
+            Self::RemoveSignIn(_) => Err(in_app::refused("remove a copy of a sign-in on the hub")),
+            Self::CopySignIn(args) => args.run(invocation).await,
+            Self::SignInSources(args) => args.run(invocation).await,
+        }
+    }
+}
 
 #[derive(Debug, clap::Args)]
 pub struct CopySignInArgs {

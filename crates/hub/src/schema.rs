@@ -265,12 +265,9 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(clock.clone())
     .data(pool.clone())
     .data(bus)
-    .data(vault)
-    .data(runner)
-    .data(bot_nodes);
-    let builder = with_pending_requests(builder)
-        .data(session_reads)
-        .data(sign_in_copies);
+    .data(vault);
+    let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
+    let builder = with_pending_requests(builder).data(session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -305,6 +302,17 @@ pub fn engine_routes(parts: &Dependencies) -> Router {
 }
 
 type Builder = SchemaBuilder<Query, Mutation, Subscription>;
+
+/// The parts that the bots of Code read: the runner of the hub, the facts of the nodes and the
+/// open requests for a copy of a sign-in.
+fn with_bots(
+    builder: Builder,
+    runner: bots::runner::channel::Link,
+    nodes: Arc<dyn bots::schedule::Nodes>,
+    copies: bots::sign_ins::requests::CopyRequests,
+) -> Builder {
+    builder.data(runner).data(nodes).data(copies)
+}
 
 /// The state that the hub starts empty and keeps in memory only: the open sign-in replies,
 /// claims and browser tickets, and the pace of the remote thread changes.

@@ -49,14 +49,8 @@ pub enum BotCommand {
     Askers(state::AskersArgs),
     /// Confirm the terms of a bot before its first run, and after each change.
     Confirm(state::ConfirmArgs),
-    /// The copies of sign-ins on the hub: only the Anima app or a browser shows them.
-    SignIns(sign_ins::SignInsArgs),
-    /// A copy of a sign-in on the hub: only the Anima app or a browser removes it.
-    RemoveSignIn(sign_ins::RemoveSignInArgs),
-    /// Copy the sign-in of a program from a node to the hub, for the bots that run on the hub.
-    CopySignIn(sign_ins::CopySignInArgs),
-    /// For each node and program: the sign-in state and whether the hub can copy it.
-    SignInSources(sign_ins::SignInSourcesArgs),
+    #[command(flatten)]
+    SignIn(sign_ins::SignInCommand),
 }
 
 impl BotCommand {
@@ -79,10 +73,7 @@ impl BotCommand {
             Self::Delete(args) => args.run(invocation).await,
             Self::Askers(_) => Err(in_app::refused("change who may ask a bot")),
             Self::Confirm(args) => args.run(invocation).await,
-            Self::SignIns(_) => Err(in_app::refused("see the copies of the sign-ins on the hub")),
-            Self::RemoveSignIn(_) => Err(in_app::refused("remove a copy of a sign-in on the hub")),
-            Self::CopySignIn(args) => args.run(invocation).await,
-            Self::SignInSources(args) => args.run(invocation).await,
+            Self::SignIn(command) => command.run(invocation).await,
         }
     }
 }
