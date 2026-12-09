@@ -5,6 +5,7 @@
 use async_graphql::futures_util::stream::{self, Stream};
 use async_graphql::{Context, Error as GraphQlError, ID, Object, Result, Subscription};
 use serde_json::json;
+use sqlx::PgConnection;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 
 use super::{
@@ -17,10 +18,6 @@ use crate::{
     },
     fleet::{
         access::{Authenticated, operator_only},
-        bots::{
-            runner::{channel::Link, on_channel},
-            sign_ins::{self as bot_sign_ins, Removal},
-        },
         devices::{self, Device},
         events::{AuditAction, AuditTarget, Severity, Source, Trail, TrailEntry},
     },
@@ -68,45 +65,6 @@ impl Mutation {
         Ok(enrolment)
     }
 
-    /// Ends the device's daemon token and its unused codes; the next push or renewal with the
-    /// token is refused. The metrics source stays `DAEMON` (MET-013, R-092 D-7). Each copy of a
-    /// sign-in that the hub took from the device goes too, as the hub can no longer see a
-    /// sign-out there, and its runs stop (K8 Section 14.2, K12 Section 8.3; TH218).
-    #[graphql(guard = "Authenticated")]
-    async fn revoke_daemon_token(&self, ctx: &Context<'_>, device_id: ID) -> Result<Device> {
-        let device = device_of(ctx, wanted(&device_id)?).await?;
-        let trail = Trail::from_context(ctx)?;
-        let mut tx = begin(ctx).await?;
-        let had_token = ingest::revoke(&mut tx, device.id)
-            .await
-            .map_err(ingest_error)?;
-        let entry = token_revoked(&device, had_token);
-        trail
-            .clone()
-            .write(&mut tx, entry)
-            .await
-            .map_err(internal)?;
-        let copies = bot_sign_ins::remove_from_device(&mut tx, device.id)
-            .await
-            .map_err(internal)?;
-        for copy in &copies {
-            let entry = bot_sign_ins::removed_entry(copy, Removal::DeviceRevoked);
-            trail
-                .clone()
-                .write(&mut tx, entry)
-                .await
-                .map_err(internal)?;
-        }
-        commit(tx).await?;
-        // A schema with no runner (a test of metrics alone) has no run to stop.
-        if let Some(runner) = ctx.data_opt::<Link>() {
-            for copy in &copies {
-                runner.forget_sign_in(on_channel(copy.program), copy.copy);
-            }
-        }
-        Ok(device)
-    }
-
     /// Sets what the device's daemon waits for from a person at the device, or clears it with
     /// no need. The desktop app of that computer reports it, as the daemon has no token to tell
     /// the hub; the next accepted batch clears it. Login or browser token only (D-23,
@@ -135,6 +93,28 @@ impl Mutation {
         commit(tx).await?;
         Ok(device)
     }
+}
+
+/// Ends the daemon token of the device `device_id` and its unused codes in `tx`, with its audit
+/// entry; the next push or renewal with the token is refused, and the metrics source stays
+/// `DAEMON` (MET-013, R-092 D-7). The mutation `revokeDaemonToken` is wiring (`crate::schema`):
+/// it also removes the copied sign-ins of that node in the same transaction (K12 Section 8.3).
+///
+/// # Errors
+/// `INVALID_INPUT` for a malformed ID, `NOT_FOUND` for no such device, else internal.
+pub async fn revoke_daemon_token(
+    ctx: &Context<'_>,
+    tx: &mut PgConnection,
+    device_id: &ID,
+) -> Result<Device> {
+    let device = device_of(ctx, wanted(device_id)?).await?;
+    let trail = Trail::from_context(ctx)?;
+    let had_token = ingest::revoke(tx, device.id).await.map_err(ingest_error)?;
+    trail
+        .write(tx, token_revoked(&device, had_token))
+        .await
+        .map_err(internal)?;
+    Ok(device)
 }
 
 /// The device the mutation is about; `NOT_FOUND` when there is none.

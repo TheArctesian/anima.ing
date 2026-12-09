@@ -294,10 +294,7 @@ pub async fn live(
 ) {
     let (began, run) = (Instant::now(), start.run);
     let user = Identity(slot.user(life.first_run));
-    let (copy, got) = (
-        start.sign_in.copy,
-        refresh::digest(start.sign_in.bytes.expose()),
-    );
+    let got = refresh::digest(start.sign_in.bytes.expose());
     life.report(run, RunState::Preparing, None).await;
     let (placed, prompt, seconds) = place_of(&life, *start, user).await;
     let ending = match &placed {
@@ -308,12 +305,11 @@ pub async fn live(
                 program: prepared.program,
                 user,
                 home: names.home.clone(),
-                copy,
                 last: got,
             };
             let program = life.run_program(prepared, &prompt, (seconds, stopped));
             let ending = life.watching(&mut watch, program).await;
-            life.look(&mut watch).await;
+            life.look(&mut watch, true).await;
             ending
         }
     };

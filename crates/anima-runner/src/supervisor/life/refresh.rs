@@ -1,8 +1,12 @@
 //! The refresh of a sign-in (K12 Section 8.2, task TH218). A program can refresh its tokens during
 //! a run and write a new login file in the home. Each [`REFRESH_EVERY`] while the run lives, and
 //! once at its end before the clean-up, the supervisor reads the login file through the helper
-//! `read-sign-in` as the run user, checks it again, and sends `refresh` once for each change. The
-//! run sends no more after a `forgetSignIn` of its revision or a `stale` or `refused` answer.
+//! `read-sign-in` as the run user, checks it again, and sends `refresh` once for each change, with
+//! the revision that the run holds; a `kept` answer gives the run the new revision, so a vendor
+//! that replaces its refresh token at each refresh leaves the hub with the live one. One refresh
+//! of a run waits for its answer at a time; the read at the end waits for that answer first and
+//! is marked `last`. The run sends no more after a `forgetSignIn` of its revision or a `stale` or
+//! `refused` answer.
 //!
 //! The supervisor keeps only the SHA-256 of the last bytes, never the bytes; the bytes leave its
 //! memory when the frame is written. No log names the file or its content (LOG-007).
@@ -19,7 +23,7 @@ use anima_runner_channel::{
 use sha2::{Digest as _, Sha256};
 use tokio::{
     io::AsyncReadExt as _,
-    time::{Instant, MissedTickBehavior, interval_at, timeout},
+    time::{Instant, MissedTickBehavior, interval_at, sleep, timeout},
 };
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -31,6 +35,8 @@ use crate::privilege::Identity;
 pub const REFRESH_EVERY: Duration = Duration::from_mins(5);
 /// The longest read of a login file: the helper runs as the run user, which a run can stop.
 const READ_LIMIT: Duration = Duration::from_secs(10);
+/// How often the read at the end looks for the answer to the refresh before it.
+const ANSWER_POLL: Duration = Duration::from_millis(50);
 
 /// The login file of one run, and the digest of the bytes that the run got or last sent.
 pub struct Watch {
@@ -39,8 +45,6 @@ pub struct Watch {
     pub user: Identity,
     /// The name of the home in `/runs`.
     pub home: String,
-    /// The revision of the copy that the run started with.
-    pub copy: u64,
     pub last: [u8; 32],
 }
 
@@ -60,14 +64,18 @@ impl Life {
         loop {
             tokio::select! {
                 done = &mut work => return done,
-                _ = tick.tick() => self.look(watch).await,
+                _ = tick.tick() => self.look(watch, false).await,
             }
         }
     }
 
-    /// Reads the login file and sends `refresh` when its bytes changed and the hub still takes a
-    /// refresh of the run.
-    pub(super) async fn look(&self, watch: &mut Watch) {
+    /// Reads the login file and sends `refresh` when its bytes changed, the hub still takes a
+    /// refresh of the run and answered the one before. The `last` read, at the end of the run,
+    /// first waits for that answer (at most [`super::super::runs::ANSWER_WAIT`]).
+    pub(super) async fn look(&self, watch: &mut Watch, last: bool) {
+        while last && self.record().awaits_answer(watch.run, Instant::now()) {
+            sleep(ANSWER_POLL).await;
+        }
         if !self.record().refreshes(watch.run) {
             return;
         }
@@ -81,12 +89,16 @@ impl Life {
         let Some(sign_in) = secret::SignIn::new(bytes) else {
             return;
         };
+        let Some(copy) = self.record().ask_refresh(watch.run, Instant::now()) else {
+            return;
+        };
         watch.last = now;
         let refresh = Refresh {
             run: watch.run,
             program: watch.program,
-            copy: watch.copy,
+            copy,
             sign_in,
+            last,
         };
         drop(self.outbound.send(FromRunner::Refresh(refresh)).await);
     }

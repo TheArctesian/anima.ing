@@ -9352,7 +9352,9 @@ Steps, on a test hub with the service `runner` and a recipe in the catalogue:
 
 1. Ask the hub to install the program of the recipe, then run `anima code runner`.
    Expected: the program and its version are listed as installed; the log of the runner has one line
-   `runner.install.script` with the source address and the SHA-256, and no other content of the script.
+   `runner.install.script` with the source address and the SHA-256, and no other content of the script. The audit
+   log of the hub holds `agent.install` with the program, the version, the outcome, the same source and the same
+   SHA-256.
 2. In the container of the runner, run `ls -ln /var/lib/anima-runner/programs`.
    Expected: the folder of the version is owned by 10004.
 3. Change the recipe in a test build so that its script starts `setsid sleep 600 &` and then exits, and install again.
@@ -9370,7 +9372,8 @@ Status: Open. Related: TH218 of [agent-threads.md](proposals/agent-threads.md) S
 Built on the branch `runner/th217-th218`: the revision `copy` of `bots.hub_sign_ins` (migration 1103), the opened copy for
 the frame `start` (`runner::start_sign_in`), the read of the login file of a run each 5 minutes and at its end through the
 helper `read-sign-in`, the frame `refresh` and the task of the hub that seals it again with the first-wins rule and the
-audit entry `agent.sign_in.refresh`, the frame `forgetSignIn` after a removal, a deletion of the node and a revoke of its
+audit entry `agent.sign_in.refresh`, the new revision in `refreshAck` that the next refresh of the run names, a revision
+from a sequence that never repeats, the last refresh of a run that passes within the 4 minutes, the frame `forgetSignIn` after a removal, a deletion of the node and a revoke of its
 daemon token (cause `device_revoked`). The tests used a marker in place of a sign-in, a drive that writes the login file,
 and a hub played by the test. They did not cover a real program that refreshes its tokens, a vendor that replaces the
 refresh token, two runs of one program at one time, or a day of use. A run on the hub needs TH193; until then only steps 5
@@ -9381,9 +9384,10 @@ Steps, on a test hub with the service `runner`, with a computer that runs the da
 1. Copy the sign-in of the program from that computer to the hub (TH205), and start a bot run on the hub that lasts at
    least 15 minutes.
    Expected: the run starts signed in. `SELECT copy FROM bots.hub_sign_ins` gives the revision of the copy.
-2. Leave the run for a day of normal use, with runs started each few hours.
+2. Leave the run for a day of normal use, with runs started each few hours, and one run that lasts more than an hour.
    Expected: each run starts signed in. When the program refreshed its tokens, the audit log holds
-   `agent.sign_in.refresh` with the program, the node and the new revision, and no token. No log line of the hub or the
+   `agent.sign_in.refresh` with the program, the node and the new revision, and no token; a long run that refreshes
+   twice writes two entries with increasing revisions, and the next run starts signed in. No log line of the hub or the
    runner holds a token.
 3. Start two runs of the same program at one time and let both refresh.
    Expected: one `agent.sign_in.refresh` entry for that revision; the next run starts signed in.

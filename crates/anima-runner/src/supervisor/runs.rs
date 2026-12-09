@@ -2,7 +2,7 @@
 //! slot, in which state, how to stop it, and whether its refreshed sign-in still goes to the hub.
 //! Pure, behind a synchronous lock that no `await` holds.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Duration};
 
 use anima_runner_channel::{
     admission::{self, Admission, Need},
@@ -11,7 +11,7 @@ use anima_runner_channel::{
         from_runner::ReadyRun,
     },
 };
-use tokio::sync::oneshot;
+use tokio::{sync::oneshot, time::Instant};
 use uuid::Uuid;
 
 use crate::slots::{Slot, Slots};
@@ -23,14 +23,20 @@ pub struct Surroundings {
     pub limits: Option<Limits>,
 }
 
+/// The longest wait for the answer to a refresh; after it the run may send the next one.
+pub const ANSWER_WAIT: Duration = Duration::from_secs(30);
+
 struct Entry {
     program: Program,
+    /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
     copy: u64,
     state: RunState,
     stop: Option<oneshot::Sender<Code>>,
     /// The hub still takes a refresh of this run: no `forgetSignIn` of its revision, no `stale`
     /// and no `refused` came (K12 Section 8.2).
     refreshes: bool,
+    /// When the run sent the refresh that waits for its answer.
+    asked: Option<Instant>,
 }
 
 /// The answer to a `start`.
@@ -94,6 +100,7 @@ impl Runs {
             state: RunState::Preparing,
             stop: Some(stop),
             refreshes: true,
+            asked: None,
         };
         self.entries.insert(start.run, entry);
         Taken::Started { slot, stopped }
@@ -114,7 +121,7 @@ impl Runs {
         stop.is_some_and(|stop| stop.send(cause).is_ok())
     }
 
-    /// Stops each run of `program` that started with revision `copy` or an earlier one
+    /// Stops each run of `program` that holds revision `copy` or an older one
     /// (`forgetSignIn`, OD-THR157), and gives them.
     pub fn forget(&mut self, program: Program, copy: u64) -> Vec<Uuid> {
         let runs: Vec<Uuid> = self
@@ -137,13 +144,38 @@ impl Runs {
         self.entries.get(&run).is_some_and(|entry| entry.refreshes)
     }
 
-    /// Records the answer of the hub to a refresh of `run`: after `stale` or `refused` the run
-    /// sends no more (K12 Section 8.2).
-    pub fn answered(&mut self, run: Uuid, outcome: RefreshOutcome) {
-        if outcome != RefreshOutcome::Kept
-            && let Some(entry) = self.entries.get_mut(&run)
-        {
-            entry.refreshes = false;
+    /// Whether the refresh that `run` sent at most [`ANSWER_WAIT`] before `now` waits for its
+    /// answer; never after a `forgetSignIn` of its revision.
+    #[must_use]
+    pub fn awaits_answer(&self, run: Uuid, now: Instant) -> bool {
+        self.entries
+            .get(&run)
+            .filter(|entry| entry.refreshes)
+            .and_then(|entry| entry.asked)
+            .is_some_and(|asked| now.saturating_duration_since(asked) < ANSWER_WAIT)
+    }
+
+    /// The revision that the next refresh of `run` names, which is then asked at `now`; `None`
+    /// when the hub takes no more refreshes of the run or has not answered the last one.
+    pub fn ask_refresh(&mut self, run: Uuid, now: Instant) -> Option<u64> {
+        if !self.refreshes(run) || self.awaits_answer(run, now) {
+            return None;
+        }
+        let entry = self.entries.get_mut(&run)?;
+        entry.asked = Some(now);
+        Some(entry.copy)
+    }
+
+    /// Records the answer of the hub to a refresh of `run` (K12 Section 8.2): after `kept` the run
+    /// holds the new revision `copy`; after `stale` or `refused` it sends no more.
+    pub fn answered(&mut self, run: Uuid, outcome: RefreshOutcome, copy: Option<u64>) {
+        let Some(entry) = self.entries.get_mut(&run) else {
+            return;
+        };
+        entry.asked = None;
+        match (outcome, copy) {
+            (RefreshOutcome::Kept, Some(copy)) => entry.copy = copy,
+            _ => entry.refreshes = false,
         }
     }
 

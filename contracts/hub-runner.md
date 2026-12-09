@@ -287,9 +287,9 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | `start` | Section 5.4 | 512 KiB | Starts a run (Section 7). |
 | `command` | `run`, and the members of K10 Section 6.5 D `Delivered` without `account` and `device`: `id`, `payload` | 128 KiB | Gives the prompt, the answer or the stop to the run, as the daemon does. |
 | `stop` | `run`, `reason` (`operator`, `bot_stopped`, `sign_in_removed`, `update`, `expired`; `expired` also for a run of `ready` that the hub does not know, Section 4.4) | 1 KiB | Ends the run (Section 7.5), with the reason as its cause. |
-| `forgetSignIn` | `program`, `copy` (the revision that ends) | 1 KiB | Stops each run of that program that started with that revision or an earlier one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
+| `forgetSignIn` | `program`, `copy` (the revision that ends) | 1 KiB | Stops each run of that program that holds that revision or an older one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
 | `ack` | `run`, `sequence` | 1 KiB | Drops the events of that run up to `sequence` from its buffer. |
-| `refreshAck` | `run`, `outcome` (`kept`, `stale`, `refused`) | 1 KiB | Section 8.2. |
+| `refreshAck` | `run`, `outcome` (`kept`, `stale`, `refused`), `copy` (the new revision, with `kept` only) | 1 KiB | Section 8.2: after `kept` the run holds `copy`. |
 | `ping`, `pong` | — | 64 B | — |
 
 ### 5.2 From the runner to the hub
@@ -298,12 +298,12 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | --- | --- | --- | --- |
 | `hello` | `proof`, `nonce`, `protocol`, `runnerVersion` | 1 KiB | Section 4.2. |
 | `ready` | Section 5.3 | 64 KiB | Records the state of the runner for `hubRunner` (K1) and reconciles the runs. |
-| `installed` | `request`, `program`, `version` (`"0"` when the catalogue has no recipe of the program), `outcome` (`installed`, `present`, `failed`), `cause` (a fixed code of Section 6) | 1 KiB | Records it. A bot that waits for the program starts its run. |
+| `installed` | `request`, `program`, `version` (`"0"` when the catalogue has no recipe of the program), `outcome` (`installed`, `present`, `failed`), `cause` (a fixed code of Section 6), `source` and `sha256` (the `https` address of the script of the recipe, at most 2,048 characters with no `@`, and its SHA-256 as 64 lower-case hexadecimal digits; both absent when the catalogue has no recipe) | 4 KiB | Records it and writes the audit entry `agent.install` (BOT-062). A bot that waits for the program starts its run. |
 | `state` | `run`, `state` (the states of K10 Section 7: `preparing`, `running`, `finishing`, `done`, `failed`, `stopped`, `refused`), `cause` (a fixed code) | 1 KiB | Updates the run and its thread. |
 | `events` | `run`, `sequence` (the last of the batch), `summary` (K8 Section 4.1), `entries` (K8 Section 4.2: 1 to 12 entries, each at most 32 KiB) | 512 KiB | Writes them through the code of K8 Section 4.2, with the same checks and the same normalizer, as if a device sent them. Then `ack`. |
 | `offer` | `run`, `offer` (K10 Section 6.5 D `Offer`) | 64 KiB | Records the offer of the run, as `POST /work/v1/thread-control` does. |
 | `commandResult` | `id`, `outcome`, `cause` (K10 Section 6.5 C) | 1 KiB | As `POST /work/v1/command-result`. |
-| `refresh` | `run`, `program`, `copy` (the revision that the run started with), `signIn` (standard base64 of 1 to 65,536 bytes) | 96 KiB | Section 8.2. |
+| `refresh` | `run`, `program`, `copy` (the revision that the run holds: the one of `start`, or of its last `kept` refresh), `signIn` (standard base64 of 1 to 65,536 bytes), `last` (true for the read at the end of the run) | 96 KiB | Section 8.2. |
 | `ended` | `run`, `result` (Section 7.6) | 1 KiB | Ends the run and frees its slot. |
 | `ping`, `pong` | — | 64 B | — |
 
@@ -383,6 +383,9 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
 - `cause` of a failure is one of `checksum`, `download`, `too_large`, `timed_out`, `exit`, `no_binary`, `folder`,
   `disk`, or `no_recipe` when the catalogue of the runner names no recipe of the program (then `version` is `"0"`).
   The hub shows the bot as Broken with the program "not installed on the hub", and the cause.
+- The runner logs the source and the SHA-256 of the script before it runs, and sends them in `installed`. The hub
+  writes the audit entry `agent.install` with the program, the version, the outcome, the cause, the source and the
+  SHA-256 (BOT-062). They are public values of the catalogue.
 - The folder of a version is `10004:10004 0755`: a run user can run the program and cannot change it.
 - At each start the runner deletes each folder of a version that its catalogue does not name, except the version
   before the current one, so that a run that started before an update can end.
@@ -474,9 +477,10 @@ because it is a memory file system) before it sends `ready`.
 
 ### 8.1 The revision of the copy (CHANGED: K2)
 
-The table `bots.hub_sign_ins` (migration range 1100 to 1119 of K2) gets the column `copy bigint not null default 1`.
-A new copy from a node (K8 Section 14.5) sets it to the old value + 1. A refresh that the hub keeps sets it to the old
-value + 1.
+The table `bots.hub_sign_ins` (migration range 1100 to 1119 of K2) gets the column `copy bigint not null`, with the
+default the next value of the sequence `bots.hub_sign_in_copies`. A new copy from a node (K8 Section 14.5) and a refresh
+that the hub keeps each take the next value of that sequence. So a revision never repeats, also after a removal and a
+new copy, and a `forgetSignIn` of an old revision never matches a run of a newer copy.
 
 ### 8.2 A refresh
 
@@ -486,14 +490,20 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
 - The supervisor reads the login file of each run at the end of the run, and each 5 minutes while it runs (OD-THR156).
   It reads it through a child as the run user, with the checks of K8 Section 14.4 steps 4 to 6 (no link, a regular
   file, the owner, mode `0600`, one link, 1 byte to 64 KiB, one JSON object). When the bytes differ from the bytes
-  that the run got or last sent, it sends `refresh` once.
-- The hub checks: the run is a run of this runner with this program; `copy` is the revision that the run started
-  with; the copy still exists and came from the same node; at most one `refresh` of a run each 4 minutes. Then, in one
-  transaction, when the current revision is `copy`, it seals the new bytes with the same context
-  (`bots.hub_sign_ins:<program>:<device>`), replaces the copy, sets the revision + 1, writes the audit entry
-  `agent.sign_in.refresh` (program, device, revision; never a byte), and answers `refreshAck` `kept`. When the current
-  revision is greater, it keeps its copy and answers `stale`: a different run refreshed first (OD-THR156, first wins).
-  A copy that was removed, or a check that fails, gives `refused`, and the hub drops the bytes.
+  that the run got or last sent, it sends `refresh` once, with the revision that the run holds. One `refresh` of a run
+  waits for its answer at a time (at most 30 seconds). The read at the end of the run first waits for the answer to
+  the refresh before it, and its `refresh` has `last: true`.
+- The hub checks: the run is a run of this runner with this program; `copy` is the revision that the run holds (the
+  one of `start`, or of its last `kept` refresh); the copy still exists and came from the same node; at most one
+  `refresh` of a run each 4 minutes, except one `refresh` with `last: true`, which passes also within the 4 minutes;
+  no `refresh` of the run passes after it. Then, in one transaction, when the current revision is `copy`, it seals the
+  new bytes with the same context (`bots.hub_sign_ins:<program>:<device>`), replaces the copy, gives it the next
+  revision (Section 8.1), writes the audit entry `agent.sign_in.refresh` (program, device, revision; never a byte),
+  and answers `refreshAck` `kept` with the new revision in `copy`. The run holds that revision from then on, so a
+  vendor that replaces its refresh token at each refresh leaves the hub with the live token after each refresh of the
+  run. When the current revision is greater, it keeps its copy and answers `stale`: a different run refreshed first
+  (OD-THR156, first wins). A copy that was removed, or a check that fails, gives `refused`, and the hub drops the
+  bytes.
 - The hub wipes the buffer of the frame and of the decoded bytes. It never echoes the bytes.
 
 ### 8.3 A removal
@@ -619,9 +629,10 @@ meaning; the Home names the cause from `hubRunner.state`.
 
 ## 14. Changes after the ruling (R-NEW-codev6j)
 
-These are corrections of the approved text that the build of TH214, TH215 and TH216 found. Each one says what the
+These are corrections of the approved text that the build of TH214 to TH218 found. Each one says what the
 code does; none changes a decision of R-NEW-codev6j. Recorded at the consolidation of the branches on
-`code/bots-sessions` (version 4.67 of [agent-threads.md](../docs/proposals/agent-threads.md)).
+`code/bots-sessions` (version 4.67 of [agent-threads.md](../docs/proposals/agent-threads.md)); the last four rows
+come from the build of TH217 and TH218 (version 4.68).
 
 | Section | Correction |
 | --- | --- |
@@ -635,3 +646,7 @@ code does; none changes a decision of R-NEW-codev6j. Recorded at the consolidati
 | 7.6 | The clean-up checks the home and the workspace by name, not by owner (mode `1733`, no `CAP_DAC_READ_SEARCH`). A folder under a different name stays until a restart. The sweep of `work/` at the start of the runner is not built yet (TH216 left it; TH193 or TH217 builds it). |
 | 9 | `hubLoadWarning` has one owner, TH217. |
 | 12 | The command is `anima code runner`, and the MCP read tool `anima_code_runner`, as built. |
+| 5.1, 5.2, 8.2 | A run holds the revision of its last `kept` refresh: `refreshAck` `kept` names it in `copy`, and the next `refresh` of the run names it. The text kept the revision of `start`, so the second refresh of a run was always `stale` and a vendor that replaces its refresh token left the hub with a dead token (TH218). |
+| 5.2, 6 | `installed` carries `source` and `sha256` (limit 4 KiB), and the hub writes `agent.install` again (BOT-062). The text gave the frame neither, so TH217 had dropped the entry (TH217). |
+| 8.1 | The revision is the next value of one sequence, not the old value + 1: after a removal and a new copy the revision started again at 1, so a late `forgetSignIn` of the old copy could stop the runs of the new one (TH218). |
+| 5.2, 8.2 | `refresh` has `last` for the read at the end of the run, which passes once also within the 4 minutes; the text refused the last refresh of a run that refreshed less than 4 minutes before its end (TH218). |

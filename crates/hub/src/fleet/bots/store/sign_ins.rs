@@ -45,8 +45,8 @@ pub(in crate::fleet::bots) async fn list(
     rows.into_iter().map(copied).collect()
 }
 
-/// Keeps the sealed copy of `program`; it replaces an earlier copy of that program and sets the
-/// revision to the old one + 1 (K12 Section 8.1). Returns the new revision.
+/// Keeps the sealed copy of `program`; it replaces an earlier copy of that program and takes the
+/// next revision of the sequence, which never repeats (K12 Section 8.1). Returns the revision.
 pub(in crate::fleet::bots) async fn keep(
     conn: &mut PgConnection,
     (program, device): (Program, DeviceId),
@@ -57,7 +57,7 @@ pub(in crate::fleet::bots) async fn keep(
         "INSERT INTO bots.hub_sign_ins (program, device_id, copied_at, key_id, nonce, ciphertext) \
          VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (program) DO UPDATE SET \
          device_id = $2, copied_at = $3, key_id = $4, nonce = $5, ciphertext = $6, \
-         copy = bots.hub_sign_ins.copy + 1 RETURNING copy",
+         copy = nextval('bots.hub_sign_in_copies') RETURNING copy",
     )
     .bind(program.as_str())
     .bind(device)
@@ -87,15 +87,16 @@ pub(in crate::fleet::bots) async fn current(
         .transpose()
 }
 
-/// Replaces the sealed value of the copy of `program` at revision `copy` and sets the revision
-/// to `copy` + 1. Returns the new revision; `None` when the row is no longer at `copy`.
+/// Replaces the sealed value of the copy of `program` at revision `copy` and gives it the next
+/// revision of the sequence. Returns the new revision; `None` when the row is no longer at `copy`.
 pub(in crate::fleet::bots) async fn refresh(
     conn: &mut PgConnection,
     (program, copy): (Program, u64),
     sealed: &Sealed,
 ) -> Result<Option<u64>, Error> {
     let next: Option<i64> = sqlx::query_scalar(
-        "UPDATE bots.hub_sign_ins SET key_id = $3, nonce = $4, ciphertext = $5, copy = copy + 1 \
+        "UPDATE bots.hub_sign_ins SET key_id = $3, nonce = $4, ciphertext = $5, \
+         copy = nextval('bots.hub_sign_in_copies') \
          WHERE program = $1 AND copy = $2 RETURNING copy",
     )
     .bind(program.as_str())

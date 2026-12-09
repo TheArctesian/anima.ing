@@ -2,6 +2,7 @@
 
 mod device_removal;
 mod loaders;
+mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
 
@@ -10,6 +11,7 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
+pub use token_revocation::TokenRevocation;
 
 use loaders::with_devices_loaders;
 
@@ -122,6 +124,7 @@ pub struct Mutation(
     links::graphql::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::Mutation,
+    TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,
     projects::graphql::Mutation,

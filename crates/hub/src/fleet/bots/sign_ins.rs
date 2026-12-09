@@ -9,8 +9,9 @@
 //! LOG-007).
 //!
 //! Each copy has a revision (K12 Section 8.1, task TH218): a new copy and a refresh that the hub
-//! keeps set it to the old one + 1. A run carries the revision that it started with, so of two
-//! runs that refresh one revision the first wins ([`refresh`], OD-THR156).
+//! keeps take the next value of one sequence, so a revision never repeats, also after a removal
+//! and a new copy. A run carries the revision that it holds, so of two runs that refresh one
+//! revision the first wins ([`refresh`], OD-THR156).
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -131,8 +132,8 @@ pub enum Refreshed {
     Refused,
 }
 
-/// Replaces the copy of `program` with the refreshed `sign_in` of a run that started with
-/// revision `copy`, when that revision is still the current one; the first refresh of a revision
+/// Replaces the copy of `program` with the refreshed `sign_in` of a run that holds revision
+/// `copy`, when that revision is still the current one; the first refresh of a revision
 /// wins (OD-THR156). The row is locked, so two refreshes of one revision cannot both pass. The
 /// sign-in is sealed with the context of the node that the copy came from. Run it in the
 /// transaction that writes [`refreshed_entry`].

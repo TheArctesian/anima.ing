@@ -1,6 +1,7 @@
 //! The hub's side of its runner (K12, contracts/hub-runner.md; THR-264, THR-290): the channel to
 //! the runner ([`channel`]), the warning of a small hub ([`load`]), the copied sign-ins in their
-//! sealed form ([`sign_in`]) and the task that keeps a refreshed sign-in ([`refreshes`]). The run
+//! sealed form ([`sign_in`]) and the task that writes a refreshed sign-in and the audit entry of an
+//! install to the store ([`refreshes`]). The run
 //! itself, its worktree and its workers are TH193.
 //!
 //! The install of an agent program and the home of a run are in the runner container
@@ -9,6 +10,7 @@
 //! OD-THR153, TH218), and no other module can see the plain bytes.
 
 pub mod channel;
+mod installs;
 pub mod load;
 pub mod refreshes;
 mod sign_in;

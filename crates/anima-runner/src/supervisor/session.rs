@@ -119,7 +119,7 @@ fn react(
         FromHub::Ping => Some(FromRunner::Pong),
         FromHub::Pong | FromHub::Ack(_) => None,
         FromHub::RefreshAck(ack) => {
-            record().answered(ack.run, ack.outcome);
+            record().answered(ack.run, ack.outcome, ack.copy);
             None
         }
         FromHub::Start(frame) => start(context, frame, surroundings),

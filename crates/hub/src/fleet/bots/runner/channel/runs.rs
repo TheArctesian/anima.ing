@@ -1,8 +1,9 @@
 //! The runs that the hub started on its runner, and the checks of a frame that names one (K12
 //! Sections 4.4, 5.2 and 8.2). The hub drops a frame of a run that it did not start and counts
 //! it: ten in one minute end the channel. A `refresh` passes only for the program and the revision
-//! that the run started with, at most once in four minutes, and never after a `forgetSignIn` of
-//! that revision. A `forgetSignIn` that found no channel waits here for the next one (K12 Section
+//! that the run holds (the one of `start`, or of its last `kept` refresh), at most once in four
+//! minutes, and never after a `forgetSignIn` of that revision. The `last` refresh of a run, read at
+//! its end, passes once also within the four minutes; no refresh of the run passes after it. A `forgetSignIn` that found no channel waits here for the next one (K12 Section
 //! 8.3). The time is a parameter (CQ-021).
 
 use std::collections::{HashMap, VecDeque};
@@ -39,6 +40,8 @@ struct Known {
     copy: u64,
     feed: mpsc::Sender<RunReport>,
     last_refresh: Option<DateTime<Utc>>,
+    /// The run sent its `last` refresh.
+    ended_refreshes: bool,
     /// The hub removed the copy that the run started with: its refreshes are refused.
     forgotten: bool,
 }
@@ -83,6 +86,7 @@ impl Runs {
             copy,
             feed,
             last_refresh: None,
+            ended_refreshes: false,
             forgotten: false,
         };
         self.known.insert(run, known);
@@ -133,21 +137,31 @@ impl Runs {
         let Some(known) = self.known.get_mut(&refresh.run) else {
             return RefreshVerdict::Unknown;
         };
-        let too_soon = known
-            .last_refresh
-            .is_some_and(|last| now - last < REFRESH_EVERY);
+        let too_soon = !refresh.last
+            && known
+                .last_refresh
+                .is_some_and(|last| now - last < REFRESH_EVERY);
         if known.program != refresh.program
             || known.copy != refresh.copy
             || known.forgotten
+            || known.ended_refreshes
             || too_soon
         {
             return RefreshVerdict::Refused;
         }
         known.last_refresh = Some(now);
+        known.ended_refreshes = refresh.last;
         RefreshVerdict::Keep
     }
 
-    /// Marks each run of `program` that started with revision `copy` or before, so its refreshes
+    /// Records the revision that a `kept` refresh gave `run`: its next refresh names it.
+    pub fn kept(&mut self, run: Uuid, copy: u64) {
+        if let Some(known) = self.known.get_mut(&run) {
+            known.copy = copy;
+        }
+    }
+
+    /// Marks each run of `program` that holds revision `copy` or an older one, so its refreshes
     /// are refused, and keeps the `forgetSignIn` until [`Runs::take_forgets`] (K12 Section 8.3).
     pub fn forget(&mut self, program: Program, copy: u64) {
         for known in self.known.values_mut() {

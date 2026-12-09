@@ -15,7 +15,11 @@ use anima_runner::{
     install::{self, Cause, Installer, Plan, Recipe},
     privilege::Identity,
 };
-use anima_runner_channel::message::{InstallOutcome, Program};
+use anima_runner_channel::message::{
+    Code, InstallOutcome, Program,
+    from_hub::Install,
+    from_runner::{FromRunner, Installed},
+};
 use sha2::{Digest as _, Sha256};
 use tokio::{
     io::{AsyncReadExt as _, AsyncWriteExt as _},
@@ -218,4 +222,53 @@ async fn th198_a_followed_redirect_is_refused_all_the_same() {
     let failed = install::install(&plan, &installer, install::LIMIT).await;
     assert_eq!(failed, Err(Cause::Download));
     assert!(!plan.folder.join("ran").exists());
+}
+
+/// One recipe whose script cannot be fetched: the vendor of the test refuses each connection.
+static CLOSED_VENDOR: &[Recipe] = &[Recipe {
+    program: Program::Codex,
+    source: "https://127.0.0.1:1/install.sh",
+    sha256: [0xab; 32],
+    version: "0.71.0",
+    arguments: &[],
+    binary: "bin/codex",
+}];
+
+/// The frame `installed` that `serve` sends for one install of `program`.
+async fn reported(installer: Installer, program: Program) -> Installed {
+    let (requests, queue) = tokio::sync::mpsc::channel(1);
+    let (outbound, mut frames) = tokio::sync::mpsc::channel(1);
+    tokio::spawn(install::serve(Arc::new(installer), queue, outbound));
+    let request = Install {
+        request: uuid::Uuid::now_v7(),
+        program,
+    };
+    requests.send(request).await.expect("queued");
+    let Some(FromRunner::Installed(frame)) = frames.recv().await else {
+        panic!("an installed frame");
+    };
+    frame
+}
+
+#[tokio::test]
+async fn bot_062_installed_names_the_source_and_the_sha256_of_the_recipe() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut with_recipe = installer(folder.path(), loopback());
+    with_recipe.catalogue = CLOSED_VENDOR;
+    let named = reported(with_recipe, Program::Codex).await;
+    assert_eq!(named.outcome, InstallOutcome::Failed);
+    assert_eq!(named.cause.as_ref().map(Code::as_str), Some("download"));
+    assert_eq!(
+        named.source.as_deref(),
+        Some("https://127.0.0.1:1/install.sh")
+    );
+    assert_eq!(named.sha256, Some("ab".repeat(32)));
+
+    let other = tempfile::tempdir().expect("a folder");
+    let no_recipe = reported(installer(other.path(), loopback()), Program::Codex).await;
+    assert_eq!(
+        (no_recipe.source, no_recipe.sha256),
+        (None, None),
+        "no recipe, no script"
+    );
 }

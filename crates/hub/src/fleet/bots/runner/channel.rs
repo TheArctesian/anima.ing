@@ -6,8 +6,8 @@
 //! first. [`Link`] is the one handle of the rest of the hub: `hubRunner` reads it, the removal of
 //! a copied sign-in sends `forgetSignIn` through it, and TH193 starts runs through it. No run
 //! starts before TH193; until then a bot on the hub waits with `RUNNER_NOT_READY`. A `refresh`
-//! that passes the checks of the channel goes to the one task that keeps it
-//! ([`super::refreshes`], TH218).
+//! that passes the checks of the channel, and each `installed`, go to the one task that writes
+//! them to the store ([`super::refreshes`], TH217, TH218).
 //!
 //! Concurrency (Section 6.15.3 of agent-threads.md): one task for the channel, a bounded queue to
 //! the runner ([`QUEUE`] frames; a full queue is [`Unavailable::Full`]) and a bounded queue from
@@ -35,7 +35,7 @@ use anima_runner_channel::{
     message::{
         Egress, FromHub, Program, RefreshOutcome, StopReason, Version,
         from_hub::{Command, ForgetSignIn, Install, RefreshAck, Start, Stop},
-        from_runner::{Ready, Refresh},
+        from_runner::{Installed, Ready, Refresh},
     },
 };
 use chrono::{DateTime, Utc};
@@ -93,8 +93,17 @@ struct Shared {
     runs: Mutex<Runs>,
     /// The queue of the live session, if any.
     outbound: Mutex<Option<mpsc::Sender<FromHub>>>,
-    /// The queue to the task that keeps a refreshed sign-in, once it serves.
-    refreshes: Mutex<Option<mpsc::Sender<Refresh>>>,
+    /// The queue to the task that writes frames to the store, once it serves.
+    to_store: Mutex<Option<mpsc::Sender<StoreFrame>>>,
+}
+
+/// A frame of the runner that the hub writes to its store, through the one task that does it
+/// ([`super::refreshes::serve`]).
+pub enum StoreFrame {
+    /// A refreshed sign-in that passed the checks of the channel (K12 Section 8.2).
+    Refresh(Refresh),
+    /// The end of an install, for the audit entry `agent.install` (BOT-062).
+    Installed(Installed),
 }
 
 /// The hub's handle of its runner. Cheap to clone; registered as schema data.
@@ -110,7 +119,7 @@ impl Link {
                 record: Mutex::new(record),
                 runs: Mutex::default(),
                 outbound: Mutex::default(),
-                refreshes: Mutex::default(),
+                to_store: Mutex::default(),
             }),
         }
     }
@@ -278,42 +287,51 @@ impl Link {
             .collect()
     }
 
-    /// Answers a `refresh` once the store decided (K12 Section 8.2, TH218).
+    /// Answers a `refresh` once the store decided (K12 Section 8.2, TH218). A `kept` refresh names
+    /// the new revision of the copy: the run holds it from now on, and its next refresh names it.
     ///
     /// # Errors
     /// [`Unavailable`].
-    pub fn refresh_ack(&self, run: Uuid, outcome: RefreshOutcome) -> Result<(), Unavailable> {
-        self.queue(FromHub::RefreshAck(RefreshAck { run, outcome }))
+    pub fn refresh_ack(
+        &self,
+        run: Uuid,
+        (outcome, copy): (RefreshOutcome, Option<u64>),
+    ) -> Result<(), Unavailable> {
+        if let (RefreshOutcome::Kept, Some(copy)) = (outcome, copy) {
+            self.runs().kept(run, copy);
+        }
+        self.queue(FromHub::RefreshAck(RefreshAck { run, outcome, copy }))
     }
 
-    /// The queue of the refreshes that passed the checks of the channel, for the one task that
-    /// keeps them ([`super::refreshes::serve`]). A second call replaces the first queue.
+    /// The queue of the frames for the store, for the one task that writes them
+    /// ([`super::refreshes::serve`]). A second call replaces the first queue.
     #[must_use]
-    pub fn refreshes(&self) -> mpsc::Receiver<Refresh> {
+    pub fn store_frames(&self) -> mpsc::Receiver<StoreFrame> {
         let (sender, receiver) = mpsc::channel(QUEUE);
         *self
             .shared
-            .refreshes
+            .to_store
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(sender);
         receiver
     }
 
-    /// Hands a refresh to the task that keeps it; gives it back when no task serves or its queue
-    /// is full, and the channel then answers `refused`.
-    fn keep_refresh(&self, refresh: Refresh) -> Result<(), Box<Refresh>> {
+    /// Hands a frame to the task that writes it; gives it back when no task serves or its queue
+    /// is full. A refresh is then answered `refused`.
+    fn to_store(&self, frame: StoreFrame) -> Result<(), Box<StoreFrame>> {
         let sender = self
             .shared
-            .refreshes
+            .to_store
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         let Some(sender) = sender else {
-            return Err(Box::new(refresh));
+            return Err(Box::new(frame));
         };
-        sender.try_send(refresh).map_err(|error| match error {
-            mpsc::error::TrySendError::Full(refresh)
-            | mpsc::error::TrySendError::Closed(refresh) => Box::new(refresh),
+        sender.try_send(frame).map_err(|error| match error {
+            mpsc::error::TrySendError::Full(frame) | mpsc::error::TrySendError::Closed(frame) => {
+                Box::new(frame)
+            }
         })
     }
 

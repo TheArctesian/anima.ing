@@ -10,12 +10,16 @@ use anima_hub::{
         bots::{
             model::Program,
             runner::{refreshes::Keeping, start_sign_in},
+            sign_ins::{self, Refreshed, Removal},
         },
         events::{Bus, process_log},
     },
 };
 use anima_runner_channel::{
-    message::{Program as ChannelProgram, RefreshOutcome, from_runner::Refresh},
+    message::{
+        InstallOutcome, Program as ChannelProgram, Version,
+        from_runner::{Installed, Refresh},
+    },
     secret,
 };
 use serde_json::{Value, json};
@@ -47,6 +51,7 @@ fn refresh(copy: u64, bytes: &[u8]) -> Refresh {
         program: ChannelProgram::Codex,
         copy,
         sign_in: secret::SignIn::new(Zeroizing::new(bytes.to_vec())).expect("1 byte to 64 KiB"),
+        last: false,
     }
 }
 
@@ -72,13 +77,9 @@ async fn th218_the_first_refresh_of_a_revision_wins_and_the_next_run_gets_it(poo
     let first = format!("{{\"token\":\"{MARKER}\"}}");
 
     let kept = keeping.refresh(refresh(1, first.as_bytes())).await;
-    assert_eq!(kept, RefreshOutcome::Kept);
+    assert!(matches!(kept, Refreshed::Kept { copy: 2, .. }), "{kept:?}");
     let late = keeping.refresh(refresh(1, b"{\"second\":1}")).await;
-    assert_eq!(
-        late,
-        RefreshOutcome::Stale,
-        "a different run refreshed first"
-    );
+    assert_eq!(late, Refreshed::Stale, "a different run refreshed first");
     assert_eq!(revision(&pool).await, 2);
 
     let next = start_sign_in(&pool, &test_vault(), Program::Codex)
@@ -108,7 +109,7 @@ async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
         (9, b"{\"ahead\":1}"),
     ] {
         let outcome = keeping.refresh(refresh(copy, bytes)).await;
-        assert_eq!(outcome, RefreshOutcome::Refused, "{bytes:?} at {copy}");
+        assert_eq!(outcome, Refreshed::Refused, "{bytes:?} at {copy}");
     }
     assert_eq!(revision(&pool).await, 1);
     let copy = start_sign_in(&pool, &test_vault(), Program::Codex)
@@ -121,7 +122,7 @@ async fn th218_a_hostile_refresh_is_refused_and_the_copy_stays(pool: PgPool) {
         .await
         .unwrap();
     let removed = keeping.refresh(refresh(1, b"{\"after\":1}")).await;
-    assert_eq!(removed, RefreshOutcome::Refused, "a removed copy");
+    assert_eq!(removed, Refreshed::Refused, "a removed copy");
     assert_eq!(
         entries(&pool, "agent.sign_in.refresh").await,
         Vec::<Value>::new()
@@ -204,5 +205,85 @@ async fn th218_no_log_or_audit_entry_holds_a_refreshed_sign_in(pool: PgPool) {
             .windows(MARKER.len())
             .any(|part| part == MARKER.as_bytes()),
         "the refreshed copy is sealed at rest"
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn th218_two_refreshes_of_one_run_are_kept_in_order_and_an_old_revision_is_stale(
+    pool: PgPool,
+) {
+    plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
+    let keeping = keeping(&pool);
+    let Refreshed::Kept { copy: second, .. } = keeping.refresh(refresh(1, b"{\"a\":1}")).await
+    else {
+        panic!("the first refresh of the run is kept");
+    };
+    let Refreshed::Kept { copy: third, .. } = keeping.refresh(refresh(second, b"{\"b\":2}")).await
+    else {
+        panic!("its second refresh, at the revision of the first, is kept too");
+    };
+    assert!(third > second, "{third} after {second}");
+    assert_eq!(
+        keeping.refresh(refresh(1, b"{\"c\":3}")).await,
+        Refreshed::Stale,
+        "a different run that still holds the first revision"
+    );
+    let next = start_sign_in(&pool, &test_vault(), Program::Codex)
+        .await
+        .unwrap();
+    assert_eq!(
+        (next.copy, next.bytes.expose()),
+        (third, &b"{\"b\":2}"[..]),
+        "the hub holds the live token of the vendor"
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn th218_a_new_copy_after_a_removal_never_takes_an_old_revision(pool: PgPool) {
+    plant(&pool, Program::Codex, DEVICE, b"{\"old\":1}").await;
+    let mut conn = pool.acquire().await.unwrap();
+    let removed = sign_ins::remove(&mut conn, Program::Codex, (Removal::Person, None))
+        .await
+        .unwrap()
+        .expect("a copy");
+    plant(&pool, Program::Codex, DEVICE, b"{\"new\":1}").await;
+    let again = start_sign_in(&pool, &test_vault(), Program::Codex)
+        .await
+        .unwrap();
+    assert!(
+        again.copy > removed.copy,
+        "a forgetSignIn of revision {} matches no run of revision {}",
+        removed.copy,
+        again.copy
+    );
+    assert_eq!(
+        keeping(&pool)
+            .refresh(refresh(removed.copy, b"{\"late\":1}"))
+            .await,
+        Refreshed::Stale,
+        "a late refresh of the removed copy changes nothing"
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bot_062_an_install_writes_agent_install_with_its_source_and_sha256(pool: PgPool) {
+    let sha256 = "ab".repeat(32);
+    let installed = Installed {
+        request: Uuid::now_v7(),
+        program: ChannelProgram::Codex,
+        version: Version::new("0.71.0").unwrap(),
+        outcome: InstallOutcome::Installed,
+        cause: None,
+        source: Some("https://vendor.example/install.sh".to_owned()),
+        sha256: Some(sha256.clone()),
+    };
+    keeping(&pool).installed(&installed).await;
+    assert_eq!(
+        entries(&pool, "agent.install").await,
+        [json!({
+            "action": "agent.install", "program": "codex", "version": "0.71.0",
+            "outcome": "installed", "cause": null,
+            "source": "https://vendor.example/install.sh", "sha256": sha256
+        })]
     );
 }

@@ -7,9 +7,10 @@ use std::sync::Arc;
 use anima_runner_channel::{
     frame,
     message::{
-        FromHub, FromRunner, Malformed, RefreshOutcome, StopReason, decode_from_runner,
+        FromHub, FromRunner, InstallOutcome, Malformed, ProgramVersion, RefreshOutcome, StopReason,
+        decode_from_runner,
         from_hub::{RefreshAck, Stop},
-        from_runner::Ready,
+        from_runner::{Installed, Ready},
     },
 };
 use tokio::{
@@ -19,7 +20,7 @@ use tokio::{
 };
 
 use super::{
-    Link, QUEUE, Timing,
+    Link, QUEUE, StoreFrame, Timing,
     runs::{RefreshVerdict, RunReport},
 };
 use crate::clock::Clock;
@@ -179,16 +180,7 @@ fn react(
     match message {
         FromRunner::Hello(_) => vec![Action::End(Ending::Malformed)],
         FromRunner::Ready(ready) => on_ready(link, *ready, first_ready),
-        FromRunner::Installed(installed) => {
-            if installed.outcome != anima_runner_channel::message::InstallOutcome::Failed {
-                link.record()
-                    .installed(anima_runner_channel::message::ProgramVersion {
-                        program: installed.program,
-                        version: installed.version,
-                    });
-            }
-            Vec::new()
-        }
+        FromRunner::Installed(installed) => on_installed(link, installed),
         FromRunner::Ping => vec![Action::Send(FromHub::Pong)],
         FromRunner::Pong => Vec::new(),
         FromRunner::CommandResult(result) => {
@@ -239,16 +231,37 @@ fn on_refresh(
     let refused = vec![Action::Send(FromHub::RefreshAck(RefreshAck {
         run,
         outcome: RefreshOutcome::Refused,
+        copy: None,
     }))];
     match verdict {
         // A refresh that no task can take is dropped, and its bytes are wiped.
-        RefreshVerdict::Keep => match link.keep_refresh(refresh) {
+        RefreshVerdict::Keep => match link.to_store(StoreFrame::Refresh(refresh)) {
             Ok(()) => Vec::new(),
             Err(_) => refused,
         },
         RefreshVerdict::Refused => refused,
         RefreshVerdict::Unknown => routed(link, None, RunReport::Lost, now),
     }
+}
+
+/// Records an installed program for `hubRunner`, and hands the frame to the store for its audit
+/// entry (BOT-062). A full queue loses the entry, never the record: the log names the program.
+fn on_installed(link: &Link, installed: Installed) -> Vec<Action> {
+    if installed.outcome != InstallOutcome::Failed {
+        link.record().installed(ProgramVersion {
+            program: installed.program,
+            version: installed.version.clone(),
+        });
+    }
+    let program = installed.program;
+    if link.to_store(StoreFrame::Installed(installed)).is_err() {
+        tracing::warn!(
+            job = "runner",
+            program = program.as_str(),
+            "the audit entry of an install found no room"
+        );
+    }
+    Vec::new()
 }
 
 /// Records `ready`; at the first `ready` of a channel, sends each `forgetSignIn` that waited for

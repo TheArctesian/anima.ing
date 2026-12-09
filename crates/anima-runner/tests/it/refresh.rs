@@ -1,6 +1,7 @@
 //! K12 Section 8.2 (task TH218): the supervisor reads the login file of a living run and sends
-//! `refresh` once for each change, at the end of the run too, and no more after the hub answers
-//! `refused` or forgets the copy. A file that a hostile run replaced with a link is never sent.
+//! `refresh` once for each change, with the revision that the run holds after each `kept` answer,
+//! at the end of the run too (marked `last`, after the answer to the refresh before it), and no
+//! more after the hub answers `refused` or forgets the copy. A file that a hostile run replaced with a link is never sent.
 
 use std::{os::unix::fs::symlink, sync::Arc};
 
@@ -83,19 +84,44 @@ async fn stop(runner: &mut Runner) {
 }
 
 #[tokio::test]
-async fn th218_a_changed_login_file_goes_to_the_hub_once_and_again_at_the_end() {
+async fn th218_two_kept_refreshes_of_one_run_go_in_order_each_with_the_revision_it_holds() {
     let mut runner = running(Change::Twice).await;
     let FromRunner::Refresh(first) = runner.next_frame().await else {
         panic!("a refresh while the run lives")
     };
     assert_eq!((first.run.to_string().as_str(), first.copy), (RUN, 7));
     assert_eq!(first.sign_in.expose(), FIRST);
+    assert!(!first.last);
+    runner
+        .send(&json!({"type": "refreshAck", "run": RUN, "outcome": "kept", "copy": 8}))
+        .await;
     tokio::time::sleep(REFRESH_EVERY * 3).await;
     stop(&mut runner).await;
     let FromRunner::Refresh(last) = runner.next_frame().await else {
         panic!("a refresh at the end, and none for bytes that did not change")
     };
+    assert_eq!(
+        (last.copy, last.last),
+        (8, true),
+        "the revision of the kept refresh"
+    );
     assert_eq!(last.sign_in.expose(), LAST);
+    assert!(matches!(runner.next_frame().await, FromRunner::Ended(_)));
+}
+
+#[tokio::test]
+async fn th218_the_read_at_the_end_waits_for_the_answer_to_the_refresh_before_it() {
+    let mut runner = running(Change::Twice).await;
+    assert!(matches!(runner.next_frame().await, FromRunner::Refresh(_)));
+    stop(&mut runner).await;
+    tokio::time::sleep(REFRESH_EVERY * 3).await;
+    runner
+        .send(&json!({"type": "refreshAck", "run": RUN, "outcome": "kept", "copy": 12}))
+        .await;
+    let FromRunner::Refresh(last) = runner.next_frame().await else {
+        panic!("the refresh at the end, after the answer")
+    };
+    assert_eq!((last.copy, last.last), (12, true));
     assert!(matches!(runner.next_frame().await, FromRunner::Ended(_)));
 }
 

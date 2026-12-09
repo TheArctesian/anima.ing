@@ -7,13 +7,13 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::{
-    super::{Link, RunReport, Unavailable},
+    super::{Link, RunReport, StoreFrame, Unavailable},
     given::{self, Peer},
 };
 use crate::fleet::events::process_log::tests::capture::capture_log;
 
 /// The next frame from the hub that is not a ping.
-async fn next(peer: &mut Peer) -> Option<FromHub> {
+pub(super) async fn next(peer: &mut Peer) -> Option<FromHub> {
     loop {
         match peer.receive().await {
             Some(FromHub::Ping) => {}
@@ -101,13 +101,13 @@ async fn k12_5_4_a_second_start_of_one_run_is_refused() {
     );
 }
 
-fn refresh(copy: u64, program: &str) -> serde_json::Value {
+pub(super) fn refresh(copy: u64, program: &str) -> serde_json::Value {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     json!({"type": "refresh", "run": given::RUN, "program": program, "copy": copy, "signIn": STANDARD.encode(b"{\"new\":1}")})
 }
 
 /// The outcome of the next `refreshAck`.
-async fn acked(peer: &mut Peer) -> RefreshOutcome {
+pub(super) async fn acked(peer: &mut Peer) -> RefreshOutcome {
     let Some(FromHub::RefreshAck(ack)) = next(peer).await else {
         panic!("an answer");
     };
@@ -117,7 +117,7 @@ async fn acked(peer: &mut Peer) -> RefreshOutcome {
 #[tokio::test(start_paused = true)]
 async fn k12_8_2_a_refresh_passes_for_its_program_and_revision_once_in_four_minutes() {
     let mut peer = Peer::admitted().await;
-    let mut kept = peer.link.refreshes();
+    let mut kept = peer.link.store_frames();
     let _reports = peer
         .link
         .start(given::start_frame(given::RUN))
@@ -128,7 +128,9 @@ async fn k12_8_2_a_refresh_passes_for_its_program_and_revision_once_in_four_minu
         assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused);
     }
     peer.send(&refresh(7, "codex")).await;
-    let passed = kept.recv().await.expect("a refresh for the store");
+    let Some(StoreFrame::Refresh(passed)) = kept.recv().await else {
+        panic!("a refresh for the store");
+    };
     assert_eq!(passed.sign_in.expose(), b"{\"new\":1}");
     peer.send(&refresh(7, "codex")).await;
     assert_eq!(acked(&mut peer).await, RefreshOutcome::Refused, "too soon");
@@ -152,7 +154,7 @@ async fn th218_a_refresh_that_no_task_can_keep_is_refused() {
 #[tokio::test(start_paused = true)]
 async fn th218_a_removal_sends_forget_and_refuses_each_later_refresh_of_its_runs() {
     let mut peer = Peer::admitted().await;
-    let mut kept = peer.link.refreshes();
+    let mut kept = peer.link.store_frames();
     let _reports = peer
         .link
         .start(given::start_frame(given::RUN))

@@ -58,7 +58,7 @@ pub fn spawn(dependencies: &Dependencies) -> Option<JoinHandle<()>> {
         clock: dependencies.clock.clone(),
     };
     let link = dependencies.runner.clone();
-    let keeper = refreshes::serve(link.clone(), link.refreshes(), keeping);
+    let keeper = refreshes::serve(link.clone(), link.store_frames(), keeping);
     let socket = listen::serve(listener, Arc::new(listening));
     Some(tokio::spawn(async move {
         tokio::join!(socket, keeper);

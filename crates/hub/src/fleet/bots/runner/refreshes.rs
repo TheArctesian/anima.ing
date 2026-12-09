@@ -1,9 +1,11 @@
-//! The task that keeps a refreshed sign-in (K12 Section 8.2, task TH218). The channel hands it each
-//! `refresh` that passed its checks, through a bounded queue ([`channel::Link::refreshes`]); a full
-//! queue gives `refused` at once. The task checks that the bytes are one JSON object, seals them
+//! The task that writes the frames of the runner to the store (K12 Sections 6 and 8.2, tasks TH217
+//! and TH218). The channel hands it each `refresh` that passed its checks and each `installed`,
+//! through a bounded queue ([`channel::Link::store_frames`]); a full queue gives `refused` to a
+//! refresh at once. For a refresh the task checks that the bytes are one JSON object, seals them
 //! for the node of the copy, keeps them when the run's revision is still the current one (the
 //! first refresh of a revision wins, OD-THR156), writes `agent.sign_in.refresh` in the same
-//! transaction and answers `refreshAck`. The bytes are wiped when the refresh is dropped.
+//! transaction and answers `refreshAck` with the new revision. The bytes are wiped when the
+//! refresh is dropped. For an install it writes `agent.install` ([`super::installs`]).
 //!
 //! I/O edge: the log holds the fault word of [`Error`] only, never a byte of a sign-in (LOG-007).
 
@@ -40,12 +42,27 @@ pub struct Keeping {
     pub clock: Arc<dyn Clock>,
 }
 
-/// Keeps each refresh of `refreshes` and answers it on `link`, until the queue closes.
-pub async fn serve(link: channel::Link, mut refreshes: mpsc::Receiver<Refresh>, keeping: Keeping) {
-    while let Some(refresh) = refreshes.recv().await {
+/// Writes each frame of `frames` and answers each refresh on `link`, until the queue closes.
+pub async fn serve(
+    link: channel::Link,
+    mut frames: mpsc::Receiver<channel::StoreFrame>,
+    keeping: Keeping,
+) {
+    while let Some(frame) = frames.recv().await {
+        let refresh = match frame {
+            channel::StoreFrame::Refresh(refresh) => refresh,
+            channel::StoreFrame::Installed(installed) => {
+                keeping.installed(&installed).await;
+                continue;
+            }
+        };
         let run = refresh.run;
-        let outcome = keeping.refresh(refresh).await;
-        if link.refresh_ack(run, outcome).is_err() {
+        let answer = match keeping.refresh(refresh).await {
+            Refreshed::Kept { copy, .. } => (RefreshOutcome::Kept, Some(copy)),
+            Refreshed::Stale => (RefreshOutcome::Stale, None),
+            Refreshed::Refused => (RefreshOutcome::Refused, None),
+        };
+        if link.refresh_ack(run, answer).is_err() {
             tracing::info!(job = "runner", "a refreshAck found no channel");
         }
     }
@@ -53,7 +70,7 @@ pub async fn serve(link: channel::Link, mut refreshes: mpsc::Receiver<Refresh>, 
 
 impl Keeping {
     /// What became of one refresh. A fault of the store gives `refused`: the hub keeps its copy.
-    pub async fn refresh(&self, refresh: Refresh) -> RefreshOutcome {
+    pub async fn refresh(&self, refresh: Refresh) -> Refreshed {
         let Refresh {
             program,
             copy,
@@ -61,17 +78,14 @@ impl Keeping {
             ..
         } = refresh;
         let Some(sign_in) = plain(&sign_in) else {
-            return RefreshOutcome::Refused;
+            return Refreshed::Refused;
         };
-        match self.keep(from_channel(program), copy, &sign_in).await {
-            Ok(Refreshed::Kept { .. }) => RefreshOutcome::Kept,
-            Ok(Refreshed::Stale) => RefreshOutcome::Stale,
-            Ok(Refreshed::Refused) => RefreshOutcome::Refused,
-            Err(error) => {
+        self.keep(from_channel(program), copy, &sign_in)
+            .await
+            .unwrap_or_else(|error| {
                 tracing::warn!(job = "runner", fault = %error, "a refreshed sign-in was not kept");
-                RefreshOutcome::Refused
-            }
-        }
+                Refreshed::Refused
+            })
     }
 
     async fn keep(

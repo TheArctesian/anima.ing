@@ -2,9 +2,9 @@
 //! the form of the addresses and branches that a run gets.
 
 use super::{
-    FromHub, FromRunner, RunKind,
-    from_hub::{Start, Workspace},
-    from_runner::{Events, Ready},
+    FromHub, FromRunner, RefreshOutcome, RunKind,
+    from_hub::{RefreshAck, Start, Workspace},
+    from_runner::{Events, Installed, Ready},
 };
 
 /// The most programs in a catalogue or an install list.
@@ -23,6 +23,7 @@ pub fn from_hub(message: &FromHub) -> bool {
     match message {
         FromHub::Start(start) => start_holds(start),
         FromHub::ForgetSignIn(forget) => copy_holds(forget.copy),
+        FromHub::RefreshAck(ack) => ack_holds(ack),
         _ => true,
     }
 }
@@ -32,8 +33,52 @@ pub fn from_runner(message: &FromRunner) -> bool {
         FromRunner::Ready(ready) => ready_holds(ready),
         FromRunner::Events(events) => events_hold(events),
         FromRunner::Refresh(refresh) => copy_holds(refresh.copy),
+        FromRunner::Installed(installed) => installed_holds(installed),
         _ => true,
     }
+}
+
+/// A `kept` answer names the new revision; the other answers name none.
+fn ack_holds(ack: &RefreshAck) -> bool {
+    match (ack.outcome, ack.copy) {
+        (RefreshOutcome::Kept, Some(copy)) => copy_holds(copy),
+        (RefreshOutcome::Kept, None) | (_, Some(_)) => false,
+        (_, None) => true,
+    }
+}
+
+/// The source and the SHA-256 of a script come together, or not at all.
+fn installed_holds(installed: &Installed) -> bool {
+    match (&installed.source, &installed.sha256) {
+        (Some(source), Some(sha256)) => address_holds(source) && sha256_holds(sha256),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+const fn sha256_holds(sha256: &str) -> bool {
+    let bytes = sha256.as_bytes();
+    if bytes.len() != 64 {
+        return false;
+    }
+    let mut at = 0;
+    while at < bytes.len() {
+        if !matches!(bytes[at], b'0'..=b'9' | b'a'..=b'f') {
+            return false;
+        }
+        at += 1;
+    }
+    true
+}
+
+/// An `https` address of at most 2,048 characters, plain ASCII, with no `@`: no user name or
+/// password can ride in it into a log or an audit entry.
+fn address_holds(address: &str) -> bool {
+    address.len() <= 2048
+        && address
+            .strip_prefix("https://")
+            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_graphic()))
+        && !address.contains('@')
 }
 
 const fn copy_holds(copy: u64) -> bool {
@@ -49,12 +94,7 @@ fn start_holds(start: &Start) -> bool {
 }
 
 fn workspace_holds(workspace: &Workspace) -> bool {
-    let address = &workspace.repository;
-    address.len() <= 2048
-        && address
-            .strip_prefix("https://")
-            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_graphic()))
-        && !address.contains('@')
+    address_holds(&workspace.repository)
         && branch_holds(&workspace.base)
         && branch_holds(&workspace.branch)
 }
@@ -98,7 +138,101 @@ fn events_hold(events: &Events) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::branch_holds;
+    use serde_json::{Value, json};
+
+    use super::{
+        super::{FromHub, FromRunner, decode_from_hub, decode_from_runner},
+        branch_holds,
+    };
+
+    const RUN: &str = "0193d1d8-0000-7000-8000-000000000001";
+    const SHA: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+    fn bytes(value: &Value) -> Vec<u8> {
+        serde_json::to_vec(value).expect("json")
+    }
+
+    #[test]
+    fn th218_a_kept_refresh_ack_names_the_new_revision_and_no_other_does() {
+        let kept = json!({"type": "refreshAck", "run": RUN, "outcome": "kept", "copy": 9});
+        let Ok(FromHub::RefreshAck(ack)) = decode_from_hub(&bytes(&kept)) else {
+            panic!("a refreshAck");
+        };
+        assert_eq!(ack.copy, Some(9));
+        for bad in [
+            json!({"type": "refreshAck", "run": RUN, "outcome": "kept"}),
+            json!({"type": "refreshAck", "run": RUN, "outcome": "kept", "copy": 0}),
+            json!({"type": "refreshAck", "run": RUN, "outcome": "stale", "copy": 9}),
+        ] {
+            assert!(decode_from_hub(&bytes(&bad)).is_err(), "{bad}");
+        }
+        let stale = json!({"type": "refreshAck", "run": RUN, "outcome": "stale"});
+        assert!(decode_from_hub(&bytes(&stale)).is_ok());
+    }
+
+    fn installed(source: Option<&str>, sha256: Option<&str>) -> Value {
+        let mut frame = json!({
+            "type": "installed", "request": RUN, "program": "codex", "version": "0.71.0",
+            "outcome": "installed"
+        });
+        if let Some(source) = source {
+            frame["source"] = json!(source);
+        }
+        if let Some(sha256) = sha256 {
+            frame["sha256"] = json!(sha256);
+        }
+        frame
+    }
+
+    #[test]
+    fn th217_installed_names_the_source_and_the_sha256_together_or_neither() {
+        let named = installed(Some("https://vendor.example/install.sh"), Some(SHA));
+        let Ok(FromRunner::Installed(frame)) = decode_from_runner(&bytes(&named)) else {
+            panic!("an installed");
+        };
+        assert_eq!(frame.sha256.as_deref(), Some(SHA));
+        assert!(decode_from_runner(&bytes(&installed(None, None))).is_ok());
+        let upper = SHA.to_uppercase();
+        let long = format!("https://vendor.example/{}", "a".repeat(2048));
+        for (source, sha256) in [
+            (Some("https://vendor.example/install.sh"), None),
+            (None, Some(SHA)),
+            (Some("http://vendor.example/install.sh"), Some(SHA)),
+            (Some("https://user:password@vendor.example/x"), Some(SHA)),
+            (Some("https://vendor.example/a b"), Some(SHA)),
+            (Some(long.as_str()), Some(SHA)),
+            (Some("https://vendor.example/install.sh"), Some(&SHA[1..])),
+            (
+                Some("https://vendor.example/install.sh"),
+                Some(upper.as_str()),
+            ),
+        ] {
+            let frame = installed(source, sha256);
+            assert!(decode_from_runner(&bytes(&frame)).is_err(), "{frame}");
+        }
+    }
+
+    #[test]
+    fn th218_a_refresh_marks_the_last_read_and_old_readers_take_it_as_not_last() {
+        let refresh = json!({
+            "type": "refresh", "run": RUN, "program": "codex", "copy": 3,
+            "signIn": "e30=", "last": true
+        });
+        let Ok(FromRunner::Refresh(parsed)) = decode_from_runner(&bytes(&refresh)) else {
+            panic!("a refresh");
+        };
+        assert!(parsed.last);
+        let encoded = FromRunner::Refresh(parsed).encode().expect("encoded");
+        assert!(String::from_utf8_lossy(&encoded).contains("\"last\":true"));
+        let plain =
+            json!({"type": "refresh", "run": RUN, "program": "codex", "copy": 3, "signIn": "e30="});
+        let Ok(FromRunner::Refresh(parsed)) = decode_from_runner(&bytes(&plain)) else {
+            panic!("a refresh");
+        };
+        assert!(!parsed.last);
+        let encoded = FromRunner::Refresh(parsed).encode().expect("encoded");
+        assert!(!String::from_utf8_lossy(&encoded).contains("last"));
+    }
 
     #[test]
     fn k12_5_4_a_branch_is_a_plain_git_name() {

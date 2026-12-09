@@ -18,8 +18,8 @@
 //!   (finding 1, R-NEW-codev6i).
 //!
 //! The source and the SHA-256 of a script go to the log of the runner before it runs (BOT-062).
-//! They are public values of the catalogue; the audit entry of the hub names the program, the
-//! version and the outcome (the frame `installed` of K12 Section 5.2 carries no more).
+//! They are public values of the catalogue. The frame `installed` carries them too, so the audit
+//! entry `agent.install` of the hub names what ran (K12 Section 5.2).
 //!
 //! The entries of Claude Code and Codex are `BI2a` and `BI2b` of bots.md, which wait for `BI0`, so
 //! the catalogue is empty: an install gives `failed` with the cause `no_recipe`.
@@ -339,6 +339,8 @@ async fn installed(installer: &Installer, request: Install) -> Option<FromRunner
         version,
         outcome,
         cause,
+        source: recipe.map(|recipe| recipe.source.to_owned()),
+        sha256: recipe.map(|recipe| crate::place::hex(&recipe.sha256)),
     }))
 }
 
