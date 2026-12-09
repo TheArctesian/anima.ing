@@ -17,16 +17,15 @@ use anima_daemon::cli::{self, CliError, CodeSource, Command};
 use anima_daemon::config::home::Home;
 #[cfg(unix)]
 use anima_daemon::config::private_file;
-use anima_daemon::hub::enrolment::Enrolment;
-use anima_daemon::hub::{HubClient, TIMEOUT};
+use anima_daemon::hub::{HubClient, TIMEOUT, enrolment::Enrolment};
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
-use anima_daemon::remote_code::start_here;
+use anima_daemon::sign_ins::switch::turn_and_say as sign_in_switch;
 use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
-use anima_daemon::{report, runtime, work_switch};
+use anima_daemon::{remote_code::start_here, report, runtime, work_switch};
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
@@ -118,6 +117,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
+        Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
         Command::Jobs { on } => units::turn_jobs(on, &home),
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),

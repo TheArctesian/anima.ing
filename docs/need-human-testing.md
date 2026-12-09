@@ -101,6 +101,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-346 | The users and the capabilities of the runner container: the three capabilities, no read of the token or the other homes, the socket folder (TH214, K12 Section 2.2) | The same host, the built `anima-runner` image and its volume | Open |
 | HT-349 | The install of an agent program in the runner container as user 10004: a real recipe, the end of each process of the install user, a refused redirect (TH217, K12 Section 6) | A test hub with the service `runner` (TH214), a recipe of BI2a or BI2b, and a web server that answers with a redirect | Open |
 | HT-350 | A copied sign-in over one day on the hub: the refresh, a removal, a sign-out on the node and a revoke (TH218, K12 Section 8) | A test hub with the service `runner`, a run on the hub (TH193), a computer with the daemon signed in to Codex or Claude Code, and the copy of TH205 | Open |
+| HT-355 | Copy a real sign-in of Claude Code or Codex from a Linux node to the hub, and its removal at a sign-out (TH205, TH206, TH207, K8 Section 14) | A test hub with this branch, a Linux computer with the daemon of this branch run as the person (not the system unit), signed in to Codex or Claude Code, and a Mac with the daemon | Open |
+| HT-354 | The chooser of the node in the place "the hub" of a bot, in the app at desktop and phone sizes (TH207) | A test hub with this branch, two nodes that report a program (one permitted, one off), and the Anima app of this branch | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
 | HT-351 | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
@@ -9403,6 +9405,71 @@ Steps, on a test hub with the service `runner`, with a computer that runs the da
    Expected: the copy is gone; the audit log holds `agent.sign_in.remove` with the cause `device_revoked`.
 7. After each end of a run, run `find /runs -type f` in the container of the runner.
    Expected: nothing; no login file is left.
+
+Result: Open.
+
+## HT-355 — Copy a real sign-in from a Linux node to the hub (TH205 to TH207)
+
+Status: Open. Related: TH205, TH206 and TH207 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.2,
+[contracts/daemon-push.md](../contracts/daemon-push.md) (K8) Section 14, OD-THR145, R-770, R-771.
+
+Built on the branch `bots/th205-sign-in-copy`. The hub: the book of open requests, the routes
+`POST /daemon/v1/sign-ins/requests` and `POST /daemon/v1/sign-ins/copy`, `copyAgentSignInToHub`, `agentSignInSources`,
+and `Batch.signIns`, which deletes a copy on `signed_out`. The daemon: the switch file `sign-in-copy.json` and
+`anima-daemon sign-ins allow|deny <program>`, the report of the sign-in state from the exit code of
+`claude auth status` and `codex login status` (10 seconds at most, each five minutes), the long request, and the read of
+`~/.claude/.credentials.json` or `~/.codex/auth.json` with the checks of Section 14.4 on the open descriptor. The command:
+`anima code bot copy-sign-in` and `anima code bot sign-in-sources`. The tests used a marker in place of a sign-in, files
+made by the test, and a hub or a daemon played by the test. They did not cover a real vendor program, the meaning of
+the exit codes of its status command, a real home folder, a sign-out by the program, or a day of use.
+
+Steps, on a test hub, with a Linux computer whose daemon runs as the person and is signed in to the program:
+
+1. On the hub, run `anima code bot sign-in-sources --program codex`.
+   Expected: the computer shows with SIGN-IN `SIGNED_IN` and COPY `OFF`, and the next step names
+   `anima-daemon sign-ins allow codex`.
+2. Sign out of the program on that computer (`codex logout` or `claude auth logout`), wait five minutes, and run step 1
+   again. Expected: SIGN-IN `SIGNED_OUT`. Sign in again; within five minutes it is `SIGNED_IN`. If the state is
+   `UNKNOWN` while the program is signed in or out, the exit codes of the status command are not the ones that the
+   daemon reads (0 signed in, 1 signed out): write down the code that the command gave (`echo $?`).
+3. Run `anima code bot copy-sign-in --program codex --from <computer>` before the switch is on.
+   Expected: the hub answers within 20 seconds that the computer is down or does not permit a copy, with the command.
+4. At the computer, run `anima-daemon sign-ins allow codex`, then step 3 again and confirm.
+   Expected: it prints the program, the computer and the time, and no value. `anima code bot sign-in-sources` shows COPY
+   `PERMITTED`. The audit log holds `agent.sign_in.copy` with no value. `journalctl --user -u anima-daemon` and the logs of
+   the hub hold no part of the login file.
+5. Run step 4 again with `chmod 644` on the login file, then with the file replaced by a symbolic link to a copy of it.
+   Expected: each time the hub says that the file has an owner, a mode or a link that Anima does not accept; nothing is
+   copied. Restore the file with mode 0600.
+6. Sign out of the program on the computer and wait five minutes.
+   Expected: the copy on the hub is gone, and each bot on the hub with that program shows Broken (HUB_SIGN_IN_MISSING).
+7. On a Mac with the daemon, run step 1 with `--program claude-code`.
+   Expected: COPY `UNSUPPORTED`; the app shows the node in grey with the sentence about the Keychain.
+8. Copy the sign-in again, use the program on the computer and on the hub (with TH193) for one day.
+   Expected: the computer stays signed in. If a refresh on the hub signs the computer out, or the reverse, write it
+   down: Section 6.15.2 names this risk, and TH198 reads the result.
+
+Result: Open.
+
+## HT-354 — The chooser of the node of a copied sign-in in the app (TH207)
+
+Status: Open. Related: TH207 of [agent-threads.md](proposals/agent-threads.md), the mockup
+[code-bots](mockup/code-bots/index.html), PLN-019.
+
+Built on the branch `bots/th205-sign-in-copy`: the place "the hub" of a bot with no copy of the sign-in of its program
+lists the nodes that report the program, each with "Copy"; a node that cannot give a copy is grey with the sentence of
+the contract. The component tests ran in jsdom. The comparison with the mockup was made by reading the layout code, not
+by a rendered window, so the look of the list at 1440 x 900, at 720 px and on a phone is not checked.
+
+Steps, with a bot whose place is the hub and a hub with no copy of its program:
+
+1. Open the bot in Code in the Anima app at 1440 x 900, dark and light.
+   Expected: under "The hub has no copy of the ... sign-in", one row for each node, the nodes that can give a copy first;
+   a node that is off or unsupported is grey, with its sentence under its name and its "Copy" button inactive.
+2. Select "Copy" of a permitted node.
+   Expected: a question names the node and the program; "Copy" in it copies, and the place then shows "The hub has a copy".
+3. Repeat step 1 at a width of 720 px and on a phone.
+   Expected: the rows wrap without overlap, and each button can be reached.
 
 Result: Open.
 

@@ -40,6 +40,7 @@ fn parts(pool: &PgPool, live: &Live) -> Dependencies {
     Dependencies {
         reminders: live.clone(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
         ..dependencies(pool, fixed_clock(), Bus::new(16))
     }
 }

@@ -227,6 +227,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
             2,
         ),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
     }
 }
 

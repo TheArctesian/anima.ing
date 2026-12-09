@@ -22,7 +22,8 @@ impl Pusher {
         }
         #[cfg(unix)]
         {
-            batch.session_references = self.session_references.outgoing();
+            batch.session_references = self.revised.session_references.outgoing();
+            batch.sign_ins = self.revised.sign_ins.outgoing();
         }
         batch
     }

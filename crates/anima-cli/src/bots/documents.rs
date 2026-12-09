@@ -105,3 +105,21 @@ pub struct BotConfirm;
     variables_derives = "Debug"
 )]
 pub struct HubRunnerRead;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/copy_sign_in.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct AgentSignInCopy;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/sign_in_sources.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct AgentSignInSourcesRead;

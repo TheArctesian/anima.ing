@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::{
     Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate, GpuVendor,
-    KeyVersion, RefusalCode, SessionReferences, ThreadSummaries, versions_fit,
+    KeyVersion, RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -53,6 +53,8 @@ pub struct Accepted {
     pub agent_threads: Option<ThreadSummaries>,
     /// The references to the node's agent sessions, when the batch had them (K8 Section 13.1).
     pub session_references: Option<SessionReferences>,
+    /// The sign-in state of each agent program, when the batch had it (K8 Section 14.2).
+    pub sign_ins: Option<SignIns>,
     /// The versions the daemon's key cache holds, when the batch had a `keys` member (R-147).
     pub keys: Option<Vec<KeyVersion>>,
     /// What the daemon says about its update, when the batch had an `update` member (R-139).
@@ -115,13 +117,15 @@ impl Batch {
             agent_usage,
             agent_threads: self.agent_threads,
             session_references: self.session_references,
+            sign_ins: self.sign_ins,
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
         })
     }
 
-    /// The daemon's own reports in the batch keep K8 Sections 4.1, 12 and 13.1: its version,
-    /// its thread summaries and session references, the keys it holds and its update.
+    /// The daemon's own reports in the batch keep K8 Sections 4.1, 12, 13.1 and 14.2: its
+    /// version, its thread summaries, session references and sign-ins, the keys it holds and its
+    /// update.
     fn reports_fit(&self) -> bool {
         self.daemon_version.as_deref().is_none_or(is_version)
             && self
@@ -132,6 +136,7 @@ impl Batch {
                 .session_references
                 .as_ref()
                 .is_none_or(SessionReferences::fits)
+            && self.sign_ins.as_ref().is_none_or(SignIns::fits)
             && self
                 .keys
                 .as_ref()

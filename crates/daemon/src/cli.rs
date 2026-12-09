@@ -24,6 +24,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon threads
        anima-daemon threads here <on | off>
        anima-daemon threads folders [<folder>...]
+       anima-daemon sign-ins <allow | deny> <claude_code | codex>
        anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
@@ -75,6 +76,11 @@ pub enum Command {
     },
     /// The folders where a thread of the hub may start (THR-129); no entry removes the list.
     ThreadsFolders(Vec<PathBuf>),
+    /// The switch for the copy of the sign-in of a program to the hub (OD-THR145).
+    SignIns {
+        program: crate::sign_ins::Program,
+        allow: bool,
+    },
     /// Internal transient login pipe, launched only inside a managed workspace.
     #[cfg(target_os = "linux")]
     WorkspaceAuthCodex,
@@ -139,6 +145,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
             _ => Err(CliError::Usage),
         },
         Some("threads") => threads(args),
+        Some("sign-ins") => sign_ins(args),
         #[cfg(target_os = "linux")]
         Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
         #[cfg(target_os = "linux")]
@@ -157,6 +164,24 @@ fn threads(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> 
         Some("here") => work(args).map(|on| Command::ThreadsHere { on }),
         Some("folders") => Ok(Command::ThreadsFolders(args.map(PathBuf::from).collect())),
         Some(_) => Err(CliError::Usage),
+    }
+}
+
+/// `allow` or `deny`, then one program that the daemon knows (K8 Section 14.1).
+fn sign_ins(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+    let allow = match args.next().as_deref() {
+        Some("allow") => true,
+        Some("deny") => false,
+        _ => return Err(CliError::Usage),
+    };
+    match (
+        args.next()
+            .as_deref()
+            .and_then(crate::sign_ins::Program::parse),
+        args.next(),
+    ) {
+        (Some(program), None) => Ok(Command::SignIns { program, allow }),
+        _ => Err(CliError::Usage),
     }
 }
 

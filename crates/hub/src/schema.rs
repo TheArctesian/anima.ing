@@ -51,6 +51,7 @@ pub struct Query(
     bots::graphql::Query,
     bots::graphql::runner::Query,
     bots::graphql::sign_ins::Query,
+    bots::graphql::sign_in_copy::Query,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
@@ -101,6 +102,7 @@ pub struct Mutation(
     agent_threads::sessions::graphql::Mutation,
     bots::graphql::Mutation,
     bots::graphql::sign_ins::Mutation,
+    bots::graphql::sign_in_copy::Mutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
@@ -209,6 +211,9 @@ pub struct Dependencies {
     /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
     /// clone of this same value, or no read the schema asks reaches its node.
     pub session_reads: agent_threads::sessions::Reads,
+    /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
+    /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
+    pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -238,6 +243,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         reminders,
         runner,
         session_reads,
+        sign_in_copies,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -256,7 +262,9 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(bus)
     .data(vault)
     .data(runner);
-    let builder = with_pending_requests(builder).data(session_reads);
+    let builder = with_pending_requests(builder)
+        .data(session_reads)
+        .data(sign_in_copies);
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))

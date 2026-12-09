@@ -12,6 +12,13 @@
 //! keeps take the next value of one sequence, so a revision never repeats, also after a removal
 //! and a new copy. A run carries the revision that it holds, so of two runs that refresh one
 //! revision the first wins ([`refresh`], OD-THR156).
+//!
+//! The copy comes from a node through the book of requests ([`requests`], K8 Sections 14.3 to
+//! 14.5, TH205), and each node reports the sign-in state of its programs ([`sources`], K8
+//! Section 14.2): a sign-out on the node deletes the copy that came from it.
+
+pub mod requests;
+pub mod sources;
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
@@ -67,8 +74,8 @@ pub async fn list(db: &PgPool) -> Result<Vec<CopiedSignIn>, Error> {
 }
 
 /// Seals the sign-in of `program` that `device` sent and keeps it; it replaces an earlier copy of
-/// that program. This is the hub side of `copyAgentSignInToHub`; the path that brings the
-/// sign-in from the node is a change of K8 and K10 that waits for its ruling (TH204).
+/// that program. This is the hub side of `copyAgentSignInToHub`: the node sends the sign-in
+/// through [`requests`] (K8 Section 14.5, TH205).
 ///
 /// # Errors
 /// `Sealing` when the OS random source fails, or `Database`.

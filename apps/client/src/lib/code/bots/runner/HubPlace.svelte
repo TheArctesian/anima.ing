@@ -6,6 +6,7 @@
   import type { BotsState } from '../bots.svelte';
   import { refusalWords } from '../bots.svelte';
   import { programWords, runnerWords, sizeWords } from './runner';
+  import SignInSources from './SignInSources.svelte';
 
   interface Props {
     bots: BotsState;
@@ -46,7 +47,8 @@
     <div class="fact" class:off={signIn === undefined}>
       {#if signIn === undefined}
         <strong>The hub has no copy of the {name} sign-in</strong>
-        <span>A bot on the hub runs only with a copy of a sign-in from one of your nodes. The hub cannot take a copy yet: run this bot on a node until it can.</span>
+        <span>A bot on the hub runs only with a copy of a sign-in from one of your nodes.</span>
+        <SignInSources {bots} {program} {name} onCopied={load} />
       {:else}
         <strong>The hub has a copy of the {name} sign-in</strong>
         <span class="quiet">From {bots.nodes.get(signIn.deviceId) ?? 'a node'} · copied {new Date(signIn.copiedAt).toLocaleString()}</span>

@@ -81,6 +81,9 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub session_references: Option<super::SessionReferencesReceipt>,
+    /// The revision of the sign-in report the hub holds (K8 Section 14.2, TH205).
+    #[serde(rename = "signIns", default, skip_serializing_if = "Option::is_none")]
+    pub sign_ins: Option<super::SignInsReceipt>,
     /// The open screen-sharing setup of the device (K8 Section 11, R-476).
     #[serde(
         rename = "screenSharing",
