@@ -47,7 +47,7 @@ async fn copies(pool: &PgPool) -> i64 {
 )]
 async fn thr_264_a_sign_out_on_the_node_deletes_only_the_copy_from_that_node(pool: PgPool) {
     let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
+    let daemons = Daemons::served(&pool, now).await;
     let token = daemons.token_for(PVE_01).await;
     let other = daemons.token_for(DOCKER_HOST).await;
     let copied = copied_with(&daemons, &token, "codex", "sent").await;
@@ -93,7 +93,7 @@ async fn thr_264_a_sign_out_on_the_node_deletes_only_the_copy_from_that_node(poo
 )]
 async fn k8_14_2_only_a_greater_revision_replaces_the_report(pool: PgPool) {
     let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
+    let daemons = Daemons::served(&pool, now).await;
     let token = daemons.token_for(PVE_01).await;
     let first = report(
         3,

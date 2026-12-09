@@ -81,7 +81,7 @@ async fn th205_a_copy_passes_through_sealed_and_no_table_or_log_line_holds_it(po
     let _default = tracing::subscriber::set_default(subscriber);
     tracing::callsite::rebuild_interest_cache();
 
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
     let poll = held(&daemons, &token, PVE_01);
     tokio::time::sleep(Duration::from_millis(200)).await;
@@ -147,7 +147,7 @@ async fn th205_a_copy_passes_through_sealed_and_no_table_or_log_line_holds_it(po
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th218_each_copy_takes_a_new_revision_of_the_one_sequence(pool: PgPool) {
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
     let first = copied_with(&daemons, &token, "codex", "sent").await;
     assert!(first["errors"].is_null(), "{first}");
@@ -164,7 +164,7 @@ async fn th218_each_copy_takes_a_new_revision_of_the_one_sequence(pool: PgPool) 
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th205_a_node_that_is_down_or_declines_gives_its_sentence_and_no_copy(pool: PgPool) {
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
 
     let down = asked(&daemons, &daemons.operator, "codex", PVE_01)
@@ -212,7 +212,7 @@ async fn th205_a_node_that_is_down_or_declines_gives_its_sentence_and_no_copy(po
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th205_a_broken_copy_is_malformed_and_ends_the_request(pool: PgPool) {
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
     let poll = held(&daemons, &token, PVE_01);
     tokio::time::sleep(Duration::from_millis(200)).await;
@@ -248,7 +248,7 @@ async fn th205_a_broken_copy_is_malformed_and_ends_the_request(pool: PgPool) {
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th205_one_long_request_for_each_node_and_a_foreign_device_is_refused(pool: PgPool) {
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
     let first = held(&daemons, &token, PVE_01);
     tokio::time::sleep(Duration::from_millis(200)).await;
@@ -268,7 +268,7 @@ async fn th205_one_long_request_for_each_node_and_a_foreign_device_is_refused(po
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th205_the_empty_answer_is_never_stored_by_a_cache(pool: PgPool) {
-    let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let daemons = Daemons::served(&pool, pushing_now(&pool).await).await;
     let token = daemons.token_for(PVE_01).await;
     let unasked = json!({ "request": "00000000-0000-4000-8000-000000000001", "program": "codex" });
     let file = login_file();

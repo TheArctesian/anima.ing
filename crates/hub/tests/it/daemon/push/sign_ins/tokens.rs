@@ -51,7 +51,7 @@ async fn as_agent(daemons: &Daemons, query: &str, variables: Value) -> Value {
 )]
 async fn r_771_the_command_line_may_copy_but_not_use_the_roots_of_the_app(pool: PgPool) {
     let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
+    let daemons = Daemons::served(&pool, now).await;
     let command_line = command_line(&daemons).await;
 
     let copy = daemons
@@ -88,7 +88,7 @@ async fn r_771_the_command_line_may_copy_but_not_use_the_roots_of_the_app(pool: 
 )]
 async fn mcp_004_an_api_key_and_an_agent_cannot_copy_or_list_the_sources(pool: PgPool) {
     let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
+    let daemons = Daemons::served(&pool, now).await;
     let key = api_key(&daemons, "WRITE", now).await;
     for (query, variables) in [(COPY, copy_of_pve()), (SOURCES, json!({}))] {
         let by_key = daemons.graphql(Some(&key), query, variables.clone()).await;
