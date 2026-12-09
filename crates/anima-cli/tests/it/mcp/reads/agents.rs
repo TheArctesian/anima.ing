@@ -14,7 +14,7 @@ const REQUEST: &str = "6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55";
 async fn th185_agents_threads_gives_the_open_question_cleaned_and_no_request_to_answer() {
     let hub = hub().await;
     let node = json!({
-        "id": "0190a000-0000-7000-8009-0000000000f1", "deviceId": DEVICE,
+        "id": "0190a000-0000-7000-8009-0000000000f1", "deviceId": DEVICE, "onHub": false,
         "program": "claude_code", "state": "needs_you", "title": "Login fix",
         "startedAt": "2026-12-07T09:00:00Z", "activityAt": "2026-12-07T09:05:00Z",
         "repository": null,

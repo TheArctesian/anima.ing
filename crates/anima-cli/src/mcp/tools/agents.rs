@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn th185_an_agent_reads_the_open_question_and_its_choices_but_not_the_request() {
         let node = serde_json::from_value(serde_json::json!({
-            "id": "t-1", "deviceId": "d-1", "program": "claude_code", "state": "needs_you",
+            "id": "t-1", "deviceId": "d-1", "onHub": false, "program": "claude_code", "state": "needs_you",
             "title": "Login fix", "startedAt": "2026-12-07T09:00:00Z",
             "activityAt": "2026-12-07T09:05:00Z", "repository": null,
             "question": { "request": "6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55",
