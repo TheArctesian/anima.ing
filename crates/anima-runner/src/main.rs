@@ -1,6 +1,6 @@
 //! `anima-runner`: the supervisor (no argument), the health check of the container (`health`),
 //! and the helpers that the supervisor starts as a run user or the install user (`prepare`,
-//! `clean`, `read-sign-in`, `stage`, and `credential` for git). Main wires; the rules are in the
+//! `clean`, `read-sign-in`, `renew-token`, `stage`, and `credential` for git). Main wires; the rules are in the
 //! library.
 
 use std::{
@@ -57,6 +57,12 @@ fn read_sign_in(program: Program, runs: &Path, home: &str) -> Option<ExitCode> {
     Some(ExitCode::SUCCESS)
 }
 
+/// The helper `renew-token`: the new git token of a run from the input into its home.
+fn renew_token(runs: &Path, home: &str) -> Option<ExitCode> {
+    place::renew_token(runs, home, &mut std::io::stdin()).ok()?;
+    Some(ExitCode::SUCCESS)
+}
+
 fn helper(arguments: &[String]) -> Option<ExitCode> {
     let argument = |at: usize| arguments.get(at).map(String::as_str);
     match argument(1)? {
@@ -84,6 +90,7 @@ fn helper(arguments: &[String]) -> Option<ExitCode> {
                 ExitCode::FAILURE
             })
         }
+        "renew-token" => renew_token(Path::new(argument(2)?), argument(3)?),
         "read-sign-in" => read_sign_in(
             program(argument(2)?)?,
             Path::new(argument(3)?),

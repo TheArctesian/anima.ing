@@ -11,11 +11,17 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use anima_runner_channel::message::{RunState, from_hub::Command, from_runner::Events};
-use chrono::SecondsFormat;
-use serde_json::json;
+use anima_runner_channel::{
+    message::{
+        RunState,
+        from_hub::{Command, Git, Payload},
+        from_runner::Events,
+    },
+    secret::GitToken,
+};
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 use super::super::{Error, runner::channel::RunReport, store::runs as stored};
 use super::{Running, choice, forge::PushToken, thread};
@@ -128,18 +134,13 @@ async fn renew(running: &Running, run: &mut Followed) -> Instant {
     let Ok(token) = running.forge.push_token(run.repository).await else {
         return retry;
     };
-    let Ok(text) = std::str::from_utf8(token.value.expose()) else {
+    let Some(git) = git_of(&token) else {
         return retry;
     };
-    let payload = json!({
-        "kind": "git",
-        "token": text,
-        "expiresAt": token.expires_at.to_rfc3339_opts(SecondsFormat::Secs, true),
-    });
     let command = Command {
         run: run.run,
         id: Uuid::now_v7(),
-        payload,
+        payload: Payload::Git(git),
     };
     if running.link.command(command).is_err() {
         running.forge.revoke(token).await;
@@ -148,6 +149,15 @@ async fn renew(running: &Running, run: &mut Followed) -> Instant {
     let next = Instant::now() + choice::renew_in(token.expires_at, running.clock.now());
     run.token = token;
     next
+}
+
+/// The payload of a new token: typed, so the token is only ever in buffers that are wiped.
+fn git_of(token: &PushToken) -> Option<Git> {
+    let text = std::str::from_utf8(token.value.expose()).ok()?;
+    Some(Git {
+        token: GitToken::new(Zeroizing::new(text.to_owned()))?,
+        expires_at: token.expires_at,
+    })
 }
 
 /// Clears the active run of the bot; a start that the runner refused gives its trigger back to

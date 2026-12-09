@@ -7,11 +7,15 @@ use std::{collections::HashMap, time::Duration};
 use anima_runner_channel::{
     admission::{self, Admission, Need},
     message::{
-        Code, Egress, Limits, Program, RefreshOutcome, RunState, from_hub::Start,
+        Code, Egress, Limits, Program, RefreshOutcome, RunState,
+        from_hub::{Git, Start},
         from_runner::ReadyRun,
     },
 };
-use tokio::{sync::oneshot, time::Instant};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::Instant,
+};
 use uuid::Uuid;
 
 use crate::slots::{Slot, Slots};
@@ -26,6 +30,10 @@ pub struct Surroundings {
 /// The longest wait for the answer to a refresh; after it the run may send the next one.
 pub const ANSWER_WAIT: Duration = Duration::from_secs(30);
 
+/// The new git tokens that wait for their run: the hub sends one each 50 minutes, or each minute
+/// while GitHub gives none, so two are more than a run ever holds.
+pub const RENEWALS: usize = 2;
+
 struct Entry {
     program: Program,
     /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
@@ -37,6 +45,8 @@ struct Entry {
     refreshes: bool,
     /// When the run sent the refresh that waits for its answer.
     asked: Option<Instant>,
+    /// The new git tokens for the life of the run (K12 Section 7.4).
+    renewals: mpsc::Sender<Git>,
 }
 
 /// The answer to a `start`.
@@ -46,10 +56,12 @@ pub enum Taken {
     Known(RunState),
     /// The runner takes no run now, with the cause.
     Refused(Code),
-    /// The run holds `slot`; `stopped` gives the cause of an early end.
+    /// The run holds `slot`; `stopped` gives the cause of an early end and `renewals` its new
+    /// git tokens.
     Started {
         slot: Slot,
         stopped: oneshot::Receiver<Code>,
+        renewals: mpsc::Receiver<Git>,
     },
 }
 
@@ -94,6 +106,7 @@ impl Runs {
             return Taken::Refused(code("slots_full"));
         };
         let (stop, stopped) = oneshot::channel();
+        let (renewals, renewed) = mpsc::channel(RENEWALS);
         let entry = Entry {
             program: start.program,
             copy: start.sign_in.copy,
@@ -101,9 +114,14 @@ impl Runs {
             stop: Some(stop),
             refreshes: true,
             asked: None,
+            renewals,
         };
         self.entries.insert(start.run, entry);
-        Taken::Started { slot, stopped }
+        Taken::Started {
+            slot,
+            stopped,
+            renewals: renewed,
+        }
     }
 
     pub fn set_state(&mut self, run: Uuid, state: RunState) {
@@ -119,6 +137,22 @@ impl Runs {
             .get_mut(&run)
             .and_then(|entry| entry.stop.take());
         stop.is_some_and(|stop| stop.send(cause).is_ok())
+    }
+
+    /// Hands a new git token to `run` (K12 Section 7.4), or gives the cause of the refusal:
+    /// `thread_unknown`, `thread_ended`, or `busy` when two tokens already wait.
+    ///
+    /// # Errors
+    /// The cause of the refusal, a code of K10 Section 6.5.
+    pub fn renew(&self, run: Uuid, git: Git) -> Result<(), &'static str> {
+        let entry = self.entries.get(&run).ok_or("thread_unknown")?;
+        entry
+            .renewals
+            .try_send(git)
+            .map_err(|refused| match refused {
+                mpsc::error::TrySendError::Full(_) => "busy",
+                mpsc::error::TrySendError::Closed(_) => "thread_ended",
+            })
     }
 
     /// Stops each run of `program` that holds revision `copy` or an older one

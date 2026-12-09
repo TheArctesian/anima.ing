@@ -103,7 +103,7 @@ pub fn decode_from_hub(frame: &[u8]) -> Result<FromHub, Malformed> {
         "welcome" => FromHub::Welcome(parse(frame)?),
         "install" => FromHub::Install(parse(frame)?),
         "start" => FromHub::Start(Box::new(parse(frame)?)),
-        "command" => FromHub::Command(parse(frame)?),
+        "command" => FromHub::Command(from_hub::command(frame)?),
         "stop" => FromHub::Stop(parse(frame)?),
         "forgetSignIn" => FromHub::ForgetSignIn(parse(frame)?),
         "ack" => FromHub::Ack(parse(frame)?),
@@ -232,3 +232,6 @@ impl fmt::Debug for FromRunner {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod command_tests;

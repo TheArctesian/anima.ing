@@ -150,6 +150,33 @@ pub fn prepare(
     Ok(names)
 }
 
+/// The helper `renew-token`, as the run user: replaces the git token of the home `home` with the
+/// token from `input` (K12 Section 7.4). It writes a new file with a fresh name, `O_EXCL` and
+/// `O_NOFOLLOW`, mode `0600`, then renames it over the old one, so git never reads half a token and
+/// a link that the run left is replaced, never followed.
+///
+/// # Errors
+/// An I/O error, or `InvalidData` for a name that [`fresh_name`] cannot give or an empty token.
+pub fn renew_token(runs: &Path, home: &str, input: &mut impl Read) -> io::Result<()> {
+    if !plain_name(home) {
+        return Err(refused());
+    }
+    let mut token = Zeroizing::new(Vec::with_capacity(GIT_TOKEN_LARGEST + 1));
+    input
+        .take(u64::try_from(GIT_TOKEN_LARGEST + 1).unwrap_or(u64::MAX))
+        .read_to_end(&mut token)?;
+    if token.is_empty() || token.len() > GIT_TOKEN_LARGEST {
+        return Err(refused());
+    }
+    let home = runs.join(home);
+    let fresh = home.join(format!("{GIT_TOKEN_FILE}.{}", fresh_name()?));
+    if let Err(error) = private_file(&fresh, &token) {
+        drop(std::fs::remove_file(&fresh));
+        return Err(error);
+    }
+    std::fs::rename(&fresh, home.join(GIT_TOKEN_FILE))
+}
+
 fn refused() -> io::Error {
     io::ErrorKind::InvalidData.into()
 }

@@ -91,14 +91,88 @@ pub struct Start {
     pub limits: RunLimits,
 }
 
-/// A command to a run (K10 Section 6.5 D `Delivered`, without `account` and `device`). The
-/// `payload` is parsed by the run's own checks; it holds the text of a person, so it is never
-/// logged.
-#[derive(Serialize, Deserialize)]
+/// A command to a run (K10 Section 6.5 D `Delivered`, without `account` and `device`).
+#[derive(Serialize)]
 pub struct Command {
     pub run: Uuid,
     pub id: Uuid,
-    pub payload: Value,
+    pub payload: Payload,
+}
+
+/// What a command carries (K12 Section 7.4). A new git token is typed, so it lives only in a
+/// [`GitToken`] that wipes its bytes; each other payload holds the text of a person, so it is never
+/// logged and is parsed by the run's own checks.
+pub enum Payload {
+    /// The kind `git`: the new token of the run and the time at which GitHub ends it (K12 Section
+    /// 5.4).
+    Git(Git),
+    /// `prompt`, `answer` or `stop` of K10 Section 6.5 D.
+    Other(Value),
+}
+
+impl Serialize for Payload {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Git(git) => GitPayload { kind: GIT, git }.serialize(serializer),
+            Self::Other(value) => value.serialize(serializer),
+        }
+    }
+}
+
+const GIT: &str = "git";
+
+#[derive(Serialize)]
+struct GitPayload<'git> {
+    kind: &'static str,
+    #[serde(flatten)]
+    git: &'git Git,
+}
+
+/// The kind of the payload of a `command` frame, read with each other member skipped.
+#[derive(Deserialize)]
+struct KindOfPayload {
+    payload: PayloadKind,
+}
+
+#[derive(Deserialize)]
+struct PayloadKind {
+    #[serde(default)]
+    kind: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct GitCommand {
+    run: Uuid,
+    id: Uuid,
+    payload: Git,
+}
+
+#[derive(Deserialize)]
+struct OtherCommand {
+    run: Uuid,
+    id: Uuid,
+    payload: Value,
+}
+
+/// Parses a `command` frame. The kind `git` is parsed straight into a [`Git`], so the token is
+/// never held in a `Value`; a payload whose `kind` is not a string is of an other kind.
+pub(super) fn command(frame: &[u8]) -> Result<Command, super::Malformed> {
+    let git = serde_json::from_slice::<KindOfPayload>(frame)
+        .is_ok_and(|read| read.payload.kind.as_deref() == Some(GIT));
+    if git {
+        let GitCommand { run, id, payload } = super::parse(frame)?;
+        return Ok(Command {
+            run,
+            id,
+            payload: Payload::Git(payload),
+        });
+    }
+    let OtherCommand { run, id, payload } = super::parse(frame)?;
+    Ok(Command {
+        run,
+        id,
+        payload: Payload::Other(payload),
+    })
 }
 
 #[derive(Debug, Serialize, Deserialize)]

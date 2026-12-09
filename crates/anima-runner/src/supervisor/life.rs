@@ -285,13 +285,21 @@ async fn place_of(
     (placed, prompt, limits.seconds)
 }
 
-/// The life of `start` in `slot`, from `preparing` to `ended`.
-pub async fn live(
-    life: Arc<Life>,
-    start: Box<Start>,
-    slot: Slot,
-    stopped: oneshot::Receiver<Code>,
-) {
+/// What a run holds of the record while it lives: its slot, the cause of an early end and its new
+/// git tokens.
+pub struct Held {
+    pub slot: Slot,
+    pub stopped: oneshot::Receiver<Code>,
+    pub renewals: mpsc::Receiver<Git>,
+}
+
+/// The life of `start` in its slot, from `preparing` to `ended`.
+pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
+    let Held {
+        slot,
+        stopped,
+        renewals,
+    } = held;
     let (began, run) = (Instant::now(), start.run);
     let user = Identity(slot.user(life.first_run));
     let got = refresh::digest(start.sign_in.bytes.expose());
@@ -306,6 +314,7 @@ pub async fn live(
                 user,
                 home: names.home.clone(),
                 last: got,
+                renewals,
             };
             let program = life.run_program(prepared, &prompt, (seconds, stopped));
             let ending = life.watching(&mut watch, program).await;

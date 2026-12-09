@@ -41,6 +41,21 @@ async fn k12_4_4_a_ping_gets_a_pong_and_a_command_is_refused_with_no_process() {
         (result.id.to_string().as_str(), result.outcome.as_str()),
         (id, "refused")
     );
+    let git = json!({"kind": "git", "token": "ghs_renewed", "expiresAt": "2026-12-09T13:00:00Z"});
+    runner
+        .send(&json!({"type": "command", "run": RUN, "id": id, "payload": git}))
+        .await;
+    let FromRunner::CommandResult(result) = runner.next_frame().await else {
+        panic!("a command result")
+    };
+    assert_eq!(
+        (
+            result.outcome.as_str(),
+            result.cause.as_ref().map(Code::as_str)
+        ),
+        ("refused", Some("thread_unknown")),
+        "a new token for a run that the runner does not hold"
+    );
 }
 
 #[tokio::test]

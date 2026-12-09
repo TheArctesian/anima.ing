@@ -234,3 +234,35 @@ fn th218_the_helper_follows_no_link_and_reads_no_fifo_or_second_name() {
         "a FIFO is refused without a wait"
     );
 }
+
+#[test]
+fn k12_7_4_a_new_token_replaces_the_old_one_and_never_follows_a_link() {
+    let (root, runs, work) = folders();
+    let bytes = pipe_bytes(b"{\"tokens\":\"x\"}", Some("ghs_old"));
+    let names = prepare(Program::Codex, &runs, &work, &mut bytes.as_slice()).expect("prepared");
+    let home = runs.join(&names.home);
+    renew_token(&runs, &names.home, &mut &b"ghs_new"[..]).expect("renewed");
+    assert_eq!(
+        std::fs::read(home.join(GIT_TOKEN_FILE)).expect("read"),
+        b"ghs_new"
+    );
+    assert_eq!(mode(&home.join(GIT_TOKEN_FILE)), 0o600);
+
+    let elsewhere = root.path().join("elsewhere");
+    std::fs::write(&elsewhere, "kept").expect("written");
+    std::fs::remove_file(home.join(GIT_TOKEN_FILE)).expect("removed");
+    std::os::unix::fs::symlink(&elsewhere, home.join(GIT_TOKEN_FILE)).expect("linked");
+    renew_token(&runs, &names.home, &mut &b"ghs_third"[..]).expect("renewed");
+    assert_eq!(std::fs::read(&elsewhere).expect("read"), b"kept");
+    assert_eq!(
+        std::fs::read(home.join(GIT_TOKEN_FILE)).expect("read"),
+        b"ghs_third"
+    );
+    let left = std::fs::read_dir(&home).expect("listed").count();
+    assert_eq!(left, 2, "the folder of the login, the token and no temporary file");
+
+    assert!(renew_token(&runs, &names.home, &mut &b""[..]).is_err());
+    assert!(renew_token(&runs, "../escape", &mut &b"ghs_x"[..]).is_err());
+    let long = vec![b'a'; GIT_TOKEN_LARGEST + 1];
+    assert!(renew_token(&runs, &names.home, &mut long.as_slice()).is_err());
+}
