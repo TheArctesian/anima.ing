@@ -204,6 +204,8 @@ enum BotReason {
   REPOSITORY_GONE
   "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
   RUNNER_NOT_READY
+  "NEW (R-NEW-botruns). Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2)."
+  EDITED
 }
 
 "NEW. The confirmation of THR-273, as the audit entry bot.terms records it."
@@ -306,12 +308,10 @@ extend type AgentThreadSummary {
   trigger: BotTrigger
   "NEW. The thread that started this worker (THR-066, THR-272). Null for each other thread."
   parent: ID
-  "NEW (OD-THR140). True when the run is on the hub."
-  onHub: Boolean!
 }
 
-# CHANGED (OD-THR140 A, R-768): AgentThreadSummary.deviceId: ID! becomes deviceId: ID.
-# It is null only when onHub is true.
+# MOVED by TH193 (R-NEW-botruns): AgentThreadSummary.onHub and the change of deviceId to ID (null only
+# when onHub is true, OD-THR140 A) are in schema.graphql.
 
 "NEW. The bot of a thread, as the thread keeps it."
 type AgentThreadBot {

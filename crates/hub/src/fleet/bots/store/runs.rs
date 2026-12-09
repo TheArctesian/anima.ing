@@ -128,6 +128,33 @@ pub(in crate::fleet::bots) async fn release(
     Ok(done.rows_affected() == 1)
 }
 
+/// Refuses the waiting trigger `trigger` of `bot` with `reason` and frees its event; `false` when
+/// it no longer waits.
+pub(in crate::fleet::bots) async fn refuse(
+    conn: &mut PgConnection,
+    bot: BotId,
+    trigger: BotTriggerId,
+    reason: Reason,
+) -> Result<bool, Error> {
+    let refused = sqlx::query(
+        "UPDATE bots.triggers SET outcome = 'refused', reason = $3 \
+         WHERE bot_id = $1 AND id = $2 AND outcome = 'waiting'",
+    )
+    .bind(bot)
+    .bind(trigger)
+    .bind(reason.as_str())
+    .execute(&mut *conn)
+    .await?
+    .rows_affected()
+        == 1;
+    sqlx::query("UPDATE bots.events SET pending = false WHERE bot_id = $1 AND trigger_id = $2")
+        .bind(bot)
+        .bind(trigger)
+        .execute(conn)
+        .await?;
+    Ok(refused)
+}
+
 /// Moves a waiting trigger to `started` with the thread of its run, and frees its event.
 pub(in crate::fleet::bots) async fn started(
     conn: &mut PgConnection,

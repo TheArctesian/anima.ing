@@ -9,7 +9,11 @@ import { needsYou } from '$lib/agent-threads/state';
 import { folderName, type Program, type Tail } from '$lib/agent-threads/thread';
 import type { ThreadSummary } from '../../mobile/api';
 import { sortParts, statusOf, type InboxParts, type InboxRow } from '../inbox';
+import { ON_HUB } from '../../mobile/place';
 import type { ListedNode, NodeTag } from './tag';
+
+/** The tag of a thread on the hub, which has no node (R-NEW-botruns). */
+const HUB_TAG = 'hub';
 
 /** Why the marks of the runner are off on a thread of another node. */
 export const READ_ONLY_WHY = 'A thread of another node is read only here until a handoff exists.';
@@ -29,7 +33,8 @@ const STATES: Readonly<Record<string, { readonly state: ThreadState; readonly ta
 };
 
 /** The node a thread of the hub belongs to; a node the hub does not list yet keeps its ID and a plain name. */
-export function tagOf(deviceId: string, nodes: readonly ListedNode[]): NodeTag {
+export function tagOf(deviceId: string | null, nodes: readonly ListedNode[]): NodeTag {
+  if (deviceId === null) return { id: HUB_TAG, name: ON_HUB, here: false };
   const known = nodes.find((node) => node.id === deviceId);
   return known === undefined ? { id: deviceId, name: 'Another computer', here: false } : { id: known.id, name: known.name, here: known.here };
 }

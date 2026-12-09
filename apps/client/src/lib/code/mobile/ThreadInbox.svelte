@@ -11,6 +11,7 @@
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
   import { dockShelves, phoneParts } from './order';
+  import { threadPlace } from './place';
   import type { RecoveryScope } from './remote/recovery';
   import MobileBots from './bots/MobileBots.svelte';
   import RowQuestion from './RowQuestion.svelte';
@@ -35,7 +36,7 @@
   let query = $state('');
   let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
-  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${machines.get(thread.deviceId) ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
@@ -85,7 +86,7 @@
       <span class="labels">
         <strong>{threadTitle(thread.title)}</strong>
         <span class="meta">
-          {machines.get(thread.deviceId) ?? 'Connected computer'}{thread.repository ? ` · ${thread.repository}` : ''}
+          {threadPlace(thread, machines)}{thread.repository ? ` · ${thread.repository}` : ''}
           {program === null ? '' : ` · ${programName(program)}`}
         </span>
       </span>

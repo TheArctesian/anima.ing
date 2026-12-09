@@ -43,3 +43,7 @@ it('THR-284: the limit says when it resets, on the clock of the zone', () => {
   expect(reasonWords('LIMITED', 'the hub', new Date('2026-12-08T13:45:00Z'), 'Europe/Berlin')).toBe('Waits for the limit: resets at 14:45');
   expect(reasonWords('LIMITED', 'the hub', null, ZONE)).toBe('Waits for the limit');
 });
+
+it('R-NEW-botruns: a trigger whose issue or comment changed after the check is refused in fixed words', () => {
+  expect(reasonWords('EDITED', 'the hub', null, ZONE)).toBe('Refused: the issue or comment changed after the check');
+});

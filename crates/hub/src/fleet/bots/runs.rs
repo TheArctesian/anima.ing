@@ -22,6 +22,7 @@ mod hub;
 mod node;
 #[cfg(test)]
 mod tests;
+mod thread;
 
 use std::{
     collections::{HashMap, HashSet},

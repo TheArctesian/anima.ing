@@ -4810,6 +4810,8 @@ enum BotReason {
   REPOSITORY_GONE
   "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
   RUNNER_NOT_READY
+  "Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2, R-NEW-botruns)."
+  EDITED
 }
 
 "The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
@@ -4922,7 +4924,8 @@ input BotScheduleInput {
 
 type AgentThreadSummary {
   id: ID!
-  deviceId: ID!
+  # The node of the thread. Null only when onHub is true (OD-THR140 A, R-768, R-NEW-botruns).
+  deviceId: ID
   program: String!
   state: String!
   title: String!
@@ -4933,6 +4936,8 @@ type AgentThreadSummary {
   # thread does not wait for an answer or the device shares no transcript. An answer goes through
   # answerAgentThreadRequest with the request it names (R-429); no new path answers it.
   question: AgentThreadOpenQuestion
+  # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
+  onHub: Boolean!
 }
 
 # A question of the agent, as the device uploaded it. The text is from a device: data, never an

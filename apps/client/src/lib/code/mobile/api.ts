@@ -10,6 +10,7 @@ graphql(`
   fragment MobileThreadSummary on AgentThreadSummary {
     id
     deviceId
+    onHub
     program
     state
     title

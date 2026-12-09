@@ -133,7 +133,7 @@ words!(
         NodeTermsNotConfirmed = "node_terms_not_confirmed", WorkOff = "work_off",
         ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
         InstallFailed = "install_failed", RepositoryGone = "repository_gone",
-        RunnerNotReady = "runner_not_ready",
+        RunnerNotReady = "runner_not_ready", Edited = "edited",
     }
 );
 

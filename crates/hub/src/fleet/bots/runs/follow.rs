@@ -1,13 +1,10 @@
 //! The life of one run on the hub after its start (K12 Sections 5.2, 5.4, 7.3 and 7.6).
 //!
-//! The task reads the reports of the run until it ends. It acknowledges each batch of events, so
-//! the runner frees its buffer. It sends a new git token 10 minutes before GitHub ends the one the
+//! The task reads the reports of the run until it ends. It writes each batch of events as entries
+//! of the thread of the run, then acknowledges it, so the runner frees its buffer. It sends a new git token 10 minutes before GitHub ends the one the
 //! run holds, and tries again each minute while GitHub cannot give one. At the end it clears the
 //! active run of the bot and ends the token; when the runner refused the start (`egress_open`,
 //! `too_small`, `slots_full`), the trigger waits again with `RUNNER_NOT_READY`.
-//!
-//! The events are not stored as entries of a thread yet: `agent_threads.summaries` needs a device
-//! (K2), and a run on the hub has none. The change of K2 that lets them in is reported with TH193.
 
 use std::{
     collections::HashSet,
@@ -21,7 +18,7 @@ use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 
 use super::super::{Error, runner::channel::RunReport, store::runs as stored};
-use super::{Running, choice, forge::PushToken};
+use super::{Running, choice, forge::PushToken, thread};
 use crate::ids::{BotId, BotTriggerId, RepositoryId};
 
 /// One run that the hub follows.
@@ -43,8 +40,9 @@ pub(super) enum Step {
     },
 }
 
-/// The step of one report; `None` is the end of the feed. An `events` batch is acknowledged here.
-pub(super) fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
+/// The step of one report; `None` is the end of the feed. An `events` batch is written and
+/// acknowledged here.
+pub(super) async fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
     match report {
         None | Some(RunReport::Lost) => Step::End { refused: false },
         Some(RunReport::Ended(ended)) => Step::End {
@@ -54,7 +52,14 @@ pub(super) fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> S
             Step::End { refused: true }
         }
         Some(RunReport::Events(events)) => {
-            if running.link.ack(run, events.sequence).is_err() {
+            let kept = match thread::keep(running, run, events).await {
+                Ok(sequence) => sequence,
+                Err(error) => {
+                    tracing::warn!(job = "bot_runs", %error, "the events of a run were not stored");
+                    return Step::Go;
+                }
+            };
+            if running.link.ack(run, kept).is_err() {
                 tracing::info!(
                     job = "bot_runs",
                     "the events of a run were not acknowledged"
@@ -95,7 +100,7 @@ async fn watch(
     loop {
         tokio::select! {
             report = reports.recv() => {
-                if let Step::End { refused } = step(running, run.run, report) {
+                if let Step::End { refused } = step(running, run.run, report).await {
                     return refused;
                 }
             }

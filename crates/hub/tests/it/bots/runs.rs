@@ -38,6 +38,7 @@ use crate::hub::{start, test_vault};
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
+const THREAD: &str = "query($id: ID!) { agentThread(id: $id) { summary { onHub deviceId } entries { content } lastSequence } }";
 const STOP: &str = "mutation($id: ID!) { stopBot(id: $id) { activeRun } }";
 
 /// The hub, its runner on a socket that the test speaks for, and GitHub.
@@ -123,6 +124,18 @@ impl Scene {
                 other => return other,
             }
         }
+    }
+
+    async fn acked(&mut self) -> (uuid::Uuid, u64) {
+        match self.receive().await {
+            FromHub::Ack(ack) => (ack.run, ack.sequence),
+            other => panic!("an ack, not {:?}", other.run()),
+        }
+    }
+
+    async fn thread(&self, run: &str) -> Value {
+        let read = self.bots.post(THREAD, json!({ "id": run })).await;
+        read["data"]["agentThread"].clone()
     }
 
     async fn round(&self, minutes: i64) -> Round {
@@ -222,12 +235,29 @@ async fn th193_a_waiting_time_becomes_a_run_on_the_hub_runner_and_its_end_frees_
     scene
         .send(&json!({"type": "state", "run": run, "state": "running"}))
         .await;
-    let entry = json!({"sequence": 1, "kind": "message", "content": {"change": "turn"}});
+    let entry = json!({"sequence": 1, "content": {"change": "state", "state": "working"}});
     scene.send(&json!({"type": "events", "run": run, "sequence": 1, "summary": {}, "entries": [entry]})).await;
-    match scene.receive().await {
-        FromHub::Ack(ack) => assert_eq!((ack.run, ack.sequence), (start.run, 1)),
-        other => panic!("an ack, not {:?}", other.run()),
-    }
+    assert_eq!(
+        scene.acked().await,
+        (start.run, 1),
+        "a malformed batch is freed"
+    );
+    assert!(scene.thread(&run).await.is_null(), "and not stored");
+    let summary = json!({"runnerId": run, "program": "codex", "state": "working", "title": "hourly",
+        "startedAt": "2026-12-09T10:00:00Z", "activityAt": "2026-12-09T10:00:01Z", "revision": 1});
+    scene.send(&json!({"type": "events", "run": run, "sequence": 1, "summary": summary, "entries": [entry]})).await;
+    assert_eq!(scene.acked().await, (start.run, 1));
+    let thread = scene.thread(&run).await;
+    assert_eq!(
+        (
+            &thread["summary"]["onHub"],
+            &thread["summary"]["deviceId"],
+            &thread["lastSequence"]
+        ),
+        (&json!(true), &Value::Null, &json!("1")),
+        "the events of a run on the hub are the entries of its thread (R-NEW-botruns): {thread}"
+    );
+    assert_eq!(thread["entries"][0]["content"]["state"], "working");
     let cleanup = json!({"home": "deleted", "workspace": "deleted", "signIn": "deleted"});
     let result = json!({"outcome": "succeeded", "seconds": 3, "cleanup": cleanup});
     scene
@@ -311,5 +341,43 @@ async fn th193_thr_265_an_event_that_waited_24_hours_is_refused(pool: PgPool) {
     assert_eq!(
         (shown[0]["outcome"].clone(), shown[0]["reason"].clone()),
         (json!("REFUSED"), json!("WAITED_TOO_LONG"))
+    );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn th193_th198_2_an_edited_comment_refuses_its_trigger_at_once_with_edited(pool: PgPool) {
+    let mut scene = Scene::new(&pool).await;
+    let bot = waiting_bot(&scene, &pool).await;
+    let mention: (uuid::Uuid,) = sqlx::query_as(
+        "INSERT INTO bots.triggers (id, bot_id, kind, reference, at, outcome, reason) \
+         VALUES (gen_random_uuid(), $1::uuid, 'mention', 'issue#3', $2, 'waiting', 'runner_not_ready') \
+         RETURNING id",
+    )
+    .bind(&bot)
+    .bind(at(100))
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO bots.events (bot_id, key, pending, trigger_id, at) VALUES ($1::uuid, 'comment:77', true, $2, $3)")
+        .bind(&bot)
+        .bind(mention.0)
+        .bind(at(100))
+        .execute(&pool)
+        .await
+        .unwrap();
+    scene.github.edited.store(true, Ordering::SeqCst);
+
+    assert_eq!(scene.round(201).await.started, 1, "the next trigger runs");
+    let start = started(&mut scene).await;
+    assert!(!start.prompt.expose().contains("an edited comment"));
+    let shown = triggers(&scene.bots, &bot).await;
+    let refused = shown
+        .iter()
+        .find(|t| t["reference"] == "issue#3")
+        .expect("the mention");
+    assert_eq!(
+        (refused["outcome"].clone(), refused["reason"].clone()),
+        (json!("REFUSED"), json!("EDITED")),
+        "R-NEW-botruns: {shown:?}"
     );
 }

@@ -129,11 +129,13 @@ pub(super) async fn thread_device<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
     thread: Uuid,
 ) -> Result<Uuid, Error> {
-    sqlx::query_scalar("SELECT device_id FROM agent_threads.summaries WHERE id = $1")
-        .bind(thread)
-        .fetch_optional(db)
-        .await?
-        .ok_or(Error::Refused("THREAD_NOT_FOUND"))
+    sqlx::query_scalar(
+        "SELECT device_id FROM agent_threads.summaries WHERE id = $1 AND device_id IS NOT NULL",
+    )
+    .bind(thread)
+    .fetch_optional(db)
+    .await?
+    .ok_or(Error::Refused("THREAD_NOT_FOUND"))
 }
 
 pub(super) async fn bound(

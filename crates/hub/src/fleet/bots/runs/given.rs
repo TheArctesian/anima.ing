@@ -1,13 +1,17 @@
 //! The trigger that a run takes, and what the hub hands it (THR-265, THR-269; TH198, finding 2):
 //! the oldest waiting trigger of the bot whose issue or comment, read again from GitHub, nobody edited since
-//! the gate read it. An edited or a gone issue or comment starts nothing; its trigger waits until the hub
-//! refuses it after 24 hours.
+//! the gate read it. An edited or a gone issue or comment starts nothing: the hub refuses its trigger
+//! at once with `EDITED` (R-NEW-botruns).
 
 use super::super::{
     Error,
     events::{Header, Mark, may_ask},
-    model::Bot,
-    store::runs::{self as stored, Waiting},
+    model::{Bot, Reason, TriggerOutcome},
+    store::{
+        self,
+        runs::{self as stored, Waiting},
+    },
+    trail,
 };
 use super::{
     Running, choice,
@@ -51,10 +55,26 @@ pub(super) async fn pick(running: &Running, bot: &Bot) -> Result<Option<Picked>,
                     posted: Some(posted),
                 }));
             }
-            Ok(_) => {}
+            Ok(_) => refuse_edited(running, bot, &trigger).await?,
         }
     }
     Ok(None)
+}
+
+/// Refuses `trigger` of `bot` with `EDITED`, with its audit entry: its issue or comment changed or
+/// went away after the gate read it.
+async fn refuse_edited(running: &Running, bot: &Bot, trigger: &Waiting) -> Result<(), Error> {
+    let mut tx = running.pool.begin().await?;
+    let Some(locked) = store::get(&mut tx, bot.id, true).await? else {
+        return Ok(());
+    };
+    if stored::refuse(&mut tx, bot.id, trigger.id, Reason::Edited).await? {
+        let refused = (TriggerOutcome::Refused, Reason::Edited);
+        let entry = trail::scheduled(&locked, &trigger.reference, refused);
+        super::audit(running, &mut tx, entry, running.clock.now()).await?;
+    }
+    tx.commit().await?;
+    Ok(())
 }
 
 /// The prompt of the run of `picked`, with the fence of `mark`, when it `fits`.

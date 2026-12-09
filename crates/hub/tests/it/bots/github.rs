@@ -1,7 +1,7 @@
 //! GitHub as the bot runs of task TH193 see it in a test: one repository, a push token that the
 //! test can find in the frames, and a count of the tokens minted and revoked (OD-THR158 A).
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use anima_hub::{
     fleet::{
@@ -22,6 +22,8 @@ pub(super) const GIT_TOKEN: &str = "ghs_th193pushtokensecret";
 pub(super) struct Github {
     pub(super) minted: AtomicUsize,
     pub(super) revoked: AtomicUsize,
+    /// Each issue or comment changed after the gate read it; else GitHub cannot be reached.
+    pub(super) edited: AtomicBool,
 }
 
 #[async_trait]
@@ -42,7 +44,14 @@ impl Forge for Github {
     }
 
     async fn posted(&self, _: RepositoryId, _: Wanted) -> Result<Option<Posted>, Unreached> {
-        Err(Unreached)
+        if !self.edited.load(Ordering::SeqCst) {
+            return Err(Unreached);
+        }
+        Ok(Some(Posted {
+            text: "an edited comment".to_owned(),
+            created_at: start(),
+            updated_at: start() + chrono::TimeDelta::minutes(5),
+        }))
     }
 
     async fn revoke(&self, _: PushToken) {
