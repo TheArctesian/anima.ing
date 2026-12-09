@@ -2,6 +2,7 @@
   import { needsYou } from '$lib/agent-threads/state';
   import type { Anchor } from '$lib/overlay/helptip/placement';
   import BotSection from '../bots/BotSection.svelte';
+  import SessionSection from '../sessions/SessionSection.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import type { RowAction } from './actions';
   import { SHELF_ORDER, SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
@@ -90,6 +91,8 @@
   {/if}
   <!-- One order on each size: Needs you, Bots, then the dock (R-761, THR-278). -->
   <BotSection />
+  <!-- The sessions of other computers that the person imported, each with its node (THR-286). -->
+  <SessionSection />
   {#each keys as key, at (key)}
     <Shelf
       title={SHELF_TITLES[key]}

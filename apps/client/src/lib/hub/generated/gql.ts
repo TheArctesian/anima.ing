@@ -118,6 +118,13 @@ type Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": typeof types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": typeof types.CodeMobileInventoryDocument,
     "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n": typeof types.CodeInboxNodesDocument,
+    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": typeof types.CodeSessionFieldsFragmentDoc,
+    "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeSessionReferencesDocument,
+    "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": typeof types.CodeSessionContentDocument,
+    "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }": typeof types.CodeSessionTargetsDocument,
+    "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": typeof types.CodeSessionImportDocument,
+    "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": typeof types.CodeSessionForgetDocument,
+    "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": typeof types.CodeSessionStartDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": typeof types.ContainersDocument,
@@ -408,6 +415,13 @@ const documents: Documents = {
     "mutation CodeNodeProviderReply($session: ID!, $code: String!) { replyManagedCodeProviderLogin(session: $session, code: $code) }": types.CodeNodeProviderReplyDocument,
     "\n  query CodeMobileInventory {\n    capabilities {\n      device { id }\n      mobileTools {\n        receivedAt\n        apple {\n          simulatorRuntimes { state entries { identifier version available } }\n          deviceTypes { state entries { identifier } }\n        }\n        android {\n          sdkPackages { state entries { path revision } }\n          emulator { state version }\n        }\n      }\n    }\n  }\n": types.CodeMobileInventoryDocument,
     "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n": types.CodeInboxNodesDocument,
+    "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": types.CodeSessionFieldsFragmentDoc,
+    "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeSessionReferencesDocument,
+    "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": types.CodeSessionContentDocument,
+    "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }": types.CodeSessionTargetsDocument,
+    "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": types.CodeSessionImportDocument,
+    "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": types.CodeSessionForgetDocument,
+    "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": types.CodeSessionStartDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      id\n      actionsAvailable\n      managedApplicationId\n      name\n      image\n      state\n      status\n      health\n      ports\n      createdAt\n      composeProject\n      composeService\n      composeWorkingDir\n      composeFiles\n      composeProjectState\n    }\n  }\n": types.ContainersDocument,
@@ -1024,6 +1038,34 @@ export function graphql(source: "\n  query CodeMobileInventory {\n    capabiliti
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n"): (typeof documents)["\n  query CodeInboxNodes($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name os distribution status } }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"): (typeof documents)["\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"): (typeof documents)["\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n"): (typeof documents)["\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }"): (typeof documents)["query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }"): (typeof documents)["mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }"): (typeof documents)["mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"): (typeof documents)["\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
