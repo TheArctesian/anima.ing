@@ -1,7 +1,10 @@
 //! The Write tier of prompt and stop (TH208, OD-THR152 A): a key of scope WRITE may send a prompt
 //! to and stop any thread, by its ID alone (R-773); an answer stays person only.
 
-use axum::http::StatusCode;
+use axum::{
+    body::Body,
+    http::{Request, StatusCode, header},
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -9,7 +12,7 @@ use super::session_starts::{code, ready};
 use super::{LAUNCH, RUNNER, admitted, dispatch, post};
 use crate::daemon::{
     batches::{cpu_batch, time},
-    harness::{Daemons, PVE_01, api_key, pushing_now},
+    harness::{Daemons, PERMITTED, PVE_01, api_key, pushing_now},
 };
 
 #[sqlx::test(
@@ -168,4 +171,40 @@ async fn r_codev6k_a_stop_by_id_of_a_thread_that_runs_nothing_is_target_stale(po
         .graphql(Some(&key), STOP, by_thread("stop-1", &thread, "interrupt"))
         .await;
     assert_eq!(code(&reply), "target_stale", "{reply}");
+}
+
+const ANSWER: &str = "mutation($input: AgentThreadAnswerInput!) { answerAgentThreadRequest(input: $input) { state } }";
+
+/// The person's login token with `anima-actor: agent` (LOG-016): a declared AI agent.
+async fn as_agent(hub: &Daemons, query: &str, variables: Value) -> Value {
+    let body = json!({ "query": query, "variables": variables }).to_string();
+    let request = Request::post("/graphql")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {}", hub.operator))
+        .header("anima-actor", "agent")
+        .body(Body::from(body))
+        .unwrap();
+    serde_json::from_str(&hub.send(request, PERMITTED).await.1).unwrap()
+}
+
+/// Security read of TH210: an answer is the person's (MCP-005), also on a node; a login that
+/// declares an AI agent is refused before the thread is read.
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn th210_a_declared_agent_cannot_answer_a_request_on_a_node(pool: PgPool) {
+    let hub = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let token = hub.token_for(PVE_01).await;
+    let thread = live(&hub, &token, true).await;
+    let answer = json!({ "input": { "command": "a-1", "thread": thread, "process": "process-1",
+        "revision": 1, "request": "r-1", "answer": { "kind": "approval", "decision": "decline" } } });
+    let refused = as_agent(&hub, ANSWER, answer.clone()).await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
+    let person = hub.operate(ANSWER, answer).await;
+    assert_ne!(
+        code(&person),
+        "FORBIDDEN",
+        "the person passes the token rule: {person}"
+    );
 }

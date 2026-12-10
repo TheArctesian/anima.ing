@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use agent_threads::drive::{self, ClaudeDecoder, CodexDecoder, DriveEvent, MAX_LINE, TurnOutcome};
+use agent_threads::drive;
 use anima_runner_channel::{
     message::{Code, Program, from_runner::FromRunner},
     secret::Prompt,
@@ -21,18 +21,20 @@ use anima_runner_channel::{
 use async_trait::async_trait;
 use chrono::Utc;
 use tokio::{
-    io::{AsyncBufRead, AsyncBufReadExt as _, AsyncWriteExt as _, BufReader},
-    process::{Child, ChildStdin, ChildStdout},
+    io::{AsyncBufRead, AsyncBufReadExt as _},
+    process::Child,
     sync::{mpsc, oneshot},
     time::timeout,
 };
 use uuid::Uuid;
-use zeroize::{Zeroize as _, Zeroizing};
+use zeroize::Zeroize as _;
 
 use super::{
     Drive, Ending, Prepared, code,
-    conversation::{Conversation, Finish},
+    control::Control,
+    conversation::Conversation,
     failed,
+    talk::{Decoder, Talk, read_lines},
     transcript::Transcript,
 };
 use crate::{
@@ -103,27 +105,6 @@ pub async fn next_line<R: AsyncBufRead + Unpin>(reader: &mut R, most: usize) -> 
     }
 }
 
-enum Decoder {
-    Claude(ClaudeDecoder),
-    Codex(CodexDecoder),
-}
-
-impl Decoder {
-    fn of(program: Program) -> Self {
-        match program {
-            Program::ClaudeCode => Self::Claude(ClaudeDecoder::new()),
-            Program::Codex => Self::Codex(CodexDecoder::new()),
-        }
-    }
-
-    fn read(&mut self, line: &[u8]) -> Vec<DriveEvent> {
-        match self {
-            Self::Claude(decoder) => decoder.read(line),
-            Self::Codex(decoder) => decoder.read(line),
-        }
-    }
-}
-
 const fn program_of(program: Program) -> drive::Program {
     match program {
         Program::ClaudeCode => drive::Program::ClaudeCode,
@@ -131,105 +112,15 @@ const fn program_of(program: Program) -> drive::Program {
     }
 }
 
-fn ending_of(finish: Finish) -> Ending {
-    match finish {
-        Finish::Turn(TurnOutcome::Completed) => Ending {
-            outcome: code("succeeded"),
-            cause: None,
-        },
-        Finish::Turn(TurnOutcome::Interrupted | TurnOutcome::Failed) | Finish::Refused => {
-            failed("step_failed")
-        }
-    }
-}
-
-/// The talk with one program: its pipes, its turn and its thread.
-struct Talk<'run> {
-    run: Uuid,
-    input: ChildStdin,
-    output: BufReader<ChildStdout>,
-    decoder: Decoder,
-    conversation: Conversation,
-    transcript: Transcript,
-    prompt: &'run drive::Prompt,
-    record: &'run Mutex<Runs>,
-    outbound: &'run mpsc::Sender<FromRunner>,
-}
-
-impl Talk<'_> {
-    fn record(&self) -> std::sync::MutexGuard<'_, Runs> {
-        self.record.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    async fn write(&mut self, lines: Vec<String>) -> Result<(), Ending> {
-        for line in lines {
-            let mut line = Zeroizing::new(line);
-            line.push('\n');
-            self.input
-                .write_all(line.as_bytes())
-                .await
-                .map_err(|_| failed("step_failed"))?;
-        }
-        self.input.flush().await.map_err(|_| failed("step_failed"))
-    }
-
-    /// Sends the entry of `event`, unless the events that wait for the hub are full.
-    async fn send(&mut self, event: DriveEvent) -> Result<(), Ending> {
-        let acked = self.record().acked(self.run);
-        let frame = self
-            .transcript
-            .record(event, acked, Utc::now())
-            .map_err(|_| Ending {
-                outcome: code("stopped"),
-                cause: Some(code("buffer_full")),
-            })?;
-        if let Some(events) = frame {
-            self.record().sent(self.run, events.sequence);
-            drop(self.outbound.send(FromRunner::Events(events)).await);
-        }
-        Ok(())
-    }
-
-    /// The turn, from the first lines to its end.
-    async fn turn(&mut self, opening: Vec<String>) -> Ending {
-        if let Err(ending) = self.write(opening).await {
-            return ending;
-        }
-        loop {
-            let line = match next_line(&mut self.output, MAX_LINE).await {
-                Ok(Line::Whole(line)) => line,
-                Ok(Line::TooLong | Line::End) | Err(_) => return failed("step_failed"),
-            };
-            if let Some(ending) = self.heard(&line).await {
-                return ending;
-            }
-        }
-    }
-
-    /// The events of one line: each is answered and sent; the end of the turn comes after the
-    /// last event of its line, so the thread holds the state that the line ended with.
-    async fn heard(&mut self, line: &[u8]) -> Option<Ending> {
-        let mut finished = None;
-        for event in self.decoder.read(line) {
-            let (lines, finish) = self.conversation.heard(&event, self.prompt);
-            if let Err(ending) = self.write(lines).await {
-                return Some(ending);
-            }
-            if let Err(ending) = self.send(event).await {
-                return Some(ending);
-            }
-            finished = finished.or(finish);
-        }
-        finished.map(ending_of)
-    }
-
-    /// The last entry of the thread: the state `stopped`.
-    async fn close(&mut self) {
-        let acked = self.record().acked(self.run);
-        if let Ok(events) = self.transcript.ended(acked, Utc::now()) {
-            self.record().sent(self.run, events.sequence);
-            drop(self.outbound.send(FromRunner::Events(events)).await);
-        }
+/// The one turn of a run of a bot, or the session with the commands of a person.
+async fn talk_until_end(
+    talk: &mut Talk<'_>,
+    opening: Vec<String>,
+    commands: Option<mpsc::Receiver<super::Commanded>>,
+) -> Ending {
+    match commands {
+        Some(mut commands) => talk.converse(opening, &mut commands).await,
+        None => talk.turn(opening).await,
     }
 }
 
@@ -269,7 +160,7 @@ impl Vendor {
         let launch = drive::Launch {
             program: program_of(prepared.program),
             path: plan.binary.clone(),
-            mode: drive::Mode::FullAccess,
+            mode: prepared.mode,
             model: None,
             effort: None,
             session: drive::SessionStart::New(prepared.run),
@@ -310,23 +201,33 @@ impl Drive for Vendor {
         let mut words = drive::Prompt::plain(prompt.expose());
         let (conversation, opening) =
             Conversation::open(prepared.program, prepared.workspace.clone(), &words);
+        let commands = prepared
+            .commands
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        let (lines, reading) = read_lines(output);
         let mut talk = Talk {
             run: prepared.run,
             input,
-            output: BufReader::new(output),
+            lines,
             decoder: Decoder::of(prepared.program),
-            conversation,
+            conversation: conversation.in_mode(prepared.mode),
             transcript: Transcript::new(prepared.run, prepared.program, Utc::now()),
             prompt: &words,
             record: &self.record,
             outbound: &self.outbound,
+            control: commands
+                .is_some()
+                .then(|| Control::new(prepared.program, Uuid::now_v7())),
         };
         let ending = tokio::select! {
             cause = stop_cause(stopped) => Ending { outcome: code("stopped"), cause: Some(cause) },
-            ending = talk.turn(opening) => ending,
+            ending = talk_until_end(&mut talk, opening, commands) => ending,
         };
         talk.close().await;
         drop(talk);
+        reading.abort();
         words.text.zeroize();
         end(child, END_WAIT).await;
         ending

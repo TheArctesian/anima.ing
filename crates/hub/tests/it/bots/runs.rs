@@ -40,6 +40,7 @@ use crate::hub::{start, test_vault};
 mod by_hand;
 mod refusals;
 mod replies;
+mod sessions;
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
@@ -97,6 +98,7 @@ impl Scene {
             random: || Some([9; 16]),
         };
         let starter = Starter::new(running);
+        starter.take_sessions().await;
         let mut scene = Self {
             bots,
             link,

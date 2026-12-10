@@ -430,7 +430,7 @@ The supervisor reads the events of the program through the drive of `crates/agen
 `events`, with contiguous sequences from 1, as a daemon does in K8 Section 4.2. It keeps the events that the hub did
 not `ack` in memory, at most 4 MiB for each run. When the buffer of a run is full, the run stops with the cause
 `buffer_full`. The supervisor sends an `offer` each time the requests of the program change, and each 10 seconds while
-one is open.
+the run lives, also when no request is open (Section 14).
 
 ### 7.4 Commands
 
@@ -655,3 +655,4 @@ come from the build of TH217 and TH218 (version 4.68).
 | 6, 7.1 | Each recipe pins the SHA-256 of the program that the install leaves, and the fixed environment that turns its self-update off. The install checks the pin after `installed` and `present` (cause `checksum`), and the drive checks it again before each run: a different program ends the run `failed` with `program_mismatch` and never starts. A program with no recipe ends the run `failed` with `step_failed`. The environment of step 6 is `HOME`, `PATH`, `LANG` and the environment of the recipe (TH193). |
 | 5.1, 7.3 | The supervisor frees the events of a run up to the `sequence` of an `ack`; an `ack` of a sequence that it did not send changes nothing. Each `events` batch holds one entry. `ready` lists, for each run, the last sequence that it sent (TH193). |
 | 7.3, 7.4 | The drive answers no request of the program (THR-275) and sends no `offer` yet: a request stays open until a stop or `limits.seconds`. A `command` other than the kind `git` is refused with `no_process` until the commands of a person are built (TH193). |
+| 7.3 | The supervisor sends the `offer` of a session each 10 seconds while the run lives, also when no request is open, so that the hub, which keeps an offer for 30 seconds, always holds the current one. The text said "each 10 seconds while one is open". A session takes the commands `prompt`, `answer` and `stop` of Section 7.4; a run of a bot still refuses them with `no_process` (TH210, R-780). |

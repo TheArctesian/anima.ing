@@ -20,7 +20,7 @@ const SECRET: &str = "ghs_FAKEfake0123456789FAKEfake0123456789";
 
 /// A Claude Code that writes what it heard, its home and its environment to `heard`, then says
 /// one reply with a secret in it and ends its turn; `wait` keeps it until its input closes.
-fn claude(heard: &Path, wait: bool) -> String {
+pub(crate) fn claude(heard: &Path, wait: bool) -> String {
     let heard = heard.display();
     let end = if wait {
         "cat > /dev/null".to_owned()
@@ -41,7 +41,7 @@ fn claude(heard: &Path, wait: bool) -> String {
 
 /// Installs `script` as the program of the catalogue, pinned to `pin` (its own SHA-256 when
 /// `None`), and gives the catalogue.
-fn install(programs: &Path, script: &str, pin: Option<[u8; 32]>) -> &'static [Recipe] {
+pub(crate) fn install(programs: &Path, script: &str, pin: Option<[u8; 32]>) -> &'static [Recipe] {
     let folder = programs.join("claude_code").join(VERSION);
     std::fs::create_dir_all(&folder).expect("a folder");
     let binary = folder.join("claude");

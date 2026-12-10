@@ -37,7 +37,7 @@ pub(super) async fn resolve(
 }
 
 /// The one offered target of the kind `stop`; none when there is no such target or more than one.
-fn pick(targets: &[StopTarget], stop: LiveStop) -> Option<StopTarget> {
+pub(in super::super) fn pick(targets: &[StopTarget], stop: LiveStop) -> Option<StopTarget> {
     let mut matching = targets.iter().filter(|target| {
         matches!(
             (target, stop),
