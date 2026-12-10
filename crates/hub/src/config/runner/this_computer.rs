@@ -5,18 +5,16 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use super::{
+use super::super::{
     Error,
     link::{HOSTED_CLOUD_KEY_FILE, LINK_SOCKET},
     optional_path, optional_root,
 };
+use super::SOCKET as RUNNER_SOCKET;
 
-/// The socket of a runner of the hub (K12 Section 2.3); set: the hub has a runner of its own.
-const RUNNER_SOCKET: &str = "ANIMA_RUNNER_SOCKET";
+pub(in crate::config) const THIS_COMPUTER_DAEMON: &str = "ANIMA_THIS_COMPUTER_DAEMON";
 
-pub(super) const THIS_COMPUTER_DAEMON: &str = "ANIMA_THIS_COMPUTER_DAEMON";
-
-pub(super) const THIS_COMPUTER_RULE: &str = "must be set only in the link mode of a hub that is \
+pub(in crate::config) const THIS_COMPUTER_RULE: &str = "must be set only in the link mode of a hub that is \
      not hosted and has no runner: only the one-click hub has its runs on this computer (R-782)";
 
 /// The folder of the daemon of this computer, or `None` when the variable is unset or empty.
@@ -24,7 +22,9 @@ pub(super) const THIS_COMPUTER_RULE: &str = "must be set only in the link mode o
 /// # Errors
 /// [`Error::ThisComputerNotOneClick`] outside the link mode, on a hosted hub or beside a runner;
 /// the path errors of [`optional_root`].
-pub(super) fn daemon_folder(env: &BTreeMap<String, String>) -> Result<Option<PathBuf>, Error> {
+pub(in crate::config) fn daemon_folder(
+    env: &BTreeMap<String, String>,
+) -> Result<Option<PathBuf>, Error> {
     let folder = optional_root(env, THIS_COMPUTER_DAEMON)?;
     let given = |name| optional_path(env, name).is_some();
     let one_click = given(LINK_SOCKET) && !given(HOSTED_CLOUD_KEY_FILE) && !given(RUNNER_SOCKET);
@@ -36,7 +36,7 @@ pub(super) fn daemon_folder(env: &BTreeMap<String, String>) -> Result<Option<Pat
 
 #[cfg(test)]
 mod tests {
-    use super::super::{
+    use super::super::super::{
         Error, from_env,
         tests::{env, host_path},
     };

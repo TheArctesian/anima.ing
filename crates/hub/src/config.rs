@@ -18,7 +18,7 @@ use paths::{optional_path, optional_root, optional_socket, remote_drive_path};
 mod releases;
 mod routes;
 mod runner;
-mod this_computer;
+use runner::this_computer;
 
 pub use link::{LINK_DEVICES, dial_socket};
 pub use own_daemon::OwnDaemon;

@@ -113,7 +113,7 @@ fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCo
         relay_controller,
         this_computer_daemon: this_computer_daemon(
             |name| std::env::var(name).ok(),
-            cfg!(target_os = "macos"),
+            matches!(Platform::HOST, Platform::MacOs),
         ),
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
