@@ -70,9 +70,11 @@
 </script>
 
 {#snippet chips()}
+  <div class="chips">
   <PlacePicker {entries} value={start.device} folder={start.folder} folders={(device) => startOffers(choices.targets, device, program)} {problem} onChoose={place} />
   <RepositoryPicker projects={choices.projects} projectId={repository.projectId} repositoryId={repository.repositoryId} fixed={isNode(start.device) ? (start.project === '' ? 'Choose a folder' : shortName(start.project)) : null}
     onChoose={(chosen) => ((repository = chosen), (start = { ...start, project: `github.com/${chosen.fullName}` }), (done = null))} />
+  </div>
 {/snippet}
 
 <!--
@@ -97,6 +99,15 @@
 </div>
 
 <style>
+  /* Beside the paperclip of the card, before the model and the send. */
+  .chips {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-inline-size: 0;
+    margin-inline-start: var(--space-1);
+  }
+
   .draft {
     display: flex;
     flex: 1;

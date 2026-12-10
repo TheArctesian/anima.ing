@@ -3,7 +3,7 @@
  * goes to the hub in `botImportPreview` and nowhere else; nothing keeps it or logs it (THR-280, LOG-007).
  */
 import type { BotImportFile } from '$lib/hub/generated/graphql';
-import { pickFiles, type ImportSourceInfo } from './sources';
+import { pickFiles, type SourceApp } from './sources';
 
 export type FilesRead = { readonly ok: true; readonly files: readonly BotImportFile[] } | { readonly ok: false; readonly words: string };
 
@@ -12,7 +12,7 @@ function pathOf(file: File): string {
   return file.webkitRelativePath === '' ? file.name : file.webkitRelativePath;
 }
 
-export async function readChosen(list: FileList | readonly File[], info: ImportSourceInfo): Promise<FilesRead> {
+export async function readChosen(list: FileList | readonly File[], info: SourceApp): Promise<FilesRead> {
   const files = [...list];
   const picked = pickFiles(files.map((file) => ({ path: pathOf(file), size: file.size })), info);
   if (!picked.ok) return picked;

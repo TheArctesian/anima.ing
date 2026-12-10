@@ -10,7 +10,7 @@
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
-  import { pasteLongText } from './attachments/clipboard';
+  import { offerFiles, pasteLongText } from './attachments/clipboard';
   import { dropZone } from './attachments/drop';
   import { CardState } from './card-state.svelte';
   import { Favourites } from './favourites/favourites.svelte';
@@ -229,10 +229,7 @@
     bind:this={surface}
     {@attach dropZone({
       onOver: (now) => (over = now && engine.attach.can),
-      onFiles: (files, folders) => {
-        if (engine.attach.can) card.add(files, folders.length, 'drop');
-        else card.problem = engine.attach.reason;
-      },
+      onFiles: (files, folders) => void offerFiles(card, engine.attach, { files, folders: folders.length, source: 'drop' }),
     })}
     onsubmit={(event) => event.preventDefault()}
   >
@@ -254,10 +251,7 @@
         activeDescendant={trigger === null ? undefined : activeOption}
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
-          if (how === 'drop') return true;
-          if (engine.attach.can) card.add(files, folders, 'clipboard');
-          else card.problem = engine.attach.reason;
-          return engine.attach.can;
+          return how === 'drop' || offerFiles(card, engine.attach, { files, folders: folders ?? 0, source: 'clipboard' });
         }}
         onLongPaste={(text) => pasteLongText(card, editor, engine.attach.can, text)}
       />
@@ -266,7 +260,7 @@
     <div class="footer">
       <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
         workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace} />
-      {#if choices}<div class="choices">{@render choices()}</div>{/if}
+      {@render choices?.()}
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
@@ -344,14 +338,6 @@
     justify-content: flex-end;
     min-inline-size: 0;
     margin-inline-start: var(--space-2);
-  }
-
-  .choices {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
-    min-inline-size: 0;
-    margin-inline-start: var(--space-1);
   }
 
   .queued {

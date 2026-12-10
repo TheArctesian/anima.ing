@@ -10,7 +10,7 @@
   import { readChosen } from './files';
   import ImportReview from './ImportReview.svelte';
   import { reviewRows, type ReviewRow } from './review';
-  import { IMPORT_SOURCES, linkProblem, sourceOfLink, type ImportSourceInfo } from './sources';
+  import { IMPORT_SOURCES, linkProblem, sourceOfLink, type SourceApp } from './sources';
 
   interface Props {
     bots: BotsState;
@@ -71,7 +71,7 @@
     step = 'review';
   }
 
-  function choose(info: ImportSourceInfo): void {
+  function choose(info: SourceApp): void {
     if (from === 'repository') {
       if (repository.repositoryId === '') problem = 'Choose the repository that the hub reads.';
       else void preview({ source: info.source, repositoryId: repository.repositoryId }, info.source);
@@ -80,7 +80,7 @@
     pickers.get(info.source)?.click();
   }
 
-  async function chosen(info: ImportSourceInfo, list: FileList | null): Promise<void> {
+  async function chosen(info: SourceApp, list: FileList | null): Promise<void> {
     if (list === null || list.length === 0) return;
     const files = await readChosen(list, info);
     const input = pickers.get(info.source);

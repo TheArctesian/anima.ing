@@ -4,7 +4,7 @@
  */
 import type { BotImportSource } from '$lib/hub/generated/graphql';
 
-export interface ImportSourceInfo {
+export interface SourceApp {
   readonly source: BotImportSource;
   readonly name: string;
   /** Where the definitions live, said to the person. */
@@ -17,7 +17,7 @@ export interface ImportSourceInfo {
   readonly repository: boolean;
 }
 
-export const IMPORT_SOURCES: readonly ImportSourceInfo[] = [
+export const IMPORT_SOURCES: readonly SourceApp[] = [
   { source: 'CLAUDE_CODE_AGENT', name: 'Claude Code agents', where: '.claude/agents', pick: 'folder', ends: ['.md'], repository: true },
   { source: 'CODEX_AGENT', name: 'Codex agents', where: '.codex/agents', pick: 'folder', ends: ['.toml'], repository: true },
   { source: 'GITHUB_WORKFLOW', name: 'GitHub workflows', where: 'claude-code-action or codex-action', pick: 'folder', ends: ['.yml', '.yaml'], repository: true },
@@ -53,7 +53,7 @@ const SECRET = /(^|\/)(\.env[^/]*|[^/]*\.(pem|key))$/i;
  * The files of a chosen folder that go to the hub: those whose names end as the source's definitions do, never a file
  * that can hold a secret, and within the limits of K1. A file over 256 KiB is not a definition, so it stays here.
  */
-export function pickFiles(files: readonly ChosenFile[], info: ImportSourceInfo): FilePick {
+export function pickFiles(files: readonly ChosenFile[], info: SourceApp): FilePick {
   const kept = files.filter((file) => !NEVER.test(file.path) && !SECRET.test(file.path) && info.ends.some((end) => file.path.toLowerCase().endsWith(end)) && file.size <= MOST_FILE_BYTES);
   if (kept.length === 0) return { ok: false, words: `No ${info.ends.join(' or ')} file of ${info.name} is in what you chose.` };
   if (kept.length > MOST_FILES) return { ok: false, words: `${String(kept.length)} files: choose a folder with at most ${String(MOST_FILES)}.` };
