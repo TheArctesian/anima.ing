@@ -1683,7 +1683,7 @@ Group PL: the Projects list and page (PRO-071; operator, 2026-12-09). It needs n
 
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
-| PL1 | The facts of a repository (PRO-071): the fields in `contracts/schema.graphql` and the hub, then `anima project get` and `anima project list`, the MCP tools `anima_project_get` and `anima_projects_search`, then the project page of the client. | — | A hub test reads each fact back through GraphQL; the tests of the command, of MCP and of the client pass. | In progress | — |
+| PL1 | The facts of a repository (PRO-071): the fields in `contracts/schema.graphql` and the hub, then `anima project get` and `anima project list`, the MCP tools `anima_project_get` and `anima_projects_search`, then the project page of the client. | — | A hub test reads each fact back through GraphQL; the tests of the command, of MCP and of the client pass. | Built | This branch (`projects/pl1-repository-facts`). |
 
 ## Conflicts with text that exists
 

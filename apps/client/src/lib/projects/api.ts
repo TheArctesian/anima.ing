@@ -36,6 +36,12 @@ void graphql(`
       description
       leftOut
       gone
+      primaryLanguage
+      stars
+      sizeKib
+      lastCommitAt
+      commitCount
+      createdAt
     }
     resources {
       ...ResourceFields
@@ -109,6 +115,13 @@ export interface ProjectRepository {
   readonly leftOut: boolean;
   /** The connection no longer lists it; the record is kept. */
   readonly gone: boolean;
+  /** The facts that the hub stores from GitHub (PRO-071); null when it does not know them. */
+  readonly primaryLanguage?: string | null;
+  readonly stars?: number | null;
+  readonly sizeKib?: number | null;
+  readonly lastCommitAt?: string | null;
+  readonly commitCount?: number | null;
+  readonly createdAt?: string | null;
 }
 
 export interface ResourceEvidence {
