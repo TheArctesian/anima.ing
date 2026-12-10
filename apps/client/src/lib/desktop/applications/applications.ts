@@ -21,6 +21,13 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'no-daemon': 'Install the daemon on this computer first, in Monitoring.',
   'old-daemon': 'The daemon on this computer is older than the app. Restart the app to update it, then try again.',
 };
+/** On a Mac the program runs as the user who owns Docker Desktop's engine (R-NEW-odhost66): other causes, other steps. */
+const MAC_MESSAGES: Readonly<Record<string, string>> = {
+  'no-engine': 'Docker Desktop is not running for your user. Start Docker Desktop, then try again.',
+  'no-docker': 'The Docker programs were not found. Install Docker Desktop, then try again.',
+  root: 'The daemon of this Mac runs as root. Run `anima-daemon applications on` in a terminal as the user who runs Docker Desktop.',
+  'timed-out': 'The password window waited too long. Try again.',
+};
 const FAILED = 'Manage applications did not change. Run `anima-daemon applications on` or `off` in a terminal to see why.';
 
 /** `null` outside the desktop app, or when the shell cannot ask the daemon. */
@@ -34,14 +41,20 @@ export async function readManageApplications(): Promise<ApplicationsState | null
   }
 }
 
+/** The message of a refusal of the daemon of a computer whose system is `os`. */
+export function refusal(answer: unknown, os: string): string {
+  if (typeof answer !== 'string') return FAILED;
+  return (os === 'MACOS' ? MAC_MESSAGES[answer] : undefined) ?? MESSAGES[answer] ?? FAILED;
+}
+
 /** The system asks for the password in its own window; the page never sees it. */
-export async function turnManageApplications(on: boolean): Promise<ApplicationsTurn> {
+export async function turnManageApplications(on: boolean, os: string): Promise<ApplicationsTurn> {
   if (!isTauri()) return { ok: false, message: FAILED };
   try {
     const answer = await invoke('daemon_applications_turn', { on });
     if (answer === 'on' || answer === 'already-on') return { ok: true, on: true };
     if (answer === 'off' || answer === 'already-off') return { ok: true, on: false };
-    return { ok: false, message: typeof answer === 'string' ? (MESSAGES[answer] ?? FAILED) : FAILED };
+    return { ok: false, message: refusal(answer, os) };
   } catch {
     return { ok: false, message: FAILED };
   }

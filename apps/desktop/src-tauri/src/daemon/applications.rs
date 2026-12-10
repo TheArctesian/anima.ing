@@ -1,6 +1,6 @@
 //! Puts the two programs of Manage applications beside the daemon's copy, where
-//! `anima-daemon applications on` takes them from (H33, HOST-028). Linux only: the macOS engine
-//! waits for OD-HOST-25. A failure leaves the daemon as it is and logs a fixed line (LOG-007).
+//! `anima-daemon applications on` takes them from (H33, HOST-028), on Linux and on a Mac
+//! (R-NEW-odhost66). A failure leaves the daemon as it is and logs a fixed line (LOG-007).
 
 use std::{fs, path::Path};
 
