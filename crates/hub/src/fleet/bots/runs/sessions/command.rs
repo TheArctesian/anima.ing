@@ -1,7 +1,8 @@
-//! A command of a session on the hub (TH210, R-NEW-hubsessions; K12 Section 7.4): admitted with
-//! the receipts and the checks of the live offer of K10 Section 6.5, then given to the run at once
-//! in a frame `command`. The runner answers `commandResult`, which the follower of the run records
-//! ([`super::follow`]). A frame that the runner cannot take refuses the command with `busy`.
+//! A command of a session on the hub (TH210, R-NEW-hubsessions; K12 Section 7.4): admitted with the
+//! receipts and the checks of the live offer of K10 Section 6.5, committed, then given to the run
+//! at once in a frame `command`. The runner answers `commandResult`, which the follower of the run
+//! records ([`super::follow`]). A frame that the runner cannot take refuses the command with
+//! `busy`.
 
 use anima_runner_channel::message::from_hub::{Command, Payload};
 use uuid::Uuid;
@@ -45,15 +46,15 @@ pub(super) async fn command(
         id: frame,
         payload: Payload::Other(serde_json::to_value(&payload)?),
     };
+    // The receipt commits before the frame leaves, so a quick `commandResult` finds its row.
+    tx.commit().await?;
     sessions
         .live
         .sent(frame, (run, request.account, request.command.clone()));
-    let receipt = if running.link.command(command).is_ok() {
-        receipt
-    } else {
-        sessions.live.answered(frame);
-        hub::undelivered(&mut tx, (request.account, &request.command)).await?
-    };
-    tx.commit().await?;
-    Ok(receipt)
+    if running.link.command(command).is_ok() {
+        return Ok(receipt);
+    }
+    sessions.live.answered(frame);
+    let mut conn = running.pool.acquire().await?;
+    hub::undelivered(&mut conn, (request.account, &request.command)).await
 }

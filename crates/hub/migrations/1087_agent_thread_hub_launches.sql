@@ -34,3 +34,13 @@ alter table agent_threads.remote_commands
 
 -- The run of a launch on the hub; a thread on the hub has the ID of its run (R-778).
 create unique index launches_hub_run on agent_threads.launches (runner_id) where placement = 'hub';
+
+-- A command names a launch of its account with the same placement. The key of 1083 also names the
+-- device, so with MATCH SIMPLE it checks no row of a command on the hub (device NULL); this key
+-- checks each command, on a node and on the hub (security read of TH210).
+alter table agent_threads.launches
+    add constraint launches_account_launch_placement unique (account_id, launch_id, placement);
+
+alter table agent_threads.remote_commands
+    add constraint remote_commands_launch_placement foreign key (account_id, launch_id, placement)
+        references agent_threads.launches (account_id, launch_id, placement);

@@ -8,7 +8,7 @@ use proptest::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::control::{Applied, Control, PROMPT_MOST};
+use super::control::{Applied, Control, OPEN_MOST, PROMPT_MOST};
 
 const PROCESS: Uuid = Uuid::from_u128(0x0190_c000_0000_7000_8000_0000_0000_0210);
 
@@ -188,6 +188,30 @@ fn th210_a_prompt_out_of_its_bounds_or_an_unknown_member_is_refused_with_no_caus
         None
     );
     assert_eq!(control.command(prompt("p")).result, Ok(()));
+}
+
+/// Security read of TH210: a request over the cap of the offer is declined at once, so that the
+/// program does not wait for an answer that no person can give.
+#[test]
+fn th210_a_request_over_the_cap_of_the_offer_is_declined() {
+    let mut control = Control::new(Program::ClaudeCode, PROCESS);
+    for open in 0..OPEN_MOST {
+        let mut request = command_request();
+        request.id = ProgramRequestId::Text(format!("req-{open}"));
+        assert_eq!(
+            control.heard(&DriveEvent::Request(request)),
+            Vec::<String>::new()
+        );
+    }
+    let mut over = command_request();
+    over.id = ProgramRequestId::Text("req-over".to_owned());
+    let declined = control.heard(&DriveEvent::Request(over));
+    assert_eq!(declined.len(), 1, "one line declines the request");
+    let line: Value = serde_json::from_str(&declined[0]).expect("a JSON line");
+    assert!(line.to_string().contains("req-over"), "{line}");
+    assert!(line.to_string().contains("deny"), "{line}");
+    let offer = control.changed().expect("an offer");
+    assert_eq!(offer["requests"].as_array().map(Vec::len), Some(OPEN_MOST));
 }
 
 fn json_value() -> impl Strategy<Value = Value> {

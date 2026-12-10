@@ -98,6 +98,7 @@ impl Scene {
             random: || Some([9; 16]),
         };
         let starter = Starter::new(running);
+        starter.take_sessions().await;
         let mut scene = Self {
             bots,
             link,

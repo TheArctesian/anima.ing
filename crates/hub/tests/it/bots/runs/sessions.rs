@@ -14,6 +14,8 @@ use sqlx::PgPool;
 use super::{Scene, started};
 use crate::bots::github::GIT_TOKEN;
 
+mod security;
+
 const START: &str = "mutation($input: AgentSessionStartInput!) { startAgentSession(input: $input) \
     { launch state cause thread binding firstCommand } }";
 const LAUNCH: &str =

@@ -102,18 +102,24 @@ type Installs = Mutex<HashMap<anima_runner_channel::message::Program, DateTime<U
 
 impl Starter {
     #[must_use]
-    /// The runs of `running`. The sessions on the hub (TH210) start through the same runner, so
-    /// the link of the runner serves them from now on.
+    /// The runs of `running`. The sessions on the hub (TH210) start through the same runner once
+    /// [`Self::take_sessions`] has run.
     pub fn new(running: Running) -> Self {
-        let starter = Self {
+        Self {
             running: Arc::new(running),
             followed: Arc::default(),
             installs: Arc::default(),
             pace: MutationPace::default(),
-        };
-        let sessions = sessions::HubSessions::new(&starter.running, &starter.installs);
-        starter.running.link.hub_place().serve(Arc::new(sessions));
-        starter
+        }
+    }
+
+    /// Ends each session on the hub that is still open, as no task of this hub follows its run,
+    /// and only then lets the link of the runner take new sessions, so that no session of this hub
+    /// is taken for an orphan (security read of TH210).
+    pub async fn take_sessions(&self) {
+        sessions::end_orphans(&self.running).await;
+        let sessions = sessions::HubSessions::new(&self.running, &self.installs);
+        self.running.link.hub_place().serve(Arc::new(sessions));
     }
 
     fn follows(&self, run: Uuid) -> bool {
@@ -240,7 +246,7 @@ async fn audit(
 #[must_use]
 pub fn start_runs(starter: Starter, every: Duration) -> JoinHandle<()> {
     tokio::spawn(async move {
-        sessions::end_orphans(&starter.running).await;
+        starter.take_sessions().await;
         let mut ticks = tokio::time::interval(every);
         ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {

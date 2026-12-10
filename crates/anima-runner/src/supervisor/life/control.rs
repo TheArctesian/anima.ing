@@ -12,7 +12,8 @@
 mod request;
 
 use agent_threads::drive::{
-    ClaudeInput, CodexInput, CodexTurn, DriveEvent, Prompt, Request, TurnSettings,
+    Answer as ProgramAnswer, ClaudeInput, CodexInput, CodexTurn, DriveEvent, Prompt, Request,
+    TurnSettings,
 };
 use anima_runner_channel::message::Program;
 use serde::Deserialize;
@@ -122,8 +123,9 @@ impl Control {
         }
     }
 
-    /// Takes one event of the program into the state.
-    pub fn heard(&mut self, event: &DriveEvent) {
+    /// Takes one event of the program into the state; gives the lines that refuse a request over
+    /// [`OPEN_MOST`], so that the program does not wait for an answer that cannot come.
+    pub fn heard(&mut self, event: &DriveEvent) -> Vec<String> {
         match event {
             DriveEvent::Session { id, .. } if self.program == Program::Codex => {
                 self.thread = Some(id.clone());
@@ -145,9 +147,24 @@ impl Control {
                     answering: false,
                 });
             }
+            DriveEvent::Request(request) => return self.declined(request),
             DriveEvent::RequestClosed { id } => self.open.retain(|open| &open.request.id != id),
             _ => {}
         }
+        Vec::new()
+    }
+
+    /// The lines that decline `request` for the program; none for a request that a decline does
+    /// not fit (a question).
+    fn declined(&self, request: &Request) -> Vec<String> {
+        let deny = ProgramAnswer::Deny {
+            message: "Too many open requests".to_owned(),
+        };
+        let line = match self.program {
+            Program::ClaudeCode => ClaudeInput::answer(request, &deny),
+            Program::Codex => CodexInput::answer(request, &deny),
+        };
+        line.into_iter().collect()
     }
 
     fn takes_prompt(&self) -> bool {

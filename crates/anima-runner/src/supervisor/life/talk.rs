@@ -170,8 +170,12 @@ impl Talk<'_> {
             if let Err(ending) = self.write(lines).await {
                 return Some(ending);
             }
-            if let Some(control) = &mut self.control {
-                control.heard(&event);
+            let declined = self
+                .control
+                .as_mut()
+                .map_or_else(Vec::new, |control| control.heard(&event));
+            if let Err(ending) = self.write(declined).await {
+                return Some(ending);
             }
             if let Err(ending) = self.send(event).await {
                 return Some(ending);
