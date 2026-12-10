@@ -1,6 +1,8 @@
 //! Run one resolved Docker or Compose command without inheriting shell context.
 mod capture;
-pub(crate) use capture::{bounded as capture_bounded, program as capture_program, read as capture};
+#[cfg(target_os = "linux")]
+pub(crate) use capture::program as capture_program;
+pub(crate) use capture::{bounded as capture_bounded, read as capture};
 
 use std::{
     os::unix::process::CommandExt as _,

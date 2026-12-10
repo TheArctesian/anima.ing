@@ -16,7 +16,7 @@ use crate::{
     inventory::project_is_protected,
 };
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub(crate) use records::MAX_PULLED_BYTES;
 pub(crate) use version::plan_version;
 
