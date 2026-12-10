@@ -88,7 +88,9 @@ pub(in crate::threads) async fn attach(
 ) -> Outcome {
     let outer = child.id().expect("a spawned child has its pid before wait");
     // Behind a wall of Linux the program is below it; each stop and look takes the program.
-    let Some(pid) = program::program_of(outer).await else {
+    // While the holder knows a one-click hub, each start of Linux is behind `bwrap` or refused.
+    let walled = cfg!(target_os = "linux") && locked(shared).hub.is_some();
+    let Some(pid) = program::program_of(outer, walled).await else {
         let _ = child.start_kill();
         return refused(Refusal::StartFailed);
     };

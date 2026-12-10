@@ -4,7 +4,7 @@ use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use super::{BWRAP, Wall};
+use super::Wall;
 
 /// Pure: the options of `bwrap` before the program. Its own process numbers and its own
 /// `/proc` keep `/proc/<pid>/root` of the hub out of reach, its own IPC keeps shared memory
@@ -81,12 +81,13 @@ pub(super) fn sandbox_exec(wall: &Wall) -> Vec<OsString> {
     words
 }
 
-/// I/O: the process of the program that the holder started as `outer`: itself when it is no
-/// wall of Linux; below a `bwrap` it is the first process of the first process (the wall's own
-/// first process of the namespace). `None` when it does not show within a second.
-pub(in crate::threads) async fn program_of(outer: u32) -> Option<u32> {
-    let exe = std::fs::read_link(format!("/proc/{outer}/exe")).ok();
-    if !exe.is_some_and(|exe| BWRAP.iter().any(|path| exe == Path::new(path))) {
+/// I/O: the process of the program that the holder started as `outer`: itself when `walled` is
+/// false; below a `bwrap` it is the first process of the first process (the wall's own first
+/// process of the namespace). `None` when it does not show within a second. The holder says
+/// whether it walled the start: the `exe` of a `bwrap` that makes a user namespace cannot always
+/// be read.
+pub(in crate::threads) async fn program_of(outer: u32, walled: bool) -> Option<u32> {
+    if !walled {
         return Some(outer);
     }
     for _ in 0..100 {

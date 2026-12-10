@@ -157,7 +157,7 @@ async fn r782_the_holder_finds_the_program_inside_the_wall() {
     };
     let mut child = start.command(Some(&wall)).spawn().expect("starts");
     let outer = child.id().expect("a pid");
-    let program = program_of(outer).await.expect("the program");
+    let program = program_of(outer, true).await.expect("the program");
     assert_ne!(program, outer);
     // The number is the program's from its fork; its exec of `sleep` may come a moment later.
     let mut ran = false;
