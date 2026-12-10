@@ -11,16 +11,41 @@ use uuid::Uuid;
 use super::{refusal, remote};
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
+    config::Config,
     fleet::agent_threads::{
         HubPlace,
         remote::{
             Actor, Caller, LaunchReceipt, Payload,
             hub::{
-                self, CommandReceipt, HubCommand, HubRefusal, HubRequest, HubStart, Offer, OnHub,
+                self, CommandReceipt, HubCommand, HubRefusal, HubRequest, HubServed, HubStart,
+                NO_NODE, Offer, OnHub,
             },
         },
     },
 };
+
+/// The node that serves a start on the hub of a one-click hub (R-782, TH220), or `None` when the
+/// runner of the hub serves it.
+///
+/// # Errors
+/// `UNAVAILABLE` with "`NOT_INSTALLED`: This hub has no runner on this computer." on a one-click hub
+/// whose computer has no enrolled daemon; `INTERNAL` when the store fails.
+pub(super) async fn node_of_hub(ctx: &Context<'_>) -> Result<Option<Uuid>> {
+    let daemon = schema_dependency::<Arc<Config>>(ctx)?
+        .this_computer_daemon
+        .clone();
+    match hub::hub_served(pool(ctx)?, daemon.as_deref())
+        .await
+        .map_err(internal)?
+    {
+        HubServed::Runner => Ok(None),
+        HubServed::Node(device) => Ok(Some(device.into())),
+        HubServed::NoNode => Err(coded(
+            format!("NOT_INSTALLED: {NO_NODE}"),
+            ErrorCode::Unavailable,
+        )),
+    }
+}
 
 /// The runner of the hub, or `UNAVAILABLE` while the runs do not serve it (or a hub with no
 /// runner wired at all).

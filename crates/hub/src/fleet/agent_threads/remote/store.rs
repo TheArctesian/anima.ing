@@ -92,6 +92,20 @@ pub(super) async fn launch_device(
     .ok_or(Error::Refused("LAUNCH_UNKNOWN"))
 }
 
+/// Whether `device` is a device of this hub whose daemon holds a token that has not expired: a
+/// node that a start can name (K8, K10 Section 6.5).
+pub(super) async fn enrolled_daemon(db: &sqlx::PgPool, device: Uuid) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM devices.devices device
+           JOIN metrics.daemons enrolled ON enrolled.device_id = device.id
+          WHERE device.id = $1 AND device.metrics_source = 'daemon'
+            AND enrolled.expires_at > clock_timestamp())",
+    )
+    .bind(device)
+    .fetch_one(db)
+    .await
+}
+
 pub(in crate::fleet) async fn operator(conn: &mut PgConnection) -> Result<Uuid, Error> {
     sqlx::query_scalar("SELECT id FROM access.operators")
         .fetch_optional(conn)

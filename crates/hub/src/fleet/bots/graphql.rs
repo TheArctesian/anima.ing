@@ -9,6 +9,7 @@ mod person;
 pub mod runner;
 pub mod sign_in_copy;
 pub mod sign_ins;
+mod this_computer;
 mod types;
 
 use std::sync::Arc;
@@ -44,9 +45,11 @@ fn bot_id(id: &ID) -> Result<BotId> {
     id.parse().map_err(|_| bad_id("id"))
 }
 
-/// Checks the input and what it names (THR-263, THR-264, OD-THR143).
+/// Checks the input and what it names (THR-263, THR-264, OD-THR143). On a one-click hub the place
+/// "the hub" becomes the node of the same computer (R-782).
 async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
     let definition = definition::check(input.into()).map_err(|refusals| refused(&refusals))?;
+    let definition = this_computer::placed(ctx, definition).await?;
     super::verify(pool(ctx)?, &definition)
         .await
         .map_err(to_graphql)?;
