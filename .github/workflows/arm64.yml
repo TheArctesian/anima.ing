@@ -35,15 +35,16 @@ jobs:
           set -euo pipefail
           toolchain="$(sed -n 's/^channel *= *"\([^"]*\)"/\1/p' rust-toolchain.toml)"
           docker run --rm --init \
-            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src" \
             --env CARGO_TARGET_DIR=/target --env CARGO_PROFILE_TEST_DEBUG=0 \
             --workdir /src "rust:${toolchain:?}-bookworm" \
             bash -ceu '
               test "$(uname -m)" = aarch64
               # rustup adds the pinned components as root; the tests then run as a plain user,
-              # because root reads files that the permission tests make unreadable.
+              # because root reads files that the permission tests make unreadable. The user owns
+              # the checkout, as on a developer machine: some tests write scratch folders in it.
               cargo --version
-              useradd --create-home builder
+              useradd --create-home --uid "$(stat -c %u /src)" builder
               mkdir -p /target && chown builder /target
               runuser -u builder -- env HOME=/home/builder CARGO_HOME=/home/builder/cargo \
                 PATH="/usr/local/cargo/bin:$PATH" CARGO_TARGET_DIR=/target CARGO_PROFILE_TEST_DEBUG=0 \
