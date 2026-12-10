@@ -1,11 +1,11 @@
 <script lang="ts">
   import { placeInside } from '$lib/overlay/helptip/placement';
   import { popover } from '$lib/motion/roles/transitions';
-  import type { SessionRow } from '../api';
-  import { tokens, whole } from '../report/units';
-  import { costText, sourceName } from '../report/words';
-  import { isRecent, lastUseText, repositoryName } from './sessions';
-  import { totalTokens } from './shape';
+  import type { SessionRow } from '../../api';
+  import { tokens, whole } from '../../report/units';
+  import { costText, sourceName } from '../../report/words';
+  import { isRecent, lastUseText, repositoryName } from '../sessions';
+  import { totalTokens } from '../shape';
 
   interface Props {
     /** The name of the line, for the reader of the tip. */
@@ -75,15 +75,15 @@
   /* Fixed and above the dialog. Its padding is a gap that the pointer crosses without closing the tip. */
   .anchor {
     position: fixed;
-    z-index: calc(var(--layer-modal) + 1);
+    z-index: var(--layer-toast);
     padding: var(--space-2);
   }
 
   .panel {
     box-sizing: border-box;
     inline-size: max-content;
-    max-inline-size: min(28rem, 90vw);
-    max-block-size: 60vh;
+    max-inline-size: calc(var(--space-16) * 7);
+    max-block-size: calc(var(--space-16) * 6);
     overflow-y: auto;
     padding: var(--space-3);
     border-radius: var(--radius-md);

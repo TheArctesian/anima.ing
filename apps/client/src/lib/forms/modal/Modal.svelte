@@ -1,14 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
-  import { press } from '$lib/motion/roles/press';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
   import { fade, modal } from '$lib/motion/roles/transitions';
   import { edgeFade } from '$lib/scroll/edges';
   import { offerFooter } from './footer';
   import { initialFocusIn, trapTab } from './focus';
   import { takeOpener, watchClicks } from './opener';
+  import ModalTitle from './ModalTitle.svelte';
   import { openDialog, type OpenDialog } from './stack';
 
   interface Props {
@@ -144,8 +143,6 @@
         class:form={size === 'form'}
         class:screen={size === 'screen'}
         class:warning
-        class:dismissible
-        class:marked={icon !== undefined && !warning}
         role={warning ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={titleId}
@@ -160,23 +157,7 @@
       >
         <!-- The glass sits behind the content, not on the surface: a backdrop filter would make the surface the containing block of a fixed HelpTip (MAT-010). -->
         <div class="glass-layer material-overlay" data-solid={solid || undefined} aria-hidden="true"></div>
-        {#if headerActions}
-          <div class="head">
-            <h2 id={titleId}>{title}</h2>
-            <div class="head-actions">{@render headerActions()}</div>
-          </div>
-        {:else}
-          <h2 id={titleId}>{#if warning}<Icon name="carbon:warning-alt" />{/if}{title}</h2>
-        {/if}
-        {#if icon !== undefined && !warning}
-          <!-- Beside the title, not in it: the heading's text stays the title alone. -->
-          <span class="mark"><Icon name={icon} /></span>
-        {/if}
-        {#if dismissible}
-          <button type="button" class="close" data-dismiss aria-label="Close" title="Close" onclick={onClose} {@attach press()}>
-            <Icon name="carbon:close" />
-          </button>
-        {/if}
+        <ModalTitle id={titleId} {title} {warning} {icon} {dismissible} {onClose} actions={headerActions} />
         <div class="body" {@attach edgeFade}>
           {@render children()}
         </div>
@@ -261,31 +242,6 @@
     }
   }
 
-  .head {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-5);
-    min-block-size: var(--space-8);
-    padding-inline-end: var(--space-10);
-  }
-
-  .dismissible .head h2 {
-    flex: none;
-    padding-inline-end: 0;
-  }
-
-  .head-actions {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    min-inline-size: 0;
-  }
-
   .form {
     block-size: min(100%, calc(var(--space-16) * 12));
   }
@@ -334,75 +290,5 @@
 
   .surface:focus {
     outline: none;
-  }
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-tight);
-  }
-
-  h2 :global(.icon) {
-    color: var(--status-warning);
-  }
-
-  .marked h2,
-  .dismissible h2 {
-    min-block-size: var(--space-8);
-  }
-
-  .marked h2 {
-    padding-inline-start: calc(var(--icon-md) + var(--space-3));
-  }
-
-  .dismissible h2 {
-    padding-inline-end: var(--space-10);
-  }
-
-  .mark {
-    position: absolute;
-    inset-block-start: var(--space-5);
-    inset-inline-start: var(--space-5);
-    display: grid;
-    place-items: center;
-    block-size: var(--space-8);
-    color: var(--accent);
-  }
-
-  .close {
-    position: absolute;
-    inset-block-start: var(--space-5);
-    inset-inline-end: var(--space-4);
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    padding: 0;
-    background: none;
-    border: 0;
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    font: inherit;
-    transition: background-color var(--duration-fast) var(--ease-enter);
-  }
-
-  .close:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  .close:active {
-    transition-duration: var(--duration-press);
-    background: var(--accent-tint);
-  }
-
-  .close:focus-visible {
-    outline: var(--border-focus) solid var(--accent);
-    outline-offset: calc(var(--border-focus) * -1);
   }
 </style>

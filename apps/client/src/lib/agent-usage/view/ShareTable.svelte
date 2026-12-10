@@ -38,8 +38,8 @@
   import type { Count } from '../query';
   import { tokens, whole } from '../report/units';
   import { costText } from '../report/words';
-  import RowSessions from './RowSessions.svelte';
-  import { RowTip } from './row-tip.svelte';
+  import RowSessions from './tips/RowSessions.svelte';
+  import { RowTip } from './tips/row-tip.svelte';
   import { countOf, share, totalTokens } from './shape';
 
   interface Props {
