@@ -246,12 +246,8 @@ pub fn refusal(why: &Refusal) -> Failure {
         | Refusal::CannotCreateProject { said }
         | Refusal::CannotAttach { said }
         | Refusal::ProviderAddress { said }
-        | Refusal::FolderShared { said } => {
-            return Failure::Forbidden {
-                message: said.clone(),
-                hint: None,
-            };
-        }
+        | Refusal::Profile { said }
+        | Refusal::FolderShared { said } => return said_refused(said),
         Refusal::BadValue => (
             "A value is not permitted (a model name takes letters, digits, '.', '_', '-', '[' and ']').",
             None,
@@ -280,10 +276,22 @@ pub fn refusal(why: &Refusal) -> Failure {
             Some(Hint::run("anima agents raise-limit")),
         ),
         Refusal::Worktree { why } => return worktree_refused(why),
+        Refusal::UnknownProfile => (
+            "That program has no account profile with that handle.",
+            Some(Hint::run("anima agents profiles")),
+        ),
     };
     Failure::Forbidden {
         message: message.to_owned(),
         hint,
+    }
+}
+
+/// A refusal whose words the runner wrote for the person.
+fn said_refused(said: &str) -> Failure {
+    Failure::Forbidden {
+        message: said.to_owned(),
+        hint: None,
     }
 }
 

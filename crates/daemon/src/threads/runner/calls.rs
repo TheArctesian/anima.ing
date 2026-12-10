@@ -81,6 +81,9 @@ impl Runner {
                     return None;
                 }
                 Action::Accounts => self.accounts_call(!agent, chrono::Utc::now()),
+                profile @ (Action::AddProfile { .. } | Action::DefaultProfile { .. }) => {
+                    self.profile_call(profile)
+                }
                 Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),

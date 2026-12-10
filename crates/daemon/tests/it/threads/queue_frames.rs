@@ -116,6 +116,7 @@ async fn start_claude(kit: &Kit, client: &mut super::runner::Client) -> Uuid {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {

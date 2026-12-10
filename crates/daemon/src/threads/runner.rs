@@ -145,6 +145,8 @@ pub struct Runner {
     model_asks: models::Asks,
     /// The asks of the accounts that no thread reported (DEF-019).
     account_asks: accounts::Asks,
+    /// The account profiles of the programs (R-784): in the record of the runner.
+    profiles: accounts::Profiles,
     project_creations: projects::Creations,
     /// The skills of Codex in the folders of new threads (TH117): in memory only.
     folder_skills: calls::FolderSkills,
@@ -226,6 +228,7 @@ pub async fn run(
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
         account_asks: accounts::Asks::default(),
+        profiles: kept_profiles(saved.profiles),
         project_creations: projects::Creations::default(),
         folder_skills: calls::FolderSkills::default(),
         attached: attachments::Attachments::at(&dir),
@@ -241,6 +244,19 @@ pub async fn run(
     outcome
 }
 
+/// The account profiles of the record; a profile that breaks a rule is left out and counted in
+/// the log, with no handle or folder (R-784).
+fn kept_profiles(saved: Vec<agent_threads::control::ProfileRow>) -> accounts::Profiles {
+    let (profiles, left_out) = accounts::Profiles::of_record(saved);
+    if left_out > 0 {
+        tracing::warn!(
+            left_out,
+            "the record named account profiles that break a rule"
+        );
+    }
+    profiles
+}
+
 impl Runner {
     /// Does a step of a thread that is not a command to the holder.
     fn own_step(&mut self, id: Uuid, step: Step, last_write: Option<u64>) {
@@ -250,7 +266,14 @@ impl Runner {
             (Step::Change(change), _) => self.publish(id, change),
             (Step::Queued(queued), _) => self.queued_went(id, queued, last_write),
             (Step::Account(facts), Some(program)) => {
-                self.said.accounts.note(program, *facts, chrono::Utc::now());
+                let profile = self
+                    .threads
+                    .get(&id)
+                    .and_then(|thread| thread.row.profile.clone());
+                let now = chrono::Utc::now();
+                self.said
+                    .accounts
+                    .note((program, profile.as_deref()), *facts, now);
             }
             (Step::Models(models), Some(program)) => {
                 self.said.models.note(program, models, chrono::Utc::now());

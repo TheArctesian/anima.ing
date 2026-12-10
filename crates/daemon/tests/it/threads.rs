@@ -19,6 +19,7 @@ mod git;
 mod holder_update;
 mod listing;
 mod models_projects;
+mod profiles;
 mod queue_frames;
 mod relay;
 #[cfg(target_os = "linux")]
