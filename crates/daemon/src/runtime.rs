@@ -1,6 +1,8 @@
 //! `anima-daemon run`: sampling, probing, usage reading and pushing are separate tasks, so a slow one never delays sampling (MET-014, K8 Section 7).
 
 mod agent_usage;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod jobs;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;
@@ -9,10 +11,14 @@ mod managed_transcripts;
 #[cfg(unix)]
 pub mod model_work;
 #[cfg(unix)]
+pub(crate) mod node_sessions;
+#[cfg(unix)]
 pub mod old_origin;
 #[cfg(target_os = "linux")]
 pub(crate) mod owner_socket;
 mod sampling;
+#[cfg(unix)]
+mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 #[cfg(unix)]
@@ -54,6 +60,19 @@ pub(crate) struct HubTarget {
     pub(crate) device: Uuid,
     pub(crate) origin: crate::config::origin::Origin,
     pub(crate) tokens: TokenStore,
+}
+
+#[cfg(unix)]
+impl HubTarget {
+    /// The token of this hub, while it is not expired; `None` when it cannot be read.
+    pub(crate) async fn credential(&self) -> Option<Credential> {
+        let tokens = self.tokens.clone();
+        let credential = tokio::task::spawn_blocking(move || tokens.load())
+            .await
+            .ok()?
+            .ok()??;
+        (credential.hub == self.origin && credential.expires_at > Utc::now()).then_some(credential)
+    }
 }
 
 /// Far more than a slow push can build up.
@@ -128,10 +147,8 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     #[cfg(unix)]
-    let publishing = pusher.publish_threads(home.clone(), sender.clone(), |name| {
-        std::env::var(name).ok()
-    });
-    #[cfg(target_os = "linux")]
+    let mut sharing = shared_tasks(home, &sender, &pusher);
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     let mut sampling = tokio::spawn(sampling::sample(source, sender));
     report::running(device);
@@ -157,12 +174,29 @@ pub async fn run(
     stopping.store(true, Ordering::Relaxed);
     usage.abort();
     #[cfg(unix)]
-    publishing.abort();
+    sharing.abort_all();
     #[cfg(unix)]
     model_work::end(model).await;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     managed.abort_all();
     outcome
+}
+
+/// The tasks that share what the node holds for the person: sessions and sign-ins (K8 13, 14).
+#[cfg(unix)]
+fn shared_tasks(
+    home: &Home,
+    sender: &mpsc::Sender<Event>,
+    pusher: &Pusher,
+) -> tokio::task::JoinSet<()> {
+    let env = |name: &str| std::env::var(name).ok();
+    let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
+    sign_ins::begin(
+        &mut tasks,
+        (home, sender.clone(), pusher.runtime_target()),
+        env,
+    );
+    tasks
 }
 
 #[cfg(target_os = "linux")]
@@ -172,7 +206,16 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     tasks.spawn(workspaces::run(home.clone(), target.clone()));
     tasks.spawn(workspaces::handoffs::run(target.clone()));
     tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(jobs::run(home.clone(), target.clone()));
     tasks.spawn(managed_transcripts::run(home.clone(), target));
+    tasks
+}
+
+/// The tasks of a Mac that take work of the hub: the native jobs (task W4-mac).
+#[cfg(target_os = "macos")]
+fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
+    let mut tasks = tokio::task::JoinSet::new();
+    tasks.spawn(jobs::run(home.clone(), target));
     tasks
 }
 

@@ -1,0 +1,14 @@
+query DockerPruneStatus($id: ID!) {
+  dockerPrune(id: $id) {
+    id
+    deviceId
+    state
+    reason
+    what
+    removed {
+      containers { count bytes }
+      networks { count bytes }
+      images { count bytes }
+    }
+  }
+}

@@ -77,6 +77,13 @@ pub enum Refusal {
     FolderShared {
         said: String,
     },
+    /// No account profile of the program has the handle that the start names (R-784): the
+    /// start does not fall back on a different account.
+    UnknownProfile,
+    /// A profile was not added or chosen: `said` tells why, in words for the person (R-784).
+    Profile {
+        said: String,
+    },
     /// The worktree of a new thread was not made: `why` is the answer of the Git engine
     /// (TC7, TH116).
     Worktree {

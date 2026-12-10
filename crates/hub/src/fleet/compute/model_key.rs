@@ -78,12 +78,7 @@ pub async fn reveal(
     vault: &Vault,
     trail: Trail<'_>,
 ) -> Result<Revealed, Error> {
-    let mut found = operational::active_model_key_value(tx, vault).await?;
-    if found.is_none() {
-        make(tx, vault, &trail).await?;
-        found = operational::active_model_key_value(tx, vault).await?;
-    }
-    let opened = found.ok_or(operational::Error::NoActiveVersion)?;
+    let opened = open_or_make(tx, vault, &trail).await?;
     trail
         .write(tx, trail::revealed(opened.key, opened.version))
         .await
@@ -92,6 +87,47 @@ pub async fn reveal(
         version: opened.version,
         value: opened.value,
     })
+}
+
+/// Opens the active key under its rotation lock and reads the overlap from the same transaction.
+pub(super) async fn for_model_address(
+    tx: &mut Transaction<'_, Postgres>,
+    vault: &Vault,
+    trail: &Trail<'_>,
+) -> Result<
+    (
+        Revealed,
+        Option<DateTime<Utc>>,
+        crate::ids::OperationalKeyId,
+    ),
+    Error,
+> {
+    let opened = open_or_make(tx, vault, trail).await?;
+    let key = operational::model_key_in(tx, trail.now)
+        .await?
+        .and_then(|key| ModelKey::of(&key))
+        .ok_or(operational::Error::NoActiveVersion)?;
+    Ok((
+        Revealed {
+            version: opened.version,
+            value: opened.value,
+        },
+        key.previous_ends_at,
+        opened.key,
+    ))
+}
+
+async fn open_or_make(
+    tx: &mut Transaction<'_, Postgres>,
+    vault: &Vault,
+    trail: &Trail<'_>,
+) -> Result<operational::Opened, Error> {
+    let mut found = operational::active_model_key_value(tx, vault).await?;
+    if found.is_none() {
+        make(tx, vault, trail).await?;
+        found = operational::active_model_key_value(tx, vault).await?;
+    }
+    found.ok_or_else(|| operational::Error::NoActiveVersion.into())
 }
 
 /// A new value with the next version number; the old version is `superseded`.

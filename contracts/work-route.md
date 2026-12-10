@@ -2,6 +2,12 @@
 
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
+Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
+
+Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
+
+Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
+
 Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
 
 Requirements: USE-001 to USE-009 and JOB-010, JOB-011 of [jobs.md](../docs/proposals/jobs.md); PRO-006, PRO-022 to PRO-024, PRO-029, PRO-030, PRO-034, PRO-039 to PRO-043, PRO-050 of the plan above; MET-013, MET-020, LOG-005, LOG-007, LOG-012 of the design specification. The number K9 is reserved for the link ([s6-spec-delta.md](../docs/plans/one-click/s6-spec-delta.md)).
@@ -33,6 +39,7 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 - The transport, the times and the form of a body are those of K8 Section 1: HTTPS to the origin of the hub, or the local port of the link; UTF-8 JSON; camelCase; RFC 3339 UTC. The daemon sends no cookie, follows no redirect, ignores proxy variables and listens on no port (MET-020, USE-005).
 - The credential of each route is the daemon token of K8 Section 2, `Authorization: Bearer`. The token proves the device. There is no second token for work.
+- Each request also carries the signature of the key of the device (Section 15.5, version 0.7). The hub checks the token first, then the signature.
 - The daemon asks. The hub never opens a connection to a machine. A machine gets work only as the answer to its own request.
 - A machine whose daemon reaches the hub through the local port of the link (K8 Section 1) takes no item: it sends no claim with the switch on. K8 says that a program of a local user that listens on that port when the link does not would receive the daemon token, and a job is such a program. This rule goes when K8 has its correction, a Unix socket between the daemon and the link. R-172 (operator, 2026-11-18) rules that correction; task W0 builds it (SF-004).
 - The hub ignores a member that it does not know. The daemon does not: Section 5 says what a daemon does with an item that it does not fully know.
@@ -198,6 +205,7 @@ Before it starts an item, the daemon checks it. It refuses the item when one of 
 | `unclean` | The machine is not clean (Section 9) |
 | `repository_not_permitted` | The repository of the item is not in the list of the machine, or the machine has no list (Section 3; R-185) |
 | `runner_too_old` | `runnerVersion` is lower than the lowest version that this daemon accepts (Section 6.2) |
+| `session_unknown` | An `agent_thread` item that continues a session names a session that the program does not list, or whose folder is not `folder` (Section 6.5 A; R-770) |
 
 A daemon refuses a member that it does not know because a newer hub can send a member that makes an item more narrow. A daemon that ignored it would run the item with less limit than the hub asked.
 
@@ -215,7 +223,7 @@ that cause; the diagram of Section 7 does not change. The hub does not put a con
 in the queue: the item is final, with the state `failed` and the cause as its reason. An
 application has one machine, and a container identifier has meaning on one machine. `container_action` with `stop` is never refused for `policy`. No container item is refused for `unclean`.
 
-More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
+More causes of a refusal of a container item, each a fixed code: `busy` (the machine runs an item that changes Docker); `nothing_kept` (`application_back` with no kept version, or a second one); `no_digest` (`pull` false for a service with no digest of an earlier apply); `name_taken` (a project of that name exists with a different folder); `protected` (the item names something of the list "Protected"); `start_not_permitted` (a `start` that Section 6.4.6 does not permit); `no_container` (an identifier that the engine does not have); `copy_not_possible` (version 0.6: the engine gives no size for a volume of the copy of Section 6.4.6). The cause `busy` is final as each refusal of a container item is: when the count of the hub and the state of the machine differ for a moment, the item fails, and neither the hub nor the machine tries it again by itself. The person or the caller asks again, which makes a new item.
 
 On AnimaOS, `migration_held` means a start or apply for an imported Podman application requires local cutover authorization and a fresh match to the stopped source containers. The machine can also use this cause if the source check fails after the application or container action was prepared. The operator resolves the local hold before requesting a new item.
 
@@ -341,9 +349,10 @@ connection to a network and never talks to the hub.
   rules of this text.
 - Each program that runs as the user of the daemon can send a request on the socket with no hub.
   It gets what the rules of the machine permit. The rules for actors (Section 6.4.12) are rules of
-  the hub and do not limit such a request. The operator accepts this (R-236). When the key of the
-  device exists (task W7), the applications program checks a signature of the hub or of the
-  operator on each request.
+  the hub and do not limit such a request. The operator accepts this (R-236). With step 3 of
+  Section 15.11, the applications program checks the signature of the key of the hub on each
+  request that runs an item, and the signature of the key of the operator where Section 15.9 asks
+  for it. The requests that stay with no signature are in Section 15.9.
 
 #### 6.4.2 The settings at the machine
 
@@ -391,7 +400,7 @@ authority and requires the settings file and pairing record to be absent.
   own. When a request has a different pair, it refuses each container item (`applications_off`)
   until the administrator sets "Manage applications" on again. This protects an owner who moves a
   machine to a different hub and forgets the settings. It does not limit a program of the user of
-  the daemon, which can send the old pair (R-236). The key of the device (task W7) is the
+  the daemon, which can send the old pair (R-236). The key of the hub (Section 15.9) is the
   correction (SF-039).
 
 #### 6.4.3 Which containers and projects a type reaches
@@ -499,6 +508,15 @@ the user that it runs as can reach. Each application has one folder, named by it
   itself. Directly before the start it checks, without following a link, that it is a real folder
   below a real `binds/` (SF-016).
 - On an engine in a virtual machine, the folder must be below a folder that the engine shares.
+- `copies/` holds the one copy of the data of the application (HOST-054, version 0.6): one folder for each named
+  volume of the project and one for each `binds/<name>`, and a file `copies.json` with, for each
+  folder, its source, the count of its entries and the bytes of its regular files. Only the user that
+  the applications program runs as can reach `copies/`. No mount can name `copies/`, and the rules of
+  a bind mount refuse a source below it.
+- The copy belongs to the kept version. Each apply that changes or deletes the kept version (also an
+  apply with `keep` 0, and an apply whose project has no volume and no bind mount) deletes `copies/`
+  unless it makes a new copy in the same apply. `copies/` never holds the data of a version that
+  `keep` does not hold.
 
 #### 6.4.6 `container_action` and `application_apply`
 
@@ -533,6 +551,38 @@ the user that it runs as can reach. Each application has one folder, named by it
 - The start removes the containers of the project that the new file no longer names.
 - `keep` is 0 or 1: with 1, the machine keeps the Compose file as it came, the environment file and
   the image digests of the version before this apply.
+- With `keep` 1, when the application has a version before this apply and its project has a named
+  volume or a bind mount, the applications program makes one copy of the data. An apply with `keep`
+  0, the first install of an application and an `adopted_apply` make no copy.
+- The order is: get the two files and check them; pull; check the disk; stop the project; copy; start
+  the new version; wait for health.
+- The check of the disk: the program adds the size of each named volume, as the engine gives it
+  (HOST-020), and of each `binds/<name>`. It refuses the item with `limit_disk`, before the stop, when
+  the free disk of the folder of the application minus that sum is below its own limit (Section
+  6.4.4, the setting "Limits of a service"). When the engine gives no size for a volume (a driver
+  that is not `local`, or a size below 0), the program refuses the item with `copy_not_possible`
+  before the stop. The item is then `failed`, and the application keeps running as it was.
+- The copy uses only the engine and the images of the application, never a different image
+  (SF-041): for each mount of the stopped containers, `docker container cp` from the container into a
+  new folder below `copies/`, in archive mode, so that owner, mode and times stay. The program
+  follows no link out of the mount and copies a link as a link. When it writes the archive into
+  `copies/`, it refuses an absolute path, a path with `..` and a device file, and it follows no link
+  that is already at the destination (the check of SF-016).
+- A volume whose kind is `cache` in the recipe (Section 13.4 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md)) is not copied. A file
+  of the operator has no kinds, so each of its volumes is copied.
+- The program writes the new copy beside the old one and checks, for each folder, that the count of
+  the entries and the bytes of the regular files agree with the source. Only then it replaces, in one
+  rename, the old copy, `copies.json` and the kept Compose file, environment file and digests. Until
+  then the old copy and the old kept version stay as they were.
+- When the copy fails, or its check fails, the program deletes the new copy, starts the version that
+  ran before (with its digests and no pull), and ends the item `failed` with the cause `step_failed`.
+  The update did not happen, and the kept version does not change.
+- A stop of the item, or the end of `limits.seconds`, during the copy is an exception to the rule of
+  Section 7 that the program starts no later step after a stop: the program still deletes the new
+  copy and starts the version that ran before, then ends the item `stopped` (or `failed` with
+  `limit_seconds`) with `copied` false.
+- The result of `application_apply` adds `copied`: a truth value, true only when a new copy replaced
+  the old one in this apply.
 - The result has `health`: `healthy`, `unhealthy`, `no_check` or `not_waited`.
 - A recipe of the catalogue of Anima names each image by a digest (R-233). A file of the operator
   can name a tag.
@@ -588,25 +638,50 @@ Brings to its files a Compose project that Anima did not install and that the ow
   from the kept final form; if the folder is gone, by the project label.
 - It deletes `files/` of the application in each case.
 - `volumes` true also removes the named volumes of the project and `binds/`. The applications
-  program refuses it unless "The hub may delete volumes" is on (`not_at_machine`). When the key of
-  the device exists (task W7), the applications program also checks the signature of the operator
-  on such an item (R-230).
+  program refuses it unless "The hub may delete volumes" is on (`not_at_machine`). With step 3 of
+  Section 15.11, the applications program also checks the signature of the key of the operator on
+  such an item (R-230, Section 15.9). `volumes` true also deletes `copies/`. With `volumes` false, `copies/`
+  stays with the volumes until a later `application_remove` with `volumes` true (version 0.6).
 - `images` true also removes the images that the applications program pulled for this application
   and that no container uses.
 
 #### 6.4.9 `application_back`
 
+The item:
+
 ```json
-{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e" }
+{ "application": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e", "data": false }
 ```
 
-- It brings the application back to the kept version. The applications program makes the final
-  form again from the kept Compose file and the kept environment file, by the six steps of
-  Section 6.4.4 of today, with the kept image digests and no pull. It sets no tag on an image.
-- It goes back one step. A second `application_back` is refused until the next
-  `application_apply`.
-- It does not bring back data; the result says so with `dataNotRestored` true when the project has a
-  volume.
+- `data` is a truth value; a missing `data` is false. With `data` false the item is as in version 0.5: the
+  earlier images only, and `dataNotRestored` true when the project has a volume.
+- A daemon of version 0.6 refuses an `application_back` with a member that it does not know. The hub
+  makes an item with `data` true only for a machine whose daemon says, in its claim, that it can bring
+  back data; for each other machine the hub refuses the request. So an older daemon never runs a way
+  back with images only in place of one with data.
+- With `data` true the applications program refuses the item with `not_at_machine` unless "The hub
+  may delete volumes" is on (R-230). With step 3 of Section 15.11, it also checks the signature of
+  the key of the operator on the item, as for `application_remove` with `volumes` true (Section 15.9). It refuses
+  with `nothing_kept` when `copies/` holds no copy of the kept version.
+- With `data` true the order is: stop the project; create the containers of the kept version with
+  its digests, no pull and no start (`up --no-start`); for each folder of `copies.json`, empty the
+  volume or the `binds/<name>` and copy the folder into it with `docker container cp`, through a
+  container of the kept version that mounts it, with the checks of Section 6.4.6; check each
+  `binds/<name>` again without following a link (SF-016); start the kept version; wait for health. A
+  volume that is not in `copies.json` (a `cache` volume, or a volume that the new version added) is
+  not changed.
+- When the copy back fails, and after a stop or the end of `limits.seconds` during the copy back, the
+  program leaves the containers stopped and ends the item `failed` with `step_failed` (or `stopped`,
+  or `failed` with `limit_seconds`), with `dataRestored` false and `dataNotRestored` true. It does not
+  start a version with data that is partly copied back. The copy and the kept version stay, so the
+  operator can ask again.
+- After a way back that succeeded with `data` true, the copy and the kept version are deleted: a
+  second `application_back` is refused until the next `application_apply`.
+- After a way back with `data` false, the copy stays until the next `application_apply` changes the
+  kept version (Section 6.4.5); a later `application_back` with `data` true is then refused with
+  `nothing_kept`, because the kept version is gone.
+- The result of `application_back` adds `dataRestored`, a truth value: true only when each folder of
+  the copy was copied back. With `dataRestored` true, `dataNotRestored` is false.
 
 #### 6.4.10 `docker_prune`
 
@@ -645,12 +720,17 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
 | Type | A login or a browser session | An API key or an MCP tool |
 | --- | --- | --- |
 | `container_action` | Yes | Yes |
-| `application_back` | Yes | Yes |
+| `application_back` | Yes; with `data` true only with the setting at the machine, and after the operator types the name of the application (the tier `name` of UI-033, R-565) | Yes with `data` false. No with `data` true |
 | `application_apply` | Yes | Only the first install of an entry of the tested catalogue of Anima. The hub makes the file from the recipe. The key or the tool gives no Compose file, no environment file and no value of a variable, apart from a value that the recipe names as a choice with a fixed list. Not an update |
 | `application_remove` | Yes; with `volumes` true only with the setting at the machine | No |
 | `adopted_apply` | Yes | No. A key or a tool starts, stops and restarts one container with `container_action` |
 | `docker_prune` | Yes | No |
 | `container_follow` | Yes | No. No MCP tool returns a log (MCP-004) |
+
+The hub refuses, with the error code `FORBIDDEN`, an item with `data` true from an API key or an MCP
+tool. It refuses, with `INVALID` on the field `confirmName`, a request of a login or a browser session
+whose `confirmName` is not the name of the application as the hub holds it, compared after the
+removal of spaces at both ends and with the same case. (version 0.6)
 
 #### 6.4.13 What is not a container type
 
@@ -671,6 +751,10 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
 - **K10 Sections 2 to 5, narrow claim exception.** When `threads:on` and a slot is free, claim every ten seconds even with `switch:off` and `applications:off`. In that combination only `agent_thread` and the advertised model exceptions of K11 Section 3 are eligible (OD-C29, R-474). With no free slot advertise the current targets on the same cadence and dispatch nothing for threads. All three switches off keeps the startup/hourly cadence and 204. For a mixed claim, use this priority (OD-C29, R-474): container stops, other container work in its existing order, `model_drain`, `server_stop`, `model_unload`, other eligible model work oldest first, then the oldest eligible build, runner job or thread launch. Apply the distinct K11 model lease limits even when there are no free job slots. A hub WORK_OFF block (manual or cooldown) prevents new model hand-out and thread dispatch authorization. For thread-capable claims return 204 or an otherwise eligible container operation under its existing rules. Do not count thread refusals against the five-job threshold. Order the block against the durable authorization below; a block after authorization can precede physical process start. If dispatch may already have occurred, reconcile; a job block cannot terminate the local thread. Currently authenticated evidence, command-result retries and receipt reconciliation remain available under WORK_OFF. Credential refusal still ends authenticated delivery. No new prompt is released under the work block; exact stops and answers to existing live approvals retain the checks in part C.
 - **Offers on the authenticated claim.** `threadTargets` replaces the whole previous offer for the authenticated device on its single-operator hub (OD-2, D-9). Each row is `{project, folder, program}` for one canonical permitted folder and one locally supported K8 program (`claude_code` or `codex`). Use the publisher's actual `shared_repository` check and enabled, readable usage-sharing settings. Require transcript sharing for an offer for this write flow so the operator can review its live requests; this adds no condition to existing TH21 summary-only reads. Exclude Grok, disabled sharing, unresolved folders and AIS-008 exclusions. Send only complete pairs that fit the 8 KiB claim. Omission, an empty list, switch-off or credential revocation clears the offer. A snapshot expires 30 seconds after hub receipt unless refreshed. Expose only fresh pairs for an eligible device; do not combine separate lists of folders and programs. Recheck the selected pair at enqueue, claim and locally immediately before dispatch, including current sharing settings. Return `target_unavailable` on failure. The initial requested mode follows THR-033; the separate owner ceiling limits it.
 - The hub returns the following `parameters` in the claimed `agent_thread` item: `{ "launch": "<UUID>", "account": "d9dd5386-7be1-484f-bf03-5b253ae3bdd9", "program": "claude_code", "folder": "/home/p/src/app", "access": "ask" }`. `program` is from a fixed list in the daemon. `folder` is an absolute path. `access` is from the fixed list of THR-033; the runner uses the lower of `access` and the ceiling that the person set at the machine. When the owner has set no ceiling, the ceiling is Full access (OD-THR89, R-459). An explicit owner-set ceiling still applies, and a lower requested access level stays lower. The item has no `repository`, no `secrets` and no text of a prompt. The first prompt is a command (part C).
+- **Sessions (R-770).** The `parameters` of an `agent_thread` item gain two optional members. The hub sends each only when it is set; a daemon that does not know them refuses the item with `member_unknown`.
+  - `session`: the identifier of a session in its program, 1 to 64 bytes of `[0-9A-Za-z_-]` (as K8 Section 13.1). Present only for a start that continues an imported session (`continues` of K1 `startAgentSession`). The daemon checks, at the claim and again before the start: the program has a session with this identifier in the list that the daemon reports (K8 Section 13.1); the working folder of that session, made real, is `folder`, below a folder of the list of "Threads may start here" and not excluded by AIS-008. Else it refuses with `session_unknown` (Section 5). The runner continues that session in the program (Claude Code: resume by identifier; Codex: resume of the thread). Task TH209 measures each program.
+  - `unattended`: `true` for a start by an API key or by a request that declares an AI agent (OD-THR150 B). Then the daemon also needs the switch "takes work" (USE-004) on, as for the run of a bot (OD-THR133), and refuses with `switch_off` when it is off. The hub also refuses at admission when the last claim of the device said `switch: off`.
+- `parameters.account` is the operator of the identity of the request (`access.operators.id`) for each token of the Write tier: the operator who owns the API key, or the person (R-770). Part B does not change otherwise. A start on the hub (K1 `startAgentSession` with `device` null) makes no K10 item (TH204, TH210).
 - `limits` has its five members; `seconds` is 120, each other member is 0 (as for kind `host`).
 - The holder reports `claimed → preparing` (the checks) `→ running` (the program started) `→ finishing → done`, the last three at once when the runner has the thread. K10 Section 7 governs the launch attempt. Part B governs recovery when the outcome of process creation is unknown.
 - The daemon checks at the claim and again before the start of the program (THR-129): the switch; the program; the folder, made real (links and `..` resolved), below a folder of the list and not excluded by AIS-008. It refuses with `threads_off` (the switch "Threads may start here" is off; `switch_off` stays for USE-004), `program_not_permitted` or `folder_not_permitted`, and writes a refusal line (THR-044). These three causes are added to the table of K10 Section 5. **Exception to K10 Section 5, as for container types:** the hub does not put a refused or failed `agent_thread` item back in the queue and gives it to no different machine, because the person chose the machine. A proven refusal before dispatch is final. Part B applies when dispatch may already have occurred.
@@ -757,7 +841,7 @@ Delivered = {id, account, device, launch, thread, payload:Payload}
 - Look up the operator's intent ID first, including retired receipts. An exact semantic retry returns its receipt without spending a token. Changed input for a recorded ID gives the existing launch or command conflict. For a fresh authenticated intent spend one token before target and capacity checks, even if those checks later refuse it. An empty bucket gives `RATE_LIMITED` and admits no intent. The caller can retry that same ID after refill. The separate per-device limits of 32 outstanding commands and 31 prompts still apply. Retry lookups and their database locks remain unthrottled by these buckets. Offer payload storage still needs its own bounds.
 - The hub writes one audit event for each launch, each command and each result: the actor, the device, the hub thread ID (or the launch), the action, the outcome and its cause. It holds no prompt text and no transcript (THR-044, LOG-007). GraphQL request logs, traces and error reports remove `prompt` of these mutations; an error response never repeats one.
 - The text of a prompt is kept in the hub only until the daemon reports its result or it expires; then the hub deletes it.
-- Threat: a thief of a daemon token can poll, read the prompts that wait for that device, and send false results and summaries for it. R-292 accepted trust in the hub, not a stolen device token. W7 (a device key that signs each request) closes it; R-460 accepts this residual risk on operator-owned devices until W7.
+- Threat: a thief of a daemon token can poll, read the prompts that wait for that device, and send false results and summaries for it. R-292 accepted trust in the hub, not a stolen device token. W7 (a device key that signs each request, Section 15) closes it; R-460 accepts this residual risk on operator-owned devices until step 1 of Section 15.11 is built.
 
 **Complete control exchange.** The following JSON uses short aliases for UUIDs. Both deliveries carry the example account from the claim in part A. The two examples are independent calls against the same unchanged offer.
 Daemon upload and person control response, respectively:
@@ -795,6 +879,13 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Thread switch.** Check the dedicated thread switch and permitted folder list for starts independently of USE-004. Continue authenticated receipt reconciliation after switch-off. Preserve the local running-turn setting and offline continuation.
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
+
+### 6.6 Device lease work (TH133)
+
+R-749 accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
+The existing work queue dispatches `device_prepare` and `device_reclaim` to eligible
+same-account nodes that explicitly advertise the type. The lease, generation, and
+work attempt fence progress and completion. The work does not take a build slot.
 
 ## 7. Report, log and stop
 
@@ -873,7 +964,11 @@ holds no output of the Docker program and no text of a file."
   `limits.seconds` and 5 minutes have passed since the claim, as for a job (SF-011); the item is
   then final, `failed`, with the cause `orphan`. `limits.seconds` is at most 1,800 for
   `application_apply` and `adopted_apply`, 600 for `application_remove`, `application_back` and
-  `docker_prune`, 120 for `container_action`, and 900 for `container_follow`.
+  `docker_prune`, 120 for `container_action`, and 900 for `container_follow`. Version 0.6: an
+  `application_back` with `data` true has at most 1,800; the copy of the data is part of the 1,800
+  seconds of `application_apply`. The screen tells the operator, before an update and before a way
+  back with data, that a large volume can take more than this time, and that the item then ends
+  with no change.
 - A container item that no machine claimed 10 minutes after it was made is final, `failed`, with
   the cause `orphan`.
 - The states of a container item are those of the diagram. `finishing` is the wait for health of
@@ -924,6 +1019,11 @@ holds no output of the Docker program and no text of a file."
   ```json
   { "outcome": "succeeded", "cause": null, "seconds": 20, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "health": "no_check", "dataNotRestored": true }
   ```
+
+  Version 0.6: `application_apply` adds `copied`, a truth value, true only when a new copy of the
+  data replaced the old one (Section 6.4.6). `application_back` adds `dataRestored`, a truth value,
+  true only when each folder of the copy was copied back (Section 6.4.9). The hub reads a missing
+  member as false.
 
   `application_remove` and `docker_prune` add `removed`: for each of `containers`, `images`,
   `networks` and `volumes` that the item named, the count and the bytes that the engine says it
@@ -985,7 +1085,7 @@ application (Section 6.4.5) for the life of the application, and `application_re
 The rule 'asks for a secret only after the isolation exists' does not apply to the kind `host`.
 The rule that no MCP tool, command or query returns a value of this route applies to
 `environment_file` only: the editor shows the Compose file. Until the key of the device exists
-(task W7), a person with the daemon token of a machine can claim its items and get its environment
+(task W7, Section 15), a person with the daemon token of a machine can claim its items and get its environment
 file, on each machine, also on one that the operator does not own alone; the operator accepts this
 (R-231). The values of an
 environment file can also be read by each user of the machine who can use the engine."
@@ -1026,6 +1126,7 @@ The body of each refusal is `{ "error": "<CODE>" }` and nothing else.
 | 401 | `TOKEN_REFUSED` | As K8 Section 6 | As K8. To a report: ends the job at once (Section 7). For a container item: the paragraph at the end of Section 7 |
 | 403 | `WRONG_DEVICE` | `device` is not the device of the token | As `TOKEN_REFUSED` |
 | 403 | `WORK_OFF` | The operator set this device off for work in the hub (USE-004), or the device refused or lost 5 items in 1 hour and the hub gives it none for 1 hour (SF-011). To a claim whose `applications` is `on` the hub answers 204 or an item in place of this code (Section 7) | Ends each item that it holds; claims again in 1 hour |
+| 401 | `SIGNATURE_REFUSED` | Section 15.6 (version 0.7): the signature of the key of the device is missing or not valid, or the device has no `confirmed` key (Section 15.8) | Section 15.6 |
 | 409 | `NOT_HOLDER` | Section 7 | Ends the job, deletes each thing, sends no later report of that attempt. For a container item: the paragraph at the end of Section 7 |
 | 409 | `SECRET_REFUSED` | Section 8 | Fails the attempt with `secret_failed` |
 | 413 | `TOO_LARGE` | The body exceeds its limit | Sends a smaller log part |
@@ -1043,7 +1144,7 @@ The body of each refusal is `{ "error": "<CODE>" }` and nothing else.
 | W1-P1 | The runner program and the checkout come from GitHub. MET-020 says that the daemon connects only to the hub | The job gets them inside the isolation, with the network of the job. The part of the daemon that speaks to the hub makes no request to GitHub. Task W2 must show it |
 | W1-P2 | How the runner program takes the JIT configuration with no command line that a different user can read | Task B1 must prove one way (a file inside the isolation, or the environment of the one process) |
 | W1-P3 | One contract for results that the model work shares ([jobs.md](../docs/proposals/jobs.md), "Needs") | Not in this version. `result` has only fixed codes, so a later contract can add members |
-| W1-P4 | A work token that is not the daemon token | Not proposed: one token proves one device. The security review (SF-006) proposes a different thing: a key of the device that signs each claim and each request for a secret, so that a stolen token alone gets no secret. Not in this version. The operator decided (R-186, 2026-11-18: "A: device list, key later"): the device list now; the key is task W7 of the plan, before a machine that he does not own alone takes work, and it will change this contract with a ruling |
+| W1-P4 | A work token that is not the daemon token | Not proposed: one token proves one device. The security review (SF-006) proposes a different thing: a key of the device that signs each claim and each request for a secret, so that a stolen token alone gets no secret. Not in this version. The operator decided (R-186, 2026-11-18: "A: device list, key later"): the device list now; the key is task W7 of the plan, before a machine that he does not own alone takes work, and it will change this contract with a ruling. Decided by R-750 (2026-12-05): Section 15 |
 | W1-P5 | The work types of the model service (OD-C9, R-165) | Each is one more type of the fixed list, added with a ruling. Not in this version |
 
 **Container types (version 0.4).** Point W1-P6 is decided (R-226, R-246): the applications program.
@@ -1059,6 +1160,270 @@ Before the ruling this section said what comes after it; that is done or stands 
 Version 0.4 (2026-11-19) is the second part of the same ruling, R-209, with the condition that it gives; the status line says how the condition was met. The rulings that decide its points are R-226 to R-238 and R-246. Two of them change an earlier ruling: R-228 changes R-210 (no profile `full`), and R-246 changes R-226 for a machine whose Docker belongs to a user. No code of a container work type exists; tasks H28, H31 and H32 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) build it, after the queue of task W3 and the daemon part of task W4.
 
 Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections of the fourth read (SF-070 to SF-089) and the two changes that the owner of this file asked for. The reviewer was a separate agent of the session that wrote Section 6.4; the owner of this file (the session of the runner path) agreed to the nine points outside Section 6.4 and did not review the security of Section 6.4.
+
+Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
+
+## 15. The key of a device (version 0.7, task W7)
+
+**Accepted by R-750** (operator, 2026-12-05; CON-001; OD-W55 of [decisions.md](../docs/plan/decisions.md)). This
+section closes point W1-P4 (Section 13). It is the text of the section "The key of a device" of
+[projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, with the answer of the operator
+to each of its five questions: a, b, d and e option A; c option C. K8 Section 12
+([daemon-push.md](daemon-push.md#12-the-key-of-a-device-task-w7)) holds the changes of the messages of K8. Nothing of
+this section is built yet. Section 15.11 gives the order of the build and Section 15.12 the separate read.
+
+### 15.1 Why, and what the key does not do
+
+R-186 asks for "a key of the device that signs each claim and each request for a secret, so that a daemon token alone
+gets no secret", before a machine that the operator does not own alone takes work. R-230, R-231, R-236 and R-460 wait
+for the same task. SF-006, SF-026 and SF-039 name it as the planned control.
+
+| A person who has | Before this section | With a key of kind `file` | With a key of kind `hardware` |
+| --- | --- | --- | --- |
+| The daemon token only (a log, a screen, a copy of the Keychain item or of the token file alone) | Each request of the device | No signed request | No signed request |
+| A copy of the folder of the daemon (a backup, a disk image, a stolen disk) | Each request of the device | Each request of the device: the key file is in the copy | No signed request: the key cannot leave the chip |
+| A program that runs as the user of the daemon on the machine, now | Each request of the device | Each request of the device | Each request of the device, while it runs there: it can ask the chip to sign |
+| Control of the hub | Section 3 | The same | The same |
+
+Thus the key of the device does not protect a machine from a program on that machine, and it does not protect a machine
+from its hub. It makes a stolen token useless away from the machine, and a key of kind `hardware` also makes a copy of
+the files useless. Section 15.9 gives the two keys that the key of the device cannot replace.
+
+### 15.2 The algorithm
+
+ECDSA with the curve P-256 and SHA-256 (ES256), on each system. It is the one algorithm that the Secure Enclave of a
+Mac, a TPM 2.0 and the TPM provider of Windows each have. A key of kind `file` uses the same algorithm, so the hub has
+one way to check a signature.
+
+### 15.3 Where the key is made and kept
+
+The daemon makes the key itself, at its first enrolment or at its first start with this section. No person types a
+value and no person moves a file. The private part never leaves the machine and never goes to the hub, to a log or to a
+command line (LOG-007). The daemon uses the hardware when the machine has it, else a file (R-750, a).
+
+| System | Kind `hardware` | Kind `file`, when there is no such hardware |
+| --- | --- | --- |
+| Linux, also AnimaOS | A key of the TPM 2.0 (`/dev/tpmrm0`), a child of the standard storage key of the owner hierarchy. The daemon keeps the wrapped key (the blob that only this TPM can load) in the file `device-key.tpm` in its folder, mode `0600`, written to a temporary file and renamed, as the token. The user of the daemon must be able to open `/dev/tpmrm0` (on most distributions: the group `tss`); the installer and AnimaOS add it. When the owner hierarchy has an authorization value, or the TPM refuses, the daemon uses kind `file` | A PKCS#8 file `device-key` in the folder of the daemon, mode `0600`, written as the token is (K8 Section 2) |
+| macOS | A key of the Secure Enclave (a Mac with Apple silicon or the T2 chip), made with no condition of user presence, because the daemon runs with no person. The daemon keeps the wrapped form of the key in one Keychain item beside the token | The private key in one Keychain item beside the token (an Intel Mac with no T2 chip) |
+| Windows | A key of the Microsoft Platform Crypto Provider (the TPM), stored by name for the account that runs the daemon, marked not exportable | A key of the Microsoft Software Key Storage Provider. "Not exportable" there is only a policy: DPAPI protects the key and an administrator can take it out, so it is kind `file` |
+| iOS, iPadOS | No daemon runs there, and no such device takes work. The key of the device does not apply | — |
+
+- The daemon says the kind of its key to the hub. The hub cannot prove it: there is no attestation of a TPM or of the
+  Secure Enclave. The hub shows the kind with the words "said by the machine".
+- The build proves on real machines, each with an entry in
+  [need-human-testing.md](../docs/need-human-testing.md) (PLN-014): (1) on macOS, the way that the daemon, a program in
+  Rust that runs with no person, makes and uses a key of the Secure Enclave (a small Swift part that calls CryptoKit
+  `SecureEnclave.P256`, or `SecKeyCreateRandomKey` with `kSecAttrTokenIDSecureEnclave`), with the code signature and
+  the entitlements that it needs, a development build that is not signed, and a daemon that runs as root; (2) a TPM
+  key for the user of the daemon on AnimaOS and on a Linux distribution of the one-line installation.
+
+### 15.4 How the hub learns the public part
+
+The messages are in K8 Section 12: the identity of the hub in `Enrolled`, the member `key` of the enrolment and of
+the renewal, and the route `POST /daemon/v1/device-key`. The rules:
+
+- **The identity of the hub** is a UUID that the hub makes one time and keeps in its database. A hub that is restored
+  from its database keeps it. It is the same for each kind of origin of K8 Section 1, so a signature names one hub. The
+  hub refuses a signature that names a different value.
+- **A key and its states.** The hub keeps, with the device: the public part, the key identifier (the base64url of the
+  SHA-256 of the DER SubjectPublicKeyInfo), the kind, the time, the address that sent it, and one state: `waiting`,
+  `confirmed` or `retired`. A device has at most one `confirmed` key and at most one `waiting` key.
+- **At the enrolment.** The proof of the key is checked in the transaction that uses the code. A wrong proof is the
+  same refusal as a wrong code, and the code is used. The key is `confirmed` at once: the operator made the code. A new
+  enrolment replaces the key, as it replaces the token; the replaced key becomes `retired`.
+- **A device that enrolled before this section, or that lost its key**, sends a key to `POST /daemon/v1/device-key`.
+  - The hub refuses a key that was `confirmed` or `retired` for that device before, so an old key file from a backup
+    cannot come back. It never replaces a `confirmed` key by itself.
+  - A new key replaces the earlier `waiting` key of the device and writes a new event.
+  - **The first key, in the first 7 days (R-750, c).** For a device that enrolled before the hub had this
+    section, and that never had a key, the hub takes the first key as `confirmed` with no person when it arrives in
+    the first 7 days after the hub first started with this section. The device page shows it as "accepted on first
+    use". This is trust on first use: a person who has the token of such a device and sends a key first gets the
+    device. Only machines that the operator owns alone take work before this section (R-186), and the operator accepts
+    this risk.
+  - **Each other key** is `waiting` until the operator confirms it. The hub writes an event and a notification: "A new
+    device key for <device> waits for you". The device page shows the key identifier, the kind, the time, the address
+    that sent it, and the last time that the `confirmed` key signed a request. The machine shows its key identifier
+    with `anima-daemon device-key show`. The operator compares the two (at the machine, or through a session) and
+    confirms with a login (Section 15.10). The mutation takes the key identifier that the operator compared, and the
+    hub refuses it when the `waiting` key is a different one. Then the key is `confirmed`, and the key that was
+    `confirmed` before is `retired`. An operator who confirms with no comparison can confirm the key of a thief.
+
+### 15.5 What is signed
+
+After the enrolment, each request of the daemon to the hub carries the header `Anima-Signature` (R-750, e): each
+route of this contract (Sections 2, 6.5 and the private artifact route `POST /work/v1/artifact`) and each route of K8
+other than the enrolment. One rule for each route leaves no route that a thief with the token can still use.
+
+```text
+Anima-Signature: v1; key=<key identifier>; time=<RFC 3339 UTC, seconds>; nonce=<base64url of 16 random bytes>; sig=<base64url of r and s, 64 bytes>
+```
+
+The signed text is these seven lines, joined with a line feed, in UTF-8:
+
+```text
+anima-work-signature-v1
+<the identity of the hub>
+<the method> <the path, with no query>
+<the device>
+<time>
+<nonce>
+<the SHA-256 of the exact bytes of the body, as 64 lower-case hex characters>
+```
+
+- For `POST /work/v1/artifact` the last line is the five values of the headers `Anima-Artifact-Job`,
+  `Anima-Artifact-Attempt`, `Anima-Artifact-Bytes`, `Anima-Artifact-Archive` and `Anima-Artifact-Manifest`, joined with
+  a space, in place of the hash of the body. The hub checks the signature before it reads the body, and it checks the
+  body against these digests as it does now.
+- The body is in the signature, so a changed body fails. The identity of the hub is in it, so a request for one hub is
+  not valid at a different hub.
+- The hub checks the token first (K8), then the signature, then the body. The signature must be by the `confirmed`
+  key of the device of the token, with the exceptions of Sections 15.7 (a renewal) and 15.8 (the routes that stay
+  open).
+- The daemon signs at most a few requests in 10 seconds (a claim each 10 seconds, reports, a push each minute). A key
+  in a TPM signs in some tens of milliseconds.
+- The answer of the hub is not signed by the device key. It comes over HTTPS or the link, as before.
+
+### 15.6 Replay
+
+- The hub refuses a `time` more than 120 seconds before or after its own clock.
+- The hub keeps each pair of device and `nonce` for 300 seconds and refuses a pair that it has. A daemon makes a new
+  `nonce` for each request, also for a request that it sends again.
+- The daemon takes the time from its clock, corrected by the `Date` header of the last answer of the hub.
+- Each failure gets one refusal, `401 SIGNATURE_REFUSED` (Section 11; K8 Section 6), with no word on which test
+  failed: no header, an unknown key, a bad signature, a time out of the window, a nonce that was used. The daemon sends
+  the request one more time with a new time and nonce. When it gets the code again, it does what Section 11 says for
+  `401 TOKEN_REFUSED`: it ends each item that it holds and sends no claim for one hour. For an `agent_thread` item it
+  follows Section 6.5, which does not kill a local thread that already started. It shows "This machine's device key is
+  not accepted".
+- Each `SIGNATURE_REFUSED` is in the event log with the device, at most once a minute (as K8 Section 6). The first in
+  an hour also makes a notification: it can be a thief with the token.
+
+### 15.7 Rotation and loss
+
+- **Rotation.** The daemon makes a new key with each renewal of its token (K8 Section 5). It stores the new key before
+  it sends the renewal. The renewal carries the new key (K8 Section 12) and is signed by the current key. The hub keeps
+  the new key beside the new token, as K8 Section 5 keeps the new token beside the current one. A request with the
+  current token is checked with the current key; a request with the new token is checked with the new key. The first
+  use of the new token makes the new key `confirmed` and the old key `retired`, in the transaction that stops the old
+  token. A lost answer to the renewal costs nothing: the daemon sends the renewal again with the same new key.
+- **A rotation at once.** The operator can ask for a rotation from the device page (Section 15.10). The next
+  `Accepted` of the push carries the flag of K8 Section 12, and the daemon renews at once, with a new key.
+- **Loss.** The key is lost when the disk is cleared, the TPM is cleared, the Keychain item goes, or the system goes to
+  a different computer (a key of kind `hardware` does not move with a backup). The daemon then has a token and no key.
+  It sends a new key to `POST /daemon/v1/device-key` (Section 15.4) and takes no work until that key is `confirmed`.
+  The first 7 days of Section 15.4 do not apply to a loss.
+- **Removal.** The operator can remove the key of a device with a login (Section 15.10). The device then gets what
+  Section 15.8 says. The removal of a device, and a change of its metrics source away from `daemon`, remove its key. A
+  new enrolment replaces it (Section 15.4).
+- The hub writes an audit entry for each key that is added, confirmed, replaced, retired or removed, with the actor,
+  the device and the key identifier (LOG-005).
+
+### 15.8 What a daemon without a key gets
+
+A daemon of a version before this section, a daemon whose key is `waiting`, and a daemon whose key was removed each
+have no `confirmed` key. They get nothing that needs one (R-750, b):
+
+- Each claim gets `204`, with no item, of each work type. The hub shows the machine as "Needs a device key" for work,
+  as it shows "Needs an update" (USE-008).
+- Each secret request gets `409 SECRET_REFUSED`. Each report gets `409 NOT_HOLDER`, because such a device holds no
+  item.
+- The push of K8 still works for metrics, but the hub keeps no `agentThreads` summary, no thread entry and no result of
+  the screen sharing of such a device. The renewal and the fetch of an operational key get `401 SIGNATURE_REFUSED`.
+  The route `POST /daemon/v1/device-key` and the two routes of the update stay open with the token alone, so the
+  daemon can get its key confirmed and can update.
+- A request of a device whose key is `confirmed` and that has no signature gets `401 SIGNATURE_REFUSED`. There is no
+  way back to the token alone for that device.
+- With step 1 of Section 15.11, R-186 is met, and the accepted risks R-231 (for a stolen token) and R-460 end. SF-006
+  and SF-026 can close when the code exists. SF-039 closes only with step 3 (the key of the hub).
+
+### 15.9 The key of the hub and the key of the operator (R-750, d)
+
+R-230 asks for the signature of the operator on `application_remove` with `volumes` true; Section 6.4.9 asks the same
+for `application_back` with `data` true. R-236 asks for "a signature of the hub or of the operator" on each request on
+the socket of the applications program (SF-039). The key of the device cannot give these: the applications program
+checks a request that comes from the daemon, and the daemon has that key.
+
+**The key of the hub (R-236).**
+
+- The hub makes one ES256 key at its first start with this section. It keeps the private part in its database,
+  encrypted with the key of SEC-004, as it keeps its other secrets. A change of that key by SEC-012 does not change
+  this key. A hub that is restored from its database keeps it.
+- The hub signs each container item. The signed text is `anima-item-signature-v1`, the identity of the hub, the device,
+  the item identifier, the attempt, the end of the lease, and the SHA-256 of the item as JSON in the canonical form of
+  RFC 8785, one value on each line.
+- The daemon gives the item and its signature to the applications program on the socket. The applications program
+  checks the signature with the key of the hub that it recorded. It checks that the end of the lease is not past when
+  it starts the item. It refuses a pair of item identifier and attempt that it saw before (`member_unknown`); a new
+  attempt has a new pair. It keeps these pairs in its own state file, across a restart, until the end of each lease.
+- The public part of the key of the hub is recorded with the pair of Section 6.4.2. The program that the administrator
+  runs to set "Manage applications" on shows the key identifier that the daemon reports. The administrator compares it
+  with the settings screen of the hub, and the program writes it into the settings.
+- A new key of the hub (a new hub, or a hub whose database is lost) is a new hub for the machine: the applications
+  program refuses each container item until the administrator sets "Manage applications" on again, as Section 6.4.2
+  says for a different pair.
+- Requests on the socket that stay with no signature: the read of the settings and of the state, which changes nothing
+  (Section 6.4.1); and the terminal of a container (below). Each request that runs an item needs the signature of the
+  hub.
+
+**The key of the operator (R-230).** R-750 changes R-292 item (8) ("no keys of clients are planned") for these two
+items only: `application_remove` with `volumes` true, and `application_back` with `data` true.
+
+- The client of the person makes one ES256 key on its own device: on macOS and iOS in the Secure Enclave with the
+  condition of user presence (Touch ID, Face ID or the code of the device at each signature); on Linux and Windows as
+  in Section 15.3, with the confirmation of the dialog only. The client registers the public part at the hub with a
+  login (Section 15.10).
+- When the person confirms such a removal or way back, the client signs the text `anima-operator-signature-v1`, the
+  identity of the hub, the device, the application, the type, `volumes` or `data`, an intent identifier and an expiry
+  10 minutes later, one value on each line. The mutation carries the signature; the hub puts it in the item.
+- The applications program checks it with the keys of the operator that the administrator accepted at the machine. It
+  checks the expiry with its clock, and keeps each intent identifier until its expiry. With no valid signature it
+  refuses with `not_at_machine`.
+- The administrator accepts a key of the operator when they set "The hub may delete volumes" on. They compare the key
+  identifier that the program shows with the one that the client computes from its own local key (`anima operator-key
+  show`, or the settings of the desktop application, which read the key on that device). They do not compare it with a
+  screen of the hub: a hub under the control of a different person can show its own key.
+- To remove the key of a lost client, the administrator removes it at each machine. The hub cannot remove it there.
+
+**The terminal of a container is not in this list.** The operator decided on 2026-12-05 (decision D2 of the review of
+task H12, SF-407; recorded on the branch `hosted/h12-rulings`, not on `dev` on the day of R-750) that the terminal
+does not wait for task W7. Its guard is the setting "Container terminal" at the machine. The applications program
+accepts a terminal request with no signature of the hub or of the operator. A later ruling can add the key of the hub
+to it.
+
+What these do not stop: a person who controls the hub can still sign each item with the key of the hub (Section 3). The
+key of the operator stops that for the two items that delete data, because the hub does not have it.
+
+### 15.10 What it adds for a person (CMD-030)
+
+- Mutations of K1, each with an `anima` command, each closed to an API key, and none with an MCP tool, because each is
+  a trust decision (MCP-005; Section 7 of [cli-mcp-plan.md](../docs/plans/cli-mcp-plan.md)): confirm the `waiting`
+  key of a device (with its key identifier); ask for a rotation; remove the key of a device; register and remove a key
+  of the operator at the hub.
+- `anima operator-key show` reads the key on the device of the person and makes no request.
+- Fields of a device in K1 and in `anima device show`: the kind, the key identifier, the state, "accepted on first
+  use", and the time of the last signed request. They are not secret, so the MCP device tool can show them (MCP-004 is
+  not touched).
+- R-750 rules what these fields and mutations do, not their exact names. K1 takes their exact text in the
+  commit of the hub code that serves them (step 2 of Section 15.11): CON-002 keeps K1 equal to the schema that the hub
+  serves, and K1 takes no `@pending` mark for them.
+
+### 15.11 The order of the build
+
+(1) The key of the device, its enrolment, the signature of the routes of this contract and of K8, the refusal, the
+first 7 days, the rotation and the loss (Sections 15.2 to 15.8). (2) The functions for a person (Section 15.10). (3)
+The key of the hub and the key of the operator for the applications program (Section 15.9). Step 1 is what R-186
+needs before a machine that the operator does not own alone takes work.
+
+### 15.12 The separate read
+
+A reviewer agent separate from the session that wrote the draft read its first form on 2026-12-05 against this
+contract, K8, R-186, R-230, R-231, R-236, R-292, R-460, the H12 decision D2 and SF-006, SF-026, SF-039 and SF-407. It
+found 2 High, 4 Medium, 4 Low and 1 Note, and the draft that the operator ruled has the change for each (routes with no
+signature, a `waiting` key that could change before the confirmation, a lost answer to a renewal, the gaps of the key
+of the hub and of the key of the operator, the identity of the hub for each kind of origin, and changes of the text).
+The two points that it said needed the operator are questions c and e of OD-W55, which R-750 answers. No second
+read of the corrected form was done.
 
 ## AnimaOS source-build placement amendment, 2026-11-24
 

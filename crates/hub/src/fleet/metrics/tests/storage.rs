@@ -165,7 +165,7 @@ async fn now(pool: &PgPool) -> DateTime<Utc> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_027_a_device_s_drives_are_replaced_together_and_another_s_are_left(pool: PgPool) {
@@ -193,7 +193,7 @@ async fn met_027_a_device_s_drives_are_replaced_together_and_another_s_are_left(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_029_the_storage_face_reads_the_drives_and_the_recent_samples(pool: PgPool) {

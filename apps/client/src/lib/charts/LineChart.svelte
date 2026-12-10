@@ -4,6 +4,7 @@
   import { motionPreference, type MotionPreference } from '$lib/motion/preference';
   import { crossFade } from '$lib/motion/roles/transitions';
   import ChartFrame from './ChartFrame.svelte';
+  import { bandPath, linePath, type ChartCurve } from './curve';
   import { chartLabel } from './label';
   import { highestOf, seriesPattern, seriesPlot, type ChartSeries } from './plot';
   import { PLOT, slideOffset, lengthOf, valueScale, type TimeWindow, type ValueAxis } from './scales';
@@ -20,6 +21,10 @@
     timeAxis?: boolean;
     quiet?: boolean;
     empty?: string;
+    /** The zone of the time labels: `utc` for values that are UTC days. */
+    zone?: 'local' | 'utc';
+    /** `smooth` draws a curve through each point, for counts of whole days; a measured series stays straight, so a spike keeps its shape. */
+    curve?: ChartCurve;
     preference?: MotionPreference;
   }
 
@@ -34,6 +39,8 @@
     timeAxis = true,
     quiet = false,
     empty,
+    zone = 'local',
+    curve = 'straight',
     preference = motionPreference(),
   }: Props = $props();
   const scale = $derived(valueScale(axis, Math.max(0, ...series.map((one) => highestOf(one.points)))));
@@ -60,7 +67,7 @@
 <div class="chart" class:quiet>
   {#key length}
     <div class="layer" transition:crossFade={{ preference }}>
-      <ChartFrame {span} {scale} {format} {threshold} {timeAxis} {quiet} legend={series} {label}>
+      <ChartFrame {span} {scale} {format} {threshold} {timeAxis} {quiet} {zone} legend={series} {label}>
         <svg class="lines" aria-hidden="true" viewBox="0 0 {PLOT.width} {PLOT.height}" preserveAspectRatio="none">
           <g bind:this={lines}>
             {#each plots as plot, index (index)}
@@ -69,8 +76,13 @@
                 class:dash={seriesPattern(plot.colour) === 'dash'}
                 class:dot={seriesPattern(plot.colour) === 'dot'}
               >
-                {#each plot.bands as points, band (band)}<polygon {points} />{/each}
-                {#each plot.lines as points, run (run)}<polyline {points} />{/each}
+                {#if curve === 'smooth'}
+                  {#each plot.bands as points, band (band)}<path class="band" d={bandPath(points)} />{/each}
+                  {#each plot.lines as points, run (run)}<path class="line" d={linePath(points)} />{/each}
+                {:else}
+                  {#each plot.bands as points, band (band)}<polygon {points} />{/each}
+                  {#each plot.lines as points, run (run)}<polyline {points} />{/each}
+                {/if}
               </g>
             {/each}
           </g>
@@ -101,7 +113,8 @@
     overflow: hidden;
   }
 
-  polyline {
+  polyline,
+  .line {
     fill: none;
     stroke: var(--series);
     stroke-width: var(--border-focus);
@@ -110,17 +123,21 @@
   }
 
   /* A second and a third pattern beside the colour (UI-003); the lengths scale with the text, the stroke does not. */
-  .dash polyline {
+  .dash polyline,
+  .dash .line {
     stroke-dasharray: var(--space-2) var(--space-1);
   }
 
-  .dot polyline {
+  .dot polyline,
+  .dot .line {
     stroke-dasharray: var(--border-focus) var(--space-1);
   }
 
-  .quiet polygon { opacity: var(--opacity-disabled); }
+  .quiet polygon,
+  .quiet .band { opacity: var(--opacity-disabled); }
 
-  polygon {
+  polygon,
+  .band {
     fill: var(--series);
     fill-opacity: var(--opacity-band);
     stroke: none;

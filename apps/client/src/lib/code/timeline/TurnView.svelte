@@ -12,6 +12,7 @@
   import UserBubble from './UserBubble.svelte';
   import { turnLine } from './words';
   import WorkLog from './WorkLog.svelte';
+  import type { ReplyInspection, ReplySelectionHost, VisualReply } from './visual/selection';
 
   interface Props {
     turn: Turn;
@@ -22,13 +23,19 @@
     /** The person's answer to a request of the agent: "decline", "accept" or a choice of the "More" menu. */
     turnActions?: Snippet<[Turn]> | undefined;
     onDecide: (request: string, decision: string) => void;
+    inspectReply?: ((opened: ReplyInspection) => void) | undefined;
+    replySelection?: ReplySelectionHost | undefined;
   }
 
-  const { turn, now, approvalThread, latest = false, turnActions, onDecide }: Props = $props();
+  const { turn, now, approvalThread, latest = false, turnActions, inspectReply, replySelection, onDecide }: Props = $props();
   let open = $state(false);
   const fold = $derived(folded(turn));
   const shown = $derived(turn.running ? turn.parts : open ? fold.hidden : []);
   const newestWork = $derived(turn.parts.findLast((part) => part.kind === 'work')?.key);
+
+  function visual(reply: string): VisualReply | undefined {
+    return inspectReply === undefined ? undefined : { reply, inspect: inspectReply, selection: replySelection };
+  }
 
   const APPROVALS: Readonly<Record<Exclude<OpenAsk['ask']['kind'], 'question'>, ApprovalKind>> = {
     command: 'command',
@@ -41,8 +48,8 @@
   {#if each.kind === 'reply'}
     <div class="reply" data-reply-key={each.key}>
       <h3 class="hidden">Agent</h3>
-      {#if each.streaming}<StreamingReply text={each.text} />
-      {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} />{/if}
+      {#if each.streaming}<StreamingReply text={each.text} visual={visual(each.key)} />
+      {:else}<Prose text={each.text === '' ? '(empty response)' : each.text} visual={visual(each.key)} />{/if}
     </div>
   {:else if each.kind === 'work'}
     <div class="work"><WorkLog entries={each.entries} {now} live={turn.running && each.key === newestWork} /></div>
@@ -63,7 +70,7 @@
   {#if each.kind === 'reply'}
     <!-- Fidelity 1: the meta row of the final answer, shown on hover: Copy and the time. Fork and reply need the engine. -->
     <div class="final">
-      <div class="reply last" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} /></div>
+      <div class="reply last" data-reply-key={each.key}><h3 class="hidden">Agent</h3><Prose text={each.text === '' ? '(empty response)' : each.text} visual={visual(each.key)} /></div>
       <div class="meta">
         <CopyButton text={each.text} />
         {#if turn.ended !== null}<Stamp at={turn.ended} {now} />{/if}

@@ -21,7 +21,7 @@ const FULL = gateList("origin/dev");
 const run = (paths: string[]) => changedGates(choose(paths, LAYOUT), FULL, LAYOUT, paths);
 const names = (paths: string[]) => run(paths).gates.map((gate) => gate.name);
 const argvOf = (paths: string[], name: string) => run(paths).gates.find((gate) => gate.name === name)?.argv.join(" ");
-const REST = ["limits", "names", "imports", "baseline"];
+const REST = ["docker-patches", "limits", "names", "imports", "baseline"];
 
 describe("the checks of the changed paths (gates:changed)", () => {
   test("the documents gate runs first, also when no file changed", () => {

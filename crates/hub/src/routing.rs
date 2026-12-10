@@ -1,5 +1,6 @@
 //! Compose the hub routes under the shared network and origin policy.
 mod graphql;
+mod sign_in_copies;
 pub mod web_client;
 
 use std::{path::Path, sync::Arc};
@@ -24,6 +25,9 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         metrics_feed,
         vault,
         sources,
+        session_reads,
+        sign_in_copies,
+        runner,
         ..
     } = dependencies;
     let daemon = fleet::metrics::daemon_router(
@@ -31,6 +35,12 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         metrics_feed.clone(),
         vault.clone(),
     )
+    .layer(axum::Extension(session_reads.clone()))
+    .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {
+        book: sign_in_copies.clone(),
+        runner: runner.clone(),
+    })
+        as Arc<dyn fleet::metrics::SignInCopies>))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))
@@ -109,8 +119,7 @@ fn all_routes_with_devices(
                 slots: Arc::new(tokio::sync::Semaphore::new(128)),
             });
     let beside = beside_graphql(&dependencies, &origin, devices);
-    let (pool, clock) = (dependencies.pool.clone(), dependencies.clock.clone());
-    let routes = router_at(schema::build_schema(dependencies), pool, clock, origin).merge(beside);
+    let routes = graphql::router_with_model_address(dependencies, origin).merge(beside);
     let routes = if link_mode {
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,

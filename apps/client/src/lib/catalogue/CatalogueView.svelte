@@ -11,9 +11,13 @@
   /**
    * Tasks H38, H39 and H55: the catalogue of applications that ships with Anima, the list on the left and the
    * description of the selected entry on the right. `machines` says where each program runs and where it can run
-   * (HSE-023); `installOn` names the machine that the picker chose (HSE-022). Nothing here reaches a machine.
+   * (HSE-023); `installOn` names the machine that the picker chose (HSE-022), where Install queues the entry (task H60).
    */
-  const { store, machines = [], installOn = null }: { store: CatalogueStore; machines?: readonly CatalogueMachine[]; installOn?: string | null } = $props();
+  const { store, machines = [], installOn = null }: {
+    store: CatalogueStore;
+    machines?: readonly CatalogueMachine[];
+    installOn?: { readonly id: string; readonly name: string } | null;
+  } = $props();
   const shown = $derived(store.shown);
   const machineFits = $derived(shown === null ? [] : fits(shown, machines));
 </script>
@@ -35,9 +39,9 @@
   {:else}
     <p class="about">The applications that ship with Anima. The hub reads this list from its own program and connects to no machine.</p>
     <div class="split">
-      <CatalogueList {store} {machines} />
+      <CatalogueList {store} {machines} refresh={installOn === null} />
       {#if shown !== null}
-        <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} onclose={() => { store.select(null); }} />
+        <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => { store.select(null); }} />
       {/if}
     </div>
   {/if}

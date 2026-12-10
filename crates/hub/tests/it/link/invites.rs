@@ -15,7 +15,7 @@ fn made() -> String {
     ok(&json!({ "invite": INVITE, "expires": "2030-05-06T12:00:00.5Z" }))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn lnk_003_create_link_invite_shows_the_invite_once_and_writes_no_copy(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -26,7 +26,7 @@ async fn lnk_003_create_link_invite_shows_the_invite_once_and_writes_no_copy(poo
     let (hub, token) = hub_over(&pool, &link).await;
 
     let (headers, response) = hub
-        .post_with_headers(&token, CREATE, json!({ "n": "phone" }))
+        .post_with_headers(Some(&token), CREATE, json!({ "n": "phone" }))
         .await;
 
     assert!(response["errors"].is_null(), "{response}");
@@ -49,7 +49,7 @@ async fn lnk_003_create_link_invite_shows_the_invite_once_and_writes_no_copy(poo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_a_name_the_link_refuses_is_a_validation_error_on_name(pool: PgPool) {
     let link = FakeLink::start(|_| refusal("bad_name"));
     let (hub, token) = hub_over(&pool, &link).await;
@@ -67,7 +67,7 @@ async fn frn_009_a_name_the_link_refuses_is_a_validation_error_on_name(pool: PgP
     assert_eq!(written(&pool).await, before);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_an_overlong_name_or_control_character_is_refused_before_the_link(pool: PgPool) {
     let link = FakeLink::start(|_| made());
     let (hub, token) = hub_over(&pool, &link).await;
@@ -79,7 +79,7 @@ async fn frn_009_an_overlong_name_or_control_character_is_refused_before_the_lin
     assert_eq!(link.changes(), Vec::<serde_json::Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn m2_6_an_empty_invite_name_leaves_the_device_to_choose_its_name(pool: PgPool) {
     let link = FakeLink::start(|_| made());
     let (hub, token) = hub_over(&pool, &link).await;

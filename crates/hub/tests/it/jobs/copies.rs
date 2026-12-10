@@ -19,7 +19,7 @@ const PULL: &str = "mutation($deviceId: ID!, $model: String!) {
 const REMOVE: &str = "mutation($id: ID!) { removeModelCopy(id: $id) { id state } }";
 
 /// One model of the library, `qwen3`, with one variant of one file of 100 bytes.
-async fn seed_library(pool: &sqlx::PgPool) {
+pub(super) async fn seed_library(pool: &sqlx::PgPool) {
     let model: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO compute.models (id, name, added_at) VALUES (gen_random_uuid(), 'qwen3', now()) \
          RETURNING id",
@@ -58,7 +58,7 @@ pub(super) async fn copies(work: &Work) -> Vec<Value> {
         .clone()
 }
 
-async fn pull(work: &Work, model: &str) -> Value {
+pub(super) async fn pull(work: &Work, model: &str) -> Value {
     let variables = json!({ "deviceId": PVE_01, "model": model });
     work.daemons.operate(PULL, variables).await
 }
@@ -71,7 +71,7 @@ pub(super) fn report(item: &Value, state: &str, extra: &Value) -> Value {
     body
 }
 
-fn done(copy: &Value, copy_state: &str) -> Value {
+pub(super) fn done(copy: &Value, copy_state: &str) -> Value {
     json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 9,
         "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" },
         "model": { "copy": copy, "copyState": copy_state, "bytes": 100, "files": 1 } } })
@@ -94,7 +94,7 @@ async fn run(work: &Work, token: &str, states: &[&str], last: Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: sqlx::PgPool) {
@@ -162,7 +162,7 @@ async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_009_a_removal_deletes_the_copy_on_its_machine(pool: sqlx::PgPool) {

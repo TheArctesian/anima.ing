@@ -18,7 +18,7 @@ use super::{
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body
@@ -233,7 +233,7 @@ fn malformed() -> Vec<Value> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_007_a_check_input_that_does_not_parse_is_refused_without_quoting_it(pool: PgPool) {
@@ -282,7 +282,7 @@ const REFUSED_INLINE: [&str; 4] = [
 ];
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_007_inline_check_inputs_of_the_wrong_shape_are_refused_without_quoting_them(

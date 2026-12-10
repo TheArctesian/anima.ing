@@ -7,7 +7,7 @@ use super::{DEVICE, day, device_event, new_audit, stored_event};
 use crate::fleet::events::{Bus, NewEvent, Signal, audit, record};
 
 /// H-6: a URL password, an HTTP credential or a private key never reaches the row or the bus.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_007_record_stores_and_publishes_message_and_device_name_redacted(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(4);
@@ -52,7 +52,7 @@ async fn log_007_record_stores_and_publishes_message_and_device_name_redacted(po
     assert_eq!(published.message, "Bearer [redacted]");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_007_audit_stores_secret_values_redacted(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let change = json!({ "ssh": { "username": "admin", "password": "hunter2" } });

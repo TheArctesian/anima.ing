@@ -52,40 +52,36 @@
     list-style: none;
   }
 
+  /* One line a computer: name and role, then the key's state and the address at the end. Renew adds a line. */
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name role key address';
     gap: var(--space-1) var(--space-4);
     align-items: center;
-    min-block-size: var(--target-min-desktop);
-    padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
+    padding: var(--space-2) var(--space-1);
   }
 
-  @container (max-inline-size: 28rem) {
+  .name { grid-area: name; }
+  .role { grid-area: role; }
+  .key { grid-area: key; }
+  .address { grid-area: address; min-inline-size: calc(var(--space-16) * 1.5); font-family: var(--font-mono); text-align: end; }
+
+  .row > :global(.renew) {
+    grid-column: 1 / -1;
+  }
+
+  @container (max-inline-size: 32rem) {
     .row {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-
-    .name {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
-
-    .role {
-      grid-column: 1;
-      grid-row: 2;
-    }
-
-    .address {
-      grid-column: 2;
-      grid-row: 2;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'name key'
+        'role address';
     }
   }
 
   .add {
-    padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
+    padding: var(--space-2) 0;
   }
 
   .name {
@@ -95,13 +91,12 @@
 
   .role,
   .address {
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
 
   .key {
     display: inline-flex;
-    grid-column: 1 / -1;
     align-items: center;
     gap: var(--space-2);
     font-size: var(--text-sm);
@@ -129,7 +124,7 @@
 
   .strange {
     grid-column: 1 / -1;
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     font-size: var(--text-sm);
   }
 </style>

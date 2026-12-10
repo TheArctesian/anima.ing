@@ -75,6 +75,7 @@ bun install --frozen-lockfile
 if [ ! -f "$android_project/gradlew" ]; then
   bun run --cwd apps/desktop tauri android init --ci --skip-targets-install
 fi
+cp "$release_overlay/buildSrc/settings.gradle.kts" "$android_project/buildSrc/settings.gradle.kts"
 release_source="$android_project/app/src/release"
 mkdir -p "$release_source/res/xml"
 cp "$release_overlay/AndroidManifest.xml" "$release_source/AndroidManifest.xml"

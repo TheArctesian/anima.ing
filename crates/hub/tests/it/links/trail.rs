@@ -17,7 +17,7 @@ async fn audits(pool: &PgPool) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_each_change_has_one_entry_and_a_repeat_adds_none(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let ends = (
@@ -52,7 +52,7 @@ async fn log_005_each_change_has_one_entry_and_a_repeat_adds_none(pool: PgPool) 
     assert!(messages.iter().all(|message| !message.contains("Ada")));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_links_need_a_token(pool: PgPool) {
     let (hub, _token) = signed_in(&pool).await;
     let response = hub

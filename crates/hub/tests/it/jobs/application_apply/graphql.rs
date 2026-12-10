@@ -4,7 +4,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn operator_apply_returns_status_without_either_input_file(pool: PgPool) {
@@ -86,4 +86,40 @@ async fn check_result(
     assert_eq!(found["state"], "failed");
     assert_eq!(found["reason"], cause);
     assert!(!result.to_string().contains("synthetic-apply-credential"));
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h60_a_catalogue_install_queues_the_entry_with_a_new_value_for_each_generated_variable(
+    pool: PgPool,
+) {
+    let work = Work::new(&pool).await;
+    let query = "mutation($device: ID!) { installCatalogueEntry(entryId: \"dawarich\", \
+        deviceId: $device) { refusal apply { id deviceId state } } }";
+    let reply = work.daemons.operate(query, json!({"device":PVE_01})).await;
+    let install = &reply["data"]["installCatalogueEntry"];
+    assert!(install["refusal"].is_null(), "{reply}");
+    assert_eq!(install["apply"]["deviceId"], PVE_01);
+    assert_eq!(install["apply"]["state"], "queued");
+
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let (_, item) = work.claim(&daemon, &hosting(PVE_01, &json!([]))).await;
+    assert_eq!(item["id"], install["apply"]["id"]);
+    preparing(&work, &daemon, &item).await;
+    let fetch = super::fetch_for(&item, "environment_file");
+    let (status, body) = work.post("secret", Some(&daemon), &fetch).await;
+    assert_eq!(status, StatusCode::OK);
+    let environment = body["value"].as_str().unwrap_or_default();
+    for name in ["DATABASE_PASSWORD", "SECRET_KEY_BASE"] {
+        let prefix = format!("{name}=");
+        let value = environment
+            .lines()
+            .find_map(|line| line.strip_prefix(prefix.as_str()));
+        assert!(
+            value.is_some_and(|value| value.len() == 64),
+            "{name} has no new value"
+        );
+    }
 }

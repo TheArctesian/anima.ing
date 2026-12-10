@@ -11,7 +11,7 @@ use crate::compute::documents::{SetDevicePolicy, set_device_policy};
 use crate::compute::show::{fetch, find};
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
-use crate::mcp::catalogue::Access;
+use crate::mcp::catalogue::{Access, KeyPermission};
 use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 
@@ -60,13 +60,13 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
     if tool == DeviceTool::ComputePolicySet {
         return Definition::new::<SetInput>(
             "anima_compute_policy_set",
-            Access::Login,
+            Access::Permitted(KeyPermission::DevicePolicy),
             Effect::Sets,
             "Changes the named values of the device policy of one device and keeps the others: \
              the memory share, the disk share for models, the quiet hours, mains power only, \
              and no new model work while the operator is active. It does not turn the switch \
              'takes work' on or off; that stays at the machine. Ask the operator first. Returns \
-             the policy.",
+             the policy. An API key may call it only when it holds the permission DEVICE_POLICY.",
         )
         .returns(&[("policy", "object", FIELDS)]);
     }

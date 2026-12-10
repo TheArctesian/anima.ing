@@ -18,6 +18,9 @@ fn repository(full_name: &str, left_out: bool) -> Value {
         "url": format!("https://github.com/{full_name}"), "defaultBranch": "main",
         "private": true, "archived": false, "fork": false, "description": null,
         "pushedAt": "2026-11-10T08:00:00Z", "leftOut": left_out, "gone": false,
+        "primaryLanguage": "Rust", "stars": 12, "sizeKib": 3584,
+        "lastCommitAt": "2026-11-09T08:00:00Z", "commitCount": 1234,
+        "createdAt": "2025-03-01T10:00:00Z",
     })
 }
 
@@ -67,6 +70,10 @@ async fn prj_016_project_list_and_get_print_the_k1_value_with_json() {
         run.stdout.contains("anima") && run.stdout.contains("Anima"),
         "{run:?}"
     );
+    assert!(
+        run.stdout.contains("Rust") && run.stdout.contains("2026-11-09T08:00:00Z"),
+        "PRO-071: the list gives the language and the last commit: {run:?}"
+    );
     assert_eq!(hub.seen()[1].variables["leftOut"], true);
 
     let run = signed_in()
@@ -74,6 +81,20 @@ async fn prj_016_project_list_and_get_print_the_k1_value_with_json() {
         .await;
     assert_eq!(run.json(), project(false));
     assert_eq!(hub.seen()[2].variables, json!({ "slug": "anima" }));
+
+    let run = signed_in()
+        .run(&["project", "get", "anima", "--hub", &hub.origin])
+        .await;
+    for fact in [
+        "Rust",
+        "2026-11-09T08:00:00Z",
+        "1234",
+        "12",
+        "3584",
+        "2025-03-01T10:00:00Z",
+    ] {
+        assert!(run.stdout.contains(fact), "PRO-071: {fact} in {run:?}");
+    }
 }
 
 #[tokio::test]

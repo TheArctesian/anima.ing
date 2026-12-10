@@ -4,14 +4,23 @@ use std::{
     io,
     os::unix::fs::{FileTypeExt as _, MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _},
     path::Path,
+    thread,
+    time::Instant,
 };
 
-use crate::{Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS, Volume, command, records};
+use crate::{
+    Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS, Volume, arrival, command, records,
+};
 
-/// Mount the optional data volumes from the persisted installation record.
+/// Mount the data volumes from the persisted installation record.
+///
+/// Each volume is tried, also after one fails. The service then fails when any recorded volume is
+/// absent or not mounted, so that the units that need the volumes do not start and write to the
+/// empty mount directory on the system disk (OS3-R16).
 ///
 /// # Errors
-/// The caller lacks local root authority, the record or mount target is unsafe, or mounting fails.
+/// The caller lacks local root authority, the record or mount target is unsafe, a recorded volume
+/// did not appear within [`arrival::LONGEST`], or mounting fails.
 pub fn mount_recorded() -> Result<()> {
     if !rustix::process::geteuid().is_root() {
         return Err(Error::Refused(
@@ -25,8 +34,21 @@ pub fn mount_recorded() -> Result<()> {
     let _writer = writer_lock()?;
     let root = Path::new(VOLUME_MOUNTS);
     mount_directory(root)?;
+    let until = Instant::now() + arrival::LONGEST;
+    let mut failed = 0_usize;
     for volume in volumes {
-        mount_one(root, &volume)?;
+        if let Err(error) = mount_one(root, &volume, until) {
+            failed += 1;
+            eprintln!(
+                "{}",
+                serde_json::json!({"state":"failed", "uuid":volume.uuid.to_string(), "error":error.to_string()})
+            );
+        }
+    }
+    if failed > 0 {
+        return Err(Error::Refused(
+            "A recorded data volume is absent or not mounted. Connect it, then restart anima-data-volumes.service.",
+        ));
     }
     Ok(())
 }
@@ -53,15 +75,14 @@ fn writer_lock() -> Result<File> {
     Ok(lock)
 }
 
-fn mount_one(root: &Path, volume: &Volume) -> Result<()> {
+fn mount_one(root: &Path, volume: &Volume, until: Instant) -> Result<()> {
     let identifier = volume.uuid.to_string();
     let source = format!("/dev/disk/by-uuid/{identifier}");
-    if !Path::new(&source).exists() {
-        println!(
-            "{}",
-            serde_json::json!({"state":"missing", "uuid":identifier})
-        );
-        return Ok(());
+    let present = || Path::new(&source).exists();
+    if !arrival::arrived(present, Instant::now, thread::sleep, until) {
+        return Err(Error::Refused(
+            "A recorded volume did not appear in /dev/disk/by-uuid in time.",
+        ));
     }
     if !fs::metadata(&source)?.file_type().is_block_device() {
         return Err(Error::Refused(

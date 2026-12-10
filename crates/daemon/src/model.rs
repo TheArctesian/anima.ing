@@ -1,6 +1,7 @@
 //! The I/O edge of model work at the machine (`contracts/compute/model-work.md`); the pure
 //! checks are in `daemon_core::model_work`.
 
+pub(crate) mod address;
 pub mod cycle;
 pub mod drain;
 pub mod fetch;

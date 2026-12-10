@@ -10,12 +10,12 @@ import tempfile
 from unittest.mock import patch
 from screen import ScreenOff
 from terminal import AdminTerminal
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QRect, Qt, QUrl
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-URL = 'https://auth.example/device?user_code=ABCD-EFGH'
+URL = 'https://auth.example/device?user_code=ABCD-EFGH&state=' + '0123456789abcdef' * 8
 
 
 def check_code(browser, output):
@@ -28,12 +28,20 @@ def check_code(browser, output):
     for width, height in ((1280, 800), (800, 1280), (640, 480)):
         browser.resize(width, height)
         QTest.qWait(150)
-        browser.grab().save(str(output / f'qr-{width}x{height}.png'))
-        qr = output / f'code-{width}x{height}.png'
-        browser.qr.grab().save(str(qr))
+        page = browser.pages.currentWidget()
+        viewport = page.viewport()
+        card = QRect(browser.code_content.mapTo(viewport, browser.code_content.rect().topLeft()),
+                     browser.code_content.size())
+        assert viewport.rect().contains(card), f'Sign-in controls are clipped at {width}×{height}'
+        offset = card.center() - viewport.rect().center()
+        assert offset.manhattanLength() <= 2, f'Sign-in panel is off centre at {width}×{height}: {offset}'
+        if height >= 800:
+            assert browser.qr.width() >= 320, 'Leave enough room for larger QR modules on tall displays'
+        qr = output / f'qr-{width}x{height}.png'
+        browser.grab().save(str(qr))
         decoded = subprocess.check_output(['zbarimg', '--quiet', '--raw', str(qr)], text=True).strip()
-        assert decoded == URL, 'Phone-readable QR must encode the complete verification link'
-        assert browser.pages.currentWidget().horizontalScrollBar().maximum() == 0
+        assert decoded == URL, 'The visible QR must encode the complete verification link'
+        assert page.horizontalScrollBar().maximum() == 0
     for label, expected in (('Copy code', 'ABCD-EFGH'), ('Copy link', URL)):
         button = next(widget for widget in browser.findChildren(QPushButton) if widget.text() == label)
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)

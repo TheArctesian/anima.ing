@@ -26,7 +26,7 @@ fn rsa_key(len: usize) -> (String, String) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_a_host_key_row_must_be_one_consistent_openssh_key(pool: PgPool) {
@@ -87,7 +87,7 @@ async fn sec_006_a_host_key_row_must_be_one_consistent_openssh_key(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_007_the_largest_key_the_table_takes_is_one_the_hub_reads(pool: PgPool) {
@@ -104,7 +104,7 @@ async fn sec_007_the_largest_key_the_table_takes_is_one_the_hub_reads(pool: PgPo
     assert_eq!(key.public_key.fingerprint().as_str(), fingerprint);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_006_a_host_key_needs_an_existing_device(pool: PgPool) {
     add_operator(&pool).await;
     let error = put_host_key(&pool, PVE_01, ED25519_KEY).await.unwrap_err();

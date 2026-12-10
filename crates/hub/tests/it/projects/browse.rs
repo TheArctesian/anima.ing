@@ -45,7 +45,7 @@ fn names(page: &Value) -> Vec<&str> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_001_sorts_and_filters_synced_metadata_before_paging(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = kit.connect().await;
@@ -99,4 +99,49 @@ async fn prj_001_sorts_and_filters_synced_metadata_before_paging(pool: PgPool) {
     .await;
     assert_eq!(names(&filtered), ["charlie"]);
     assert_eq!(filtered["languages"], json!(["Rust", "TypeScript"]));
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn pro_071_a_repository_gives_the_facts_that_the_hub_stores(pool: PgPool) {
+    let kit = kit(&pool).await;
+    let account = kit.connect().await;
+    let mut known = Repo::new(1, "me/known");
+    known.language = Some("Rust");
+    known.size_kib = 800;
+    known.stars = 5;
+    let unknown = Repo::new(2, "me/unknown");
+    files(&kit.stub, &known.full_name, &[], &[]);
+    files(&kit.stub, &unknown.full_name, &[], &[]);
+    history(&kit.stub, &known.full_name, "2030-01-01T10:00:00Z", 7);
+    list(&kit.stub, &[known, unknown]);
+    kit.run(account).await;
+
+    let result = kit
+        .post(
+            "{ projects { edges { node { slug repositories {
+               primaryLanguage stars sizeKib lastCommitAt commitCount createdAt
+             } } } } }",
+            json!({}),
+        )
+        .await;
+    assert!(result["errors"].is_null(), "{result}");
+    let facts = |slug: &str| {
+        result["data"]["projects"]["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|edge| edge["node"]["slug"] == slug)
+            .map(|edge| edge["node"]["repositories"][0].clone())
+            .unwrap()
+    };
+    assert_eq!(
+        facts("known"),
+        json!({
+            "primaryLanguage": "Rust", "stars": 5, "sizeKib": 800,
+            "lastCommitAt": "2030-01-01T10:00:00+00:00", "commitCount": 7,
+            "createdAt": "2029-01-01T10:00:00+00:00",
+        })
+    );
+    assert_eq!(facts("unknown")["primaryLanguage"], Value::Null);
+    assert_eq!(facts("unknown")["lastCommitAt"], Value::Null);
 }

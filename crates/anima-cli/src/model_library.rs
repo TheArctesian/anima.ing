@@ -22,11 +22,21 @@ pub enum ModelCommand {
     Show(show::ShowArgs),
     /// Read a Hugging Face repository of an approved organisation into the library.
     Add(add::AddArgs),
+    /// Search Hugging Face: the approved organisations, or with --community each owner.
+    Search(crate::model_search::SearchArgs),
+    /// List the featured repositories of Anima.
+    Featured(crate::model_search::FeaturedArgs),
+    /// Show or set whether a search can look at each owner of Hugging Face (off by default).
+    Community(crate::model_search::CommunityArgs),
     /// Point an alias, such as coder, at a model.
     Alias(alias::AliasArgs),
     /// The model key of the model address (show, rotate, revoke).
     #[command(subcommand)]
     Key(key::KeyCommand),
+    /// Register, run or revoke the local model address.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[command(subcommand)]
+    Address(crate::model_address::AddressCommand),
     /// The approved organisations of the sources (list, add, mode).
     #[command(subcommand)]
     Source(source::SourceCommand),
@@ -66,7 +76,12 @@ impl ModelCommand {
             Self::Show(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
+            Self::Search(args) => args.run(invocation).await,
+            Self::Featured(args) => args.run(invocation).await,
+            Self::Community(args) => args.run(invocation).await,
             Self::Key(command) => command.run(invocation).await,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            Self::Address(command) => command.run(invocation).await,
             Self::Source(command) => command.run(invocation).await,
             Self::Fit(args) => args.run(invocation).await,
             copies => copies.run_on_copies(invocation).await,
@@ -86,13 +101,18 @@ impl ModelCommand {
             Self::Unpin(args) => args.run(invocation, false).await,
             Self::Validate(args) => args.run(invocation).await,
             Self::Combinations(args) => args.run(invocation).await,
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            Self::Address(_) => unreachable!("run gives the model address commands"),
             Self::List(_)
             | Self::Show(_)
             | Self::Add(_)
             | Self::Alias(_)
             | Self::Key(_)
             | Self::Source(_)
-            | Self::Fit(_) => unreachable!("run gives the commands of the library"),
+            | Self::Fit(_)
+            | Self::Search(_)
+            | Self::Featured(_)
+            | Self::Community(_) => unreachable!("run gives the commands of the library"),
         }
     }
 }

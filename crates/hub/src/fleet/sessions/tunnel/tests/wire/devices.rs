@@ -29,7 +29,7 @@ use crate::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_015_deleting_a_device_closes_its_tunnel_and_withdraws_its_pending_ticket(
@@ -125,7 +125,7 @@ async fn refused_after(pool: &PgPool, protocol: Protocol, change: &str, message:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_2_rdp_turned_off_after_start_is_503_gateway_error(pool: PgPool) {
@@ -135,7 +135,7 @@ async fn k4_2_rdp_turned_off_after_start_is_503_gateway_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_2_vnc_turned_off_after_start_is_503_gateway_error(pool: PgPool) {
@@ -145,7 +145,7 @@ async fn k4_2_vnc_turned_off_after_start_is_503_gateway_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_an_rdp_session_without_an_accepted_certificate_is_503(pool: PgPool) {
@@ -157,7 +157,7 @@ async fn sec_007_an_rdp_session_without_an_accepted_certificate_is_503(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_032_a_host_that_does_not_resolve_is_503_gateway_error(pool: PgPool) {
@@ -218,7 +218,7 @@ struct Handshake {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_3_an_rdp_session_selects_rdp_with_the_stored_settings(pool: PgPool) {
@@ -247,7 +247,7 @@ async fn k4_3_an_rdp_session_selects_rdp_with_the_stored_settings(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_021_the_shared_drive_is_the_device_s_folder_under_the_configured_root(pool: PgPool) {
@@ -266,7 +266,7 @@ async fn ra_021_the_shared_drive_is_the_device_s_folder_under_the_configured_roo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_3_a_vnc_session_selects_vnc_with_its_own_password_and_no_audio(pool: PgPool) {
@@ -286,7 +286,7 @@ async fn k4_3_a_vnc_session_selects_vnc_with_its_own_password_and_no_audio(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_032_an_ipv4_mapped_host_reaches_guacd_as_the_ipv4_address_it_is(pool: PgPool) {
@@ -305,7 +305,7 @@ async fn r_032_an_ipv4_mapped_host_reaches_guacd_as_the_ipv4_address_it_is(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_standard_rdp_security_opens_without_a_certificate(pool: PgPool) {

@@ -64,7 +64,7 @@ async fn event_messages(pool: &PgPool) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_031_a_down_device_is_tried_and_a_failed_wake_still_starts(pool: PgPool) {
@@ -74,7 +74,7 @@ async fn ra_031_a_down_device_is_tried_and_a_failed_wake_still_starts(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_031_an_up_device_is_not_tried(pool: PgPool) {

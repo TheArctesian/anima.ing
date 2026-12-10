@@ -21,7 +21,7 @@ pub(crate) const SYSTEM_HOME: &str = "/var/lib/anima-daemon";
 pub(super) const SYSTEM_UNIT_FILE: &str = "/etc/systemd/system/anima-daemon.service";
 
 /// After a `bootout`, launchd answers EIO for some seconds while it takes the old service out.
-const BOOTSTRAP_RETRIES: &[Duration] = &[
+pub(super) const BOOTSTRAP_RETRIES: &[Duration] = &[
     Duration::from_secs(1),
     Duration::from_secs(2),
     Duration::from_secs(3),

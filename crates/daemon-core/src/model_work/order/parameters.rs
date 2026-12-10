@@ -16,8 +16,8 @@ use crate::model_work::names::{
 use crate::model_work::releases::Release;
 use crate::model_work::settings::{self, ServerSettings};
 use crate::wire::WorkType::{
-    self, ApplicationApply, ApplicationBack, ApplicationRemove, Build, ContainerAction, Runner,
-    Unknown,
+    self, ApplicationApply, ApplicationBack, ApplicationRemove, Build, ContainerAction,
+    DockerPrune, Runner, Unknown,
 };
 
 type Object = Map<String, Value>;
@@ -318,6 +318,6 @@ pub fn read(
             Ok(Parameters::Drain { seconds })
         }
         Build | Runner | ContainerAction | ApplicationApply | ApplicationBack
-        | ApplicationRemove | Unknown => Err(Cause::TypeUnknown),
+        | ApplicationRemove | DockerPrune | Unknown => Err(Cause::TypeUnknown),
     }
 }

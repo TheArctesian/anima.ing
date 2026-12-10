@@ -11,7 +11,7 @@ use crate::hub::{error, start};
 
 const PAGES: &[&[(&str, &str)]] = &[&[("a", "1"), ("b", "1")], &[("c", "1")], &[("d", "1")]];
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_005_a_run_row_records_its_trigger_times_and_counts(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -37,7 +37,7 @@ async fn src_005_a_run_row_records_its_trigger_times_and_counts(pool: PgPool) {
     assert_eq!(account["lastSyncAt"], at);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_012_a_rerun_over_the_same_records_writes_nothing(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -54,7 +54,7 @@ async fn src_012_a_rerun_over_the_same_records_writes_nothing(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_a_page_whose_records_fail_to_store_does_not_move_the_slice(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -95,7 +95,7 @@ async fn src_007_a_page_whose_records_fail_to_store_does_not_move_the_slice(pool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_a_run_whose_claim_was_taken_writes_nothing(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -117,7 +117,7 @@ async fn src_007_a_run_whose_claim_was_taken_writes_nothing(pool: PgPool) {
     assert_eq!((sync, outcome), (None, None), "the stale run ended nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_002_with_the_consumer_off_no_request_leaves_the_hub(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -140,7 +140,7 @@ async fn ext_002_with_the_consumer_off_no_request_leaves_the_hub(pool: PgPool) {
     assert_eq!(kit.stub.gets(), ["/pages/1", "/pages/2", "/pages/3"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_002_switching_the_consumer_off_mid_run_stops_it_and_on_resumes_it(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -168,7 +168,7 @@ async fn ext_002_switching_the_consumer_off_mid_run_stops_it_and_on_resumes_it(p
     assert_eq!(items(&pool, id).await.len(), 4);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_a_run_sends_at_most_two_thousand_requests_and_the_next_resumes(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;

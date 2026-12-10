@@ -6,6 +6,8 @@
 
 export type KeyGroup = 'general' | 'threads' | 'composer' | 'terminal' | 'panels' | 'browser' | 'usage';
 
+export const MODE_SHORTCUT = 'mod+shift+.';
+
 export interface KeyRule {
   readonly key: string;
   readonly command: string;
@@ -24,6 +26,9 @@ export const MODEL_JUMPS: readonly KeyRule[] = Array.from({ length: 9 }, (_, ind
   when: 'modelPickerOpen && isDesktop',
 }));
 
+export const NEXT_NEEDS_YOU = 'mod+shift+f8';
+export const DONE_NEXT_NEEDS_YOU = 'mod+shift+f9';
+
 /** T3 Code's defaults, in its order: when two rules match a key, the later one wins. */
 export const KEY_RULES: readonly KeyRule[] = [
   { key: 'mod+b', command: 'sidebar.toggle' },
@@ -31,6 +36,7 @@ export const KEY_RULES: readonly KeyRule[] = [
   { key: 'shift+f6', command: 'workspace.focusPrevious' },
   { key: 'mod+f6', command: 'workspace.focusNext' },
   { key: 'mod+shift+f6', command: 'workspace.focusPrevious' },
+  { key: MODE_SHORTCUT, command: 'mode.toggle', when: 'isDesktop && !terminalFocus' },
   { key: 'mod+[', command: 'navigation.back', when: '!terminalFocus' },
   { key: 'mod+]', command: 'navigation.forward', when: '!terminalFocus' },
   { key: 'mod+j', command: 'terminal.toggle' },
@@ -82,6 +88,8 @@ export const KEY_RULES: readonly KeyRule[] = [
   { key: 'mod+o', command: 'editor.openFavorite' },
   { key: 'mod+shift+[', command: 'thread.previous' },
   { key: 'mod+shift+]', command: 'thread.next' },
+  { key: NEXT_NEEDS_YOU, command: 'thread.nextNeedsYou', when: '!terminalFocus && !editableFocus' },
+  { key: DONE_NEXT_NEEDS_YOU, command: 'thread.doneNextNeedsYou', when: '!terminalFocus && !editableFocus' },
   { key: 'mod+shift+c', command: 'thread.copyReference', when: '!terminalFocus' },
   { key: 'mod+shift+s', command: 'thread.settle', when: '!terminalFocus' },
   { key: 'mod+shift+p', command: 'thread.pin', when: '!terminalFocus' },
@@ -186,7 +194,7 @@ export interface Pressed {
 }
 
 /** The keys whose physical place (`KeyboardEvent.code`) names them when Shift or the layout gives a different character. */
-const PLACES: Readonly<Record<string, string>> = { BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-' };
+const PLACES: Readonly<Record<string, string>> = { BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-', Period: '.' };
 
 /** The key a physical place stands for: `KeyK` is `k`, `Digit1` is `1`, `BracketLeft` is `[`. */
 function placeKey(code: string): string | undefined {

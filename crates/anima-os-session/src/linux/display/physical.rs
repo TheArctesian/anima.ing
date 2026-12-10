@@ -18,6 +18,9 @@ struct Attachment {
     pid: u32,
     #[serde(rename = "bootId")]
     boot_id: String,
+    /// The number of the screen attachment (os/console/physical.py); the console locks when it changes.
+    #[serde(default, rename = "attachment")]
+    _screen: u64,
 }
 
 fn current() -> Result<Attachment> {
@@ -84,4 +87,22 @@ pub(super) async fn run(
     let mut args = vec![display.as_str(), authority.as_str(), program];
     args.extend_from_slice(arguments);
     command::run("/run/current-system/sw/bin/env", &args, input, seconds).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Attachment;
+
+    #[test]
+    fn the_record_of_the_physical_console_is_read() {
+        let record = br#"{"DISPLAY": ":0", "XAUTHORITY": "/home/admin/.Xauthority", "pid": 42, "bootId": "b", "attachment": 3}"#;
+        let found: Attachment = serde_json::from_slice(record).expect("record parses");
+        assert_eq!((found.display.as_str(), found.pid), (":0", 42));
+        assert!(
+            serde_json::from_slice::<Attachment>(
+                br#"{"DISPLAY": ":0", "XAUTHORITY": "/a", "pid": 1, "bootId": "b", "other": 1}"#
+            )
+            .is_err()
+        );
+    }
 }

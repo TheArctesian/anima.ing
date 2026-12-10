@@ -6,16 +6,28 @@ This table is the only record of what is released (PLN-016). A different documen
 
 | Target | Feed | Newest version | State | Evidence |
 | --- | --- | --- | --- | --- |
-| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | Both public feeds gave 0.8.24. The updater signature verified. Stapler and Gatekeeper accepted the downloaded DMG. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
-| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first public Linux release. | Published | The public feed gave 0.8.24. The updater signature verified. The published AppImage opened the Anima window in a clean Xvfb session on Framework. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
+| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.34 (2026-12-07 Pacific, commit `a31dc5501`, a promotion of `staging`). 0.8.24 (2026-11-29, commit `d3f3fb775`) was the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | On 2026-12-10 both public feeds gave 0.8.34. [Release run 47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598): the jobs `macos` and `bucket` passed. For 0.8.24: the updater signature verified, and Stapler and Gatekeeper accepted the downloaded DMG ([release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665)) |
+| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.34 (2026-12-07 Pacific, commit `a31dc5501`). 0.8.24 (2026-11-29, commit `d3f3fb775`) was the first public Linux release. | Published | On 2026-12-10 the public feed gave 0.8.34. [Release run 47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598): the jobs `linux` and `bucket` passed. For 0.8.24: the updater signature verified, and the published AppImage opened the Anima window in a clean Xvfb session on Framework ([release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665)) |
 
 The bundled macOS command in 0.8.24 reported its version and started an MCP session with a test hub on loopback. The Linux AppImage carried the command at the same version. The update that the operator saw on a second Mac with 0.2.0 is in Section 3 of [hosted-mode.md](../proposals/hosted-mode.md). HT-036, REL-1 and HT-153 remain open for the installed update and sign-in checks. [Human checks](../need-human-testing.md)
+
+The release commits on `main` after 0.8.24, with the result of the run of the release workflow of each one. A failed run can have published the desktop files: the result of each job is in the run. 0.8.27 to 0.8.29 have no release run.
+
+| Version | Day (Pacific) | Commit | Run | Result |
+| --- | --- | --- | --- | --- |
+| 0.8.25 | 2026-12-02 | `c6679968b` | [46847748633](https://github.com/TheArctesian/anima.ing/actions/runs/46847748633) | Passed |
+| 0.8.26 | 2026-12-02 | `29e7b75f9` | [47049865814](https://github.com/TheArctesian/anima.ing/actions/runs/47049865814) | Failed: the job `linux` failed; the job `macos` passed |
+| 0.8.30 | 2026-12-04 | `616336210` | [47450541376](https://github.com/TheArctesian/anima.ing/actions/runs/47450541376) | Failed: the job "Hosted fleet handoff" failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.31 | 2026-12-05 | `d7e93fbc8` | [47542792292](https://github.com/TheArctesian/anima.ing/actions/runs/47542792292) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.32 | 2026-12-06 | `7b91807e1` | [47688673624](https://github.com/TheArctesian/anima.ing/actions/runs/47688673624) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.33 | 2026-12-06 | `f526b768a` | [47704266360](https://github.com/TheArctesian/anima.ing/actions/runs/47704266360) | Passed |
+| 0.8.34 | 2026-12-07 | `a31dc5501` | [47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
 
 The releases 0.2.0 and 0.2.1 carry the program under its old name, `anima-agent`, and without its version report: the commits of R-122 and R-126 are not in them.
 
 Spec: Sections 3.9 (UPD-001 to UPD-012) and 3.10 (Builds), DNS-007.
 
-Two paths make a release. The first is the Builds view of a hub that holds the updater key: the paragraphs below and the section "Once, by the operator" describe it, and the operator does not use that hub now (R-175). The second is the release workflow of GitHub Actions (R-179), which is built and not yet run: see "The release workflow".
+Two paths make a release. The first is the Builds view of a hub that holds the updater key: the paragraphs below and the section "Once, by the operator" describe it, and the operator does not use that hub now (R-175). The second is the release workflow of GitHub Actions (R-179), which published each release from 0.8.24 (2026-11-29): see "The release workflow".
 
 On the first path a release starts only from the Builds view (BLD-001, UPD-007). The operator's builders build each
 target and upload the unsigned files to the R2 bucket `anima-releases`. The hub checks them, signs
@@ -307,18 +319,22 @@ internal TestFlight and the Anima OS preview, to the qualified `staging` tree.
    Restrict the nightly environments to `main`. Set `ANIMA_NIGHTLY_BUILDS` to `on` to build and
    sign artifacts. Use disposable GUI environments for install checks. Complete the
    isolation checks in HT-225 before enabling `ANIMA_NIGHTLY_PUBLISH`.
-   `nightly-publish` uses `NIGHTLY_RELEASES_ENDPOINT`, `NIGHTLY_R2_ACCESS_KEY_ID` and
-   `NIGHTLY_R2_SECRET_ACCESS_KEY`. Limit its token to `anima-nightlies`. Retry a failed
-   publication from the same run so it uses the existing signed files.
+   The publish job runs on `main` in `release-publish`. Its first credential step uses
+   the existing R2 key to issue a 20-minute session for `anima-nightlies`. The publisher
+   receives the session and no parent secret. Use `ANIMA_NIGHTLY_PUBLISH=check` to test
+   the production credential without uploading files. The job checks that the session
+   can list the nightly bucket and that the stable bucket denies the request.
+   Set `ANIMA_NIGHTLY_PUBLISH=on` after HT-225. Retry a failed publication from the same
+   run so it uses the existing signed files.
 4. Run **Stable promotion** manually on `main`. It rehearses the selected `staging`
    commit or exact source input. It computes the merge with `main` first and `staging`
    second. A conflict, changed tree, or missing full qualification stops it. Manual runs
-   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Sunday Pacific. It selects the latest qualified staging tree available when the run starts.
+   have no push step. `ANIMA_SUNDAY_REHEARSAL` runs this proof at 03:00 Pacific time on Sunday and on Wednesday (R-791; the name of the variable is historical). It selects the latest qualified staging tree available when the run starts.
 5. After an approved rehearsal, configure `stable-promotion` with the repo-scoped
    `ANIMA_STABLE_PROMOTION_TOKEN`, an external GitHub credential with contents write
    permission and permission to advance protected `main`. Keep the environment limited
    to `main`. Enable `ANIMA_SUNDAY_PROMOTION` only when the operator commissions the
-   schedule. The job refuses a changed parent at Git's push negotiation. The normal
+   schedule. It switches the promotion on both days, Sunday and Wednesday. The job refuses a changed parent at Git's push negotiation. The normal
    push workflows publish, including the private hosted canary and fleet handoff. Check
    each publication's outcome and rerun its failed jobs on the same commit if necessary.
    `ANIMA_STABLE_RELEASE_HOLD=on` stops the scheduled promotion before it moves `main`.
@@ -402,7 +418,45 @@ A Mac with 0.2.1 from the DMG: the application reads its feed at start and each 
 | The token can read but cannot write | The job `bucket` only reads | The first write is a file of Linux under a new version folder; the feeds are not changed when it fails. Make a token with "Object Read & Write" for that bucket, set the two secrets, and select "Re-run failed jobs" |
 | The public address does not give a new file | No trial puts a file | `publish` reads each file at `https://releases.anima.ing` before it writes a feed. The address did not keep an answer in its cache on 2026-11-19 (`cf-cache-status: DYNAMIC` for a feed, for the DMG and for the 404 of Linux) |
 | `publish` stops between Linux and macOS | — | The Linux feed is new and the macOS feeds still give 0.2.1. "Re-run failed jobs" writes the same files again and goes on. If you do not, the next push that is a release publishes both |
-| The AppImage does not start on a Linux computer | No machine of GitHub starts it | The check of the operator (R-192, HT-036 step 2). It is the reason that the switch is off |
+| The AppImage does not start on a Linux computer | The original trial checked extraction only | Run the FUSE 3 startup check below and the operator's desktop check (R-192, HT-036 step 2) |
+
+#### FUSE 3 startup (INS-005)
+
+The release and nightly Linux builds run `deploy/bin/appimage-fuse-check` on the built file. The
+container has `fuse3` and removes its unsuffixed compatibility link. If it can open `/dev/fuse`,
+it starts the AppImage directly and through the generated launcher, as an unprivileged user with
+both a setuid helper and then a capability-only helper. The launcher must start with
+both helpers absent and the environment unset, even when the runner cannot provide `/dev/fuse`.
+It must also start under `no_new_privs` while a setuid helper is present. A sandboxed agent session
+(for example the MCP server of a coding agent) runs with `no_new_privs` or in a user namespace that
+does not map root, so no setuid helper can mount there. The launcher reads `/proc/self/status` and
+`/proc/self/uid_map` and selects extract-and-run in that case, unless the caller set
+`FUSERMOUNT_PROG` or `APPIMAGE_EXTRACT_AND_RUN`.
+
+The 0.8.31 Linux build used [Tauri CLI 2.12.4](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy.rs),
+which fetched `linuxdeploy-07333c6` and the `continuous` AppImage plugin. The built file reports
+[type2-runtime `fedfad5`](https://github.com/AppImage/type2-runtime/commit/fedfad51acc2860b2916a1eef32ba4a500ff31ef).
+That runtime recognizes `fusermount3` in `PATH` but its automatic search requires a root-owned
+setuid helper. An explicit `FUSERMOUNT_PROG` skips that search. The upstream
+[non-setuid helper fix](https://github.com/AppImage/type2-runtime/pull/151) is open as of 2026-12-05.
+The 0.8.31 artifact exited 127 in an amd64 container with a non-setuid `fusermount3`. With mount
+capability on that helper, the new launcher selected it and the bundled CLI answered MCP
+`initialize` using a loopback test hub. The local Docker host emulated the AppImage with QEMU.
+
+The Linux bundle builds that pinned upstream source with a small local fallback for
+`/usr/bin/fusermount3`. The runtime keeps upstream's setuid search and respects an explicit
+`FUSERMOUNT_PROG`. If automatic discovery finds no helper, it accepts the system path only when
+it resolves to a root-owned executable regular file without group or other write access. A
+non-setuid helper elsewhere on `PATH` is not eligible through this fallback.
+
+The
+[linuxdeploy plugin](https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/blob/536b068787179ea901964bd7dabc7bf61e4941c3/src/main.cpp)
+accepts `LDAI_RUNTIME_FILE` and passes it to `appimagetool --runtime-file` during bundling. The Tauri
+AppImage config has no runtime field. The build compares the resulting AppImage prefix with the
+selected runtime, excluding the digest slot filled by `appimagetool`, before release or nightly
+hashing and signing. The pinned source archive,
+upstream build scripts with their dependency hashes, and the patch are the corresponding source
+for the runtime. Replace the local patch when a reviewed upstream runtime supports the same hosts.
 
 #### The steps
 

@@ -8,12 +8,12 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 | `bun run baseline -- --base <ref>` | CQ-011 | `baseline.json` has no new path, new signal or larger value than at `<ref>` (default `origin/dev`) |
 | `bun run names` | CQ-030 | Banned words in file, folder and type names |
 | `bun run imports` | REPO-004 | No hub domain uses another domain's `store`; no domain cycle |
-| `bun run documents` | PLN-016, PLN-017, PLN-019 to PLN-023 | Document links resolve; each plan is in the register, each work item in its index and each mockup in its index (PLN-019); each plan gives its kind and state in its header and the register agrees (PLN-020; `bun run register` writes it); a number of the rulings log names one ruling (PLN-021); a claim is complete and one claim holds a task (PLN-022; `claim-not-complete`, `task-claimed-twice`); a mockup in state Built names the commit it was compared at in its record, and no layout file of its screens has a later commit; the table of the index is the one the records give (PLN-019; `mockup-not-compared`, `mockup-commit-not-found`, `mockup-without-screens`, `screen-changed-after-mockup`, `mockup-table-stale`, `mockup-table-not-generated`, `mockup-record-without-mockup`); the operator queue agrees with the documents and a task for an agent links to a document whose state permits a build (PLN-023, PLN-007; `queue-out-of-date`, `queue-without-list`, `agent-task-without-link`, `agent-task-in-unapproved-document`); the register has its generated list and each plan has evidence (`register-without-list`, `plan-without-evidence`); a known duplicate still has two owners (`known-duplicate-has-one-owner`); one document defines each requirement identifier (`duplicate-identifiers.txt` is the shrink-only list of the known ones) |
+| `bun run documents` | PLN-014, PLN-016, PLN-017, PLN-019 to PLN-023 | Document links resolve; each plan is in the register, each work item in its index and each mockup in its index (PLN-019); each plan gives its kind and state in its header and the register agrees (PLN-020; `bun run register` writes it); a number of the rulings log names one ruling (PLN-021); a claim is complete and one claim holds a task (PLN-022; `claim-not-complete`, `task-claimed-twice`); a mockup in state Built names the commit it was compared at in its record, and no layout file of its screens has a later commit; the table of the index is the one the records give (PLN-019; `mockup-not-compared`, `mockup-commit-not-found`, `mockup-without-screens`, `screen-changed-after-mockup`, `mockup-table-stale`, `mockup-table-not-generated`, `mockup-record-without-mockup`); the operator queue agrees with the documents and a task for an agent links to a document whose state permits a build (PLN-023, PLN-007; `queue-out-of-date`, `queue-without-list`, `agent-task-without-link`, `agent-task-in-unapproved-document`); the queue lists each human check whose state is Open: the state line of the entry wins, then its row in the table "Open", and an entry with neither is Open; the states are Open, Passed, Failed, Deferred and Closed (closed by the operator with no run, not Passed); the section that holds an entry does not decide its state; the table "Open" has no row of a Passed, Deferred or Closed entry, and a state line and its row agree (PLN-014; `human-check-row-not-open`, `human-check-state-differs`); the register has its generated list and each plan has evidence (`register-without-list`, `plan-without-evidence`); a known duplicate still has two owners (`known-duplicate-has-one-owner`); one document defines each requirement identifier (`duplicate-identifiers.txt` is the shrink-only list of the known ones) |
 
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-one gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-two gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
@@ -31,11 +31,12 @@ It runs twenty-one gates as separate processes, in this order, and stops at the 
 14. `bun run check`
 15. `bun run test`
 16. `bun run --cwd apps/client build`
-17. `bun run quality:limits`
-18. `bun run quality:names`
-19. `bun run quality:imports`
-20. `bun run quality:documents`
-21. `bun run quality:baseline -- --base <BASE_REF>`
+17. `bun deploy/bin/docker-patches-check.ts` (each bun patch file of `patchedDependencies` is copied into the hub image before the first `bun install` of its stage)
+18. `bun run quality:limits`
+19. `bun run quality:names`
+20. `bun run quality:imports`
+21. `bun run quality:documents`
+22. `bun run quality:baseline -- --base <BASE_REF>`
 
 Gates 6 to 11 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.
@@ -201,13 +202,15 @@ each train with its state and the branches of the next one.
   The oldest pass comes first, then the name. The batch holds at most 12 branches that
   merge with `dev`. The conductor tries each branch on `dev` with `git merge-tree` before it takes it: a branch
   with a conflict that a hand must solve takes no place, the next branch takes it, and the branch is left out
-  with its line (below) until it or `dev` moves.
+  with its line (below) until it moves.
 - **The train.** The conductor merges the batch in that order on the `dev` of the moment, each branch with
   the steps of `bin/merge.ts` (the generated files written again, the numbers, the merge commit, the document
   gates on the commit). A branch with a conflict, or whose document gates fail, is left out with one line
   that says why: the conflicting files, or the failed check and its first fault. A note on its tip
-  (`refs/notes/train-left-out`) keeps that line, and `--plan` and each later step of the conductor print it
-  until the branch moves. The result is pushed as the branch `train/<commit of dev>-<time>`, and the gates are started for
+  (`refs/notes/train-left-out`) keeps that line. A tip with that note does not go into a batch again, as a
+  refused tip (below): it stays out until the branch moves or its own gates pass again after the note, so a
+  branch that does not merge cannot take the same places of the batch at each step. `--plan` and each later
+  step of the conductor print the line until then. The result is pushed as the branch `train/<commit of dev>-<time>`, and the gates are started for
   it one time, on the commit as it is.
 - **The landing.** When those gates pass and `dev` is still the commit that the train stands on, `dev` moves
   to the commit of the train in one push that is not forced. The tree that was tested is the tree of `dev`,
@@ -225,11 +228,18 @@ each train with its state and the branches of the next one.
   which and lands nothing: the train is made again on the new `dev` and its gates run one more time.
 - **Each branch has a reason.** `bun quality/bin/train.ts --plan` names each branch that is not in `dev`:
   ready, or why it is not taken (its gates still run, ended with a failure, passed for an older commit, did
-  not run, it failed alone in a train), or the documents in which it has a conflict with `dev`. The
+  not run, it failed alone in a train, or "left out at <time>: <reason>; push a new commit" when a train left
+  that tip out), or the documents in which it has a conflict with `dev`. The
   conductor writes the same lines into the summary of its run, apart from branches that never had a run.
+- **A runner disconnect (B8s).** If GitHub reports one required job lost its hosted runner on the
+  first attempt and the job has no failed step, the conductor lets the other jobs finish. It then
+  asks GitHub to rerun that job and its dependents on the same run and commit. The aggregate gate
+  must still pass. GitHub's attempt number limits this to one retry. A failed base, an independent
+  job failure, a refused retry, or a failure on the retry follows the split rule.
 - **A failure.** The next train holds the first half of the failed one, in the same order. A branch that
   fails alone is refused: a note on its tip (`refs/notes/train`) keeps it out until the branch moves or its
-  own gates pass again (`gh run rerun`). The conductor saves that note before it removes the train; if origin
+  own gates pass again (`gh run rerun`). A branch that the train left out at its merge is kept out the same
+  way, by its note in `refs/notes/train-left-out`. The conductor saves that note before it removes the train; if origin
   does not take the note, the train stays and the next step tries again. A cancelled run is no verdict: the
   train is built again.
 - **What no longer happens.** A branch does not run again because `dev` moved. With n branches that passed,

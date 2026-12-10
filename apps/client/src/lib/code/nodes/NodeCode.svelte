@@ -2,6 +2,7 @@
   import ThreadConversation from '../mobile/ThreadConversation.svelte';
   import { mobileCodeApi } from '../mobile/api';
   import Approval from './Approval.svelte';
+  import MobileInventory from './mobile/MobileInventory.svelte';
   import Previews from './preview/Previews.svelte';
   import ProviderLogin from './ProviderLogin.svelte';
   import Workspaces from './workspace/Workspaces.svelte';
@@ -23,7 +24,7 @@
   import '../kit/code.css';
   import './nodes.css';
 
-  const { onlocal, returnLabel = 'Code on this computer' }: { onlocal?: () => void; returnLabel?: string } = $props();
+  const { onlocal, returnLabel = 'Code on this computer', startOn = '' }: { onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
   const hub = useHub();
   const api = nodeCodeApi(hub);
   const transcriptApi = mobileCodeApi(hub);
@@ -137,7 +138,7 @@
         const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
         return pending !== null && isMove(pending.action);
       });
-      device = recovering?.id ?? machines[0]?.id ?? '';
+      device = recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
       void refresh();
     });
     const timer = setInterval(() => {
@@ -162,6 +163,7 @@
       <label>Node<select bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option>{#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}</select></label>
       <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
+        <MobileInventory {hub} {device} />
         <Workspaces {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
           onuse={(id) => { if (id !== chosen) { chosen = ''; requestedWorkspace = id; void refresh(); } }}
           onmoved={followMove} />

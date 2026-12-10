@@ -73,7 +73,7 @@
 
   /* 12 + 28 + 12 px: the toggle of the list stands in the corner, so the path starts after it (T3 Code). */
   .inset :global([data-code-band]) {
-    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm));
+    padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space, 0px));
   }
 
   .head :global([data-code-band]) {

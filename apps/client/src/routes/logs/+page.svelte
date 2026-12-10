@@ -34,8 +34,12 @@
 
 <div data-logs-page={phone ? '' : undefined}>
   {#if phone}
-    <LogsHead text={feed.filter.text} onTextChange={(text) => { feed.setFilter({ ...feed.filter, text }); }} />
-    <LogChips filter={feed.filter} onChange={(next) => { feed.setFilter(next); }} />
+    <!-- One row: the chips, then the search button; the bar already says this is Logs, so the title is for screen readers. -->
+    <h1 class="unseen">Logs</h1>
+    <div class="phone-logs-top">
+      <LogChips filter={feed.filter} onChange={(next) => { feed.setFilter(next); }} />
+      <LogsHead text={feed.filter.text} onTextChange={(text) => { feed.setFilter({ ...feed.filter, text }); }} />
+    </div>
   {:else}
     <div class="pagehead"><h1>Logs</h1></div>
     <LogFilters
@@ -51,10 +55,20 @@
 </div>
 
 <style>
+  .unseen {
+    position: absolute;
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The compact title of every page (PageHeader). */
   h1 {
     margin: 0 0 var(--space-4);
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-light);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 </style>

@@ -4,6 +4,8 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import RepositorySource, { type Source } from './RepositorySource.svelte';
+  import ComposeEditor from './ComposeEditor.svelte';
   import GoBack from './GoBack.svelte';
   import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
@@ -20,6 +22,8 @@
   let targets = $state.raw<readonly ApplyTarget[] | null>(null);
   let target = $state('');
   let compose = $state('');
+  let fromRepository = $state(false);
+  let source = $state<Source>({ repository: '', ref: '', path: 'compose.yaml', follow: 'PINNED' });
   let environment = $state('');
   let applicationId = $state('');
   let draftId = '';
@@ -31,13 +35,14 @@
   let syntax = $state.raw<ComposeCheck | null>(null);
   let problem = $state('');
   let sending = $state(false);
-  let checking = $state(false);
   let reading = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const encoder = new TextEncoder();
   const fileLimit = $derived(encoder.encode(compose).length > 256 * 1024 || encoder.encode(environment).length > 64 * 1024);
-  const ready = $derived(target !== '' && compose.trim() !== '' && !fileLimit && !checking && syntax?.syntaxValid !== false);
+  const sourceReady = $derived(source.repository !== '' && source.ref.trim() !== '' && source.path.trim() !== '');
+  const fileReady = $derived(compose.trim() !== '' && syntax?.syntaxValid !== false);
+  const ready = $derived(target !== '' && !fileLimit && (fromRepository ? sourceReady : fileReady));
 
   onDestroy(() => {
     clearTimeout(timer);
@@ -76,32 +81,22 @@
     syntax = null;
   }
 
-  async function checkSyntax(): Promise<void> {
-    if (checking || compose.trim() === '' || fileLimit) return;
-    checking = true;
-    problem = '';
-    const file = compose;
-    const answer = await calls.check(file);
-    checking = false;
-    if (!open || compose !== file) return;
-    if (answer.ok) syntax = answer.value;
-    else problem = answer.error.message;
-  }
-
   async function queue(): Promise<void> {
     if (!ready || sending || reading || status !== null) return;
     sending = true;
     problem = '';
     const id = applicationId.trim();
     if (id === '' && draftId === '') draftId = crypto.randomUUID();
-    const answer = await calls.queue({
+    const common = {
       deviceId: target,
       applicationId: id === '' ? draftId : id,
-      composeFile: compose,
       environmentFile: environment === '' ? null : environment,
       pull: id === '' || pull,
       keepPrevious,
-    });
+    };
+    const answer = fromRepository
+      ? await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() })
+      : await calls.queue({ ...common, composeFile: compose });
     sending = false;
     if (!open) return;
     if (!answer.ok) {
@@ -191,28 +186,21 @@
               {#each targets as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
             </Select>
           </label>
-          <label class="field">Compose file
-            <textarea rows="9" spellcheck={false} autocapitalize="none" bind:value={compose} oninput={() => { syntax = null; }}></textarea>
-          </label>
-          <div class="syntax">
-            <FormButton size="sm" busy={checking} aria-disabled={compose.trim() === '' || fileLimit} onclick={() => void checkSyntax()}>Check syntax</FormButton>
-            {#if syntax !== null}
-              {#if syntax.syntaxValid}<span role="status">Syntax passed.</span>
-              {:else}
-                <ul aria-label="Compose syntax errors">
-                  {#each syntax.problems.filter((entry) => entry.severity === 'ERROR').slice(0, 4) as entry, index (index)}
-                    <li>Line {entry.line}, column {entry.column} · {entry.code.toLowerCase().replaceAll('_', ' ')}</li>
-                  {/each}
-                </ul>
-              {/if}
-            {/if}
+          <div class="source" role="radiogroup" aria-label="Source">
+            <label><input type="radio" bind:group={fromRepository} value={false} /> Paste a file</label>
+            <label><input type="radio" bind:group={fromRepository} value={true} /> From a repository</label>
           </div>
-          <details open={environment !== ''}>
-            <summary>Environment file</summary>
-            <label class="field">Variables
-              <textarea rows="4" placeholder="NAME=value" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={environment}></textarea>
-            </label>
-          </details>
+          {#if fromRepository}
+            <RepositorySource {calls} bind:source />
+            <details open={environment !== ''}>
+              <summary>Environment file</summary>
+              <label class="field">Variables
+                <textarea rows="4" placeholder="NAME=value" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={environment}></textarea>
+              </label>
+            </details>
+          {:else}
+            <ComposeEditor calls={calls} bind:compose bind:environment bind:syntax tooLarge={fileLimit} />
+          {/if}
           <details open={applicationId !== ''}>
             <summary>Update an existing application</summary>
             <label class="field">Application ID
@@ -259,25 +247,6 @@
     border: 0;
   }
 
-  textarea {
-    box-sizing: border-box;
-    inline-size: 100%;
-    min-block-size: var(--control-lg);
-    padding: var(--space-3);
-    background: var(--surface-sunken);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-    resize: vertical;
-  }
-
-  textarea:focus-visible {
-    outline: var(--border-thin) solid var(--accent);
-  }
-
   summary {
     margin-block: var(--space-3) var(--space-2);
     color: var(--text-secondary);
@@ -285,7 +254,7 @@
   }
 
   .track,
-  .syntax {
+  .source {
     display: flex;
     flex-wrap: wrap;
     align-items: end;

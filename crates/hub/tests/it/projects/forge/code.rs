@@ -1,5 +1,7 @@
 //! PRJ-033, K-E1 Section 13.8: the code browser over each kind of answer GitHub gives.
 
+mod compose_source;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -35,7 +37,7 @@ fn listing(count: usize) -> Value {
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_directory_comes_back_directories_first_with_each_kind(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -68,7 +70,7 @@ async fn prj_033_a_directory_comes_back_directories_first_with_each_kind(pool: P
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_directory_of_1000_entries_may_have_more(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/contents/full", &listing(1_000));
@@ -81,7 +83,7 @@ async fn prj_033_a_directory_of_1000_entries_may_have_more(pool: PgPool) {
     assert_eq!(short["data"]["codeDirectory"]["partial"], false);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_text_file_comes_back_with_its_page(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -104,7 +106,7 @@ async fn prj_033_a_text_file_comes_back_with_its_page(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_binary_and_too_large_files_come_back_without_content(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok(
@@ -156,7 +158,7 @@ async fn prj_033_binary_and_too_large_files_come_back_without_content(pool: PgPo
     assert_eq!(endless["data"]["codeFile"]["path"], "endless.log");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_directory_where_a_file_was_asked_and_the_reverse_are_validation(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/contents/src", &listing(2));
@@ -173,7 +175,7 @@ async fn prj_033_a_directory_where_a_file_was_asked_and_the_reverse_are_validati
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_link_and_a_submodule_are_not_files_and_a_link_is_never_followed(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -210,7 +212,7 @@ async fn prj_033_a_link_and_a_submodule_are_not_files_and_a_link_is_never_follow
 }
 
 /// GitHub answers a link to a file in the same repository with that file (decisions item 13).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_link_github_resolved_shows_the_path_github_read(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok(
@@ -228,7 +230,7 @@ async fn prj_033_a_link_github_resolved_shows_the_path_github_read(pool: PgPool)
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_code_failures_have_their_code_and_fixed_words(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(

@@ -43,7 +43,6 @@ impl Dispatch {
         let guard = open_dispatch()?;
         write_receipt(
             DISPATCH,
-            "hosting-dispatch.pending",
             &Receipt {
                 schema: 1,
                 id: Uuid::now_v7(),

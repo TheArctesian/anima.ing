@@ -326,6 +326,43 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
+| SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
+| SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
+| SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-429 | An application that the operator removed came back at the next commit of its branch. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-431 | The check of a branch applied a commit from a source that the operator changed during the check. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-430 | Under REVIEW, `applyPendingSource` applies the commit that waits at the call, which may be newer than the commit that the operator read. Medium | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
+| SF-428 | The apply was queued before the source was recorded. Medium | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-432 | A symbolic link in the repository leads the read of the Compose file to a different file. Low | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
+| SF-426 | The check of each branch reads 100 commits, and many sources can use the GitHub allowance of one account. Low | A Compose file from a repository (task H23, HOST-039) | Open (the read of the head is corrected on the branch `hosted/h23-repo-source`) |
+| SF-425 | An AI agent with the `anima` command and a login token can switch AUTO on. Low | A Compose file from a repository (task H23, HOST-039) | Accepted by the operator (2026-12-05, R-759: "Single operator"). The weakness stays |
+| SF-422 | A job can reach the public address of its machine or of its router. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
+| SF-420 | The network rule denies the hub by the addresses of the day of `jobs on`. Low | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
+| SF-419 | The disk limit of a job is a watch, not a quota. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
+| SF-416 | `jobs on` copies files that the person can change while it waits for the answer. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
+| SF-417 | The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor. Medium | Linux jobs (task W4) | Open (built in `8c6e46b84`) |
+| SF-418 | The configuration of podman of the computer reaches each job. Low | Linux jobs (task W4) | Open |
+| SF-421 | Small gaps of the jobs program. Low | Linux jobs (task W4) | Open |
+| SF-433 | A failed lookup of the name of the hub leaves the hub out of the network rule. Low | Linux and Mac jobs (tasks W4, W4-mac) | Open |
+| SF-436 | A native job may start a job of launchd that runs outside the sandbox profile while the job runs. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763): the bootout stays until step 5 of HT-322 |
+| SF-434 | The build user may be in the group `staff` through a nested group. Medium | Mac jobs (task W4-mac) | Open (corrected in the code of W4-mac; HT-322 checks it) |
+| SF-437 | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem |
+| SF-435 | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
+| SF-438 | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
+| SF-442 | An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical | Bots on the hub (tasks TH204, TH193; TH198) | Open: the runner container lane (R-771); no code calls the install or writes a sign-in for a run |
+| SF-440 | An edited comment passes the gate under its first author. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-441 | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-439 | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-771) |
+| SF-443 | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
+| SF-444 | A resumed Codex thread did not keep the folder of Anima read-only. High | Agent threads, the start that continues a session (task TH209) | Open: the refusal is built on the branch `sessions/th209-daemon-resume`; the send of the profile on `thread/resume` waits for step 8 of HT-344 |
+| SF-445 | `answerAgentThreadRequest` takes a login that declares an AI agent. Medium | Agent threads, a session on a node or on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-448 | The frame of a command on the hub leaves before its receipt commits. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-446 | A command on the hub names no launch that the database checks. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-447 | The hub ends its orphan sessions after the runner can take a new session. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-449 | The socket of the database in the runtime folder was not walled, and peer sign-in maps the person to the superuser. High | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
+| SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -450,7 +487,7 @@ Effect, and who can cause it: The author of a job (for example a pull request fr
 
 Mitigation now: Version 0.2: a machine in the link mode takes no item until K8 has its Unix socket, with a ruling. Task W2 gets the requirement that the network of a job has no loopback address, no link interface and no private range.
 
-State: Open. The operator decided on 2026-11-18 (R-172: "A: fix it first"): the daemon talks to the link over a Unix socket that only it can open, before any runner work. The risk is not accepted. Task W0 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) is built on the branch `daemon/w0-link-socket` (2026-11-18): the link makes a Unix socket for the daemon that only its user can open, and the daemon sends its token to no TCP port. It is not checked on a real machine: [HT-037](need-human-testing.md). The entry stays Open until the operator closes it. What the change does not close: a program of the same user as the daemon can open the socket, so a job must run as a different user (task W2). Until then a machine that reaches its hub through the link takes no item, so the runner path does not work through a hosted hub.
+State: Open. The operator decided on 2026-11-18 (R-172: "A: fix it first"): the daemon talks to the link over a Unix socket that only it can open, before any runner work. The risk is not accepted. Task W0 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) is built on the branch `daemon/w0-link-socket` (2026-11-18): the link makes a Unix socket for the daemon that only its user can open, and the daemon sends its token to no TCP port. It is not checked on a real machine: [HT-037](need-human-testing.md). The entry stays Open until the operator closes it. What the change does not close: a program of the same user as the daemon can open the socket, so a job must run as a different user (task W2). Until then a machine that reaches its hub through the link takes no item, so the runner path does not work through a hosted hub. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): on Linux each job runs as the system user `anima-jobs` in a rootless container with no loopback (task W4); not checked on a real machine: HT-312.
 
 ### SF-005: A machine keeps a job after its lease ended
 
@@ -464,7 +501,7 @@ Effect, and who can cause it: A network fault, an attacker who drops packets, or
 
 Mitigation now: Version 0.2: a `build` ends on the machine when the time of the lease has passed with no accepted report. A `runner` continues, because the hub makes no second attempt of it. A refused token ends each job at once.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the daemon ends a `build` at the end of its lease and a `runner` at its orphan time (`crates/daemon-core/src/work/holding.rs`, with tests); not checked on a real machine: HT-312.
 
 ### SF-006: Each enrolled device can get the secrets of a project
 
@@ -562,7 +599,7 @@ Effect, and who can cause it: A person who controls the hub; a job. Effect: the 
 
 Mitigation now: Version 0.2: the entry is written before the start, also for a refused item, with the commit, the recipe or the runner program and the purposes of the secrets, outside the isolation.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the daemon writes the entry of the log of the machine before `preparing`, and refuses the item when it cannot (`crates/daemon/src/runtime/jobs.rs`).
 
 ### SF-014: The hub can name an old runner program
 
@@ -576,7 +613,7 @@ Effect, and who can cause it: A person who controls the hub. Effect: small, insi
 
 Mitigation now: Version 0.2: the daemon holds the lowest version that it accepts.
 
-State: Open. The text is changed; no code exists.
+State: Open. The text is changed. Built on the branch `daemon/w4-linux-jobs` (2026-12-05): the steps of a runner take the version and the SHA-256 that the checks of the item passed, and the runner starts only when the SHA-256 of the program is that one (`crates/daemon-core/src/work/steps.rs`).
 
 ## The security review of the container work types (task H14, 2026-11-19)
 
@@ -2879,7 +2916,7 @@ Where: [model-work.md](../contracts/compute/model-work.md), version 0.1.
 
 The correction: Waits for the operator (OD-C24, MW-P8). Until he decides, the default list is `unsloth` only.
 
-State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20.
+State: Accepted by the operator (R-342). The stricter form stays a setting at the machine, off by default. Found by a separate reviewer on 2026-11-20. Changed by R-751 (2026-12-05): the machine has no default list now and takes a pull from each organisation; a list that its owner writes is the stricter form. The hub adds a repository of an organisation off its trusted list only when a person confirms it (compute plan Section 4.1.2). The risk of SEC-C-009 (a model file from an owner that no one checked, loaded by a parser with faults, with no isolation by default, SF-299) is accepted by the operator with that ruling.
 
 ### SF-303: The loopback check ran only at the start, and missed children, later listeners, UDP and mapped IPv4. Medium
 
@@ -5171,6 +5208,656 @@ State: Open. Found by the review of task H12 (2026-12-04).
 | D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
 | D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
 
+
+## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
+
+Scope: the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md), as ruling R-757 of
+[rulings.md](rulings.md) approved it. Nothing is built. The two entries record the risks that the operator
+accepted against the recommendation of the draft, with the reason "Single operator".
+
+### SF-424: A runner function uses an installation token with each permission of the App on each repository. Medium
+
+Requirements: PRO-049; PRJ-017, PRJ-039; K-E1 Section 7; LOG-007; question a of OD-W56.
+
+Where: the runner functions of task B2 (`register_runner`, `RemoveRunner` and the reads of runners), when they
+are built in the hub and in `crates/providers/github/`.
+
+What it is: GitHub has no permission for runners alone, so a registration needs Administration, write. The
+runner functions use the installation token of K-E1 Section 7, which carries each permission of the App on each
+repository of the installation: Administration, Contents, Workflows and the others, write (F3 and F4 of the plan).
+A token narrowed to one repository and to the one permission of the function (option A) was not taken.
+
+Effect: a person who gets the token from hub memory, for the rest of its hour, can remove each repository of the
+installation, remove its branch protection and rule sets, add a collaborator or a deploy key, and change its code
+and its workflows. With option A, the same leak reaches one repository and the Administration permission only.
+Only a person who can read the memory of the hub, or a fault that writes the token out, can cause it.
+
+Mitigation now: the token lives in hub memory only, at most 1 hour; it is never written to the database or to a
+log, it has no `Debug`, and its header is marked sensitive (K-E1 Section 7). The hub sends it only to GitHub. The
+JIT configuration that leaves the hub to a machine is not the token (Section B2.5 of the plan). The checkout token
+of K10 stays narrowed. The same installation token is already used by each live read and change of today.
+
+The correction: none. A later ruling can take option A: a scope argument for `ask`, `change` and
+`register_runner`, and a narrowed mint in K-E1 Section 7.
+
+State: Accepted (R-757). The operator, 2026-12-06, relayed: question a, option B, "Single operator".
+
+### SF-423: On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium
+
+Requirements: PRO-049, PRO-070; K10 Section 6.2; question c of OD-W56.
+
+Where: the check before each registration (Section B2.7 of the plan), when it is built in the hub.
+
+What it is: the hub refuses a runner for a public repository only. For a private repository, it does not read
+`run_workflows_from_fork_pull_requests` before a registration: the settings of the owner decide (option C). A
+warm runner takes the next job that GitHub gives it, and the author of a fork controls the workflow file of the
+pull request (F20 of the plan).
+
+Effect: when the owner turns on the fork setting of a private repository, a person who can fork that repository
+can make a pull request whose steps run on the machine of Anima, as the user of the runner. GitHub gives that job
+a write token or the secrets of the repository only if the owner also turned those settings on (F21). GitHub warns
+against a self-hosted runner on a private repository that persons can fork (F22). A JIT runner does one job, but
+GitHub does not clean the machine.
+
+Mitigation now: only persons with access to the private repository can fork it. The fork setting is off unless
+the owner turns it on, and GitHub can also require approval for such a job (F21). The JIT runner is removed after
+its one job (Section B2.6 of the plan). The screen of PRO-044 can show the setting.
+
+The correction: none. Option A of question c (no runner while the setting is on) stays possible in a later
+ruling; it adds the read of the setting before each registration and in each clean-up.
+
+State: Accepted (R-757). The operator, 2026-12-06, relayed: question c, option C, "Single operator".
+## The security review of a Compose file from a repository (task H23, HOST-039, 2026-12-04)
+
+An independent reviewer read the diff of the branch `hosted/h23-repo-source` and the ruling R-760, not the reasoning of the session that
+built it. It found two High, three Medium and three Low findings. It found sound: the refusal of each API key and each
+agent request for the three mutations; the binding of an application to one device; the exception of the hub actor in
+the admission, which covers only `ApplicationApply`; the path and the commits in each GitHub request; the apply of the
+exact text that was checked, at the commit that was read; and the environment file, which is sealed and is in no
+answer, entry of the audit trail, log or error.
+
+### SF-427: A YAML escape makes a new variable that the hold for a new variable did not see. High
+
+Requirements: HOST-039; R-760 (c).
+
+What it is: The names that a file refers to were read from the raw text, but the rules fill the scalars after YAML
+decoded them. A double-quoted `\x24{DB_PASSWORD}`, or `$` and an escaped line break before `{DB_PASSWORD}`, is no
+reference in the raw text and is `${DB_PASSWORD}` after decoding.
+
+Where: `crates/compose-rules/src/variables.rs` (`referenced`).
+
+Effect, and who can cause it: A person who can push to a followed branch under AUTO. Effect: a value of the operator's
+environment file goes into a command or a label with no hold.
+
+Mitigation now: `referenced` also reads each scalar and each key as YAML decodes it. A test has both escapes.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-429: An application that the operator removed came back at the next commit of its branch. High
+
+Requirements: HOST-014; HOST-039.
+
+What it is: A removal that ended well unbinds the application from its machine, but its source stayed. The next check
+of the branch queued an apply, and the apply bound the application again.
+
+Where: `crates/hub/src/work/jobs/application_apply.rs` (`enqueue`); `compose_source/applying.rs` (`installed`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a removed application is installed again
+with no action of the operator.
+
+Mitigation now: An apply that the hub asks for is refused when the application is not bound to its machine. The check
+of a branch, `setApplicationFollow`, `applyPendingSource` and a new install forget the source of an application that is
+not bound. The source is forgotten at the next of these, not in the transaction of the removal, because the jobs domain
+does not write the tables of projects.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-431: The check of a branch applied a commit from a source that the operator changed during the check. Medium
+
+Requirements: R-760 (b), (d).
+
+What it is: A round reads up to 200 sources, then reads GitHub for each in turn. The move to the new commit compared
+only the commit. A source that the operator set to PINNED, or installed again with a different path or environment file,
+during the round, was applied as it was read.
+
+Where: `compose_source/store.rs` (`advance`).
+
+Effect, and who can cause it: A person who can push to the branch, while the operator acts. Effect: an apply that the
+operator had stopped.
+
+Mitigation now: For the hub, the move also needs AUTO, no held change and the same `updated_at` as at the read.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-430: Under REVIEW, `applyPendingSource` applies the commit that waits at the call. Medium
+
+Requirements: R-760 (b).
+
+What it is: `applyPendingSource(applicationId)` names no commit. Between the read of the commit that waits and the call,
+a check of the branch can put a newer commit in its place.
+
+Where: `compose_source/graphql.rs` (`apply_pending_source`).
+
+Effect, and who can cause it: A person who can push to the branch. Effect: a commit that nobody read is applied. The
+rules and the holds still apply to it.
+
+Mitigation now: None. The correction is an argument with the expected commit, which changes K1.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "No, accept risk"; reason: "Single operator"). K1
+does not change.
+
+### SF-428: The apply was queued before the source was recorded. Medium
+
+Requirements: HOST-039.
+
+What it is: The apply is queued in its own transaction and the source is written after it. A source of the same
+application on a different machine refused the write after the apply was queued.
+
+Where: `compose_source/graphql/install.rs` (`queued`).
+
+Effect, and who can cause it: The operator, after a removal. Effect: an apply runs and its answer is an error.
+
+Mitigation now: The install reads the source of the application first and refuses a source on a different machine
+that is still installed; a source of a removed application is forgotten first. A race between two installs remains.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-432: A symbolic link in the repository leads the read of the Compose file to a different file. Low
+
+Requirements: R-760 (g).
+
+What it is: GitHub answers a request for a symbolic link to a file with that file. A `compose.yaml` that links to `.env`
+was read as the Compose file.
+
+Where: `compose_source/reading.rs` (`file_at`).
+
+Effect, and who can cause it: A person who can push to the repository. Effect: the hub reads a `.env` file; the rules
+most likely refuse it as Compose.
+
+Mitigation now: A file whose name is not the name that was asked for, or whose path is an environment file, is refused.
+
+State: Open (corrected on the branch `hosted/h23-repo-source`).
+
+### SF-426: The check of each branch used too much of the GitHub allowance. Low
+
+Requirements: HOST-039.
+
+What it is: The read of the head asked for a page of 100 commits. 200 sources and up to three reads each every
+5 minutes is up to 7,200 requests an hour, above the 5,000 of one account. Two sources of one branch are read twice.
+
+Where: `compose_source/reading.rs` (`head`); `compose_source/follow.rs`.
+
+Effect, and who can cause it: The operator, with many sources. Effect: other reads of GitHub wait for the allowance.
+
+Mitigation now: The head is one commit. One read for each repository and branch is not built.
+
+State: Open (the read of the head is corrected on the branch `hosted/h23-repo-source`).
+
+### SF-425: An AI agent with the `anima` command and a login token can switch AUTO on. Low
+
+Requirements: R-760 (e); D-23.
+
+What it is: The hub refuses a request that says it comes from an agent, but an agent that uses the login of the `anima`
+command and does not say so cannot be told apart.
+
+Where: `compose_source/graphql.rs` (`signed_in`).
+
+Effect, and who can cause it: An AI agent with a shell on the operator's computer. Effect: AUTO is switched on.
+
+Mitigation now: The ruling allows a login token. The command shows the warning.
+
+State: Accepted by the operator on 2026-12-05 (R-759, "Keep as ruled"; reason: "Single operator").
+## The security review of the Linux jobs (task W4, 2026-12-05)
+
+The task brief of W4 asks for a security review of the final diff of the branch `daemon/w4-linux-jobs`. A separate reviewer agent did it; it got the code, the design of Section 4 of the W2 isolation record and PRO-064 to PRO-070, and no opinion of the session that wrote the code. It found no defect of high severity that it could prove by reading. The branch corrects these findings before its merge, with tests: the jobs program lowers the limits that the daemon sends to the limits of its own settings, so a process of the user of the daemon cannot give a job a time with no end; the measure of the disk runs on a thread of its own; a failed accept of the socket does not end the program; `jobs on` stops when `/etc/subuid` or `/etc/subgid` cannot be read; `jobs off` removes `/var/lib/anima-jobs` with each folder and container that a killed program left; the daemon sets the flag `unclean` also when the hub takes no later report; a report that the hub refuses as not valid does not keep a `build` past its lease; the unit gives the jobs a low weight of processor and disk. The entries below are the findings that stay. Each is Open; only the operator closes one.
+
+What the reviewer found sound: no secret on a command line or in a log, and the token and the JIT configuration are hidden in the lines of a job; the socket takes the user of the daemon only, and the daemon checks that the peer is the user `anima-jobs`; each value of the hub is checked before it reaches the script, an argument of podman or a path; each queue has a limit; the container drops each capability, has `no-new-privileges`, a root file system that cannot be written, the default seccomp profile and one bind mount; the removal follows no link; the switch, the list and the log of the machine are private files in the daemon folder, which the unit hides.
+
+A second read of the corrections (2026-12-05), by a separate reviewer agent that got the corrections and the findings only, judged SF-420 closed and the four other corrections partly closed, and found nine gaps in them. Commit `2462148dd` corrects each, and commit `8c6e46b84` finishes three of them after a third read: `jobs on` refuses a link beside the daemon program and checks the real folder of the daemon program; the file system of the job folders reserves its whole size at the start of the unit, and `jobs on` says so; the steps of each job wait until the program has checked the cgroup of its container; the root step denies the network of each public interface too; the program asks both STUN servers and the rule denies each answer; the runtime keeps no log of the output of a container; `ready` checks the network rule before the cgroup; a `prepare` needs a `ready` of its own that was ready, less than one minute before; the unit and the step of the file system unmount lazily. A third read of commit `2462148dd`, by the same reviewer, judged F1 and F5 to F9 closed and found five more points; commit `8c6e46b84` corrects three, and a fourth read judged them closed: `mkfs.ext4` runs with `-E nodiscard`, which keeps it from punching holes in the reserved file, and the reserve uses `posix_fallocate`; the steps of each job wait at a gate until the program has checked the cgroup of the container, so no step of the job runs before the check; `jobs on` reverts the network rule of an earlier start, so that the root step sets it again with the networks. What stays: a name server that gives a wrong address for both STUN servers can hide the public address of the router, and a router with more than one public address shows the servers only one of them (the probe still proves each address that it has); the root step denies the network of each interface, not a wider network of the provider (a delegated IPv6 `/56`, or neighbours of a `/32`); a program of the user of the jobs could leave its own addresses out of a request, but the root step adds the addresses of the computer that it reads itself; a file system that copies on write (Btrfs) does not keep the reserve; after a lazy unmount, a process that outlives the unit and holds the old file system keeps its space until it ends; the tests run the check of the cgroup with the root cgroup as the unit, so the place of a container under the unit, a runtime with no log, `systemctl set-property` on systemd 249 and an unmount while a process holds the file system need a real machine (HT-312).
+
+### SF-422: A job can reach the public address of its machine or of its router
+
+Requirements: PRO-064; task W4. Severity: Medium (reviewer: medium-high).
+
+What it is: `IPAddressDeny` of the unit denies the loopback, the private, link-local and carrier ranges, `fc00::/7` and the addresses of the hub. It does not deny a public address of the computer, or the public address of a router that forwards ports to the LAN.
+
+Where: `crates/daemon/units/anima-jobs.system.unit`; `crates/daemon-core/src/work/container.rs` (the network options of the container).
+
+Effect, and who can cause it: The author of a job. On a computer with a public address, a service that listens on each address answers the job; behind a router with hairpin NAT, a forwarded service of the LAN answers. That breaks the rule of PRO-064 that a job reaches nothing of the computer or the LAN.
+
+Mitigation now: none in the code. Step 4 of HT-312 records what a job reaches. A correction needs a decision of design: deny the addresses of the computer at each `ready`, or allow only public ranges with the addresses of the computer and of the router left out.
+
+Correction (R-748, the first option): at each `ready` the jobs program reads the public addresses of each interface of the computer and the public address of its router (one STUN request to a public server; no answer, no job), and proves with the probe that the rule denies each of them and each address of the hub. The second read: the program asks both STUN servers and the rule denies each answer; the root step denies the network of each public interface too (up to an IPv4 `/8` and an IPv6 `/16`); a `prepare` needs a `ready` of its own that was ready, less than one minute before; `ready` checks the network rule before the cgroup. The third read: `jobs on` reverts the rule of an earlier start, so that the root step sets it again whole. When it does not, the program writes the addresses to `/run/anima-jobs/deny`; the path unit `anima-jobs-deny.path` starts the root step `anima-jobs deny`, which reads only a plain file of at most 4 KiB, takes at most 16 public addresses from it, adds the addresses of the computer that it reads itself and the addresses of the hub in the settings, and sets `IPAddressDeny` of the unit for this boot (`systemctl set-property --runtime`), always with the fixed ranges first. The program can add to the rule, never remove from it. Tests: `crates/anima-jobs/tests/it/rules.rs` (the public addresses, the networks of the interfaces, the request, the rule, the STUN answer) and `crates/anima-jobs/tests/it/socket.rs` (no isolation with no `ready` of its own). Steps 3 and 4 of HT-312 check the rule of the unit.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commits `5a5c1ee53`, `2462148dd` and `8c6e46b84`, pending HT-312.
+
+### SF-420: The network rule denies the hub by the addresses of the day of `jobs on`
+
+Requirements: PRO-064; task W4. Severity: Low (reviewer: medium-low).
+
+What it is: `jobs on` resolves the name of the hub and writes its addresses in the drop-in `hub.conf`. A hub behind a CDN or with changing addresses has addresses that are not in the drop-in.
+
+Where: `crates/daemon/src/units/jobs.rs` (`drop_in_text`), `crates/daemon/src/units/jobs/offer.rs` (`hub_addresses`), `crates/daemon/src/runtime/jobs.rs` (`hub_addresses`).
+
+Effect, and who can cause it: The author of a job can reach a new address of the hub. A job holds no token of Anima (PRO-006), so it reaches only what an anonymous person reaches. When the addresses change, the probe of the jobs program fails and the machine takes no job until `jobs off` and `jobs on`: it fails closed.
+
+Mitigation now: the probe at each `ready` refuses jobs when an address of the hub that the daemon resolves is not denied.
+
+Correction: with R-748 the addresses of the hub that the daemon resolves before each job go into the request of the rule, and the root step adds them; the addresses of the day of `jobs on` stay in the settings as a floor. The drop-in `hub.conf` is gone.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commits `5a5c1ee53`, `2462148dd` and `8c6e46b84`, pending HT-312.
+
+### SF-419: The disk limit of a job is a watch, not a quota
+
+Requirements: K10 Section 3; PRO-066; task W4. Severity: Medium.
+
+What it is: The program measures the folder of the job each 10 seconds and stops the job above its limit. A file that the job deletes while it holds it open is not counted, and empty files and folders count no bytes, so a job can fill the file system of `/var/lib` or use each inode before a measure sees it.
+
+Where: `crates/anima-jobs/src/folder.rs` (`bytes_under`), `crates/anima-jobs/src/attempt.rs`.
+
+Effect, and who can cause it: The author of a job. Effect: a full file system for the computer until the job ends; the clean-up then frees it.
+
+Mitigation now: the measure runs off the tasks of the program, so a deep folder does not hold back a stop or the limit of time. A quota needs a file system with a limit for the jobs (a project quota or a mount with a size).
+
+Correction: at each start of the unit, root (`ExecStartPre=+`, `anima-jobs disk`) makes a new ext4 file system in a file of root in `/var/lib/anima-jobs-disk`, the size of the disk limit of the machine and at most three quarters of the free space, mounts it `nosuid,nodev` and gives its root to the user of the jobs; the job folders are on it, and the unit unmounts it after the program. A job that fills it, or uses each inode, fills only that file system; the measure of each 10 seconds still ends the job at its own lower limit. The second and third reads: the step reserves the whole size on the disk at the start (`posix_fallocate`, and `mkfs.ext4 -E nodiscard`, which keeps the reserve), so that the free space that it measured stays the jobs' while the unit runs, and `jobs on` says so in its question; the unit and the step unmount lazily, so that a process that holds the file system does not stop a restart. Tests: the size in `crates/anima-jobs/tests/it/rules.rs`. Steps 1, 5 and 6 of HT-312 check the mount.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commits `5a5c1ee53`, `2462148dd` and `8c6e46b84`, pending HT-312.
+
+### SF-416: `jobs on` copies files that the person can change while it waits for the answer
+
+Requirements: PRO-065; R-327; task W4. Severity: Medium.
+
+What it is: `jobs on` writes the unit, the drop-in, the settings and the resolver file to private temporary files of the person, and copies them and the program beside the daemon program with `sudo install` after the question in the terminal. A program of the person can change a temporary file or the program before the copy.
+
+Where: `crates/daemon/src/units/jobs/offer.rs`, `crates/daemon/src/units/jobs.rs` (`on_steps`).
+
+Effect, and who can cause it: A program that already runs as the person, with no sudo. Effect: root installs a unit or a program of that program's choice. Such a program can also wait for any later `sudo` of the person, so the step adds a path and not a new class of attacker. The admin step of the model launcher (R-327) has the same form.
+
+Mitigation now: the temporary files are private to the person (mode 0600); the commands are fixed and shown before the question.
+
+Correction: `jobs on` writes no file. It refuses when the jobs program beside the daemon program, or a folder above it, is not of root or can be written by others (the check of the system unit of the daemon, MET-019); root installs that program, and then runs the installed program with `setup <user ID of the daemon> <addresses of the hub>`, which writes the settings, the resolvers and the three units from the texts that it holds, each through a new file with no link and a rename. The second read: `jobs on` takes the program in the real folder of the daemon program, refuses a link there, and checks that folder and each folder above it. Tests: `sf_jobsadmin_on_makes_the_user_its_range_and_the_unit_with_fixed_commands_only` (`crates/daemon/src/units/jobs/tests.rs`) and `sf_jobsadmin_setup_writes_each_file_from_the_texts_of_the_program` (`crates/anima-jobs/tests/it/rules.rs`). Step 1 of HT-312 checks the refusal.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commits `5a5c1ee53`, `2462148dd` and `8c6e46b84`, pending HT-312.
+
+### SF-417: The limits of memory and processes may not hold in the cgroup of the unit, and a job has no limit of processor
+
+Requirements: K10 Section 3; PRO-066; task W4. Severity: Medium (the first part needs a run on a real machine).
+
+What it is: The unit has `Delegate=yes`, and podman makes the cgroup of each container with `cgroupfs` under the cgroup of the unit, where the program itself runs. With cgroup v2 a cgroup that holds a process cannot give the memory and pids controllers to its children, so `--memory` and `--pids-limit` may not hold, or each start may fail. The container has no limit of processor.
+
+Where: `crates/daemon/units/anima-jobs.system.unit`, `crates/daemon-core/src/work/container.rs`.
+
+Effect, and who can cause it: The author of a job. Effect: a job uses each byte of memory or each process of the computer, or each processor, and the daemon and the computer slow down.
+
+Mitigation now: the unit gives the jobs a low weight of processor and disk (`CPUWeight=20`, `IOWeight=20`). Step 5 of HT-312 reads `memory.max` and `pids.max` in a running job. If they are `max`, the unit needs `DelegateSubgroup=supervisor`, tested on a real machine.
+
+Correction: before its first thread, the program moves itself to the child `supervisor` of the cgroup of its unit and gives the `memory`, `pids` and `cpu` controllers to the children (the work of `DelegateSubgroup=`, which systemd before version 254 does not have); it does not start when it cannot, and `ready` checks the controllers before each job. Measured on `pop-os` (2026-12-05) before the change: without the move, the runtime puts each container outside the cgroup of the unit. Each container has `--cpus` of each processor of the computer but one. The second and third reads: the steps of each job start with a gate that waits for a file of the program; the program reads the cgroup of the process of the container, writes that file only when the cgroup is below the unit, is not the cgroup of the program, and has a limit of memory, processes and processor above it, and else ends the job with `isolation_failed`. Tests: the cgroup rules in `crates/anima-jobs/tests/it/rules.rs`, and the cgroup of a job in `crates/anima-jobs/tests/it/rules.rs`, and the real-container test reads `memory.max`, `pids.max` and `cpu.max` in a job and runs each job through the gate and the check of its cgroup, with the root cgroup as the unit (`crates/anima-jobs/tests/it/main.rs`). Steps 1 and 5 of HT-312 check it in the unit.
+
+State: Open. Built on the branch `daemon/w4-linux-jobs` in commits `5a5c1ee53`, `2462148dd` and `8c6e46b84`, pending HT-312.
+
+### SF-418: The configuration of podman of the computer reaches each job
+
+Requirements: PRO-064 to PRO-066; task W4. Severity: Low.
+
+What it is: The program runs podman with the configuration files of the computer (`/etc/containers/containers.conf`, `mounts.conf`). An administrator or a package can add mounts, variables or devices there, and podman then gives them to each job.
+
+Where: `crates/anima-jobs/src/podman.rs`.
+
+Effect, and who can cause it: Only root writes these files, so no job and no daemon can cause it. Effect: a default of the distribution (for example the mounts of a subscription) reaches each job.
+
+Mitigation now: the arguments of each container are fixed and name one bind mount. A correction sets `CONTAINERS_CONF` to a fixed file of Anima in the unit.
+
+State: Open.
+
+### SF-421: Small gaps of the jobs program
+
+Requirements: PRO-064 to PRO-067; task W4. Severity: Low.
+
+What it is: (1) The bytes of a secret pass through the buffer of the reader of the socket, which is not set to zero. (2) A job chooses its exit code, so it can make its result say `program_mismatch` or `isolation_failed`. (3) A connection of the user of the daemon that sends nothing has no time limit, so a program of that user can hold many open files of the jobs program. (4) The unit does not have `ProtectProc=invisible`, `ProtectKernelTunables`, `ProtectKernelLogs`, `RestrictSUIDSGID`, `LockPersonality` and `SystemCallArchitectures=native`; each needs a test with rootless podman first. (5) If the user `anima-jobs` ever gets a user manager of systemd, podman can put a process in `user.slice`, outside the network rule; the probe tests only the cgroup of the program. (6) The JIT configuration is in the environment of the runner, as the runner program reads it; the code of the job can read it, and it gives that job only.
+
+Where: `crates/anima-jobs/src/frame.rs`, `crates/anima-jobs/src/attempt.rs`, `crates/anima-jobs/src/server.rs`, `crates/daemon/units/anima-jobs.system.unit`, `crates/daemon-core/src/work/steps.rs`.
+
+Effect, and who can cause it: (1) a person who can read the memory of the program; (2) the author of a job, who changes only the result of its own job; (3) a program of the user of the daemon; (4) and (5) defence in depth; (6) the author of the job, for that job.
+
+Mitigation now: (3) one attempt runs at a time and a failed accept does not end the program; (5) the user has no login and the admin step does not turn on lingering, and the program ends a job whose container is not in a cgroup below the unit (SF-417).
+
+State: Open.
+
+### SF-433: A failed lookup of the name of the hub leaves the hub out of the network rule
+
+Requirements: PRO-064; tasks W4 and W4-mac. Severity: Low.
+
+What it is: `hub_addresses` gives an empty list when the lookup of the name of an HTTPS hub fails. The readiness of the jobs program then holds with no address of the hub in the rule.
+
+Where: `crates/daemon/src/runtime/jobs.rs` (`hub_addresses`, `may_claim`). The code is shared by the branches of W4 and W4-mac.
+
+Effect, and who can cause it: The author of a job, when the lookup of the daemon fails and the lookup of the job succeeds. A job holds no token of Anima (PRO-006), so it reaches only what an anonymous person reaches.
+
+Mitigation now: none in the code. Correction: for an HTTPS hub, an empty list means not ready. It is left to the branch of W4, which owns the function, so that the two branches merge with no conflict.
+
+State: Open.
+
+### SF-436: A native job may start a job of launchd that runs outside the sandbox profile while the job runs
+
+Requirements: PRO-022, PRO-066, PRO-068; task W4-mac. Severity: Medium (not proved; the reviewer could not run it).
+
+What it is: The profile starts from `(allow default)`, so a job can talk to launchd. It can probably submit a job to the domain of the build user (`launchctl submit` or `bootstrap user/<uid>`). launchd starts that job with no sandbox profile and with the groups of `initgroups`.
+
+Where: `crates/daemon-core/src/work/native.rs` (`profile`), `crates/anima-jobs/src/native/clean.rs` (`end_processes`), `crates/daemon/src/units/native_jobs.rs` (`off_steps`).
+
+Effect, and who can cause it: The author of a job. While the job runs, that process is still the build user, under the rule of the firewall and the walls of the user, but not under the profile: it reads what the build user may read, and writes where the build user may write (for example `/private/tmp` or `/Users/Shared`), which no clean-up empties.
+
+Mitigation now: at each end of a job, before each claim and at `jobs off`, the program runs `launchctl bootout user/<uid>` before it ends the processes, also when no process runs, so that no job of launchd outlives the job. Step 5 of HT-322 records what `launchctl submit` does in a job. A correction needs a decision of design: deny the lookup of launchd in the profile (`mach-lookup`), and measure what Xcode and the runner then need.
+
+State: Accepted by the operator (2026-12-07, R-763). The bootout stays the guard; the gap while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does.
+
+### SF-434: The build user may be in the group `staff` through a nested group
+
+Requirements: PRO-068; task W4-mac. Severity: Medium (depends on the Mac).
+
+What it is: On macOS, `staff` can hold `localaccounts` as a nested group, which can make each local user a member. A process of the build user that `initgroups` starts (launchd, `sudo`) then passes the home folders of the people that are `drwxr-x---` with the group `staff`.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`account_steps`), `crates/anima-jobs/src/native/user.rs`.
+
+Effect, and who can cause it: The author of a job, together with SF-436. The processes that the jobs program starts have no extra group (`setgroups` with no group), so the probe does not see it.
+
+Mitigation now: each job process has only the group of the build user. At each `ready`, the program asks Open Directory (`dseditgroup -o checkmember`, which also reads nested groups) whether the build user is a member of `wheel`, `staff` or `admin`. When it is, or when the check cannot run, the machine is not ready and takes no job. Step 1 of HT-322 runs `dsmemberutil checkmembership` on a Mac.
+
+State: Open.
+
+### SF-437: The memory limit of a native job does not count compressed and swapped memory
+
+Requirements: K10 Section 3; PRO-065; task W4-mac. Severity: Medium.
+
+What it is: The program adds the resident memory (`ps -o rss`) of the processes of the build user every 10 seconds. Compressed and swapped memory is not in that number. The disk limit is also a watch of 10 seconds.
+
+Where: `crates/anima-jobs/src/native/limits.rs` (`memory_bytes`), `crates/anima-jobs/src/native/attempt.rs` (`over_limit`).
+
+Effect, and who can cause it: The author of a job can fill the swap or the disk of the Mac before the job ends, so that the Mac becomes slow for the person.
+
+Mitigation now: the limit of processes and of the size of one file of the start shell; the end of the job at the next measure. A correction needs a decision of design: measure the physical footprint (`proc_pid_rusage`, which needs a crate with no `unsafe` in this workspace, or the program `footprint`), or set a memory limit of the kernel for the processes of the build user.
+
+State: Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md), which measures the physical footprint with `/usr/bin/footprint`.
+
+### SF-435: The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory
+
+Requirements: PRO-068; task W4-mac. Severity: Low.
+
+What it is: `jobs on` takes the lowest free ID from 400 to 499 in the local directory (`dscl .`). Apple adds role accounts in that range with some updates, and a network directory can have a user with the same ID.
+
+Where: `crates/daemon/src/units/native_jobs.rs` (`IDS`, `free_id`), `crates/daemon/src/units/native_jobs/offer.rs` (`on`).
+
+Effect, and who can cause it: An update of macOS or the administrator of a network directory. Two names with one ID share the files, the processes and the rule of the firewall of the build user.
+
+Mitigation now: none in the code. A correction needs a decision of design: check the ID through each directory (`dscacheutil -q user -a uid`) at `on` and at each start of the program, or take a range that Apple does not use.
+
+State: Open.
+
+### SF-438: Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job
+
+Requirements: PRO-064; task W4-mac. Severity: Low.
+
+What it is: (1) The lookup of a name goes through mDNSResponder, a process of root, to the resolvers of the LAN or of the VPN (the open decision of the resolver in the plan). (2) The rule denies TCP and UDP only, so ICMP reaches the LAN. (3) The rule denies new TCP connections in, but not datagrams in. (4) Through mDNSResponder, a job can announce and browse Bonjour services.
+
+Where: `crates/daemon-core/src/work/native.rs` (`anchor`, `profile`).
+
+Effect, and who can cause it: The author of a job can map the LAN by names, ping and Bonjour, can send data out through the resolvers of the LAN, and can get datagrams from the LAN.
+
+Mitigation now: the rule of the firewall denies each TCP and UDP connection of the build user to the LAN, the VPN and the Mac. A correction needs the decision of the resolver (deny the socket of mDNSResponder in the profile, which stops each lookup of a name, or accept the resolver of the system), and a test of `pf` on a Mac for ICMP and for datagrams in.
+
+State: Open.
+
+## The security read of the code of bots (task TH198, 2026-12-08)
+
+A separate reviewer agent read the code of bots at commit e5ff795a3 of `bots/integration` (THR-285). The record of the read, with the threat model, the nine findings, what the reviewer found sound and the risks that the operator accepts, is [th198-security-read.md](research/bots/th198-security-read.md). The entries below are the five findings of severity Medium or more. The findings of severity Low (the process group and the download of the installer, the fixed lines of the fence) are built in the same branch and are in the record only. Each entry is Open; only the operator closes one.
+
+### SF-442: An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical
+
+Requirements: THR-264, THR-290, R-766; finding 1 of TH198.
+
+What it is: the executor of the install (`install`) and the sign-in file of a run (`write_sign_in`) run in the process and the container of the hub, as its user.
+
+Where: `crates/hub/src/fleet/bots/runner/install.rs`, `crates/hub/src/fleet/bots/runner/home.rs`, `deploy/compose.yaml` (the secrets and the socket of the VPN broker that the container of the hub mounts).
+
+Effect, and who can cause it: the server of an install script, or a prompt that turns an agent with full access. Effect: the agent reads the key of the hub, the URL of the database, the keys of the object store and of the updater, and uses the socket of the VPN broker.
+
+Mitigation now: no code of the hub outside the runner module calls `install` or `write_sign_in`, and `copyAgentSignInToHub` has no resolver. The test `th198_the_hub_process_runs_no_install_and_writes_no_sign_in_for_a_run` fails when one does.
+
+Correction: R-771, decision 1: a runner service of its own, with its own user and volume, no secret, no route to the database and no socket of the broker. A separate lane drafts its contract.
+
+State: Open.
+
+### SF-440: An edited comment passes the gate under its first author. Medium
+
+Requirements: THR-267, THR-268; finding 2 of TH198.
+
+What it is: the REST list of comments names the author, not the account that last edited the comment. An account with write access can edit the comment of an account that is on "Who may ask".
+
+Where: `crates/hub/src/fleet/bots/events/found.rs`, `events/read.rs`.
+
+Effect, and who can cause it: an account with write access to the repository that is not on the list. Effect: a run with a prompt of that account.
+
+Correction: a comment or an issue whose `updated_at` is later than its `created_at` starts nothing (`found::unedited`). TH193 applies the same rule to the item that it reads before a run, so the runner uses the text that the gate saw; a hash of the text would be a new column of K2. Tests: `th198_a_comment_that_was_edited_after_it_was_made_starts_nothing`, `th198_an_issue_whose_text_changed_after_it_was_opened_starts_nothing`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-441: Refused events of strangers fill the tables of bots and the audit with no limit. Medium
+
+Requirements: THR-268, THR-280; finding 3 of TH198.
+
+What it is: each refused event wrote a key in `bots.events`, a Refused trigger and an audit entry, and nothing removed them.
+
+Where: `crates/hub/src/fleet/bots/events/taking.rs`, `events/gate.rs`.
+
+Effect, and who can cause it: each account on GitHub, with comments on a public repository or failed runs of a fork. Effect: the database and the audit grow with no limit.
+
+Correction: past 20 refusals of strangers for one bot in one hour, an event keeps its key only, with no trigger and no audit entry. An event older than two days starts nothing. The daily retention job forgets the keys of used events after three days and Refused triggers after 90 days. Tests: `th198_the_refused_events_of_a_stranger_are_bounded`, `th198_old_event_keys_and_old_refusals_are_forgotten`, `th198_the_refusals_of_strangers_past_the_cap_are_not_recorded`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-439: An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium
+
+Requirements: THR-262, THR-268, D-23, MCP-004; finding 4 of TH198.
+
+What it is: `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` refused an API key and the declaration of an AI agent, but took the token of the command line. The declaration is voluntary.
+
+Where: `crates/hub/src/fleet/bots/graphql.rs`, `graphql/sign_ins.rs`.
+
+Effect, and who can cause it: an AI agent with a shell on the computer of the person. Effect: it adds its own account to "Who may ask", or reads or removes the sign-ins of the hub.
+
+Correction: R-771, decision 2: the three roots refuse the token of the command line (`graphql/person.rs`); the three `anima` commands send nothing and say why; the home of a run holds no sign-in of Anima. Tests: `r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app`, `r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line`, `th198_the_home_of_a_run_holds_no_sign_in_of_anima`.
+
+The K1 descriptions of the three roots say "a login or browser token" (R-771, decision 5). `copyAgentSignInToHub` keeps the command-line token (decision 3). No run gets a token of Anima in its home or its environment (decision 4): on the hub, `clear_anima_sign_in`; on a node, the daemon leaves out each `ANIMA_` name and value (`crates/daemon/src/threads/runner/login.rs`, test `r_codev6i_no_token_of_the_command_line_reaches_an_agent`), also for a start of remote Code.
+
+What stays, accepted by the operator (R-771, decision 4): an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or the configuration folder of the person, and use it. A marker that makes an agent of a run declare itself needs a change of THR-040, which forbids each `ANIMA_` variable for an agent.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit ea50f300a.
+
+### SF-443: A copied sign-in on the hub outlives its source and its run. Medium
+
+Requirements: THR-264, Section 6.15.2 of agent-threads.md; finding 5 of TH198.
+
+What it is: the plain sign-in file of a run stays after the run; a refresh of the token by the agent program is not sealed again; the removal at a sign-out on the node has no caller; the deletion or the revocation of the source node kept the copy.
+
+Where: `crates/hub/src/fleet/bots/sign_ins.rs`, `runner/home.rs`, `crates/hub/src/schema/device_removal.rs`.
+
+Effect, and who can cause it: a person who removes a node expects its sign-ins to go. A copy that stays lets the bots of the hub run under an account that the person thinks is gone.
+
+Correction of a part: the deletion of a node removes the copies that came from it in the same transaction, each with its audit entry (`device_deleted`). Test: `th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from`. Built in commit ea50f300a.
+
+State: Open. The revocation of a token of a node, the reseal after a refresh, the removal of the plain file and the sign-out report are for the runner container lane and TH205 to TH207.
+
+## The security review of the start that continues a session (task TH209, 2026-12-08)
+
+A separate reviewer agent read the branch `sessions/th209-daemon-resume` at commit e519d717e and proved this finding with a failing test.
+
+### SF-444: A resumed Codex thread did not keep the folder of Anima read-only. High
+
+Requirements: THR-041, THR-040 (5), TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1.
+
+What it is: a start of the hub that continues a Codex session sends `thread/resume`. `Codex::resuming` dropped the folder that the sandbox keeps, and `thread/resume` carried only `"sandbox": "workspace-write"` over the folder of the thread. The profile that keeps the folder of Anima read-only was measured on `thread/start` only. A turn of a resumed thread sent no policy until the mode changed, and the policy of a turn cannot keep a folder in the folder of the thread read-only. The warning of the folder (`crates/daemon/src/threads/notice.rs`) said that Codex in Ask or Accept edits cannot write that folder, which was false for a resumed thread.
+
+Where: `crates/daemon/src/threads/runner/codex.rs` (`resuming`), `crates/daemon/src/threads/runner/remote_code/launch.rs` (`remote_order`), `crates/agent-threads/src/drive/codex_in.rs` (`thread_resume`, `turn_start`).
+
+Effect, and who can cause it: a person or a key that may start a thread on the node continues a Codex session in a folder that holds the folder of the daemon, for example the home folder, in Ask or Accept edits. The agent, or a prompt that turns it, writes the records and the approvals of Anima with no question.
+
+Correction: fix 1, refuse until measured. `Codex::resuming` returns `ResumeRefused` when the folder of the thread holds the folder of the daemon and the mode runs in the sandbox of the folder. `remote_order` refuses such a start before the program starts (`Codex::continuing`). The runner log gets the fixed line "hub start refused: resume would leave the folder of Anima writable", with no folder and no session. The hub gets `refused`, as for each refusal before dispatch (K10 limits of TH209). A folder that is kept after the resume ends the start before `thread/resume` goes. A resume in a folder that does not hold the folder of Anima, a resume in Full access (which never has this protection, as a start in Full access) and a resume of Claude Code are not changed. Tests: `thr_041_a_resume_in_a_mode_of_the_folder_sandbox_in_a_folder_that_holds_anima_is_refused`, `thr_041_a_start_of_the_hub_that_resumes_codex_where_anima_is_refused_and_claude_is_not`, `thr_041_a_folder_kept_after_the_resume_ends_the_start_before_thread_resume`, `th209_a_resume_in_a_folder_with_no_folder_of_anima_sends_the_policy_of_its_mode`.
+
+Open follow-up: fix 2, send the profile of THR-041 (`config`) on `thread/resume`, can replace the refusal only if step 8 of HT-344 shows that Codex honours it on a resume.
+
+State: Open. The refusal is built on the branch `sessions/th209-daemon-resume`, in the commit that adds this entry.
+
+## The security read of a session on the hub (task TH210, 2026-12-09)
+
+A separate reviewer agent read the branch `sessions/th210-hub` at commit f89cd20e2 and proved each finding with a failing test. The record of the read, with the threat model and the two findings of severity Info, is [th210-security-read.md](research/bots/th210-security-read.md). Each entry is Open; only the operator closes one.
+
+### SF-445: `answerAgentThreadRequest` takes a login that declares an AI agent. Medium
+
+Requirements: MCP-005, item 3 of R-780; finding 1 of the read of TH210.
+
+What it is: the root refused an API key, but took a login with the declaration `Anima-Actor: agent`.
+
+Where: `crates/hub/src/fleet/agent_threads/graphql/remote.rs`.
+
+Effect, and who can cause it: an AI agent with the login of the person. Effect: it answers a request of a program, also a request for its own action, on a node or on the hub.
+
+Correction: the root refuses an actor of the kind Agent with `FORBIDDEN`. Tests: `th210_a_declared_agent_cannot_answer_a_request_on_the_hub`, `th210_a_declared_agent_cannot_answer_a_request_on_a_node`. A login that does not declare the agent stays a person (R-771, decision 4).
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-448: The frame of a command on the hub leaves before its receipt commits. Low
+
+Requirements: K12 Section 7.4; finding 2 of the read of TH210.
+
+What it is: the hub queued the frame `command` before the transaction of the receipt committed.
+
+Where: `crates/hub/src/fleet/bots/runs/sessions/command.rs`.
+
+Effect, and who can cause it: a quick runner. Effect: the `commandResult` finds no row and is lost, so the person sees a prompt as not delivered.
+
+Correction: the receipt commits first, then the frame goes; a refused send marks the receipt in a second statement. Test: `th210_a_result_soon_after_the_send_is_recorded`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-446: A command on the hub names no launch that the database checks. Low
+
+Requirements: K2 (migration 1087); finding 3 of the read of TH210.
+
+What it is: a command on the hub has no device, so no foreign key tied it to a launch.
+
+Where: `crates/hub/migrations/1087_agent_thread_hub_launches.sql`, `contracts/database.md`.
+
+Effect, and who can cause it: a defect of the code of the hub. Effect: a command row names a launch that does not exist or a launch of a different placement.
+
+Correction: a foreign key on (account, launch, placement) to `agent_threads.launches`. Test: `th210_a_hub_command_must_name_a_launch`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-447: The hub ends its orphan sessions after the runner can take a new session. Low
+
+Requirements: R-780; finding 4 of the read of TH210.
+
+What it is: the hub served the place of the hub before it ended the sessions of the hub before it.
+
+Where: `crates/hub/src/fleet/bots/runs.rs`.
+
+Effect, and who can cause it: a start of a session in the first moments after a restart of the hub. Effect: the new session is ended as an orphan.
+
+Correction: `Starter::take_sessions` ends the orphans, then serves the place of the hub. Test: `th210_the_hub_ends_its_orphans_before_it_takes_a_session`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+## The security read of the wall of the one-click hub (task TH220, 2026-12-09)
+
+A separate reviewer read the branch `runner/th220-one-click` at commit 01fcc3901 and proved each finding with a test. The
+correction is commit 589d25299. The wall runs as the same account as the person: it is defence in depth, not a boundary
+against a determined program of that account (K12 Section 14 of [hub-runner.md](../contracts/hub-runner.md), OD-THR160 of
+[agent-threads.md](proposals/agent-threads.md)). Each entry is Open; only the operator closes one.
+
+The read also found three Low points that are not entries. The hub read `daemon.json` with a look at the link and then an
+open that follows a link and waits on a pipe; it now opens with `O_NOFOLLOW` and `O_NONBLOCK` and checks the open file
+(test `r782_a_link_a_pipe_or_a_long_file_in_the_place_of_the_configuration_is_not_read`). The path of `bwrap` was fixed;
+it is now looked up only in `/usr/bin`, `/bin` and `/run/current-system/sw/bin`, never on the `PATH` of a run. A run can
+change the device in `daemon.json`, as the file is the person's: the hub then takes only a device that it holds with an
+enrolled daemon, so the run can at most send the work of the hub to a different node of the same account. That last
+point is recorded, not corrected.
+
+### SF-449: The socket of the database in the runtime folder was not walled. High
+
+Requirements: R-782; finding C1 of the read of TH220.
+
+What it is: on Linux the socket folder of the hub is `$XDG_RUNTIME_DIR/anima`. The wall took the runtime folder from the
+environment of the run, which has no `XDG_RUNTIME_DIR`, so it did not cover the socket. The database lets the person in
+through peer sign-in as its superuser.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`, `crates/anima-local-hub/src/members/this_computer.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it reads and changes each table of the hub, also
+the sealed sign-ins and the accounts.
+
+Correction: `anima-local-hub` writes its root and socket folder into `one-click-hub.json` in the folder of the daemon;
+the holder walls the whole `anima` folder and the whole `/run/user/<uid>`. Test:
+`review_the_database_socket_in_the_runtime_folder_is_walled`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-450: A run could start a program outside the wall through systemd or launchd. High
+
+Requirements: R-782; finding C2 of the read of TH220.
+
+What it is: `systemd-run --user` and `systemctl --user` talk to the manager of the person through the bus in
+`/run/user/<uid>`, and that manager starts the program outside the wall. On macOS, `launchctl` asks launchd the same.
+
+Where: `crates/daemon/src/threads/program/hub_root/wall.rs`, `crates/daemon/src/threads/program.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it runs a command with no wall, which reads the hub
+root.
+
+Correction on Linux: `/run/user/<uid>` is an empty folder in the wall, `DBUS_SESSION_BUS_ADDRESS` is removed, and the
+wall has its own IPC and ends with the holder (`--unshare-ipc`, `--die-with-parent`). Test:
+`r782_a_run_cannot_start_a_unit_of_the_person_outside_the_wall`. The run then has no agent of SSH and no key ring on the
+session bus. A bus with an abstract address stays reachable, as the wall keeps the network of the person. On macOS the
+services of launchd are not denied: the programs need many of them, and no profile that denies only the start of a job
+was tested on a Mac. This part stays open with OD-THR160.
+
+State: Open. Built for Linux on the branch `runner/th220-one-click` in commit 589d25299; macOS not corrected.
+
+### SF-451: The wall took its folders from the environment of the run. Medium
+
+Requirements: R-782; findings H1 and M1 of the read of TH220.
+
+What it is: the wall found the hub from `HOME`, `XDG_DATA_HOME` and `XDG_RUNTIME_DIR` in the environment of the run. A
+run can write a start file of the shell (`.profile`) that changes them for the next run, and a hub with a custom
+`--root` or `--socket-folder` was never walled.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of an earlier run. Effect: a later run starts with the wall over the wrong
+folders.
+
+Correction: the holder reads the folders only from `one-click-hub.json`, which `anima-local-hub` writes with the folders
+that it really uses; the wall keeps that file read only. Test:
+`review_a_profile_written_by_a_run_does_not_remove_the_wall`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-452: A renamed hub folder was read as no hub. Medium
+
+Requirements: R-782; finding H2 of the read of TH220.
+
+What it is: the wall was on only when a folder of the hub existed, so a run that renamed the folder turned the wall off
+for the next run.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: the next run reads the hub root by its new name.
+
+Correction: while `one-click-hub.json` exists, or after the holder read it once, a missing folder of it refuses the
+start. Test: `r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start`. A run that renames the folder of the daemon
+before the holder first reads the file, or a new holder after that rename, is not covered.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
 
 ## Closed
 

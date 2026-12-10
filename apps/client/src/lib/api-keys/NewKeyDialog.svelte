@@ -83,9 +83,16 @@
         <fieldset class="choice">
           <legend>Scope</legend>
           {#each SCOPES as scope (scope.id)}
-            <label><input type="radio" name="{ids}-scope" value={scope.id} bind:group={form.scope} /> {scope.label} <small>{scope.hint}</small></label>
+            <label><input type="radio" name="{ids}-scope" value={scope.id} bind:group={form.scope}
+              onchange={() => { if (scope.id === 'READ') form.deviceLease = false; }} /> {scope.label} <small>{scope.hint}</small></label>
           {/each}
         </fieldset>
+        {#if form.scope === 'WRITE'}
+          <fieldset class="choice">
+            <legend>Permissions</legend>
+            <label><input type="checkbox" bind:checked={form.deviceLease} /> Lease test devices</label>
+          </fieldset>
+        {/if}
         <!-- Nothing is chosen at first: the operator must say who uses the key (LOG-015). -->
         <fieldset
           class="choice"

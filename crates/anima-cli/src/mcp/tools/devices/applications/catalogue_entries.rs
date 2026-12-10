@@ -1,4 +1,5 @@
 //! HOST-047; an agent may install an entry of the tested catalogue (R-234), never a shell (OD-HOST-54).
+//! AOS-051: the read list of the GPU hardware profiles of Anima OS.
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -6,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::super::DeviceTool;
-use crate::catalogue::{install, list, show};
+use crate::catalogue::{install, list, profiles, show};
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
 use crate::mcp::catalogue::Access;
@@ -16,6 +17,10 @@ use crate::mcp::outcome::ToolError;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProfilesInput {}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,6 +47,7 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
     match tool {
         DeviceTool::CatalogueShow => show_definition(),
         DeviceTool::CatalogueInstall => install_definition(),
+        DeviceTool::CatalogueProfiles => profiles_definition(),
         _ => list_definition(),
     }
 }
@@ -58,6 +64,7 @@ pub async fn call(
     match tool {
         DeviceTool::CatalogueShow => show_entry(hub, arguments).await,
         DeviceTool::CatalogueInstall => install_entry(hub, arguments).await,
+        DeviceTool::CatalogueProfiles => list_profiles(hub, arguments).await,
         _ => list_entries(hub, arguments).await,
     }
 }
@@ -142,26 +149,31 @@ fn install_definition() -> Definition {
         "anima_catalogue_install",
         Access::Write,
         Effect::Acts,
-        "Asks the hub to install one entry of the catalogue on a device (R-234). Today the hub \
-         always refuses with a fixed reason: the install needs task H6 of the hosted \
-         applications plan, which is not built. An entry that needs the socket of the \
-         container engine is never installed; a shell is installed only by a person in the \
-         Anima app in a web browser, never by an agent; a generated entry needs digest, the \
-         digest of its image, and from an agent a passed test on a machine with that image. \
-         No machine is reached and nothing changes.",
+        "Asks the hub to install one entry of the catalogue on a device (R-234, task H60). An \
+         entry that needs the socket of the container engine is never installed; a shell is \
+         installed only by a person in the Anima app in a web browser, never by an agent; a \
+         generated entry needs digest, the digest of its image, and from an agent a passed \
+         test on a machine with that image; a database waits for task H6. A refusal reaches no \
+         machine. When no refusal applies, the hub queues the install as a managed apply, \
+         which needs an operator session: an API key or an agent gets FORBIDDEN.",
     )
     .returns(&[
         (
             "refusal",
             "string",
             "NOT_LISTED, ENGINE_SOCKET, SHELL_NEEDS_PERSON, GENERATED_NEEDS_DIGEST, \
-             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub would install the entry (never today).",
+             GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.",
         ),
         ("reason", "string", "The fixed text of the refusal."),
         (
             "needsOpenToNetwork",
             "boolean",
             "The entry needs the setting Open to the network at the machine.",
+        ),
+        (
+            "apply",
+            "object",
+            "The queued apply (id, applicationId, state); null with a refusal.",
         ),
     ])
 }
@@ -173,5 +185,37 @@ async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value
         ("refusal", json(&answer.refusal)),
         ("reason", json!(answer.reason)),
         ("needsOpenToNetwork", json!(answer.needs_open_to_network)),
+        ("apply", json(&answer.apply)),
+    ])))
+}
+
+fn profiles_definition() -> Definition {
+    Definition::new::<ProfilesInput>(
+        "anima_catalogue_profiles",
+        Access::Read,
+        Effect::Reads,
+        "The GPU hardware profiles of Anima OS (AOS-051): the firmware and the drivers of one GPU \
+         vendor each, from the modules of os/profiles/. For Anima OS only. No machine is reached, \
+         and nothing here enables a profile on a device.",
+    )
+    .returns(&[
+        ("count", "integer", "How many profiles are listed."),
+        (
+            "profiles",
+            "array",
+            "One profile each: name (amd, intel or nvidia), vendor, pciVendor (0x and four \
+             hexadecimal digits), firmware (folders of linux-firmware), graphicsPackages, \
+             reviewed (true for each module of os/profiles/) and notice (the fixed text that the \
+             profile is for Anima OS only).",
+        ),
+    ])
+}
+
+async fn list_profiles(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let ProfilesInput {} = parse(arguments)?;
+    let found = profiles::fetch(hub).await?;
+    Ok(Value::Object(object([
+        ("count", json!(found.len())),
+        ("profiles", json(&found)),
     ])))
 }

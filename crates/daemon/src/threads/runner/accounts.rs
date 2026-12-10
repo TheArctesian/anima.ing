@@ -9,6 +9,12 @@ use agent_threads::drive::SpeedChoice;
 use agent_threads::drive::{AccountFacts, Effort, ModelChoice, Program};
 use chrono::{DateTime, Utc};
 
+mod asks;
+mod profile_calls;
+pub mod profiles;
+pub(super) use asks::{Answered, Asks};
+pub(super) use profiles::Profiles;
+
 /// What the programs said of themselves for the runner only: their accounts and their models.
 #[derive(Debug, Default)]
 pub struct Said {
@@ -16,20 +22,33 @@ pub struct Said {
     pub models: Models,
 }
 
-/// The newest account of each program.
+/// The newest account of each program and account profile (R-784).
 #[derive(Debug, Default)]
 pub struct Accounts {
     rows: Vec<AccountRow>,
 }
 
 impl Accounts {
-    /// A report of a program at `at`, merged over its earlier reports.
-    pub fn note(&mut self, program: Program, facts: AccountFacts, at: DateTime<Utc>) {
-        if let Some(row) = self.rows.iter_mut().find(|row| row.program == program) {
+    /// A report of a program at `at`, with the handle of its account profile (`None`: its
+    /// usual folder), merged over the earlier reports of the same program and profile.
+    pub fn note(
+        &mut self,
+        (program, profile): (Program, Option<&str>),
+        facts: AccountFacts,
+        at: DateTime<Utc>,
+    ) {
+        let same =
+            |row: &&mut AccountRow| row.program == program && row.profile.as_deref() == profile;
+        if let Some(row) = self.rows.iter_mut().find(same) {
             row.facts.merge(facts);
             row.at = at;
         } else {
-            self.rows.push(AccountRow { program, facts, at });
+            self.rows.push(AccountRow {
+                program,
+                facts,
+                at,
+                profile: profile.map(str::to_owned),
+            });
         }
     }
 
@@ -48,8 +67,11 @@ pub struct Models {
 }
 
 impl Models {
-    /// The list a program gave at `at`, in place of its earlier list.
+    /// A usable list supersedes the program's earlier list.
     pub fn note(&mut self, program: Program, models: Vec<ModelChoice>, at: DateTime<Utc>) {
+        if models.is_empty() {
+            return;
+        }
         self.rows.retain(|row| row.program != program);
         self.rows.push(ModelRow {
             program,

@@ -5,7 +5,10 @@
   import type { Related } from '../details/model';
   import { threadUsage } from '../details/meters/thread-usage';
   import OpenPullRequest from '../git/OpenPullRequest.svelte';
+  import RemoteBranch from '../git/RemoteBranch.svelte';
+  import PushReview from '../git/dialogs/PushReview.svelte';
   import DetailsCard from '../details/DetailsCard.svelte';
+  import SavedExecution from '../details/execution/SavedExecution.svelte';
   import { detailsOf, fitsInline, laneRoom } from './place';
   import type { DetailsShown } from './shown.svelte';
 
@@ -72,7 +75,7 @@
   function dismiss(node: HTMLElement): () => void {
     const press = (event: PointerEvent): void => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target !== null && !node.contains(target) && target.closest('[data-details-toggle]') === null) shown.closePopover();
+      if (target !== null && !node.contains(target) && target.closest('[data-details-toggle], [role="dialog"], [role="alertdialog"]') === null) shown.closePopover();
     };
     const key = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -90,7 +93,19 @@
 
 {#snippet gitRows()}
   {#if live != null}
-    {#key row.id}<OpenPullRequest {live} thread={row.id} />{/key}
+    {#key row.id + row.folder}
+      {#if row.localTerminalCapable}
+        <RemoteBranch {live} thread={row.id} worktree={row.folder} />
+        <PushReview {live} thread={row.id} worktree={row.folder} />
+      {/if}
+      <OpenPullRequest {live} thread={row.id} />
+    {/key}
+  {/if}
+{/snippet}
+
+{#snippet execution()}
+  {#if live != null}
+    {#key row.id}<SavedExecution {live} thread={row.id} />{/key}
   {/if}
 {/snippet}
 
@@ -100,6 +115,7 @@
     <div class="place" class:popover={shown.mode === 'popover'} {@attach (node) => (shown.mode === 'popover' ? dismiss(node) : undefined)}>
       <DetailsCard
         {details}
+        execution={live == null ? undefined : execution}
         git={mayOpenPullRequest ? gitRows : undefined}
         choices={shown.choices}
         onChoices={(next) => shown.choose(next)}

@@ -36,7 +36,7 @@ fn select_and_insert(partitions: &[&str]) -> Vec<(String, String, String)> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_new_partitions_get_select_and_insert_for_anima_runtime_only(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let group = test_role("group");
@@ -91,7 +91,7 @@ async fn r_023_new_partitions_get_select_and_insert_for_anima_runtime_only(pool:
 
 /// Pre-0502 grants include ones passed on with GRANT OPTION (C5); the two roles grant to each
 /// other, so only CASCADE lets the reset through.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_migration_0502_resets_partitions_created_before_it(pool: PgPool) {
     // Detached: the leftovers script changes this connection's role (R-019).
     let mut conn = pool.acquire().await.unwrap().detach();

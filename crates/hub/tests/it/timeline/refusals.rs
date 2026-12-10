@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::{TIMELINE, hour_before, signed_in, timeline};
 use crate::hub::{error, unauthenticated};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_a_bad_span_page_size_or_cursor_is_a_validation_error(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let (from, to) = hour_before();
@@ -22,7 +22,7 @@ async fn api_006_a_bad_span_page_size_or_cursor_is_a_validation_error(pool: PgPo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_the_timeline_needs_a_token(pool: PgPool) {
     let (hub, _token) = signed_in(&pool).await;
     let (from, to) = hour_before();

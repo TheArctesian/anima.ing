@@ -12,7 +12,7 @@ fn refused(reason: &str) -> serde_json::Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_the_flags_are_read_at_each_request(pool: PgPool) {
@@ -60,7 +60,7 @@ async fn ra_032_the_flags_are_read_at_each_request(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_missing_or_refused_path_is_refused(pool: PgPool) {
@@ -90,7 +90,7 @@ async fn ra_032_a_missing_or_refused_path_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_upload_never_replaces_a_file(pool: PgPool) {
@@ -113,7 +113,7 @@ async fn ra_032_an_upload_never_replaces_a_file(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_the_device_refuses_a_replace_the_hub_did_not_see(pool: PgPool) {

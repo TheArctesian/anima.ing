@@ -52,7 +52,7 @@ fn stored_token(anima: &Anima, origin: &str) -> String {
     found.expect("one stored token")
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_browser_approval_signs_in_and_logout_ends_the_remote_token(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
@@ -92,7 +92,7 @@ async fn cmd_010_browser_approval_signs_in_and_logout_ends_the_remote_token(pool
     later.assert_never_shows(&token);
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_browser_denial_saves_no_credentials(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
@@ -119,7 +119,7 @@ async fn cmd_010_browser_denial_saves_no_credentials(pool: PgPool) {
 
 /// Backspace and Ctrl-U edit the key; the terminal echoes again afterwards, in the modes
 /// it had before (CMD-010).
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_an_edited_key_signs_in_and_the_terminal_echoes_again(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
@@ -141,7 +141,7 @@ async fn cmd_010_an_edited_key_signs_in_and_the_terminal_echoes_again(pool: PgPo
 }
 
 /// Ctrl-C at the key cancels with exit code 1 (DECLINED) and restores the terminal.
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_ctrl_c_at_the_key_cancels_and_restores_the_terminal(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
@@ -158,7 +158,7 @@ async fn cmd_010_ctrl_c_at_the_key_cancels_and_restores_the_terminal(pool: PgPoo
 /// `SIGINT` from another program at the key ends `anima` as the signal would (128 + 2)
 /// and restores the terminal first.
 #[cfg(unix)]
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_sigint_at_the_key_restores_the_terminal(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();
@@ -170,7 +170,7 @@ async fn cmd_010_sigint_at_the_key_restores_the_terminal(pool: PgPool) {
 }
 
 /// Ctrl-D on an empty key is the end of input: a failure, and the terminal restored.
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_010_end_of_input_at_the_key_fails_and_restores_the_terminal(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let anima = hub.anima();

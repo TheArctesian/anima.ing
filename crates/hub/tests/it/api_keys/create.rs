@@ -10,7 +10,7 @@ use super::{
 };
 use crate::hub::{Hub, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_d_23_the_secret_is_anima_and_43_base64url_characters_shown_once(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let created = made(&hub, &token, "backup script", "READ").await;
@@ -42,7 +42,7 @@ async fn int_003_d_23_the_secret_is_anima_and_43_base64url_characters_shown_once
     assert_ne!(other["secret"], created["secret"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_api_keys_are_listed_by_name(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for name in ["zeta", "alpha", "mid"] {
@@ -59,7 +59,7 @@ async fn int_003_api_keys_are_listed_by_name(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_d_23_a_key_signs_in_and_its_use_is_listed(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let secret = secret(&hub, &token, "metrics", "READ").await;
@@ -76,7 +76,7 @@ async fn int_003_d_23_a_key_signs_in_and_its_use_is_listed(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_p3_004_only_the_sha_256_of_the_secret_is_stored(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let secret = secret(&hub, &token, "deploy", "WRITE").await;
@@ -117,7 +117,7 @@ async fn refused_expiry(hub: &Hub, pool: &PgPool, token: &str, expires_at: Value
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_the_expiry_is_in_the_future_and_at_most_one_year_away(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let year = start().checked_add_months(Months::new(12)).unwrap();
@@ -149,7 +149,7 @@ async fn d_23_the_expiry_is_in_the_future_and_at_most_one_year_away(pool: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_the_name_is_1_to_64_plain_characters(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for refused in [
@@ -174,7 +174,7 @@ async fn d_23_the_name_is_1_to_64_plain_characters(pool: PgPool) {
     assert_eq!(trimmed["key"]["name"], "nightly");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_taken_name_is_a_conflict_on_the_name(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     made(&hub, &token, "deploy", "READ").await;
@@ -199,3 +199,5 @@ async fn d_23_a_taken_name_is_a_conflict_on_the_name(pool: PgPool) {
         "the refused one left no entry"
     );
 }
+
+mod permissions;

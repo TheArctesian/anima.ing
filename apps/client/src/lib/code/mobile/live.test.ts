@@ -34,8 +34,8 @@ function prompt(sequence: string, text: string) {
 function snapshot(id: string, sequence: string, text: string): ThreadSnapshot {
   return {
     summary: {
-      id, title: id, deviceId: 'device-a', program: 'codex', state: 'idle',
-      activityAt: '2026-11-21T00:00:00Z', repository: null,
+      id, title: id, deviceId: 'device-a', onHub: false, program: 'codex', state: 'idle',
+      activityAt: '2026-11-21T00:00:00Z', repository: null, question: null,
     },
     entries: [prompt(sequence, text)],
     lastSequence: sequence,

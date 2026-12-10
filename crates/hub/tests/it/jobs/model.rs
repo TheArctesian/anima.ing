@@ -61,7 +61,7 @@ async fn learned(work: &Work) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_model_item_goes_before_a_job_and_takes_no_slot(pool: sqlx::PgPool) {
@@ -86,7 +86,7 @@ async fn a_model_item_goes_before_a_job_and_takes_no_slot(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_010_a_gated_pull_reaches_a_machine_with_no_project_list(pool: sqlx::PgPool) {
@@ -106,7 +106,7 @@ async fn pull_010_a_gated_pull_reaches_a_machine_with_no_project_list(pool: sqlx
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_model_item_is_refused_unless_it_is_whole(pool: sqlx::PgPool) {
@@ -161,7 +161,7 @@ async fn a_model_item_is_refused_unless_it_is_whole(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_model_item_is_taken_whatever_the_last_claim_of_its_machine_offered(pool: sqlx::PgPool) {

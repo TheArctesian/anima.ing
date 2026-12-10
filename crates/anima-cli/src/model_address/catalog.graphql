@@ -1,0 +1,22 @@
+query ModelAddressModels {
+  modelAddressModels {
+    id
+    created
+    anima {
+      alias
+      capabilities
+      contextLength
+      variants {
+        tag
+        quantisation
+        sizeBytes
+        copies {
+          node { id name }
+          runtime
+          copyState
+          load
+        }
+      }
+    }
+  }
+}

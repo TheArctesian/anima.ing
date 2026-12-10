@@ -1,6 +1,8 @@
 //! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3).
 
 mod device_removal;
+mod loaders;
+mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
 
@@ -9,6 +11,9 @@ use axum::Router;
 use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
+pub use token_revocation::TokenRevocation;
+
+use loaders::with_devices_loaders;
 
 use crate::{
     clock::Clock,
@@ -17,7 +22,7 @@ use crate::{
         extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
     },
     fleet::{
-        access, agent_threads, agent_usage, builds, checks, compute,
+        access, agent_threads, agent_usage, bots, builds, checks, compute,
         credentials::{self, Vault},
         devices,
         events::{
@@ -40,16 +45,23 @@ pub struct Query(
     agent_threads::managed::graphql::Query,
     agent_threads::provisioning::graphql::Query,
     agent_threads::graphql::RemoteQuery,
+    agent_threads::sessions::graphql::Query,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
+    bots::graphql::Query,
+    bots::graphql::runner::Query,
+    bots::graphql::sign_ins::Query,
+    bots::graphql::sign_in_copy::Query,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
+    compute::model_search::graphql::Query,
     compute::copies::graphql::Query,
     compute::copies::graphql::ValidationQuery,
     checks::graphql::Query,
     compute::graphql::Query,
     compute::model_key::graphql::Query,
+    compute::model_address::operator::Query,
     containers::graphql::Query,
     credentials::graphql::Query,
     devices::graphql::Query,
@@ -86,13 +98,21 @@ pub struct Mutation(
     os_updates::graphql::Mutation,
     access::graphql::Mutation,
     agent_threads::graphql::RemoteMutation,
+    agent_threads::graphql::SessionStartMutation,
+    agent_threads::sessions::graphql::Mutation,
+    bots::graphql::Mutation,
+    bots::graphql::sign_ins::Mutation,
+    bots::graphql::by_hand::Mutation,
+    bots::graphql::sign_in_copy::Mutation,
     builds::graphql::Mutation,
     builds::graphql::BuilderMutation,
     catalogue::graphql::Mutation,
     checks::graphql::Mutation,
     compute::graphql::Mutation,
     compute::model_key::graphql::Mutation,
+    compute::model_address::operator::Mutation,
     compute::library::graphql::Mutation,
+    compute::model_search::graphql::Mutation,
     compute::copies::graphql::Mutation,
     compute::copies::graphql::ValidationMutation,
     containers::graphql::Mutation,
@@ -107,6 +127,7 @@ pub struct Mutation(
     links::graphql::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::Mutation,
+    TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,
     projects::graphql::Mutation,
@@ -149,6 +170,9 @@ pub type HubSchema = Schema<Query, Mutation, Subscription>;
 /// What `main.rs` builds once and the schema hands to resolvers as context data (R-002).
 pub struct Dependencies {
     pub config: Arc<Config>,
+    /// The facts of the nodes for the gate of `runBot` (TH193); `main.rs` reads them from the
+    /// domains that hold them, as the schedule does.
+    pub bot_nodes: Arc<dyn bots::schedule::Nodes>,
     pub clock: Arc<dyn Clock>,
     pub pool: PgPool,
     pub bus: Bus,
@@ -184,6 +208,16 @@ pub struct Dependencies {
     /// The hub's one way to the open applications (K-E6 Section 5): the sender of the reminders
     /// gets a clone of this same value, so it counts the open `reminderFirings`.
     pub reminders: reminders::Live,
+    /// The hub's one handle of its runner (K12, TH215): `hubRunner` and the warning of a small
+    /// hub (`Bot.hubLoadWarning`, K12 Section 9) read it, and `main.rs` gives the socket of the
+    /// channel this same value.
+    pub runner: bots::runner::channel::Link,
+    /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
+    /// clone of this same value, or no read the schema asks reaches its node.
+    pub session_reads: agent_threads::sessions::Reads,
+    /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
+    /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
+    pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
 }
 
 /// Put each dependency into the schema data, with the devices loaders (WP-06 H-2);
@@ -211,6 +245,10 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         sources,
         files,
         reminders,
+        runner,
+        session_reads,
+        bot_nodes,
+        sign_in_copies,
     } = dependencies;
     let builder = harden(
         Schema::build(
@@ -227,13 +265,9 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(clock.clone())
     .data(pool.clone())
     .data(bus)
-    .data(vault)
-    .data(agent_threads::managed::provider_login::Replies::default())
-    .data(link::Claims::default())
-    .data(link::ComputerClaims::default())
-    .data(link::CommandLineClaims::default())
-    .data(access::BrowserTickets::default())
-    .data(agent_threads::MutationPace::default());
+    .data(vault);
+    let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
+    let builder = with_pending_requests(builder).data(session_reads);
     let builder = with_devices_loaders(builder, &pool, &clock)
         .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
         .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
@@ -269,6 +303,29 @@ pub fn engine_routes(parts: &Dependencies) -> Router {
 
 type Builder = SchemaBuilder<Query, Mutation, Subscription>;
 
+/// The parts that the bots of Code read: the runner of the hub, the facts of the nodes and the
+/// open requests for a copy of a sign-in.
+fn with_bots(
+    builder: Builder,
+    runner: bots::runner::channel::Link,
+    nodes: Arc<dyn bots::schedule::Nodes>,
+    copies: bots::sign_ins::requests::CopyRequests,
+) -> Builder {
+    bots::runner::with_link(builder.data(nodes).data(copies), runner)
+}
+
+/// The state that the hub starts empty and keeps in memory only: the open sign-in replies,
+/// claims and browser tickets, and the pace of the remote thread changes.
+fn with_pending_requests(builder: Builder) -> Builder {
+    builder
+        .data(agent_threads::managed::provider_login::Replies::default())
+        .data(link::Claims::default())
+        .data(link::ComputerClaims::default())
+        .data(link::CommandLineClaims::default())
+        .data(access::BrowserTickets::default())
+        .data(agent_threads::MutationPace::default())
+}
+
 /// The state of the shared records of the engine (K-E3, K-E4, K-E6).
 fn with_shared_records(
     builder: Builder,
@@ -282,38 +339,6 @@ fn with_shared_records(
         .data(links::TitleSources::new(vec![places::record_titles()]))
         .data(places::Holders::default())
         .data(reminders)
-}
-
-/// The devices loaders (R-014), with the devices fields that join checks and metrics
-/// (API-005).
-fn with_devices_loaders(builder: Builder, pool: &PgPool, clock: &Arc<dyn Clock>) -> Builder {
-    builder
-        .data(devices::graphql::site_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::devices_by_site_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::rdp_credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::vnc_credential_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(
-            devices::graphql::screen_sharing::vnc_credential_source_loader(pool.clone())
-                .delay(BATCH_WINDOW),
-        )
-        .data(
-            devices::graphql::screen_sharing::screen_sharing_setup_loader(pool.clone())
-                .delay(BATCH_WINDOW),
-        )
-        .data(devices::graphql::device_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::web_interfaces_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::web_interface_suggestions_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::uptime_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::checks_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::resolved_ip_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::readings_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::gpus_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::batteries_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::stale_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::daemon_version_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(devices::graphql::daemon_need_loader(pool.clone()).delay(BATCH_WINDOW))
 }
 
 /// API-007: release builds are production builds; debug builds keep introspection for tooling.

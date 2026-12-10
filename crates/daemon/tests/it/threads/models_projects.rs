@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::runner::{Client, Kit, state_is};
 
 /// A made Claude Code that answers `initialize` with its models (and an account, which the
-/// runner drops), then says one reply for each prompt.
+/// runner keeps for its accounts), then says one reply for each prompt.
 const CLAUDE_MODELS: &str = r#"#!/usr/bin/perl
 $| = 1;
 my $sid = "none";
@@ -43,6 +43,7 @@ fn start(kit: &Kit, program: Program, mode: Mode) -> Action {
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     }
 }
 
@@ -89,6 +90,41 @@ async fn th104_the_models_of_each_program_are_there_before_any_thread() {
             }),
         "each program says where its list stands (TH117): {programs:?}"
     );
+}
+
+#[tokio::test]
+async fn th119_a_grok_reply_without_models_leaves_the_catalogue_retryable() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    for result in [
+        r#"{"protocolVersion":1,"_meta":{"modelState":{"availableModels":[]}}}"#,
+        r#"{"protocolVersion":1}"#,
+    ] {
+        let mut kit = Kit::unstarted(CLAUDE_MODELS);
+        let grok = kit.path("bin/grok");
+        let reply = format!(
+            "#!/usr/bin/perl\n<STDIN>;\nprint qq({{\"jsonrpc\":\"2.0\",\"id\":\"grok-initialize\",\"result\":{result}}}\\n);\n"
+        );
+        std::fs::write(&grok, reply).unwrap();
+        std::fs::set_permissions(&grok, std::fs::Permissions::from_mode(0o755)).unwrap();
+        kit.start();
+
+        let mut client = kit.client().await;
+        let asked = client.call(Action::Models).await;
+        let Outcome::Models { models, programs } = client.done(asked).await else {
+            panic!("models");
+        };
+        let grok = programs
+            .iter()
+            .find(|row| row.program == Program::Grok)
+            .unwrap();
+        assert_eq!(grok.state, ListState::Failed);
+        assert_eq!(
+            grok.reason.as_deref(),
+            Some("The program provided no models.")
+        );
+        assert!(!models.iter().any(|row| row.program == Program::Grok));
+    }
 }
 
 async fn change_project(client: &mut Client, change: ProjectChange) -> Outcome {

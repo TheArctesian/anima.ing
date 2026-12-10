@@ -1,22 +1,38 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ReviewAction } from '$lib/agent-threads/workspace/comments';
   import type { Scope, Viewable, WorkspaceChanges } from '$lib/agent-threads/workspace/changes';
+  import type { AddDraftContext } from '../../composer/context/context';
+  import FileRestore from '../dialogs/FileRestore.svelte';
+  import CommitReview from '../dialogs/CommitReview.svelte';
   import ChangesPanel, { type PanelState } from './ChangesPanel.svelte';
 
   interface Props {
     live: LiveThreads;
     thread: string;
+    worktree?: string | undefined;
+    reviewEnd?: number | undefined;
+    onContext?: AddDraftContext | undefined;
   }
 
-  const { live, thread }: Props = $props();
-  let scope = $state<Scope>({ scope: 'uncommitted' });
+  const { live, thread, worktree, reviewEnd, onContext }: Props = $props();
+  let observedScope = $state.raw<Scope>();
+  let observedWorktree = $state<string>();
+  let selectedEnd = $state(untrack(() => reviewEnd));
+  let scope = $state<Scope>({ scope: untrack(() => reviewEnd) === undefined ? 'uncommitted' : 'thread' });
   let refresh = $state(0);
   let turns = $state<readonly number[]>([]);
   let saving = $state<string>();
   let reviewing = $state(false);
   let markProblem = $state<string>();
+  let contextMessage = $state('');
+  let restoreReceipt = $state<string>();
+  let restoreNotice = $state<string>();
+  let commitNotice = $state<string>();
   let answer = $state<WorkspaceChanges | { result: 'unsupported' }>();
+  const checkpoint = $derived(answer?.result === 'ready' ? answer.checkpoint : undefined);
+  const shown = $derived<Scope>(selectedEnd !== undefined && checkpoint !== undefined ? { scope: 'turn', turn: checkpoint.turn } : scope);
   const phase = $derived<PanelState>(
     answer === undefined ? 'loading' :
     answer.result === 'unsupported' ? 'unsupported' :
@@ -25,7 +41,7 @@
   );
   const WORDS = {
     no_worktree: 'Changes are available for threads with an Anima worktree.',
-    unknown_checkpoint: 'This checkpoint is unavailable. Choose another scope.',
+    unknown_checkpoint: 'An exact checkpoint for this turn is unavailable. Refresh or choose another scope.',
     records_held: 'Git reads are paused while a thread has access to Anima’s Git records.',
     expired: 'The saved Git records for this thread have expired.',
     unavailable: 'The local runner could not read changes. Try refreshing.',
@@ -34,7 +50,7 @@
 
   async function mark(file: Viewable, viewed: boolean): Promise<void> {
     const current = answer;
-    const choice = scope;
+    const choice = shown;
     if (current?.result !== 'ready' || current.viewed === undefined || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return;
     saving = file.path;
     markProblem = undefined;
@@ -50,12 +66,12 @@
 
   async function review(action: ReviewAction): Promise<boolean> {
     const current = answer;
-    const choice = scope;
+    const choice = shown;
     if (current?.result !== 'ready' || choice.scope === 'uncommitted' || reviewing || saving !== undefined) return false;
     reviewing = true;
     markProblem = undefined;
     const result = await live.call({ call: 'workspace_review', thread, review: action });
-    const read = await live.workspaceChanges(thread, choice);
+    const read = await readChanges(scope, selectedEnd);
     reviewing = false;
     if (answer !== current) return false;
     answer = read;
@@ -66,25 +82,53 @@
     return true;
   }
 
+  function addHunk(path: string, hunk: string, text: string): void {
+    if (scope !== observedScope || worktree !== observedWorktree || answer?.result !== 'ready' || answer.changes.truncated) return;
+    contextMessage = onContext?.(thread, { kind: 'diff-hunk', sourceThread: thread, worktree, path, hunk, text, ...shown }) === true
+      ? 'Added hunk to the message draft.'
+      : 'This hunk could not be added to the message draft.';
+  }
+
+  async function readChanges(choice: Scope, end: number | undefined): Promise<WorkspaceChanges | { result: 'unsupported' }> {
+    const read = await live.workspaceChanges(thread, choice, end);
+    if (end !== undefined && read.result === 'ready' && read.checkpoint?.turnEnd !== end) return { result: 'refused', why: 'unknown_checkpoint' };
+    return read;
+  }
+
   $effect(() => {
     const choice = scope;
     const requested = refresh;
+    const end = selectedEnd;
+    const root = worktree;
     let current = true;
     answer = undefined;
     markProblem = undefined;
-    void live.workspaceChanges(thread, choice).then((read) => {
-      if (!current || scope !== choice || refresh !== requested) return;
+    contextMessage = '';
+    void readChanges(choice, end).then((read) => {
+      if (!current || scope !== choice || selectedEnd !== end || refresh !== requested || root !== worktree) return;
       if (read.result === 'ready') turns = read.turns;
+      observedScope = choice;
+      observedWorktree = root;
       answer = read;
     });
     return () => { current = false; };
   });
 </script>
 
-<ChangesPanel {scope} {turns} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
-  viewed={scope.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
+<ChangesPanel scope={shown} {turns} {checkpoint} {worktree} singleFile changes={answer?.result === 'ready' ? answer.changes : undefined} {phase} {failure}
+  viewed={shown.scope !== 'uncommitted' && answer?.result === 'ready' ? answer.viewed : undefined}
   comments={answer?.result === 'ready' ? answer.comments : undefined} {reviewing} onReview={answer?.result === 'ready' && answer.commentable === true ? review : undefined}
-  {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
-  onScope={(next) => { scope = next; }}
+  onHunk={onContext !== undefined && answer?.result === 'ready' && !answer.changes.truncated ? addHunk : undefined}
+  {contextMessage} {saving} {markProblem} onViewed={(file, next) => void mark(file, next)}
+  onScope={(next) => { selectedEnd = undefined; scope = next; }}
   onRefresh={() => { refresh += 1; }}
-/>
+>
+  {#snippet actions()}
+    {#if worktree !== undefined && shown.scope === 'uncommitted' && live.linked === true}
+      <CommitReview {live} {thread} {worktree} bind:notice={commitNotice} onChanged={() => { refresh += 1; }} />
+    {/if}
+    {#if checkpoint !== undefined && worktree !== undefined && shown.scope === 'turn' && live.linked === true}
+      <FileRestore {live} {thread} {worktree} {checkpoint} bind:receipt={restoreReceipt} bind:notice={restoreNotice} onChanged={() => { refresh += 1; }} />
+    {/if}
+  {/snippet}
+</ChangesPanel>

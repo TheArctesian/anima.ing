@@ -13,7 +13,7 @@ fn left_out(count: usize) -> (String, String, String) {
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_11_refusals_past_the_budget_are_counted_in_one_event_a_minute(pool: PgPool) {
     let edge = edge(&pool, &["100.64.0.0/10"]).await;
     for n in 0..40 {

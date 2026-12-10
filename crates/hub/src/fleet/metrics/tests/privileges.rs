@@ -32,7 +32,7 @@ async fn refusal(pool: &PgPool, sql: &str) -> Option<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_009_runtime_role_writes_reads_and_runs_the_partition_upkeep(pool: PgPool) {
@@ -71,7 +71,7 @@ async fn db_009_runtime_role_writes_reads_and_runs_the_partition_upkeep(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_009_runtime_role_cannot_create_or_drop_a_partition_directly(pool: PgPool) {
@@ -107,7 +107,7 @@ async fn db_009_runtime_role_cannot_create_or_drop_a_partition_directly(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_005_runtime_role_cannot_drop_a_day_inside_the_one_day_floor_through_the_function(

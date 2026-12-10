@@ -1,5 +1,6 @@
 //! The real K10 routes enforce the application binding and the one-use file lifetime.
 mod graphql;
+mod history;
 mod watch;
 
 use anima_hub::{
@@ -28,7 +29,7 @@ const COMPOSE: &str =
 const ENVIRONMENT: &str = "VALUE=synthetic-apply-credential\n";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn apply_files_are_sealed_and_released_once_to_the_current_preparing_holder(pool: PgPool) {
@@ -87,7 +88,7 @@ async fn apply_files_are_sealed_and_released_once_to_the_current_preparing_holde
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_finishing_apply_excludes_another_on_its_application_and_stop_erases_unsent_files(

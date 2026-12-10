@@ -57,7 +57,7 @@ async fn drive_names(pool: &PgPool) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_027_pushed_drives_replace_the_stored_ones_and_a_batch_without_them_keeps_them(
@@ -99,7 +99,7 @@ async fn met_027_pushed_drives_replace_the_stored_ones_and_a_batch_without_them_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_027_a_drive_list_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn met_027_a_drive_list_that_breaks_k8_is_malformed_and_stores_nothing(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_029_storage_lists_each_drive_with_its_mounts_and_activity_and_the_card_its_mount(

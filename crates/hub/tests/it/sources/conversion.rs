@@ -56,7 +56,7 @@ pub async fn converting(transport: &Transport, code: &str) -> Result<Converted, 
     .await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_201_gives_the_app_from_a_post_with_no_credential_and_no_body(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     stub.reply(PATH, reply(201, &[], CONVERTED));
@@ -82,7 +82,7 @@ async fn prj_039_a_201_gives_the_app_from_a_post_with_no_credential_and_no_body(
     assert_eq!(post.header("accept"), [b"application/json".as_slice()]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_code_that_is_not_plain_is_refused_before_any_request(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     let long = "a".repeat(201);
@@ -108,7 +108,7 @@ async fn prj_039_a_code_that_is_not_plain_is_refused_before_any_request(pool: Pg
     assert_eq!(stub.paths(), [path]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_each_reply_maps_to_its_failure(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     let in_a_minute = start() + TimeDelta::seconds(60);
@@ -141,7 +141,7 @@ async fn prj_039_each_reply_maps_to_its_failure(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_reply_past_the_cap_is_unusable(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     stub.reply(PATH, reply(201, &[], &" ".repeat(BODY_CAP + 1)));
@@ -151,7 +151,7 @@ async fn prj_039_a_reply_past_the_cap_is_unusable(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_5xx_is_tried_once_more_after_the_wait_then_fails(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     stub.reply(PATH, reply(502, &[], "{}"));
@@ -177,7 +177,7 @@ async fn prj_039_an_unreachable_source_is_unreachable() {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_source_that_cannot_make_an_app_is_not_registrable(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     let mut declaration: Declaration = provider_github::DECLARATION;

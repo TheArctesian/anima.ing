@@ -32,7 +32,7 @@ eth0: 990654321 654321    0    0    0     0          0       100 124056789  2345
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_001_a_round_runs_the_exact_commands_over_one_link_stores_and_publishes(pool: PgPool) {
@@ -97,7 +97,7 @@ async fn met_001_a_round_runs_the_exact_commands_over_one_link_stores_and_publis
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d10_one_warning_when_failing_starts_and_one_info_when_it_works_again(pool: PgPool) {
@@ -143,7 +143,7 @@ async fn d10_one_warning_when_failing_starts_and_one_info_when_it_works_again(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d4_a_device_that_leaves_the_list_loses_its_previous_reading(pool: PgPool) {
@@ -168,7 +168,7 @@ async fn d4_a_device_that_leaves_the_list_loses_its_previous_reading(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_002_a_failed_command_leaves_its_source_out_and_the_rest_is_stored(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn met_002_a_failed_command_leaves_its_source_out_and_the_rest_is_stored(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_006_a_link_lost_on_a_gpu_read_keeps_the_collection(pool: PgPool) {
@@ -225,7 +225,7 @@ async fn distribution(pool: &PgPool) -> (Option<String>, String) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_016_a_round_records_the_distribution_once_and_a_failed_read_keeps_it(pool: PgPool) {
@@ -279,7 +279,7 @@ async fn dev_016_a_round_records_the_distribution_once_and_a_failed_read_keeps_i
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_002_a_huge_gpu_value_is_dropped_and_never_fails_a_later_collection(pool: PgPool) {

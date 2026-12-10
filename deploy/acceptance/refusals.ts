@@ -73,11 +73,18 @@ export const REFUSED_ROOTS: readonly string[] = [
   "ungrantOperationalKey",
   "revealModelKey",
   "rotateModelKey",
+  "issueModelAddressCredential",
+  "revokeModelAddressCredential",
   "revokeModelKey",
   "containerLog",
   "containerDetail",
   "queueApplicationApply",
+  "queueApplicationApplyFromRepository",
+  "setApplicationFollow",
+  "applyPendingSource",
   "queueApplicationRemove",
+  "queueDockerPrune",
+  "applicationWork",
   "createLocationIngestToken",
   "connectDawarich",
   "addApplicationRoute",
@@ -85,26 +92,39 @@ export const REFUSED_ROOTS: readonly string[] = [
   "removeApplicationRoute",
   "addApprovedModelSource",
   "setModelPublisherApproval",
-  "setDevicePolicy",
+  "setModelHubCommunitySearch",
   "setDaemonNeed",
   "agentThreadStartTargets",
   "agentThreadLaunch",
   "agentThreadControl",
   "agentThreadCommand",
   "startAgentThread",
-  "sendAgentThreadPrompt",
   "answerAgentThreadRequest",
-  "stopAgentThread",
   "stopJob",
   "setDeviceWork",
   "setProjectWorkDevices",
   "setProjectWorkMachine",
   "setDeviceWorkExcluded",
+  "setBotAskers",
+  "hubAgentSignIns",
+  "removeHubAgentSignIn",
+  // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
+  "copyAgentSignInToHub",
+  "agentSignInSources",
+  // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
+  "agentSessionContent",
 ];
+
+/**
+ * The roots that the hub refuses to an API key that does not hold the permission they need (R-335,
+ * `Permission::gating` in `crates/hub/src/fleet/access/keys/permission.rs`). The probe's key holds none.
+ */
+export const PERMISSION_GATED_ROOTS: readonly string[] = ["setDevicePolicy"];
 
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
+  "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

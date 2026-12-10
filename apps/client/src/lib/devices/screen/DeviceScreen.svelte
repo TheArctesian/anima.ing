@@ -116,9 +116,12 @@
 {:else}
 <div class="head" {@attach entrance()}>
   <PageHeader title="Devices">
-    {#snippet actions()}<FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>{/snippet}
+    <!-- The counts sit in the title row, so the list starts one row higher. -->
+    {#snippet actions()}
+      <Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />
+      <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
+    {/snippet}
   </PageHeader>
-  <Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />
   <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} />
 </div>
 {/if}
@@ -211,8 +214,8 @@
     gap: var(--space-3);
   }
 
-  .head > :global(:last-child) {
-    margin-block-start: var(--space-3);
+  .head :global(.actions) {
+    gap: var(--space-6);
   }
 
   /*
@@ -229,7 +232,7 @@
     overflow-anchor: none;
     min-inline-size: 0;
     display: grid;
-    margin-block-start: var(--space-4);
+    margin-block-start: var(--space-2);
   }
 
   .layer {

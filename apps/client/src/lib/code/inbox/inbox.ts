@@ -1,19 +1,22 @@
 /**
  * The inbox of the Code page (t3-ui-copy-2026-11-21/02 section 5.4, OD-THR55): one flat list of pinned cards, then the
- * active cards with the threads that need the person first, then three shelves: Working (cards), Snoozed and Settled
- * (one-liners). Pure: the rows, the time, what the person opened and the marks of the engine go in; the parts come out.
+ * active cards with the threads that need the person first, then three shelves at the foot: Working (cards), Settled and
+ * Snoozed (one-liners), in the order of the mockup code-bots (TH180). Pure: the rows, the time, what the person opened and the marks of the engine go in; the parts come out.
  */
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import { NO_MARKS, shelfOf, type Activity, type Marks } from '$lib/agent-threads/listing/shelf';
 import { needsYou, threadState, type Seen, type ThreadState } from '$lib/agent-threads/state';
 import { folderName, scratchHome } from '$lib/agent-threads/thread';
 import type { InboxLineage } from './lineage/grouped';
+import type { NodeTag } from './nodes/tag';
 import type { ChatStatus } from '../status/status';
 
 /** One row of the inbox with what its look needs. */
 export interface InboxRow {
   readonly row: ListedRow;
   readonly lineage?: InboxLineage;
+  /** The node of the thread, once the page reads the other nodes (TH183); none while it reads only this computer. */
+  readonly node?: NodeTag;
   readonly state: ThreadState;
   /** The status the row shows; `null` shows the age of the thread. */
   readonly status: ChatStatus | null;
@@ -36,6 +39,9 @@ export interface InboxParts {
 }
 
 export type ShelfKey = 'working' | 'snoozed' | 'settled';
+
+/** The order of the shelves at the foot of the list (TH180). */
+export const SHELF_ORDER: readonly ShelfKey[] = ['working', 'settled', 'snoozed'];
 
 export const SHELF_TITLES: Readonly<Record<ShelfKey, string>> = { working: 'Working', snoozed: 'Snoozed', settled: 'Settled' };
 
@@ -147,17 +153,23 @@ export function arranged(rows: readonly ListedRow[], at: Arranging): InboxParts 
     const { item, part } = placed(row, at);
     parts[part].push(item);
   }
-  parts.pinned.sort(newestFirst);
-  parts.active.sort(activeOrder);
-  parts.working.sort(newestFirst);
-  parts.snoozed.sort((a, b) => (a.wakes?.getTime() ?? 0) - (b.wakes?.getTime() ?? 0));
-  parts.settled.sort(newestFirst);
-  return parts;
+  return sortParts(parts);
+}
+
+/** Puts each part in its order: newest first, the threads that need the person first in the active cards, the nearest wake first in Snoozed. */
+export function sortParts(parts: InboxParts): InboxParts {
+  return {
+    pinned: parts.pinned.toSorted(newestFirst),
+    active: parts.active.toSorted(activeOrder),
+    working: parts.working.toSorted(newestFirst),
+    snoozed: parts.snoozed.toSorted((a, b) => (a.wakes?.getTime() ?? 0) - (b.wakes?.getTime() ?? 0)),
+    settled: parts.settled.toSorted(newestFirst),
+  };
 }
 
 /** The rows of the parts in the order of the list, with the shelves that are open. */
 export function inOrder(parts: InboxParts, open: ReadonlySet<ShelfKey>): readonly InboxRow[] {
-  return [...parts.pinned, ...parts.active, ...(['working', 'snoozed', 'settled'] as const).flatMap((key) => (open.has(key) ? parts[key] : []))];
+  return [...parts.pinned, ...parts.active, ...SHELF_ORDER.flatMap((key) => (open.has(key) ? parts[key] : []))];
 }
 
 /** A project of the filter: the folder of its threads, and the name the person knows it by. */

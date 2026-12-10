@@ -9,9 +9,10 @@
   /**
    * PULL-001, in the header of Hosting > Models: the operator names a machine and a variant name:tag of the library, and
    * the machine downloads and checks its files. A machine that never asked this hub for work cannot be named: the hub
-   * refuses it. The hub selects no variant until task L1-8 (PULL-002).
+   * refuses it. The hub selects no variant until task L1-8 (PULL-002). From the page of one machine (HSE-018) the dialog
+   * opens with that machine chosen.
    */
-  const { store }: { store: CopiesStore } = $props();
+  const { store, chosen = '', label = 'Pull a model' }: { store: CopiesStore; chosen?: string; label?: string } = $props();
   const id = $props.id();
 
   let open = $state(false);
@@ -21,11 +22,13 @@
   let failure = $state('');
 
   const machines = $derived(store.choices.machines.filter((each) => each.stop !== 'NO_SWITCH'));
-  const ready = $derived(machine !== '' && variant !== '' && !busy);
+  const offered = $derived(machines.some((each) => each.id === machine));
+  const ready = $derived(offered && variant !== '' && !busy);
 
   function show(): void {
     open = true;
     failure = '';
+    if (chosen !== '') machine = chosen;
     void store.loadChoices();
   }
 
@@ -44,7 +47,7 @@
   }
 </script>
 
-<FormButton tone="primary" icon="carbon:download" onclick={show}>Pull a model</FormButton>
+<FormButton tone={chosen === '' ? 'primary' : 'secondary'} icon="carbon:download" onclick={show}>{label}</FormButton>
 
 <Modal {open} title="Pull a model" preset="md" icon="carbon:download" onClose={() => { open = false; }}>
   {#if store.choicesStatus === 'failed'}
@@ -66,6 +69,9 @@
         {#each store.choices.variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}</option>{/each}
       </Select>
     </div>
+    {#if chosen !== '' && store.choicesStatus === 'ready' && !machines.some((each) => each.id === chosen)}
+      <p class="note">This machine has not asked this hub for model work. Turn on "takes work" in the daemon of the machine first.</p>
+    {/if}
     <p class="note">The machine downloads the files from their source and checks the SHA-256 value of each. A machine that is in its quiet hours or in use starts later.</p>
   {/if}
   {#if failure !== ''}<p class="failure" role="alert">{failure}</p>{/if}

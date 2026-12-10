@@ -21,11 +21,15 @@ mod refusal;
 mod shelf;
 pub mod terminal;
 mod thread;
+pub mod workflow;
 mod workspace;
 pub use limits::{Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
 pub use outcome::Outcome;
-pub use programs::{AccountRow, ListState, ModelRow, ProgramState};
+pub use programs::{
+    AccountRow, BadProfile, ListState, MAX_DESCRIPTION, MAX_FOLDER, MAX_HANDLE, MAX_PROFILES,
+    ModelRow, ProfileRow, ProgramState, USUAL, handle_ok,
+};
 pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as project_changed};
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
@@ -51,6 +55,9 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Action {
+    LocalWorkflow {
+        workflow: workflow::Action,
+    },
     /// Explicit user actions on a registered local worktree terminal.
     LocalTerminal {
         terminal: terminal::Action,
@@ -91,6 +98,10 @@ pub enum Action {
         /// The branch that the worktree starts from; `HEAD` of the project when `None`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
+        /// The handle of the account profile of the program (R-784); the default profile of the
+        /// program when `None`. An unknown handle refuses the start.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        profile: Option<String>,
     },
     /// An `AnimaOS` owner supplies a durable thread identity before dispatch. Only
     /// the root-authenticated managed socket accepts this wrapper, and `start`
@@ -134,6 +145,23 @@ pub enum Action {
     /// What each program of this computer said of its account (THR-132). Only for a client of
     /// the same user: the name of an account is often an address of the person.
     Accounts,
+    /// The account profiles of each program, with the usual folder of each (R-784).
+    Profiles,
+    /// The person adds an account profile (R-784): only the person, as a start. The runner makes
+    /// the folder when it is not there, and never moves, links or deletes it.
+    AddProfile {
+        program: Program,
+        handle: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        description: Option<String>,
+        folder: PathBuf,
+    },
+    /// The person chooses the profile that a start of `program` uses when it names none;
+    /// [`USUAL`] is the usual folder.
+    DefaultProfile {
+        program: Program,
+        handle: String,
+    },
     /// What the project files of a folder make the program do with no question, to show before
     /// a thread starts there (THR-046).
     Folder {

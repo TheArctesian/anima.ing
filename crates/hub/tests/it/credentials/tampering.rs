@@ -9,7 +9,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_row_moved_to_another_device_fails_to_open(pool: PgPool) {
@@ -28,7 +28,7 @@ async fn sec_003_row_moved_to_another_device_fails_to_open(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn passphrase_without_its_key_is_malformed(pool: PgPool) {
@@ -50,7 +50,7 @@ async fn passphrase_without_its_key_is_malformed(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_other_vault_key_fails(pool: PgPool) {
@@ -63,7 +63,7 @@ async fn sec_003_other_vault_key_fails(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_kind_relabelled_fails_to_open(pool: PgPool) {
@@ -90,7 +90,7 @@ async fn sec_003_kind_relabelled_fails_to_open(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_rdp_password_relabelled_vnc_fails_to_open(pool: PgPool) {
@@ -110,7 +110,7 @@ async fn sec_003_rdp_password_relabelled_vnc_fails_to_open(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_rdp_password_copied_to_another_device_fails_to_open(pool: PgPool) {

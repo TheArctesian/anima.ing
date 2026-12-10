@@ -1,11 +1,72 @@
+#[cfg(test)]
+mod tests;
+
 use crate::{Error, Result, command};
+use anima_os_hardware::ProfileSet;
 pub(crate) use anima_os_maintenance::cutover::valid_system;
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
-use std::{io::Write, path::Path, time::Duration};
+use std::{
+    io::{Read as _, Write},
+    path::Path,
+    time::{Duration, SystemTime},
+};
 
 pub const CHANNEL: &str = "https://releases.anima.ing/os/preview/x86_64-linux/";
-pub const FEED: &str = "https://releases.anima.ing/os/preview/x86_64-linux/latest.json";
+/// The installed system names its set of hardware profiles here (`os/modules/hardware.nix`).
+const INSTALLED_PROFILES: &str = "/etc/anima-hardware-profiles";
+/// The publisher (`os/updates/feed.py`) sends the same identity; Cloudflare refuses a default one.
+pub const USER_AGENT: &str = "AnimaOS-Updater/2";
+/// A signed feed that claims a longer life than this is a publishing mistake.
+const LONGEST_VALIDITY: u64 = 400 * 86_400;
+/// No single read of the feed or the archive may wait longer than this.
+pub const READ_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// The signed feed that a device follows (OD-AOS14 A).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Feed {
+    /// A system installed before the hardware profiles has no profiles file. It follows the one
+    /// feed of the system with every profile, at the address that it always used.
+    Legacy,
+    /// The feed of one set of hardware profiles, under `sets/<set>/`.
+    Set(ProfileSet),
+}
+
+impl Feed {
+    /// The feed of a system whose profiles file holds `installed`, or that has no such file (`None`).
+    pub fn of_installed(installed: Option<&str>) -> Result<Self> {
+        installed.map_or(Ok(Self::Legacy), |text| {
+            text.parse()
+                .map(Self::Set)
+                .map_err(|_| Error::Refused("The installed set of hardware profiles is invalid."))
+        })
+    }
+
+    fn folder(&self) -> String {
+        match self {
+            Self::Legacy => CHANNEL.to_owned(),
+            Self::Set(set) => format!("{CHANNEL}sets/{set}/"),
+        }
+    }
+
+    /// The address of the signed feed.
+    pub fn latest(&self) -> String {
+        format!("{}latest.json", self.folder())
+    }
+
+    /// The only address that a release of `version` in this feed may name.
+    fn archive(&self, version: &str) -> String {
+        format!("{}{version}/system.nar.xz", self.folder())
+    }
+
+    /// The set that a signed release of this feed must name; a legacy release names none.
+    fn profiles(&self) -> Option<String> {
+        match self {
+            Self::Legacy => None,
+            Self::Set(set) => Some(set.to_string()),
+        }
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,10 +87,20 @@ pub struct Release {
     pub bytes: u64,
     pub unpacked_bytes: u64,
     pub url: String,
+    /// Unix seconds. Optional in format 1 so that a feed without it stays valid (OS3-R15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issued_at: Option<u64>,
+    /// Unix seconds after which a device refuses this signed feed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+    /// The set of hardware profiles of the system (OD-AOS14 A). A legacy release has none: an
+    /// updater before the sets refuses each field that it does not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profiles: Option<String>,
 }
 
 impl Release {
-    fn validate(&self) -> Result<()> {
+    fn validate(&self, feed: &Feed, now: u64) -> Result<()> {
         if self.format != 1
             || self.arch != "x86_64-linux"
             || self.channel != "preview"
@@ -45,17 +116,67 @@ impl Release {
             || self.bytes > 32 * 1024_u64.pow(3)
             || self.unpacked_bytes == 0
             || self.unpacked_bytes > 80 * 1024_u64.pow(3)
-            || self.url != format!("{CHANNEL}{}/system.nar.xz", self.version)
+            || self.url != feed.archive(&self.version)
+            || self.profiles != feed.profiles()
         {
             return Err(Error::Refused(
                 "The signed release is not compatible with this preview.",
             ));
         }
-        Ok(())
+        validity(self.issued_at, self.expires_at, now)
     }
 }
 
-pub async fn verify(envelope: &[u8], key: &Path) -> Result<Release> {
+/// The signed lifetime is both times or neither; a present lifetime must hold `now`.
+fn validity(issued_at: Option<u64>, expires_at: Option<u64>, now: u64) -> Result<()> {
+    match (issued_at, expires_at) {
+        (None, None) => Ok(()),
+        (Some(issued), Some(expires))
+            if issued < expires && expires - issued <= LONGEST_VALIDITY =>
+        {
+            if now < expires {
+                Ok(())
+            } else {
+                Err(Error::Refused(
+                    "The signed update feed has expired. The current system is unchanged.",
+                ))
+            }
+        }
+        _ => Err(Error::Refused(
+            "The signed release is not compatible with this preview.",
+        )),
+    }
+}
+
+/// Unix seconds of the system clock.
+pub fn now() -> Result<u64> {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .map_err(|_| Error::Refused("The system clock is unavailable."))
+}
+
+/// The feed of this device, from the profiles file of the installed system.
+pub fn installed() -> Result<Feed> {
+    // A link into the Nix store, so it is opened through the link; Nix writes one short line.
+    let text = match std::fs::File::open(INSTALLED_PROFILES) {
+        Ok(file) => {
+            let mut bytes = Vec::new();
+            file.take(65).read_to_end(&mut bytes)?;
+            let text = String::from_utf8(bytes)
+                .ok()
+                .filter(|text| text.len() <= 64);
+            Some(text.ok_or(Error::Refused(
+                "The installed set of hardware profiles is invalid.",
+            ))?)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error.into()),
+    };
+    Feed::of_installed(text.as_deref())
+}
+
+pub async fn verify(envelope: &[u8], key: &Path, feed: &Feed, now: u64) -> Result<Release> {
     let signed: Envelope = serde_json::from_slice(envelope)?;
     let decode = |value: &str| {
         base64::engine::general_purpose::STANDARD
@@ -83,16 +204,17 @@ pub async fn verify(envelope: &[u8], key: &Path) -> Result<Release> {
     .await
     .map_err(|_| Error::Refused("Update signature verification failed."))?;
     let release: Release = serde_json::from_slice(&payload)?;
-    release.validate()?;
+    release.validate(feed, now)?;
     Ok(release)
 }
 
+/// No limit on the whole transfer: a slow link must finish; each read has its own limit.
 pub fn client() -> Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(30))
-        .timeout(Duration::from_secs(3600))
-        .user_agent("AnimaOS-Updater/2");
+        .connect_timeout(READ_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
+        .user_agent(USER_AGENT);
     if let Some(path) = std::env::var_os("SSL_CERT_FILE") {
         let pem = crate::state::read_bounded(Path::new(&path), 1024 * 1024)?;
         builder = builder.add_root_certificate(reqwest::Certificate::from_pem(&pem)?);
@@ -100,14 +222,28 @@ pub fn client() -> Result<reqwest::Client> {
     Ok(builder.build()?)
 }
 
-pub async fn response(client: &reqwest::Client, url: &str) -> Result<reqwest::Response> {
+/// Ask for the bytes from `offset` on; the caller checks whether the server honoured it.
+pub async fn response(
+    client: &reqwest::Client,
+    url: &str,
+    offset: u64,
+) -> Result<reqwest::Response> {
     if !url.starts_with(CHANNEL) {
         return Err(Error::Refused(
             "The update address is outside the Anima OS preview channel.",
         ));
     }
-    let response = client.get(url).send().await?;
-    if !response.status().is_success() {
+    let mut request = client.get(url);
+    if offset > 0 {
+        request = request.header(reqwest::header::RANGE, format!("bytes={offset}-"));
+    }
+    let response = tokio::time::timeout(READ_TIMEOUT, request.send())
+        .await
+        .map_err(|_| Error::Refused("The update server did not answer."))??;
+    // A refused range reaches the caller, which then drops the bytes it kept.
+    let refused_range =
+        offset > 0 && response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE;
+    if !response.status().is_success() && !refused_range {
         return Err(Error::Refused(
             "The update server did not return the requested artifact.",
         ));
@@ -116,8 +252,9 @@ pub async fn response(client: &reqwest::Client, url: &str) -> Result<reqwest::Re
 }
 
 pub async fn latest() -> Result<Release> {
+    let feed = installed()?;
     let request = async {
-        let mut response = response(&client()?, FEED).await?;
+        let mut response = response(&client()?, &feed.latest(), 0).await?;
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if bytes.len() + chunk.len() > 65536 {
@@ -129,7 +266,7 @@ pub async fn latest() -> Result<Release> {
         key.write_all(include_bytes!(
             "../../../os/release/signing/preview-public.pem"
         ))?;
-        verify(&bytes, key.path()).await
+        verify(&bytes, key.path(), &feed, now()?).await
     };
     tokio::time::timeout(Duration::from_secs(30), request)
         .await

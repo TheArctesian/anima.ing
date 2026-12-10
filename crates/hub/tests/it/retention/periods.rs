@@ -13,7 +13,7 @@ async fn stored(pool: &PgPool) -> Vec<(String, i32)> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_011_the_schema_holds_the_defaults_of_d_25(pool: PgPool) {
     let expected = [
         ("deliveries", 30),
@@ -27,7 +27,7 @@ async fn db_011_the_schema_holds_the_defaults_of_d_25(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_periods_return_the_stored_values(pool: PgPool) {
     for (subject, days) in [
         ("heartbeats", 7),
@@ -49,7 +49,7 @@ async fn hub_005_periods_return_the_stored_values(pool: PgPool) {
     assert_eq!(keep, [7, 400, 31, 365].map(Days::new));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_a_missing_row_fails_the_read_and_no_default_is_used(pool: PgPool) {
     sqlx::query("DELETE FROM retention.periods WHERE subject = 'events'")
         .execute(&pool)
@@ -62,7 +62,7 @@ async fn hub_005_a_missing_row_fails_the_read_and_no_default_is_used(pool: PgPoo
     assert_eq!(error.fault(), "unreadable");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_the_query_lists_every_subject_in_enum_order_with_its_range(pool: PgPool) {
     let rows = listed(&schema_for(&pool)).await;
     let summary: Vec<_> = rows

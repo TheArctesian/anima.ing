@@ -1,13 +1,13 @@
-//! Read Compose apply and removal metadata, and bring an application back to its kept images
-//! (K10 Section 6.4.12 lets a tool ask). Submitting files and removing an application belong to
-//! the signed-in operator.
+//! Read Compose apply and removal metadata and where an application's file comes from, and bring
+//! an application back to its kept images (K10 Section 6.4.12 lets a tool ask). Submitting files,
+//! removing an application and changing its source belong to the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, back, removal},
+    containers::apply::{self, back, removal, source},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -39,13 +39,27 @@ struct Removal {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+struct Source {
+    /// The application ID.
+    application_id: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct Application {
     /// The application ID of a managed application.
     application: String,
 }
 
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
-    if tool == DeviceTool::ApplicationBack {
+    if tool == DeviceTool::ApplicationSource {
+        Definition::new::<Source>(
+            "anima_application_source",
+            Access::Read,
+            Effect::Reads,
+            "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. No file text is returned. Changing the source belongs to the signed-in operator.",
+        ).returns(&[("source", "object", "The source, or null when the application was not installed from a repository.")])
+    } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",
             Access::Write,
@@ -89,7 +103,10 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::ApplicationBack {
+    if tool == DeviceTool::ApplicationSource {
+        let requested: Source = parse(arguments)?;
+        Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
+    } else if tool == DeviceTool::ApplicationBack {
         let requested: Application = parse(arguments)?;
         Ok(json!({ "back": back::queue(hub, requested.application).await? }))
     } else if tool == DeviceTool::ApplicationBackStatus {

@@ -1,4 +1,4 @@
-use super::{DAEMON_SOCKET, LONGEST_SOCKET};
+use super::{Channel, LONGEST_SOCKET, daemon_socket_name};
 use std::{
     ffi::OsString,
     fs::{self, DirBuilder},
@@ -18,12 +18,12 @@ pub fn daemon_folder(home: &Path, macos: bool, config_home: Option<&Path>) -> Pa
 }
 
 /// None when the link would refuse the socket (`foldersAbove` of the link), so that the link still starts.
-pub fn private_socket(folder: &Path) -> Option<PathBuf> {
+pub fn private_socket(folder: &Path, channel: Channel) -> Option<PathBuf> {
     let _ = DirBuilder::new().recursive(true).mode(0o700).create(folder);
     let me = nix::unistd::getuid().as_raw();
     let found = fs::symlink_metadata(folder).ok()?;
     let private = found.is_dir() && found.uid() == me && no_access_for_others(&found);
-    let socket = folder.join(DAEMON_SOCKET);
+    let socket = folder.join(daemon_socket_name(channel));
     let usable = match fs::symlink_metadata(&socket) {
         Ok(file) => file.file_type().is_socket() && file.uid() == me && no_access_for_others(&file),
         Err(error) => error.kind() == std::io::ErrorKind::NotFound,
@@ -49,14 +49,15 @@ fn kept_above(folder: &Path, me: u32) -> bool {
     })
 }
 
-/// The unit and the link that the app runs both make the socket here, so a daemon finds the link whichever runs.
-pub fn socket_of_user(home: &Path) -> Option<PathBuf> {
+/// The daemon's folder of this user, which holds its configuration and the socket of each channel's link.
+pub fn daemon_folder_of_user(home: &Path) -> PathBuf {
     let config_home = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
-    private_socket(&daemon_folder(
-        home,
-        cfg!(target_os = "macos"),
-        config_home.as_deref(),
-    ))
+    daemon_folder(home, cfg!(target_os = "macos"), config_home.as_deref())
+}
+
+/// The unit and the link that the app runs both make the socket here, so a daemon finds the link whichever runs.
+pub fn socket_of_user(home: &Path, channel: Channel) -> Option<PathBuf> {
+    private_socket(&daemon_folder_of_user(home), channel)
 }
 
 /// The only parts of the app's environment that `anima-link unit` may see.

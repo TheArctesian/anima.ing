@@ -12,7 +12,7 @@ use crate::{
 
 const MARK: &str = "REFUSED-VALUE-4402";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_each_pull_request_the_rule_refuses_sends_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -77,7 +77,7 @@ async fn prj_033_each_pull_request_the_rule_refuses_sends_nothing(pool: PgPool) 
     assert!(audits(&pool).await.is_empty(), "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_mergeability_github_has_not_worked_out_is_read_three_times_then_refused(
     pool: PgPool,
 ) {
@@ -102,7 +102,7 @@ async fn prj_033_mergeability_github_has_not_worked_out_is_read_three_times_then
     assert_eq!(changes_sent(&forge), 0, "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_merge_methods_the_hub_cannot_see_refuse_the_merge(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("", &json!({ "id": 1, "full_name": "octo/widgets" }));
@@ -122,7 +122,7 @@ async fn prj_033_merge_methods_the_hub_cannot_see_refuse_the_merge(pool: PgPool)
     assert_eq!(changes_sent(&forge), 0, "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_bad_input_is_validation_naming_the_field_and_reads_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     let cases = [

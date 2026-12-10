@@ -218,6 +218,27 @@ fn met_012_at_most_256_bytes_are_read_and_300_without_a_newline_are_not_a_code()
 }
 
 #[test]
+fn r_185_work_repositories_takes_the_list_and_jobs_take_on_or_off() {
+    assert!(matches!(
+        parse(args("work repositories acme acme/site")),
+        Ok(Command::WorkRepositories(list)) if list == ["acme", "acme/site"]
+    ));
+    assert!(matches!(
+        parse(args("work repositories")),
+        Ok(Command::WorkRepositories(list)) if list.is_empty()
+    ));
+    assert!(matches!(
+        parse(args("jobs on")),
+        Ok(Command::Jobs { on: true })
+    ));
+    assert!(matches!(
+        parse(args("jobs off")),
+        Ok(Command::Jobs { on: false })
+    ));
+    assert!(matches!(parse(args("jobs")), Err(CliError::Usage)));
+}
+
+#[test]
 fn use_004_work_takes_on_or_off() {
     assert!(matches!(
         parse(args("work on")),

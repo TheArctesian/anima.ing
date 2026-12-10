@@ -11,7 +11,7 @@ use axum::{
     },
     http::{
         Extensions, HeaderMap, HeaderValue, Method, StatusCode,
-        header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE},
+        header::{ACCEPT, AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE},
     },
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -20,7 +20,11 @@ use sqlx::PgPool;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use super::logged;
-use crate::{clock, fleet, fleet::access::CLIENT_ORIGINS, schema};
+use crate::{
+    clock, fleet,
+    fleet::{access::CLIENT_ORIGINS, compute::model_address},
+    schema,
+};
 
 /// Largest `/graphql` request body. A bigger one gets 413 before it is parsed or any token
 /// or password is checked (SEC-002).
@@ -30,6 +34,7 @@ pub const BODY_LIMIT: usize = 1024 * 1024;
 #[derive(Clone)]
 struct GraphqlRoute {
     schema: schema::HubSchema,
+    model_address: Option<model_address::graphql::RuntimeSchema>,
     db: PgPool,
     clock: Arc<dyn clock::Clock>,
     /// `ANIMA_PUBLIC_ORIGIN`; without it no request is marked same-origin, so no browser
@@ -60,6 +65,7 @@ pub fn router(schema: schema::HubSchema, db: PgPool, clock: Arc<dyn clock::Clock
         db,
         clock,
         origin: None,
+        model_address: None,
     })
 }
 
@@ -76,6 +82,28 @@ pub fn router_at(
         db,
         clock,
         origin: Some(origin),
+        model_address: None,
+    })
+}
+
+pub(super) fn router_with_model_address(
+    dependencies: schema::Dependencies,
+    origin: fleet::access::PublicOrigin,
+) -> Router {
+    let db = dependencies.pool.clone();
+    let clock = dependencies.clock.clone();
+    let model_address = model_address::graphql::runtime_schema(
+        db.clone(),
+        clock.clone(),
+        dependencies.vault.clone(),
+        dependencies.bus.clone(),
+    );
+    routes(GraphqlRoute {
+        schema: schema::build_schema(dependencies),
+        db,
+        clock,
+        origin: Some(origin),
+        model_address: Some(model_address),
     })
 }
 
@@ -123,6 +151,23 @@ async fn graphql(
         )
             .into_response();
     };
+    if let Some(presented) = model_address::presented(&headers) {
+        let Some(schema) = route.model_address.as_ref() else {
+            return StatusCode::UNAUTHORIZED.into_response();
+        };
+        let response = model_address::graphql::execute(
+            schema,
+            &route.db,
+            (fleet::access::client_addr(&extensions), presented),
+            request,
+        )
+        .await;
+        return (
+            [(CACHE_CONTROL, "no-store")],
+            GraphQLResponse::from(response),
+        )
+            .into_response();
+    }
     if let Some(client) = fleet::access::client_addr(&extensions) {
         request = request.data(client);
     }

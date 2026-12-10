@@ -68,6 +68,39 @@ pub fn os_release_version(text: &[u8]) -> Option<String> {
     is_version(unquoted).then(|| unquoted.to_owned())
 }
 
+/// A Linux distribution ID (DEV-016).
+#[must_use]
+pub fn is_distribution(text: &str) -> bool {
+    (1..=32).contains(&text.len()) && text.bytes().all(lower_name_byte)
+}
+
+/// The distribution ID from os-release, including the known Fedora editions.
+#[must_use]
+pub fn os_release_distribution(text: &[u8]) -> Option<&str> {
+    let id = release_field(text, b"ID=")?;
+    let distribution = match (id, release_field(text, b"VARIANT_ID=")) {
+        ("fedora", Some("silverblue")) => "fedora-silverblue",
+        ("fedora", Some("kinoite")) => "fedora-kinoite",
+        ("fedora", Some("coreos")) => "fedora-coreos",
+        _ => id,
+    };
+    is_distribution(distribution).then_some(distribution)
+}
+
+fn release_field<'a>(text: &'a [u8], key: &[u8]) -> Option<&'a str> {
+    let bytes = text
+        .split(|byte| *byte == b'\n')
+        .filter_map(|line| line.trim_ascii().strip_prefix(key))
+        .next_back()?;
+    let value = std::str::from_utf8(bytes).ok()?;
+    Some(
+        ['"', '\'']
+            .into_iter()
+            .find_map(|quote| value.strip_prefix(quote)?.strip_suffix(quote))
+            .unwrap_or(value),
+    )
+}
+
 /// `/proc/sys/kernel/osrelease`: the Linux version when the distribution gives none.
 #[must_use]
 pub fn kernel_release(text: &[u8]) -> Option<String> {

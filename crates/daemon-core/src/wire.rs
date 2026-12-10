@@ -11,6 +11,7 @@ mod keys;
 mod refusal;
 mod screen_sharing;
 mod secrets;
+mod sign_ins;
 #[cfg(test)]
 mod tests;
 mod thread_summaries;
@@ -38,9 +39,20 @@ pub use screen_sharing::{
     ScreenSharingAsk, VNC_PASSWORD_CHARS, VncOutcome, VncPassword, VncReport,
 };
 pub use secrets::{CODE_BYTES, CodeHash, DaemonToken, EnrolmentCode, TOKEN_BYTES, TokenHash};
+pub use sign_ins::{
+    MAX_SIGN_IN_BYTES, MAX_SIGN_IN_COPY, MOST_SIGN_IN_PROGRAMS, SignInBytes, SignInCopy,
+    SignInCopyState, SignInCopySwitch, SignInReport, SignInRequest, SignInRequests,
+    SignInRequestsPoll, SignInState, SignInText, SignIns, SignInsReceipt, is_one_object,
+    is_program_word,
+};
 pub use thread_summaries::entries::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, MAX_THREAD_UPLOAD, ThreadEntry, ThreadUpload,
     ThreadUploadReceipt,
+};
+pub use thread_summaries::sessions::{
+    MAX_SESSION_CONTENT, MOST_SESSION_ENTRIES, MOST_SESSION_READS, MOST_SESSION_REFERENCES,
+    SessionContent, SessionContentState, SessionRead, SessionReads, SessionReadsPoll,
+    SessionReference, SessionReferences, SessionReferencesReceipt, after_sequence,
 };
 pub use thread_summaries::{
     ThreadSummaries, ThreadSummariesReceipt, ThreadSummary, ThreadSummaryReceipt,
@@ -51,9 +63,9 @@ pub use update::{
 };
 pub use work::{
     ApplicationApply, ApplicationBack, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim,
-    Cleanup, ContainerAction, ContainerVerb, CopyOutcome, ENVIRONMENT_FILE, FileHash, FoundEntry,
-    Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
-    MODEL_TYPES, ModelOutcome, ModelState, Progress, Removed, Reported, SecretRequest, ServerLoads,
-    StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport,
-    WorkRepository, WorkResult, WorkState, WorkType,
+    Cleanup, ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
+    FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
+    MODEL_TYPES, ModelOutcome, ModelState, Progress, PruneMember, Removed, Reported, SecretRequest,
+    ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
+    WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

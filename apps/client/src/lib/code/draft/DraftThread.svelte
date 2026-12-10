@@ -9,12 +9,14 @@
   import { noticeParts } from './notice';
   import { draftProjects, headingOf } from './project';
   import ProjectPicker from './ProjectPicker.svelte';
+  import NodeChooser from '../node-choice/NodeChooser.svelte';
+  import { nodeChoice } from '../node-choice/context';
   import ProjectForm from '../add-project/ProjectForm.svelte';
   import type { LocalProject } from '$lib/agent-threads/projects/projects';
   import AddProject from '../add-project/AddProject.svelte';
   import { startFolder, type ProjectFormSource } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
-  import type { ThreadDraft } from './thread-draft.svelte';
+  import { accountWords, type ThreadDraft } from './thread-draft.svelte';
 
   interface Props {
     draft: ThreadDraft;
@@ -28,6 +30,8 @@
   }
 
   const { draft, live, projects, onStarted, picking = false }: Props = $props();
+  /** The start heading ends after the node chooser when the page gives one (TH182). */
+  const onNode = nodeChoice() !== undefined;
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
@@ -52,15 +56,28 @@
     const ask = ++asks;
     if (models.state !== 'listed') models = { state: 'waiting', since: models.state === 'waiting' ? (models.since ?? Date.now()) : Date.now() };
     void live.call({ call: 'models' }).then((answer) => {
-      const listed = answer.ok && answer.outcome.outcome === 'models' ? answer.outcome.models : null;
-      if (listed !== null && (ask === asks || models.state !== 'listed')) models = { state: 'listed', lists: listed };
-      else if (listed === null && models.state !== 'listed') models = { state: 'failed', words: answer.ok ? 'the runner gave no list' : answer.words };
+      if (answer.ok && answer.outcome.outcome === 'models') {
+        const { models: lists, statuses } = answer.outcome;
+        if (ask === asks || models.state !== 'listed') models = { state: 'listed', lists, statuses };
+      } else if (ask === asks && models.state !== 'listed') {
+        models = { state: 'failed', words: answer.ok ? 'the runner gave no list' : answer.words };
+      }
     });
   }
 
   $effect(() => {
     untrack(loadModels);
     untrack(loadProjects);
+  });
+
+  // The account profiles (R-784): a draft whose runner cannot list them offers no choice, and its start uses the default.
+  $effect(() => {
+    const target = draft;
+    untrack(() => {
+      void live.call({ call: 'profiles' }).then((answer) => {
+        if (answer.ok && answer.outcome.outcome === 'profiles') target.profiles = answer.outcome.profiles;
+      });
+    });
   });
 
   async function loadProjects(): Promise<void> {
@@ -103,7 +120,8 @@
         {#if heading.kind === 'build'}
           <span>What should we build in</span>
           <!-- The mark follows the name with no space, as T3's suffix does. -->
-          <span class="project"><ProjectPicker projects={known} folder={draft.folder} words={heading.name} onChoose={choose} onAdd={() => draft.addProject()} open={picking} /><span>?</span></span>
+          <span class="project"><ProjectPicker projects={known} folder={draft.folder} words={heading.name} onChoose={choose} onAdd={() => draft.addProject()} open={picking} />{#if !onNode}<span>?</span>{/if}</span>
+          <NodeChooser end="?" />
         {:else if heading.kind === 'scratch'}
           <span>What should we work on?</span>
         {:else if heading.kind === 'choose'}
@@ -120,6 +138,17 @@
           <button type="button" class="quiet" onclick={() => draft.withoutProject()}>or start without a project</button>
         {/if}
       </p>
+      {#if draft.accounts.length > 0}
+        <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
+        <p class="sub">
+          <label class="account">
+            <span>Account</span>
+            <select value={draft.accountHandle} onchange={(event) => { draft.chooseAccount(event.currentTarget.value); }}>
+              {#each draft.accounts as profile (profile.handle)}<option value={profile.handle}>{accountWords(profile)}</option>{/each}
+            </select>
+          </label>
+        </p>
+      {/if}
     </div>
     {/if}
     {#if projectProblem !== null}
@@ -225,6 +254,23 @@
     border-radius: var(--radius-sm);
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
+  }
+
+  .account {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--text-quiet);
+  }
+
+  .account select {
+    max-inline-size: 20rem;
+    padding: 0 var(--space-1);
+    border: var(--border-thin) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
   }
 
   .project {

@@ -40,7 +40,7 @@
 
 <!-- BD-17. The line is always laid out, so a result moves nothing (MOT-007). -->
 <div class="renew">
-  <FormButton tabindex={0} aria-disabled={busy || reason !== null} aria-busy={busy} aria-describedby={reason === null ? undefined : reasonId} onclick={run}>Renew key</FormButton>
+  <FormButton tabindex={0} tone="ghost" aria-disabled={busy || reason !== null} aria-busy={busy} aria-describedby={reason === null ? undefined : reasonId} onclick={run}>Renew key</FormButton>
   <p class="outcome" role={failure === null ? 'status' : 'alert'}>{line}</p>
   {#if node.keyState === 'EXPIRED'}
     <p class="expired">An expired key takes the computer off the VPN. Renew from another computer.</p>

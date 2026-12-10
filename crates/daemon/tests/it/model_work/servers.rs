@@ -12,6 +12,8 @@ use super::kit::{FAKE_RUNTIME, PROGRAM, archive, contained, node_on, release, ta
 use anima_daemon::model::cycle::Node;
 use anima_daemon::model::install::place_archive;
 
+mod publication;
+
 pub const SERVER: Uuid = Uuid::from_u128(0x0192_f6aa_0000_7000_8000_0000_0000_0042);
 
 fn order(work_type: WorkType, parameters: Parameters) -> Order {

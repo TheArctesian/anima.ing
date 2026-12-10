@@ -1,6 +1,7 @@
 import type { HostingCalls } from '../api';
 import type { ReadStatus } from '../store.svelte';
-import type { VolumePlace } from './volumes';
+import { KeptSort } from '../toolbar/sort.svelte';
+import { VOLUME_SORTS, type VolumePlace, type VolumeShow } from './volumes';
 
 /**
  * The volumes of each machine of the hub (HSE-015), read only. Each machine is read on its own, so a machine that does
@@ -12,6 +13,13 @@ export class VolumeStore {
   problem = $state('');
   places = $state.raw<readonly VolumePlace[]>([]);
   search = $state('');
+  /** The identifier of one machine, or empty for all. */
+  machine = $state('');
+  show = $state<VolumeShow>('all');
+  /** HSE-021: kept on this computer; a read leaves it as it is. */
+  readonly sort = new KeptSort('anima.hosting.storage.sort', VOLUME_SORTS);
+  /** When the machines last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
 
   #generation = 0;
 
@@ -30,6 +38,8 @@ export class VolumeStore {
     }
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
+    if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], usage: [], containers: [] }));
     await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation)));
   }

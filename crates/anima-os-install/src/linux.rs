@@ -1,8 +1,12 @@
 mod command;
 mod disks;
+mod hold;
 mod install;
 mod persist;
+mod release;
+mod systems;
 mod volumes;
+mod wipe;
 
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
@@ -25,6 +29,8 @@ enum Error {
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Storage(#[from] anima_os_storage::Error),
+    #[error(transparent)]
+    Hardware(#[from] anima_os_hardware::pci::Error),
     #[error("The installation command {0} failed. Check the local system journal.")]
     Command(&'static str),
     #[error(
@@ -43,9 +49,18 @@ struct Arguments {
 #[derive(Subcommand)]
 enum Operation {
     Inventory,
-    Install {
+    /// Print the GPU profiles of this computer and the system of the media for them.
+    Profiles {
         #[arg(long)]
-        system: PathBuf,
+        systems: PathBuf,
+    },
+    Install {
+        /// The one system to install.
+        #[arg(long, required_unless_present = "systems", conflicts_with = "systems")]
+        system: Option<PathBuf>,
+        /// The catalogue of systems of the media; the GPUs of this computer choose one.
+        #[arg(long)]
+        systems: Option<PathBuf>,
     },
     #[command(hide = true)]
     MountVolumes,
@@ -115,14 +130,26 @@ pub fn main() -> ExitCode {
             let values: Vec<_> = disks
                 .into_iter()
                 .map(|mut disk| {
-                    disk.eligible = Some(disk.allowed());
+                    let (eligible, release, reason) = match disk.verdict() {
+                        release::Verdict::Ready => (true, false, None),
+                        release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
+                        release::Verdict::Excluded(why) => (false, false, Some(why)),
+                    };
+                    disk.eligible = Some(eligible);
+                    disk.release = Some(release);
+                    disk.reason = reason.map(str::to_owned);
                     disk
                 })
                 .collect();
             println!("{}", serde_json::to_string(&values)?);
             Ok(())
         }),
-        Operation::Install { system } => Plan::read(&system).and_then(|plan| install::run(&plan)),
+        Operation::Profiles { systems } => systems::choose(&systems).map(|choice| {
+            println!("{}", choice.json());
+        }),
+        Operation::Install { system, systems } => expected_system(system, systems.as_deref())
+            .and_then(|system| Plan::read(&system))
+            .and_then(|plan| install::run(&plan)),
         Operation::MountVolumes => anima_os_storage::mount_recorded().map_err(Error::from),
     };
     match result {
@@ -134,6 +161,17 @@ pub fn main() -> ExitCode {
             );
             ExitCode::FAILURE
         }
+    }
+}
+
+/// The system that the request must name: the one given, or the one of the GPUs of this computer.
+fn expected_system(system: Option<PathBuf>, catalogue: Option<&Path>) -> Result<PathBuf> {
+    match (system, catalogue) {
+        (Some(system), _) => Ok(system),
+        (None, Some(catalogue)) => systems::choose(catalogue).map(|choice| choice.system),
+        (None, None) => Err(Error::Refused(
+            "Name the system or the catalogue of systems.",
+        )),
     }
 }
 

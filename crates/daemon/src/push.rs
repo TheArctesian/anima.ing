@@ -3,12 +3,15 @@
 //! [`renewal`](crate::push::renewal) and [`answer`](crate::hub::answer); this module carries them out and
 //! logs the changes of state (never a token or a body, LOG-007).
 
+mod accepted;
 pub mod accounts;
 mod batch;
 mod inventory;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
+#[cfg(unix)]
+mod revised;
 #[cfg(target_os = "linux")]
 mod screen_sharing;
 #[cfg(all(test, target_os = "linux"))]
@@ -24,7 +27,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, PushAccepted, RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, RefusalCode,
 };
 use uuid::Uuid;
 
@@ -32,7 +35,7 @@ use crate::config::home::Home;
 use crate::hub::HubClient;
 use crate::hub::answer::Answer;
 use crate::keychain_wait;
-use crate::keys::keeper::{Asking, Keeper};
+use crate::keys::keeper::Keeper;
 
 use crate::report;
 use crate::sampling::agent_usage::UsageReport;
@@ -57,6 +60,7 @@ pub enum Event {
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
     Hardware(Hardware),
+    Distribution(String),
     /// The daemon's agent usage state and the session days that changed (AIS-019).
     AgentUsage(UsageReport),
     #[cfg(unix)]
@@ -67,6 +71,12 @@ pub enum Event {
             std::collections::BTreeSet<Uuid>,
         )>,
     ),
+    /// The whole list of this computer's agent sessions, when it changed (K8 Section 13.1).
+    #[cfg(unix)]
+    SessionReferences(daemon_core::wire::SessionReferences),
+    /// The sign-in state of each agent program, when it changed (K8 Section 14.2).
+    #[cfg(unix)]
+    SignIns(daemon_core::wire::SignIns),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -83,6 +93,8 @@ pub struct Pusher {
     usage: UsageBacklog,
     #[cfg(unix)]
     thread_summaries: thread_summaries::Pending,
+    #[cfg(unix)]
+    revised: revised::Lists,
     backoff: Backoff,
     /// The largest batch to try; smaller after `TOO_LARGE`.
     limit: usize,
@@ -119,6 +131,8 @@ impl Pusher {
             usage: UsageBacklog::default(),
             #[cfg(unix)]
             thread_summaries: thread_summaries::Pending::default(),
+            #[cfg(unix)]
+            revised: revised::Lists::default(),
             backoff: Backoff::default(),
             limit: BATCH_POINTS,
             stopped_until: None,
@@ -179,9 +193,14 @@ impl Pusher {
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
+            Event::Distribution(id) => self.announced.distribution = Some(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
             Event::ThreadSummaries(batch) => self.thread_summaries.replace(batch),
+            #[cfg(unix)]
+            Event::SessionReferences(list) => self.revised.session_references.replace(list),
+            #[cfg(unix)]
+            Event::SignIns(list) => self.revised.sign_ins.replace(list),
         }
     }
 
@@ -245,12 +264,7 @@ impl Pusher {
                     self.limit = pacing::grown(count);
                     self.recovered();
                     if let Answer::Accepted(Some(accepted)) = answer {
-                        self.usage.take_salt(accepted.account_salt.as_deref());
-                        #[cfg(unix)]
-                        self.accept_thread_summaries(&batch, &accepted).await;
-                        #[cfg(target_os = "linux")]
-                        self.follow_screen_sharing(&accepted, now).await;
-                        self.follow_keys(accepted, now).await;
+                        self.follow_accepted(&batch, accepted, now).await;
                     }
                     return Round::Sent;
                 }
@@ -264,6 +278,8 @@ impl Pusher {
                     if code == RefusalCode::Malformed {
                         self.clear_announcements(deferred_inventory);
                         self.usage.done();
+                        #[cfg(unix)]
+                        self.revised.drop_refused();
                     }
                     return Round::Sent;
                 }
@@ -280,19 +296,6 @@ impl Pusher {
                 Action::Wait => return Round::Wait(self.failed(&answer)),
             }
         }
-    }
-
-    /// Updates the key cache from the hub's `Accepted`, when it named the keys.
-    async fn follow_keys(&mut self, accepted: PushAccepted, now: DateTime<Utc>) {
-        let (Some(keys), Some(current)) = (&mut self.keys, accepted.keys) else {
-            return;
-        };
-        let asking = Asking {
-            hub: &self.hub,
-            token: &self.credential.token,
-            device: self.device,
-        };
-        keys.follow(asking, &current, now).await;
     }
 
     fn failed<T>(&mut self, answer: &Answer<T>) -> Duration {

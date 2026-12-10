@@ -57,7 +57,7 @@ async fn resend(pool: &PgPool, check: &str) -> Option<i32> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_the_channel_set_is_replaced_and_the_answer_lists_it(pool: PgPool) {
@@ -105,7 +105,7 @@ async fn not_003_the_channel_set_is_replaced_and_the_answer_lists_it(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn not_005_resend_beats_outside_zero_to_1000_are_refused(pool: PgPool) {
@@ -133,7 +133,7 @@ async fn not_005_resend_beats_outside_zero_to_1000_are_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_an_unknown_check_is_not_found_and_an_unknown_channel_is_validation(pool: PgPool) {
@@ -163,7 +163,7 @@ async fn not_003_an_unknown_check_is_not_found_and_an_unknown_channel_is_validat
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_a_repeated_channel_id_is_answered_and_audited_once(pool: PgPool) {
@@ -194,7 +194,7 @@ async fn not_003_a_repeated_channel_id_is_answered_and_audited_once(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn log_005_a_change_writes_one_audit_entry_on_the_check_and_one_event(pool: PgPool) {
@@ -236,7 +236,7 @@ async fn log_005_a_change_writes_one_audit_entry_on_the_check_and_one_event(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_003_a_read_key_cannot_set_check_notifications(pool: PgPool) {

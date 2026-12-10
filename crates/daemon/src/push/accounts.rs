@@ -3,7 +3,8 @@
 use base64::Engine as _;
 use chrono::DateTime;
 use daemon_core::agent_usage::account::{
-    Account, Address, Limit, MAX_ACCOUNTS, MAX_LIMITS, SALT_BYTES, account_key, is_plan, is_window,
+    Account, Address, Limit, MAX_ACCOUNTS, MAX_ACCOUNTS_OF_OLDER_HUB, MAX_LIMITS, SALT_BYTES,
+    account_key, is_plan, is_window,
 };
 use daemon_core::wire::BatchAccount;
 
@@ -18,11 +19,33 @@ pub fn salt(text: &str) -> Option<[u8; SALT_BYTES]> {
     bytes.try_into().ok()
 }
 
-/// Empty with no salt yet, which asks the hub for its salt (K8 Section 8.2).
+/// What the hub said beside its salt that it takes (K8 Section 8.2); all false for an older hub.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HubTakes {
+    /// `accountProfiles`: more than one account of one source (R-784).
+    pub profiles: bool,
+    /// `profileHandles`: the `profile` of an account (OD-E37).
+    pub handles: bool,
+}
+
+/// Empty with no salt yet, which asks the hub for its salt (K8 Section 8.2). One entry for each
+/// source and key to a hub that said `accountProfiles`; to an older hub at most 4, one for each
+/// source, because it refuses each other list (R-784). The handle of a profile goes only to a hub
+/// that said `profileHandles` (OD-E37).
 #[must_use]
-pub fn outgoing(salt: Option<&[u8; SALT_BYTES]>, accounts: &[ProgramAccount]) -> Vec<BatchAccount> {
+pub fn outgoing(
+    salt: Option<&[u8; SALT_BYTES]>,
+    takes: HubTakes,
+    accounts: &[ProgramAccount],
+) -> Vec<BatchAccount> {
     let Some(salt) = salt else {
         return Vec::new();
+    };
+    let profiles = takes.profiles;
+    let most = if profiles {
+        MAX_ACCOUNTS
+    } else {
+        MAX_ACCOUNTS_OF_OLDER_HUB
     };
     let mut sent: Vec<BatchAccount> = Vec::new();
     for one in accounts {
@@ -30,17 +53,21 @@ pub fn outgoing(salt: Option<&[u8; SALT_BYTES]>, accounts: &[ProgramAccount]) ->
         let Some(id) = facts.id.as_ref().filter(|_| !facts.signed_out) else {
             continue;
         };
-        if sent.len() == MAX_ACCOUNTS || sent.iter().any(|done| done.source == one.source.as_str())
-        {
+        let key = account_key(salt, one.source, id.reveal());
+        let already_sent = sent
+            .iter()
+            .any(|done| done.source == one.source.as_str() && (!profiles || done.key == key));
+        if sent.len() == most || already_sent {
             continue;
         }
         let account = Account {
             source: one.source,
-            key: account_key(salt, one.source, id.reveal()),
+            key,
             address: facts
                 .name
                 .as_ref()
                 .and_then(|name| Address::parse(name.reveal())),
+            profile: one.profile.clone().filter(|_| takes.handles),
             plan: facts.plan.clone().filter(|plan| is_plan(plan)),
             limits: facts
                 .limits

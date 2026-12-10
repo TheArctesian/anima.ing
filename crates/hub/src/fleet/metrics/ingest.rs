@@ -29,6 +29,7 @@ use zeroize::Zeroizing;
 use enrolment::make_code;
 pub use enrolment::{DaemonEnrolment, enrol_code};
 pub(super) use enrolment::{own_device_code, revoke};
+pub use push::sign_ins::{AfterCommit, CopiesError, SignInCopies};
 pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(super) use stale::without_fresh_daemon;
@@ -92,6 +93,8 @@ pub enum Error {
     Keys(#[source] crate::fleet::credentials::operational::Error),
     #[error("the job cannot be given or changed")]
     Jobs(#[source] crate::work::jobs::Error),
+    #[error("the sign-in report cannot be stored")]
+    SignIns(#[source] push::sign_ins::CopiesError),
 }
 
 impl From<devices::Error> for Error {

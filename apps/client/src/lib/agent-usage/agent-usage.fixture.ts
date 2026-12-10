@@ -2,9 +2,9 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import type { Hub, HubError, HubResult } from '$lib/hub/hub';
 import type { AgentAccount, DayRow, DeviceRow, DeviceSourceRow, ModelRow, RepositoryRow, SessionRow, UsageDevice, UsageSums } from './api';
 
-const MAC = { id: 'd-mac', name: 'mac-mini', batteries: [] };
-const LINUX = { id: 'd-nas', name: 'nas', batteries: [] };
-const BOX = { id: 'd-box', name: 'gpu-box', batteries: [] };
+const MAC = { id: 'd-mac', name: 'mac-mini', os: 'MACOS' as const, distribution: null, batteries: [] };
+const LINUX = { id: 'd-nas', name: 'nas', os: 'LINUX' as const, distribution: 'debian', batteries: [] };
+const BOX = { id: 'd-box', name: 'gpu-box', os: 'LINUX' as const, distribution: 'ubuntu', batteries: [] };
 
 export const DEVICES: readonly UsageDevice[] = [
   { device: BOX, state: 'TURNED_OFF' },
@@ -101,6 +101,7 @@ export const ANSWER: HubUsage = {
       key: '3f9a12c4'.padEnd(64, '0'),
       shortKey: '3f9a12c4',
       source: 'CODEX',
+      profile: 'work',
       plan: 'Pro',
       reportedAt: '2026-11-17T09:40:00Z',
       devices: [MAC, BOX].map(({ id, name }) => ({ id, name })),
@@ -113,6 +114,7 @@ export const ANSWER: HubUsage = {
       key: 'a71c0e5b'.padEnd(64, '0'),
       shortKey: 'a71c0e5b',
       source: 'CLAUDE_CODE',
+      profile: null,
       plan: null,
       reportedAt: '2026-11-17T09:30:00Z',
       devices: [{ id: MAC.id, name: MAC.name }],

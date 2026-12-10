@@ -123,16 +123,17 @@ impl Hub {
 
     pub async fn post_with_headers(
         &self,
-        token: &str,
+        token: Option<&str>,
         query: &str,
         variables: Value,
     ) -> (header::HeaderMap, Value) {
         let body = json!({ "query": query, "variables": variables }).to_string();
-        let mut request = Request::post("/graphql")
-            .header(header::CONTENT_TYPE, "application/json")
-            .header(header::AUTHORIZATION, format!("Bearer {token}"))
-            .body(Body::from(body))
-            .unwrap();
+        let mut request =
+            Request::post("/graphql").header(header::CONTENT_TYPE, "application/json");
+        if let Some(token) = token {
+            request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        let mut request = request.body(Body::from(body)).unwrap();
         let peer: SocketAddr = format!("{}:50000", self.client).parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
         let response = self.router.clone().oneshot(request).await.unwrap();
@@ -215,6 +216,26 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
         sources: anima_hub::source_reach(Vec::new(), AddressPolicy::default()).unwrap(),
         files: anima_hub::engine::files::Store::off(),
         reminders: anima_hub::engine::reminders::Live::default(),
+        runner: anima_hub::fleet::bots::runner::channel::Link::reported(
+            anima_hub::fleet::bots::runner::channel::Limits {
+                memory_mib: 4096,
+                processors: 2.0,
+                host_memory_mib: 16_384,
+                host_processors: 4,
+                free_disk_mib: 10_000,
+            },
+            2,
+        ),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
+            anima_hub::fleet::bots::schedule::Node {
+                up: true,
+                takes_work: Some(true),
+                threads_here: Some(true),
+            },
+            Vec::new(),
+        )),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
     }
 }
 

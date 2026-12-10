@@ -47,6 +47,12 @@ pub fn source_reach(
     Ok(engine::sources::Reach::new(registry, transport))
 }
 
+/// The schema migrations of the hub, embedded once. Startup runs them (R-016), and each
+/// `#[sqlx::test(migrator = "...")]` names this static: a test that names the folder instead
+/// embeds every migration again, which made the hub's test crates too large to check on a
+/// 16 GB runner.
+pub static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
+
 /// The longest the drain may wait for open requests after the stop signal. A client can hold
 /// a request open for ever (a partial body, say); past this the hub stops anyway, and its
 /// sessions have already ended (R-040).

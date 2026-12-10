@@ -1,0 +1,4 @@
+# `anima code bot delete`: confirm is the name of the bot (MCP-007); the hub returns the deleted ID.
+mutation BotDelete($id: ID!, $confirm: String!) {
+  deleteBot(id: $id, confirm: $confirm)
+}
