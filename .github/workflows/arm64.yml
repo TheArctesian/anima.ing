@@ -30,29 +30,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and test the daemon and the OS controllers on aarch64
+      - name: Install the pinned Rust toolchain
         run: |
           set -euo pipefail
-          toolchain="$(sed -n 's/^channel *= *"\([^"]*\)"/\1/p' rust-toolchain.toml)"
-          docker run --rm --init \
-            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/src" \
-            --env CARGO_TARGET_DIR=/target --env CARGO_PROFILE_TEST_DEBUG=0 \
-            --workdir /src "rust:${toolchain:?}-bookworm" \
-            bash -ceu '
-              test "$(uname -m)" = aarch64
-              # rustup adds the pinned components as root; the tests then run as a plain user,
-              # because root reads files that the permission tests make unreadable. The user owns
-              # the checkout, as on a developer machine: some tests write scratch folders in it.
-              cargo --version
-              useradd --create-home --uid "$(stat -c %u /src)" builder
-              mkdir -p /target && chown builder /target
-              runuser -u builder -- env HOME=/home/builder CARGO_HOME=/home/builder/cargo \
-                PATH="/usr/local/cargo/bin:$PATH" CARGO_TARGET_DIR=/target CARGO_PROFILE_TEST_DEBUG=0 \
-                bash -ceu "
-                  cargo build --locked -p anima-daemon -p anima-os-hardware -p anima-os-update -p anima-os-install
-                  cargo test --locked --no-fail-fast -p anima-daemon -p daemon-core -p anima-os-hardware -p anima-os-update -p anima-os-install
-                "
-            '
+          command -v rustup >/dev/null || {
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          }
+      # The tests run on the runner as its plain user with sudo, as the x86 gates do: root reads files
+      # that the permission tests make unreadable, and the protected TH32 fixtures call `sudo -n` and
+      # serve HTTPS on distinct loopback addresses.
+      - name: Build and test the daemon and the OS controllers on aarch64
+        env:
+          CARGO_PROFILE_TEST_DEBUG: "0"
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          rustup show active-toolchain || rustup toolchain install
+          sudo -n sysctl -qw fs.suid_dumpable=0 net.ipv4.ip_unprivileged_port_start=0
+          cargo build --locked -p anima-daemon -p anima-os-hardware -p anima-os-update -p anima-os-install
+          cargo test --locked --no-fail-fast -p anima-daemon -p daemon-core -p anima-os-hardware -p anima-os-update -p anima-os-install
   link:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
