@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::*;
 
+#[cfg(target_os = "linux")]
 pub(super) fn env(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
         .iter()
