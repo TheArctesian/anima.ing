@@ -613,6 +613,7 @@ dependencies = [
 name = "anima-os-update"
 version = "0.1.0"
 dependencies = [
+ "anima-os-hardware",
  "anima-os-maintenance",
  "base64 0.23.1",
  "nix 0.31.3",

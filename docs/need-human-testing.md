@@ -10224,8 +10224,14 @@ holds each system. `anima-os-install profiles` reads the PCI devices and names t
 system of that set, and the Review step shows it in the Graphics row. At each start, `anima-hardware-check.service`
 writes `/run/anima-hardware/check.json` with a warning when a GPU has no profile or a profile has no GPU. The Rust
 tests used stand-in PCI folders. Nothing was built with Nix or run in a VM or on a real computer: no ISO was built,
-the size of the ISO with eight systems was not measured, and no GPU was used with its profile. The signed feed does
-not yet have one system for each set; an installed device still updates to the system with every profile.
+the size of the ISO with eight systems was not measured, and no GPU was used with its profile.
+
+Built on the branch `os/r21-feed`: one signed feed for each set (`os/ISO.md`, "One feed for each set"). The updater
+reads `/etc/anima-hardware-profiles` and follows `sets/<set>/latest.json`; a device without the file keeps the legacy
+feed. The release build signs and publishes the system of each set, and signs the system with every profile also for
+the legacy feed. The Rust and Python tests used fixture feeds and a disposable key. The release workflow did not run
+with the sets: no set was built, signed or published, no device updated from the feed of its set, and the time of the
+build and the size of the candidate artifact were not measured.
 
 Steps, on real computers that you can erase:
 
@@ -10243,5 +10249,24 @@ Steps, on real computers that you can erase:
 7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
    Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
    `os.hardware.profile-unused`, and the system still starts to the console.
+
+Steps for the feed of each set, after the release workflow published a release with the sets:
+
+8. Open the run of the workflow "OS preview release". Expected: it passed. Write down the time of the job `build` and
+   the size of the artifact `os-candidate`.
+9. On a computer, run `curl -s https://releases.anima.ing/os/preview/x86_64-linux/sets/base/latest.json` and the same
+   for `amd`, `intel`, `nvidia`, `amd-intel`, `amd-nvidia`, `intel-nvidia` and `amd-intel-nvidia`. Expected: each
+   prints a JSON object with `payload` and `signature`.
+10. On the AMD computer of step 3, installed from the ISO of an earlier release with the sets, open Settings, then
+    Updates, and check for updates. Then run `sudo anima-os-update check | jq .value.release`. Expected: the update
+    is offered, `profiles` is `amd`, and `url` has `/sets/amd/`.
+11. Download the update and restart. Expected: `cat /etc/anima-hardware-profiles` prints `amd`, and
+    `ls /run/current-system/firmware/lib/firmware` has `amdgpu` and has no `i915`, `xe` or `nvidia`.
+12. On a computer installed from a preview ISO from before the profiles, run `cat /etc/anima-hardware-profiles`.
+    Expected: the file does not exist. Check for updates, then run `sudo anima-os-update check | jq .value.release`.
+    Expected: the update is offered, the release has no `profiles`, and `url` is
+    `https://releases.anima.ing/os/preview/x86_64-linux/<version>/system.nar.xz`.
+13. Download the update of step 12 and restart. Expected: `cat /etc/anima-hardware-profiles` prints
+    `amd-intel-nvidia`. Check for updates again. Expected: no update is available, and the console shows no error.
 
 Result: Open.
