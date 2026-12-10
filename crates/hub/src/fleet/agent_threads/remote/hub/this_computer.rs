@@ -82,12 +82,19 @@ pub(in crate::fleet) async fn hub_served(
 }
 
 /// The bytes of a regular file at `path`, at most [`CONFIG_MOST`]; `None` when there is none.
+/// The open follows no link and does not wait on a pipe, and the kind is read from the open file,
+/// so a link or a pipe that a program puts in the place of the file cannot hang or redirect it.
 async fn read_enrolment(path: &PathBuf) -> Option<Vec<u8>> {
-    let kind = tokio::fs::symlink_metadata(path).await.ok()?;
-    if !kind.is_file() {
+    let no_link_no_wait = rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK;
+    let file = tokio::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(no_link_no_wait.bits().cast_signed())
+        .open(path)
+        .await
+        .ok()?;
+    if !file.metadata().await.ok()?.is_file() {
         return None;
     }
-    let file = tokio::fs::File::open(path).await.ok()?;
     let mut bytes = Vec::new();
     file.take(CONFIG_MOST + 1)
         .read_to_end(&mut bytes)
@@ -118,7 +125,7 @@ pub(in crate::fleet) async fn offered_folder(
 
 #[cfg(test)]
 mod tests {
-    use super::enrolled_device;
+    use super::{CONFIG_MOST, enrolled_device, read_enrolment};
 
     #[test]
     fn r782_the_device_comes_only_from_a_configuration_of_the_daemon() {
@@ -139,5 +146,30 @@ mod tests {
         ] {
             assert_eq!(enrolled_device(refused), None, "{refused:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn r782_a_link_a_pipe_or_a_long_file_in_the_place_of_the_configuration_is_not_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let real = folder.path().join("real.json");
+        std::fs::write(&real, b"{}").unwrap();
+        assert_eq!(read_enrolment(&real).await, Some(b"{}".to_vec()));
+        let link = folder.path().join("link.json");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        assert_eq!(read_enrolment(&link).await, None);
+        let pipe = folder.path().join("pipe.json");
+        rustix::fs::mkfifoat(
+            rustix::fs::CWD,
+            &pipe,
+            rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR,
+        )
+        .unwrap();
+        // A pipe with no writer would hang a plain open; the bound fails the test rather than hang.
+        let pipe_read =
+            tokio::time::timeout(std::time::Duration::from_secs(5), read_enrolment(&pipe));
+        assert_eq!(pipe_read.await.unwrap(), None);
+        let long = folder.path().join("long.json");
+        std::fs::write(&long, vec![b' '; usize::try_from(CONFIG_MOST).unwrap() + 1]).unwrap();
+        assert_eq!(read_enrolment(&long).await, None);
     }
 }

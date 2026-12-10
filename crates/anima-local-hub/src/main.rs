@@ -19,12 +19,11 @@ use anima_local_hub::programs;
 use anima_local_hub::root_copy::{self, RootCopyError};
 use anima_local_hub::run::{self, Ended, RunError};
 use anima_local_hub::state::{self, Status};
-use anima_local_hub::this_computer_daemon;
 use anima_local_hub::units::install::{self, Request};
 use anima_local_hub::units::listen::require_allowed;
 use anima_local_hub::units::update;
 use anima_local_hub::units::{STEP_LIMIT, run_step};
-use anima_local_hub::{Carried, Folders, Stop};
+use anima_local_hub::{Carried, Folders, Pool, Stop, tell_the_daemon, this_computer_daemon};
 use clap::Parser as _;
 
 use arguments::{AccountVerb, Arguments, Command, Place, RunFiles};
@@ -98,23 +97,44 @@ fn loopback(listen: SocketAddr) -> Result<SocketAddr, Failure> {
     Ok(listen)
 }
 
+/// The daemon of this computer, told the hub's folders so that it walls them off each run
+/// (R-782). A hosted hub has none. When the daemon cannot be told, the hub is not told of it
+/// either and reports no runner: never a run on this computer with no wall.
+fn one_click_daemon(pool: &Pool, folders: &Folders) -> Option<PathBuf> {
+    if pool.cloud_key_file.is_some() {
+        return None;
+    }
+    let daemon = this_computer_daemon(
+        |name| std::env::var(name).ok(),
+        matches!(Platform::HOST, Platform::MacOs),
+    )?;
+    match tell_the_daemon(&daemon, folders) {
+        Ok(()) => Some(daemon),
+        Err(error) => {
+            eprintln!(
+                "anima-local-hub: the daemon of this computer was not told the hub's folders: {error}"
+            );
+            None
+        }
+    }
+}
+
 fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCode, Failure> {
     let pool = programs.pool();
     let link_relay = programs.link_relay.clone();
     let relay_controller = programs.controller();
+    let folders = place.folders()?;
+    let this_computer = one_click_daemon(&pool, &folders);
     let plan = Plan {
         carried: programs.carried()?,
-        folders: place.folders()?,
+        folders,
         listen: loopback(listen)?,
         limits: LIMITS,
         clock: SystemTime::now,
         pool,
         link_relay,
         relay_controller,
-        this_computer_daemon: this_computer_daemon(
-            |name| std::env::var(name).ok(),
-            matches!(Platform::HOST, Platform::MacOs),
-        ),
+        this_computer_daemon: this_computer,
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

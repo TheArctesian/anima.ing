@@ -18,7 +18,7 @@ mod tests;
 mod this_computer;
 
 pub use own_daemon::{DAEMON, OwnDaemon};
-pub use this_computer::this_computer_daemon;
+pub use this_computer::{tell_the_daemon, this_computer_daemon};
 
 pub const DATABASE: &str = "anima-database";
 pub const GATEWAY: &str = "anima-gateway";

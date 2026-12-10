@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use super::*;
 
-fn env(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+pub(super) fn env(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
         .iter()
         .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
@@ -16,6 +16,13 @@ fn words(list: &[OsString]) -> Vec<String> {
         .collect()
 }
 
+fn paths(root: &str, socket_folder: &str) -> HubPaths {
+    HubPaths {
+        root: PathBuf::from(root),
+        socket_folder: PathBuf::from(socket_folder),
+    }
+}
+
 /// The arguments of each mode of the sandbox (THR-016): full access, accept edits, ask, plan.
 const MODES: [&[&str]; 4] = [
     &["--permission-mode", "bypassPermissions"],
@@ -25,169 +32,190 @@ const MODES: [&[&str]; 4] = [
 ];
 
 #[test]
-fn r782_the_hub_folders_follow_the_folders_of_the_person() {
-    let linux = hub_folders(&env(&[("HOME", "/home/p")]), false);
+fn r782_the_setting_names_two_absolute_plain_folders() {
+    let good =
+        br#"{"root": "/home/p/.local/share/anima/hub", "socketFolder": "/run/user/1000/anima"}"#;
     assert_eq!(
-        linux.folders,
-        [
-            PathBuf::from("/home/p/.local/share/anima/hub"),
-            PathBuf::from("/home/p/.local/share/anima/pg"),
-        ]
+        parse(good),
+        Some(paths(
+            "/home/p/.local/share/anima/hub",
+            "/run/user/1000/anima"
+        ))
     );
-    let xdg = env(&[
-        ("HOME", "/home/p"),
-        ("XDG_DATA_HOME", "/data/p"),
-        ("XDG_RUNTIME_DIR", "/run/user/1000"),
-    ]);
-    assert_eq!(
-        hub_folders(&xdg, false).folders,
-        [
-            PathBuf::from("/data/p/anima/hub"),
-            PathBuf::from("/data/p/anima/pg"),
-            PathBuf::from("/run/user/1000/anima"),
-        ]
-    );
-    let mac = hub_folders(&env(&[("HOME", "/Users/p")]), true);
-    let application = "/Users/p/Library/Application Support/ing.anima.desktop";
-    assert_eq!(
-        mac.folders,
-        [
-            PathBuf::from(format!("{application}/hub")),
-            PathBuf::from(format!("{application}/pg")),
-        ]
-    );
-    assert!(
-        mac.sockets
-            .contains(&PathBuf::from(format!("{application}/pg/.s.PGSQL.5432")))
-    );
-    assert!(
-        mac.sockets
-            .contains(&PathBuf::from(format!("{application}/pg/link.sock")))
-    );
-    assert_eq!(
-        hub_folders(&env(&[("HOME", "home")]), false),
-        HubFolders::default()
-    );
-    assert_eq!(hub_folders(&env(&[]), true), HubFolders::default());
+    for bad in [
+        &br#"{"root": "anima/hub", "socketFolder": "/run/user/1000/anima"}"#[..],
+        br#"{"root": "/home/p/../q/hub", "socketFolder": "/run/user/1000/anima"}"#,
+        br#"{"root": "/", "socketFolder": "/run/user/1000/anima"}"#,
+        br#"{"root": "/home/p/hub"}"#,
+        b"not json",
+    ] {
+        assert_eq!(parse(bad), None, "{}", String::from_utf8_lossy(bad));
+    }
 }
 
 #[test]
-fn r782_each_mode_starts_behind_bwrap_with_the_hub_root_empty_on_linux() {
-    let hub = hub_folders(&env(&[("HOME", "/home/p")]), false);
+fn r782_the_wall_covers_the_whole_anima_folder_and_a_custom_folder_as_it_is() {
+    let linux = paths("/home/p/.local/share/anima/hub", "/run/user/1000/anima");
+    assert_eq!(
+        covered(&linux),
+        [
+            PathBuf::from("/home/p/.local/share/anima"),
+            PathBuf::from("/run/user/1000/anima")
+        ]
+    );
+    let no_runtime = paths(
+        "/home/p/.local/share/anima/hub",
+        "/home/p/.local/share/anima/pg",
+    );
+    assert_eq!(
+        covered(&no_runtime),
+        [PathBuf::from("/home/p/.local/share/anima")]
+    );
+    let application = "/Users/p/Library/Application Support/ing.anima.desktop";
+    let mac = paths(&format!("{application}/hub"), &format!("{application}/pg"));
+    assert_eq!(covered(&mac), [PathBuf::from(application)]);
+    let custom = paths("/srv/hub", "/srv/sockets");
+    assert_eq!(
+        covered(&custom),
+        [PathBuf::from("/srv/hub"), PathBuf::from("/srv/sockets")]
+    );
+    assert!(sockets(&mac).contains(&PathBuf::from(format!("{application}/pg/.s.PGSQL.5432"))));
+}
+
+fn wall(program: &str) -> Wall {
+    Wall {
+        program: PathBuf::from(program),
+        hidden: vec![
+            PathBuf::from("/run/user/1000"),
+            PathBuf::from("/home/p/.local/share/anima"),
+        ],
+        fixed: vec![PathBuf::from(
+            "/home/p/.config/anima-daemon/one-click-hub.json",
+        )],
+        sockets: vec![PathBuf::from("/run/user/1000/anima/.s.PGSQL.5432")],
+    }
+}
+
+#[test]
+fn r782_each_mode_starts_behind_bwrap_with_the_hub_and_the_runtime_folder_empty() {
+    let wall = wall("/usr/bin/bwrap");
     for mode in MODES {
         let args: Vec<String> = mode.iter().map(|arg| (*arg).to_owned()).collect();
-        let (program, wall) = walled(("/opt/agent", &args), &hub, false).expect("a wall");
-        assert_eq!(program, OsString::from(BWRAP));
-        let wall = words(&wall);
-        let end = wall
-            .iter()
-            .position(|word| word == "--")
-            .expect("an end of the options");
-        let options = &wall[..end];
-        for folder in [
-            "/home/p/.local/share/anima/hub",
-            "/home/p/.local/share/anima/pg",
-        ] {
+        let (program, given) = wall.command(("/opt/agent", &args), Some(("AGENT_THREAD", "t1")));
+        assert_eq!(program, OsString::from("/usr/bin/bwrap"));
+        let given = words(&given);
+        let end = given.iter().position(|word| word == "--").expect("an end");
+        let options = &given[..end];
+        for folder in ["/run/user/1000", "/home/p/.local/share/anima"] {
             assert!(
                 options.windows(2).any(|pair| pair == ["--tmpfs", folder]),
                 "{folder} is not walled in {options:?}"
             );
         }
-        assert!(options.contains(&"--unshare-pid".to_owned()));
-        assert!(options.windows(2).any(|pair| pair == ["--proc", "/proc"]));
+        let setting = "/home/p/.config/anima-daemon/one-click-hub.json";
+        assert!(
+            options
+                .windows(3)
+                .any(|three| three == ["--ro-bind", setting, setting])
+        );
+        for option in ["--unshare-pid", "--unshare-ipc", "--die-with-parent"] {
+            assert!(options.contains(&option.to_owned()), "{option}");
+        }
+        assert!(
+            options
+                .windows(3)
+                .any(|three| three == ["--setenv", "AGENT_THREAD", "t1"])
+        );
         let mut program_and_args = vec!["/opt/agent".to_owned()];
         program_and_args.extend(args);
-        assert_eq!(wall[end + 1..], program_and_args);
+        assert_eq!(given[end + 1..], program_and_args);
     }
+    assert!(wall.carries_the_mark());
 }
 
 #[test]
-fn r782_each_mode_starts_behind_sandbox_exec_with_the_hub_root_denied_on_macos() {
-    let hub = hub_folders(&env(&[("HOME", "/Users/p")]), true);
+fn r782_each_mode_starts_behind_sandbox_exec_with_the_hub_denied() {
+    let wall = wall(SANDBOX_EXEC);
+    assert!(!wall.carries_the_mark());
     for mode in MODES {
         let args: Vec<String> = mode.iter().map(|arg| (*arg).to_owned()).collect();
-        let (program, wall) = walled(("/opt/agent", &args), &hub, true).expect("a wall");
+        let (program, given) = wall.command(("/opt/agent", &args), None);
         assert_eq!(program, OsString::from(SANDBOX_EXEC));
-        let wall = words(&wall);
-        assert_eq!(wall[0], "-p");
-        let profile = &wall[1];
-        assert!(profile.contains("(allow default)"));
+        let given = words(&given);
+        assert_eq!(given[0], "-p");
+        let profile = &given[1];
         assert!(profile.contains(
             "(deny file-read* file-write* (subpath (param \"P0\")) (subpath (param \"P1\")))"
         ));
-        assert!(profile.contains("(remote unix-socket (path-literal (param \"P2\")))"));
-        let root = "P0=/Users/p/Library/Application Support/ing.anima.desktop/hub";
-        assert!(wall.windows(2).any(|pair| pair == ["-D", root]));
+        assert!(profile.contains("(deny file-write* (literal (param \"P2\")))"));
+        assert!(profile.contains(
+            "(deny network-outbound (remote unix-socket (path-literal (param \"P3\"))))"
+        ));
+        assert!(
+            given
+                .windows(2)
+                .any(|pair| pair == ["-D", "P1=/home/p/.local/share/anima"])
+        );
         let mut program_and_args = vec!["/opt/agent".to_owned()];
         program_and_args.extend(args);
         assert_eq!(
-            wall[wall.len() - program_and_args.len()..],
+            given[given.len() - program_and_args.len()..],
             program_and_args
         );
     }
+    // A rule with no path would deny each write or each connection.
+    let bare = Wall {
+        sockets: Vec::new(),
+        fixed: Vec::new(),
+        ..wall
+    };
+    let profile = words(&bare.command(("/opt/agent", &[]), None).1)[1].clone();
+    assert!(!profile.contains("(deny network-outbound"));
+    assert!(!profile.contains("(deny file-write*)"));
 }
 
 #[test]
-fn r782_a_computer_with_no_hub_starts_the_program_as_it_is() {
-    let none = HubFolders::default();
-    assert_eq!(walled(("/opt/agent", &[]), &none, false), None);
-    assert_eq!(walled(("/opt/agent", &[]), &none, true), None);
+fn r782_a_setting_that_is_a_link_a_pipe_or_too_long_does_not_read() {
     let folder = tempfile::tempdir().expect("a folder");
-    let home = folder.path().to_str().expect("text").to_owned();
-    let hub = hub_folders(&env(&[("HOME", &home)]), false);
-    assert_eq!(existing(hub), HubFolders::default());
+    assert_eq!(read(folder.path()), Ok(None));
+    let elsewhere = folder.path().join("elsewhere.json");
+    std::fs::write(
+        &elsewhere,
+        br#"{"root": "/a/hub", "socketFolder": "/a/pg"}"#,
+    )
+    .expect("file");
+    std::os::unix::fs::symlink(&elsewhere, folder.path().join(SETTING)).expect("link");
+    assert_eq!(read(folder.path()), Err(WallError::Setting));
+    std::fs::remove_file(folder.path().join(SETTING)).expect("removed");
+    rustix::fs::mknodat(
+        rustix::fs::CWD,
+        folder.path().join(SETTING),
+        rustix::fs::FileType::Fifo,
+        rustix::fs::Mode::from_raw_mode(0o600),
+        0,
+    )
+    .expect("a pipe");
+    assert_eq!(read(folder.path()), Err(WallError::Setting));
+    std::fs::remove_file(folder.path().join(SETTING)).expect("removed");
+    let long = format!(
+        r#"{{"root": "/a/hub", "socketFolder": "/a/pg", "more": "{}"}}"#,
+        "x".repeat(20_000)
+    );
+    std::fs::write(folder.path().join(SETTING), long).expect("long");
+    assert_eq!(read(folder.path()), Err(WallError::Setting));
 }
 
-/// A real start through `Start` on Linux: the program reads nothing of the hub root, and a
-/// file beside it stays readable. Needs `bwrap` and user namespaces; it says so when they lack.
-#[cfg(target_os = "linux")]
-#[tokio::test]
-async fn r782_a_run_on_a_one_click_computer_cannot_read_the_hub_root() {
-    if !std::path::Path::new(BWRAP).is_file() {
-        eprintln!("skipped: {BWRAP} is not installed");
-        return;
-    }
+#[test]
+fn r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start() {
     let folder = tempfile::tempdir().expect("a folder");
     let home = folder.path().canonicalize().expect("real");
-    let root = home.join(".local/share/anima/hub");
-    std::fs::create_dir_all(&root).expect("hub root");
-    std::fs::write(root.join("vault.key"), "key of the hub").expect("key");
-    std::fs::write(home.join("notes"), "of the person").expect("notes");
-    // The root of this test process, as /proc shows it, would lead past the empty folder where
-    // Yama permits it (ptrace_scope 0); the own process numbers of the wall hide it also there.
-    let script = format!(
-        "cat '{key}' || echo refused; cat '/proc/{pid}/root{key}' || echo hidden; cat '{notes}'",
-        key = root.join("vault.key").display(),
-        pid = std::process::id(),
-        notes = home.join("notes").display()
+    let gone = paths(
+        home.join("moved/anima/hub").to_str().expect("text"),
+        home.join("moved/anima/pg").to_str().expect("text"),
     );
-    let args = vec!["-c".to_owned(), script];
-    let env = env(&[
-        ("HOME", home.to_str().expect("text")),
-        ("PATH", "/usr/bin:/bin"),
-    ]);
-    let start = crate::threads::program::Start {
-        program: "/bin/sh",
-        args: &args,
-        env: &env,
-        folder: home.to_str().expect("text"),
-    };
-    let output = start
-        .command()
-        .stdin(std::process::Stdio::null())
-        .output()
-        .await
-        .expect("runs");
-    let text = String::from_utf8_lossy(&output.stdout);
-    if String::from_utf8_lossy(&output.stderr).contains("bwrap:") && !text.contains("refused") {
-        eprintln!("skipped: bwrap cannot make a namespace here");
-        return;
-    }
+    let built = build(&gone, &home.join(SETTING));
     assert!(
-        !text.contains("key of the hub"),
-        "the run read the hub root: {text}"
+        matches!(built, Err(WallError::Missing | WallError::NoProgram)),
+        "{built:?}"
     );
-    assert!(text.contains("refused"));
-    assert!(text.contains("hidden"));
-    assert!(text.contains("of the person"));
 }
