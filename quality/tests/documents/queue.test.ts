@@ -122,6 +122,14 @@ describe("PLN-014 the human checks that the queue lists", () => {
     expect(listed(text)).toEqual(["| HT-002 | no state line and no row |"]);
   });
 
+  test("a check that the operator closed with no run is not listed, and its row in the table Open fails the gate", () => {
+    const closed = "### HT-118: a slow test\n\nResult: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).\n";
+    expect(listed(`${table()}## Passed\n\n${closed}`)).toEqual([]);
+    expect(only([list(`${table("| HT-118 | A slow test | A computer | Closed |")}${closed}`)])).toEqual([
+      'docs/need-human-testing.md: human-check-row-not-open HT-118 is Closed and has a row in the table "Open"',
+    ]);
+  });
+
   test("an entry that only points to the same check is not listed", () => {
     const text = `${table()}### HT-094: Same check as HT-084\n### HT-084: the battery of a real laptop\n\nResult: Open.\n`;
     expect(listed(text)).toEqual(["| HT-084 | the battery of a real laptop |"]);

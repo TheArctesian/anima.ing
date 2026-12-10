@@ -16,8 +16,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 - Each entry has an identifier `HT-nnn`. Do not use an identifier again.
 - The operator does the steps and writes the result in the entry: the state, the date and one
   line about what occurred.
-- The states are Open, Passed, Failed and Deferred. Only the operator, or an agent that the operator told
+- The states are Open, Passed, Failed, Deferred and Closed. Only the operator, or an agent that the operator told
   the result, can set Passed or Failed.
+- Closed means that the operator closed the check with no run. It is not Passed (PLN-009). The entry says who closed
+  it and when, and it has no row in the table "Open".
 - Deferred means that the check is put aside because it cannot run now (PLN-014, R-169). Only a
   ruling of the operator sets it. The entry gives the reason and the ruling. It is not deleted, and
   a ruling or the operator sets it to Open again.
@@ -246,7 +248,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-110 | A program that does not answer, with the Codex of Homebrew of this Mac | See the entry | Open |
 | HT-109 | "Not logged in" of Claude Code on a busy computer | See the entry | Open |
 | HT-108 | The holder of the threads after an update of the daemon | See the entry | Open |
-| HT-102 | The account, the plan and the limits of Claude Code and Codex stay on this computer (THR-051, THR-132) | See the entry | Open |
 | HT-099 | The notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) | See the entry | Open |
 | HT-073 | Labels in sentence case in the whole application (R-279) | See the entry | Open |
 | HT-071 | The layout of the Devices list (R-278) | See the entry | Open |
@@ -257,14 +258,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-089 | The battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) | See the entry | Open |
 | HT-091 | The row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) | See the entry | Open |
 | HT-072 | The motion of the Devices list (UR-7 Phase F, 5.7.3) | See the entry | Open |
-| HT-123 | The model library on a real hub (compute plan L1-4) | See the entry | Open |
 | HT-076 | The motion of the other lists (UR-7 Phase F, 5.7.3) | See the entry | Open |
-| HT-081 | One Storage row for each disk of a Mac (MET-027, MET-031) | See the entry | Open |
-| HT-082 | The link program on Windows (HM-T15, HMD-050) | See the entry | Open |
 | HT-078 | Groups of cards on the Projects screen (PRO-059 to PRO-063) | See the entry | Open |
-| HT-106 | The log of the daemon in a file on macOS and in the journal on Linux (MET-019, R-312) | See the entry | Open |
-| HT-118 | D-4 of the deploy tests gives 504 for 502 on a busy machine | See the entry | Open |
-| HT-122 | Log_007 of the hub takes too long on a busy machine | See the entry | Open |
 | HT-101 | The device page in a narrow window, the Warning badge tip and the skeleton under the tabs (NAV-005, RA-020, D-9) | See the entry | Open |
 | HT-105 | The headscale VPS-001 test is slow under heavy load (VPS-001) | See the entry | Open |
 | HT-128 | Rust host-control diagnostics in the graphical OS preview (OS3-R1 / OS3-R3) | See the entry | Open |
@@ -276,21 +271,16 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) | See the entry | Open |
 | HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) | See the entry | Open |
 | HT-163 | The Git actions of a thread, when a person can reach them (TC7, steps W1 to W4) | See the entry | Open |
-| HT-164-bootstrap | One-action local SSH setup (OS3-R12) | See the entry | Open |
 | HT-156 | The draft page of Code and the menu Add project (TC8, TC9) | See the entry | Open |
 | HT-154 | The keys of Code on Windows (R-399) | See the entry | Open |
 | HT-157 | Settled threads, outside sessions and the marks of the programs (R-397, R-396) | See the entry | Open |
-| HT-155 | The icons of the Devices list (R-393, R-395) | See the entry | Open |
 | HT-152 | An approval by a device for a reveal (E0-6 T6; K-E5 Section 3a; OD-E20, OD-E27 to OD-E31) | See the entry | Open |
 | HT-151 | `anima auth login` by a one-time code (cli-mcp T16 and T17, HM-T40; R-381) | See the entry | Open |
 | HT-153 | One sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382) | See the entry | Open |
-| HT-158 | A Codex thread of the new form reads as it ran (R-402) | See the entry | Open |
 | HT-169 | A thread in a worktree of its own, and its checkpoints (TH116) | See the entry | Open |
 | HT-159 | An agent from Anima is as fast as from a terminal (R-403) | See the entry | Open |
-| HT-217 | The fit of each variant on each machine, and the Library of Hosting > Models | See the entry | Open |
 | HT-215 | The running daemon claims model work on `pop-os`, and the switch at the machine stops it | See the entry | Open |
 | HT-212 | The models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are | See the entry | Open |
-| HT-177 | AMD UMA graphics do not show a dedicated VRAM warning (MET-007) | See the entry | Open |
 | HT-167 | Hosting > Applications lists the containers of each machine (task H42 stage 1; HSE-002, HSE-009) | See the entry | Open |
 | HT-OS5-A1 | Automatic Anima OS staging on installed hardware | See the entry | Open |
 | HT-168 | Log and Details in the one list, and the device tab Containers narrowed to its machine (task H42; HSE-008) | See the entry | Open |
@@ -299,7 +289,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-173 | Hosting > Applications and Storage on a phone (task H42; HSE-012) | See the entry | Open |
 | HT-172 | Hosting > Machines lists the machines that can host (task H49; HSE-016) | See the entry | Open |
 | HT-178 | The containers of all machines in one list (task H18; HOST-034) | See the entry | Open |
-| HT-179 | An open Compose project says where it was started from (task H15; HOST-030) | See the entry | Open |
 | HT-180 | Earlier project groups sync across devices (G3) | See the entry | Open |
 | HT-188-code | Grok in Code (TH119) | See the entry | Open |
 | HT-189-pointer | Linux tiled-window pointer alignment | See the entry | Open |
@@ -316,7 +305,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-225 | Nightly updater isolation and stable promotion rehearsal | See the entry | Open |
 | HT-227 | Read-only file systems are not disks | See the entry | Open |
 | HT-284 | Split a dev train before the remaining jobs finish | See the entry | Open |
-| HT-319 | The Compose file of an application from a repository, and a followed branch | See the entry | Open |
 | HT-309 | Search Hugging Face from Hosting > Models | See the entry | Open |
 | HT-311 | Running now at the foot of the bar | See the entry | Open |
 | HT-313 | Add a repository of an untrusted organisation | See the entry | Open |
@@ -6136,6 +6124,8 @@ Result: Open.
 
 ### HT-102: the account, the plan and the limits of Claude Code and Codex stay on this computer (THR-051, THR-132)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `threads/accounts`, on top of `threads/runner` (version 3.1 of
 [agent-threads.md](proposals/agent-threads.md)). The two adapters read what each program says about its account. Codex
 gives the name, the plan and the limits (`account/read`, `account/rateLimits/read` and its notices). Claude Code gives
@@ -6531,6 +6521,8 @@ Result: Open.
 
 ### HT-123: the model library on a real hub (compute plan L1-4)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Branch `compute/l1-4`. On 2026-11-20 the build session ran the database tests with the throwaway PostgreSQL of the
 gates: the 14 tests of `fleet::compute::library` (the alias change, the stored files, the approved sources, the
 publisher approval by setting and actor), the 10 key-root tests, the 24 contract tests of the hub and the 500 tests of
@@ -6573,6 +6565,8 @@ Result: Open.
 
 ### HT-081: one Storage row for each disk of a Mac (MET-027, MET-031)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `metrics/mac-storage`: `crates/daemon-core/src/readings/apfs.rs` makes one drive of each APFS
 container from `df -P -k` (the data volume, or else the first mount of the operator, stands for it), the daemon and
 the SSH collector of the hub use it on macOS, and the wrappers of iOS apps and the device file system of Xcode are no
@@ -6590,6 +6584,8 @@ section for a real Mac.
 3. Open a Linux device that has drives in Anima.
    Expected: its Storage rows are as before; beside each mount the bytes used and the share.
 ### HT-082: the link program on Windows (HM-T15, HMD-050)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/hm-t15-windows-link`: `link/build.sh` builds `bin/anima-link-windows-amd64.exe` and
 `bin/anima-link-windows-arm64.exe`; the Windows application carries the amd64 program from
@@ -6731,6 +6727,8 @@ that is not on the network of Anima or your local network (OD-HOST-53). Do each 
    the project stays.
 ### HT-106: the log of the daemon in a file on macOS and in the journal on Linux (MET-019, R-312)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `daemon/push-retry-log`: the LaunchAgent (`crates/daemon/units/ing.anima.daemon.plist`) sets
 `ANIMA_DAEMON_LOG=file`, and the daemon then writes its log to `~/Library/Logs/Anima/anima-daemon.log`
 (`crates/daemon/src/report/log_file.rs`). At 1 MiB the file becomes `anima-daemon.log.1` and a new file starts.
@@ -6788,6 +6786,8 @@ the heights in a real window, the scroll of the list, or the keyboard and the sc
    again, the page fills the window with no scroll bar of its own.
 ### HT-118: D-4 of the deploy tests gives 504 for 502 on a busy machine
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 For: the owner of the deploy tests (`deploy/test/localapi-server.test.ts`). R-332 permits a
 documents-only push with this one failure until it is corrected.
 
@@ -6804,6 +6804,8 @@ Steps:
 2. After a correction, run step 1 again five times. Expected: D-4 passes each time.
 
 ### HT-122: log_007 of the hub takes too long on a busy machine
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 For: the owner of the redaction of the hub (`crates/hub/src/fleet/events/redaction/tests/values.rs`). The test is not
 changed.
@@ -7231,6 +7233,8 @@ For the remaining checks, use the page when W4 is available. The remote query an
 Result: Open.
 ### HT-164-bootstrap: One-action local SSH setup (OS3-R12)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on `access/ssh-bootstrap`. The shared helper is called by the desktop SSH switch and `anima link enable-ssh`. Native macOS and Windows installation and system authorization dialogs have not been verified. The operator waived the Mac-before-push check for this change.
 
 1. On an enrolled computer without an active SSH server, turn on SSH in Settings. Approve the operating system’s administrator prompt.
@@ -7302,6 +7306,8 @@ What the sidebar of Code shows in the installed application. The gallery picture
 Result: Open.
 
 ### HT-155: the icons of the Devices list (R-393, R-395)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Not built yet (Phase I of ui-site-language-plan.md). The entry is here so that the look is checked when it is built.
 
@@ -7389,6 +7395,8 @@ The daemon part (U14 of daemon-and-hub-update-plan.md, R-382) is built on the br
 
 Result: Open.
 ### HT-158: a Codex thread of the new form reads as it ran (R-402)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `threads/codex-rollout-items`. The tests read rollouts that were made by hand in the shapes of Codex
 0.13x; nobody has read a real rollout of the new form in the application.
@@ -7516,6 +7524,8 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
    download process has ended (`pgrep -f __model-pull` gives nothing).
 
 ### HT-217: the fit of each variant on each machine, and the Library of Hosting > Models
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `compute/l1-20` (task L1-20; FIT-001, FIT-004, FIT-005, CAP-011): `Query.modelFits` in the hub
 (`crates/hub/src/fleet/compute/graphql/fits.rs`, over the estimate of `crates/hub/src/fleet/compute/placement/machine.rs`),
@@ -7709,6 +7719,8 @@ CLI refused validation and the hub created no job. After the load, the hub recor
 The check remains Open for the Mac, NVIDIA and AMD GPU, runtime replacement and multi-release evidence.
 
 ### HT-177: AMD UMA graphics do not show a dedicated VRAM warning (MET-007)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on `fix/amd-integrated-vram`. Synthetic sysfs tests cover the daemon and SSH reader.
 The installed daemon, hub and client still need this check together on real hardware.
@@ -7905,6 +7917,8 @@ tests use a fake hub; nobody has seen it with real machines.
 Result: Open.
 
 ### HT-179: an open Compose project says where it was started from (task H15; HOST-030)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/h15-project-files`: Hosting > Applications reads the folder and the files of each Compose
 project, as the Docker labels give them, and shows them when the project is open. The tests use a fake hub; nobody has
@@ -8872,6 +8886,8 @@ They do not exercise cancellation with the GitHub Actions token.
    The next train can advance it after all of its required jobs pass.
 
 ## HT-319 — The Compose file of an application from a repository, and a followed branch
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/h23-repo-source` (task H23, HOST-039, R-760): Deploy Compose in Hosting, and
 `anima containers apply --from <repository> --ref <branch or commit> <path>`, read the Compose file at one commit of a

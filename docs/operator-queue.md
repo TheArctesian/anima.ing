@@ -227,7 +227,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (358)
+## 4. Checks that only the operator can do (344)
 
 | Check | What |
 | --- | --- |
@@ -397,7 +397,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-110 | a program that does not answer, with the Codex of Homebrew of this Mac |
 | HT-109 | "Not logged in" of Claude Code on a busy computer |
 | HT-108 | the holder of the threads after an update of the daemon |
-| HT-102 | the account, the plan and the limits of Claude Code and Codex stay on this computer (THR-051, THR-132) |
 | HT-099 | the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) |
 | HT-074 | the native Windows desktop client (WIN1) |
 | HT-073 | labels in sentence case in the whole application (R-279) |
@@ -409,18 +408,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-089 | the battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) |
 | HT-091 | the row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) |
 | HT-072 | the motion of the Devices list (UR-7 Phase F, 5.7.3) |
-| HT-123 | the model library on a real hub (compute plan L1-4) |
 | HT-076 | the motion of the other lists (UR-7 Phase F, 5.7.3) |
-| HT-081 | one Storage row for each disk of a Mac (MET-027, MET-031) |
-| HT-082 | the link program on Windows (HM-T15, HMD-050) |
 | HT-078 | groups of cards on the Projects screen (PRO-059 to PRO-063) |
 | HT-113 | the choice Catalogue shows the tier, the class shell, the streams and the optional parts (task H39) |
 | HT-115 | a person reads the ten generated entries of LinuxServer.io (task H39) |
 | HT-114 | three generated entries of LinuxServer.io start with the rights of the static test (task H39) |
-| HT-106 | the log of the daemon in a file on macOS and in the journal on Linux (MET-019, R-312) |
 | HT-100 | the list and the thread scroll on their own (THR-013, THR-014) |
-| HT-118 | D-4 of the deploy tests gives 504 for 502 on a busy machine |
-| HT-122 | log_007 of the hub takes too long on a busy machine |
 | HT-101 | the device page in a narrow window, the Warning badge tip and the skeleton under the tabs (NAV-005, RA-020, D-9) |
 | HT-105 | the headscale VPS-001 test is slow under heavy load (VPS-001) |
 | HT-125 | the window with no frame on Windows and Linux (task TC2, R-355) |
@@ -433,25 +426,20 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) |
 | HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) |
 | HT-163 | the Git actions of a thread, when a person can reach them (TC7, steps W1 to W4) |
-| HT-164-bootstrap | One-action local SSH setup (OS3-R12) |
 | HT-156 | the draft page of Code and the menu Add project (TC8, TC9) |
 | HT-154 | the keys of Code on Windows (R-399) |
 | HT-157 | settled threads, outside sessions and the marks of the programs (R-397, R-396) |
-| HT-155 | the icons of the Devices list (R-393, R-395) |
 | HT-152 | an approval by a device for a reveal (E0-6 T6; K-E5 Section 3a; OD-E20, OD-E27 to OD-E31) |
 | HT-151 | `anima auth login` by a one-time code (cli-mcp T16 and T17, HM-T40; R-381) |
 | HT-153 | one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382) |
-| HT-158 | a Codex thread of the new form reads as it ran (R-402) |
 | HT-169 | a thread in a worktree of its own, and its checkpoints (TH116) |
 | HT-159 | an agent from Anima is as fast as from a terminal (R-403) |
 | HT-213 | the model launcher where AppArmor restricts user namespaces |
 | HT-214 | a pull of a real copy, its progress, and its removal |
-| HT-217 | the fit of each variant on each machine, and the Library of Hosting > Models |
 | HT-215 | the running daemon claims model work on `pop-os`, and the switch at the machine stops it |
 | HT-212 | the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are |
 | HT-218 | the loads, the idle time and the pin of real copies on `pop-os` |
 | HT-222 | the validation of a real copy on `pop-os` and on the Mac |
-| HT-177 | AMD UMA graphics do not show a dedicated VRAM warning (MET-007) |
 | HT-167 | Hosting > Applications lists the containers of each machine (task H42 stage 1; HSE-002, HSE-009) |
 | HT-OS5-A1 | automatic Anima OS staging on installed hardware |
 | HT-168 | Log and Details in the one list, and the device tab Containers narrowed to its machine (task H42; HSE-008) |
@@ -460,7 +448,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-173 | Hosting > Applications and Storage on a phone (task H42; HSE-012) |
 | HT-172 | Hosting > Machines lists the machines that can host (task H49; HSE-016) |
 | HT-178 | the containers of all machines in one list (task H18; HOST-034) |
-| HT-179 | an open Compose project says where it was started from (task H15; HOST-030) |
 | HT-180 | Earlier project groups sync across devices (G3) |
 | HT-188-code | Grok in Code (TH119) |
 | HT-189-pointer | Linux tiled-window pointer alignment |
@@ -497,7 +484,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-316 | Clean up a machine |
 | HT-310 | The route proxy serves a private route on a real hub |
 | HT-284 | Split a dev train before the remaining jobs finish |
-| HT-319 | The Compose file of an application from a repository, and a followed branch |
 | HT-309 | Search Hugging Face from Hosting > Models |
 | HT-311 | Running now at the foot of the bar |
 | HT-313 | Add a repository of an untrusted organisation |

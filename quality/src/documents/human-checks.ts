@@ -8,7 +8,8 @@ const OLDER = "## Checks that other documents hold";
 /** The heading of the table that has one row for each entry that is Open or Failed. */
 const OPEN = "## Open";
 
-export type CheckState = "Open" | "Passed" | "Failed" | "Deferred";
+/** Closed: the operator closed the check with no run, so it is not Passed (PLN-009) and not open. */
+export type CheckState = "Open" | "Passed" | "Failed" | "Deferred" | "Closed";
 
 /** An entry `HT-nnn` of the list and the state that it is in. */
 export interface HumanCheck {
@@ -26,8 +27,8 @@ export interface HumanCheck {
 // `### HT-007: title`, `### HT-007. title` and `## HT-243 — title`; a suffix such as `HT-188-code` is part of the id.
 const ENTRY = /^#{2,3} (HT-[0-9A-Za-z-]+?)(?::|\.| —| -) (.+)$/;
 const HEADING = /^#{1,3} /;
-const STATE = /^(?:[-*] )?(?:\*\*)?(?:State|Status|Result)(?:\*\*)?[.:]?(?:\*\*)? +(Open|Passed|Failed|Deferred)\b/;
-const WORD = /^(Open|Passed|Failed|Deferred)\b/;
+const STATE = /^(?:[-*] )?(?:\*\*)?(?:State|Status|Result)(?:\*\*)?[.:]?(?:\*\*)? +(Open|Passed|Failed|Deferred|Closed)\b/;
+const WORD = /^(Open|Passed|Failed|Deferred|Closed)\b/;
 const SAME = /^Same check as (HT-[0-9A-Za-z-]+)/;
 
 function cells(row: string): string[] {
@@ -105,7 +106,7 @@ export function checkHumanChecks(documents: Document[]): Violation[] {
   const text = documents.find((document) => document.path === CHECKS)?.text ?? "";
   const { rows } = parse(text);
   const closed = [...rows]
-    .filter(([, state]) => state === "Passed" || state === "Deferred")
+    .filter(([, state]) => state === "Passed" || state === "Deferred" || state === "Closed")
     .map(([id, state]) => ({ path: CHECKS, signal: "human-check-row-not-open", detail: `${id} is ${state ?? ""} and has a row in the table "Open"` }));
   const differs = humanChecks(text)
     .entries.filter(({ own, row }) => own !== undefined && row !== undefined && own !== row)
