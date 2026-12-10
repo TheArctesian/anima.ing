@@ -352,6 +352,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) | See the entry | Open |
 | HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) | See the entry | Open |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) | See the entry | Open |
+| HT-NEW-modeladdress | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -10714,3 +10715,58 @@ a project whose repository has a folder on the computer:
    Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
+
+## HT-NEW-modeladdress — The model address on one computer (L1-11)
+
+Status: Open. Plan: L1-11 of [compute-plan.md](plans/compute-plan.md) (RTR-001 to RTR-016, RTR-032, RTR-035 to
+RTR-037, CMP-013; R-688). The contract is [model-request.md](../contracts/compute/model-request.md).
+
+Built: in `dev` since the merge `74f26eb70` (2026-12-05, branch `compute/l1-11-model-address`).
+`anima model address register --device <id>` gets a credential `anima-ma-…` for one device from the hub and keeps it
+in the key store of the system. `anima model address run` holds the listener on `127.0.0.1` and `::1`, port 7342
+(`--port` changes it). It answers `GET /v1/models`, `POST /v1/chat/completions` and `POST /v1/messages`. It checks
+the user of the process that connects, the headers `Host` and `Origin`, and the model key (`Authorization: Bearer`
+or `X-Api-Key`). It asks the hub for a validated copy on this computer, sends the request to the model server of
+that copy, streams the answer, and sends one record of use for each request to the hub
+(`compute.model_address_uses`). `anima model address revoke --device <id>` ends the credential. The parts are
+`crates/anima-cli/src/model_address/`, `crates/hub/src/fleet/compute/model_address/` and
+`crates/daemon/src/model/address.rs`. Plain Chat of the desktop application uses the same address (`c96f06c3c`).
+
+The tests use a scripted model server, a hub in the process of the test and stand-in peers. They prove that a stream
+arrives with no buffer, that a request with no key or a wrong key is refused, and that no prompt is in a log. No test
+ran the listener with a real model server, the key store of macOS or Linux, a caller of a different user, or a real
+hub, and no person read the records of use.
+
+Needs: a Mac or a Linux computer with the daemon and `anima` of a build of `dev` at or after `74f26eb70`, enrolled at a
+test hub of the same build; a validated copy of a small model on that computer (`anima model validate`, L1-8); a
+second user account on that computer; a shell with `psql` on the database of the test hub.
+
+1. Run `anima devices list` and write down the identifier of this computer. Run
+   `anima model address register --device <identifier>`. Expected: "The device credential is in the operating system
+   key store." On a Mac, Keychain Access shows an item `ing.anima.cli.model-address`.
+2. In a second terminal, run `anima model address run`. Expected: it keeps running with no error. Run
+   `lsof -nP -iTCP:7342 -sTCP:LISTEN`. Expected: `anima` listens on `127.0.0.1:7342` and on `[::1]:7342`, and on no
+   other address.
+3. Run `KEY="$(anima model key show)"` and then
+   `curl -s http://127.0.0.1:7342/v1/models -H "Authorization: Bearer $KEY"`. Expected: a JSON list that names the
+   model of the validated copy.
+4. Run `curl -N http://127.0.0.1:7342/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json'
+   -d '{"model":"<name of step 3>","stream":true,"messages":[{"role":"user","content":"Count from 1 to 30."}]}'`.
+   Expected: the parts of the answer come one by one while the model writes, not all at the end, and the stream ends
+   with `data: [DONE]`.
+5. Do step 4 with no header `Authorization`. Expected: HTTP 401 and a body with `"code":"key_wrong"`. Do it again with
+   a wrong key. Expected: the same.
+6. Do step 4 with `-H 'Origin: https://example.com'`. Expected: HTTP 403 and `"code":"origin_refused"`. Do it with
+   `-H 'Host: example.com:7342'`. Expected: HTTP 421 and `"code":"host_refused"`.
+7. Do step 4 with the model name `no-such-model`. Expected: HTTP 404 and `"code":"model_unknown"`, and no text of a
+   model.
+8. Log in as the second user of this computer and do step 4 with the same key. Expected: the connection closes with no
+   answer (`curl` says "Empty reply from server" or "Connection reset").
+9. Wait 20 seconds. In `psql` on the database of the test hub, run `SELECT endpoint, model, outcome, first_byte_ms,
+   input_tokens, output_tokens FROM compute.model_address_uses ORDER BY started_at DESC LIMIT 10;`. Expected: a row
+   for step 4 with the outcome `done` and the counts of tokens, and a row for each refusal of steps 5 to 7 with its
+   code. No row is there for step 8. No column holds the text of a prompt or of an answer.
+10. Search the output of the terminal of step 2 and the log of the hub for "Count from 1 to 30". Expected: no match.
+11. Stop the listener (Ctrl+C). Run `anima model address revoke --device <identifier>`, then
+    `anima model address run`. Expected: it ends with "Register the model address for this hub first.", and the item
+    of step 1 is gone from the key store.
