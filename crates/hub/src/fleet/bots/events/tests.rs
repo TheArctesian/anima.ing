@@ -4,6 +4,7 @@
 mod bounds;
 mod fencing;
 mod gating;
+mod terms;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use provider_github::live::activity::{Account, Comment, FailedRun, Labeled, Opened, Thread};

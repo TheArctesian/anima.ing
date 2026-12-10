@@ -28,6 +28,8 @@ pub(super) struct Github {
     pub(super) revoked: AtomicUsize,
     /// Each issue or comment changed after the gate read it; else GitHub cannot be reached.
     pub(super) edited: AtomicBool,
+    /// The text of each issue or comment that nobody edited, when GitHub can be reached.
+    pub(super) text: Mutex<Option<String>>,
     replies: Mutex<Vec<(u64, String)>>,
 }
 
@@ -50,7 +52,14 @@ impl Forge for Github {
 
     async fn posted(&self, _: RepositoryId, _: Wanted) -> Result<Option<Posted>, Unreached> {
         if !self.edited.load(Ordering::SeqCst) {
-            return Err(Unreached);
+            let text = self.text.lock().unwrap_or_else(PoisonError::into_inner);
+            return (text.clone().ok_or(Unreached)).map(|text| {
+                Some(Posted {
+                    text,
+                    created_at: start(),
+                    updated_at: start(),
+                })
+            });
         }
         Ok(Some(Posted {
             text: "an edited comment".to_owned(),

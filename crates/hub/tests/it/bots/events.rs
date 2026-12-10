@@ -2,6 +2,8 @@
 //! project only through "Who may ask", one time each, and no text of GitHub leaves the reader
 //! (THR-267 to THR-269, THR-280; OD-THR129, OD-THR130).
 
+mod terms;
+
 use std::{fmt::Write as _, sync::Arc};
 
 use anima_hub::fleet::{
