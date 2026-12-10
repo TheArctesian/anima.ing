@@ -7913,12 +7913,19 @@ It decides:
    switch off.
 4. This narrows R-757, question b, option A ("no runner for a public repository") for the workflow `gates` of
    `TheArctesian/anima.ing` only. The comment of PRO-044 and OD-W18 in `gates.yml` changes to match.
+5. The operator, 2026-12-10, in the same chat, after the Mac build of the nightly waited twice for a `macos-15` machine
+   of GitHub that GitHub did not give ("yes" to the change that lets the nightly Mac build use the Mac): the job
+   `build` of the workflow `nightly` (`.github/workflows/nightly.yml`) for the target `darwin-universal` may also run
+   on the machines of the operator, under points 1 to 3, behind its own repository variable. That job holds the Apple
+   signing certificate and the Apple notary account. They are in the new VM of the one job only, in the temporary
+   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. The Linux build, the signing of the updater
+   files and the publish stay on the machines of GitHub.
 
 The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
 `deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
 
 It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
-workflow on a machine of the operator; a cache that two jobs share.
+workflow on a machine of the operator (the release and TestFlight builds included); a cache that two jobs share.
 
 ## R-787 — The card, the command and the tool name the profile of an account on each computer
 

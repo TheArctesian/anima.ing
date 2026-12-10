@@ -10552,6 +10552,13 @@ branch. Do not set the variable before step 3.
    `gh workflow run gates.yml --ref dev --repo TheArctesian/anima.ing`, with no `run-jobs` running. Expected: the job
    `macos` runs on a machine of GitHub with the label `macos-15`, and does not wait for the Mac.
 8. If you keep the Mac runner, do steps 5 and 6 of "Install" in the README, and set the variable to `on` again.
+9. The nightly Mac build (R-NEW-gaterunners, point 5), only after this change is on `main`: with the LaunchAgent
+   running, run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body on --repo TheArctesian/anima.ing` and
+   `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
+   `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
+   jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
+   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
 
 Result: Open.
 

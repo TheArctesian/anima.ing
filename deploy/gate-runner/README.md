@@ -23,6 +23,16 @@ While the switch is `on` and this Mac is off line, the job waits in the queue of
 `macos-15` by itself. Set the variable to `off` when the Mac will be off line:
 `gh variable set ANIMA_MAC_RUNNER --body off --repo TheArctesian/anima.ing`.
 
+### The nightly Mac build
+
+A second variable, `ANIMA_MAC_NIGHTLY_RUNNER`, moves only the Mac build of the nightly (the job `build` of
+`.github/workflows/nightly.yml`, target `darwin-universal`) to the same labels (R-NEW-gaterunners, point 5). The Linux
+build, the signing of the updater files and the publish stay on GitHub. This job gets the Apple signing certificate and
+the Apple notary account: `deploy/bin/nightly-macos` puts them in a temporary keychain of the VM, and the VM is deleted
+after the job. As with the gates, the job waits in the queue while the switch is `on` and the Mac is off line:
+`gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing`. The staging qualification calls
+the nightly from `main`, so the switch acts only after this change is on `main`.
+
 The switch applies to each run of the workflow `gates`, also when the train, the staging qualification, the release or
 the Android release calls it. None of these workflows has a `pull_request` trigger (a test of
 `deploy/test/gates-workflow.test.ts` holds this), so no job of a fork reaches the Mac (PRO-070).
@@ -66,4 +76,5 @@ can administer the repository.
 - A new clone of the base VM. Nothing of an earlier job stays: no build cache, no checkout, no credential.
 - One just-in-time configuration of an ephemeral runner. It is given to the VM on standard input and is never in a
   file, an argument of a process of the host or a log (LOG-007). The runner ends after one job.
-- The workflow `gates` gives the job no secret and only a read token (PRO-044).
+- The workflow `gates` gives the job no secret and only a read token (PRO-044). The nightly Mac build gets the Apple
+  signing secrets of the environment `release`; they live only in that VM.
