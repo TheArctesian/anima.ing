@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from receipt import fingerprint, read_candidate, signed_candidate
+from receipt import fingerprint, read_candidate, signed_candidate, vm_system
 
 FRESH_REQUIRED = {
     'installed-candidate-generation',
@@ -48,7 +48,8 @@ def checked_candidate(folder, *, unsigned=False, test_tools=False):
 
 
 def preflight(folder, *, unsigned=False, test_tools=False):
-    return checked_candidate(folder, unsigned=unsigned, test_tools=test_tools)['system']
+    """The system that the VM lanes must find installed."""
+    return vm_system(checked_candidate(folder, unsigned=unsigned, test_tools=test_tools))
 
 
 def require_report(folder, lane, expected, required):
@@ -87,31 +88,43 @@ def run_unsigned(folder, lane, output):
     receipt = checked_candidate(folder, unsigned=True, test_tools=fresh)
     script = 'gui_test.py' if fresh else 'railpack_test.py'
     command = [sys.executable, harness / script, folder / 'anima-os-x86_64.iso',
-               output, '--expected-system', receipt['system']]
+               output, '--expected-system', vm_system(receipt)]
     if fresh:
         command.extend(['--private-access-tools', folder / 'package'])
     subprocess.run(command, check=True)
     verify_report(output / 'results.json', lane, {
-        'iso_sha256': receipt['isoSha256'], 'installed_system': receipt['system'],
+        'iso_sha256': receipt['isoSha256'], 'installed_system': vm_system(receipt),
     }, FRESH_REQUIRED if fresh else RAILPACK_REQUIRED)
 
 
-def qualified_baseline(folder, receipt, release):
+def followed_update(baseline, release, sets):
+    """The baseline system and the candidate release of the feed that the baseline VM follows: the
+    feed of its set when its ISO had sets (channel.py baseline), else the legacy feed."""
+    installed = baseline.get('installed')
+    if installed is None:
+        return baseline['system'], release
+    if installed.get('profiles') not in sets:
+        raise ValueError('The baseline follows a set of hardware profiles that the candidate does not build')
+    return installed['system'], sets[installed['profiles']]
+
+
+def qualified_baseline(folder, receipt, release, sets):
     proof = folder / 'qualification'
     candidate = {
         'iso_sha256': receipt['isoSha256'],
-        'installed_system': release['system'],
+        'installed_system': vm_system(receipt),
     }
     require_report(proof, 'fresh-install', candidate, FRESH_REQUIRED)
     require_report(proof, 'railpack', candidate, RAILPACK_REQUIRED)
     manifest = (folder / 'baseline.json').read_bytes()
     baseline = json.loads(manifest)
+    baseline_system, update = followed_update(baseline, release, sets)
     require_report(proof, 'upgrade', {
         'iso_sha256': baseline['isoSha256'],
-        'baseline_system': baseline['system'],
+        'baseline_system': baseline_system,
         'baseline_manifest_sha256': hashlib.sha256(manifest).hexdigest(),
-        'update_system': release['system'],
-        'update_sha256': release['sha256'],
+        'update_system': update['system'],
+        'update_sha256': update['sha256'],
     }, UPGRADE_REQUIRED)
     return baseline
 

@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+use agent_threads::drive::Mode;
 use anima_runner_channel::message::{
     Code, Program, RunState,
     from_hub::{Git, SignInCopy, Start, Workspace},
@@ -25,17 +26,23 @@ use tokio::{
 use uuid::Uuid;
 
 mod cleanup;
+pub mod control;
+#[cfg(test)]
+mod control_tests;
 pub mod conversation;
 #[cfg(test)]
 mod drive_tests;
 pub mod refresh;
+mod repository;
+mod session;
+mod talk;
 pub mod transcript;
 pub mod vendor;
 
 use self::refresh::Watch;
 pub use self::{refresh::REFRESH_EVERY, vendor::Vendor};
 
-use super::runs::Runs;
+use super::runs::{Commanded, Runs};
 use crate::{
     children::Children,
     place::{self, Names},
@@ -52,6 +59,11 @@ pub struct Prepared {
     pub workspace: PathBuf,
     /// The repository, its base and the branch of the run, when the project has one.
     pub repository: Option<Workspace>,
+    /// The mode of THR-033 that the start named: Full access for a run of a bot (THR-275).
+    pub mode: Mode,
+    /// The commands of a person to a session (K12 Section 7.4), which the drive takes once;
+    /// `None` for a run of a bot. No lock of it is held across an `await`.
+    pub commands: Mutex<Option<mpsc::Receiver<Commanded>>>,
 }
 
 /// How a run ended: the outcome and cause of K10 Section 7.
@@ -159,55 +171,6 @@ impl Life {
         }
     }
 
-    /// Step 5: the clone and the branch, with the token through the credential helper only.
-    async fn clone_repository(&self, prepared: &Prepared) -> Result<(), Ending> {
-        let Some(workspace) = &prepared.repository else {
-            return Ok(());
-        };
-        let helper = format!("!{} credential", self.children.program.display());
-        let git = |arguments: &[&str]| {
-            let mut command = self
-                .children
-                .command(std::path::Path::new("git"), prepared.user);
-            command
-                .env("HOME", &prepared.home)
-                .env("GIT_TERMINAL_PROMPT", "0")
-                .env("GIT_CONFIG_NOSYSTEM", "1")
-                .args([
-                    "-c",
-                    "credential.helper=",
-                    "-c",
-                    &format!("credential.helper={helper}"),
-                    "-c",
-                    "core.hooksPath=/dev/null",
-                ])
-                .args(arguments)
-                .current_dir(&prepared.workspace);
-            command
-        };
-        let clone = [
-            "clone",
-            "--quiet",
-            "--single-branch",
-            "--branch",
-            &workspace.base,
-            "--",
-            &workspace.repository,
-            ".",
-        ];
-        let switch = ["switch", "--quiet", "--create", &workspace.branch];
-        for arguments in [&clone[..], &switch[..]] {
-            let status = git(arguments)
-                .status()
-                .await
-                .map_err(|_| failed("step_failed"))?;
-            if !status.success() {
-                return Err(failed("step_failed"));
-            }
-        }
-        Ok(())
-    }
-
     /// Steps 5 to 7: the clone, then the program until it ends, is stopped or reaches the
     /// longest time of the run.
     async fn run_program(
@@ -237,14 +200,28 @@ pub(super) struct Secrets<'start> {
     git: Option<&'start Git>,
 }
 
+/// The mode of THR-033 of the word `access` of a start; `None` for a word that K12 does not name,
+/// and the run then fails before its program starts.
+#[must_use]
+pub fn mode_of(access: &Code) -> Option<Mode> {
+    match access.as_str() {
+        "full" => Some(Mode::FullAccess),
+        "accept_edits" => Some(Mode::AcceptEdits),
+        "ask" => Some(Mode::Ask),
+        "plan" => Some(Mode::Plan),
+        _ => None,
+    }
+}
+
 async fn place_of(
     life: &Life,
     start: Start,
-    user: Identity,
+    (user, commands): (Identity, Option<mpsc::Receiver<Commanded>>),
 ) -> (Result<(Names, Prepared), Ending>, Prompt, u32) {
     let Start {
         run,
         program,
+        access,
         prompt,
         workspace,
         git,
@@ -252,6 +229,9 @@ async fn place_of(
         limits,
         ..
     } = start;
+    let Some(mode) = mode_of(&access) else {
+        return (Err(failed("step_failed")), prompt, limits.seconds);
+    };
     let names = life
         .prepare(
             &Secrets {
@@ -271,18 +251,21 @@ async fn place_of(
             home: life.runs_folder.join(&names.home),
             workspace: life.work_folder.join(&names.workspace),
             repository: workspace,
+            mode,
+            commands: Mutex::new(commands),
         };
         (names, prepared)
     });
     (placed, prompt, limits.seconds)
 }
 
-/// What a run holds of the record while it lives: its slot, the cause of an early end and its new
-/// git tokens.
+/// What a run holds of the record while it lives: its slot, the cause of an early end, its new
+/// git tokens and, for a session, the commands of a person.
 pub struct Held {
     pub slot: Slot,
     pub stopped: oneshot::Receiver<Code>,
     pub renewals: mpsc::Receiver<Git>,
+    pub commands: Option<mpsc::Receiver<Commanded>>,
 }
 
 /// The life of `start` in its slot, from `preparing` to `ended`.
@@ -291,12 +274,13 @@ pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
         slot,
         stopped,
         renewals,
+        commands,
     } = held;
     let (began, run) = (Instant::now(), start.run);
     let user = Identity(slot.user(life.first_run));
     let got = refresh::digest(start.sign_in.bytes.expose());
     life.report(run, RunState::Preparing, None).await;
-    let (placed, prompt, seconds) = place_of(&life, *start, user).await;
+    let (placed, prompt, seconds) = place_of(&life, *start, (user, commands)).await;
     let ending = match &placed {
         Err(ending) => ending.clone(),
         Ok((names, prepared)) => {

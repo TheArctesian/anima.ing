@@ -21,6 +21,7 @@ use anima_runner_channel::{
     message::{Program as ChannelProgram, from_hub::SignInCopy},
     secret,
 };
+use async_graphql::SchemaBuilder;
 use sqlx::PgExecutor;
 use zeroize::Zeroizing;
 
@@ -28,6 +29,16 @@ use super::{Error, model::Program, store::sign_ins as store};
 use crate::fleet::credentials::Vault;
 
 pub use sign_in::{LARGEST, Refused, SignIn};
+
+/// The schema with the channel to the runner, and with the place where `startAgentSession` and
+/// the commands of a session on the hub find that runner (TH210).
+#[must_use]
+pub fn with_link<Q, M, S>(
+    builder: SchemaBuilder<Q, M, S>,
+    link: channel::Link,
+) -> SchemaBuilder<Q, M, S> {
+    builder.data(link.hub_place()).data(link)
+}
 
 /// The program of a bot as the channel names it.
 #[must_use]

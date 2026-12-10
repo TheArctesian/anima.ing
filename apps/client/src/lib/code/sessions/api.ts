@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { AgentSessionStartInput, CodeSessionFieldsFragment, CodeSessionContentQuery, CodeSessionTargetsQuery } from '$lib/hub/generated/graphql';
+import type { AgentSessionStartInput, CodeSessionFieldsFragment, CodeSessionContentQuery, CodeSessionStartChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The agent sessions of all computers in Code (THR-286 to THR-288; K1 of R-770): the one GraphQL client of the domain.
@@ -40,7 +40,12 @@ const Content = graphql(`
   }
 `);
 
-const Targets = graphql(`query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }`);
+const Choices = graphql(`
+  query CodeSessionStartChoices {
+    agentThreadStartTargets { device project folder program expiresAt }
+    projects(first: 100) { edges { node { repositories { fullName archived gone } } } }
+  }
+`);
 
 const Import = graphql(`mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }`);
 const Forget = graphql(`mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }`);
@@ -50,7 +55,13 @@ const Start = graphql(`
 
 export type SessionReference = CodeSessionFieldsFragment;
 export type SessionContent = NonNullable<CodeSessionContentQuery['agentSessionContent']>;
-export type StartTarget = CodeSessionTargetsQuery['agentThreadStartTargets'][number];
+export type StartTarget = CodeSessionStartChoicesQuery['agentThreadStartTargets'][number];
+
+/** What a start may choose: the folders that the nodes offered, and the repositories of the projects of the hub (TH210). */
+export interface StartChoices {
+  readonly targets: readonly StartTarget[];
+  readonly hubProjects: readonly string[];
+}
 export type { AgentSessionStartInput };
 
 /** One page of references, and the names of the nodes that they name. */
@@ -76,9 +87,12 @@ export function sessionsApi(hub: Pick<Hub, 'request'>) {
       const result = await hub.request(Content, { id, after });
       return result.ok ? { ok: true, value: result.value.agentSessionContent } : result;
     },
-    targets: async (): Promise<HubResult<readonly StartTarget[]>> => {
-      const result = await hub.request(Targets, {});
-      return result.ok ? { ok: true, value: result.value.agentThreadStartTargets } : result;
+    choices: async (): Promise<HubResult<StartChoices>> => {
+      const result = await hub.request(Choices, {});
+      if (!result.ok) return result;
+      const repositories = result.value.projects.edges.flatMap(({ node }) => node.repositories);
+      const hubProjects = [...new Set(repositories.filter((repository) => !repository.archived && !repository.gone).map((repository) => `github.com/${repository.fullName}`))].sort();
+      return { ok: true, value: { targets: result.value.agentThreadStartTargets, hubProjects } };
     },
     import: async (reference: string): Promise<HubResult<SessionReference>> => {
       const result = await hub.request(Import, { reference });
