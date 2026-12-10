@@ -78,9 +78,11 @@ one_job() {
   runner_id=${pair%% *}
   log "runner $vm (id $runner_id) waits for a job"
   # printf is a shell builtin: the configuration is in no argument list of this Mac.
+  # `tart exec` gives a bare PATH, and a runner started with --jitconfig keeps it for each step,
+  # so the PATH that prepare-vm wrote is exported first: without it no step finds cargo.
   status=0
   printf '%s\n' "${pair#* }" | tart exec -i "$vm" /bin/sh -c \
-    'IFS= read -r config && cd "$HOME/actions-runner" && exec ./run.sh --jitconfig "$config"' || status=$?
+    'IFS= read -r config && cd "$HOME/actions-runner" && PATH=$(cat .path) && export PATH && exec ./run.sh --jitconfig "$config"' || status=$?
   pair=""
   log "runner $vm ended with status $status"
   return "$status"
