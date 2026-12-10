@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
-import { installAnimations, played } from '../animations.fixture';
-import ConfirmModal from './ConfirmModal.svelte';
+import { installAnimations, played } from '../../animations.fixture';
+import ConfirmModal from '../ConfirmModal.svelte';
 
 vi.hoisted(() => {
   // The window's preference is read once, so it must be set before the motion module loads (MOT-041).
