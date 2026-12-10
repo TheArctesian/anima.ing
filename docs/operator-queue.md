@@ -229,7 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (139)
+## 4. Checks that only the operator can do (344)
 
 | Check | What |
 | --- | --- |
@@ -238,16 +238,17 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad and desktop |
+| HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |
 | HT-201 | remote Code writes on iOS and Android (TH52) |
+| HT-170-code-handoff | shared Code threads on a phone (TH50, TH51) |
 | HT-149 | reporting after an iPad update and the phone Code tab |
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
-| HT-230 | Manage applications on and off on Linux, in the terminal and in the app (H32) |
 | HT-260 | The AppImage carries the programs of Manage applications (H33) |
 | HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
@@ -263,14 +264,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-162 | the checks of the files of a copy on real copies |
 | HT-160 | a fault of the child fetch process has its own cause |
 | HT-124 | the child fetch process downloads a real release |
-| HT-119 | the cgroup of each model server on `pop-os` |
 | HT-120 | the model work of the daemon on the Mac and on `pop-os` |
 | HT-121 | the hardware values agree with what each system shows |
 | HT-004 | no window of Apple on a Mac without the developer tools |
 | HT-005 | the tool inventory of a daemon that runs as a system unit |
 | HT-145 | a Codex thread in the home folder cannot write in the folder of the daemon (THR-041) |
 | HT-006 | the probes of `claude` and `codex` leave the account alone |
-| HT-007 | the pinned Rust version on the Linux computer |
 | HT-008 | a macOS release build with the pinned Rust version |
 | HT-010 | merge a pull request, and a set of pull requests, on GitHub |
 | HT-011 | run a workflow again, cancel a run and start a workflow on GitHub |
@@ -280,7 +279,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-015 | the Work, Code and History tabs of a project in the client |
 | HT-016 | a release build on the Linux builder puts the bundle in its own clone |
 | HT-018 | each machine with the old program gets `anima-daemon` and enrols again |
-| HT-020 | the desktop application builds on Linux with no lint error (GH-52) |
 | HT-021 | the delay of the session picture in the Linux application (GH-54) |
 | HT-027 | the computer that signs in is a device of the hosted hub (HM-T8) |
 | HT-028 | the hosted hub is a device of its own device list (HM-T9) |
@@ -326,7 +324,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-046 | the iOS application from the release workflow to TestFlight (R-203; task B8i) |
 | HT-051 | the workflows `gates` and `merge-to-dev` on GitHub (R-253, R-254, R-252) |
 | HT-064 | Read the native capability report in Anima.ing Settings |
-| HT-065 | the measurements of the isolation design on Linux (task W2, R-188, R-264) |
 | HT-133 | the public names of applications through the route proxy (task H21) |
 | HT-134 | streams of TCP and UDP and the access of a route (task H40) |
 | HT-107 | the single sessions on the page Agent usage (AIS-025, AIS-026) |
@@ -336,6 +333,214 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-135 | the mockup of the section Routes of Hosting (tasks H21 and H40) |
 | HT-138 | the conversation of Code with VoiceOver and the keyboard (TC3, accessibility findings 2, 3 and 4) |
 | HT-136 | the section Routes of Hosting (task H21) |
+| HT-243 | Stripe in live mode for the hosted plans |
+| HT-240 | Automated email of the account site through Scaleway |
+| HT-238 | The DMCA agent in the directory of the US Copyright Office |
+| HT-239 | The legal pages after the agent review |
+| HT-241 | The move to Solo with consent and the first charge |
+| HT-236 | The cancel of Solo and its refund |
+| HT-244 | The warnings of a failed payment |
+| HT-237 | The delete of day 30 |
+| HT-245 | The close, reopen and delete of an account on the pool server |
+| HT-251 | The command lines of a paid hub on a real Incus remote |
+| HT-281 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account |
+| HT-282 | The root key of the storage gateway can be put back |
+| HT-280 | The storage gateway applies the mode of an account, its limits, and the delete |
+| HT-279 | The storage gateway measures the stored use of each account each day |
+| HT-276 | The pool service with the server for paid hubs, also with the link down |
+| HT-274 | A paid hub made as a virtual machine |
+| HT-272 | The way from the front door to a paid hub |
+| HT-275 | The move of a hub between the pool server and the paid server |
+| HT-269 | The daily backups of paid hubs and the restore drill |
+| HT-271 | The download of a hub that sleeps for a failed payment |
+| HT-277 | A hub sleeps when Stripe's retries end |
+| HT-278 | Signed requests from the account site to the pool service |
+| HT-283 | Leaving the old waitlist, and the retention of the logs of the site |
+| HT-268 | The delete of an account, its undo and the delete after 7 days |
+| HT-270 | The Stripe customer of a deleted account |
+| HT-294 | The server for paid hubs does not answer |
+| HT-273 | The delete of an account that pays for the hub of another person |
+| HT-223 | hosted sign-in when the system browser does not open |
+| HT-258 | AnimaOS Hosting container actions |
+| HT-369 | Deploy Compose from AnimaOS Hosting |
+| HT-371 | Migrate Podman data to Docker Hosting |
+| HT-204 | RDP and VNC on the same Mac |
+| HT-262 | Remove a managed Compose application |
+| HT-233 | A relay of two nodes on two servers |
+| HT-234 | A hub that moves to a new relay by itself |
+| HT-305 | The history of an application in Hosting and the notice of a failed update |
+| HT-264 | Remove of an application in Hosting |
+| HT-304 | One toolbar for each list of Hosting |
+| HT-285 | The relay that a real link uses, in the command and in the client |
+| HT-256 | A device that missed a move takes the new address of its hub |
+| HT-265 | The relay of Anima.ing admits only known keys |
+| HT-266 | The relay counts the bytes of each hub |
+| HT-267 | The relay slows a hub above its allowance |
+| HT-312 | The jobs program of a Linux machine in its system unit |
+| HT-322 | The native jobs of a Mac as the build user |
+| HT-047 | the Devices page after the interface review (R-224) |
+| HT-048 | the tab Overview of a device after the interface review (R-224) |
+| HT-060 | the Projects page after the interface review (R-224) |
+| HT-057 | the Settings page after the interface review (R-224) |
+| HT-052 | the tab Containers of a device after the interface review (R-224) |
+| HT-067 | the tab Overview with the cards Connect and About, the chart figures and the storage table (R-224) |
+| HT-062 | `anima mcp install` with the real coding agents (MCP-027 to MCP-038) |
+| HT-056 | the bar with Live sessions at the foot and Extensions beside Settings (R-255) |
+| HT-058 | the page Extensions as a tight list and as a grid (EXT-001) |
+| HT-087 | the pictures, the count line and the tag "Coming soon" on the page Extensions (EXT-001) |
+| HT-079 | the page Code with the real sessions of this computer (R-286) |
+| HT-098 | the holder on Linux, against a second user, and with a process that leaves the tree (THR-049, THR-113, THR-128) |
+| HT-097 | the thread runner of the daemon starts and drives Claude Code and Codex (TH11 to TH13) |
+| HT-116 | pin, archive, rename and remove a thread in the list |
+| HT-139 | the queue of a thread with a real Claude Code and a real Codex (TH109) |
+| HT-141 | files and images with a prompt, with the real programs (TH111) |
+| HT-140 | the model, the effort and the mode of a thread after its start, with the real programs (TH110) |
+| HT-126 | the diff, the plan, the use, the models, plan mode and the projects with the real programs (TH101 to TH107) |
+| HT-110 | a program that does not answer, with the Codex of Homebrew of this Mac |
+| HT-109 | "Not logged in" of Claude Code on a busy computer |
+| HT-108 | the holder of the threads after an update of the daemon |
+| HT-099 | the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) |
+| HT-074 | the native Windows desktop client (WIN1) |
+| HT-073 | labels in sentence case in the whole application (R-279) |
+| HT-071 | the layout of the Devices list (R-278) |
+| HT-085 | the plan and its use on the page of a hosted hub (HM-T39, HMD-073) |
+| HT-086 | the daemon of a hosted hub enrols itself and sends the figures of its container (HM-T35, HM-T34) |
+| HT-095 | the daemon of a hosted hub keeps its enrolment across starts and enrols again after a refusal (HM-T35, HMD-046) |
+| HT-084 | the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3) |
+| HT-089 | the battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) |
+| HT-091 | the row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) |
+| HT-072 | the motion of the Devices list (UR-7 Phase F, 5.7.3) |
+| HT-076 | the motion of the other lists (UR-7 Phase F, 5.7.3) |
+| HT-078 | groups of cards on the Projects screen (PRO-059 to PRO-063) |
+| HT-113 | the choice Catalogue shows the tier, the class shell, the streams and the optional parts (task H39) |
+| HT-115 | a person reads the ten generated entries of LinuxServer.io (task H39) |
+| HT-114 | three generated entries of LinuxServer.io start with the rights of the static test (task H39) |
+| HT-100 | the list and the thread scroll on their own (THR-013, THR-014) |
+| HT-101 | the device page in a narrow window, the Warning badge tip and the skeleton under the tabs (NAV-005, RA-020, D-9) |
+| HT-105 | the headscale VPS-001 test is slow under heavy load (VPS-001) |
+| HT-125 | the window with no frame on Windows and Linux (task TC2, R-355) |
+| HT-128 | Rust host-control diagnostics in the graphical OS preview (OS3-R1 / OS3-R3) |
+| HT-127 | final graphical and hardware acceptance of the Rust OS continuation (OS3-R4/R5/R6/R7) |
+| HT-130 | the editor of the composer of Code in the desktop application (TC4) |
+| HT-137 | the queue of the composer of Code (TC4) |
+| HT-142 | the files of the composer of Code (TC4, TH111) |
+| HT-150 | the `/` and `$` lists of the composer of Code (TC4S) |
+| HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) |
+| HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) |
+| HT-163 | the Git actions of a thread, when a person can reach them (TC7, steps W1 to W4) |
+| HT-156 | the draft page of Code and the menu Add project (TC8, TC9) |
+| HT-154 | the keys of Code on Windows (R-399) |
+| HT-157 | settled threads, outside sessions and the marks of the programs (R-397, R-396) |
+| HT-152 | an approval by a device for a reveal (E0-6 T6; K-E5 Section 3a; OD-E20, OD-E27 to OD-E31) |
+| HT-151 | `anima auth login` by a one-time code (cli-mcp T16 and T17, HM-T40; R-381) |
+| HT-153 | one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382) |
+| HT-169 | a thread in a worktree of its own, and its checkpoints (TH116) |
+| HT-159 | an agent from Anima is as fast as from a terminal (R-403) |
+| HT-213 | the model launcher where AppArmor restricts user namespaces |
+| HT-214 | a pull of a real copy, its progress, and its removal |
+| HT-215 | the running daemon claims model work on `pop-os`, and the switch at the machine stops it |
+| HT-212 | the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are |
+| HT-218 | the loads, the idle time and the pin of real copies on `pop-os` |
+| HT-222 | the validation of a real copy on `pop-os` and on the Mac |
+| HT-167 | Hosting > Applications lists the containers of each machine (task H42 stage 1; HSE-002, HSE-009) |
+| HT-OS5-A1 | automatic Anima OS staging on installed hardware |
+| HT-168 | Log and Details in the one list, and the device tab Containers narrowed to its machine (task H42; HSE-008) |
+| HT-175 | the commands, the skills and the picker extras of real programs (task TH117) |
+| HT-174 | Hosting > Storage lists the volumes of each machine (task H48; HSE-015) |
+| HT-173 | Hosting > Applications and Storage on a phone (task H42; HSE-012) |
+| HT-172 | Hosting > Machines lists the machines that can host (task H49; HSE-016) |
+| HT-178 | the containers of all machines in one list (task H18; HOST-034) |
+| HT-180 | Earlier project groups sync across devices (G3) |
+| HT-188-code | Grok in Code (TH119) |
+| HT-189-pointer | Linux tiled-window pointer alignment |
+| HT-185-create | Create a local Code project (TH60A) |
+| HT-182 | Default-on remote setup (HM-T41, R-449) |
+| HT-191 | Installed mobile tool reporting (TH135) |
+| HT-190 | Native session list refresh |
+| HT-184-remote-update | Hosted desktop OS updates |
+| HT-187 | Local Anima-started sessions only (TC2L) |
+| HT-205 | Clone a Code project from Git URL |
+| HT-196 | The marks of the programs in Hosting (task H53; HSE-020) |
+| HT-198 | The Catalogue as rows and its picker (task H55; HSE-022) |
+| HT-199 | The overview at the top of Hosting (task H52; HSE-019) |
+| HT-188 | Managed workspace provider sign-in |
+| HT-189 | AnimaOS interrupted build cancellation |
+| HT-202 | The Builds release bucket |
+| HT-206 | Remote Code on an enrolled Mac |
+| HT-207 | Remote Code on a supervised Linux installation |
+| HT-351 | The switch "Threads may start here" and its folders |
+| HT-208 | Mobile Code conversation layout |
+| HT-209 | Linux screen sharing with no typed password |
+| HT-211 | A model request from the Mac to pop-os through the link (L1-12) |
+| HT-224 | Published self-hosted hub image |
+| HT-257 | An iPad enrolls as iPadOS (M3-9) |
+| HT-225 | Nightly updater isolation and stable promotion rehearsal |
+| HT-306 | The install of a catalogue entry on a real machine (H60) |
+| HT-226 | Brand marks in their real colours |
+| HT-227 | Read-only file systems are not disks |
+| HT-235 | A check and a web interface entry for an installed application |
+| HT-232 | Switch between the installed desktop channels |
+| HT-308 | The Hosting page of one machine |
+| HT-261 | The fit of a catalogue entry on each machine |
+| HT-255 | The load and the numbers of each machine in Hosting > Machines |
+| HT-316 | Clean up a machine |
+| HT-310 | The route proxy serves a private route on a real hub |
+| HT-284 | Split a dev train before the remaining jobs finish |
+| HT-309 | Search Hugging Face from Hosting > Models |
+| HT-311 | Running now at the foot of the bar |
+| HT-313 | Add a repository of an untrusted organisation |
+| HT-307 | Retry a disconnected runner on the same train |
+| HT-317 | Takes work on the device page |
+| HT-318 | Linux distribution marks on the device list |
+| HT-314 | RDP to the Anima OS shared console |
+| HT-315 | Administration terminal size, Wi-Fi retry and the reasons of failed steps on Anima OS |
+| HT-320 | No "Not on the network" on a Mac while the network is up |
+| HT-321 | The Code inbox of the mockup code-bots, version 6, in the desktop app |
+| HT-324 | The node chooser in the start question of Code (TH182) |
+| HT-325 | The threads of the other nodes in the Code inbox, and the grouping by node (TH183) |
+| HT-326 | The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184) |
+| HT-327 | The open question of a thread on the phone, in `anima` and in MCP (TH185) |
+| HT-340 | The GitHub events that start a bot of Code, read through the App of the hub (TH191) |
+| HT-339 | The schedule of a bot of Code against a real node and a real clock (TH190) |
+| HT-343 | The copy of a sign-in on the hub, its removal and the install of a program (TH204) |
+| HT-347 | The runner as user 10003 in its container: the users, the capabilities and the clean-up (TH216) |
+| HT-348 | The egress probe of the runner in a real network (TH216) |
+| HT-349 | The install of an agent program in the runner container (TH217) |
+| HT-350 | A copied sign-in on the hub over one day (TH218) |
+| HT-355 | Copy a real sign-in from a Linux node to the hub (TH205 to TH207) |
+| HT-354 | The chooser of the node of a copied sign-in in the app (TH207) |
+| HT-323 | The nightly and the stable app each keep their own device link |
+| HT-341 | The session references of two computers, and a read of one through the hub (TH200) |
+| HT-342 | The daemon of a real computer reports its sessions and answers a read (TH202) |
+| HT-344 | The daemon continues a real session of Claude Code and of Codex (TH209) |
+| HT-328 | Install Anima OS onto a disk with old LVM, RAID and partitions |
+| HT-337 | Anima OS updates keep their free space and roll back with work running |
+| HT-336 | The agent cannot take the owner socket of the runner on Anima OS |
+| HT-331 | Anima OS on real PCs with PC firmware only |
+| HT-329 | Anima OS boot waits and the shared console |
+| HT-333 | Anima OS password lockout and the confined services |
+| HT-335 | Anima OS console scale on a 4K panel and after a rotation |
+| HT-332 | Anima OS console locks itself after a remote unlock |
+| HT-338 | Anima OS console over a real VNC or RDP link |
+| HT-330 | Anima OS fresh install has the update floor of its release |
+| HT-345 | The host firewall rule of the runner, and its report in preflight (TH214) |
+| HT-346 | The users and capabilities of the runner container (TH214) |
+| HT-356 | A bot runs on the runner of the hub and on a node (TH193) |
+| HT-352 | The bots of Code in the desktop and phone client (TH196, TH197) |
+| HT-353 | Import and read the sessions of other computers in Code (TH203) |
+| HT-359 | A session of Claude Code or Codex on the runner of the hub (TH210) |
+| HT-357 | A bot run replies once on its issue or pull request through the GitHub App (TH192) |
+| HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) |
+| HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) |
+| HT-360 | The Agent usage dialog in the desktop application (AU-14) |
+| HT-361 | The accounts of Codex on several real computers, with no thread (DEF-019) |
+| HT-362 | The Claude Code accounts of real computers in By account (AU-15) |
+| HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
+| HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
+| HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
+| HT-368 | The glass folders and the drag of projects on real screens (PL3) |
+| HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
+| HT-370 | The model address on one computer (L1-11) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
