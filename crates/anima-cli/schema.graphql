@@ -3587,6 +3587,18 @@ type ProjectRepository {
   commitCount: Int
   "When GitHub made the repository (PRO-071)."
   createdAt: DateTime
+  "The hub's copy of the social preview that the owner set on GitHub; null when there is none, or when it is the image that GitHub makes (PRO-074, R-NEW-socialpreview)."
+  preview: RepositoryPreview
+}
+
+"A copy of an image that the hub keeps. The client shows only this copy and fetches no address of a project (PRO-074)."
+type RepositoryPreview {
+  "image/png, image/jpeg, image/gif or image/webp."
+  mediaType: String!
+  "At most 1048576 (1 MiB)."
+  byteSize: Int!
+  "The bytes of the image in standard base64."
+  data: String!
 }
 
 type ResourceEvidence {

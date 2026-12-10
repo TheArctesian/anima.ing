@@ -22,6 +22,10 @@ query ProjectGet($slug: String!) {
       lastCommitAt
       commitCount
       createdAt
+      preview {
+        mediaType
+        byteSize
+      }
     }
     resources {
       id

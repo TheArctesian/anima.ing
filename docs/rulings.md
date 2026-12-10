@@ -8052,3 +8052,31 @@ It decides:
    AU-18.
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
+
+## R-NEW-socialpreview — The source contract takes one read-only GraphQL query and an image fetch from one named host, for the social preview of a repository
+
+The operator, 2026-12-10, first-hand in the chat of the session that took task PL4. PRO-074; task PL4 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); K-E1 ([sources.md](../contracts/extensions/sources.md)
+Section 1a), K1, K2; SRC-006, PRJ-017, CON-001. The session found that GitHub gives `usesCustomOpenGraphImage` and
+`openGraphImageUrl` only through its GraphQL API (a `POST`), and that the image is on a host that is not the API base,
+while K-E1 lets a provider send only a `GET` below the API base. It asked whether to change the contract, to drop the
+step of the preview from PRO-074, or to defer PL4. The operator chose "Change the contract". The session then showed the
+exact change (the text of Section 1a of K-E1, the table of K2 and the field of K1) and asked for approval. The operator
+chose "Approve as written".
+
+It decides:
+
+1. A provider can ask for a GraphQL query: `POST {api_base}/graphql` with a document that is a constant of the provider
+   and that its declaration lists. Each listed document is a `query`, with no `mutation` and no `subscription`. The sync
+   stays read-only (PRJ-017). GitHub lists one document, which reads `id`, `usesCustomOpenGraphImage` and
+   `openGraphImageUrl` for at most 100 repositories.
+2. A provider can ask for an asset at an address whose host its declaration lists. GitHub lists only
+   `repository-images.githubusercontent.com`. The fetch is `https` only, with no redirect, the address policy of the hub,
+   20 s, a body cap of 1 MiB and no `Authorization` header. The provider keeps only a PNG, JPEG, GIF or WebP image. The
+   hub never logs or returns the address.
+3. The hub keeps a copy of a custom preview only (never the image that GitHub makes) in the table
+   `projects.repository_previews`, and deletes it when the owner removes the preview or the repository is left out.
+4. K1 takes `ProjectRepository.preview` (a `RepositoryPreview` with `mediaType`, `byteSize` and `data` in base64).
+   `anima project get` shows the type and the size; the MCP tool gives the type and the size and never the bytes.
+
+It does not decide: the favicon of a site (task PL5), which needs its own security review.

@@ -10549,6 +10549,32 @@ Do these steps in the desktop application, with at least three projects, on Proj
 
 Result: Open.
 
+## HT-NEW-socialpreview — The custom social preview of a repository as the image of its project (PL4)
+
+Status: Open. Plan: task PL4 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-074,
+R-NEW-socialpreview.
+
+Built on the branch `projects/pl4-social-preview`: the GitHub provider asks GitHub which listed repositories have a custom
+social preview, the hub keeps a copy of each custom image (PNG, JPEG, GIF or WebP, at most 1 MiB), K1 gives it as
+`ProjectRepository.preview`, `anima project get` gives its type and size, and the Projects screen shows it in the box of the
+project and in its folder. The tests used a GitHub double. They did not prove: the answer of the real GitHub GraphQL API,
+the real image host `repository-images.githubusercontent.com` (also for a private repository), and the look of a real
+image in the Tauri window.
+
+Do these steps with a hub that has a GitHub connection, and a repository of that connection that has no custom social preview.
+
+1. On GitHub, open Settings of the repository, and under "Social preview" upload a PNG image. Expected: GitHub shows the
+   image.
+2. Run `anima project get <project>` after the next sync of the hub. Expected: the line "Preview" says
+   "custom image (PNG, n KiB)".
+3. Open Projects in the desktop application, with "Group" chosen. Expected: the box of the project shows the image, cut to
+   a square, in place of the logo of its language. In a folder, the small box shows the same image.
+4. Do steps 1 to 3 again for a private repository. Expected: the same result.
+5. On GitHub, remove the social preview. After the next sync, run `anima project get <project>`. Expected: "Preview" says
+   "-", and the box of the project shows the logo of its language, or of git, again.
+
+Result: Open.
+
 ## HT-366 — A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220)
 
 Status: Open. Related: TH220 of [agent-threads.md](proposals/agent-threads.md), R-782, K12 Sections 10 and 14 of

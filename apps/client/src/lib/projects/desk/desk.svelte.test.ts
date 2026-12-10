@@ -7,7 +7,7 @@ import { runs } from '$lib/motion/engine.fixture';
 import { projectsApi, type Project } from '../api';
 import { ProjectGroups } from '../groups/groups.svelte';
 import { SharedProjectGroups } from '../groups/shared.svelte';
-import { fakeHub, repository } from '../projects.fixture';
+import { fakeHub, PREVIEW_DATA, repository, type FakeHub } from '../projects.fixture';
 import ProjectsScreen from '../ProjectsScreen.svelte';
 import { ProjectsStore } from '../store.svelte';
 import { HOLD_MS } from './drag.svelte';
@@ -42,8 +42,8 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-async function openDesk(groups: ProjectGroups | SharedProjectGroups = new ProjectGroups(localStorage, () => `g${String((ids += 1))}`)): Promise<void> {
-  const store = new ProjectsStore(projectsApi(fakeHub(PROJECTS)));
+async function openDesk(groups: ProjectGroups | SharedProjectGroups = new ProjectGroups(localStorage, () => `g${String((ids += 1))}`), hub: FakeHub = fakeHub(PROJECTS)): Promise<void> {
+  const store = new ProjectsStore(projectsApi(hub));
   await store.load();
   app = mount(ProjectsScreen, { target: document.body, props: { store, projectGroups: groups } });
   flushSync();
@@ -93,6 +93,26 @@ it('PRO-072: each group is a folder that shows its projects, and a project in no
   folder('Tools').click();
   flushSync();
   expect(document.querySelector('section[aria-label="Tools"]')?.textContent).toContain('bot');
+});
+
+it('PRO-074: a custom social preview shows in its box and folder, read once; an image of a different type keeps the logo', async () => {
+  const preview = (mediaType: string) => ({ preview: { mediaType, byteSize: 9 } });
+  const hub = fakeHub([
+    { ...PROJECTS[0], repositories: [repository('r1', 'me/site', { primaryLanguage: 'TypeScript', ...preview('image/png') })] },
+    { ...PROJECTS[1], repositories: [repository('r2', 'me/bot', preview('image/webp'))] },
+    { ...PROJECTS[2], repositories: [repository('r3', 'me/notes', preview('image/svg+xml'))] },
+  ]);
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2']);
+  await openDesk(groups, hub);
+  await settle();
+  expect(chip('site').querySelector('.mark img')?.getAttribute('src')).toBe(`data:image/png;base64,${PREVIEW_DATA}`);
+  expect(folder('Tools').querySelector('.mini img')?.getAttribute('src')).toBe(`data:image/webp;base64,${PREVIEW_DATA}`);
+  expect([chip('notes').querySelector('.mark img'), chip('notes').querySelector('.mark svg') !== null]).toEqual([null, true]);
+  folder('Tools').click();
+  await settle();
+  expect(chip('bot').querySelector('.mark img')).not.toBeNull();
+  expect(hub.sent.filter((each) => each.startsWith('ProjectPreview')).toSorted()).toEqual(['ProjectPreview:bot', 'ProjectPreview:notes', 'ProjectPreview:site']);
 });
 
 it('PRO-073: a box dropped on a box makes a group of the two, with its name selected to type over', async () => {

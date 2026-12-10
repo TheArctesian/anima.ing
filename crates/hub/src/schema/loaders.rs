@@ -1,11 +1,15 @@
-//! The devices loaders of the schema (R-014, API-005), registered once by `build_schema`.
+//! The loaders of the schema (R-014, API-005), registered once by `build_schema`.
 
 use std::sync::Arc;
 
 use sqlx::PgPool;
 
 use super::{BATCH_WINDOW, Builder};
-use crate::{clock::Clock, fleet::devices, work::jobs};
+use crate::{
+    clock::Clock,
+    fleet::{checks, devices, notifications, trust},
+    work::{jobs, projects},
+};
 
 /// The devices loaders (R-014), with the devices fields that join checks and metrics
 /// (API-005).
@@ -48,4 +52,22 @@ pub(super) fn with_devices_loaders(
             )))
             .delay(BATCH_WINDOW),
         )
+}
+
+/// The loaders of the checks, notifications, trust and projects fields (API-005).
+pub(super) fn with_field_loaders(
+    builder: Builder,
+    pool: &PgPool,
+    clock: &Arc<dyn Clock>,
+) -> Builder {
+    builder
+        .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::check_uptime_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
+        .data(checks::graphql::check_notifications_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(notifications::graphql::last_delivery_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(trust::graphql::host_key_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(trust::graphql::server_certificate_loader(pool.clone()).delay(BATCH_WINDOW))
+        .data(projects::graphql::preview_loader(pool.clone()).delay(BATCH_WINDOW))
 }
