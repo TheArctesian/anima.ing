@@ -12,6 +12,7 @@
 
 mod commands;
 mod place;
+mod this_computer;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -25,6 +26,7 @@ pub(in crate::fleet) use self::commands::{
 };
 pub(crate) use self::place::HubPlace;
 pub(in crate::fleet) use self::place::{HubCommand, HubRefusal, HubRequest, OnHub};
+pub(in crate::fleet) use self::this_computer::{HubServed, NO_NODE, hub_served, offered_folder};
 use super::{
     Actor, Error, LaunchReceipt, MutationPace, Program,
     admission::KEY,
