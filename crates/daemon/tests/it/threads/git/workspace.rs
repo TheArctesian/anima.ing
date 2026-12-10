@@ -29,6 +29,7 @@ pub(super) async fn start(client: &mut Client, folder: &Path, worktree: bool) ->
             attachments: Vec::new(),
             worktree,
             base: None,
+            profile: None,
         })
         .await;
     let answer = client.done(asked).await;

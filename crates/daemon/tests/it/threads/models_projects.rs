@@ -43,6 +43,7 @@ fn start(kit: &Kit, program: Program, mode: Mode) -> Action {
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     }
 }
 

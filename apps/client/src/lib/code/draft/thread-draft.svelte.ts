@@ -1,5 +1,6 @@
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
+import type { Profile } from '$lib/agent-threads/live/wire/profiles';
 import { CAN, cannot } from '../composer/draft';
 import type { ComposerEngine, Outcome } from '../composer/engine';
 import { builtInCommands } from '../composer/mentions/lists/commands';
@@ -29,6 +30,12 @@ const SOURCES: MentionSources = {
   search: cannot(NO_SEARCH),
 };
 
+/** How the Start choice names a profile: the usual folder by that name, a named one with its description. */
+export function accountWords(profile: Profile): string {
+  const name = profile.handle === 'usual' ? 'Usual account' : profile.handle;
+  return profile.description === null ? name : `${name}: ${profile.description}`;
+}
+
 const refused = (words: string) => (): Promise<Outcome> => Promise.resolve({ ok: false, words });
 
 /**
@@ -43,12 +50,34 @@ export class ThreadDraft {
    */
   scratch = $state(false);
   choice = $state<DraftChoice>(FIRST_CHOICE);
+  /** The account profiles of this computer (R-784), as the runner listed them. */
+  profiles = $state<readonly Profile[]>([]);
+  /** The profile that the person chose, with its program; none, or one of a different program, is the default. */
+  account = $state<Pick<Profile, 'program' | 'handle'> | null>(null);
   /** The notice of the last folder that was read, shown over the composer until the start. */
   notice = $state<FolderNotice | null>(null);
 
   constructor(folder: string | null) {
     this.folder = folder;
     this.scratch = folder === null;
+  }
+
+  /** The profiles of the chosen program, when it has more than its usual folder: else there is nothing to choose. */
+  get accounts(): readonly Profile[] {
+    const own = this.profiles.filter((profile) => profile.program === this.choice.program);
+    return own.length > 1 ? own : [];
+  }
+
+  /** The handle of the profile that the start uses: the chosen one of this program, else its default. */
+  get accountHandle(): string | null {
+    const { program } = this.choice;
+    if (this.account?.program === program) return this.account.handle;
+    return this.accounts.find((profile) => profile.default)?.handle ?? null;
+  }
+
+  /** The person chooses the profile `handle` of the chosen program. */
+  chooseAccount(handle: string): void {
+    this.account = { program: this.choice.program, handle };
   }
 
   /** The draft starts in `folder`, a project of this computer. */
@@ -101,6 +130,14 @@ export class ThreadDraft {
     };
   }
 
+  /** The runner's start of this draft in `folder` with `prompt`, from the choices that the person made. */
+  #startCall(folder: string, prompt: string): Action {
+    const { program, model, effort, mode, speed } = this.choice;
+    // Only a choice of this program is sent: a start that names none uses the runner's default (R-784).
+    const profile = this.account?.program === program ? this.account.handle : undefined;
+    return { call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }), ...(profile === undefined ? {} : { profile }) };
+  }
+
   /**
    * Starts the thread. The folder is read first: when its files run something by themselves the notice is shown and
    * the next send starts (OD-THR21: project settings are honoured, with a notice).
@@ -115,10 +152,9 @@ export class ThreadDraft {
       this.notice = { folder, lines };
       if (lines.length > 0) return { ok: false, words: SEND_AGAIN };
     }
-    const { program, model, effort, mode, speed } = this.choice;
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the time of the send: read once, never changed
     this.sent = { text: prompt, at: new Date() };
-    const result = await call({ call: 'start', program, folder, mode, model, effort, prompt, ...(speed === undefined ? {} : { speed }) });
+    const result = await call(this.#startCall(folder, prompt));
     if (!result.ok || result.outcome.outcome !== 'started') this.sent = null;
     if (!result.ok) {
       // The files can change before the next send: it reads them again.

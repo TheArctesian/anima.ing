@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use agent_threads::control::{Lineage, Outcome, Refusal};
+use agent_threads::control::{Lineage, Outcome, Refusal, USUAL};
 use agent_threads::drive::{Mode, Program};
 use uuid::Uuid;
 
@@ -119,6 +119,14 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
         draft: None,
         attachments: Vec::new(),
         worktree: None,
+        // The fork reads the session of the parent in the folder of its profile (R-784).
+        profile: Some(
+            parent
+                .row
+                .profile
+                .clone()
+                .unwrap_or_else(|| USUAL.to_owned()),
+        ),
     })
 }
 

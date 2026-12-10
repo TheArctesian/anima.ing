@@ -131,6 +131,8 @@ pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .hero h3 u { text-decoration: none; font-weight: 500; border-bottom: 1px dashed var(--text-tertiary); display: inline-flex; align-items: center; gap: 8px; position: relative; }
 .hero h3 u > .os { width: 20px; height: 20px; color: var(--text); }
 .hero .or { color: var(--text-tertiary); font-size: 13px; margin: 8px 0 20px; }
+.hero .acct { color: var(--text-tertiary); font-size: 13px; margin: -12px 0 20px; }
+.hero .acct span { color: var(--text); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0 4px; margin-left: 8px; }
 .hero .box, .hero .under { width: 620px; }
 .menu { position: absolute; left: 0; top: calc(100% + 8px); z-index: 2; width: 280px; background: var(--surface-overlay); border-radius: var(--radius);
   box-shadow: 0 12px 40px color-mix(in srgb, #000 55%, transparent); padding: 4px; font: 400 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; }
@@ -308,6 +310,7 @@ Source: <code>docs/research/agent-threads/orca-inventory.md</code>.</p>
 <div class="li off"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="k"><span class="updot down"></span>Down</span></div>
 <hr><div class="li off">4 nodes have no workspace<span class="k"><svg class="i"><use href="#right"/></svg></span></div></span></u>?</h3>
 <div class="or">or start without a project</div>
+<div class="acct">Account <span>work: Work account</span></div>
 <div class="box"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="round"><svg class="i"><use href="#up"/></svg></span></div></div>
 <div class="under"><span><svg class="i"><use href="#branch"/></svg>New worktree from dev</span><span class="sp"></span><span class="q">Ask first</span></div>
 </div>
@@ -316,7 +319,7 @@ Source: <code>docs/research/agent-threads/orca-inventory.md</code>.</p>
 </div>
 <figcaption><b>The start.</b> The app's own start and composer, with one addition: the question names the node, and the node
 opens a chooser under it. The chooser shows the system mark and the state of each node; a node that is down cannot be chosen.
-The sidebar shows the one order: what needs you, the bots, then the dock.</figcaption></figure>
+The sidebar shows the one order: what needs you, the bots, then the dock. When the program of the composer has an account profile besides its usual folder (AU-16, R-784), a line "Account" under the start chooses the profile of the thread; with one account the line is not there.</figcaption></figure>
 
 <figure><p class="label">Desktop app · 1440 × 900 · a conversation of a bot, right panel open</p><div class="frame-wrap"><div class="app desk dock" style="width:1440px;height:900px">
 <aside class="inbox"><div class="shead"><span class="ib"><svg class="i"><use href="#sidebar"/></svg></span><b>Code</b><span class="ib" title="Group by"><svg class="i"><use href="#rows"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowl"/></svg></span><span class="ib dim"><svg class="i"><use href="#arrowr"/></svg></span></div>

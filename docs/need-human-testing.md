@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
 | HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
@@ -10402,6 +10403,44 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
    organization.
 
 Result: Open.
+
+## HT-365 — Account profiles of Claude Code and Codex on one computer (AU-16)
+
+Status: Open. Plan: AU-16 of [extensions-plan.md](plans/extensions-plan.md); R-784; OD-E37.
+
+Built on the branch `agents/au-16-account-profiles`. The runner keeps named profiles of Claude Code and Codex (at most
+6) in its record, makes the folder of a new profile with mode 0700 when it is not there, and starts each thread, side
+chat and ask with no thread with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set to the folder of its profile. It never moves,
+links or deletes a folder and reads no credential file. `anima agents profiles` lists, adds and sets the default; the
+MCP tool `anima_agents_profiles` lists the handles only; the Code start shows "Account" when the program has more than
+its usual folder. The tests used a fake Claude Code that names its account after its folder; they did not use a real
+sign-in, the desktop window, or a real hub.
+
+Steps, with the daemon, the runner of threads and the desktop application of this branch:
+
+1. Run `anima agents profiles add claude-code work --folder ~/.claude-work --description "Work account"`. Expected:
+   the folder `~/.claude-work` is there with mode 700, and the command says how to sign in there, with
+   `CLAUDE_CONFIG_DIR`.
+2. Sign in to the second Claude account with the command that step 1 gave. Expected: `~/.claude` still holds the
+   first account (run `claude` with no variable and look at `/status`).
+3. Run `anima agents profiles`. Expected: a row `usual` and a row `work` for Claude Code, with `usual` as the default;
+   no folder of an account is moved or linked (`ls -la ~` shows no new link).
+4. In Code, open a new thread with Claude Code. Expected: a line "Account" under the start question offers "Usual
+   account" and "work: Work account". Choose "work" and send a prompt. Expected: the thread answers, and `/status` in
+   it names the second account.
+5. Start a second thread with no choice. Expected: it uses the usual account.
+6. Run `anima agents profiles default claude-code work`, then start a thread with `anima agents start` and no
+   `--profile`. Expected: it uses the work account.
+7. Run `anima agents start --profile nobody ...`. Expected: the start is refused with "That program has no account
+   profile with that handle." and no thread starts.
+8. Run `anima agents accounts`. Expected: one row for each profile, with its handle in the column PROFILE.
+9. Wait 35 minutes and open Agent usage, "By account". Expected: one Claude Code card for each account. The card
+   does not name the profile (OD-E37).
+10. Read the log of the daemon and of the runner of threads. Expected: no email address, no name of an organization
+    and no folder of a profile.
+
+Result: Open.
+
 
 ## HT-364 — The recipes of Claude Code and Codex on real computers (BI2a, BI2b)
 
