@@ -51,6 +51,10 @@ const control = (label: string) =>
 const table = (label: string) => [...document.querySelectorAll('table')].find((each) => each.querySelector('caption')?.textContent === label);
 const lines = (label: string) => [...(table(label)?.querySelectorAll('tbody tr') ?? [])];
 const cells = (line: Element | undefined) => [...(line?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent.trim());
+const go = (label: string) => {
+  [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((each) => each.textContent.trim().startsWith(label))?.click();
+  flushSync();
+};
 const bars = () => [...document.querySelectorAll('ol.days li .sr')];
 
 it('AIS-020, AIS-021: the totals give the sessions, prompts, tool calls, all tokens and the estimate, which says it is not a bill', async () => {
@@ -103,6 +107,7 @@ it('AU-12: each program has its mark, its count and its share, largest first', a
 
 it('UI-015: a device line has the logo of its system, named for a screen reader', async () => {
   await open();
+  go('Device');
   const [box, mac] = lines('By device');
   expect(box?.querySelector('.os')?.getAttribute('aria-label')).toMatch(/Ubuntu/);
   expect(mac?.querySelector('.os')?.getAttribute('aria-label')).toBe('macOS');
@@ -112,12 +117,12 @@ it('AU-12: the lines by program and model stand largest first in what the page c
   const name = (line: Element | undefined) => line?.querySelector('.detail')?.textContent;
   hub.answer = { ...ANSWER, models: ANSWER.models.toReversed() };
   await open();
-  expect(lines('By program and model').map(name)).toEqual(['claude-opus-4', 'gpt-5-codex']);
+  expect(lines('By model').map(name)).toEqual(['claude-opus-4', 'gpt-5-codex']);
 });
 
 it('AIS-021: a line for each program and model, with tokens in the units of the command and the estimate in dollars', async () => {
   await open();
-  const [opus, codex] = lines('By program and model');
+  const [opus, codex] = lines('By model');
   expect(opus?.querySelector('th')?.textContent.replace(/\s+/g, ' ').trim()).toBe('Claude Code claude-opus-4');
   expect(cells(opus)).toEqual(['12', '140', '2.7M', '$9.30']);
   expect(cells(codex)).toEqual(['5', '29', '5.0k', '$3.10']);
@@ -126,7 +131,7 @@ it('AIS-021: a line for each program and model, with tokens in the units of the 
 it('a model with no price reads No price', async () => {
   hub.answer = { ...ANSWER, models: [{ ...sums({ sessions: 1, estimatedCostUsd: null }), source: 'CODEX', model: null }] };
   await open();
-  const [line] = lines('By program and model');
+  const [line] = lines('By model');
   expect(line?.querySelector('th')?.textContent).toContain('No model');
   expect(cells(line).at(-1)).toBe('No price');
 });
@@ -134,13 +139,13 @@ it('a model with no price reads No price', async () => {
 it('a picked program and model limits the chart to its days, and a second press shows all again', async () => {
   await open();
   const press = () => {
-    lines('By program and model')[1]?.querySelector('button')?.click();
+    lines('By model')[1]?.querySelector('button')?.click();
     flushSync();
   };
   press();
   expect(bars().at(-1)?.textContent.trim()).toBe('2026-11-17: $1.00');
   expect(document.querySelector('ol.days')?.getAttribute('aria-label')).toBe('Estimated cost for each day (UTC), Codex gpt-5-codex only');
-  expect(lines('By program and model')[1]?.getAttribute('aria-selected')).toBe('true');
+  expect(lines('By model')[1]?.getAttribute('aria-selected')).toBe('true');
   expect(changes).toEqual([]);
   press();
   expect(bars().at(-1)?.textContent.trim()).toBe('2026-11-17: $5.00');
@@ -148,6 +153,7 @@ it('a picked program and model limits the chart to its days, and a second press 
 
 it('AIS-024: each device that reports has a line; one whose daemon sends no counts has its state and no number', async () => {
   await open();
+  go('Device');
   const [box, mac, nas] = lines('By device');
   expect(box?.querySelector('th')?.textContent).toContain("gpu-box");
   expect(box?.querySelector('th')?.textContent).toContain("Turned off in the daemon's settings");
@@ -161,6 +167,7 @@ it('MET-032: a device row with a battery shows its charge and its low warning; a
   const laptop = { state: 'READING' as const, device: { id: 'd-mac', name: 'mac-mini', os: 'MACOS' as const, distribution: null, batteries: [{ name: 'InternalBattery-0', state: 'DISCHARGING' as const }] } };
   hub = fakeUsageHub({ ...ANSWER, states: DEVICES.map((each) => (each.device.id === laptop.device.id ? laptop : each)) });
   await open(DEFAULT_QUERY, undefined, { of: (id) => (id === laptop.device.id ? new Map([['InternalBattery-0', 9]]) : undefined) });
+  go('Device');
   const [box, mac] = lines('By device');
   const battery = mac?.querySelector('[role="meter"]');
   expect(battery?.textContent).toContain('9 %');
@@ -169,38 +176,42 @@ it('MET-032: a device row with a battery shows its charge and its low warning; a
   expect(box?.querySelector('.battery')).toBeNull();
 });
 
-it('the repositories stand newest use first with their last use, and a line limits the page to its repository', async () => {
+it('AU-14: the repositories are a tab, newest use first with their last use, and a line limits the page to its repository', async () => {
   await open();
-  const names = [...document.querySelectorAll('nav[aria-label="Repositories"] .line')].map((line) => [line.querySelector('.name')?.textContent, line.querySelector('.when')?.textContent]);
+  go('Repository');
+  const names = lines('By repository').map((line) => [line.querySelector('.name')?.textContent, line.querySelector('.detail')?.textContent]);
   expect(names).toEqual([
     ['All repositories', '30 days'],
     ['acme/anima', 'last use today'],
     ['acme/blog', 'last use 3 days ago'],
     ['No repository', 'last use today'],
   ]);
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Repositories"] button')];
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('tbody th button')];
   expect(buttons).toHaveLength(3);
-  expect(buttons[0]?.getAttribute('aria-current')).toBe('true');
+  expect(lines('By repository')[0]?.getAttribute('aria-selected')).toBe('true');
   buttons[2]?.click();
   expect(changes.at(-1)).toEqual({ ...DEFAULT_QUERY, repository: 'github.com/acme/blog' });
 });
 
 it('the list of repositories stays whole when one is chosen: it is read with no repository in the filter', async () => {
   await open({ ...DEFAULT_QUERY, repository: 'github.com/acme/blog' });
+  go('Repository');
   const asked = hub.asked[0] as { filter: Record<string, string>; everything: Record<string, string> };
   expect(asked.filter['repository']).toBe('github.com/acme/blog');
   expect(asked.everything['repository']).toBeUndefined();
-  const chosen = document.querySelector('nav[aria-label="Repositories"] [aria-current="true"] .name');
+  const chosen = lines('By repository').find((line) => line.getAttribute('aria-selected') === 'true')?.querySelector('.name');
   expect(chosen?.textContent).toBe('acme/blog');
   expect(chosen?.getAttribute('title')).toBe('github.com/acme/blog');
 });
 
 it('the repositories that the hub left out are counted, only when there are some', async () => {
   await open();
+  go('Repository');
   expect(text()).not.toContain('not shown');
   if (app !== undefined) await unmount(app);
   hub.answer = { ...ANSWER, repositoriesLeftOut: 40 };
   await open();
+  go('Repository');
   expect(text()).toContain('40 more groups are not shown. The totals count them.');
 });
 
@@ -232,7 +243,8 @@ it('a device that reads but has no use in the days gives a message, with the fil
   await open();
   expect(text()).toContain('No use in these days');
   expect(document.querySelector('[role="group"][aria-label="Usage filters"]')).not.toBeNull();
-  expect(table('By program and model')).toBeUndefined();
+  expect(table('By model')).toBeUndefined();
+  go('Device');
   expect(lines('By device')).toHaveLength(1);
 });
 
@@ -258,9 +270,10 @@ it('text from a device is text: markup in a model name or a repository is not ma
   };
   await open();
   expect(document.querySelector('tbody img')).toBeNull();
-  expect(lines('By program and model')[0]?.querySelector('th')?.textContent).toContain('<img src=x onerror=alert(1)>');
-  expect(document.querySelector('nav b')).toBeNull();
-  expect(document.querySelector(`nav .name[title="${long}"]`)?.textContent).toBe(long);
+  expect(lines('By model')[0]?.querySelector('th')?.textContent).toContain('<img src=x onerror=alert(1)>');
+  go('Repository');
+  expect(document.querySelector('tbody b')).toBeNull();
+  expect(document.querySelector(`tbody .name[title="${long}"]`)?.textContent).toBe(long);
 });
 
 it('the choices change the address: what is counted, the days, the device and the program', async () => {
@@ -292,22 +305,28 @@ it('the device choice keeps every device when the use is filtered to one', async
   expect([...document.querySelectorAll('label.option')].map((option) => option.textContent.trim())).toEqual(['All devices', 'gpu-box', 'mac-mini', 'nas']);
 });
 
-it('AIS-025, AIS-026: the sessions come newest use first, a recent one with its dot, and the page never says one runs now', async () => {
+it('AIS-025, AIS-026: a line gives its sessions in a tip, newest use first, a recent one marked, and never says one runs now', async () => {
   await open();
-  const rows = lines('Sessions, the newest use first');
-  expect(rows).toHaveLength(2);
-  expect(rows[0]?.querySelector('th')?.textContent).toContain('acme/anima');
-  expect(cells(rows[0]).slice(0, 2)).toEqual(['Claude Codemac-mini', expect.stringContaining('12 minutes ago') as string]);
-  expect(rows[0]?.querySelector('.recent')?.textContent).toBe('Recent');
-  expect(rows[1]?.querySelector('.recent')).toBeNull();
-  expect(cells(rows[1]).at(-1)).toBe('No price');
-  expect(text()).not.toMatch(/running|runs now/i);
+  go('Device');
+  lines('By device')[1]?.querySelector<HTMLButtonElement>('button.count')?.click();
+  flushSync();
+  const tip = document.querySelector('[data-row-sessions]');
+  const items = [...(tip?.querySelectorAll('li') ?? [])];
+  expect(items).toHaveLength(2);
+  expect(items[0]?.textContent).toContain('acme/anima');
+  expect(items[0]?.textContent).toContain('12 minutes ago');
+  expect(items[0]?.querySelector('.recent')?.textContent).toBe('Recent');
+  expect(items[1]?.querySelector('.recent')).toBeNull();
+  expect(items[1]?.textContent).toContain('No price');
+  expect(tip?.textContent).not.toMatch(/running|runs now/i);
 });
 
-it('AIS-025: sessions the hub did not send are counted under the list', async () => {
+it('AIS-025: sessions the hub did not send are counted in the tip', async () => {
   hub.answer = { ...ANSWER, sessionsLeftOut: 3 };
   await open();
-  expect(text()).toContain('3 older sessions are not shown. Choose fewer days or a repository.');
+  lines('By model')[0]?.querySelector<HTMLButtonElement>('button.count')?.click();
+  flushSync();
+  expect(document.querySelector('[data-row-sessions]')?.textContent).toContain('3 older sessions are left out');
 });
 
 it('AIS-022 (R-313): an account groups its devices under one bar for each limit, with the share of each device', async () => {

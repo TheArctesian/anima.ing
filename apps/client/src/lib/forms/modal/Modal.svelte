@@ -16,8 +16,8 @@
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
-    /** `form` has a fixed block size, so its edge never moves while sections open and close. */
-    size?: 'content' | 'form';
+    /** `form` has a fixed block size, so its edge never moves while sections open and close. `screen` takes most of the window, as a full view in a dialog (AU-14). */
+    size?: 'content' | 'form' | 'screen';
     warning?: boolean;
     describedBy?: string;
     closeOnScrim?: boolean;
@@ -27,6 +27,8 @@
     preset?: 'sm' | 'md' | 'lg';
     /** Secondary first, primary last; wins over a form's own footer. */
     footer?: Snippet;
+    /** Controls on the title row, between the title and the close button. */
+    headerActions?: Snippet;
     lowered?: boolean;
     icon?: IconName;
     dismissible?: boolean;
@@ -35,7 +37,7 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
@@ -128,6 +130,7 @@
       class="frame"
       role="presentation"
       class:lowered
+      class:screened={size === 'screen'}
       onmousedown={(event) => {
         // A press on the scrim keeps the focus where it is, so Tab and Escape still reach the dialog.
         if (event.target === event.currentTarget) event.preventDefault();
@@ -139,6 +142,7 @@
       <div
         class="surface frosted-host"
         class:form={size === 'form'}
+        class:screen={size === 'screen'}
         class:warning
         class:dismissible
         class:marked={icon !== undefined && !warning}
@@ -156,7 +160,14 @@
       >
         <!-- The glass sits behind the content, not on the surface: a backdrop filter would make the surface the containing block of a fixed HelpTip (MAT-010). -->
         <div class="glass-layer material-overlay" data-solid={solid || undefined} aria-hidden="true"></div>
-        <h2 id={titleId}>{#if warning}<Icon name="carbon:warning-alt" />{/if}{title}</h2>
+        {#if headerActions}
+          <div class="head">
+            <h2 id={titleId}>{title}</h2>
+            <div class="head-actions">{@render headerActions()}</div>
+          </div>
+        {:else}
+          <h2 id={titleId}>{#if warning}<Icon name="carbon:warning-alt" />{/if}{title}</h2>
+        {/if}
         {#if icon !== undefined && !warning}
           <!-- Beside the title, not in it: the heading's text stays the title alone. -->
           <span class="mark"><Icon name={icon} /></span>
@@ -226,6 +237,53 @@
 
   .warning {
     border-block-start: var(--border-focus) solid var(--status-warning);
+  }
+
+  /* Most of the window: the gutter of the frame is 5 % on each side, so the surface is 90 % wide and high (AU-14). */
+  .screened {
+    padding-block: calc(var(--safe-block-start) + 5vh) calc(var(--safe-block-end) + 5vh);
+    padding-inline: calc(var(--safe-inline-start) + 5vw) calc(var(--safe-inline-end) + 5vw);
+  }
+
+  .screen {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* On a phone the dialog is the whole screen (AU-14). */
+  @media (max-width: 767.98px) {
+    .screened {
+      padding: 0;
+    }
+
+    .screen {
+      border-radius: 0;
+    }
+  }
+
+  .head {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    min-block-size: var(--space-8);
+    padding-inline-end: var(--space-10);
+  }
+
+  .dismissible .head h2 {
+    flex: none;
+    padding-inline-end: 0;
+  }
+
+  .head-actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-inline-size: 0;
   }
 
   .form {

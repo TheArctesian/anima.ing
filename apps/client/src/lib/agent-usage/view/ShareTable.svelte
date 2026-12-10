@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { IconName } from '$lib/icons/icons';
-  import type { DeviceSystem, UsageSums } from '../api';
+  import type { DeviceSystem, SessionRow, UsageSums } from '../api';
   import type { BatteryBar } from '$lib/metrics/battery/battery';
 
   /** One line of a table of shares: a program and model, or a device. */
@@ -19,6 +19,12 @@
     readonly icon?: IconName;
     /** The system of a device, for its logo (UI-015). */
     readonly system?: DeviceSystem;
+    /** Stays first and is not sorted: the line of all the lines (AU-14). */
+    readonly pinned?: boolean;
+    /** The whole name, as the tooltip of a name that the table cuts short. */
+    readonly full?: string;
+    /** A line that cannot be picked: the use that the hub's filter cannot ask for alone. */
+    readonly fixed?: boolean;
   }
 </script>
 
@@ -32,6 +38,8 @@
   import type { Count } from '../query';
   import { tokens, whole } from '../report/units';
   import { costText } from '../report/words';
+  import RowSessions from './RowSessions.svelte';
+  import { RowTip } from './row-tip.svelte';
   import { countOf, share, totalTokens } from './shape';
 
   interface Props {
@@ -47,16 +55,27 @@
     /** The key of the picked row; null for none. Only a table with `onPick` has one. */
     picked?: string | null;
     onPick?: (key: string | null) => void;
+    /** The sessions of a line, for the tip that its count opens (AU-14); a table without it has no tip. */
+    sessionsOf?: (key: string) => readonly SessionRow[];
+    /** How many sessions the hub did not send. */
+    sessionsLeftOut?: number;
+    /** The host that every repository of the page has, left out of a name. */
+    host?: string;
+    /** The time of now, in milliseconds. */
+    now?: number;
   }
 
-  const { label, note, head, rows, count, picked = null, onPick }: Props = $props();
+  const { label, note, head, rows, count, picked = null, onPick, sessionsOf, sessionsLeftOut = 0, host = '', now = 0 }: Props = $props();
+  const tip = new RowTip();
+  const shown = $derived(tip.shown);
+  const shownRow = $derived(shown === null ? undefined : rows.find((row) => row.key === shown.key));
   const sum = $derived(rows.reduce((all, row) => all + (row.sums === null ? 0 : countOf(row.sums, count)), 0));
   /** A row with a mark and a model is one line: the mark, then the model; the name is for a screen reader. */
   const inline = (row: ShareRow) => row.icon !== undefined && row.detail !== undefined;
   const columns = $derived(shareColumns(head));
   /** The column that the operator sorts by; null keeps the order that the page gives (AU-13). */
   let order = $state<SortOrder<ShareColumn> | null>(null);
-  const sorted = $derived(sortRows(rows, order, shareValue));
+  const sorted = $derived([...rows.filter((row) => row.pinned === true), ...sortRows(rows.filter((row) => row.pinned !== true), order, shareValue)]);
   const sortedWords = $derived(orderWords(columns, order));
 </script>
 
@@ -77,16 +96,34 @@
     <tbody>
       {#each sorted as row (row.key)}
         {@const sums = row.sums}
-        <tr aria-selected={onPick === undefined ? undefined : picked === row.key}>
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -- the row only shows a tip; each action is a button inside it -->
+        <tr
+          aria-selected={onPick === undefined ? undefined : picked === row.key}
+          onpointerenter={(event) => {
+            if (sessionsOf !== undefined && event.pointerType !== 'touch') tip.hovered({ key: row.key, anchor: event.currentTarget });
+          }}
+          onpointerleave={() => { tip.unhovered(row.key); }}
+          onfocusin={(event) => {
+            if (sessionsOf !== undefined && event.target instanceof Element && event.target.matches(':focus-visible')) tip.focused({ key: row.key, anchor: event.currentTarget });
+          }}
+          onfocusout={(event) => {
+            if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) tip.unfocused(row.key);
+          }}
+          onkeydown={(event) => {
+            if (event.key !== 'Escape' || tip.shown === null) return;
+            tip.dismiss();
+            event.stopPropagation();
+          }}
+        >
           <th scope="row" colspan={sums === null ? 5 : undefined}>
             <span class="line">
               {#if row.icon !== undefined}<span class="mark" title={row.name}><Icon name={row.icon} size="sm" /></span>{/if}
               {#if row.system !== undefined}<OsIcon os={row.system.os} distribution={row.system.distribution} size="sm" />{/if}
-              {#if onPick === undefined}
-                <span class="name">{row.name}</span>
+              {#if onPick === undefined || row.fixed === true}
+                <span class="name" title={row.full}>{row.name}</span>
               {:else}
                 <button type="button" aria-pressed={picked === row.key} onclick={() => { onPick(picked === row.key ? null : row.key); }}>
-                  {#if inline(row)}<span class="sr">{`${row.name} `}</span><span class="detail inline">{row.detail}</span>{:else}<span class="name">{row.name}</span>{/if}
+                  {#if inline(row)}<span class="sr">{`${row.name} `}</span><span class="detail inline">{row.detail}</span>{:else}<span class="name" title={row.full}>{row.name}</span>{/if}
                 </button>
               {/if}
               {#if row.battery != null}<BatteryMark battery={row.battery} />{/if}
@@ -95,7 +132,20 @@
             {#if row.state !== undefined}<span class="state" class:reads={row.state.reads}>{row.state.words}</span>{/if}
           </th>
           {#if sums !== null}
-            <td class="n">{whole(sums.sessions)}</td>
+            <td class="n">
+              {#if sessionsOf === undefined}
+                {whole(sums.sessions)}
+              {:else}
+                <button
+                  type="button"
+                  class="count"
+                  aria-haspopup="true"
+                  aria-expanded={shown?.key === row.key}
+                  aria-label="{whole(sums.sessions)} sessions: show the sessions of {row.name}"
+                  onclick={(event) => { tip.toggle({ key: row.key, anchor: event.currentTarget.closest('tr') ?? event.currentTarget }); }}
+                >{whole(sums.sessions)}</button>
+              {/if}
+            </td>
             <td class="n">{whole(sums.prompts)}</td>
             <td class="n">{tokens(totalTokens(sums))}</td>
             <td class="n">
@@ -110,6 +160,25 @@
     </tbody>
   </table>
 </div>
+{#if shown !== null && shownRow !== undefined && sessionsOf !== undefined}
+  <RowSessions
+    name={shownRow.detail !== undefined && shownRow.icon === undefined ? shownRow.name : `${shownRow.name} ${shownRow.detail ?? ''}`.trim()}
+    sessions={sessionsOf(shown.key)}
+    leftOut={sessionsLeftOut}
+    {host}
+    {now}
+    anchor={shown.anchor}
+    onenter={() => { tip.hovered(shown); }}
+    onleave={() => { tip.unhovered(shown.key); }}
+  />
+{/if}
+<svelte:document
+  onpointerdown={(event) => {
+    if (tip.shown === null) return;
+    if (event.target instanceof Element && event.target.closest('[data-row-sessions], .block') !== null) return;
+    tip.dismiss();
+  }}
+/>
 
 <style>
   .block {
@@ -235,6 +304,13 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+
+  /* The count is a button that opens the sessions of its line: it reads as a number, and shows a line on hover. */
+  .count {
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline dotted;
+    text-underline-offset: var(--space-1);
   }
 
   button:focus-visible {
