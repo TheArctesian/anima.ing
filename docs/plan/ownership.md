@@ -5,10 +5,10 @@ Part of the work plan: [work-plan.md](../work-plan.md) is the entry point, and i
 | Item | Value |
 | --- | --- |
 | Document | The one owner document of each concern, with its identifiers |
-| Version | 2.0 |
-| Date | 2026-11-16 |
+| Version | 2.1 |
+| Date | 2026-12-10 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | Approved text of the work plan, version 1.3. Version 2.0 only moved the text to this document (operator, 2026-11-16). |
+| Status | Approved text of the work plan, version 1.3. Version 2.0 only moved the text to this document (operator, 2026-11-16). Version 2.1 marks [handoff.md](../plans/phase-3/handoff.md) as a historical record. |
 
 ## 5. Where each requirement lives
 
@@ -72,7 +72,7 @@ One document owns each concern. Add a requirement to its owner, not to this docu
 | The watchdog: watched programs of a machine, their restarts and the reports | [watchdog.md](../proposals/watchdog.md) | WDG-001 to WDG-041 |
 | The update of the daemon and the hub: the release record, the rollout, the rollback, the automatic update. The update of the desktop application stays in the design specification Section 3.9 (UPD). | [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md) | ROL-001 to ROL-063 (ROL-055 to ROL-063 proposed 2026-11-28, not approved) |
 | One release for the four targets (macOS, Linux, iOS, Android): one version and one commit, the keys of each target, the order of the release work across the plans (proposed) | [release-four-platforms.md](../proposals/release-four-platforms.md). It points to the owners of each part: the design specification Sections 3.9 to 3.12, [projects-and-builds-plan.md](../plans/projects-and-builds-plan.md), [daemon-and-hub-update-plan.md](../plans/daemon-and-hub-update-plan.md), [mobile-plan.md](../plans/mobile-plan.md) | RLS-001 to RLS-014 |
-| Rulings and the state of each package | [rulings.md](../rulings.md), [handoff.md](../plans/phase-3/handoff.md) | R, CR |
+| Rulings and the state of each package | [rulings.md](../rulings.md); [handoff.md](../plans/phase-3/handoff.md) is a historical record of 2026-11-12 to 2026-11-16, not the current state | R, CR |
 | Handoff notes between sessions (a record, not a plan; no requirement) | [handoffs/README.md](../handoffs/README.md) | None (PLN-010) |
 
 The proposals are drafts (Section 9 lists them). A proposal becomes a plan when the operator approves it with a ruling. Then its work gets a task table in the plan, or a work item in [work-items/](../work-items/README.md), and a row in Section 4 (PLN-012).
