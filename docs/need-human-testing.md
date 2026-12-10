@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-recipes | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
@@ -10347,5 +10348,43 @@ in, with at least two different Codex accounts among them:
 7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
    Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
    at most the line "a program did not give its account" with a fixed reason.
+
+Result: Open.
+
+## HT-NEW-recipes — The recipes of Claude Code and Codex on real computers (BI2a, BI2b)
+
+Status: Open. Plan: tasks BI2a and BI2b of [bots.md](proposals/bots.md), section "Install an agent on a machine";
+BOT-059, BOT-062, BOT-063, BOT-070, BOT-071 (R-781).
+
+Built on the branch `bots/bi2-recipes`: the entries `CLAUDE_CODE` and `CODEX` of `crates/daemon-core/src/agents/catalog.rs`.
+The tests check the entries against the rules and read the version from output strings of the real programs. They
+used no network and ran no script of a vendor. They did not prove that the addresses give the script with no
+redirect, that the scripts run with no root, or that the commands that the table of recipes marks "not verified"
+exist. No install by Anima.ing runs yet (BI4); these steps are by hand. Do each step on the Mac and on the Linux
+computer, as your own user, in a new empty folder. Do not sign in during this test.
+
+1. Run `curl -sSI https://claude.ai/install.sh` and `curl -sSI https://chatgpt.com/codex/install.sh`. Expected: each
+   first status line is `200`, with no `location:` line. Write down any redirect and its target: the runner of the hub
+   refuses a redirect (K12 Section 6).
+2. Run `curl -fsSL -o claude-install.sh https://claude.ai/install.sh` and
+   `curl -fsSL -o codex-install.sh https://chatgpt.com/codex/install.sh`. Run `shasum -a 256 *.sh` (Mac) or
+   `sha256sum *.sh` (Linux) and write down both values with the date.
+3. Run `grep -n -E 'sudo|doas|systemctl|launchctl' claude-install.sh codex-install.sh`. Expected: no line, or only
+   lines that you can read as a message and not as a command. Write down each line that runs one of them (BOT-063,
+   BOT-064).
+4. Look on <https://docs.claude.com/en/docs/claude-code/setup> and <https://developers.openai.com/codex/cli> for a
+   published checksum, a signed manifest or a way to pin a version of the script. Write down what you find, with the
+   address and the date.
+5. Run `bash claude-install.sh`. Expected: no password prompt, and the script ends with exit code 0
+   (`echo $?` prints `0`). Then run `claude --version` in a new terminal. Expected: one line of the form
+   `<version> (Claude Code)`, for example `2.1.311 (Claude Code)`.
+6. Run `sh codex-install.sh`. Expected: no password prompt and exit code 0. Then run `codex --version` in a new
+   terminal. Expected: one line of the form `codex-cli <version>`.
+7. Run `claude auth status; echo $?` and `codex login status; echo $?` while signed out. Expected: each command
+   exists and ends with a non-zero code or says "not logged in". Write down the exact words. If a command does not
+   exist, write that down: the entry keeps it as "not verified" (BOT-022).
+8. Run `claude update --help` and look on the setup page for a switch that turns off the update of Claude Code by
+   itself. Write down the switch and the page, or "none" (BOT-071).
+9. Remove both programs with the steps of their vendors, if you do not want to keep them.
 
 Result: Open.
