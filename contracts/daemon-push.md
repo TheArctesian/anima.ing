@@ -28,6 +28,10 @@ The first wait after a failure in Section 7 was changed from 10 to 2 seconds by 
 made overnight, not yet confirmed; CON-001). It changes no message, so it needs no new version of this contract.
 The clear of the need of a daemon in Section 4 was added by R-364 (made overnight, not yet confirmed; CON-001).
 It changes no message, so it needs no new version of this contract.
+The `profile` of an entry of `agentUsage.accounts` (Section 4) and `profileHandles` of `Accepted` (Section 8.2) were added
+by R-787 (the operator, 2026-12-10, in a question card; OD-E37; CON-001). The reading of the folders of the
+account profiles (Section 4) was added by R-788 (the operator, 2026-12-10, in a question card; CON-001).
+They are optional members and a wider read of the same files, so they need no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
@@ -442,6 +446,11 @@ Request:
       give the name of a workspace instead, which is not sent). The address is personal data: neither side
       writes it in a log line, an error text or a notification (LOG-007, THR-149 point 7), the hub gives it in
       no diagnostics, and the hub deletes it with its device (DEV-015).
+    - `profile`: optional (R-787, OD-E37), the handle that the person gave the account profile whose
+      folder the program read (R-784): 1 to 32 bytes of `[a-z0-9-]`, a letter or a digit first, and not `usual`; the
+      hub refuses another form as `MALFORMED` before it writes. Absent for the usual folder of the program. The daemon
+      sends it only to a hub that answered `profileHandles: true` (Section 8.2). Neither side writes it in a log line,
+      an error text or diagnostics (LOG-007); the hub deletes it with its account.
     - `plan`: optional, 1 to 32 bytes of `[A-Za-z0-9 ._-]`: the name of the plan as the program states it.
     - `limits` holds 0 to 8 entries with unique `window` names: `window`, 1 to 32 bytes of
       `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`); `usedPercent`, optional, a whole number from 0
@@ -456,7 +465,10 @@ Request:
     pass them.
   - The daemon reads only the session files `~/.claude/projects/*/*.jsonl` (with the sub-agent files
     `~/.claude/projects/*/<id>/subagents/**/agent-*.jsonl`, at most 3 folders down) and
-    `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), and of the nearest folder at or
+    `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), the same files under the configuration folder
+    of each account profile that the record of its runner names (R-788, R-784: `<folder>/projects/` for a
+    profile of Claude Code, the folder of `CLAUDE_CONFIG_DIR`; `<folder>/sessions/` for a profile of Codex, the folder
+    of `CODEX_HOME`), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
     settings file of the programs. It opens each of these files without following a symbolic link
@@ -466,6 +478,14 @@ Request:
     else the session has no `repository`. On macOS it reads no git file under `~/Documents`,
     `~/Desktop`, `~/Downloads` or `~/Library/Mobile Documents`, so the system asks the operator for no
     access; such a session has no `repository`.
+  - The folders of the profiles (R-788): the daemon reads the record of its runner only when it is a
+    regular file of mode 0600 of its user, of at most 8 MiB, and takes at most 6 profiles that keep the rules of a
+    profile (R-784). It leaves out a folder that does not exist and, on macOS, a folder under one of the guarded
+    folders above. Before it reads, it compares each folder by its real path, with every link resolved, and reads a
+    folder only once, so that no file is counted twice. A session found in more than one folder (a folder copied from
+    another) counts once, in the first: the usual folder, then the folders of the profiles by handle. A session counts
+    for the profile of the folder that it was read from. The limits above, the count of files and the counts-only rule
+    are the same for each folder.
   - Only a daemon that runs as the user of the operator reads the files: the launchd agent and the systemd
     user unit (AIS-024). A daemon whose `HOME` is not set, or is the state folder of the system unit
     (`/var/lib/anima-daemon`), or whose `ANIMA_DAEMON_HOME` is that folder, sends `system_unit`.
@@ -735,6 +755,9 @@ different version, and the batch had an `update` member, it answers 200 with `Ac
 - `accountProfiles` (R-784): `true` in each answer that carries `accountSalt`, from a hub
   that takes more than one entry of one `source` in `agentUsage.accounts` (Section 4). A daemon keeps the
   last value with the salt; absent means false.
+- `profileHandles` (R-787): `true` in each answer that carries `accountSalt`, from a hub that keeps the
+  `profile` of an entry of `agentUsage.accounts` (Section 4). A daemon keeps the last value with the salt; absent
+  means false, and the daemon then sends no `profile`.
 - `accountSalt` (R-313, AIS-022): in each answer to a batch with an `agentUsage.accounts` member,
   the account salt of the hub, 32 bytes in standard base64. The hub makes it once, from a random source,
   and keeps it in its database; it does not change. The daemon keeps it in its state folder with the token

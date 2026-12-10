@@ -1,5 +1,5 @@
-//! Only session files under a home folder: never a link, and never a settings or credential file
-//! of the programs (AIS-018, AIS-022, K8 Section 4).
+//! Only session files under the session folders: never a link, and never a settings or credential
+//! file of the programs (AIS-018, AIS-022, K8 Section 4).
 
 use std::fs::{self, DirEntry, File};
 use std::io;
@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use daemon_core::agent_usage::Source;
+
+use super::session_folders::SessionFolder;
 
 /// The most files one walk lists, so a folder full of files cannot hold the daemon.
 const MAX_FILES: usize = 100_000;
@@ -24,6 +26,9 @@ pub(super) struct Found {
     pub session: Option<String>,
     pub main: bool,
     pub stamp: Stamp,
+    /// The handle of the account profile of the folder it was found in; `None` for the usual
+    /// folder (AU-18).
+    pub profile: Option<String>,
 }
 
 /// When both are as before, the file is not read again.
@@ -52,18 +57,29 @@ pub(super) fn open_no_link(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-pub(super) fn find(home: &Path) -> Vec<Found> {
+/// The session files of each folder, at most [`MAX_FILES`] in all.
+pub(super) fn find(session_folders: &[SessionFolder]) -> Vec<Found> {
     let mut found = Vec::new();
-    for project in folders(&home.join(".claude/projects")) {
-        for entry in entries(&project) {
-            claude_entry(&entry, &mut found);
+    for folder in session_folders {
+        let before = found.len();
+        match folder.source {
+            Source::ClaudeCode => {
+                for project in folders(&folder.path) {
+                    for entry in entries(&project) {
+                        claude_entry(&entry, &mut found);
+                    }
+                }
+            }
+            Source::Codex => walk(&folder.path, CODEX_DEPTH, &mut |entry| {
+                if found.len() < MAX_FILES && named(entry, "rollout-") {
+                    found.extend(file(entry, Source::Codex, None, true));
+                }
+            }),
+        }
+        for one in &mut found[before..] {
+            one.profile.clone_from(&folder.profile);
         }
     }
-    walk(&home.join(".codex/sessions"), CODEX_DEPTH, &mut |entry| {
-        if found.len() < MAX_FILES && named(entry, "rollout-") {
-            found.extend(file(entry, Source::Codex, None, true));
-        }
-    });
     found
 }
 
@@ -99,6 +115,7 @@ fn file(entry: &DirEntry, source: Source, session: Option<String>, main: bool) -
             size: metadata.len(),
             modified: metadata.modified().ok(),
         },
+        profile: None,
     })
 }
 

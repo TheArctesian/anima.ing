@@ -44,6 +44,7 @@ async fn start_local_thread(client: &mut Client, folder: std::path::PathBuf) -> 
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         },
     )
     .await;

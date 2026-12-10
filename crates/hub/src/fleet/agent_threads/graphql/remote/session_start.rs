@@ -3,7 +3,8 @@
 //! receipt, retry, capacity and audit rules. Write for a new session (OD-THR149 A); `continues`
 //! is Person only. A start with no person present also needs "takes work" on the node
 //! (OD-THR150 B). A start on the hub (OD-THR151 A) is a run of kind `session` on the runner of the
-//! hub, with the gates of a run of a bot there (TH210, R-780; [`super::on_hub`]).
+//! hub, with the gates of a run of a bot there (TH210, R-780; [`super::on_hub`]). On a one-click
+//! hub the node of the same computer serves the hub: the start is a start on that node (R-782).
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
 use uuid::Uuid;
@@ -46,10 +47,13 @@ impl SessionStartMutation {
                 ErrorCode::Forbidden,
             ));
         }
-        let Some(device) = &input.device else {
-            return start_on_hub(ctx, (actor, account, caller), input).await;
+        let device = match &input.device {
+            Some(device) => uuid(device)?,
+            None => match on_hub::node_of_hub(ctx).await? {
+                Some(device) => device,
+                None => return start_on_hub(ctx, (actor, account, caller), input).await,
+            },
         };
-        let device = uuid(device)?;
         let db = pool(ctx)?;
         known_device(db, device).await?;
         let program = program_of(input.program);

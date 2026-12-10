@@ -359,6 +359,10 @@ that owns the area.
 | SF-448 | The frame of a command on the hub leaves before its receipt commits. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
 | SF-446 | A command on the hub names no launch that the database checks. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
 | SF-447 | The hub ends its orphan sessions after the runner can take a new session. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-449 | The socket of the database in the runtime folder was not walled, and peer sign-in maps the person to the superuser. High | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
+| SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5763,6 +5767,97 @@ Effect, and who can cause it: a start of a session in the first moments after a 
 Correction: `Starter::take_sessions` ends the orphans, then serves the place of the hub. Test: `th210_the_hub_ends_its_orphans_before_it_takes_a_session`.
 
 State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+## The security read of the wall of the one-click hub (task TH220, 2026-12-09)
+
+A separate reviewer read the branch `runner/th220-one-click` at commit 01fcc3901 and proved each finding with a test. The
+correction is commit 589d25299. The wall runs as the same account as the person: it is defence in depth, not a boundary
+against a determined program of that account (K12 Section 14 of [hub-runner.md](../contracts/hub-runner.md), OD-THR160 of
+[agent-threads.md](proposals/agent-threads.md)). Each entry is Open; only the operator closes one.
+
+The read also found three Low points that are not entries. The hub read `daemon.json` with a look at the link and then an
+open that follows a link and waits on a pipe; it now opens with `O_NOFOLLOW` and `O_NONBLOCK` and checks the open file
+(test `r782_a_link_a_pipe_or_a_long_file_in_the_place_of_the_configuration_is_not_read`). The path of `bwrap` was fixed;
+it is now looked up only in `/usr/bin`, `/bin` and `/run/current-system/sw/bin`, never on the `PATH` of a run. A run can
+change the device in `daemon.json`, as the file is the person's: the hub then takes only a device that it holds with an
+enrolled daemon, so the run can at most send the work of the hub to a different node of the same account. That last
+point is recorded, not corrected.
+
+### SF-449: The socket of the database in the runtime folder was not walled. High
+
+Requirements: R-782; finding C1 of the read of TH220.
+
+What it is: on Linux the socket folder of the hub is `$XDG_RUNTIME_DIR/anima`. The wall took the runtime folder from the
+environment of the run, which has no `XDG_RUNTIME_DIR`, so it did not cover the socket. The database lets the person in
+through peer sign-in as its superuser.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`, `crates/anima-local-hub/src/members/this_computer.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it reads and changes each table of the hub, also
+the sealed sign-ins and the accounts.
+
+Correction: `anima-local-hub` writes its root and socket folder into `one-click-hub.json` in the folder of the daemon;
+the holder walls the whole `anima` folder and the whole `/run/user/<uid>`. Test:
+`review_the_database_socket_in_the_runtime_folder_is_walled`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-450: A run could start a program outside the wall through systemd or launchd. High
+
+Requirements: R-782; finding C2 of the read of TH220.
+
+What it is: `systemd-run --user` and `systemctl --user` talk to the manager of the person through the bus in
+`/run/user/<uid>`, and that manager starts the program outside the wall. On macOS, `launchctl` asks launchd the same.
+
+Where: `crates/daemon/src/threads/program/hub_root/wall.rs`, `crates/daemon/src/threads/program.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it runs a command with no wall, which reads the hub
+root.
+
+Correction on Linux: `/run/user/<uid>` is an empty folder in the wall, `DBUS_SESSION_BUS_ADDRESS` is removed, and the
+wall has its own IPC and ends with the holder (`--unshare-ipc`, `--die-with-parent`). Test:
+`r782_a_run_cannot_start_a_unit_of_the_person_outside_the_wall`. The run then has no agent of SSH and no key ring on the
+session bus. A bus with an abstract address stays reachable, as the wall keeps the network of the person. On macOS the
+services of launchd are not denied: the programs need many of them, and no profile that denies only the start of a job
+was tested on a Mac. This part stays open with OD-THR160.
+
+State: Open. Built for Linux on the branch `runner/th220-one-click` in commit 589d25299; macOS not corrected.
+
+### SF-451: The wall took its folders from the environment of the run. Medium
+
+Requirements: R-782; findings H1 and M1 of the read of TH220.
+
+What it is: the wall found the hub from `HOME`, `XDG_DATA_HOME` and `XDG_RUNTIME_DIR` in the environment of the run. A
+run can write a start file of the shell (`.profile`) that changes them for the next run, and a hub with a custom
+`--root` or `--socket-folder` was never walled.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of an earlier run. Effect: a later run starts with the wall over the wrong
+folders.
+
+Correction: the holder reads the folders only from `one-click-hub.json`, which `anima-local-hub` writes with the folders
+that it really uses; the wall keeps that file read only. Test:
+`review_a_profile_written_by_a_run_does_not_remove_the_wall`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-452: A renamed hub folder was read as no hub. Medium
+
+Requirements: R-782; finding H2 of the read of TH220.
+
+What it is: the wall was on only when a folder of the hub existed, so a run that renamed the folder turned the wall off
+for the next run.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: the next run reads the hub root by its new name.
+
+Correction: while `one-click-hub.json` exists, or after the holder read it once, a missing folder of it refuses the
+start. Test: `r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start`. A run that renames the folder of the daemon
+before the holder first reads the file, or a new holder after that rename, is not covered.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
 
 ## Closed
 

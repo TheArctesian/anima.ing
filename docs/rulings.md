@@ -7990,3 +7990,48 @@ It decides:
 
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
+
+## R-787 — The card, the command and the tool name the profile of an account on each computer
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. OD-E37 of [extensions-plan.md](plans/extensions-plan.md); R-784, AU-16; LOG-007;
+CON-001, CMD-030. The card asked whether "By account" of Agent usage names the profile of an account (the choices A, B
+and C of OD-E37). The operator chose "Show it everywhere (Recommended)", which is A.
+
+It decides:
+
+1. OD-E37 is decided as A. The changes of K8, K2 and K1 are approved under CON-001: each entry of
+   `agentUsage.accounts` of K8 Section 4 gets the optional `profile`, the handle of the account profile whose folder the
+   program read (absent for the usual folder of the program); a daemon sends it only to a hub that answered
+   `profileHandles: true` (K8 Section 8.2), as `accountProfiles` does for R-784; a new migration of K2 adds a nullable
+   column `profile` to `agent_usage.accounts`; the type `AgentAccount` of `contracts/schema.graphql` and its copy
+   `crates/anima-cli/schema.graphql` get the optional field `profile`.
+2. The function is built in the order of CMD-030: the hub, `anima agents usage` (and `anima agents accounts`, which
+   shows the profile of the accounts of this computer since AU-16), the MCP tool `anima_agents_usage`, and the cards of
+   By account. The work is task AU-17.
+3. The handle is chosen by the person. It goes to no log line, no error text and no diagnostics (LOG-007), and it is
+   deleted with the row of its account.
+
+It does not decide: the use of tokens of the threads of a profile folder (R-788).
+
+## R-788 — The daemon counts the use of tokens in the folder of each account profile
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. AU-16 of [extensions-plan.md](plans/extensions-plan.md) names the gap: the use
+of tokens of a thread in a profile folder is not counted, because the daemon reads only `~/.claude` and `~/.codex`
+(K8 Section 4). R-784; AIS-018, AIS-022, AIS-023; CON-001. The card asked whether to fix the gap. The operator chose
+"Yes, fix it (Recommended)".
+
+It decides:
+
+1. The change of K8 Section 4 is approved under CON-001: the daemon also reads the session files of the configuration
+   folder of each account profile that the record of its runner names (`CLAUDE_CONFIG_DIR` and `CODEX_HOME`, R-784),
+   with the same patterns, depths and limits as in the usual folders. It reads nothing else of such a folder: no
+   credential file and no settings file.
+2. Before it reads, the daemon compares each folder by its real path, with every link resolved, and reads a folder
+   only once. A session found in more than one folder counts once, in the first: the usual folder, then the folders
+   of the profiles by handle. A session counts for the profile of the folder that it was read from.
+3. The counts-only rule of K8 Section 4 does not change: no text of a session leaves the device. The work is task
+   AU-18.
+
+It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.

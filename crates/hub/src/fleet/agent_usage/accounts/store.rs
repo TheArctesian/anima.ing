@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use daemon_core::agent_usage::Source;
-use daemon_core::agent_usage::account::{Account, Address, Limit};
+use daemon_core::agent_usage::account::{Account, Address, Limit, ProfileHandle};
 use sqlx::{PgConnection, PgPool};
 
 use super::Reported;
@@ -15,15 +15,18 @@ pub(super) async fn write(
 ) -> Result<(), Error> {
     let source = account.source.as_str();
     sqlx::query(
-        "INSERT INTO agent_usage.accounts (device_id, source, key, address, plan, reported_at) \
-         VALUES ($1, $2, $3, $4, $5, $6) \
+        "INSERT INTO agent_usage.accounts \
+         (device_id, source, key, address, profile, plan, reported_at) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7) \
          ON CONFLICT (device_id, source, key) DO UPDATE SET \
-         address = excluded.address, plan = excluded.plan, reported_at = excluded.reported_at",
+         address = excluded.address, profile = excluded.profile, plan = excluded.plan, \
+         reported_at = excluded.reported_at",
     )
     .bind(device)
     .bind(source)
     .bind(&account.key)
     .bind(account.address.as_ref().map(Address::reveal))
+    .bind(account.profile.as_ref().map(ProfileHandle::reveal))
     .bind(account.plan.as_deref())
     .bind(now)
     .execute(&mut *conn)
@@ -106,6 +109,7 @@ type AccountRow = (
     String,
     Option<String>,
     Option<String>,
+    Option<String>,
     DateTime<Utc>,
 );
 type LimitRow = (
@@ -120,7 +124,8 @@ type LimitRow = (
 
 pub(super) async fn read(db: &PgPool) -> Result<Vec<Reported>, Error> {
     let accounts: Vec<AccountRow> = sqlx::query_as(
-        "SELECT device_id, source, key, address, plan, reported_at FROM agent_usage.accounts",
+        "SELECT device_id, source, key, address, profile, plan, reported_at \
+         FROM agent_usage.accounts",
     )
     .fetch_all(db)
     .await?;
@@ -132,28 +137,31 @@ pub(super) async fn read(db: &PgPool) -> Result<Vec<Reported>, Error> {
     .await?;
     accounts
         .into_iter()
-        .map(|(device, source, key, address, plan, reported_at)| {
-            let limits = limits
-                .iter()
-                .filter(|row| row.0 == device && row.1 == source && row.2 == key)
-                .map(|(_, _, _, window, used, resets_at, reached)| Limit {
-                    window: window.clone(),
-                    used_percent: used.and_then(|used| u8::try_from(used).ok()),
-                    resets_at: *resets_at,
-                    reached: *reached,
+        .map(
+            |(device, source, key, address, profile, plan, reported_at)| {
+                let limits = limits
+                    .iter()
+                    .filter(|row| row.0 == device && row.1 == source && row.2 == key)
+                    .map(|(_, _, _, window, used, resets_at, reached)| Limit {
+                        window: window.clone(),
+                        used_percent: used.and_then(|used| u8::try_from(used).ok()),
+                        resets_at: *resets_at,
+                        reached: *reached,
+                    })
+                    .collect();
+                Ok(Reported {
+                    device,
+                    account: Account {
+                        source: Source::parse(&source).ok_or(Error::Unreadable)?,
+                        key,
+                        address: address.as_deref().and_then(Address::parse),
+                        profile: profile.as_deref().and_then(ProfileHandle::parse),
+                        plan,
+                        limits,
+                    },
+                    reported_at,
                 })
-                .collect();
-            Ok(Reported {
-                device,
-                account: Account {
-                    source: Source::parse(&source).ok_or(Error::Unreadable)?,
-                    key,
-                    address: address.as_deref().and_then(Address::parse),
-                    plan,
-                    limits,
-                },
-                reported_at,
-            })
-        })
+            },
+        )
         .collect()
 }
