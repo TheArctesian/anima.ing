@@ -4758,7 +4758,9 @@ type Bot {
 
 "Where a run goes (THR-264)."
 type BotPlace {
-  "Null: the hub, the default."
+  "NEW (R-NEW-botform). True: each run goes to the least busy machine that can take it, the hub and the nodes as equals (THR-291). deviceId and folder are then null."
+  anyDevice: Boolean!
+  "Null: the hub, the default, or any device when anyDevice is true."
   deviceId: ID
   "The folder on the node that holds the repository: a folder of the list 'Threads may start here' (TH33). Null on the hub."
   folder: String
@@ -4808,6 +4810,8 @@ enum BotState {
 
 "Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed words; never text of a run or of GitHub."
 enum BotReason {
+  "NEW (R-NEW-botform). WAITING: the bot runs on any device, and no machine can take the run now (THR-291). The trigger waits as a trigger of NODE_DOWN waits."
+  NO_MACHINE
   "WAITING: confirmBotTerms is needed (THR-273), also after each change of the bot."
   TERMS_NOT_CONFIRMED
   "WAITING: the node is down (THR-265)."
@@ -4949,12 +4953,82 @@ input BotInput {
   projectId: ID!
   "A repository of the project (OD-THR143)."
   repositoryId: ID!
-  "Null: the hub (THR-264)."
+  "Null: the hub (THR-264), or any device when anyDevice is true."
   place: BotPlaceInput
+  "NEW (R-NEW-botform). True: any device (THR-291). With a place, VALIDATION."
+  anyDevice: Boolean! = false
   instructions: String!
   schedule: BotScheduleInput
   events: [BotEventKind!]! = []
   workers: Int!
+}
+
+"NEW (R-NEW-botform). The app that wrote the definitions (THR-292)."
+enum BotImportSource {
+  "Markdown with frontmatter in .claude/agents/."
+  CLAUDE_CODE_AGENT
+  "TOML in .codex/agents/."
+  CODEX_AGENT
+  "A workflow of GitHub Actions that runs claude-code-action or codex-action."
+  GITHUB_WORKFLOW
+  "A profile of Hermes Agent: SOUL.md and cron/jobs.json."
+  HERMES
+  "An OpenClaw workspace: SOUL.md, IDENTITY.md and cron/jobs.json."
+  OPENCLAW
+  "A bot package of Orca: dev.orca.bot-sharing/bot.json and SOUL.md."
+  ORCA
+  "Markdown with frontmatter in .grok/agents/."
+  GROK_AGENT
+  "Markdown with frontmatter in .github/agents/ (*.agent.md)."
+  COPILOT_AGENT
+  "Markdown with frontmatter in .opencode/agents/."
+  OPENCODE_AGENT
+  "An Anima bot file of botExport (anima.bot/1)."
+  ANIMA
+}
+
+"NEW (R-NEW-botform). One file of the source, by its path relative to the folder that the person chose. At most 200 files, 256 KiB each and 2 MiB in all, else VALIDATION. The hub never stores it and no log holds it (THR-280)."
+input BotImportFile {
+  path: String!
+  text: String!
+}
+
+"NEW (R-NEW-botform). Give files, or repositoryId, or link: one of them, else VALIDATION."
+input BotImportInput {
+  source: BotImportSource!
+  files: [BotImportFile!]! = []
+  "The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App."
+  repositoryId: ID
+  "A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host."
+  link: String
+}
+
+"NEW (R-NEW-botform)."
+type BotImportPreview {
+  drafts: [BotImportDraft!]!
+  "The files that gave no bot, with the reason."
+  skipped: [BotImportSkip!]!
+}
+
+"NEW (R-NEW-botform). A bot that makeBot can make. The client still asks for the repository and the place, and a new bot waits for the confirmation of its terms, so no trigger runs before the person confirms (THR-273)."
+type BotImportDraft {
+  "The path of the file that gave the draft."
+  origin: String!
+  "A valid bot name made from the name of the source; the client shows a clash with an existing bot."
+  name: String!
+  "CLAUDE_CODE for a source with no program of Anima (Grok, Copilot, OpenCode, Hermes, OpenClaw, Orca): the client shows it as a choice."
+  program: AgentThreadLaunchProgram!
+  instructions: String!
+  schedule: BotSchedule
+  events: [BotEventKind!]!
+  "The names of the fields that stay behind (for example \"model\", \"mcpServers\", \"secrets.ANTHROPIC_API_KEY\", \"schedule 0 9 1 * *\"); never a value."
+  leftOut: [String!]!
+}
+
+"NEW (R-NEW-botform)."
+type BotImportSkip {
+  origin: String!
+  reason: String!
 }
 
 "A node and its folder. The folder must be a folder that the node offered for this program and this repository (agentThreadStartTargets, also an offer that expired)."
@@ -5174,6 +5248,10 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "NEW (R-NEW-botform). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope. Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
+  botImportPreview(input: BotImportInput!): BotImportPreview!
+  "NEW (R-NEW-botform). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."
+  botExport(id: ID!): String!
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
   "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
@@ -6048,8 +6126,10 @@ enum AgentThreadCommandState { waiting delivered recorded refused expired retire
 input AgentSessionStartInput {
   "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
   launch: ID!
-  "The node. Null means the hub (OD-THR151 A)."
+  "The node. Null means the hub (OD-THR151 A), or any device when anyDevice is true."
   device: ID
+  "NEW (R-NEW-botform). True: the hub picks the least busy machine that can take this start, the hub and the nodes as equals (THR-291). With device or folder, VALIDATION. No machine: UNAVAILABLE with the sentence \"No machine can take this session now.\""
+  anyDevice: Boolean! = false
   program: AgentThreadLaunchProgram!
   "The repository of the project, host/owner/name (the K8 repository rule)."
   project: String!

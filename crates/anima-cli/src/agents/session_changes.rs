@@ -103,6 +103,8 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
         prompt: ask.prompt,
         continues: ask.continues,
         hub_load: ask.hub_load,
+        // THR-291 (TH221) gives the command its flag; until then a session names its device.
+        any_device: false,
     };
     Ok(hub
         .run::<HubSessionStart>(hub_session_start::Variables { input })
