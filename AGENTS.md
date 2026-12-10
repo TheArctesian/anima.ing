@@ -74,7 +74,7 @@ open decisions of the plan, run `bun run quality:register` so that it is in
   The desktop nightly has separate updater keys, feeds and storage. A failed qualification leaves the
   last qualified staging tree in place.
 - **`main`** serves the signed stable release. A push that changes an application can publish
-  production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
+  production updates (R-182, R-198). Once the operator enables scheduled promotion (Sunday and Wednesday), it selects a
   fully qualified staging tree. Each promotion uses current `main` as its first parent and the
   pinned candidate as its second parent. The tested tree must match the result, and the first-parent
   count gives the version (R-201). A manual move of `main` requires explicit release approval.
