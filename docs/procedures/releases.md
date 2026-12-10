@@ -6,16 +6,28 @@ This table is the only record of what is released (PLN-016). A different documen
 
 | Target | Feed | Newest version | State | Evidence |
 | --- | --- | --- | --- | --- |
-| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | Both public feeds gave 0.8.24. The updater signature verified. Stapler and Gatekeeper accepted the downloaded DMG. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
-| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.24 (2026-11-29 Pacific, commit `d3f3fb775`), the first public Linux release. | Published | The public feed gave 0.8.24. The updater signature verified. The published AppImage opened the Anima window in a clean Xvfb session on Framework. [Release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665) |
+| macOS (`darwin-aarch64`, `darwin-x86_64`; one universal bundle) | `https://releases.anima.ing/darwin-aarch64/latest.json`, `https://releases.anima.ing/darwin-x86_64/latest.json` | 0.8.34 (2026-12-07 Pacific, commit `a31dc5501`, a promotion of `staging`). 0.8.24 (2026-11-29, commit `d3f3fb775`) was the first release from the workflow. 0.2.1 (2026-11-17, commit `b361eb5f`) was the last release from Builds. | Published, signed with Developer ID and notarized | On 2026-12-10 both public feeds gave 0.8.34. [Release run 47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598): the jobs `macos` and `bucket` passed. For 0.8.24: the updater signature verified, and Stapler and Gatekeeper accepted the downloaded DMG ([release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665)) |
+| Linux (`linux-x86_64`) | `https://releases.anima.ing/linux-x86_64/latest.json` | 0.8.34 (2026-12-07 Pacific, commit `a31dc5501`). 0.8.24 (2026-11-29, commit `d3f3fb775`) was the first public Linux release. | Published | On 2026-12-10 the public feed gave 0.8.34. [Release run 47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598): the jobs `linux` and `bucket` passed. For 0.8.24: the updater signature verified, and the published AppImage opened the Anima window in a clean Xvfb session on Framework ([release run 46327812665](https://github.com/TheArctesian/anima.ing/actions/runs/46327812665)) |
 
 The bundled macOS command in 0.8.24 reported its version and started an MCP session with a test hub on loopback. The Linux AppImage carried the command at the same version. The update that the operator saw on a second Mac with 0.2.0 is in Section 3 of [hosted-mode.md](../proposals/hosted-mode.md). HT-036, REL-1 and HT-153 remain open for the installed update and sign-in checks. [Human checks](../need-human-testing.md)
+
+The release commits on `main` after 0.8.24, with the result of the run of the release workflow of each one. A failed run can have published the desktop files: the result of each job is in the run. 0.8.27 to 0.8.29 have no release run.
+
+| Version | Day (Pacific) | Commit | Run | Result |
+| --- | --- | --- | --- | --- |
+| 0.8.25 | 2026-12-02 | `c6679968b` | [46847748633](https://github.com/TheArctesian/anima.ing/actions/runs/46847748633) | Passed |
+| 0.8.26 | 2026-12-02 | `29e7b75f9` | [47049865814](https://github.com/TheArctesian/anima.ing/actions/runs/47049865814) | Failed: the job `linux` failed; the job `macos` passed |
+| 0.8.30 | 2026-12-04 | `616336210` | [47450541376](https://github.com/TheArctesian/anima.ing/actions/runs/47450541376) | Failed: the job "Hosted fleet handoff" failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.31 | 2026-12-05 | `d7e93fbc8` | [47542792292](https://github.com/TheArctesian/anima.ing/actions/runs/47542792292) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.32 | 2026-12-06 | `7b91807e1` | [47688673624](https://github.com/TheArctesian/anima.ing/actions/runs/47688673624) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
+| 0.8.33 | 2026-12-06 | `f526b768a` | [47704266360](https://github.com/TheArctesian/anima.ing/actions/runs/47704266360) | Passed |
+| 0.8.34 | 2026-12-07 | `a31dc5501` | [47812281598](https://github.com/TheArctesian/anima.ing/actions/runs/47812281598) | Failed: the job `hub-image` failed; the jobs `macos`, `linux` and `bucket` passed |
 
 The releases 0.2.0 and 0.2.1 carry the program under its old name, `anima-agent`, and without its version report: the commits of R-122 and R-126 are not in them.
 
 Spec: Sections 3.9 (UPD-001 to UPD-012) and 3.10 (Builds), DNS-007.
 
-Two paths make a release. The first is the Builds view of a hub that holds the updater key: the paragraphs below and the section "Once, by the operator" describe it, and the operator does not use that hub now (R-175). The second is the release workflow of GitHub Actions (R-179), which is built and not yet run: see "The release workflow".
+Two paths make a release. The first is the Builds view of a hub that holds the updater key: the paragraphs below and the section "Once, by the operator" describe it, and the operator does not use that hub now (R-175). The second is the release workflow of GitHub Actions (R-179), which published each release from 0.8.24 (2026-11-29): see "The release workflow".
 
 On the first path a release starts only from the Builds view (BLD-001, UPD-007). The operator's builders build each
 target and upload the unsigned files to the R2 bucket `anima-releases`. The hub checks them, signs
