@@ -32,7 +32,7 @@ pub(in crate::fleet) async fn upload(
         return Err(Error::malformed());
     }
     let launch = store::launch(conn, owner.account, request.launch).await?;
-    if launch.device_id != owner.device
+    if launch.device_id != Some(owner.device)
         || launch.device_removed_at.is_some()
         || launch.runner_id != Some(request.runner)
     {

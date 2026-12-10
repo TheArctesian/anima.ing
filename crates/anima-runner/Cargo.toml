@@ -23,6 +23,7 @@ serde_json.workspace = true
 getrandom.workspace = true
 reqwest.workspace = true
 rustix = { version = "1.1", features = ["fs", "process", "thread"] }
+serde.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["io-util", "net", "process", "signal", "time"] }

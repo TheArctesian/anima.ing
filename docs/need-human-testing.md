@@ -10130,6 +10130,48 @@ Steps, with a hub and two computers with Link that each hold Claude Code or Code
 
 Result: Open.
 
+## HT-359 — A session of Claude Code or Codex on the runner of the hub (TH210)
+
+Status: Open. Related: TH210 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, OD-THR151 A, THR-290,
+K12 Sections 7.1 and 7.3 of [contracts/hub-runner.md](../contracts/hub-runner.md), R-780.
+
+Built on the branch `sessions/th210-hub`. The hub (`crates/hub/src/fleet/bots/runs/sessions/`,
+`crates/hub/src/graphql/remote/on_hub.rs`) starts `startAgentSession` with no device as a session on the runner of the
+hub, with the gates of a run of a bot (the copied sign-in, a worktree of the project, a READY runner, `hubLoad`), keeps
+the receipt in `launches` with the placement `hub`, and sends the prompt, the answer and the stop of a person to the
+runner as a K12 `command`. The runner (`crates/anima-runner/src/supervisor/life/control.rs`, `session.rs`, `talk.rs`)
+keeps the session open after each turn, sends the offer each 10 seconds, and gives each command to the program. The
+client (`apps/client/src/lib/code/sessions/start/`) has the choice "The hub" with the warning of THR-290;
+`anima code sessions start --on-hub --hub-load` is the command. The tests played the runner on a socket pair and played
+Claude Code with a script. They did not run a real Claude Code or Codex, did not answer a real approval or question
+(mode `ask`), did not interrupt a real turn of Codex, did not start a real runner container, and did not mint a token
+from a real GitHub App.
+
+Steps, on a hub with Projects on, a GitHub App connected to a repository of a project, the runner container running
+(HT-346) with Claude Code and Codex installed, and the sign-in of each program copied to the hub:
+
+1. In Code, select Sessions, then "Start". Choose "The hub", Claude Code, the project, write the first prompt "List the
+   files of the repository", and select Start without the check box of the load.
+   Expected: the dialog says to accept the load of the hub; no session starts.
+2. Select the check box of the load and select Start; select Start again at once.
+   Expected: one session starts; the second select gives the same launch and no second session. The thread of the
+   session shows in Code with the replies of Claude Code.
+3. When the turn ends, write a second prompt in the thread and send it.
+   Expected: Claude Code answers the second prompt in the same session.
+4. Start a session on the hub with Codex and the mode `ask`
+   (`anima code sessions start --on-hub --hub-load --program codex --access ask --project <repository>`) with a prompt
+   that changes a file.
+   Expected: the thread shows an approval; Approve lets Codex change the file; a second approval that you Deny is not
+   done. An API key cannot answer (`FORBIDDEN`).
+5. Send a long prompt to the Codex session and select "Interrupt" while it works.
+   Expected: the turn stops; the session stays open and takes a next prompt.
+6. Select "End" on the session.
+   Expected: the session ends `stopped` within 10 seconds; the runner has no process of the session.
+7. Read `docker compose logs runner`, the logs of the hub and the audit log.
+   Expected: no prompt, no answer, no `ghs_` token and no content of a sign-in in any of them; the audit log names the
+   launch, the place `hub` and the program only.
+8. Remove the copy of the sign-in of Claude Code from the hub and start a session on the hub again.
+   Expected: the start is refused with `HUB_SIGN_IN_MISSING`, and no session starts.
 ## HT-357 — A bot run replies once on its issue or pull request through the GitHub App (TH192)
 
 Status: Open. Related: TH192 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-270, OD-THR134

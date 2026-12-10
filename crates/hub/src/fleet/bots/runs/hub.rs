@@ -24,12 +24,12 @@ use super::super::{
     Error,
     events::Mark,
     model::{Bot, Program},
-    runner::{self, on_channel},
+    runner::{self, channel::Link, on_channel},
     store::{self, runs as stored},
     trail,
 };
 use super::{
-    Running, Starter, audit,
+    Installs, Running, Starter, audit,
     choice::{self, Lack},
     compose::{self, HUB_PROMPT_MOST},
     follow::{self, Followed},
@@ -38,7 +38,7 @@ use super::{
 };
 
 /// The longest time of a run (K12 Section 5.4: the default of the hub, 4 hours).
-const RUN_SECONDS: u32 = 14_400;
+pub(super) const RUN_SECONDS: u32 = 14_400;
 /// The hub asks for one install of a program at most this often (K12 Section 6: an install takes
 /// at most 10 minutes).
 const INSTALL_EVERY: TimeDelta = TimeDelta::minutes(10);
@@ -76,17 +76,23 @@ pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> R
 impl Starter {
     /// Asks the runner to install `program`, at most once in [`INSTALL_EVERY`].
     fn ask_install(&self, program: Program, now: DateTime<Utc>) {
-        let program = on_channel(program);
-        let mut installs = self.installs.lock().unwrap_or_else(PoisonError::into_inner);
-        if installs
-            .get(&program)
-            .is_some_and(|asked| now - *asked < INSTALL_EVERY)
-        {
-            return;
-        }
-        if self.running.link.install(Uuid::now_v7(), program).is_ok() {
-            installs.insert(program, now);
-        }
+        ask_install(&self.running.link, &self.installs, program, now);
+    }
+}
+
+/// Asks `link` to install `program`, at most once in [`INSTALL_EVERY`] for the runs of the bots
+/// and the sessions on the hub together (`installs` is shared).
+pub(super) fn ask_install(link: &Link, installs: &Installs, program: Program, now: DateTime<Utc>) {
+    let program = on_channel(program);
+    let mut installs = installs.lock().unwrap_or_else(PoisonError::into_inner);
+    if installs
+        .get(&program)
+        .is_some_and(|asked| now - *asked < INSTALL_EVERY)
+    {
+        return;
+    }
+    if link.install(Uuid::now_v7(), program).is_ok() {
+        installs.insert(program, now);
     }
 }
 
