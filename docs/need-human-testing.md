@@ -165,7 +165,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-033 | An SSH session on a phone, with the key row | An iPhone and an Android phone with a build of `mobile/m1-shell`, and a hub that has a device with SSH | Open |
 | HT-034 | A photo of a phone through the file store: location kept or removed, and a large file | A local hub of this build, a phone photo with a GPS position, a file of about 200 MB | Open |
 | HT-035 | A server gets, follows and drops an operational key, with the Keychain of a Mac | A hub of this build, a Mac and a Linux server with the daemon of this build | Open |
-| HT-036 | The release workflow of GitHub Actions: a trial, then a release from a push to `main` | The GitHub account of the operator (the three environments and their secrets are set), a Mac with 0.2.1 installed from its DMG, a Linux computer | Open |
+| HT-036 | The release workflow of GitHub Actions: the installed stable application updates itself after the next promotion of `staging` into `main` | The GitHub account of the operator, a Mac and a Linux computer with the current stable application installed from `releases.anima.ing` | Open |
 | HT-037 | The daemon pushes through the Unix socket of the link, and an old daemon still pushes after its update | A hub in the link mode, and one computer with `anima-link` and `anima-daemon` of this build | Open |
 | HT-143 | Install and update Anima from F-Droid (M5-7) | A real Android phone, the signed Anima APK, and a newer version in the official F-Droid catalog | Open |
 | HT-144 | Keep and clear a mobile session (M5-1) | An Android phone or tablet and an iPhone or iPad, a hosted Anima account, and a test hub invite | Open |
@@ -2833,41 +2833,44 @@ Result: Open.
 
 ### HT-036: the release workflow of GitHub Actions (tasks B8b to B8d and B8g, R-179, R-180, R-182 to R-184, R-190 to R-192, R-198 to R-201)
 
-Built: on `main` since 3ae44093; the trigger on a push to `main`, the decision and the switch (task B8g) on the
-branch `release/each-push`. `.github/workflows/release.yml` builds the macOS and the Linux
-application on machines of GitHub, signs the macOS one with the Developer ID and has it notarized, signs the two
-updater files with the updater key, and publishes with `anima-hub release publish`
-(`crates/hub/src/fleet/builds/publishing/built/`). The state of GitHub and the steps of the operator are in
-[releases.md](procedures/releases.md), "The release workflow".
+Built: `.github/workflows/release.yml` builds the macOS and the Linux application on machines of GitHub, signs
+the macOS one with the Developer ID and has it notarized, signs the two updater files with the updater key, and
+publishes with `anima-hub release publish` (`crates/hub/src/fleet/builds/publishing/built/`). The workflow starts
+when `main` moves. Since B8l, `main` moves when the workflow "Stable promotion" merges a qualified `staging`
+commit into `main` (R-198, R-201). [releases.md](procedures/releases.md), "The release workflow" and "Staged
+release cutover (B8l)", give the state of GitHub and the switches.
 
 The tests ran the three `anima-hub release` commands against a bucket in the process of the test, with a
-throwaway key. `actionlint` read the workflow file, and a test reads its rules. `check-mach-o.sh` was run on the
-installed application 0.2.1. No test runs the workflow, reads a secret of GitHub, imports the certificate,
-sends anything to the notary service or reaches the R2 bucket. The operator says that an older AppImage of
-Anima ran on a Linux computer (R-192); the repository has no record of a start of the AppImage of today.
+throwaway key. `actionlint` read the workflow files, and a test reads their rules. `apps/desktop/src-tauri/tests/updater/`
+proves, against a feed on 127.0.0.1, that the updater takes the newer build and refuses a bad signature. No test
+runs a workflow on GitHub, reads a secret of GitHub, sends anything to the notary service, writes the bucket of
+the releases, or updates an application that a person installed.
 
-1. Read "The state of GitHub". Expected: three environments with no required reviewer (R-182), each with its
-   rules for tags and branches, and the secrets under the names of the table.
-2. Do "A trial that publishes nothing" with the version `0.0.1`. Expected: no approval is asked, each job
-   passes, `publish` is skipped, and no feed of `https://releases.anima.ing` changed. `stapler validate` and
-   `spctl` accept the DMG and the application of the artifact `macos`. The AppImage of the artifact `linux`
-   starts on a Linux computer; the first public release waits for this (R-192). In each of the two, Settings >
-   Updates does not say "This is a local build", and it offers the published version (the build of the workflow
-   has the updater; a build by hand with `trial-bundle.sh` has not, DEF-001).
-3. With the switch off (the variable `ANIMA_PUBLIC_RELEASES` does not exist), push a change of a document to
-   `main`. Expected: a run of `release` starts, only its job `commit` runs, and the summary says "nothing: this
-   push is a release of <version>, and public releases are off" (the Linux feed does not exist, so each push is
-   a release until the first one is published). Nothing is built, and no feed changed.
-4. Do "To switch public releases on" and "The first public release". Expected: the push builds and publishes
-   the version that `sh deploy/bin/commit-version origin/main` prints (R-183, R-201); the three feeds give that
-   version; `stapler validate` and `spctl` accept `https://releases.anima.ing/Anima.dmg`; an application 0.2.1
-   that was installed from its DMG offers the version and starts it after "Restart to update".
-5. After that release, push a change of a document only to `main`. Expected: only the job `commit` runs, and the
-   summary says "nothing: no change of desktop after the published <version>".
-6. Push two changes of the application to `main` within some minutes. Expected: the runs do not overlap; the
-   feeds give the version of the second push in the end, and never a lower version after a higher one.
-7. Start the first job of an old run again ("Re-run all jobs" on a run before the newest release). Expected:
-   the summary says "nothing: the version ... is not more than the published ...", and nothing is built.
+On 2026-12-10 the feeds `darwin-aarch64` and `linux-x86_64` of `https://releases.anima.ing` gave 0.8.34 (`main`
+at `a31dc5501`). In the steps, "the published version" is the field `version` of the feed on the day of the check.
+
+1. On a Mac, download `https://releases.anima.ing/Anima.dmg`, drag Anima.ing to Applications and open it.
+   Expected: macOS opens it with no warning about an unknown developer. Settings > Updates shows the published
+   version of `https://releases.anima.ing/darwin-aarch64/latest.json`, says "Up to date", and does not say "This
+   is a local build".
+2. In a terminal on the Mac, run `spctl --assess --type execute -vv /Applications/Anima.ing.app` and
+   `xcrun stapler validate /Applications/Anima.ing.app`. Expected: `spctl` says "accepted" and "source=Notarized
+   Developer ID"; `stapler` says "The validate action worked!".
+3. On a Linux computer, download the file that the field `url` of `https://releases.anima.ing/linux-x86_64/latest.json`
+   names, make it executable (`chmod +x`) and start it. Expected: the window opens. Settings > Updates shows the
+   published version and does not say "This is a local build".
+4. Keep both applications installed. In GitHub, open Actions > "Stable promotion" and find the next run that moves
+   `main` (each Sunday and each Wednesday at 03:00 Pacific time, when the operator turned on
+   `ANIMA_SUNDAY_PROMOTION`). If the schedule is off, release by the approved procedure of releases.md, "The
+   branch `dev` and the act that releases". Expected: the run passes, and `main` has a new merge commit
+   whose first parent is the `main` of before and whose second parent is a `staging` commit.
+5. Open Actions > "release" and find the run of that commit of `main`. Expected: each job passes, and `publish`
+   runs. Then each of the two feeds gives the new version, which is the version that
+   `sh deploy/bin/commit-version origin/main` prints (R-183, R-201).
+6. Leave the Mac application open, or open it again, and wait up to 4 hours (it reads the feed at start and each
+   4 hours, UPD-001). Expected: the banner and Settings > Updates offer the new version. Click "Restart to update".
+   Expected: the application restarts, and Settings > Updates shows the new version and "Up to date".
+7. Do step 6 with the Linux application. Expected: the same result.
 
 Additional acceptance for the existing R7 and U2 scope:
 
@@ -2892,7 +2895,7 @@ Additional acceptance for the existing R7 and U2 scope:
     through the installed `anima` launcher with a test hub. After updating from an older
     installation, verify the launcher still works without reinstalling it.
 
-This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
+Do not push to `main` for this check: each move of `main` is a public release (R-198). The scheduled promotion, or a release that the operator approved, moves it.
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
 the operator started a trial, run 44468487102, from `main` at 9f056a5a with the version `0.0.1`. No approval
@@ -4520,7 +4523,7 @@ Steps: [phase-3-acceptance.md](plans/phase-3/phase-3-acceptance.md), "Operator s
 | P-13 | GPU metrics on the Apple silicon Mac | The Mac with the push daemon in operation | Open. Steps for the hosted hub: below (R-169) |
 | P-14 | Optional: a real Prometheus scrape | A Prometheus server on the VPN. A Headscale grant (ask first) | Deferred (R-169, 2026-11-18). A Prometheus server on the VPN and a Headscale grant. Before: Open |
 | P-15 | Optional: the API key checks in Settings | A signed-in client | Open. Steps for the hosted hub: below (R-169) |
-| P-17 | The desktop application: the update banner | A build with an older version installed, and a newer release | Open. The same act as REL-1 (R-169): 0.2.1 is installed and 0.2.2 is published. One run gives the result of the two rows |
+| P-17 | The desktop application: the update banner | A build with an older version installed, and a newer release | Open. The same act as REL-1 and as steps 6 and 7 of HT-036 (R-169): the current stable version is installed, and the next promotion of `staging` into `main` publishes a newer one. One run gives the result of the three |
 | P-16 | Last: the T3 log scan of the live hub log | A shell on the VPS, after all other steps | Deferred (R-169, 2026-11-18). The log of the hub on the VPS. Before: Open |
 
 ### One-click
