@@ -27,6 +27,7 @@ impl Work {
         let parameters: ApplicationBack =
             serde_json::from_value(item["parameters"].clone()).ok()?;
         if parameters.application.is_nil()
+            || parameters.data
             || item["parameters"]["application"].as_str()? != parameters.application.to_string()
             || !item["secrets"].as_array()?.is_empty()
             || item["project"] != Value::Null

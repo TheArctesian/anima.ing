@@ -81,7 +81,10 @@ pub(super) async fn queue(ctx: &Context<'_>, application_id: ID) -> Result<Appli
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
     jobs::enqueue_application_back(
         queue,
-        ApplicationBack { application },
+        ApplicationBack {
+            application,
+            data: false,
+        },
         ((operator.clone(), client), now),
     )
     .await

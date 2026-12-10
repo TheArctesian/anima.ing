@@ -62,7 +62,7 @@ fn back_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
 pub(in crate::work::jobs) fn validate(job: &NewJob) -> Result<(), Error> {
     let back = serde_json::from_value::<ApplicationBack>(job.parameters.clone())
         .ok()
-        .filter(|back| !back.application.is_nil());
+        .filter(|back| !back.application.is_nil() && !back.data);
     if job.machine.is_none()
         || job.project.is_some()
         || job.os.is_some_and(|os| os != WorkOs::Linux)
