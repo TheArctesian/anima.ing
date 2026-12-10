@@ -7,7 +7,8 @@ name: Linux ARM64 builds
 
 on:
   push:
-    branches: [dev]
+    # A branch named ci/arm64-* runs the lane before its change reaches dev.
+    branches: [dev, 'ci/arm64-*']
     paths:
       - 'crates/daemon/**'
       - 'crates/daemon-core/**'
@@ -39,8 +40,17 @@ jobs:
             --workdir /src "rust:${toolchain:?}-bookworm" \
             bash -ceu '
               test "$(uname -m)" = aarch64
-              cargo build --locked -p anima-daemon -p anima-os-hardware -p anima-os-update -p anima-os-install
-              cargo test --locked -p anima-daemon -p daemon-core -p anima-os-hardware -p anima-os-update -p anima-os-install
+              # rustup adds the pinned components as root; the tests then run as a plain user,
+              # because root reads files that the permission tests make unreadable.
+              cargo --version
+              useradd --create-home builder
+              mkdir -p /target && chown builder /target
+              runuser -u builder -- env HOME=/home/builder CARGO_HOME=/home/builder/cargo \
+                PATH="/usr/local/cargo/bin:$PATH" CARGO_TARGET_DIR=/target CARGO_PROFILE_TEST_DEBUG=0 \
+                bash -ceu "
+                  cargo build --locked -p anima-daemon -p anima-os-hardware -p anima-os-update -p anima-os-install
+                  cargo test --locked --no-fail-fast -p anima-daemon -p daemon-core -p anima-os-hardware -p anima-os-update -p anima-os-install
+                "
             '
   link:
     runs-on: ubuntu-24.04-arm
