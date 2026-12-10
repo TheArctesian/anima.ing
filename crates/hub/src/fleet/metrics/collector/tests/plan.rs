@@ -21,7 +21,7 @@ use crate::fleet::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_005_only_ssh_metrics_devices_on_linux_or_macos_are_collected(pool: PgPool) {
@@ -43,7 +43,7 @@ async fn met_005_only_ssh_metrics_devices_on_linux_or_macos_are_collected(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d2_due_keeps_the_collected_devices_in_list_order(pool: PgPool) {
@@ -66,7 +66,7 @@ async fn d2_due_keeps_the_collected_devices_in_list_order(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_025_only_ssh_metrics_devices_at_other_await_their_operating_system(pool: PgPool) {

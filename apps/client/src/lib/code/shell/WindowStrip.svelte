@@ -1,5 +1,6 @@
 <script lang="ts">
   import { capabilities } from '$lib/platform/platform';
+  import WindowResizeHandles from '$lib/desktop/window/WindowResizeHandles.svelte';
   import WindowControls from './WindowControls.svelte';
 
   interface Props {
@@ -17,6 +18,7 @@
 -->
 {#if capabilities().framelessWindow}
   <div class="strip" class:bare data-tauri-drag-region><WindowControls /></div>
+  {#if /\bLinux\b/.test(navigator.userAgent)}<WindowResizeHandles />{/if}
 {/if}
 
 <style>

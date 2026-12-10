@@ -13,7 +13,7 @@ mod yaml;
 #[cfg(test)]
 mod tests;
 
-pub use variables::Variables;
+pub use variables::{Variables, referenced};
 pub use yaml::Node;
 
 /// The most bytes of a Compose file.

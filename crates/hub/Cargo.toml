@@ -17,7 +17,7 @@ async-graphql-axum.workspace = true
 axum = { workspace = true, features = ["ws"] }
 thiserror.workspace = true
 # `signal`: the hub ends its sessions on SIGTERM or Ctrl-C before it stops (R-040).
-tokio = { workspace = true, features = ["time", "io-util", "signal"] }
+tokio = { workspace = true, features = ["time", "io-util", "signal", "process"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
@@ -84,6 +84,9 @@ tempfile.workspace = true
 # The recipes of the catalogue, built into the hub, and their static test (task H38).
 catalogue = { path = "../catalogue" }
 compose-rules = { path = "../compose-rules" }
+# The facts of the GPU hardware profiles of Anima OS that the catalogue lists (AOS-051). A test of
+# that crate compares them with os/profiles/*.nix.
+anima-os-hardware = { path = "../anima-os-hardware" }
 # The events of a Compose file for its syntax check (HOST-022). No machine is reached.
 yaml-rust2 = { version = "0.13", default-features = false }
 
@@ -91,6 +94,8 @@ yaml-rust2 = { version = "0.13", default-features = false }
 # socket: routing needs a hub on Linux (R-366).
 [target.'cfg(unix)'.dependencies]
 anima-route-proxy = { path = "../route-proxy" }
+# The channel to the runner of the hub (K12, TH215): frames, messages and proofs.
+anima-runner-channel = { path = "../runner-channel" }
 
 [target.'cfg(windows)'.dependencies]
 anima-windows = { path = "../anima-windows" }

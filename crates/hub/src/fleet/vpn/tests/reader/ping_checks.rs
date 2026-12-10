@@ -78,7 +78,7 @@ async fn has_ping_check(pool: &PgPool) -> bool {
     reading.feed.latest().unwrap().sites[0].has_ping_check
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_009_a_paused_ping_check_does_not_count_and_an_active_one_does(pool: PgPool) {
     let router = router_device(&pool).await;
     let icmp = CheckConfig::Icmp {

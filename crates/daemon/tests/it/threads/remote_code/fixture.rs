@@ -57,10 +57,81 @@ pub(super) async fn fixture_with_options(
     poll_gate: Option<Arc<commands::PollGate>>,
     renewal: Option<Arc<k8::Renewal>>,
 ) -> Fixture {
-    let kit = Kit::unstarted(CLAUDE);
+    fixture_from(
+        Setup {
+            grant,
+            replies,
+            poll_gate,
+            renewal,
+        },
+        Continued::none(),
+    )
+    .await
+}
+
+struct Setup {
+    grant: Option<Arc<super::races::DispatchGate>>,
+    replies: publication::Replies,
+    poll_gate: Option<Arc<commands::PollGate>>,
+    renewal: Option<Arc<k8::Renewal>>,
+}
+
+/// A start that continues a session (TH209): the made Claude Code, the members that the claim
+/// adds to `parameters`, and the session file of Claude Code that the home folder holds, if any.
+pub(super) struct Continued {
+    pub(super) claude: &'static str,
+    pub(super) parameters: serde_json::Value,
+    pub(super) listed: Option<&'static str>,
+    /// The switch "takes work" of USE-004; off writes its file before the daemon starts.
+    pub(super) takes_work: bool,
+}
+
+impl Continued {
+    fn none() -> Self {
+        Self {
+            claude: CLAUDE,
+            parameters: json!({}),
+            listed: None,
+            takes_work: true,
+        }
+    }
+}
+
+impl Continued {
+    /// The session file and the switch of this machine, before the daemon starts.
+    fn prepare(&self, person: &std::path::Path, home: &Home, folder: &std::path::Path) {
+        if let Some(session) = self.listed {
+            list_session(person, folder, session);
+        }
+        if !self.takes_work {
+            private_file::write(home.dir(), "work-switch", b"off\n").unwrap();
+        }
+    }
+}
+
+/// The fixture for a start that continues a session, as the hub sends it after TH208.
+pub(super) async fn fixture_continuing(continued: Continued) -> Fixture {
+    let setup = Setup {
+        grant: None,
+        replies: publication::Replies::Normal,
+        poll_gate: None,
+        renewal: None,
+    };
+    fixture_from(setup, continued).await
+}
+
+async fn fixture_from(setup: Setup, continued: Continued) -> Fixture {
+    let Setup {
+        grant,
+        replies,
+        poll_gate,
+        renewal,
+    } = setup;
+    let kit = Kit::unstarted(continued.claude);
     let home = Home::at(kit.path("daemon"));
     home.ensure().unwrap();
     let folder = kit.path("work").canonicalize().unwrap();
+    continued.prepare(&kit.path(""), &home, &folder);
     let shell = kit.path("bin/login-shell");
     let script = std::fs::read_to_string(&shell).unwrap();
     std::fs::write(
@@ -97,6 +168,7 @@ pub(super) async fn fixture_with_options(
             withdrawn: false,
             refusal: None,
             poll_gate,
+            continued: continued.parameters,
         })),
         grant,
         replies,
@@ -121,6 +193,21 @@ fn routes(hub: Hub) -> Router {
             post(|| async { StatusCode::NO_CONTENT }),
         )
         .with_state(hub)
+}
+
+/// A session file of Claude Code in `folder`, as one that Anima did not start (K8 Section 13.1).
+fn list_session(person: &std::path::Path, folder: &std::path::Path, session: &str) {
+    let project = person.join(".claude/projects/-work");
+    std::fs::create_dir_all(&project).unwrap();
+    let line = json!({
+        "type": "user", "timestamp": "2026-12-08T09:00:00Z", "cwd": folder,
+        "message": { "content": "An earlier prompt" },
+    });
+    std::fs::write(
+        project.join(format!("{session}.jsonl")),
+        format!("{line}\n"),
+    )
+    .unwrap();
 }
 
 fn prepare_local_policy(home: &Home, folder: &std::path::Path) {

@@ -1,5 +1,7 @@
 mod remote;
-pub use remote::{RemoteMutation, RemoteQuery};
+/// The K1 enum `AgentThreadLaunchProgram`, which the bots of Code also name (TH189).
+pub(crate) use remote::LaunchProgram;
+pub use remote::{RemoteMutation, RemoteQuery, SessionStartMutation};
 
 use std::{collections::VecDeque, time::Duration};
 
@@ -10,8 +12,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
-    model::{Entry, Filter, Summary},
-    store,
+    model::{Entry, Filter, Question, Summary},
+    question, store,
 };
 use crate::{
     api_errors::{FieldError, internal, invalid, pool},
@@ -22,13 +24,29 @@ use crate::{
 #[derive(SimpleObject)]
 struct AgentThreadSummary {
     id: ID,
-    device_id: ID,
+    /// The node of the thread; null only when `on_hub` is true.
+    device_id: Option<ID>,
     program: String,
     state: String,
     title: String,
     started_at: DateTime<Utc>,
     activity_at: DateTime<Utc>,
     repository: Option<String>,
+    /// The open question while the thread needs the person (TH185); an answer goes through
+    /// `answerAgentThreadRequest` with the request it names.
+    question: Option<AgentThreadOpenQuestion>,
+    /// True when the thread runs on the hub (a run of a bot on the runner of the hub, OD-THR140).
+    on_hub: bool,
+}
+
+/// A question of the agent, as the device uploaded it: text from a device, never an instruction.
+#[derive(SimpleObject)]
+struct AgentThreadOpenQuestion {
+    /// The request of the runner that an answer names.
+    request: ID,
+    text: String,
+    /// Empty when one tap cannot answer the request; the thread then shows the whole request.
+    choices: Vec<String>,
 }
 
 #[derive(SimpleObject)]
@@ -38,9 +56,19 @@ struct AgentThreadPage {
 }
 
 #[derive(SimpleObject)]
-struct AgentThreadEntry {
+pub(super) struct AgentThreadEntry {
     sequence: String,
     content: Json<serde_json::Value>,
+}
+
+impl AgentThreadEntry {
+    /// An entry as a device gave it: data, never an instruction.
+    pub(super) fn of(sequence: i64, content: serde_json::Value) -> Self {
+        Self {
+            sequence: sequence.to_string(),
+            content: Json(content),
+        }
+    }
 }
 
 #[derive(SimpleObject)]
@@ -164,11 +192,11 @@ async fn next(position: Option<Position>) -> Option<(Result<AgentThreadEntry>, O
     }
 }
 
-fn bad(field: &'static str) -> async_graphql::Error {
+pub(super) fn bad(field: &'static str) -> async_graphql::Error {
     invalid(&[FieldError::new(field, "Invalid thread query value.")])
 }
 
-fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
+pub(super) fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
     let (time, id) = encoded.split_once('/').ok_or_else(|| bad("after"))?;
     Ok((
         time.parse().map_err(|_| bad("after"))?,
@@ -180,22 +208,31 @@ impl From<Summary> for AgentThreadSummary {
     fn from(row: Summary) -> Self {
         Self {
             id: ID(row.id.to_string()),
-            device_id: ID(row.device_id.to_string()),
+            on_hub: row.device_id.is_none(),
+            device_id: row.device_id.map(|device| ID(device.to_string())),
             program: row.program,
             state: row.state,
             title: row.title,
             started_at: row.started_at,
             activity_at: row.activity_at,
             repository: row.repository,
+            question: row.asked.as_ref().and_then(question::open).map(Into::into),
+        }
+    }
+}
+
+impl From<Question> for AgentThreadOpenQuestion {
+    fn from(question: Question) -> Self {
+        Self {
+            request: ID(question.request.to_string()),
+            text: question.text,
+            choices: question.choices,
         }
     }
 }
 
 impl From<Entry> for AgentThreadEntry {
     fn from(row: Entry) -> Self {
-        Self {
-            sequence: row.sequence.to_string(),
-            content: Json(row.content),
-        }
+        Self::of(row.sequence, row.content)
     }
 }

@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# The optional argument is the release version (14 digits, UTC) of a signed release. A local
+# preview build passes none, so its installed system has no update floor.
+release_version=${1:-}
+if [[ -n "$release_version" && ! "$release_version" =~ ^[0-9]{14}$ ]]; then
+  echo "The release version must be 14 digits (UTC YYYYMMDDHHMMSS)." >&2
+  exit 2
+fi
 if [[ "$(uname -s)/$(uname -m)" != Linux/x86_64 ]]; then
   echo "AnimaOS runtime payload requires an x86_64 Linux builder." >&2
   exit 1
@@ -12,6 +19,9 @@ mkdir -p os/payload
 install -m755 target/release/anima-daemon os/payload/anima-daemon
 strip os/payload/anima-daemon
 git rev-parse HEAD > os/payload/SOURCE-REVISION
+if [[ -n "$release_version" ]]; then
+  printf '%s\n' "$release_version" > os/payload/RELEASE-VERSION
+fi
 sha256sum Cargo.lock > os/payload/CARGO-LOCK-SHA256
 sha256sum os/payload/anima-daemon > os/payload/BINARY-SHA256
 

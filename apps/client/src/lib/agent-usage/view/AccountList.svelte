@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { AgentAccount, DeviceSourceRow } from '../api';
   import type { Count } from '../query';
+  import Icon from '$lib/icons/Icon.svelte';
+  import { programIcon } from '../programs';
   import { sourceName } from '../report/words';
   import { deviceShares, limitFill, limitLevel, limitText, windowWords } from './accounts';
   import { lastUseText } from './sessions';
@@ -21,7 +23,8 @@
 </script>
 
 <!-- One card for each account (AIS-022 as THR-149 changed it): its limit windows, which its devices share, and the share
-     of each device, grouped by the key. An interim part: the Usage page of Code replaces it (THR-149). -->
+     of each device, grouped by the key, with the handle of its account profile when it has one (OD-E37). An interim
+     part: the Usage page of Code replaces it (THR-149). -->
 <div class="block">
   <div class="over">
     <span class="label">By account</span>
@@ -34,8 +37,8 @@
     {#each accounts as account (account.key)}
       <li class="card" aria-label={`${sourceName(account.source)} account ${account.shortKey}`}>
         <div class="head">
-          <span class="title"><b>{sourceName(account.source)}</b>{#if account.plan !== null}<span class="quiet">{account.plan}</span>{/if}</span>
-          <span class="small quiet">account <span class="mono">{account.shortKey}</span> · reported {lastUseText(account.reportedAt, now).toLowerCase()}</span>
+          <span class="title"><Icon name={programIcon(account.source)} size="sm" /><b>{sourceName(account.source)}</b>{#if account.plan !== null}<span class="quiet">{account.plan}</span>{/if}</span>
+          <span class="small quiet">{#if account.profile !== null}profile <span class="profile">{account.profile}</span>&nbsp;·&nbsp;{/if}account <span class="mono">{account.shortKey}</span> · reported {lastUseText(account.reportedAt, now).toLowerCase()}</span>
         </div>
         {#if account.limits.length === 0}
           <p class="quiet">The program reports no limit yet.</p>
@@ -112,7 +115,7 @@
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 4.5), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-16) * 4.5)), 1fr));
     gap: var(--space-4);
     margin: 0;
     padding: 0;
@@ -139,8 +142,8 @@
 
   .title {
     display: flex;
-    gap: var(--space-1);
-    align-items: baseline;
+    gap: var(--space-2);
+    align-items: center;
   }
 
   b {
@@ -153,8 +156,11 @@
 
   .mono,
   .percent {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .profile {
+    color: var(--text);
   }
 
   .limit {

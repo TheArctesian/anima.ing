@@ -95,7 +95,7 @@ fn refused_on_id(answer: &Value, words: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cmp_006_a_validation_measures_the_loaded_copy_and_records_its_runtime(pool: sqlx::PgPool) {
@@ -138,7 +138,7 @@ async fn cmp_006_a_validation_measures_the_loaded_copy_and_records_its_runtime(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rtr_030_the_listener_routes_only_a_fresh_validated_copy_on_its_own_device(
@@ -214,7 +214,7 @@ async fn validated_loaded_copy(pool: &sqlx::PgPool) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_011_a_wrong_answer_leaves_the_copy_downloaded(pool: sqlx::PgPool) {

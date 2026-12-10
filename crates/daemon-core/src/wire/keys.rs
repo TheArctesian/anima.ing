@@ -68,12 +68,38 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub account_salt: Option<String>,
+    /// `true` beside `accountSalt` from a hub that takes more than one account of one source
+    /// (K8 Section 8.2, R-784); absent means false.
+    #[serde(
+        default,
+        rename = "accountProfiles",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub account_profiles: Option<bool>,
+    /// `true` beside `accountSalt` from a hub that keeps the `profile` of an account (K8 Section
+    /// 8.2, OD-E37); absent means false.
+    #[serde(
+        default,
+        rename = "profileHandles",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub profile_handles: Option<bool>,
     #[serde(
         rename = "agentThreads",
         default,
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
+    /// The revision of the session references the hub holds (K8 Section 13.1, TH200).
+    #[serde(
+        rename = "sessionReferences",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_references: Option<super::SessionReferencesReceipt>,
+    /// The revision of the sign-in report the hub holds (K8 Section 14.2, TH205).
+    #[serde(rename = "signIns", default, skip_serializing_if = "Option::is_none")]
+    pub sign_ins: Option<super::SignInsReceipt>,
     /// The open screen-sharing setup of the device (K8 Section 11, R-476).
     #[serde(
         rename = "screenSharing",

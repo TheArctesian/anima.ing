@@ -110,6 +110,7 @@ fn start_action(kit: &Kit) -> Action {
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     }
 }
 

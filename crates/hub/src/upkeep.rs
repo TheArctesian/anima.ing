@@ -1,17 +1,21 @@
 //! Starts the hub's background work; each job only calls its domains (R-072, D-4, DB-004).
 
+pub mod bot_schedule;
 mod hub_device;
 mod link_presence;
 mod routes;
+#[cfg(unix)]
+mod runner;
+mod source_accounts;
 
 use std::{sync::Arc, time::Duration};
 
 use anima_hub::{
     clock::Clock,
     config::Config,
-    engine::{locations, reminders, sources},
+    engine::{locations, reminders},
     fleet::{
-        access, agent_threads, builds, checks,
+        access, agent_threads, bots, builds, checks,
         credentials::{Vault, operational},
         events::{self, Bus},
         metrics, notifications,
@@ -20,7 +24,7 @@ use anima_hub::{
         vpn,
     },
     schema::Dependencies,
-    work::{checkout, jobs},
+    work::jobs,
 };
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -112,14 +116,10 @@ pub fn spawn(dependencies: &Dependencies, hosted: Hosted) -> Vec<tokio::task::Jo
     jobs
 }
 
-/// Starts the loops that watch the devices and send (R-072, SRC-021, VPN-008).
+/// Starts the loops that watch the devices and send, and the loops of the source accounts (R-072,
+/// SRC-021, VPN-008).
 fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
     let (pool, bus, clock) = (&dependencies.pool, &dependencies.bus, &dependencies.clock);
-    let source_schedule = sources::Scheduling::new(
-        (pool.clone(), bus.clone(), clock.clone()),
-        dependencies.vault.clone(),
-        dependencies.sources.clone(),
-    );
     let (probing, collecting, sending) = reaching(
         &dependencies.vault,
         &dependencies.policy,
@@ -151,10 +151,12 @@ fn loops(dependencies: &Dependencies) -> Vec<tokio::task::JoinHandle<()>> {
             clock.clone(),
         ),
         metrics::spawn_stale_watch(pool.clone(), bus.clone(), clock.clone()),
-        sources::spawn_scheduler(source_schedule.clone()),
-        checkout::spawn(source_schedule),
     ];
+    loops.extend(source_accounts::spawn(dependencies));
+    loops.push(bot_schedule::spawn(dependencies));
     loops.extend(routes::spawn(dependencies));
+    #[cfg(unix)]
+    loops.extend(runner::spawn(dependencies));
     let reading = vpn::Reading {
         pool: pool.clone(),
         bus: bus.clone(),
@@ -234,12 +236,18 @@ async fn keep(db: &PgPool, now: DateTime<Utc>) -> Result<(), &'static str> {
         .await
         .map(drop)
         .map_err(|_| "locations");
+    // The used keys and the refused triggers of the events of bots (TH198).
+    let bot_events = bots::events::forget(db, now)
+        .await
+        .map(drop)
+        .map_err(|_| "bots");
     checks
         .and(event_logs)
         .and(samples)
         .and(deliveries)
         .and(ended_keys)
         .and(fix_hours)
+        .and(bot_events)
 }
 
 /// Ends the build leases that ran out, so the Builds view is true without a claim (D-2).

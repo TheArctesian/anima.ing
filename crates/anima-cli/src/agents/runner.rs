@@ -1,7 +1,7 @@
 //! The local socket of this computer's thread runner (TH12, THR-128); nothing goes to the network.
 
 use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _, PermissionsExt as _};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agent_threads::control::{self, Action, Call, Outcome, Refusal, Reply};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, Lines};
@@ -9,6 +9,8 @@ use tokio::net::UnixStream;
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 
 use crate::failure::{Failure, Hint};
+
+mod startup;
 
 pub struct RunnerLink {
     lines: Lines<BufReader<OwnedReadHalf>>,
@@ -28,14 +30,27 @@ fn socket() -> Option<PathBuf> {
     Some(folder.join(control::SOCKET))
 }
 
+fn unavailable(socket: &Path) -> Failure {
+    startup::at_socket(socket).map_or_else(not_running, |issue| Failure::NotFound {
+        message: issue.to_string(),
+        hint: None,
+    })
+}
+
 impl RunnerLink {
+    /// The specified reason when a local runner is still waiting for its holder.
+    #[must_use]
+    pub fn startup_issue() -> Option<agent_threads::startup::StartupIssue> {
+        startup::at_socket(&socket()?)
+    }
+
     /// Connects only to a private socket of this user (THR-128).
     ///
     /// # Errors
     /// [`Failure::NotFound`] when no runner listens; [`Failure::Forbidden`] for a socket that is not private.
     pub async fn connect() -> Result<Self, Failure> {
         let socket = socket().ok_or_else(not_running)?;
-        let meta = std::fs::symlink_metadata(&socket).map_err(|_| not_running())?;
+        let meta = std::fs::symlink_metadata(&socket).map_err(|_| unavailable(&socket))?;
         let ours = meta.uid() == rustix::process::getuid().as_raw()
             && meta.permissions().mode().trailing_zeros() >= 6
             && meta.file_type().is_socket();
@@ -47,7 +62,7 @@ impl RunnerLink {
         }
         let stream = UnixStream::connect(&socket)
             .await
-            .map_err(|_| not_running())?;
+            .map_err(|_| unavailable(&socket))?;
         let (read, write) = stream.into_split();
         Ok(Self {
             lines: BufReader::new(read).lines(),
@@ -231,12 +246,8 @@ pub fn refusal(why: &Refusal) -> Failure {
         | Refusal::CannotCreateProject { said }
         | Refusal::CannotAttach { said }
         | Refusal::ProviderAddress { said }
-        | Refusal::FolderShared { said } => {
-            return Failure::Forbidden {
-                message: said.clone(),
-                hint: None,
-            };
-        }
+        | Refusal::Profile { said }
+        | Refusal::FolderShared { said } => return said_refused(said),
         Refusal::BadValue => (
             "A value is not permitted (a model name takes letters, digits, '.', '_', '-', '[' and ']').",
             None,
@@ -265,10 +276,22 @@ pub fn refusal(why: &Refusal) -> Failure {
             Some(Hint::run("anima agents raise-limit")),
         ),
         Refusal::Worktree { why } => return worktree_refused(why),
+        Refusal::UnknownProfile => (
+            "That program has no account profile with that handle.",
+            Some(Hint::run("anima agents profiles")),
+        ),
     };
     Failure::Forbidden {
         message: message.to_owned(),
         hint,
+    }
+}
+
+/// A refusal whose words the runner wrote for the person.
+fn said_refused(said: &str) -> Failure {
+    Failure::Forbidden {
+        message: said.to_owned(),
+        hint: None,
     }
 }
 

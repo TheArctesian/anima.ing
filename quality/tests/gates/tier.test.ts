@@ -21,7 +21,7 @@ const FULL = gateList("origin/dev");
 const names = (paths: string[]) => fastGates(choose(paths, LAYOUT), FULL).map((gate) => gate.name);
 const argvOf = (paths: string[], name: string) =>
   fastGates(choose(paths, LAYOUT), FULL).find((gate) => gate.name === name)?.argv.join(" ");
-const QUALITY = ["limits", "names", "imports", "documents", "baseline"];
+const QUALITY = ["docker-patches", "limits", "names", "imports", "documents", "baseline"];
 
 describe("the fast tier (gates:fast)", () => {
   test("a change of documents only runs the documents gate", () => {

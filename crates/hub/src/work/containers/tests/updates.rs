@@ -161,7 +161,7 @@ fn host_021_an_answer_of_the_device_that_is_not_the_format_is_an_error() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_021_the_device_hears_one_fixed_read_only_command_and_nothing_is_pulled(pool: PgPool) {

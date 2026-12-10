@@ -21,7 +21,7 @@ use super::harness::{Daemons, PVE_01, app};
 use crate::hub::{error, start};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_daemon_token_or_code_is_no_graphql_sign_in(pool: PgPool) {
@@ -53,7 +53,7 @@ async fn socket_answer(addr: SocketAddr, payload: Value) -> Message {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_daemon_token_or_code_is_refused_on_the_websocket(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn api_key(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn int_003_an_api_key_may_not_enrol_or_revoke_a_daemon(pool: PgPool) {

@@ -55,7 +55,7 @@ async fn count(pool: &PgPool, sql: &str, device_id: &str) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn k6_devices_fixture_matches_phase1_json(pool: PgPool) {
@@ -161,7 +161,7 @@ async fn insert_site(pool: &PgPool, name: &str, subnet: &str) -> Result<(), sqlx
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn vpn_001_overlapping_site_subnet_is_rejected(pool: PgPool) {
@@ -176,7 +176,7 @@ async fn vpn_001_overlapping_site_subnet_is_rejected(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn dev_015_deleting_a_device_removes_its_tags_and_ssh_settings(pool: PgPool) {
@@ -198,7 +198,7 @@ async fn dev_015_deleting_a_device_removes_its_tags_and_ssh_settings(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn k2_duplicate_device_name_fails_on_the_named_constraint(pool: PgPool) {
@@ -230,7 +230,7 @@ async fn insert_device(pool: &PgPool, site_id: Option<&str>, os: &str) -> Result
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn vpn_002_deleting_a_site_that_still_has_devices_is_rejected(pool: PgPool) {
@@ -243,7 +243,7 @@ async fn vpn_002_deleting_a_site_that_still_has_devices_is_rejected(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn vpn_002_a_device_without_a_site_is_rejected(pool: PgPool) {
@@ -254,7 +254,7 @@ async fn vpn_002_a_device_without_a_site_is_rejected(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn k2_bad_os_port_and_auth_values_are_rejected_by_named_checks(pool: PgPool) {

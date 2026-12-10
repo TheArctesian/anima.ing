@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { AgentSource, AgentUsageFilter, AgentUsageState } from '$lib/hub/generated/graphql';
+import type { AgentSource, AgentUsageFilter, AgentUsageState, OperatingSystem } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import type { BatteryListing } from '$lib/metrics/battery/battery';
 
@@ -41,6 +41,8 @@ const AGENT_USAGE = graphql(`
         device {
           id
           name
+          os
+          distribution
           batteries {
             name
             state
@@ -79,6 +81,7 @@ const AGENT_USAGE = graphql(`
         key
         shortKey
         source
+        profile
         plan
         reportedAt
         devices {
@@ -97,6 +100,8 @@ const AGENT_USAGE = graphql(`
         device {
           id
           name
+          os
+          distribution
           batteries {
             name
             state
@@ -111,6 +116,8 @@ const AGENT_USAGE = graphql(`
         device {
           id
           name
+          os
+          distribution
         }
         source
         model
@@ -164,9 +171,15 @@ export interface NamedDevice {
   readonly name: string;
 }
 
+/** The system of a device, for its logo (UI-015); `distribution` is the Linux distribution the hub detected. */
+export interface DeviceSystem {
+  readonly os: OperatingSystem;
+  readonly distribution: string | null;
+}
+
 /** A device whose daemon sent a usage state (AIS-024), with the batteries that power it (MET-032). */
 export interface UsageDevice {
-  readonly device: NamedDevice & { readonly batteries: readonly BatteryListing[] };
+  readonly device: NamedDevice & DeviceSystem & { readonly batteries: readonly BatteryListing[] };
   readonly state: AgentUsageState;
 }
 
@@ -178,7 +191,7 @@ export type RepositoryRow = UsageSums & { readonly repository: string | null };
 /** Sums over the days of the page (AIS-025); `recent` means used in the last 30 minutes (AIS-026). */
 export type SessionRow = Omit<UsageSums, 'sessions'> & {
   readonly id: string;
-  readonly device: NamedDevice;
+  readonly device: NamedDevice & DeviceSystem;
   readonly source: AgentSource;
   readonly model: string | null;
   readonly repository: string | null;
@@ -202,6 +215,8 @@ export interface AgentAccount {
   readonly key: string;
   readonly shortKey: string;
   readonly source: AgentSource;
+  /** The handle that the person gave the account profile on its device (OD-E37); null for the usual folder. */
+  readonly profile: string | null;
   readonly plan: string | null;
   readonly reportedAt: string;
   readonly devices: readonly NamedDevice[];
@@ -246,6 +261,10 @@ export interface UsageRequest {
   readonly filter: AgentUsageFilter;
 }
 
+function withSystem<T extends { readonly device: { readonly distribution?: string | null } }>(row: T): T & { readonly device: { readonly distribution: string | null } } {
+  return { ...row, device: { ...row.device, distribution: row.device.distribution ?? null } };
+}
+
 function everyRepository(filter: AgentUsageFilter): AgentUsageFilter {
   return Object.fromEntries(Object.entries(filter).filter(([key]) => key !== 'repository'));
 }
@@ -272,13 +291,13 @@ export function agentUsageApi(hub: Pick<Hub, 'request'>) {
           days: withDay.map((row) => ({ ...row, source: row.source ?? null, model: row.model ?? null })),
           models: models.rows.map((row) => ({ ...row, source: row.source ?? null, model: row.model ?? null })),
           devices: withDevice,
-          states: devices.devices,
+          states: devices.devices.map(withSystem),
           repositories: repositories.rows.map((row) => ({ ...row, repository: row.repository ?? null })),
           everything: repositories.total,
           newest: lastUse,
           repositoriesLeftOut: repositories.rowsLeftOut,
-          everyDevice: all.devices,
-          sessions: sessions.sessions.map((row) => ({ ...row, model: row.model ?? null, repository: row.repository ?? null })),
+          everyDevice: all.devices.map(withSystem),
+          sessions: sessions.sessions.map((row) => ({ ...row, device: { ...row.device, distribution: row.device.distribution ?? null }, model: row.model ?? null, repository: row.repository ?? null })),
           sessionsLeftOut: sessions.sessionsLeftOut,
           accounts: all.accounts.map((account) => ({
             ...account,

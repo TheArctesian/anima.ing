@@ -77,7 +77,7 @@ async fn cost_for_13_then_163(pool: PgPool, query: &str) -> (usize, usize, Value
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_005_status_uptime_checks_and_ip_cost_a_constant_few_statements_for_13_or_163_devices(
@@ -102,7 +102,7 @@ async fn api_005_status_uptime_checks_and_ip_cost_a_constant_few_statements_for_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_005_a_status_sort_with_a_filter_costs_a_constant_few_statements_for_13_or_163_devices(

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bandPath, linePath } from './curve';
 import { chartLabel } from './label';
 import { seriesPattern } from './plot';
 import { highestOf, latestOf, seriesPlot, thresholdY, type ChartPoint } from './plot';
@@ -166,5 +167,41 @@ describe('seriesPattern and the threshold in the text (UI-003, MET-004)', () => 
     expect(chartLabel({ title: 'CPU, last hour', series: one, top: 100, format: (v) => `${String(v)} %`, threshold: 85 })).toBe(
       'CPU, last hour, latest 30 %, top of the chart 100 %, threshold line at 85 %',
     );
+  });
+});
+
+describe('the smooth curve of a line (AU-13)', () => {
+  /** The y of each cubic segment at a fraction of its way: the curve between two points. */
+  function between(path: string, step: number): number[][] {
+    const numbers = path.replace(/[MCLZ]/g, ' ').trim().split(/[\s,]+/).map(Number);
+    const ys: number[][] = [];
+    for (let at = 2; at + 5 < numbers.length; at += 6) {
+      const [y0, y1, y2, y3] = [numbers[at - 1] ?? 0, numbers[at + 1] ?? 0, numbers[at + 3] ?? 0, numbers[at + 5] ?? 0];
+      const t = step;
+      ys.push([y0, y3, (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3 * y3]);
+    }
+    return ys;
+  }
+
+  it('goes through each point, from the first', () => {
+    const path = linePath('0,120 100,20 200,120 300,120');
+    expect(path.startsWith('M0,120 C')).toBe(true);
+    expect(path).toContain(' 100,20 C');
+    expect(path.endsWith(' 300,120')).toBe(true);
+  });
+
+  it('never goes past a value between two points, so a day of zero stays on the baseline', () => {
+    const path = linePath('0,120 100,20 200,120 300,120 400,60 500,80');
+    for (const step of [0.25, 0.5, 0.75]) {
+      for (const [from = 0, to = 0, y = 0] of between(path, step)) {
+        expect(y).toBeGreaterThanOrEqual(Math.min(from, to) - 0.01);
+        expect(y).toBeLessThanOrEqual(Math.max(from, to) + 0.01);
+      }
+    }
+  });
+
+  it('a band is its upper curve, then its lower curve, closed', () => {
+    expect(bandPath('0,60 100,20 100,120 0,120')).toMatch(/^M0,60 C.* 100,20 L100,120 C.* 0,120 Z$/);
+    expect(linePath('')).toBe('');
   });
 });

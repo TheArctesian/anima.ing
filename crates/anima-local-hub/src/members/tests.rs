@@ -165,19 +165,41 @@ fn r_129_a_run_with_the_cloud_key_file_puts_the_hub_in_the_hosted_mode() {
         "127.0.0.1:50123".parse().unwrap(),
     );
     assert_eq!(value(&local.env, "ANIMA_HOSTED_CLOUD_KEY_FILE"), None);
-    let still_local = hosted(local.clone(), &Pool::default());
+    let still_local = hosted(local.clone(), &Pool::default(), None);
     assert_eq!(still_local.env, local.env);
     let with_key = Pool {
         cloud_key_file: Some(key.to_path_buf()),
         ..Pool::default()
     };
-    let pool = hosted(local, &with_key);
+    let pool = hosted(local, &with_key, None);
     assert_eq!(
         value(&pool.env, "ANIMA_HOSTED_CLOUD_KEY_FILE"),
         Some("/etc/anima/cloud.key")
     );
     assert_eq!(value(&pool.env, "ANIMA_PUBLIC_ORIGIN"), None);
     assert_eq!(value(&pool.env, "ANIMA_WEB_ROOT"), None);
+}
+
+#[test]
+fn r782_the_one_click_hub_is_told_the_daemon_of_its_computer_and_a_hosted_hub_is_not() {
+    let local = hub(
+        &carried(),
+        &folders(),
+        "127.0.0.1:8443".parse().unwrap(),
+        "127.0.0.1:50123".parse().unwrap(),
+    );
+    let daemon = Path::new("/home/person/.config/anima-daemon");
+    let one_click = hosted(local.clone(), &Pool::default(), Some(daemon));
+    assert_eq!(
+        value(&one_click.env, "ANIMA_THIS_COMPUTER_DAEMON"),
+        Some("/home/person/.config/anima-daemon")
+    );
+    let with_key = Pool {
+        cloud_key_file: Some(PathBuf::from("/etc/anima/cloud.key")),
+        ..Pool::default()
+    };
+    let pool = hosted(local, &with_key, Some(daemon));
+    assert_eq!(value(&pool.env, "ANIMA_THIS_COMPUTER_DAEMON"), None);
 }
 
 #[test]
@@ -199,7 +221,7 @@ fn hmd_069_a_run_of_the_pool_gives_the_hub_its_public_origin_and_its_web_client(
         web_root: Some(PathBuf::from("/opt/anima/web")),
         probe_deny: None,
     };
-    let pool = hosted(local, &told);
+    let pool = hosted(local, &told, None);
     assert_eq!(
         value(&pool.env, "ANIMA_PUBLIC_ORIGIN"),
         Some("https://hub.anima.ing")
@@ -221,10 +243,13 @@ fn r_030_a_hub_of_the_pool_never_reaches_the_networks_that_its_run_denies() {
         probe_deny: Some(bridge.to_owned()),
         ..Pool::default()
     };
-    let pool = hosted(local.clone(), &told);
+    let pool = hosted(local.clone(), &told, None);
     assert_eq!(value(&pool.env, "ANIMA_PROBE_DENY"), Some(bridge));
     assert_eq!(
-        value(&hosted(local, &Pool::default()).env, "ANIMA_PROBE_DENY"),
+        value(
+            &hosted(local, &Pool::default(), None).env,
+            "ANIMA_PROBE_DENY"
+        ),
         None,
         "a hub of the desktop keeps the default of the hub"
     );

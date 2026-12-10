@@ -16,7 +16,7 @@ fn held(name: &str, version: u32) -> KeyVersion {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_no_grant_no_key_and_no_active_version_are_one_answer(pool: PgPool) {
@@ -47,7 +47,7 @@ async fn r_147_no_grant_no_key_and_no_active_version_are_one_answer(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_held_and_fetched_versions_are_recorded_and_shown(pool: PgPool) {
@@ -79,7 +79,7 @@ async fn r_147_held_and_fetched_versions_are_recorded_and_shown(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_current_lists_each_granted_key_once_with_its_active_version(pool: PgPool) {
@@ -107,7 +107,7 @@ async fn r_147_current_lists_each_granted_key_once_with_its_active_version(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_deleted_device_leaves_no_consumer_row(pool: PgPool) {
@@ -130,7 +130,7 @@ async fn r_147_a_deleted_device_leaves_no_consumer_row(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_grant_needs_a_device_and_an_ungrant_needs_a_grant(pool: PgPool) {

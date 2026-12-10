@@ -2,7 +2,7 @@
 use super::super::store;
 use crate::linux::{Error, Result};
 use serde::{Deserialize, Serialize};
-use std::{fs, io::Write, os::unix::fs::OpenOptionsExt, path::Path};
+use std::path::Path;
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -35,22 +35,16 @@ pub fn observe(work: &Path) -> Result<Option<Observation>> {
 }
 
 pub fn write(work: &Path, stage: Stage, failed: bool) -> Result<()> {
-    let pending = work.join("progress.pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open(&pending)?;
-    file.write_all(&serde_json::to_vec(&Observation {
+    let bytes = serde_json::to_vec(&Observation {
         schema: 1,
         stage,
         failed,
-    })?)?;
-    file.sync_all()?;
-    fs::rename(pending, work.join("progress.json"))?;
-    fs::File::open(work)?.sync_all()?;
-    Ok(())
+    })?;
+    Ok(anima_os_maintenance::durable::replace(
+        &work.join("progress.json"),
+        &bytes,
+        0o600,
+    )?)
 }
 
 pub fn failed(work: &Path) -> Result<()> {

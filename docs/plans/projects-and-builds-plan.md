@@ -8,7 +8,7 @@ evidence: It was a proposal until 2026-11-17 (PLN-018). PRO-031 to PRO-053 have 
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 2.19. Date: 2026-12-05. Version 2.19 corrects the rows W0, W1, W3, W4, W5, W6 and W7 and the chain to what is on `dev` (K10 is version 0.6; W3 parts 1 to 3 and the K1, CLI and MCP surface of part 2 are built; TH32 and task H5 are in W4; W6 has a claim and the draft of W7 is on `dev`) and adds "The waves that finish the work route". Version 2.18 adds the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)": the draft of the change of K-E1 and K10 for task B2, with the open decision OD-W56, after a separate read. It changes no contract and no requirement. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
+Version: 2.26. Date: 2026-12-09. Version 2.26 adds PRO-072 and PRO-073 (proposed: groups as glass folders, drag to group) and tasks PL2 and PL3 (operator, 2026-12-09). Version 2.25 Version 2.25 adds PRO-071 (the facts of a repository) and task PL1 (operator, 2026-12-09). Version 2.24 records R-757 (OD-W56: a: B, b: A, c: C, d: A, e: A) and changes the section of task B2 to match: the installation token of today, and no runner check of the fork setting of a private repository; the two accepted risks are SF-424 and SF-423. It changes no contract file yet. Version 2.23 adds B8v, the reuse of proof on branch pushes. Version 2.22 records R-755: the operator approved task B8u first-hand ("yeah i approve it"), and the row of B8u no longer has [NEEDS CLARIFICATION]. The row says what GitHub showed for the two commits of B8u. It changes no requirement and no contract. Version 2.21 adds task B8u: the hub image build on `dev` and the check of the bun patch files (no R-nnn; requested by Stephen on a voice call on 2026-12-07, relayed). It notes the open item that step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast` while you work and before you push. Version 2.20 records R-750 (OD-W55): the draft of version 2.17 moves into K10 Section 15 and K8 Section 12, and the section "The key of a device" now points there; the row of task W7 says how K1 takes its fields. Version 2.19 corrects the rows W0, W1, W3, W4, W5, W6 and W7 and the chain to what is on `dev` (K10 is version 0.6; W3 parts 1 to 3 and the K1, CLI and MCP surface of part 2 are built; TH32 and task H5 are in W4; W6 has a claim and the draft of W7 is on `dev`) and adds "The waves that finish the work route". Version 2.18 adds the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)": the draft of the change of K-E1 and K10 for task B2, with the open decision OD-W56, after a separate read. It changes no contract and no requirement. Version 2.17 adds the section "The key of a device (task W7; draft for a ruling, OD-W55)": the draft of the change of K10, K8 and K1 for task W7, with the open decision OD-W55. It changes no contract and no requirement. Version 2.16 (2026-11-23) records the automatic import of earlier device groups (G3). Version 2.15 adds groups of cards on the Projects screen (PRO-059 to PRO-063, group G; R-285) and three findings of the Projects screen. Version 2.14 records targets 1 and 2 of the shorter release as built (the release calls the workflow `gates`, runs the Mac tests in a job of its own, and does not gate a content that passed on `dev`; not run on GitHub). Version 2.13 records what task B8i built (the jobs `ios`, `ios-upload` and `ios-record` of the release workflow, behind `ANIMA_IOS_BUILD` and `ANIMA_PUBLIC_TESTFLIGHT`; not run, and the archive script is task M5-4 of the mobile plan), and the plan for a shorter release in "The trial of 2026-11-18, and the time of the gates". Version 2.12 records R-217 to R-219 (the standalone file, the tap of the operator, the crate with each release) and what task B8h built with them: the jobs `cli`, `cli-publish`, `tap` and `crate` of the release workflow, behind the switch `ANIMA_PUBLIC_CLI`. Version 2.11 records the compile cache of the job `gates` and the job `bucket` of the release workflow, and what is left of task B8h when its three decisions are answered. Version 2.10 records what task R8a built (the crate `anima-cli` packages and builds from its own files; its part (3) waits for OD-W47), adds `anima` alone to the map of the release (task B8h, first part), and names what blocks the rest of B8h: OD-24 and OD-26 are not ruled. Version 2.9 records R-198 to R-204 (each push to `main` releases and daily work goes to `dev`; no limit of releases in a period; tests and comments release; the version counts the first line of `main` only; a local build can share a number; `anima` alone and then iOS join next; the unused secrets stay), says what task B8g built in the section "A release for each change of `main`", and adds the rows B8h and B8i. Version 2.8 records the answers of the evening of 2026-11-18 (R-182 to R-184, R-190 to R-195: no approval, the version from the number of commits, a release for each change of `main`, the gates in the workflow, the workflow publishes, Linux, no release server, the key on the VPS stays), adds the section "A release for each change of `main`" as a design with its questions, and the rows B8f and B8g. Version 2.7 records R-185 to R-188 (SF-003: the list at the machine; SF-006: the device list now and the device key later, task W7; SF-013: accepted; task W2 is measured on a Linux machine of the operator, OD-W39), the two facts of the pool of 2026-11-18, and the notes on what the release session decided. Version 2.6 records R-179 (the release workflow is written now, for the runners of GitHub) and R-180 (the keys are secrets of GitHub for now), and adds the section "The release workflow on the runners of GitHub" with the rows B8a to B8e. Version 2.5 records R-172 (SF-004: the daemon talks to the link over a Unix socket before any runner work; task W0), R-173 (OD-W31: the job signs, and the updater key is a secret of GitHub; he first selected that the hub signs, and withdrew it; R-173 amends R-117 and R-171; OD-W33 to OD-W37 are open for what follows), R-174 (OD-W30: the hosted hub of the operator holds the Anima project) and R-175 (he runs applications that are built on his machines; no public release until the new path can publish). Version 2.4 records R-170 (OD-W27: the runner path) and R-171 (OD-W28: a workflow on a runner of the operator can build a release), puts the chain in one table as it stands after them, and adds PRO-054 to PRO-058 with task B9 (the set-up for a coding agent and the text to copy) and the open decisions OD-W31 and OD-W32. Version 2.3 adds the section "The automatic release of Anima" and the task rows R11 to R13 and B8; it changes no requirement, and its open decisions are OD-W26 to OD-W30. Version 2.2 (2026-11-17) adds the results of task P0 and its decisions Q1 to Q4 (operator, 2026-11-17); it changes no requirement. Version 2.1 only moved this document from `programme/proposals/projects-and-builds.md` (PLN-018, operator, 2026-11-17).
 From: a side chat with the operator on 2026-11-13, sent to the planning session. Version 2 adds
 the rulings of 2026-11-16 (OD-W13) and the plan for the two build models.
 Status: the header of this document holds the state (PLN-020). History: In progress. The operator decided the six points in "Decision" (OD-W11), the points in
@@ -187,330 +187,31 @@ These requirements come from Section 4 of [w2-isolation.md](../research/work-iso
 - **PRO-069. Signing.** No job gets the Developer ID identity of the operator; the signature of a Mac release is a fixed recipe of the daemon outside each job (Section 4.4 of the record; R-116). A keychain for one job is a file in the job folder, never in the search list, deleted with the job, and its password never goes on a command line. This decides nothing of OD-W36.
 - **PRO-070. A fork on a public repository.** No job of a pull request from a fork on a public repository runs on a machine before a virtual machine for each job is measured and accepted with a ruling.
 
-## The key of a device (task W7; draft for a ruling, OD-W55)
+## The key of a device (task W7; R-750)
 
-This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
-contract K10 ([work-route.md](../../contracts/work-route.md)), contract K8
-([daemon-push.md](../../contracts/daemon-push.md)) and contract K1. The open decision is OD-W55 in
-[decisions.md](../plan/decisions.md). No code is built from it before that ruling (PLN-007). Section W7.12
-records the separate read of this text.
+Version 2.17 of this plan held the draft of the change of the contracts for task W7, with the open decision OD-W55.
+The operator ruled it on 2026-12-05 (R-750): option A for questions a, b, d and e, and option C for question c.
+The text is now in the contracts, and this plan does not copy it (PLN-016):
 
-### W7.1 Why, and what the key does not do
-
-R-186 asks for "a key of the device that signs each claim and each request for a secret, so that a daemon
-token alone gets no secret", before a machine that the operator does not own alone takes work. Four more
-rulings wait for the same task: R-230 (the signature of the operator on a removal of volumes), R-231 (the
-environment file of an application), R-236 (a signature of the hub or of the operator on each request on the
-socket of the applications program, SF-039) and R-460 (the prompts, results and summaries of an agent thread).
-SF-006 and SF-026 name the key as the planned control.
-
-What the key stops, and what it does not stop:
-
-| A person who has | Today | With a key in a file | With a key in the hardware |
-| --- | --- | --- | --- |
-| The daemon token only (a log, a screen, a copy of the Keychain item or of the token file alone) | Each request of the device | No signed request (W7.5) | No signed request |
-| A copy of the folder of the daemon (a backup, a disk image, a stolen disk) | Each request of the device | Each request of the device: the key file is in the copy | No signed request: the key cannot leave the chip |
-| A program that runs as the user of the daemon on the machine, now | Each request of the device | Each request of the device | Each request of the device, while it runs there: it can ask the chip to sign |
-| Control of the hub | What K10 Section 3 says | The same | The same |
-
-Thus the key of the device does not protect a machine from a program on that machine, and it does not protect a
-machine from its hub. It makes a stolen token useless away from the machine. A key in the hardware also makes a
-copy of the files useless. Section W7.9 gives the two keys that the key of the device cannot replace.
-
-### W7.2 The algorithm
-
-ECDSA with the curve P-256 and SHA-256 (ES256), on each system. It is the one algorithm that the Secure
-Enclave of a Mac, a TPM 2.0 and the TPM provider of Windows each have. Ed25519, which the daemon already uses
-elsewhere, is not in the Secure Enclave and is in almost no TPM. A key in a file uses the same algorithm, so the
-hub has one way to check a signature.
-
-### W7.3 Where the key is made and kept
-
-The daemon makes the key itself, at its first enrolment or at its first start after the update that has W7.
-No person types a value, and no person moves a file (the zero-touch rule of the operator). The private part never
-leaves the machine and never goes to the hub, to a log or to a command line (LOG-007).
-
-| System | First choice: a key in the hardware (kind `hardware`) | When there is no such hardware: kind `file` |
-| --- | --- | --- |
-| Linux, also AnimaOS | A key of the TPM 2.0 (`/dev/tpmrm0`), a child of the standard storage key of the owner hierarchy. The daemon keeps the wrapped key (the blob that only this TPM can load) in the file `device-key.tpm` in its folder, mode `0600`, written to a temporary file and renamed, as the token. The user of the daemon must be able to open `/dev/tpmrm0` (on most distributions: the group `tss`); the installer and AnimaOS add it. When the owner hierarchy has an authorization value, or the TPM refuses, the daemon uses a key of kind `file` | A PKCS#8 file `device-key` in the folder of the daemon, mode `0600`, written as the token is (K8 Section 2) |
-| macOS | A key of the Secure Enclave (a Mac with Apple silicon or the T2 chip), made with no condition of user presence, because the daemon runs with no person. The daemon keeps the wrapped form of the key (data that only this Secure Enclave can use) in one Keychain item beside the token | The private key in one Keychain item beside the token (an Intel Mac with no T2 chip) |
-| Windows | A key of the Microsoft Platform Crypto Provider (the TPM), stored by name for the account that runs the daemon, marked not exportable | A key of the Microsoft Software Key Storage Provider. "Not exportable" there is only a policy: DPAPI protects the key and an administrator can take it out, so it is kind `file`. The daemon makes the key this way when a Windows machine takes work |
-| iOS, iPadOS | No daemon runs there, and no such device takes work. The key of the device does not apply. Question d gives a different key, the key of the operator, to the client on iOS | — |
-
-- The daemon says the kind of its key to the hub. The hub cannot prove it: this draft has no attestation of a TPM
-  or of the Secure Enclave. The hub shows the kind as the daemon said it, with the words "said by the machine".
-- pop-os, the Linux machine of the operator, shows no TPM device (2026-12-05). It would have a key of kind `file`.
-- To prove on a real machine in the build task, each with an entry in
-  [need-human-testing.md](../need-human-testing.md) when it is built (PLN-014): (1) on macOS, the way that the
-  daemon, a program in Rust that runs with no person, makes and uses a key of the Secure Enclave: a small Swift
-  part that calls CryptoKit `SecureEnclave.P256`, or `SecKeyCreateRandomKey` with
-  `kSecAttrTokenIDSecureEnclave`; the code signature and the entitlements that each needs; a development build
-  that is not signed; and a daemon that runs as root; (2) a TPM key for the user of the daemon on AnimaOS and on a
-  Linux distribution of the one-line installation.
-
-### W7.4 How the hub learns the public part
-
-**The identity of the hub.** `Enrolled` (K8 Section 3) gains the member `hub`: a UUID that the hub makes one time
-and keeps in its database. A hub that is restored from its database keeps it. The daemon keeps it with its token.
-It is the same for each kind of origin of K8 Section 1 (HTTPS, the socket of the link, the socket of a hosted hub
-for its own daemon), so a signature names one hub with no rule for each origin. The hub refuses a signature that
-names a different value. A device that enrolled before W7 gets the value in the answer of the route
-`POST /daemon/v1/device-key` below.
-
-**At the enrolment (K8 Section 3).** The request gains the member `key`:
-
-```json
-{
-  "code": "anima_enrol_…",
-  "key": { "algorithm": "ES256", "public": "<base64url of the SubjectPublicKeyInfo, DER>", "kind": "hardware", "proof": "<base64url signature>" }
-}
-```
-
-- `proof` is the signature of the text `anima-device-key-v1 enrol` and the code, so the hub knows that the daemon
-  holds the private part. The hub checks it in the transaction that uses the code. A wrong proof is the same
-  `401 ENROLMENT_REFUSED` as a wrong code, and the code is used.
-- The hub keeps, with the device: the public part, the key identifier (the base64url of the SHA-256 of the public
-  part), the kind, the time and the state `confirmed`. An enrolment with a code is a confirmation: the operator
-  made the code.
-- A new enrolment replaces the key, as it replaces the token. The replaced key becomes `retired`.
-
-**A device that is already enrolled, or that lost its key.** A new route of K8:
-`POST /daemon/v1/device-key`, with the daemon token and the body `{ "device", "key" }` (with `proof` over the
-text `anima-device-key-v1 add`, the device and the identity of the hub). The answer is `{ "hub": "<UUID>",
-"state": "waiting" }`, or `"confirmed"` under option C of question c. The hub never replaces a `confirmed` key by
-itself.
-
-- The hub refuses a key that was `confirmed` or `retired` for a device before, so an old key file from a backup
-  cannot come back.
-- The hub writes an event and a notification: "A new device key for <device> waits for you". The device page
-  shows the key identifier, the kind, the time and the address that sent it, and the last time that the current
-  `confirmed` key signed a request. The machine shows its key identifier with `anima-daemon device-key show`.
-- The operator confirms it with a login (question c). The K1 mutation takes the key identifier that the operator
-  compared; the hub refuses it when the waiting key is a different one. Then the key is `confirmed`, and the key
-  that was `confirmed` before is `retired`.
-- One device has at most one waiting key. A new one replaces the earlier waiting key and writes a new event.
-- The limit: a thief with the token can send a key first. The comparison of the key identifier on the screen and
-  at the machine is the control, and it needs a look at the machine (in person or through a session). An operator
-  who confirms with no comparison can confirm the key of the thief. Option B of question c (a new enrolment at the
-  machine) has the same need of a visit. Option C has no comparison.
-
-### W7.5 What is signed
-
-After the enrolment, each request of the daemon to the hub carries one header (question e). That is each route of
-K10 (Section 2: claim, report, secret; Section 6.5: each route of an agent thread; the private artifact route
-`POST /work/v1/artifact`) and each route of K8 other than the enrolment (the push, also with `agentThreads`; the
-entries of a thread; the renewal; the fetch of an operational key; the two routes of the update; the result of the
-screen sharing). One rule for each route leaves no route that a thief with the token can still use.
-
-```text
-Anima-Signature: v1; key=<key identifier>; time=<RFC 3339 UTC, seconds>; nonce=<base64url of 16 random bytes>; sig=<base64url of r and s, 64 bytes>
-```
-
-The signed text is these seven lines, joined with a line feed, in UTF-8:
-
-```text
-anima-work-signature-v1
-<the identity of the hub (W7.4)>
-<the method> <the path, with no query>
-<the device>
-<time>
-<nonce>
-<the SHA-256 of the exact bytes of the body, as 64 lower-case hex characters>
-```
-
-- For `POST /work/v1/artifact` the last line is the five values of the headers `Anima-Artifact-Job`,
-  `Anima-Artifact-Attempt`, `Anima-Artifact-Bytes`, `Anima-Artifact-Archive` and `Anima-Artifact-Manifest`,
-  joined with a space, in place of the hash of the body. The hub checks the signature before it reads the body,
-  and it already checks the body against these digests.
-- The body is in the signature, so a changed body fails. The identity of the hub is in it, so a request for one
-  hub is not valid at a different hub.
-- The hub checks the token first (K8), then the signature, then the body. The signature must be by the
-  `confirmed` key of the device of the token.
-- The cost: a key in a TPM signs in some tens of milliseconds. The daemon signs at most a few requests in 10
-  seconds (a claim each 10 seconds, reports, a push each minute).
-- The answer of the hub is not signed by the device key. It comes over HTTPS or the link, as today. The hub
-  signature of an item for the applications program is question d.
-
-### W7.6 Replay
-
-- The hub refuses a `time` more than 120 seconds before or after its own clock.
-- The hub keeps each pair of device and `nonce` for 300 seconds and refuses a pair that it has. A daemon makes a
-  new `nonce` for each request, also for a request that it sends again.
-- The daemon takes the time from its clock, corrected by the `Date` header of the last answer of the hub. A machine
-  with a wrong clock thus still signs a time that the hub accepts.
-- One refusal for each failure: `401 SIGNATURE_REFUSED` (a new code of K10 Section 11 and K8 Section 6), with no
-  word on which test failed: no header, an unknown key, a bad signature, a time out of the window, a nonce that was
-  used. The daemon sends the request one more time with a new time and nonce. When it gets the code again, it does
-  what K10 Section 11 says for `401 TOKEN_REFUSED`: it ends each item that it holds and sends no claim for one hour.
-  For an `agent_thread` item it follows K10 Section 6.5, which does not kill a local thread that already started.
-  It shows "This machine's device key is not accepted".
-- Each `SIGNATURE_REFUSED` is in the event log with the device, at most once a minute (as K8 Section 6). The first
-  in an hour also makes a notification: it can be a thief with the token.
-
-### W7.7 Rotation and loss
-
-- **Rotation.** The daemon makes a new key with each renewal of its token (K8 Section 5, once in about 335 days).
-  It stores the new key before it sends the renewal. The body of the renewal gains `key`, as in W7.4, and the
-  request is signed by the current key. The hub keeps the new key beside the new token, as K8 Section 5 keeps the
-  new token beside the current one. A request with the current token is checked with the current key; a request
-  with the new token is checked with the new key. The first use of the new token makes the new key `confirmed` and
-  the old key `retired`, in the transaction that stops the old token. A lost answer to the renewal thus costs
-  nothing: the daemon sends the renewal again with the same new key.
-- **A rotation at once.** The operator can ask for a rotation from the device page. The hub then sets a flag that
-  the next `Accepted` of the push gives to the daemon, and the daemon renews at once, with a new key.
-- **Loss.** The key is lost when the disk is cleared, the TPM is cleared, the Keychain item goes, or the system
-  goes to a different computer (a key in the hardware does not move with a backup; that is the purpose). The daemon
-  then has a token and no key. It sends a new key to `POST /daemon/v1/device-key` (W7.4), and takes no work until
-  that key is `confirmed`. Option C of question c does not apply to a loss.
-- **Removal.** The operator can remove the key of a device with a login. The device then gets what a daemon with no
-  key gets (W7.8). The removal of a device and the change of the device away from the daemon remove its key; a new
-  enrolment replaces it (W7.4).
-- The hub writes an audit entry for each key that is added, confirmed, replaced, retired or removed, with the
-  actor, the device and the key identifier (LOG-005).
-
-### W7.8 What a daemon without a key gets
-
-A daemon of a version before W7, a daemon whose key waits for the operator, and a daemon whose key was removed
-each have no `confirmed` key. Question b. The recommended rule:
-
-- Each claim gets `204`, with no item, of each work type. The hub shows the machine as "Needs a device key" for
-  work, as it shows "Needs an update" today (USE-008).
-- Each secret request gets `409 SECRET_REFUSED`. Each report gets `409 NOT_HOLDER`, because such a device holds no
-  item.
-- The push of K8 still works for metrics, but the hub keeps no `agentThreads` summary, no thread entry and no
-  result of the screen sharing of such a device. The renewal and the fetch of an operational key are refused as
-  for a wrong signature. The route `POST /daemon/v1/device-key` and the routes of the update stay open, so the
-  daemon can get its key confirmed and can update.
-- From the day the hub has W7, a request of a device whose key is `confirmed` and that has no signature gets
-  `401 SIGNATURE_REFUSED`. There is no way back to the token alone for that device.
-- With step 1 of the build order (W7.11) R-186 is met, and the accepted risks R-231 (for a stolen token) and R-460
-  end. SF-006 and SF-026 can close when the code exists. SF-039 closes only with step 3 (the key of the hub).
-
-### W7.9 The hosting items that name W7 (question d)
-
-R-230 asks for the signature of the operator on `application_remove` with `volumes` true. K10 Section 6.4.9 asks
-the same for `application_back` with `data` true. R-236 asks for "a signature of the hub or of the operator" on
-each request on the socket of the applications program. The key of the device cannot give these: the applications
-program checks a request that comes from the daemon, and the daemon has the key. These need keys that the machine
-does not have.
-
-**The key of the hub (R-236).**
-
-- The hub makes one ES256 key at its first start with W7. It keeps the private part in its database, encrypted with
-  the key of SEC-004, as it keeps its other secrets. A change of that key by SEC-012 does not change this key. A hub
-  that is restored from its database keeps it.
-- The hub signs each container item. The signed text is `anima-item-signature-v1`, the identity of the hub, the
-  device, the item identifier, the attempt, the end of the lease, and the SHA-256 of the item as JSON in the
-  canonical form of RFC 8785.
-- The daemon gives the item and its signature to the applications program on the socket. The applications program
-  checks the signature with the key of the hub that it recorded. It checks that the end of the lease is not past
-  when it starts the item. It refuses a pair of item identifier and attempt that it saw before (`member_unknown`):
-  a new attempt has a new pair. It keeps these pairs in its own state file, across a restart, until the end of
-  each lease.
-- The public part of the key of the hub is recorded with the pair of K10 Section 6.4.2. The program that the
-  administrator runs to set "Manage applications" on shows the key identifier that the daemon reports. The
-  administrator compares it with the settings screen of the hub, and the program writes it into the settings.
-- A new key of the hub (a new hub, or a hub whose database is lost) is a new hub for the machine: the applications
-  program refuses each container item until the administrator sets "Manage applications" on again, as K10
-  Section 6.4.2 already says for a different pair.
-- Requests on the socket that stay with no signature: the read of the settings and of the state, which changes
-  nothing (K10 Section 6.4.1: "No request on the socket changes a setting of Section 6.4.2"); and the terminal of a
-  container (below). Each request that runs an item needs the signature of the hub.
-
-**The key of the operator (R-230).**
-
-- R-292 item (8) says "no keys of clients are planned" for threads. Option A of question d adds one key of a client
-  for these two items only: `application_remove` with `volumes` true, and `application_back` with `data` true.
-- The client of the person makes one ES256 key on its own device: on macOS and iOS in the Secure Enclave with the
-  condition of user presence (Touch ID, Face ID or the code of the device at each signature); on Linux and Windows as
-  in W7.3, with the confirmation of the dialog only. The client registers the public part at the hub with a login.
-- When the person confirms such a removal or way back, the client signs the text `anima-operator-signature-v1`, the
-  identity of the hub, the device, the application, the type, `volumes` or `data`, an intent identifier and an
-  expiry 10 minutes later. The mutation carries the signature; the hub puts it in the item.
-- The applications program checks it with the keys of the operator that the administrator accepted at the machine.
-  It checks the expiry with its clock, and keeps each intent identifier until its expiry. With no valid signature
-  it refuses with `not_at_machine`.
-- The administrator accepts a key of the operator when they set "The hub may delete volumes" on. They compare the
-  key identifier that the program shows with the one that the client computes from its own local key
-  (`anima operator-key show`, or the settings of the desktop application, which read the key on that device). They
-  do not compare it with a screen of the hub: a hub under the control of a different person can show its own key.
-- To remove the key of a lost client, the administrator removes it at each machine. The hub cannot remove it there.
-
-**The terminal of a container is not in this list.** The operator decided on 2026-12-05 (decision D2 of the review
-of task H12, SF-407; the ruling is recorded on the branch `hosted/h12-rulings` and is not on `dev` yet): the
-terminal does not wait for task W7. Its guard is the setting "Container terminal" at the machine. The applications
-program accepts a terminal request with no signature of the hub or of the operator. A later ruling can add it with
-the same key of the hub.
-
-What these do not stop: a person who controls the hub can still sign each item with the key of the hub, as K10
-Section 3 says today. The key of the operator stops that for the two items that delete data, because the hub does
-not have it.
-
-### W7.10 What it adds for a person (CMD-030)
-
-- Confirm a waiting device key (with its key identifier), ask for a rotation, remove a device key; register and
-  remove a key of the operator at the hub. Each is a mutation of K1 with an `anima` command, closed to an API key,
-  and with no MCP tool: each is a trust decision (MCP-005; Section 7 of [cli-mcp-plan.md](cli-mcp-plan.md)).
-- `anima operator-key show` reads the key on the device of the person and makes no request.
-- The kind, the key identifier, the state and the last signed request of the key of a device are fields of a
-  device in K1, and of `anima device show`. They are not secret, so the MCP device tool can show them (MCP-004 is
-  not touched).
-- K1 changes only by a ruling (CON-001). The exact fields are written with the build, as for OD-W50.
-
-### W7.11 The questions of OD-W55
-
-| Question | A | B | C | Recommendation |
-| --- | --- | --- | --- | --- |
-| a. Where the key of the device is kept | In the hardware when the machine has it, else in a file; the hub shows which, "said by the machine" | In a file on each machine | Only in the hardware; a machine with no TPM or Secure Enclave takes no work | A. B adds little against a copy of the files. C stops pop-os and each Intel Mac with no T2 from work |
-| b. What a daemon with no confirmed key gets | No item of any type, no secret, and no thread data (W7.8) | Items with no secret only (for example `container_action`, `build` with no secret) | As today, until the operator sets a switch in the hub | A. It is the one rule that closes R-231 and R-460, and the daemon makes its key with no person |
-| c. How a device gets its first key after the update, and a new key after a loss | The operator confirms each key with a login, after a comparison of the key identifier at the machine | A new enrolment at the machine, with a new code | For a device that enrolled before W7 only, and only in the first 7 days after the hub has W7: the hub takes the first key as `confirmed` with no person (trust on first use) and shows it as "accepted on first use". After the 7 days, and for each loss, A | C. It keeps the zero-touch rule. Today only machines that the operator owns alone take work (R-186), so a thief who has a token and sends a key first is the risk that C accepts. With A, each machine takes no work until the operator looks at it |
-| d. The hosting items | The key of the hub on each container item (R-236) and the key of the operator on the two items that delete data (R-230), each accepted by the administrator at the machine. Changes R-292 item (8) for these two items only | The key of the hub only; R-230 is changed to "the hub or the operator" | Not in W7; R-231 for the hub and R-236 stay accepted risks, and a later task does it | A, built after the key of the device, as step 3 |
-| e. Which routes are signed | Each route of K8 and K10 after the enrolment (W7.5) | Only the routes of K10, with the renewal and the fetch of an operational key of K8; the thread summaries and entries of K8 and the screen sharing stay with the token alone, and R-460 does not end | Only the claim, the secret and the report of K10, as R-186 names | A. B and C leave routes that a stolen token can still use: a renewal that shuts out the real daemon, false thread summaries |
-
-The build order, with option A of each question: (1) the key of the device, its enrolment, the signature of the
-routes of K10 and K8, the refusal, the rotation and the loss; (2) the person functions of W7.10; (3) the key of the
-hub and the key of the operator for the applications program. Step 1 is what R-186 needs before a machine that the
-operator does not own alone takes work.
-
-### W7.12 The separate read of this text
-
-A reviewer agent separate from the session that wrote this section read its first form on 2026-12-05 against
-K10, K8, R-186, R-230, R-231, R-236, R-292, R-460, the H12 decision D2 and SF-006, SF-026, SF-039 and SF-407. It
-found 2 High, 4 Medium, 4 Low and 1 Note. This form has the changes for each:
-
-- High: routes with no signature (the artifact route of K10, the thread summaries and entries and the screen
-  sharing of K8), so "R-460 ends" was not true: W7.5 signs each route after the enrolment; question e asks it.
-- High: a waiting key could change between the comparison and the click: the mutation takes the key identifier,
-  and a key that was used before is refused (W7.4).
-- Medium: the rotation was not safe for a lost answer: the new key waits beside the new token (W7.7), and a
-  rotation at once has a way.
-- Medium: the key of the hub: the pair of identifier and attempt, the end of the lease, a state that a restart
-  keeps, the place of the key (SEC-004 in place of K8 Section 2), and a new key of the hub (W7.9).
-- Medium: the key of the operator: the comparison is with the client, not with a screen of the hub; the removal
-  of a lost client is at each machine; R-292 item (8) is named (W7.9, question d).
-- Medium: the identity of the hub had no value for each kind of origin: it is now a UUID that `Enrolled` gives
-  (W7.4).
-- Low: the refusal of the signature now follows K10 Section 6.5 for a thread that started (W7.6); MCP-005 in place
-  of MCP-004 for a trust decision; the requests on the socket that stay with no signature are named (W7.9); the
-  version line of this plan; "replaces" for a new enrolment in each place.
-- Note: the platform facts were found correct; the macOS and TPM points to prove are in W7.3, and a Windows key of
-  the software provider is kind `file`.
-- The reviewer said that the generated operator queue does not show the row. That is by design: the queue reads
-  numbered decisions only, and the merge into `dev` gives the placeholder its number and writes the queue again
-  (PLN-021, PLN-023).
-- The reviewer named two points that needed a question of the operator that the first form did not ask: the
-  routes of K8 (now question e) and the first key of a device that enrolled before W7 with the zero-touch rule
-  (now option C of question c). Its last line: the other points are changes of the text only.
-
-No second read of this corrected form was done.
+- [K10 Section 15](../../contracts/work-route.md#15-the-key-of-a-device-version-07-task-w7) (version 0.7): why, the
+  algorithm, where the key is kept on each system, the states of a key and the first 7 days, what is signed, the
+  replay window, the rotation and the loss, what a daemon with no key gets, the key of the hub and the key of the
+  operator, the functions for a person, the order of the build, and the record of the separate read.
+- [K8 Section 12](../../contracts/daemon-push.md#12-the-key-of-a-device-task-w7): the messages of K8.
+- K1: the fields and mutations of K10 Section 15.10 go into `contracts/schema.graphql` in the commit of the hub code
+  that serves them, with no `@pending` mark (the row of task W7).
 
 ## The GitHub provider for runners (task B2; draft for a ruling, OD-W56)
 
-This section is a draft. It changes no contract. It is the text that a ruling (CON-001) would take into
-contract K-E1 ([sources.md](../../contracts/extensions/sources.md), Sections 1, 7, 11 and 13) and contract K10
-([work-route.md](../../contracts/work-route.md), Sections 6.2, 7 and 8). It needs no change of K1. The open
-decision is OD-W56 in [decisions.md](../plan/decisions.md). No code is built from it before that
-ruling (PLN-007). Section B2.12 records the separate read of this text.
+This section was a draft for a ruling. Ruling R-757 of [rulings.md](../rulings.md) (operator,
+2026-12-06) approves it with these answers to the questions of B2.11: a: B, b: A, c: C, d: A, e: A. The text
+below is the approved form, changed for a: B (B2.4) and c: C (B2.7). It is the text that goes into contract K-E1
+([sources.md](../../contracts/extensions/sources.md), Sections 1, 11 and 13) and contract K10
+([work-route.md](../../contracts/work-route.md), Sections 6.2, 7 and 8) (CON-001). This commit does not change
+the contract files: that change and the code start only when the operator asks for the build of task B2
+(PLN-007). It needs no change of K1. The decision is OD-W56 in [decisions.md](../plan/decisions.md).
+The operator accepted two risks for a and c: SF-424 and SF-423 of
+[security-findings.md](../security-findings.md). Section B2.12 records the separate read of the draft.
 
 ### B2.1 What task B2 gives, and to whom
 
@@ -527,7 +228,7 @@ each request for a secret (task W3, part 1). Thus each `runner` item of task W4 
 | Remove a runner | `DELETE /repos/{owner}/{repo}/actions/runners/{runner_id}` | Change | Administration, write | The end of an attempt (K10 Section 6.2), runners off (PRO-046), the clean-up of B2.6 |
 | List the runners | `GET /repos/{owner}/{repo}/actions/runners` | Read | Administration, read | The clean-up of B2.6; the set-up of PRO-055 |
 | Read the queued jobs | `GET …/actions/runs?status=queued`, then `GET …/actions/runs/{run_id}/jobs` (F11) | Read | Actions, read (F11) | The set-up of PRO-055; later the on-demand mode of PRO-042 |
-| Read the fork settings | `GET /repos/{owner}/{repo}` (the visibility), `GET …/actions/permissions/fork-pr-contributor-approval` and `GET …/actions/permissions/fork-pr-workflows-private-repos` (F24) | Read | Metadata, read; Administration, read (F24) | The check before each registration and in each clean-up (B2.7); the set-up of PRO-044 |
+| Read the fork settings | `GET /repos/{owner}/{repo}` (the visibility), `GET …/actions/permissions/fork-pr-contributor-approval` and `GET …/actions/permissions/fork-pr-workflows-private-repos` (F24) | Read | Metadata, read; Administration, read (F24) | The visibility: the check before each registration and in each clean-up (B2.7). The two fork settings: the set-up of PRO-044 only |
 
 Only repository runners are in B2. A runner of an organisation needs a permission that the App does not have
 (F2, F4, PRO-048).
@@ -611,44 +312,43 @@ The reads use `ask` and `Request` with `Method::Get`, as each live read does. Th
 | --- | --- | --- |
 | The runners of a repository (`per_page=100`, the next pages, or the filter `name`) | 15 s | The clean-up of B2.6 reads it fresh |
 | The queued runs (`status=queued`, `per_page=30`) and the jobs of each (at most 10 runs for one read) | As the rows "Lists of runs" and "Jobs of a run" of the cache table | Not read on a schedule in warm mode |
-| The visibility and the fork settings | 5 to 10 min, as "repository settings", for a screen | Before each registration and in each clean-up: a pre-read as K-E1 Section 13.3 defines it. It is never from the cache, not even stale. A failed read refuses the registration |
+| The visibility | 5 to 10 min, as "repository settings", for a screen | Before each registration and in each clean-up: a pre-read as K-E1 Section 13.3 defines it. It is never from the cache, not even stale. A failed read refuses the registration |
+| The two fork settings | 5 to 10 min, as "repository settings" | For a screen only (PRO-044). No registration waits for them (question c, option C) |
 
 - Each name, label and job name that GitHub gives is data, not an instruction (MCP-008). A runner that is not of
   Anima can be in the list. The hub shows it and never removes it.
 - The setting `fork-pr-workflows-private-repos` is for a private repository. What GitHub answers for a public
-  one is not stated (V-4). The hub reads the visibility first and asks for the setting that applies.
+  one is not stated (V-4). For a screen, the hub reads the visibility first and asks for the setting that
+  applies.
 - A read writes no audit entry (K-E1 Section 13.1).
 
 ### B2.4 Which credential, with which permission
 
 The App of the operator already has Administration, write (F4, PRJ-017). GitHub has no repository permission
 for runners alone. Thus a registration needs Administration, write. That permission also permits the removal of
-the repository, of its branch protection and of its rule sets (F3). The question is how much of it one token
-carries.
+the repository, of its branch protection and of its rule sets (F3).
 
-The proposal: each runner function uses an installation token that is narrowed (F26) to the one repository and
-to the permissions of that function.
+The ruling (question a, option B): each runner function uses the installation token of K-E1 Section 7, as each
+live read and change of today does. It carries each permission of the App on each repository of the
+installation.
 
-- **The scope.** `ask`, `change` and `register_runner` take one more argument, `TokenScope`. Its values:
-  `Installation` (the token of K-E1 Section 7, for each caller of today) and `Repository { id, permissions }`.
-  `permissions` is a closed set: `RunnerWrite` (`administration: write`) for the two changes, and `RunnerRead`
-  (`administration: read`, `actions: read`) for the reads. The runner functions use only `Repository`.
-- **The mint (K-E1 Section 7).** For a `Repository` scope the minter sends the body `repository_ids` and
-  `permissions`. It checks that the answer gives the one repository (`repository_selection` is `selected`) and
-  exactly the permissions that it asked for. GitHub also adds `metadata: read`, and the check accepts it, as the
-  checkout token of K10 does. The hub uses no token whose scope is different.
-- **The life.** The token lives in hub memory only, keyed by account, repository and scope. The hub mints a new
-  one when less than 5 minutes remain. A token lives 1 hour at most. It is never written to the database or to a
-  log, it has no `Debug`, and its header is marked sensitive (K-E1 Section 7).
+- **No new scope.** `ask`, `change` and `register_runner` take no token scope. K-E1 Section 7 does not change.
+- **The life.** As K-E1 Section 7 says today: the token lives in hub memory only, at most 1 hour. It is never
+  written to the database or to a log, it has no `Debug`, and its header is marked sensitive.
 - The App key stays sealed in `credentials.source_secrets` (K-E1 Section 6), unchanged.
+- The checkout token of K10 ("Private source checkout capability") stays narrowed, as K10 says. This ruling does
+  not change it.
 
-A narrowed token with Administration, write can still remove its one repository (F3). It cannot touch a
-different repository, and it cannot change the code of the repository.
+**The risk that the operator accepted** (SF-424, reason "Single operator"). A token that leaks from hub
+memory can remove each repository of the installation, its branch protection and its rule sets, and can change
+its code and its workflows, for the rest of its hour (F3, F4). With option A (a token narrowed to one repository and one permission,
+F26), the same leak could remove its one repository and no other. The hub sends the token only to GitHub, and the
+JIT configuration that leaves the hub is not the token (B2.5). The narrowed token of option A stays possible in a
+later ruling: it adds a scope argument and a change of K-E1 Section 7.
 
-The other choices are in question a of B2.11. The installation token of today carries each permission of the App
-on each repository. A fine-grained personal access token is a long-lived secret that a person types, which the
-zero-touch rule of the operator does not want, and K-E1 Section 7b gives an account with a key no named change.
-A classic personal token needs the scope `repo`, which is each repository.
+The other choice (option C of question a) was a personal access token of the operator. A fine-grained one is a
+long-lived secret that a person types, which the zero-touch rule of the operator does not want, and K-E1 Section
+7b gives an account with a key no named change.
 
 ### B2.5 Where the JIT configuration is (LOG-007)
 
@@ -705,7 +405,7 @@ sealed copy, unlike the checkout token of K10.
   again, and the runner goes when the job ends.
 - **The clean-up.** It runs at the start of the hub and every 5 minutes. It covers each repository that has
   runners on, and each repository that has a row with no confirmed removal, also after runners off. For each such
-  repository it reads the visibility and the fork setting (B2.7) and the runners, fresh. It removes the runner of
+  repository it reads the visibility (B2.7) and the runners, fresh. It removes the runner of
   each row whose attempt is not current (reason `orphan`). It also removes the runner of a row that GitHub shows
   offline 15 minutes after the time in the row, because no machine started it (reason `not_started`).
 - **Only its own runners.** The hub removes only a runner whose name is in one of its own rows. It never removes
@@ -727,42 +427,52 @@ What Anima cannot do:
 PRO-070 (R-467) says that no job of a pull request from a fork on a public repository runs on a machine before a
 virtual machine for each job is measured and accepted with a ruling.
 
-What the hub does: before each registration, the pre-read of B2.3 reads the visibility and the fork setting of
-the repository. The hub makes no registration, and answers `SECRET_REFUSED`, in these cases:
+What the hub does: before each registration, the pre-read of B2.3 reads the visibility of the repository. The
+hub makes a registration only when the visibility is `private`. It makes none, and answers `SECRET_REFUSED`, in
+these cases:
 
-- **The repository is public.** On a public repository the approval of GitHub (F18) is the only gate. After an
-  approval, the job of a fork runs on the warm runner, and the hub cannot keep it off. Thus with a warm runner the
-  one way to obey PRO-070 is no runner for a public repository. This makes OD-W18 narrower: OD-W18 permitted a
-  public repository with one more confirmation (question b).
-- **The repository is private and `run_workflows_from_fork_pull_requests` is true** (F21; question c).
-- **The pre-read failed or gave a value that the hub does not know.** The hub never takes a missing value as safe.
+- **The repository is public** (question b, option A). On a public repository the approval of GitHub (F18) is
+  the only gate. After an approval, the job of a fork runs on the warm runner, and the hub cannot keep it off.
+  Thus with a warm runner the one way to obey PRO-070 is no runner for a public repository. This makes OD-W18
+  narrower: OD-W18 permitted a public repository with one more confirmation.
+- **The pre-read failed or gave a different value** (for example `internal`). The hub never takes a missing
+  value as safe.
+
+**A private repository whose owner lets fork pull requests run workflows** (question c, option C). The settings
+of the owner decide: the hub makes the runner, and it does not read `run_workflows_from_fork_pull_requests`
+(F21) before a registration. When the owner turns that setting on, a person who can fork the private repository
+can make a pull request whose job runs on the machine of Anima. GitHub gives that job a write token or the
+secrets only if the owner also turned those settings on (F21). GitHub warns against a self-hosted runner on a
+private repository that persons can fork (F22). The operator accepted this risk
+(SF-423, reason "Single operator"). The screen of PRO-044 can still show the setting.
 
 **The effect on `TheArctesian/anima.ing` and on OD-W29.** The repository is public. With option A of question b,
 it gets no runner of Anima until a ruling accepts a virtual machine for each job, also after tasks W2 and S. This
 follows from PRO-070 already; option A makes it explicit. Thus option B of OD-W29 (one runner for the release
 workflow of task B8 before S) is not possible, and option A of OD-W29 also means no runner after S. Option C of
 OD-W29 (the release from a private copy of the repository) is still possible. The runner path of task B8 waits
-for that choice. Options B and C of question b each need a ruling that changes PRO-070.
+for that choice. Options B and C of question b each needed a ruling that changes PRO-070; the ruling did not take
+them.
 
-**A change of the repository after a registration.** The visibility or the fork setting can change while a
-runner waits or runs. The clean-up of B2.6 reads them every 5 minutes. When it, or a pre-read, finds a repository
-in one of the cases above, the hub stops each `runner` item of that repository, idle or busy, with the stop of K10
+**A change of the repository after a registration.** The visibility can change while a runner waits or runs.
+The clean-up of B2.6 reads it every 5 minutes. When it, or a pre-read, finds a repository in one of the cases
+above, the hub stops each `runner` item of that repository, idle or busy, with the stop of K10
 Section 7 (`stop.reason` is `fork_rule`). Then it removes each runner (reason `fork_rule`) and writes a Warning
 event. A runner can thus take a job of a fork in the 5 minutes before the hub sees the change. That job can run
-until the stop reaches the machine. Question e asks the operator to accept this time, or to choose a different
-rule. A webhook would make the time shorter; the receiver is not built (WHK-001 to WHK-010).
+until the stop reaches the machine. The operator accepted this time (question e, option A). A webhook would make
+the time shorter; the receiver is not built (WHK-001 to WHK-010).
 
 **The event.** For each refusal by the fork rule the hub writes a Warning event, at most once an hour for each
-repository, with the slug of the project: "Anima made no runner for the project <slug>: forks can run workflows
-there." (or "…: the repository is public."). The refusal event of K10 Section 10 names only the code. Task B4
+repository, with the slug of the project: "Anima made no runner for the project <slug>: the repository is
+public." (or "…: Anima could not read the visibility of the repository."). The refusal event of K10 Section 10 names only the code. Task B4
 does the same check before it puts a `runner` item in the queue, so that items do not fail again and again. That
 is text of B4, not of this ruling.
 
 ### B2.8 Rate limits
 
-- **The cost.** One job in warm mode costs four requests: the visibility, one fork setting, the registration and
-  the removal. One clean-up costs three requests for each repository (the visibility, one fork setting, the
-  runners), so 36 an hour for each repository. GitHub gives an installation at least 5,000 requests an hour
+- **The cost.** One job in warm mode costs three requests: the visibility, the registration and the removal. One
+  clean-up costs two requests for each repository (the visibility and the runners), so 24 an hour for each
+  repository. GitHub gives an installation at least 5,000 requests an hour
   (K-E1 Section 13.1).
 - **The reserve.** The registration and its pre-reads are `Reserve::Kept`: they stop while 500 or fewer remain,
   as a change of an API key does. The removal and the reads of the clean-up are `Reserve::Spendable` and are never
@@ -801,7 +511,7 @@ is text of B4, not of this ruling.
 - **The release** of the configuration to the holder keeps its own entry of K10 Section 8. One job thus has
   three entries: the registration, the release and the removal.
 - **The event.** K-E1 Section 13.6 gives each change an event. In warm mode that is two events for each job.
-  The proposal (question d): no Info event for the two changes. One Warning event for each `refused` or `unknown`
+  The ruling (question d, option A): no Info event for the two changes. One Warning event for each `refused` or `unknown`
   registration, one for each series of removal tries that does not end in its first hour, and one when a series
   reaches `removal_failed`. The words name the project slug and numbers only (K-E1 Section 13.6).
 - A refusal before sending (the fork rule, a cap) records no audit entry, as K-E1 Section 13.6 says. The event of
@@ -812,15 +522,15 @@ is text of B4, not of this ruling.
 | Contract | Section | Change |
 | --- | --- | --- |
 | K-E1 | 1 | `Changes` gets `registration` and `RegistrationReply` (B2.2). The new parts `RunnerName`, `RunnerLabels` and `RunnerId`. No new dependency of the crate |
-| K-E1 | 7 | The minter can narrow a token to one repository and to a named set of permissions, and checks the answer (B2.4) |
+| K-E1 | 7 | No change. The runner functions use the installation token of today (B2.4, question a, option B) |
 | K-E1 | 11 | "In now" gets the runner functions of PRO-049 |
-| K-E1 | 13.1 | The reads of B2.3; `register_runner`, `Registered` and `JitConfig`; the argument `TokenScope` of `ask`, `change` and `register_runner`; the reserve of B2.8 |
+| K-E1 | 13.1 | The reads of B2.3; `register_runner`, `Registered` and `JitConfig`; the reserve of B2.8 |
 | K-E1 | 13.2 | `RegisterRunner`, `RemoveRunner`, `Verb::Delete`, the repeat of the removal and the reading of a 404 (B2.2); `change` refuses `RegisterRunner`; a paused account permits `RemoveRunner` |
 | K-E1 | 13.3 | Two rows for the two functions, with the pre-read of B2.7 for a registration |
 | K-E1 | 13.5 | The two functions have no root field, and only the hub calls them |
 | K-E1 | 13.6 | The record and the event of B2.9 |
 | K-E1 | New 13.9 | B2.5 to B2.8: where the configuration is, the reservation row, its life, the fork rule, the caps and the clean-up |
-| K10 | 6.2 | The hub reads the visibility and the fork setting before each registration and in each clean-up, makes none in the cases of B2.7, and stops each `runner` item of a repository that is in such a case (`stop.reason` `fork_rule`); the clean-up removes each runner of a row of this hub whose attempt is not current |
+| K10 | 6.2 | The hub reads the visibility before each registration and in each clean-up, makes none in the cases of B2.7, and stops each `runner` item of a repository that is in such a case (`stop.reason` `fork_rule`); the clean-up removes each runner of a row of this hub whose attempt is not current |
 | K10 | 7 | The stop reasons get `fork_rule` (B2.7) |
 | K10 | 8 | For `jit_config`: `expiresAt` is at most 10 minutes after the answer and not after the end of the lease, and the daemon does not start the runner after it; the reservation row of B2.6 before the call to GitHub |
 | K1 | — | No change. The person functions of runners (on and off, the set-up, the list of runners, the fork setting) come with tasks B4 and B9 and need their own change of K1 (PRO-053, PRO-055) |
@@ -835,9 +545,14 @@ is text of B4, not of this ruling.
 | d. The events of the two changes | A Warning event only for a refusal, an unknown outcome and a removal that does not end (B2.9); an audit entry for each change | An event for each change, as K-E1 Section 13.6 says today | — | A. Two Info events for each job make the event list useless. The audit log keeps each change |
 | e. The time before the hub sees that a repository became public, or now lets forks run | Accept at most 5 minutes; then the hub stops each `runner` item of the repository, idle or busy, and removes its runners (B2.7) | Accept at most 5 minutes, and remove only the idle runners; a busy runner finishes its job | No runner at all until the webhook receiver tells the hub of each change at once | A. B lets a job of a fork run to its end. C stops runners for a long time, because the receiver is not planned soon |
 
-The build order with option A of each question:
+The table keeps the questions as the operator saw them. **The ruling** (R-757, operator, 2026-12-06):
+a: B, b: A, c: C, d: A, e: A. For a and c, against the recommendation, the reason is "Single operator" (risk
+accepted: SF-424 and SF-423). Because of c: C, the question e covers only a repository that
+became public.
 
-1. The provider code: the two values, the reads, the narrowed token, with tests on recorded answers.
+The build order with the ruling:
+
+1. The provider code: the two values and the reads, with tests on recorded answers.
 2. The secret route of K10, with the reservation row, the pre-read, the caps and the removal at the end of an
    attempt. This ends the `secret_failed` of the W4 runner items.
 3. The clean-up and the stop by the fork rule.
@@ -854,7 +569,7 @@ Task B4 then adds the person functions.
 | V-2 | The runner group 1 for a repository of a personal account (step 1 of task B1) |
 | V-3 | The answer of `DELETE` for a busy runner, and for a runner that is not there |
 | V-4 | The answer of `fork-pr-workflows-private-repos` for a public repository, and the field names of the two fork settings for a repository (the documentation states them for an organisation) |
-| V-5 | The permission that the reads of runs and jobs need for a narrowed token (F11 says Actions, read) |
+| V-5 | The permission that the reads of runs and jobs need (F11 says Actions, read; the installation token has it) |
 | V-6 | The life of a configuration that no runner used (F6, step 2 of task B1) |
 | V-7 | The fields of a run that show that it comes from a fork, for the screen of PRO-044 |
 
@@ -896,6 +611,10 @@ This form has the changes for each:
 The reviewer named two points that needed a question of the operator that the first form did not ask: the time
 before the hub sees a change of the repository (now question e) and the effect of question b on OD-W29 (now named
 in question b, in B2.7 and in the decisions row). No second read of this corrected form was done.
+
+After the ruling R-757 (2026-12-06), the text was changed for a: B (B2.4, B2.10) and c: C (B2.1, B2.3,
+B2.6, B2.7, B2.8, B2.10). These changes remove text: the token scope and the pre-read of the fork setting. No
+separate read of the changed text was done.
 
 ## Builds in the client (operator, 2026-11-13)
 
@@ -1283,7 +1002,7 @@ The order as it stands after R-170 and R-171, from today to the first release of
 | 5 | W3 | The hub: one queue, the placement function, the log store | W1 accepted | The gates. The release through the Builds view still works | The merge of the orchestrating session | No. Parts 1 to 3 and the surface of part 2 are in `dev`. What is left is a secret for each other purpose (tasks B2, A2) and the stop of a waiting `runner` job before a rollout (no rollout exists, task U6) |
 | 6 | W4 | The daemon: a container job and a native job on a Mac, with deletion at the end | W1 and W2 accepted (both are); W0 for a machine on the link (in `dev`) | Tests: a job cannot read the daemon token or the home folder; nothing stays after a stop | The merge. Task S reviews it later | Partly. The claim, report and recovery paths for model work, `agent_thread` (TH32), container actions (H5), applications and public source images on Linux are in `dev`. General container jobs on Linux are wave 1 (`daemon/w4-linux-jobs`). A native job on a Mac is wave 2 and needs an administrator on a Mac |
 | 7 | W5 | "Takes work" for each machine, "native jobs" for each Mac | W3 | A machine that is set off at the machine refuses work | The merge; a human check for the setting on a real Mac | No. Wave 2. The hub switch and the exclusion are built in W3 part 2; the setting in the client and the native jobs are not |
-| 8 | B2 | The GitHub provider: JIT configuration, remove and list runners, queued jobs, fork settings | A ruling for the new `Change` values of K-E1 Section 13 (CON-001) | A test with a recorded answer for each function; the JIT configuration is in no log | The operator, for the contract change. Then the merge | No, until the contract change has its ruling |
+| 8 | B2 | The GitHub provider: JIT configuration, remove and list runners, queued jobs, fork settings | A ruling for the new `Change` values of K-E1 Section 13 (CON-001): R-757 | A test with a recorded answer for each function; the JIT configuration is in no log | The operator, for the contract change. Then the merge | No, until the operator asks for the build |
 | 9 | B3 | The daemon, work type `runner` | W4, B1 | A workflow of the test repository runs on a Linux machine and on a Mac; nothing stays | The operator, with a human check on his machines | No |
 | 10 | B4 | The hub: runners on and off, warm mode, the audit entries; `anima runner`; MCP tools | W3, B2 | Two jobs in sequence each get a new runner; with runners off GitHub lists none | The operator, with a human check against GitHub | No |
 | 11 | B5 | The set-up in the client, and the pull request that changes `runs-on` | B4 | One press and one merge make a workflow run on an owned machine, on a private test repository | The operator, with a human check | No |
@@ -1584,6 +1303,43 @@ row comes when he asks for the work.
   (PRO-004). A proposal that waits for a confirmation is not a fault of the project.
 - A long repository name breaks into lines inside the foot of the card.
 
+### The facts of a repository (version 2.25, 2026-12-09)
+
+The operator's words (2026-12-09), about the facts that the hub stores for sort and filter only:
+"Yeah the client should be able to read them". The hub stores them from the list of the repositories
+and from the history of the default branch (task P0; `store/metadata.rs`), and no contract gave them.
+
+- **PRO-071. The facts of a repository.** Each `ProjectRepository` gives the facts that the hub
+  stores from GitHub: the main language, the number of stars, the size in KiB, the time of the last
+  commit on the default branch, the number of commits on that branch, and the time that GitHub made
+  the repository. Each is null when the hub does not know it. The `anima` command and the MCP tool give
+  them (CMD-030). The project page shows them with the other facts of the repository. This
+  requirement changes no card of the list: a change of the card is a change of the mockup
+  `projects-v2` (PLN-019).
+
+### Groups as glass folders, with drag and drop (proposed, 2026-12-09)
+
+The operator's words (2026-12-09): "grouping should be way cooler. thinking of more like having all of the
+projects appear as folders and maybe like a transparent folder so there's a box with other smaller boxes inside
+of it that represent the projects that are in that category group. something like a finder but more transparent",
+and "I would really like drag and drop for the projects and for grouping like IOS's dragging apps". These
+requirements are proposed. The mockup `projects-v3` (task PL2) shows them; the build (task PL3) waits for the
+operator's approval of that mockup (PLN-007).
+
+- **PRO-072. A group is a glass folder.** In the view by group, each group is a folder with a see-through
+  face (the material tokens of the design specification, Section 5.5). Its projects show inside it as small
+  chips, so the operator sees what a group holds before he opens it. To open a folder shows its projects as
+  cards in its place; the chip becomes the card (a shared-element transition, Section 5.7). Projects in no group
+  are loose chips beside the folders. With reduced transparency, the face is solid.
+- **PRO-073. Drag a project to group it.** As on iOS: drag a project onto a project in no group, and a new group
+  holds the two, with its name field open and "New group" selected; drag a project onto a folder, and it joins
+  that group; hold a project over a closed folder, and the folder opens so that the operator can drop it inside;
+  drag a project out of an open folder onto the desk, and it leaves its group; drag a project from one folder to
+  a different one, and it moves. Each drop sends the same hub change as the select mode (PRO-060, PRO-063). A
+  refused change puts the project back where it was and shows the words of the hub. On a touch screen a long
+  press starts the drag. The select mode stays, so that each drop has a way with the keyboard and with a screen
+  reader. The hub keeps no order of the projects in a group; the chips keep the sort of the screen.
+
 ## Tasks
 
 The column "State" of each table holds the state of each task. Change the state in the commit that does the work (PLN-008). The
@@ -1748,17 +1504,18 @@ table has the order.
 | W2 | The isolation design, with prototypes: the container runtime on Linux, a workflow that needs Docker, the build user on a Mac, a signing identity for one job (PRO-029). | — | A record with measured results on one Linux machine and one Mac. The security reviewer and the operator accept it. | Done (R-467, 2026-11-23): the design of Section 4 of [w2-isolation.md](../research/work-isolation/w2-isolation.md) is accepted with the conditions PRO-064 to PRO-070, by an agent with the delegation of the operator ("for w2 design use your best judgment"), after two separate reviews. The measurements that Section 5 of the record lists stay to do; each is a test of W4 or of S, or a condition of PRO-064 to PRO-070, not an accepted fact. | Branch `release/runner-path` |
 | W3 | The hub: one queue for work, the placement function, the log store (PRO-050, PRO-051). Hub API, then `anima`, then MCP. It is built in two parts. Part 1, the routes of the accepted contract K10 (R-209) and what is behind them: the domain `work/jobs` with the schema `jobs` (the jobs, their attempts, their log, the state of each machine for work); the lease rules of the build queue moved to one shared place and used by the two queues, not written a second time (PRO-050; the builds become jobs of this queue in task A2, and until then the build queue of `fleet/builds/` is not changed in what it does); the pure placement function (PRO-051; the time is a parameter); `POST /work/v1/claim` and `/work/v1/report` with the credential, the limits and the refusals of K8; `POST /work/v1/secret`, which answers `SECRET_REFUSED` to each request, because no purpose has a source before tasks B2 and A2; the end of a lease and of an attempt that is too long in the upkeep; the audit entries and the events of K10 Section 10; one function of the hub that puts a job in the queue, for tasks B4 and A2. Part 2, what a person and an API key use: the list of the jobs with their log, the stop of a job, "takes work" off for a machine in the hub, and the devices that get jobs with secrets for a project (R-186). Part 2 adds root fields to K1 (`contracts/schema.graphql`), which changes only by a ruling (CON-001): R-270 approves the fields of OD-W50 and OD-W53 together. The `anima` command and the MCP tool come with part 2 (CMD-030): part 1 adds no function that a person calls. | W1 | The gates pass. The release of Anima still works through the old path. | Built, not Done (state checked against `dev`, 2026-12-05). Part 1 is built on the branch `hub/w3-work-queue` (2026-11-19, in `dev`): migration 0980 (schema `jobs`; the range is recorded in `contracts/database.md`), the domain `crates/hub/src/work/jobs/`, the lease rules in `crates/hub/src/clock/lease.rs` for the two queues, the three routes in `crates/hub/src/fleet/metrics/ingest/work.rs`, the sweep in the upkeep, the bodies and the three refusal codes in `daemon-core`. Tests: 24 of the rules and 12 through HTTP with a database. Two things that part 1 did not build and that K10 asks of the hub later: the hub does not yet stop a waiting `runner` job before a rollout (K10 Section 12; no rollout exists, task U6), and no `runner` or `project_secret` is given (tasks B2 and A2). Since then the route of a secret also gives a `repository_token` for a private source build to a machine that holds the pin of the project (K10, "Private source checkout capability"), and the files of an application; each other request is still refused. Part 2 is built and in `dev` (R-270, R-469): K1 has `jobs`, `job`, `stopJob`, `setDeviceWork`, `setProjectWorkDevices`, `setProjectWorkMachine` and `setDeviceWorkExcluded` and the field `placement` of a job ([work-jobs.graphql](../../contracts/work-jobs.graphql), `contracts/schema.graphql`; the operator approved the exact SDL under R-469). The hub serves them in `crates/hub/src/work/jobs/graphql.rs` and `graphql/change.rs`. `anima job` has the commands (list, get, stop, device-work, project-machine, device-excluded and the project devices), and the MCP tools are `anima_job_list`, `anima_job_get`, `anima_job_stop`, `anima_job_device_work`, `anima_job_project_machine` and `anima_job_device_excluded`; the person-only choice of devices for a project secret (`setProjectWorkDevices`) has a command and no MCP tool (MCP-005). The one argument of OD-W53 that is not in K1 is `deviceId` on the function that puts work in the queue: tasks B4 and A2 add it with their own mutations. Part 3 (R-259, 2026-11-19: "A: keep the queue, add reasons and pins"; built on the branch `hub/w3-placement-reasons`, 2026-11-20, see the end of this cell): (a) a reason for each placement decision. The placement function gives, for a machine that asks and for each job that it looked at, the requirement that failed or "fits"; the hub stores the last decision of each job for each machine and builds one line from them, as "studio: has cargo 1.83 and 22 GB free; laptop refused: 2 GB free"; the line is data (MCP-008). (b) An audit entry for each decision that gives a job to a machine, with the reason and each machine that was refused (ROU-005); no secret and no prompt. (c) Pins and exclusions (ROU-006): a job can name one machine, and then only that machine gets it and no different machine ever does; the operator can pin a machine for a project and can exclude a machine from work that names no machine; an excluded machine still takes work that names it. (d) The free memory as a tie-break only: for 20 seconds after a job came into the queue, a machine that asks does not get it when a different machine that fits, and whose last claim is at most 30 seconds old, said that it has more free memory; after 20 seconds the first machine that asks and fits gets it. The time is a parameter; a test proves that the second machine gets the job inside the 20 seconds and that the first gets it after them. For this the hub keeps what the last claim of each machine said (types, kinds, system, free). (e) When no machine fits, the job waits (JOB-014 as changed); a job that names a machine that cannot fit is refused at once with the reasons. The list of queued work with its reasons is the one list of task W6, with the fields of OD-W50; there is no second list and no `anima routing log` of its own. Part 3 changes no contract: K10 Section 2 stays (the hub never opens a connection to a machine). Part 3 as built (2026-11-20, branch `hub/w3-placement-reasons`): migration 0981 (the machine that a job names, what the last claim of each machine said, the exclusion, the table of the pins of projects, the table of the last decision for each job and machine); the rules in `crates/hub/src/work/jobs/placement.rs` and the line in `reasons.rs`; the functions `pin_project`, `unpin_project`, `exclude` and `placement_reason` of the hub in `pinning.rs`, each with its audit entry; the audit entry of the start of an attempt is the record of the decision (what the job asked of a machine, the line, each machine refused with its code and its free memory and disk; no parameter of the job). Tests: 13 of the rules and 5 through HTTP with a database, with the two of the 20 seconds. Three readings that the text did not fix, each recorded here so that a ruling can change it: (1) a job that names a machine, or whose project has a pin, is refused when it comes into the queue only for a cause that cannot change by itself (the machine never asked this hub for work, its switch is off at the machine or in the hub, the type, the kind, the system or the architecture); too little free memory or disk at that moment is not a refusal, the job waits for its machine. (2) The name of a job wins over the pin of its project. (3) A job waits only for a machine that asked in the last 30 seconds, can take a job and said more free memory; the same free memory is not more. Not built when part 3 was written (since built, see part 2): no person and no API key could call the pin, the exclusion or the reason, because that needed root fields of K1 (OD-W53, with OD-W50); the `anima` command and the MCP tool came with those fields (see part 2). Not Done: the two things above wait for B2, A2 and U6, and a human check of the queue on real machines is not recorded. | Branches `hub/w3-work-queue`, `hub/w3-placement-reasons`, and the merge of K1, CLI and MCP of R-270 (`d2b082a8c`, `c19044288`) |
 | W4 | The daemon: do a container job and a native job on a Mac, and delete each thing at the end (PRO-029). A test proves that a job reads the local copy and does not call the service (PRO-006, Q3). | W1, W2 for isolated jobs. The same-user `agent_thread` path follows TH30. | A test proves that a job cannot read the daemon token or the home folder, and that nothing stays after a stop. A test proves that a machine with no list of repositories refuses each item that names a repository, and that a machine with a list refuses a repository that is not in it (R-185, SF-003). | In progress (state checked against `dev`, 2026-12-05). The part that needs no result of W2 is built on the branch `daemon/w4-work-route` (2026-11-20, in `dev`), and runs nothing: `crates/daemon-core/src/work/` reads an item that the hub gave and refuses it by the fixed causes of K10 Section 5 (`checks.rs`: the type, the kind, each member and value, the secrets of the type and of the origin, the version of the runner program, the switch, the policy, the isolation, a machine that is not clean, the list of repositories); the list of repositories that the owner of the machine sets (`work_repositories.rs`; R-185: no list, no work); the report of a refusal (`refusal.rs`); and the entry of the machine's own log (`record.rs`, SF-012; it holds the purposes of the secrets and no value). Tests: 10, with each cause of the table and the rules of R-185. Branch tip `80ddcc062` is in dev. Commits `48d3b9e02` and `65a430444` cover validation only. TH32 is built for protected Linux HTTPS (`4be15d44c`, native tests `c084a06d9`): the claim, dispatch, receipt and recovery path for the `agent_thread` type under K10 Section 6.5, as the signed-in user on a device the operator owns alone before W7 (R-292, R-186; [agent-threads.md](../proposals/agent-threads.md), row TH32). The checks HT-207 (Linux) and HT-206 (a Mac) are Open, and the same-user Linux link socket still needs protected peer authentication before it carries K10 grants. The hosting container path is built too: task H5 (HOST-002, in `dev`, `4bee5fa3d`, 2026-11-26) queues a start, stop or restart of a container as the work type `container_action`, and the daemon takes it and the applications program runs it (`anima containers start`, `stop`, `restart`; check HT-258, Open). Other types that the daemon claims today are the application apply and remove types (hosting), the model work types (compute) and, on AnimaOS Linux, the public `source_image_v1` build, run by the root owner `anima-os-execution` through one coordinator of the daemon (details: "Needs", from "Local AnimaOS build strategy selection"). That path is not the general job: each of these types is one fixed program of Anima, and no job code from a project runs under the general claim loop. W2 is accepted (R-467) and HT-065 is Passed. General job and container execution must meet PRO-064 to PRO-070. That remaining work is the general job: the general claim loop for `build` and `runner` items with job code (the daemon claims work today only for the fixed types above), where the switch, the list and the log of the machine are kept so that a job cannot write them, each isolation, each start of a program, the clean-up, and the tests that a job cannot read the daemon token or the home folder. With no isolation each item is refused `no_isolation`. Wave 1 builds it on Linux (`daemon/w4-linux-jobs`); a native job on a Mac is wave 2. The Linux part is built on the branch `daemon/w4-linux-jobs` (2026-12-05): the program `anima-jobs` (`crates/anima-jobs/`) runs each job in its own rootless podman container as the system user `anima-jobs` with its own range of subordinate IDs (PRO-065), in the system unit `anima-jobs.service` whose `IPAddressDeny` denies the loopback, each private and link-local range, and before each job the current public addresses of the computer, of its router (one STUN request) and of the hub, which a root step started by a path unit adds (PRO-064, R-748), with `--init`, a stop of 10 seconds, limits of memory, processes and processors that hold in the cgroup of the unit, the job folders on an ext4 file system of their own the size of the disk limit, and the removal of the container and the folder after each end and at each start (PRO-066); the admin step `anima-daemon jobs on|off` makes the user and the range, installs the jobs program only when it is a file of root, and has the installed program write its settings and units as root (`anima-jobs setup`); `anima-daemon work repositories` sets the list of the machine (R-185); the claim loop of the daemon (`crates/daemon/src/runtime/jobs.rs`) asks for a `runner` item each 10 seconds only while the switch is on, a list is set, the machine is clean and the jobs program says that its network rule holds, holds the lease and the secrets, and writes the switch, the list, the flag `unclean` and the log of the machine in the daemon folder, which the unit of the jobs cannot see. Tests: a job cannot read a token file or the home folder, does not reach a service of the computer, and leaves nothing after a stop, a limit or a kill (real containers, `crates/anima-jobs/tests/it/`). Not covered: the system unit (HT-312); a `build` has no steps until A2, so the claim names `runner` only; the hub refuses the secret of the runner until B2, so each runner item ends `secret_failed`; on AnimaOS the source work holds the one claim of the device (SF-011), so the loop does not run there; the native job on a Mac is wave 2; `anima-daemon jobs on` does nothing when the unit exists, so a new version of the program needs `jobs off` and `jobs on`. The security review of the branch is in security-findings.md (SF-422, SF-420, SF-419, SF-416, SF-417, SF-418, SF-421); the branch builds a correction of each finding of Medium severity, and the findings of Low severity SF-418 and SF-421 stay open. | Branches `daemon/w4-work-route`, `daemon/w4-linux-jobs` |
-| W4-mac | The Mac part of W4 with the native jobs of W5 (PRO-011, PRO-022 to PRO-024, PRO-064, PRO-066 to PRO-069): the daemon on a Mac does a `runner` job as the build user of the Mac (Section 4.3 of [w2-isolation.md](../research/work-isolation/w2-isolation.md), R-467), with the clean-up and the limits; the admin step that makes the build user is the setting "native jobs" of PRO-024 at the Mac. It reuses the claim loop and the jobs program of the Linux part of W4. It adds no function of the hub API, so no command and no MCP tool (CMD-030). | W2, the Linux part of W4 | A test proves that a job cannot read the daemon token or the home folder of the person, and that nothing stays after a stop. A Mac that is not set on for native jobs names no `native` kind in its claim (PRO-024). An entry in [need-human-testing.md](../need-human-testing.md) for each part that needs a real Mac. | In progress | Branch `daemon/w4-mac-jobs` |
-| W5 | "Takes work" for each machine, and "native jobs" for each Mac (USE-004, USE-008, PRO-024). The switch at the machine is built by task L1-6d of [compute-plan.md](compute-plan.md) (`anima-daemon work on` and `off`, the file `work-switch` in the daemon folder), because model work needs it first; this task keeps the switch in the client, USE-008 and the native jobs of PRO-024. The hub switch for one machine (`setDeviceWork`), the exclusion (`setDeviceWorkExcluded`) and their commands and MCP tools are built in task W3 part 2 (R-270), so this task adds only the client and the native jobs. | W3 (built); native jobs need W4 on a Mac | A machine that is set off at the machine refuses work from the hub. | Not started. Wave 2. No client code for the switch exists yet (checked in `apps/`, 2026-12-05) | — |
+| W4-mac | The Mac part of W4 with the native jobs of W5 (PRO-011, PRO-022 to PRO-024, PRO-064, PRO-066 to PRO-069): the daemon on a Mac does a `runner` job as the build user of the Mac (Section 4.3 of [w2-isolation.md](../research/work-isolation/w2-isolation.md), R-467), with the clean-up and the limits; the admin step that makes the build user is the setting "native jobs" of PRO-024 at the Mac. It reuses the claim loop and the jobs program of the Linux part of W4. It adds no function of the hub API, so no command and no MCP tool (CMD-030). | W2, the Linux part of W4 | A test proves that a job cannot read the daemon token or the home folder of the person, and that nothing stays after a stop. A Mac that is not set on for native jobs names no `native` kind in its claim (PRO-024). An entry in [need-human-testing.md](../need-human-testing.md) for each part that needs a real Mac. | In progress. Built on the branch `daemon/w4-mac-jobs` (2026-12-05), not run on a Mac: the Mac part of `anima-jobs` (`crates/anima-jobs/src/native/`) runs as the launch daemon of root `ing.anima.jobs`, takes connections of the user of the daemon only, and runs each job as the hidden build user `_animabuild` (a group of its own, no shell, no password) in a job folder below `/private/var/anima-jobs/jobs`, under a sandbox profile that hides `/Users` and the home folder of the daemon, permits writes only in the job folder and below the home folder and the temporary folders of the build user, and denies the Docker sockets, the socket of the program and the loopback address (`crates/daemon-core/src/work/native.rs`); a rule of `pf` in the anchor `com.apple/250.AnimaJobs` refuses each packet of the build user to the loopback, each private, link-local and shared range, the addresses of the hub and each address and network of the interfaces of the Mac, and each new TCP connection in (PRO-064), and before each claim the program checks that the build user is a member of no group of the people (`wheel`, `staff`, `admin`, also through a nested group) and a probe as the build user proves the walls; the limits: processes and file size by `ulimit`, memory and disk measured each 10 seconds; at each end, stop and start of the program every process of the build user ends and the job folder, the home folder and the temporary folders are made empty (PRO-066, PRO-068); the admin step `anima-daemon jobs on|off` of a Mac makes the build user and the settings of root `/private/etc/anima/jobs.json`, which are the setting "native jobs" (PRO-024): without them the daemon names no `native` kind; the claim loop of W4 runs on a Mac with the kind `native` and the OS `macos`. Tests: the sandbox profile denies a stand-in of the daemon token and the home folder, writes outside the job folder, a hidden socket and a loopback service (macOS job of the gates, `crates/anima-jobs/tests/it/native.rs`); the steps of the admin step (Linux). Not covered: the build user, `pf`, the launch daemon, the clean-up, the limits, a real runner and Xcode (HT-322); the resolver of macOS for the build user is an open point of the starting session. Findings of the security review: SF-436 and SF-437 are accepted until a later step (R-763); SF-434 is corrected in the code, not run on a Mac; open: SF-435, SF-438 and SF-433. | Branch `daemon/w4-mac-jobs` |
+| W4-mac-mem | The memory limit of a native job measures the physical footprint of each process of the build user with `/usr/bin/footprint`, not the sum of the resident memory, so that compressed and swapped memory count (SF-437; R-763). The program reads the output of `footprint` for the processes of the build user at each measure of 10 seconds; a measure that cannot run ends the job with `isolation_failed`. | W4-mac; a Mac to read the output format of `footprint` | A test on a Mac: a job that holds more compressed memory than its limit ends with `limit_memory`. SF-437 is closed. | Not started | — |
+| W5 | "Takes work" for each machine, and "native jobs" for each Mac (USE-004, USE-008, PRO-024). The switch at the machine is built by task L1-6d of [compute-plan.md](compute-plan.md) (`anima-daemon work on` and `off`, the file `work-switch` in the daemon folder), because model work needs it first; this task keeps the switch in the client, USE-008 and the native jobs of PRO-024. The hub switch for one machine (`setDeviceWork`), the exclusion (`setDeviceWorkExcluded`) and their commands and MCP tools are built in task W3 part 2 (R-270), so this task adds only the client and the native jobs. | W3 (built); native jobs need W4 on a Mac | A machine that is set off at the machine refuses work from the hub. | Built, not checked: HT-317 of [need-human-testing.md](../need-human-testing.md) is Open. The client part (2026-12-05, branch `client/w5-takes-work`): the read-only K1 field `Device.work` (`onAtMachine`, `onInHub`, `heldOffUntil`, `excluded`; R-756, OD-W57), the port `WorkStates` of the domain `devices` (`crates/hub/src/fleet/devices/work.rs`, so that `devices` does not import `jobs`, REPO-004) that `work/jobs` fills at wiring (`crates/hub/src/work/jobs/device_work.rs`), with a loader of the device page, the line "Takes work" of `anima device get` and the field in `anima_device_get` (CMD-030); the card Work on the Overview tab of a device (`apps/client/src/routes/devices/[id]/overview/side/WorkCard.svelte`, frame 7 of the mockup device-overview-v2) with the text of USE-008, the switch "Takes work" of the hub (`setDeviceWork`) and the switch "Only work that names it" (`setDeviceWorkExcluded`, ROU-006). Tests: 3 of the rules and 1 through GraphQL with a database in the hub, 1 of `anima device get`, 7 of the client with a fake hub. Three readings that the text did not fix, each recorded here so that a ruling can change it: (1) the card shows only on a device whose metrics come from a daemon and that is not the hub, because no other device asks the hub for work; (2) the list of task W6 does not show the switch: it lists work, not machines; (3) `setDeviceWork` on a machine that never asked this hub for work makes its row with the switch at the machine off, so the card says "Off at the machine" until the machine asks once. Not built here: the native jobs of a Mac (PRO-024), which task W4-mac builds. Wave 2. | Branch `client/w5-takes-work` |
 | W6 | The list of what runs, in the hub and in the client (PRO-026, PRO-052). | W3 | The area shows a build and a session, and shows nothing when nothing runs. | Built, not checked: [HT-311](../need-human-testing.md) is Open. The hub needs no change: the approved K1 fields `jobs(state)` (OD-W50, OD-W53, R-469) with their placement line, and `sessions(live: true)`, give the one list; their `anima` commands and MCP tools exist (`anima job list`, `anima_job_list`, `anima_sessions_list`). The client (`apps/client/src/lib/work/running/`): Running now, at the foot of the bar above Live sessions, has one row for each work item that waits or runs; it asks for the five states that are not an end in one request, because K1 filters `jobs` by one state, and asks again each 10 seconds while the window shows, because K1 has no subscription for work items. A row has the icon of the work, a live dot while a machine holds it, the name of its repository or else its type, its state and its time; its tooltip is the placement line as plain text (MCP-008); it opens the page of its machine, or Projects or Devices while it waits. At most five rows, then a count. Three readings that the text did not fix, recorded so that a ruling can change them: (1) the open sessions stay in the entry Live sessions directly below Running now (R-255, R-687) and are not repeated as rows, so the area of PRO-026 is Running now with Live sessions; (2) waiting work is a row, because W3 part 3 makes this list the one list of queued work with its reasons; (3) the phone bar has no Running now, as it has no Live sessions. The mockup is frame 4 of [bar-v3](../mockup/bar-v3/index.html). Tests: 6 of the rows and 4 of the area with a fake hub. Wave 1 | Branch `client/w6-running-list` |
-| W7 | The key of a device that signs each claim and each request for a secret, so that a daemon token alone gets no secret (R-186; SF-006; point W1-P4 of contract K10). First: the change of K10, with a ruling (CON-001): where the key is made and kept on each system, how the hub learns its public part at the enrolment, what is signed, and what a daemon without a key gets. Then the hub and the daemon. It adds no function for a person, so no command and no MCP tool (CMD-030), unless the change of the contract adds one. | W3, W4. It must be done before a machine that the operator does not own alone takes work (R-186) | A test: a request with a correct daemon token and no signature, or a signature of a different device, gets no secret and no item with a secret. | Not started for code. Version 0.6 of K10 has no device key (checked, 2026-12-05). The draft of the change of the contracts is the section "The key of a device (task W7; draft for a ruling, OD-W55)" of this plan (2026-12-05, branch `docs/w7-k10-draft`). It waits for the ruling of OD-W55; no code before it (CON-001, PLN-007). The build is wave 2 | — |
+| W7 | The key of a device that signs each request of the daemon, so that a daemon token alone gets no secret (R-186; SF-006; point W1-P4 of contract K10). The text is K10 Section 15 and K8 Section 12 (R-750). The build follows K10 Section 15.11: (1) the key of the device, its enrolment, the signature of each route of K8 and K10, the refusal, the first 7 days, the rotation and the loss; (2) the functions for a person of K10 Section 15.10, each a K1 mutation or field with an `anima` command, and no MCP tool for a mutation (CMD-030, MCP-005); (3) the key of the hub and the key of the operator for the applications program. | W3, W4. It must be done before a machine that the operator does not own alone takes work (R-186) | A test: a request with a correct daemon token and no signature, or a signature of a different device, gets no secret and no item with a secret. | Not started. Ruled by R-750 (2026-12-05; OD-W55 decided); no code yet. K1 cannot take the fields and mutations of step 2 before their build: CON-002 keeps K1 equal to the schema that the hub serves, and K1 takes no `@pending` mark, so their exact text goes into K1 in the commit of the hub code that serves them. The human checks of K10 Section 15.3 are added to need-human-testing.md when the code exists (PLN-014). The build is wave 2 | — |
 
 Group B: runners.
 
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | B1 | Prove the facts that the documentation does not state, on a test repository of the operator: the labels of a JIT runner (F12), the life of an unused JIT configuration (F6), `vars` in `runs-on` for a branch and for a fork (F13), the memory of one idle runner. | The operator's account. The steps are in "Task B1: the steps for the operator" below this table, with one more fact for OD-W31 (the identity token of a job) and one for the contract K10 (how the runner takes the JIT configuration) | Each result is in the table "Facts of GitHub". | Not started. The steps are written (2026-11-18); the operator does them. | — |
-| B2 | The GitHub provider: make a JIT configuration, remove a runner, list runners, read queued jobs, read the fork settings (PRO-049). | A contract change for the new `Change` values (K-E1 Section 13): the draft is the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)", and the ruling is OD-W56 | Each function has a test with a recorded answer. The JIT configuration is not in a log or in `Debug` output. | Not started | — |
+| B2 | The GitHub provider: make a JIT configuration, remove a runner, list runners, read queued jobs, read the fork settings (PRO-049). | A contract change for the new `Change` values (K-E1 Section 13): the text is the section "The GitHub provider for runners (task B2; draft for a ruling, OD-W56)", approved by R-757 (OD-W56). The build waits for a build request of the operator | Each function has a test with a recorded answer. The JIT configuration is not in a log or in `Debug` output. | Not started | — |
 | B3 | The daemon, work type `runner`: get the program, check it, run it in isolation for one job, delete it (PRO-039, PRO-043). | W4, B1 | A workflow of the test repository runs on a Linux machine and on a Mac. Nothing stays on the machine. | Not started | — |
 | B4 | The hub: runners on and off for a project, warm mode, the next runner after each job, the audit entries (PRO-042, PRO-046). Hub API, `anima runner`, MCP tools (PRO-053). | W3, B2 | With runners on, two jobs in sequence each get a new runner. With runners off, GitHub lists no runner of Anima. | Not started | — |
 | B5 | The set-up in the client, and the pull request that changes `runs-on` (PRO-044, PRO-045). | B4 | From a project page, one press and one merge make a workflow run on an owned machine. Use a private test repository: `TheArctesian/anima.ing` gets no runner before W2 and S are accepted (OD-W18). | Not started | — |
@@ -1787,6 +1544,11 @@ Group B: runners.
 | B8r | Omit Rust debug information from the native macOS test script. | The operator approved the test profile change after the cold benchmark. | The full macOS gate passes locally. The exact branch and train pass the required gates with the same test selection. | Built. The local macOS gate passed with 2,342 Nextest tests, WKWebView pinning and eight synthetic mobile inventory tests. GitHub admission and train proof are pending. | `eefba07b0` |
 | B8s | Retry a gate once for a confirmed GitHub-hosted runner disconnect (R-252, CQ-010). | The operator approved keeping the other gates of the same train. | Keep the train ref while the other jobs finish. Retry only the interrupted job on the same run and commit. Require the aggregate gate to pass. A second or distinct failure follows the normal split rule. | Built on `quality/train-runner-retry`. | [HT-307](../need-human-testing.md#ht-new-trainrunnerretry--retry-a-disconnected-runner-on-the-same-train) |
 | B8t | Start the Linux AppImage and the bundled CLI with FUSE 3-only hosts (BLD-043, INS-005, INS-007). | The operator asked to fix direct Omarchy startup as well as the launcher. | Run the actual AppImage on Linux with only `fusermount3`, including a helper without setuid, and prove launcher migration, MCP initialize and extract-and-run. | Built at `e405fdba3` with launcher `effddbaaa`. The rebuilt amd64 AppImage passed bare startup and MCP initialize with only a capability-only FUSE 3 helper in a Linux container. The published runtime exited 127 in the same fixture. The desktop window opened in Xvfb. Native Omarchy and signed-update acceptance remain in HT-036. |
+| B8u | Build the hub image on `dev` before a release, and fail fast when a bun patch file is missing in the image (the failure of the hub image build of the release 0.8.34). One PR, a few hours. (1) `deploy/hub/Dockerfile`: the web stage copies `apps/client/patches` before `RUN bun install --frozen-lockfile --filter @anima/client`. (2) `deploy/bin/docker-patches-check.ts` reads `patchedDependencies` of `package.json`, `deploy/hub/Dockerfile` and its ignore file. It fails unless each patch file is in the image, at its own path, before the first `bun install` of each stage that installs, and is in the build context. The quality group of the gates runs it, so each push runs it (gate 17 of 22). (3) `.github/workflows/hub-image-check.yml` builds `deploy/hub/Dockerfile` for linux/amd64 with the build step of `hub-image.yml`, on a push of a branch other than `main`, `staging`, `train/*` and `image/*`, only when `deploy/hub/**`, `package.json`, `bun.lock`, `**/patches/**` or the workflow file changes. It is a build only: no registry, no artifact, no secret. Out of scope: the TestFlight beta-group step, the OS preview railpack check, the timing-sensitive Mac streaming test of staging qualification, a route proxy build in this workflow, and the text of AGENTS.md. Always: build only. Ask: before a change of the triggers of `release.yml` or `hub-image.yml`. Never: push an image to a registry from this workflow, use a secret, or push to `main`. | Approved: R-755. The operator wrote, first-hand in the chat of the planner on 2026-12-07 at 2:57 PM PT: "yeah i approve it". This answers the question of the planner whether he approves B8u. Stephen asked for this task on a voice call earlier on 2026-12-07; that request was relayed. | Pass: `bun deploy/bin/docker-patches-check.ts` prints `docker-patches: ok` on the tree; it fails with `patch-not-copied` on the Dockerfile before the fix; `bun test deploy/test/docker-patches-check.test.ts` passes; `bun run quality:register` and `bun run quality:documents` pass; `actionlint .github/workflows/hub-image-check.yml` passes; a run of `hub-image-check` on a push that changes `deploy/hub/Dockerfile` builds the image. Fail: a patch file that is not copied before the install passes the check, or the workflow publishes an image or uses a secret. The `docker build` itself is Not verified on the planner box, which has no Docker. A staged copy of exactly the files that the web stage copies before the install installed 444 packages (exit 0); without the patches, `bun install` failed with `patch file not found`. | Built on `dev` (`e63688f9a`, test fix `31dbbc48e`). Approved: R-755 (2026-12-07, 2:57 PM PT). The GitHub run `hub-image-check` 47908307849 for `e63688f9a` passed, so a real `docker build` of the hub image passed. The gates run 47910567829 for `31dbbc48e` failed: the job `macos` was cancelled because GitHub did not give it a hosted runner ("The job was not acquired by Runner of type hosted even after multiple attempts"), and the job `passed` failed on that result. The jobs `base`, `bun`, `rust-lint`, `rust-test` and `go` succeeded. A full gates pass for `31dbbc48e` is Not verified. | `e63688f9a`, `31dbbc48e` |
+| B8v | Reuse proof of selected gates on a branch push after a mockup documentation fix (follow-up to B8m, R-252, R-254). | Operator requested this task on 2026-12-07. | For each branch push, publish the branch commit, pinned dev commit, merged tree, coverage, and sources in the run summary and an Actions artifact. Always run the repository quality and document gates. Require equal merged inputs and coverage from a successful run of this repository's gates workflow. Run the normal checks when proof is absent. Keep the train and staging rules. Record GitHub runs for reuse and invalidation, with runner time saved. | Not started | |
+| B8w | Give the nightly desktop app its own folder and its own device link (R-764). The app reads its channel from the identifier that it was built with (`deploy/bin/nightly-config` adds `.nightly`). The folder of the nightly is `ing.anima.nightly` on macOS (as long as the stable name, so that the sockets of the link keep their 103 bytes, D-5) and `anima-nightly` on Linux. `anima-link unit install|remove|show -channel nightly` names its unit: `ing.anima.link.nightly`, `anima-link-nightly.service` or the Windows task `Anima.ing-Link-nightly-<SID>`. Its link takes the daemon socket `link-nightly.sock`. The enrolment of the daemon by the nightly comes first: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, and the stable app leaves the daemon alone while the link of the nightly serves its socket (`daemon_precedence`). The local hub stays in the folder of the stable app. | R-764 | The gates prove the names of the folder, the unit and the daemon socket of each channel, and which app enrols the daemon for each state of the two links. A nightly and a stable app on one computer each keep their own link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (HT-323). | Built on `fix/link-per-channel`. The installed apps wait for HT-323. | |
+| B8x | Split the Linux job `rust-test` of the workflow `gates` into parallel shards, so that a train run takes about 20 minutes, not about 42 (R-252, R-254). | Requested by the operator through the planning session on 2026-12-08. Train run 48143761845: the job `rust-test` compiled for 11 min 34 s and ran 8751 tests in 26.6 min with 2 threads; more threads or more compile jobs overload the hosted runner. | One job `rust-build` compiles the test binaries one time into a nextest archive, uploads it, and runs `doctest`, `pinning` and the mobile-inventory tests. A matrix job `rust-test` runs the archive in 4 shards (`--partition hash:K/4`), each on its own runner with PostgreSQL 17, through `quality/bin/with-postgres.ts`. A branch that changed only tests of some crates runs one shard. The job `passed`, the merge train (`train-gates.ts`, the retry of one interrupted shard) and the staging evidence (`deploy/bin/gated-run`) accept the shards. A full run on GitHub passes, the test counts of the shards add up to the count of one unsharded run, and the time of the Rust test path is measured. | Not started | |
+| B8y | Run the job `macos` of the workflow `gates` on a Mac of the operator, in a new throwaway tart VM for each job, when the repository variable `ANIMA_MAC_RUNNER` is `on`. The job then asks for the labels `self-hosted`, `macOS`, `ARM64` and `anima-vm`; with each other value it runs on `macos-15`. A folder of `deploy/` holds the loop of the host: it makes a just-in-time runner configuration with the `gh` login of the operator, clones a base VM, runs one job in it, and deletes the VM. While the switch is on and the Mac is off line, the job waits in the queue; it does not go back to `macos-15`, and the operator then sets the variable to `off`. | Operator, 2026-12-10, in chat: "New ruling, one VM per job". The ruling is recorded with the build. | A test proves that the default label is `macos-15`, that the self-hosted labels come only from the variable, and that the workflow has no `pull_request` trigger. A run with the switch on runs on `anima-vm`, the VM is gone after the job, and its time is compared with `macos-15` (a human check). | Not started | |
 
 ### Task B1: the steps for the operator
 
@@ -1940,6 +1702,14 @@ other group.
 | G1 | The client: the select mode, "New group", "Add to group", "Remove from group", "Show by" Status or Group with heads that open and close, "Ungrouped", rename and delete, kept in the storage of the application; the list look of R-224 (sentence case). The mockup `projects-v2` changes in the same commit (PLN-019). The branch merges `ui/lists-motion` first, which changes the same rows for motion. | — | The tests of the client pass; the mockup is compared again; an entry in [need-human-testing.md](../need-human-testing.md). | Built (branch `ui/project-groups`): `apps/client/src/lib/projects/groups/`. Waits for HT-078. | — |
 | G2 | The hub stores shared Projects group names and membership for its users. Hub access rules govern reads and edits. | G1; operator decision on 2026-11-22 | A change made in one authenticated client appears in another client on the same hub. | Built | The client reads shared membership on entry and refreshes while the Projects page is visible. |
 | G3 | Automatically import earlier device groups into the same hub (PRO-059). No Share step; preserve existing assignments, unknown projects and local data until acknowledgement. Hub API, CLI, MCP and client. | G2; operator instruction on 2026-11-23 | Concurrent imports and retries cannot replace shared assignments; local memberships remain until the hub acknowledges them. | Built; waits for HT-180 | `f51208f83`: import API with receipts, CLI, MCP and automatic client import. `6d0752621`: empty groups import into the next hub opened (decision B). |
+
+Group PL: the Projects list and page (PRO-071; operator, 2026-12-09). It needs no other group.
+
+| Task | Content | Needs | Done when | State | Commits |
+| --- | --- | --- | --- | --- | --- |
+| PL1 | The facts of a repository (PRO-071): the fields in `contracts/schema.graphql` and the hub, then `anima project get` and `anima project list`, the MCP tools `anima_project_get` and `anima_projects_search`, then the project page of the client. | — | A hub test reads each fact back through GraphQL; the tests of the command, of MCP and of the client pass. | In progress | — |
+| PL2 | The mockup `projects-v3`: the glass folders and the drag of PRO-072 and PRO-073, in a browser, with a record in `docs/mockup/records/` (PLN-019). | PL1 | The operator can try each drop of PRO-073 in the mockup; its record is in the index. | In progress | — |
+| PL3 | The client: PRO-072 and PRO-073 on the Projects screen, with tests of each drop and of a refused drop. | PL2, and the operator's approval of `projects-v3` | The tests of the client pass; an entry in [need-human-testing.md](../need-human-testing.md) for touch and for the feel of the drag. | Not started | — |
 
 ## Conflicts with text that exists
 

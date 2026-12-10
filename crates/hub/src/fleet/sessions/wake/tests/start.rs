@@ -56,7 +56,7 @@ async fn starting(bench: &Bench, live: &Live, asleep: bool) -> Result<Ticket, Er
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_down_device_is_woken_first_and_its_ticket_says_so(pool: PgPool) {
@@ -78,7 +78,7 @@ async fn ra_031_a_down_device_is_woken_first_and_its_ticket_says_so(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_device_that_is_not_asleep_gets_no_packet(pool: PgPool) {
@@ -90,7 +90,7 @@ async fn ra_031_a_device_that_is_not_asleep_gets_no_packet(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_down_device_without_a_mac_address_gets_no_packet(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn ra_031_a_down_device_without_a_mac_address_gets_no_packet(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn vpn_006_a_down_device_on_a_site_without_a_wake_relay_gets_no_packet(pool: PgPool) {
@@ -116,7 +116,7 @@ async fn vpn_006_a_down_device_on_a_site_without_a_wake_relay_gets_no_packet(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_wake_that_fails_leaves_the_start_standing_without_the_flag(pool: PgPool) {
@@ -133,7 +133,7 @@ async fn ra_031_a_wake_that_fails_leaves_the_start_standing_without_the_flag(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_start_the_hub_refuses_sends_no_packet(pool: PgPool) {

@@ -42,7 +42,7 @@ pub fn accepted(forge: &Forge) {
 const LIST: &str =
     "query($repository: ID!) { workflowRuns(repository: $repository) { edges { cursor } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_035_a_start_posts_the_branch_and_inputs_and_names_no_run(pool: PgPool) {
     let forge = forge(&pool).await;
     workflows(&forge);
@@ -101,7 +101,7 @@ async fn prj_035_a_start_posts_the_branch_and_inputs_and_names_no_run(pool: PgPo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_035_a_start_with_no_inputs_sends_an_empty_object(pool: PgPool) {
     let forge = forge(&pool).await;
     workflows(&forge);
@@ -119,7 +119,7 @@ async fn prj_035_a_start_with_no_inputs_sends_an_empty_object(pool: PgPool) {
     assert_eq!(body(&posts[0]), json!({ "ref": "main", "inputs": {} }));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_010_a_commit_status_is_posted_under_anima_and_recorded(pool: PgPool) {
     let forge = forge(&pool).await;
     let commit = sha(9);
@@ -165,7 +165,7 @@ async fn pro_010_a_commit_status_is_posted_under_anima_and_recorded(pool: PgPool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_010_a_status_with_no_description_or_address_sends_neither(pool: PgPool) {
     let forge = forge(&pool).await;
     let commit = sha(9);

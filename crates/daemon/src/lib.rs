@@ -22,6 +22,7 @@ pub mod runtime;
 pub mod sampling;
 #[cfg(target_os = "linux")]
 pub mod screen_sharing;
+pub mod sign_ins;
 #[cfg(unix)]
 pub mod threads;
 pub mod token_store;
@@ -31,7 +32,7 @@ pub mod units;
 #[cfg(test)]
 mod test_links;
 pub use daemon_core::work;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod work_machine;
 pub mod work_switch;
 

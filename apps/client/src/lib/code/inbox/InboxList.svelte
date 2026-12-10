@@ -1,14 +1,22 @@
 <script lang="ts">
+  import { needsYou } from '$lib/agent-threads/state';
   import type { Anchor } from '$lib/overlay/helptip/placement';
+  import BotSection from '../bots/BotSection.svelte';
+  import SessionSection from '../sessions/SessionSection.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import type { RowAction } from './actions';
-  import { SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
+  import { SHELF_ORDER, SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
   import { rowMotion } from './rows/motion.svelte';
+  import NodeHead from './nodes/NodeHead.svelte';
+  import { isRemote, READ_ONLY_WHY } from './nodes/remote';
+  import type { NodeSection } from './nodes/group';
   import Row from './rows/Row.svelte';
   import Shelf from './rows/Shelf.svelte';
 
   interface Props {
     parts: InboxParts;
+    /** The list grouped by node: each node a section of its pinned, active and working threads; `null` mixes them (TH183). */
+    sections?: readonly NodeSection[] | null;
     now: Date;
     chosen: string | null;
     selected: ReadonlySet<string>;
@@ -24,12 +32,14 @@
     onDismiss: (item: InboxRow) => void;
   }
 
-  const { parts, now, chosen, selected, renaming, marksOff, shelves, onToggleShelf, onToggleBranch, onRowClick, onMenu, onAct, onRename, onDismiss }: Props = $props();
+  const { parts, sections = null, now, chosen, selected, renaming, marksOff, shelves, onToggleShelf, onToggleBranch, onRowClick, onMenu, onAct, onRename, onDismiss }: Props = $props();
   const id = $props.id();
   /** The first page of Settled holds 10; each "Show more" adds up to 25 (02 section 5.7). */
   let settledShown = $state(10);
-  /** Working and Snoozed show when they hold a thread; Settled always shows, as the foot of the list (08 inbox 21). */
-  const keys = $derived((['working', 'snoozed', 'settled'] as const).filter((key) => key === 'settled' || parts[key].length > 0));
+  /** Working and Snoozed show when they hold a thread; Settled always shows, at the foot of the list (08 inbox 21, TH180). */
+  const keys = $derived(SHELF_ORDER.filter((key) => key === 'settled' || ((key !== 'working' || sections === null) && parts[key].length > 0)));
+  /** The active threads that need the person come first, under their heading (TH180). */
+  const needing = $derived(parts.active.filter((item) => needsYou(item.state)).length);
   /** Rows come, go and slide as T3's do; opening a shelf shows its rows at once. */
   const motion = rowMotion(
     () => [...parts.pinned, ...parts.active, ...parts.working, ...parts.snoozed, ...parts.settled.slice(0, settledShown)].map((item) => item.row.id).join(' '),
@@ -47,7 +57,8 @@
     open={item.row.id === chosen}
     selected={selected.has(item.row.id)}
     renaming={item.row.id === renaming}
-    {marksOff}
+    marksOff={isRemote(item) ? READ_ONLY_WHY : marksOff}
+    showNode={sections === null}
     onclick={(event) => {
       onRowClick(item.row.id, event);
     }}
@@ -68,8 +79,20 @@
 
 <!-- Pinned and active branches come before the shelves at the foot. -->
 <ul class="list" aria-label="Threads" {@attach motion}>
-  {#each parts.pinned as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
-  {#each parts.active as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
+  {#if sections !== null}
+    {#each sections as section (section.node.id)}
+      <NodeHead node={section.node} count={section.rows.length} />
+      {#each section.rows as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
+    {/each}
+  {:else}
+    {#each parts.pinned as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
+    {#if needing > 0}<li class="heading" aria-hidden="true">Needs you<span class="count">{needing}</span></li>{/if}
+    {#each parts.active as item (item.row.id)}{@render row(item, 'card', 'list')}{/each}
+  {/if}
+  <!-- One order on each size: Needs you, Bots, then the dock (R-761, THR-278). -->
+  <BotSection />
+  <!-- The sessions of other computers that the person imported, each with its node (THR-286). -->
+  <SessionSection />
   {#each keys as key, at (key)}
     <Shelf
       title={SHELF_TITLES[key]}
@@ -125,8 +148,24 @@
   }
 
   .shelf-rows,
-  .more-row {
+  .more-row,
+  .heading {
     list-style: none;
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+    font-weight: var(--weight-medium);
+  }
+
+  .heading .count {
+    margin-inline-start: auto;
+    font-weight: var(--weight-regular);
+    font-variant-numeric: tabular-nums;
   }
 
   .more {

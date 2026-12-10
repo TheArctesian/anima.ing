@@ -37,7 +37,11 @@ pub(super) fn counting(home: &Home, env: impl Fn(&str) -> Option<String>) -> Cou
     match UsageSettings::read(home) {
         Ok(settings) if !settings.off => {
             let macos = Platform::current() == Platform::Macos;
-            Counting::Reading(Box::new(AgentSessions::new(user, macos, settings)))
+            let sessions = AgentSessions::new(user, macos, settings);
+            // The runner of this daemon keeps the account profiles in its record (AU-18).
+            #[cfg(unix)]
+            let sessions = sessions.with_profiles_of(crate::threads::link::folder(home.dir()));
+            Counting::Reading(Box::new(sessions))
         }
         Ok(_) => Counting::Silent(UsageState::TurnedOff),
         Err(error) => {

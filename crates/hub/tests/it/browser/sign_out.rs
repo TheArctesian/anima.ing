@@ -14,7 +14,7 @@ use crate::hub::{Hub, set_operator, start};
 
 const LOGOUT: &str = "mutation { logout }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_8_logout_closes_a_cookie_socket_on_the_same_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -31,7 +31,7 @@ async fn a_8_logout_closes_a_cookie_socket_on_the_same_token(pool: PgPool) {
     assert_eq!(receive(&mut socket).await, FORBIDDEN);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_logout_closes_a_socket_on_the_same_login_token(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;

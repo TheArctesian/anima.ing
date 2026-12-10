@@ -7,14 +7,7 @@ use super::output::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    io::{Read, Write},
-    os::unix::fs::OpenOptionsExt,
-    path::Path,
-    process::Stdio,
-    time::Duration,
-};
+use std::{fs, io::Read, os::unix::fs::OpenOptionsExt, path::Path, process::Stdio, time::Duration};
 use tokio::process::Command;
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -94,17 +87,11 @@ fn record_result(result: &Result<Value>, strategy: Strategy) -> Result<()> {
         Ok(value) => value.clone(),
         Err(_) => json!({"schema":1,"phase":"failed","strategy":strategy}),
     };
-    let mut output = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW)
-        .open("/work/result.pending")?;
-    output.write_all(&serde_json::to_vec(&value)?)?;
-    output.sync_all()?;
-    fs::rename("/work/result.pending", "/work/result.json")?;
-    fs::File::open("/work")?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        Path::new("/work/result.json"),
+        &serde_json::to_vec(&value)?,
+        0o600,
+    )?)
 }
 
 async fn execute(request: &Request) -> Result<Value> {

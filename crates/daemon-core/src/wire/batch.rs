@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::{
     BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, KeyVersion,
-    ThreadSummaries,
+    SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -38,6 +38,9 @@ pub struct Batch {
     /// means unchanged (CAP-027, CAP-029). A daemon older than the inventory never sends it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inventory: Option<BatchInventory>,
+    /// The Linux distribution ID (DEV-016); absent means unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distribution: Option<String>,
     /// The device's hardware values, sent with the inventory; absent means unchanged (CAP-032,
     /// R-165). A daemon older than them never sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -65,6 +68,18 @@ pub struct Batch {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<ThreadSummaries>,
+    /// The references to the agent sessions of the node, the whole list; absent means unchanged
+    /// (K8 Section 13.1, TH200). A daemon older than TH202 never sends it.
+    #[serde(
+        rename = "sessionReferences",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_references: Option<SessionReferences>,
+    /// The sign-in state of each agent program of the node, the whole list; absent means
+    /// unchanged (K8 Section 14.2, TH205). A daemon older than TH206 never sends it.
+    #[serde(rename = "signIns", default, skip_serializing_if = "Option::is_none")]
+    pub sign_ins: Option<SignIns>,
     /// The versions of the operational keys in the daemon's cache (K-E5 Section 2.1, R-147). A
     /// daemon without a key cache sends none and is told no keys; a hub older than R-147 ignores
     /// it (K8 Section 1).
@@ -83,6 +98,7 @@ pub struct Announcements {
     pub drives: Option<Vec<BatchDrive>>,
     pub batteries: Option<Vec<BatchBattery>>,
     pub inventory: Option<BatchInventory>,
+    pub distribution: Option<String>,
     pub hardware: Option<Hardware>,
     pub agent_usage: Option<BatchAgentUsage>,
     pub agent_threads: Option<ThreadSummaries>,
@@ -213,10 +229,13 @@ impl Batch {
             drives: announced.drives,
             batteries: announced.batteries,
             inventory: announced.inventory,
+            distribution: announced.distribution,
             hardware: announced.hardware,
             daemon_version: None,
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,
+            session_references: None,
+            sign_ins: None,
             keys: None,
             update: None,
         }

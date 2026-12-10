@@ -110,9 +110,11 @@ Build the environment separately before rebuilding the image:
 ```sh
 nix --extra-experimental-features 'nix-command flakes' build \
   path:./os#console-python --out-link /tmp/anima-console-python -L
-/tmp/anima-console-python/bin/python3 -m unittest discover \
-  -s os/console -p test_bridge.py
+PYTHONPATH=os/display QT_QPA_PLATFORM=offscreen /tmp/anima-console-python/bin/python3 -m unittest discover \
+  -s os/console -p 'test_[bp]*.py'
 ```
+
+The console imports `scale.py` from `os/display`; the package copies it beside the console, so the tests name the folder in `PYTHONPATH`. The pattern runs the bridge (operation list, automatic lock), the physical side (SIGTERM, a new runtime folder, lossless viewer) and the panel scale tests on an offscreen display. `test_terminal_sizing.py` runs the same way.
 
 The native terminal tests require the installed `/run/current-system` tools, packaged Qt Python and an isolated X display. `os/console/test_terminal.py` checks the configured login shell, shell exit and foreground-process cleanup. `os/console/test_session_lock.py` additionally requires an isolated session bus and Openbox: set `ANIMA_TEST_OPENBOX` to its executable and `ANIMA_TEST_DESKTOP` to the generated `anima/shared-desktop.xml`. Build that configuration with `nix build 'path:./os#nixosConfigurations.appliance.config.environment.etc."anima/shared-desktop.xml".source'`. Run these tests on a disposable fixture, never the active console display. They do not replace installed authentication or remote-viewer acceptance.
 
@@ -211,7 +213,7 @@ Brand sources and the hero render command are in [branding/README.md](branding/R
 
 The combined revision replaces the live desktop with fullscreen Calamares. The Network step shows actual NetworkManager status and offers Wi-Fi scans/connections plus advanced profile editing. The footer settings icon opens a styled dialog for display orientation (15-second confirmation/revert), reduced motion and the recovery terminal. Ctrl+Alt+F2 remains a text recovery path. Boot-time rotation uses a reported internal-panel mounting orientation; accelerometer-driven rotation is not enabled. A confirmed live-session rotation is copied to persistent storage during installation and applied before the installed console starts. Confirmed rotations in the installed console persist too; unconfirmed previews still revert. Multi-monitor touch mapping needs hardware qualification.
 
-Storage supports one explicitly selected internal OS disk plus explicitly selected additional internal data disks, each a separate Btrfs volume. USB/removable and busy drives are excluded. Review identifies each disk and erase action; changed selections invalidate authorization. All selected identities are rechecked before erasure, and data disks are checked again immediately before use. A hardware failure can still leave selected disks partially written. Unselected disks are never formatted. Additional volumes mount by UUID under `/persist/volumes/<UUID>`; a missing volume is reported and left unmounted without blocking server boot. No pooling/RAID or automatic workload placement is implied.
+Storage supports one explicitly selected internal OS disk plus explicitly selected additional internal data disks, each a separate Btrfs volume. USB/removable and busy drives are excluded. Review identifies each disk and erase action; changed selections invalidate authorization. All selected identities are rechecked before erasure, and data disks are checked again immediately before use. A hardware failure can still leave selected disks partially written. Unselected disks are never formatted. Additional volumes mount by UUID under `/persist/volumes/<UUID>`; the boot waits at most 90 seconds for a late volume; a volume that is still missing is reported, and Docker does not start until it is connected, so no workload writes to the system disk in its place. No pooling/RAID or automatic workload placement is implied.
 
 Account and keyboard setup remain real. Encryption, configurable hostname/timezone are not implemented by this preview; mockup examples are not shipped as functional settings.
 
@@ -223,15 +225,15 @@ The top-right battery indicator in both interfaces reads present system batterie
 
 **Your own hub** accepts a reachable private HTTPS hub and an enrollment code supplied by its owner. Certificates must validate, the supported port is 443, and the machine must already have a network route to that hub. Existing ownership is never silently replaced. The code travels over standard input to the daemon rather than appearing in process arguments. Hosted sign-in uses a separate private browser profile with a compact header and no native command bridge on the remote page.
 
-**Settings → Updates** checks `https://releases.anima.ing/os/preview/x86_64-linux/latest.json`. It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
+**Settings → Updates** checks the signed feed of the set of hardware profiles of the device, `https://releases.anima.ing/os/preview/x86_64-linux/sets/<set>/latest.json`. A device installed before the profiles checks `https://releases.anima.ing/os/preview/x86_64-linux/latest.json` (see [One feed for each set](#one-feed-for-each-set)). It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
 
 **Schedule restart** approves a one-time window for the selected staged
 release. Pick start and end times in UTC. The window can start within the
 next 30 days and last from two minutes to 24 hours. The
 node pauses new agent and build admissions for the approved period.
 Accepted work can finish and hosted applications keep running until their
-owners stop them. The updater checks once a minute and restarts when the
-normal maintenance checks clear. **Activation window** shows why an
+owners stop them. The updater checks once a minute while the window can still act, and
+restarts when the normal maintenance checks clear. **Activation window** shows why an
 active workload is holding the restart. The scheduled pause and approval
 end on cancellation, expiry, a changed release, or reboot. Cancellation
 leaves the update staged for a manual restart. Cancelling or letting a
@@ -241,7 +243,36 @@ Transfer progress follows navigation within the unlocked console. Locking
 hides the details. Unlocking reads the existing update operation and shows
 its progress or the staged release ready for restart.
 
-This initial transport downloads a full system closure, rather than a delta. Automatic retirement of old EFI assets and Nix store garbage collection are not implemented yet; low-space staging is refused rather than deleting recovery material. It needs enough free storage for the archive, imported closure and recovery. Local boot checks determine whether a candidate is accepted; loss of hub connectivity alone is not a rollback trigger. Hardware-specific failures and real-account enrollment still require the human checks above.
+This initial transport downloads a full system closure, rather than a delta. A download continues from the bytes it kept, with an HTTP range request, and each read stops after 30 seconds without data; there is no limit on the whole transfer. The kept bytes are named by the signed digest, so a different release never continues them, and the whole archive is checked before import.
+
+Before it stages, and once after each blessed update, the updater removes the kernels in `/boot/EFI/anima/` and the `system-N-link` generations that no boot entry, the booted system, the staged system or the rollback target uses. After a blessed update, the next automatic run then collects the Nix store (`nix-store --gc`, at most 30 minutes). Staging also collects the store when free space is short. The pins `anima-current`, `anima-previous` and `anima-candidate` keep the systems that can still boot. Staging is still refused when free space stays too low, rather than deleting recovery material. It needs enough free storage for the archive, imported closure and recovery.
+
+Local boot checks determine whether a candidate is accepted: the read-only root, `NetworkManager` and `display-manager` running, and an enrolled `anima-daemon` that has not failed. The daemon may still wait for the network or the hub; loss of hub connectivity alone is not a rollback trigger, and the check does not wait for `network-online.target` through the daemon. The updater blesses the boot entry after it records the new system, so a power loss before that leaves the boot counter running; the next boot of the same system blesses it. A candidate that fails its check restarts at once, without waiting for idle workloads, so that the boot counter returns to the previous system. Hardware-specific failures and real-account enrollment still require the human checks above.
+
+The updater refuses a release older than the higher of two versions: the version that the image records in `/etc/anima-release-version` (`services.anima-os-updates.releaseVersion`), and the highest version that the node staged. It also refuses a different system under either version. A signed release build chooses its version once, before the build (`os/release/assemble.sh`, 14 digits, UTC). `prepare-runtime.sh` writes it to `os/payload/RELEASE-VERSION`, the installed system (`os/images/appliance.nix`) sets `releaseVersion` from that file, `generation.py` records it in `build-inputs.json` and checks the installed file, `package.py --version` signs the update with the same value, and `receipt.py` refuses a signed package whose version differs. A fresh install of a signed release therefore has a floor before its first update. An unsigned candidate and a local preview build write no version, so they have only the staged floor (OS3-R20).
+
+### Signed feed lifetime
+
+The signed payload can carry `issuedAt` and `expiresAt` (Unix seconds, both or neither, at most 400 days apart). When they are present, the updater refuses the feed at and after `expiresAt`, so a replayed old feed cannot hold a node on an old release for ever. A device clock that is behind still accepts a feed that has not expired. `os/updates/feed.py` and the updater decide each case in `crates/anima-os-update/tests/feed-cases.json` the same way, and both send the User-Agent `AnimaOS-Updater/2`.
+
+Updaters before OS3-R15 refuse unknown fields, so the transition has three steps:
+
+1. This release accepts the fields and enforces them when they are present. The publisher does not write them: `package.py` adds them only with `--expires-in-days N`.
+2. When every node runs an updater from step 1 or later, the release workflow passes `--expires-in-days`. From then on the channel must be signed again before `expiresAt`, or nodes refuse it and show that the feed has expired. A node that still runs an updater from before step 1 then refuses each feed and needs a reinstall or a manual update.
+3. A later release refuses a feed without the fields. Only then does a replayed feed without a lifetime stop being accepted.
+
+### One feed for each set
+
+Each set of GPU hardware profiles has its own signed feed (OS3-R21, OD-AOS14 A). The names of the sets are `base`, `amd`, `intel`, `nvidia`, `amd-intel`, `amd-nvidia`, `intel-nvidia` and `amd-intel-nvidia` (`os/profiles/default.nix`).
+
+- An installed system names its set in `/etc/anima-hardware-profiles` (`os/modules/hardware.nix`). The updater reads that file and follows `…/x86_64-linux/sets/<set>/latest.json`. It accepts only a signed release whose `profiles` field names the same set and whose `url` is `…/sets/<set>/<version>/system.nar.xz`. A file that names no set stops the update; the updater does not fall back to a different feed.
+- A system installed before the profiles has no such file. Its updater follows the legacy feed `…/x86_64-linux/latest.json`, with the same rules as before: the release names no set and its `url` is `…/x86_64-linux/<version>/system.nar.xz`. An updater from before the sets refuses each unknown field, so the legacy release never has the `profiles` field.
+- The legacy feed carries the system with every profile (`amd-intel-nvidia`). After its update, the device has the file with `amd-intel-nvidia` and follows the feed of that set, which carries the same system. A change to a smaller set is the change that the start check offers (AOS-048); this feed does not do it.
+- `crates/anima-os-update/tests/feed-cases.json` holds the set cases. The updater and `os/updates/feed.py` decide each case the same way.
+
+`os/release/assemble.sh` builds `appliance-<set>` for each set into `systems/<set>`. The ISO holds each of these systems, so they share most store paths and build once. For a signed release, `os/updates/package.py --profiles <set>` signs each system under `package/sets/<set>/`. For `amd-intel-nvidia` it also takes `--legacy` and signs the same archive for the legacy feed, under `package/<version>/`. `receipt.py` records the system of each set in `release.json` and refuses a signed release without the release of each set. The release build with the sets was not run; its time, the size of the archives and the size of the candidate artifact are not measured.
+
+The installer in a VM of the release workflow takes `base`, because the display of the VM needs no GPU profile. The fresh-install and Railpack lanes therefore expect the `base` system. `channel.py baseline` reads the public feed of `base`. When it exists, the upgrade lane installs the public ISO, which installs `base`, and updates from the feed of `base`. When it does not exist (an ISO from before the sets), the upgrade lane updates from the legacy feed.
 
 To package a closure for local signed-update testing, supply a signing key
 outside the repository whose public key is trusted by the test installation.
@@ -250,6 +281,8 @@ outside the repository whose public key is trusted by the test installation.
 python3 os/updates/package.py /nix/store/SYSTEM /disk-backed/release \
   --key /private/path/test-signing.pem
 ```
+
+With no `--profiles`, the package has only the legacy feed. Add `--profiles <set>` for a device that has a set.
 
 For a disposable key and matching test installation, use the
 [pre-move upgrade rehearsal](#rehearse-an-upgrade-from-before-the-os-move).
@@ -307,7 +340,7 @@ Use a fresh disk-backed output directory with at least 32 GiB free. The boot run
 
 The staging VM verifies signature/hash/downgrade refusal, locking, progress interruption and import/staging; its candidate is deliberately not bootable. The separate EFI fixture boots real A/B kernels on a persistent 1 GiB ESP, checks activation and health blessing, explicitly rolls back, then masks a candidate health dependency to prove two failed boots recover the previous system. Identity/work sentinels and an unselected disk must remain unchanged. Its headless services stand in for graphical health dependencies; it does not qualify the full graphical appliance, physical hardware or real enrollment.
 
-`updates/package.py`, `publish.py`, `feed.py` and their Python tests remain publishing/test tools. The native updater package and its installed shell wrapper contain no Python runtime dependency; retained `updates/update.py` and `boot.py` are reference implementations, not installed control paths.
+`updates/package.py`, `publish.py`, `feed.py` and their Python tests remain publishing/test tools. The native updater package and its installed shell wrapper contain no Python runtime dependency. The Rust crate is the only updater; the earlier Python reference updater is removed (OS3-R15).
 
 ## Private remote access
 
@@ -356,7 +389,8 @@ the matching ISO, signed update and VM reports to `os/release/channel.py`.
 The publisher verifies the reports for the exact candidate and upgrade
 baseline. It uploads the immutable artifacts under
 `os/preview/x86_64-linux/<version>/` and verifies their public bytes before
-advancing the two feed pointers.
+advancing the feed pointers. The archive of each set goes under
+`os/preview/x86_64-linux/sets/<set>/<version>/`.
 
 The permanent website address `https://anima.ing/download/os` reads
 `latest-iso.json` for the version, size and checksum. Confirm that
@@ -396,11 +430,13 @@ transcripts stay on the runner.
 
 Publication requires all three passing VM reports for the exact candidate and tested
 baseline. It checks the existing channel against that baseline, then verifies
-the uploaded artifact bytes before advancing either pointer. Conditional
-writes reject a concurrent publisher and older release versions. The
-two object pointers cannot be changed as one transaction: a failure between writes
-is visible as a failed release, and a rerun of the same qualified publication job
-can complete the second pointer. Do not rebuild/re-sign a version to repair it.
+the uploaded artifact bytes before advancing any pointer. Conditional
+writes reject a concurrent publisher and older release versions. It writes the
+feed of each set first, then the legacy feed, then `latest-iso.json`, so that a
+published ISO always finds the feed of each set. The object pointers cannot be
+changed as one transaction: a failure between writes is visible as a failed
+release, and a rerun of the same qualified publication job can complete the
+other pointers. Do not rebuild/re-sign a version to repair it.
 The pipeline fails closed if the baseline ISO and update feed disagree.
 Installed machines still require the owner's explicit activation/restart.
 

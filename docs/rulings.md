@@ -5818,6 +5818,7 @@ machine allows the hub to delete volumes.
 It does not decide: the screen of the removal (task H59), or the human check of task H6, which stays open. It starts no
 code that the branch does not hold.
 
+- **R-752 (operator, 2026-12-04, first-hand in the session of the parent of task H11, relayed by that session; OD-HOST-69 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-023; CON-001; K10 Sections 6.4.10 and 6.4.12).** A: the change of K1 for the clean-up of a machine is approved as proposed. `Mutation.queueDockerPrune(input: DockerPruneInput!)` takes `deviceId` and `what` (`CONTAINERS`, `IMAGES`, `NETWORKS`); there is no member for volumes. `Query.dockerPrune(id)` reads the state, the reason and the counts removed. Only an operator session (a login or browser token) can queue it; an API key and MCP cannot, and there is no MCP tool. `anima containers prune` asks before it queues. It does not decide: the bytes freed, which the applications program does not send yet.
 ## R-745 — The acceptance run of Phase 3 is the nine checks that stay, on the hosted hub
 
 Operator, 2026-12-04, 5:30 PM PT (2026-12-05T01:30Z), first-hand in the chat of the orchestrating session, which
@@ -7128,6 +7129,38 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
+## R-760 — The Compose file of an application from a repository changes K1 as task H23 built it
+
+Operator, 2026-12-04, first-hand in a planning session on the decision note of task H23; relayed to the session
+that records it by the session of lane A, with no quoted words (CON-001; PLN-021; task H23 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039; R-214; D-23; R-100). The note gave three
+options: A, a one-time install with no change of contract; B, a source that can follow its branch, with PINNED, REVIEW
+and AUTO; C, B without AUTO. The operator selected B.
+
+It decides: (a) K1 takes the enum `ApplicationFollow` (PINNED, REVIEW, AUTO), the type `ApplicationSource`, the input
+`ApplicationSourceInput`, the query `applicationSource(applicationId)` and the mutations
+`queueApplicationApplyFromRepository`, `setApplicationFollow` and `applyPendingSource`, as the branch
+`hosted/h23-repo-source` writes them in [contracts/schema.graphql](../contracts/schema.graphql). (b) The hub reads the
+head of a followed branch every 5 minutes. It always applies the commit that it read and checked, never the branch name.
+(c) A force-push, a refusal of the Compose rules or a new `${NAME}` reference holds the change, also under AUTO. Lost
+access keeps the running version. (d) AUTO is off by default; to switch it on shows that each person who can push to the
+branch controls what the machine runs. (e) Only a login or a browser token can call the three mutations; the query is
+open to a read key and returns names and commits only. (f) No MCP tool changes a source or returns the text of a file.
+(g) The environment file comes only from the operator. The hub never reads a `.env` file of the repository.
+
+It does not decide: a build from source (HOST-040 stays later, R-214); the human check of task H23, which stays open.
+It starts no code that the branch does not hold.
+
+## R-759 — The two open findings of the review of task H23 are accepted
+
+Operator, 2026-12-05, first-hand in the session of the Level 1 model service; relayed to the session that records it
+with the quoted words (task H23 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-039;
+R-760; [security-findings.md](security-findings.md)).
+
+It decides: (a) SF-430: "No, accept risk". `applyPendingSource` takes no expected commit and K1 stays as
+R-760 wrote it. (b) SF-425: "Keep as ruled". A login token of the `anima` command can switch AUTO
+on, as R-760 (e) allows. (c) The reason for both: "Single operator". One operator uses the hub on a private
+tailnet. Both findings are Accepted; the weakness stays.
 ## R-743 — Extraction uses no model of a different provider (OD-E4)
 
 Operator, 2026-12-04, 8:52 PM PT (2026-12-05T04:52Z), first-hand in the chat of the orchestrating session, which
@@ -7266,6 +7299,89 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-756 — K1 reads the work state of a device (OD-W57)
+
+The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that
+records it (CON-001). The question was OD-W57 of [decisions.md](plan/decisions.md): task W5 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) must show and set "takes work" in the client
+(USE-004, USE-008), but K1 only sets it (`setDeviceWork`, `setDeviceWorkExcluded`, R-469). The only read was
+`DevicePolicy.stopReason`, which gives one cause: `OFF_IN_HUB` is the operator's switch or the hold of one hour after
+failed work, `SWITCH_OFF` hides the hub switch, and the exclusion has no read. The operator answered "Approve the
+field (Recommended)".
+
+It decides: K1 adds the read-only field `Device.work: DeviceWork` with `onAtMachine`, `onInHub`, `heldOffUntil` and
+`excluded`, as [schema.graphql](../contracts/schema.graphql) writes it. It is open to a read key. `anima device get`
+and the MCP tool `anima_device_get` show it (CMD-030).
+
+It does not decide: the "native jobs" switch of a Mac (PRO-024), or a change of what `setDeviceWork` does to the hold.
+## R-757 — The GitHub provider for runners changes K-E1 and K10 (OD-W56)
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session of wave 2 and relayed by that session to
+the session that wrote the text and records it (PLN-021). The question was OD-W56 of
+[decisions.md](plan/decisions.md): approve the change of contracts K-E1 and K10 for task B2, as the section "The
+GitHub provider for runners (task B2; draft for a ruling, OD-W56)" of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes it, with five questions. The answers:
+a: B, b: A, c: C, d: A, e: A. For a and c, which go against the recommendation, the reason that the operator gave
+is "Single operator" (risk accepted).
+
+It decides:
+
+- K-E1 ([sources.md](../contracts/extensions/sources.md)) gets the named changes `RegisterRunner` and
+  `RemoveRunner`, `Verb::Delete` for `RemoveRunner` only, the repeat of a removal, `Changes.registration`,
+  `register_runner` with `JitConfig`, the reads of runners, queued jobs and fork settings, the caps and the
+  clean-up, as Sections B2.2 to B2.10 of that plan write them. K10 ([work-route.md](../contracts/work-route.md))
+  gets the visibility check of Section 6.2, the stop reason `fork_rule` of Section 7 and the `expiresAt` of the
+  `jit_config` secret of Section 8. K1 does not change.
+- a: B. The runner functions use the installation token of today, with each permission of the App on each
+  repository of the installation. No narrowed token and no change of K-E1 Section 7. The risk is SF-424 of
+  [security-findings.md](security-findings.md), Accepted.
+- b: A. No runner for a public repository until a ruling accepts a virtual machine for each job (PRO-070). Thus
+  `TheArctesian/anima.ing` gets no runner of Anima, also after tasks W2 and S, and option B of OD-W29 is not
+  possible.
+- c: C. For a private repository, the settings of the owner decide. The hub does not refuse a runner because the
+  owner lets fork pull requests run workflows. The risk is SF-423, Accepted.
+- d: A. A Warning event only for a refused or unknown registration and for a removal that does not end; an audit
+  entry for each change that was sent.
+- e: A. The hub may need at most 5 minutes to see that a repository became public. Then it stops each `runner`
+  item of that repository, idle or busy, and removes its runners.
+
+It does not decide: the build of task B2, which starts only when the operator asks for it; the edit of the
+contract files, which comes with that build; the person functions of task B4 and their change of K1; open OD-W29;
+the facts V-1 to V-7 that the builder checks.
+
+## R-758 — Report Linux distributions from the daemon
+
+Operator, 2026-12-06. The operator reported generic Linux marks for Framework, Bazzite and Pop!_OS
+and asked to match the Anima Node mark to the monochrome marks of the other operating systems.
+DEV-016 uses the Linux daemon's local os-release ID as well as the existing SSH read. K8 Section 4
+gets an optional distribution member under CON-001. The stored value and the existing device reads
+serve the command, MCP and the client. Under UI-014 the Anima OS icon in the device views uses the
+secondary text colour like the other OS marks.
+## R-750 — The key of a device: the K10, K8 and K1 text of task W7, with the recommended options
+
+Operator, 2026-12-05, first-hand in the session of wave 1 of the work route (W0 to W7), which gave the words to the
+session that wrote the draft to record (CON-001; PLN-021; task W7 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-186; SF-006). The question was OD-W55 of
+[decisions.md](plan/decisions.md): approve the change of K10, K8 and K1 for task W7 as the section "The key of a
+device" of that plan (version 2.17) writes it, with five questions. The operator selected, for each question:
+a "A: hardware, else file (Recommended)"; b "A: nothing (Recommended)"; c "C: 7-day grace (Recommended)"; d "A: hub
++ your key (Recommended)"; e "A: every route (Recommended)".
+
+It decides: (a) The draft is the text of version 0.7 of [work-route.md](../contracts/work-route.md) (its Section 15)
+and of Section 12 of [daemon-push.md](../contracts/daemon-push.md). (b) The key of a device is in the hardware (TPM,
+Secure Enclave) when the machine has it, else in a file; the hub shows which, as said by the machine. (c) A daemon with
+no confirmed key gets no item of any type, no secret and no thread data. (d) For a device that enrolled before the hub
+had W7, the hub takes its first key with no person in the first 7 days; after that, and after each loss, the operator
+confirms each key with a login after a comparison of the key identifier at the machine. (e) The key of the hub signs
+each container item (R-236), and the key of the operator signs `application_remove` with `volumes` true and
+`application_back` with `data` true (R-230). This changes R-292 item (8) ("no keys of clients are planned") for these
+two items only. (f) Each route of K8 and K10 after the enrolment is signed. (g) The fields and mutations for a person
+(K10 Section 15.10) are ruled in what they do; K1 takes their exact text, with no `@pending` mark, in the commit of the
+hub code that serves them.
+
+It does not decide: the container terminal, which stays out of W7 by decision D2 of the review of task H12; the exact
+names of the K1 fields; the human checks of the build (K10 Section 15.3). Task W7 is built in the order of K10 Section
+15.11; this ruling writes no code.
 
 ## R-746 — Browse and search of Hugging Face on Hosting > Models
 
@@ -7308,3 +7424,516 @@ starts only after a `ready` of its own, less than one minute before.
 
 It does not decide: the list of STUN servers after the first version; a machine whose router changes its public
 address while a job runs (the next job denies the new one).
+## R-749 — Code device lease contracts K1, K4 and K10
+
+The operator, 2026-12-05 (America/Los_Angeles), answered first-hand: “Approve the proposed contract”.
+
+The ruling accepts the [TH133 device lease contract](research/agent-threads/th133-device-contract-candidate.md)
+under CON-001. Device work uses the existing hub listener and work queue. Screen and input bind
+to the lease holder, and a reclaimed test phone needs separate operator confirmation before it
+is eligible again. TH145 owns the separate implementation security review before agent input is exposed.
+## R-751 — Open model sources: any Hugging Face repository after a confirm
+
+The operator, 2026-12-05, first-hand in the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-open of [compute-plan.md](plans/compute-plan.md), Section 4.1.2; LIBM-003, LIBM-004, SEC-C-009; it changes R-342, the default list of K11 Section 10.1, and K1 (CON-001).
+
+Selected on a card: "Like Studio, with a warning (Recommended)" (Unsloth Studio is a design reference only; AGPL-3.0, no code copied). Thus: (1) any Hugging Face repository can be added, by name or from the community search, after a confirm step that says it is not from an approved organisation; (2) the browse stays `unsloth` first; (3) a pull still pins a revision and checks each hash. The operator then added, in their words: "but i think wer let everyone on". The orchestrating session reads this as: the community search of each owner is on by default, and each organisation is allowed; the approved list becomes the trusted list, whose repositories need no warning.
+
+The readings of the session that records it, the most careful ones where the words do not say: only a person confirms (an API key and an agent cannot), the card of an untrusted repository never widens the trusted list, and the machine has no default list but its owner can still write one. Each is in Section 4.1.2 as written, with its open point. The K2 change is migration 1053 (the default of `community_search` becomes `true`).
+
+## R-753 — Hub projects and the dispatcher environment: the direction
+
+The operator, 2026-12-07, at 11:39 and 11:44 AM PT (America/Los_Angeles): Stephen's first-hand picks in the Anima Product Ideas chat, relayed to the planner on 2026-12-07. Not first-hand in the session that records it; the quoted words are his. Section 4.21 and Section 6.14 of [agent-threads.md](proposals/agent-threads.md) (THR-247 to THR-260, OD-THR122 to OD-THR127, tasks TH169 to TH179); PLN-007; PLN-021.
+
+His framing, 11:39 AM PT: "also want to talk about putting projects on the hub for the coding model one single machine of state that the rest of the compute uses as a sort of shared drive somehow i think that would be helpful and also get ppl to build on the hub and get them to do i know there was idea on this but i want to create it so like selecting an env for the mobile code is an anima ochastor on the hub that can call the other machines for compute needs"
+
+The labels of the options that he picked on the question card, 11:44 AM PT: "Orchestrator is a plain dispatcher on the hub with no AI"; "Shared folder plus git on the forge first"; "No, allow other people's or rented machines too"; "Ship the orchestrator in mobile Code first".
+
+It decides, as a direction only: (1) a project lives on the hub (THR-247); (2) a hub project uses the shared project folder and git on the forge first (THR-258); (3) the orchestrator is a plain dispatcher on the hub with no AI (THR-249); (4) the orchestrator ships in mobile Code first (THR-248); (5) other people's machines and rented machines are in the scope of the first version.
+
+It does not decide: any task (TH169 to TH179 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-THR122); what AI may run on a rented or another person's machine (OD-THR123); whose machines come first besides his own, and whether named people or strangers are in the first version (OD-THR124); sharing a machine between people, the broker and ETH-001 (OD-THR125); the one-line exception to STO-001 (OD-THR126); the editorial fix of THR-023 (OD-THR127). Point (5) puts other people's machines in scope. It does not say when they come, or what kind of work they run. OD-THR122 to OD-THR127 stay Open.
+
+## R-754 — Lending a machine while it is idle: the direction
+
+The operator, 2026-12-07, at 11:56 AM PT (America/Los_Angeles): Stephen's first-hand picks on the question card "Idle machine borrowing" in the Anima Product Ideas chat, relayed to the planner on 2026-12-07. Not first-hand in the session that records it; the quoted words are his. The section "Lending a machine while it is idle" of [jobs.md](proposals/jobs.md) (LND-001 to LND-014, OD-LND1 to OD-LND7, tasks IB0 to IB14); PLN-007; PLN-021.
+
+The labels of the options that he picked: "Running borrowed work finishes"; "Yes, idle lending covers other people from the start"; "Lent machines take model requests too".
+
+It decides, as a direction only: (1) borrowed work that runs when the person returns is not stopped at once: it finishes (LND-007); (2) lending a machine while it is idle covers other people in the scope of the first version (LND-011); (3) a lent machine also takes model requests (LND-006, LND-012).
+
+It does not decide: any requirement or task (LND-001 to LND-014 are not approved; IB0 to IB14 stay Not started and need a ruling that names them, PLN-007); the Serves row (OD-LND1); a time cap after the return (OD-LND2); container jobs only for other people until a virtual machine for each job passes W2 (OD-LND3); whether a model request finishes past the 60 seconds of CAP-013 (OD-LND4, so CAP-013 is not changed); the threshold (OD-LND5); a machine with no idle reading (OD-LND6); the models of another person's request (OD-LND7). Point (2) puts other people in scope. It does not say when they come or what work they run: the broker and sharing between people stay OD-THR125, and the kind of work stays OD-THR123 and OD-LND3. OD-LND1 to OD-LND7 stay Open.
+
+## R-763 — The native jobs of a Mac land with two Medium findings open
+
+The operator, 2026-12-07, first-hand in the session "Level 1 model service", which started task W4-mac of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); relayed to the session of W4-mac. The question was
+whether the branch `daemon/w4-mac-jobs` may land with SF-436 and SF-437 of
+[security-findings.md](security-findings.md) open, each with its options. The operator wrote: "land open".
+
+It decides: (1) SF-436: the option "keep the bootout". At each end of a job, before each claim and at
+`jobs off`, the jobs program ends each job of launchd of the build user (`launchctl bootout user/<uid>`). The gap
+while a job runs is accepted until step 5 of HT-322 shows what `launchctl submit` does in a job. When it
+starts a process with no sandbox profile, a new finding or task names the next step. (2) SF-437: the
+option "the program `footprint`". The memory limit of a native job measures the physical footprint with
+`/usr/bin/footprint`, as a follow-up that needs a Mac (task W4-mac-mem of the plan). Until then the sum of the
+resident memory stays. (3) The branch of W4-mac may merge into `dev` with these two findings open.
+
+It does not decide: the resolver of macOS for the build user, and the range of the ID of the build user
+(SF-438, SF-435, both Low and open).
+
+## R-755 — Task B8u is approved: the hub image build on `dev` and the check of the bun patch files
+
+The operator, 2026-12-07, at 2:57 PM PT (America/Los_Angeles), first-hand in the chat of the planner. The planner explained task B8u of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) (the hub image Docker build gate) and asked whether he approves it: "If you say something like 'approve B8u', I'll record that as the ruling and close the gap." The operator wrote: "yeah i approve it".
+
+It decides: task B8u is approved (PLN-007). The change of B8u was already on `dev` before this ruling (`e63688f9a`, test fix `31dbbc48e`): the web stage of `deploy/hub/Dockerfile` copies `apps/client/patches` before `bun install`, the gate `docker-patches` checks the bun patch files, and `.github/workflows/hub-image-check.yml` builds the hub image on a push. This ruling records the approval of the task. It is not evidence that the change is done or that each gate passed.
+
+It does not decide: the open item of version 2.21 (step 7 of AGENTS.md says `bun run gates`, while the section "Gates" of AGENTS.md says `bun run gates:fast`), and any other task.
+
+## R-761 — The Code page follows version 6 of the mockup code-bots; tasks TH180 and TH181 are approved
+
+The operator, 2026-12-07, first-hand in the chat of the session that records it. The session showed version 6 of [code-bots/index.html](mockup/code-bots/index.html) and wrote "Shall I apply everything except the two I doubt, as version 6?"; he wrote "yes". The session then showed version 6, and he wrote: "this is good implement it". Section 6.15 of [agent-threads.md](proposals/agent-threads.md) (tasks TH180 to TH186); PLN-007; PLN-019; PLN-021.
+
+It decides: (1) version 6 of the mockup code-bots is the layout of the Code page on the desktop, on a tablet and on a phone: the inbox order (Needs you, Bots, then Working, Settled and Snoozed in a dock at the bottom), the thread row with the program mark first, the tool row with Settings and the nearest limit, the node in the start question, one composer, the right panel of T3 Code, and the corners of 4 px (UR-7 D8); (2) tasks TH180 and TH181 are approved.
+
+It does not decide: tasks TH182 to TH186, which wait for what their column "Needs" names; a change of K1 (CON-001); the requirements of [bots.md](proposals/bots.md), which stay not approved, so bots are not built (TH186); the Agent usage page, which stays and has its own work.
+
+## R-762 — Code v6: other nodes in the inbox, the question on a thread summary, the claims of TH43, TH49 and TH67, and what a bot is
+
+The operator, 2026-12-07, first-hand on four question cards in the chat of the session that records it, after the session listed what TH182 to TH186 wait for. Section 6.15 of [agent-threads.md](proposals/agent-threads.md); R-761; CON-001; CMD-030; PLN-022.
+
+It decides:
+
+1. TH183 is approved: "Mixed in + grouping". The desktop inbox shows the threads of the other nodes beside those of this computer, with the node on the second line of a row; the layout button of the sidebar head groups the list by node, this computer first, and a node that is down stays in the list. A thread of another node opens read only until a handoff exists for it.
+2. TH185 is approved with the change of K1: "Text and choices". `AgentThreadSummary` gets the open question of a thread, its text and its choices, and the phone shows the question in the row of the thread with a button for each choice. An answer goes through the path of approvals that exists (R-429). The order of the build is CMD-030: the hub and its contract, the `anima` command, the MCP tool (which reads the question and does not answer it, as an answer is a trust decision), then the client.
+3. TH184 is approved, and the claims of TH43, TH49 and TH67 are taken over: "Take the claims over", then "replace those that are already claimed". The branches of those claims are in `dev`; this session replaces the claims and mounts the right panel with what `dev` has.
+4. A bot of Code is a standing agent: "Standing agent". A bot has a name, a program, a project, instructions and a trigger (a schedule or an event of GitHub). Each run is a thread in the inbox, a run may start worker threads, and the Home of the bot in the right panel shows its runs and its next time. The session writes the requirements of bots of Code (task TH187) for approval before TH186 is built.
+
+It does not decide: the requirements of bots of Code, which TH187 writes and a later ruling approves; the rest of [bots.md](proposals/bots.md); the parts of TH43, TH49 and TH67 that their claims did not build.
+
+
+## R-765 — Code v6: four open decisions of bots of Code and of the open question
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the session that records it, after TH187 wrote Section 4.22 of [agent-threads.md](proposals/agent-threads.md). R-762; OD-THR129, OD-THR132, OD-THR134 and OD-THR138.
+
+It decides:
+
+1. OD-THR129 is (B): "Mention + failed CI". In the first version a run starts on a mention of the bot or its label by a person on the list "Who may ask", and on a failed workflow run on a branch of the repository (not of a fork).
+2. OD-THR132 is (B): "Yes, all triggers". A bot may run with no person at the machine on a subscription login (Claude Pro or Max, ChatGPT) for each trigger. The operator accepts the risk of the terms of the provider. The confirmation of each bot before its first run stays (Section 4.22).
+3. OD-THR134 is (A): "Full access". A run and its workers have full access, as each thread has.
+4. OD-THR138 is (A): "Any authenticated token". Each authenticated token reads the open question of a thread on `AgentThreadSummary`, as TH185 built it. The MCP tool leaves out the request, so it cannot answer.
+
+It does not decide: the approval of Section 4.22 as a whole; OD-THR128, OD-THR130, OD-THR131, OD-THR133, OD-THR135, OD-THR136 and OD-THR137, which stay open; the start of TH188 to TH199.
+
+## R-766 — Code v6: bots of Code take the place of Hermes Agent; workers, the node of a run, the MCP tools, and the sessions of all computers
+
+The operator, 2026-12-08, first-hand in the chat of the session that records it, as an answer to the open decisions of Section 4.22 of [agent-threads.md](proposals/agent-threads.md) that R-765 left open. R-762; R-765; OD-THR128, OD-THR130, OD-THR131, OD-THR136 and OD-THR137. His words, as he wrote them:
+
+> "Get rid of Hermes we have bots it can be an extenstion later, github webhooks can still be laterr allow as many workers per run as the user wants but I think having a caution for cyber cycos as at 16 active workers/session these are agent sessions not just build job, bots can run on any nodee but would like to set up a shared memory system or like by default they run on the hub which copies the credentials over. MCPs should be able to manage sessions. I would also like to be able to import sessions from all computers and context/sessinos are shared arcoss all of them have them be refrentials or stored on the ndoes for now we can get shared memory/session context later as a payed features for people with bigger hubs/payed hubs"
+
+The items below are the reading of the session that records it. "Cyber cycos" is the cyberpsychosis warning of THR-114 (R-290).
+
+It decides:
+
+1. Hermes Agent. Bots of Code take the place of the named assistants on Hermes Agent. [agents.md](proposals/agents.md) is withdrawn; the file stays as a record, and Section 4.22 of agent-threads.md owns each standing agent. OD-THR128 is decided: one subject, bots of Code, owned by agent-threads.md. Hermes Agent may come back later only as an extension of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md); it is no longer the first tool of that host ([deferred.md](deferred.md)). This changes AXT-020 to AXT-023 and AXT-089, which R-703 and R-718 approved for Hermes Agent, and the choice A of OD-THR120 (R-690): Chat mode keeps the plain model path, as Section 6.0.5 already builds it.
+2. GitHub events. OD-THR130 is (A): the hub reads the repositories of each active bot on a short interval, with the live reads of GitHub that the hub has now. The webhook receiver (WHK-001 to WHK-010) comes later.
+3. Workers. OD-THR131 is decided with an option that the row did not have: no fixed cap. The person sets the number of workers of a bot, with no upper limit. When a run has 16 active workers, and each time a further worker starts above 16, the client shows a caution: each worker is a full agent session (processor, memory and the use of the account), not a build job. This changes BOT-032 of [bots.md](proposals/bots.md) for bots of Code.
+4. The node of a run. OD-THR136 is decided: a bot may run on any node of the hub that the person names. By default a bot runs on the hub: the hub keeps a copy of the sign-in of the agent program, copied from a node that the person names, and starts the run itself. This changes BOT-020 (and BOT-023, BOT-066 and BOT-079 through it) and THR-010 for the runs of bots only. The copy of a subscription sign-in to the hub is a terms question under item 2 of R-765, which the operator accepted. The security read TH198 adds the store of copied sign-ins on the hub and a run on the hub with no person present. A shared memory between nodes comes later (item 6).
+5. The MCP tools. OD-THR137 is decided beyond (A): the MCP tools may manage agent sessions: list, start, run, pause, resume, stop and import them, and make, change and delete a bot. They still must not answer an approval or a question of a run, change "Who may ask", or read or copy a sign-in: those are trust decisions or secrets ([cli-mcp-plan.md](plans/cli-mcp-plan.md) Section 7, MCP-004 and MCP-005). MCP-006 gets an exception for agent sessions.
+6. The sessions of all computers. Code can import the agent sessions of each computer of the hub, also the Claude Code and Codex sessions that Anima did not start. The hub keeps references to them, and the content stays on the node that has it. A node reads the session of another node through the hub, from that node, when that node is up. A shared store of session context and a shared memory between nodes come later, as a function of paid or larger hubs ([deferred.md](deferred.md)). The requirements are THR-286 to THR-289 and the tasks are TH200 to TH203 of agent-threads.md; they are proposed, and this ruling does not name the tasks.
+
+It does not decide: OD-THR133 (the switches of a node) and OD-THR135 (the limit reserve); the approval of Section 4.22 as a whole; the start of TH188 to TH203; which tool, if any, takes the place of Hermes Agent as the first tool of agent-tools-as-extensions.md; how the hub runs an agent program (its install on the hub, BOT-031, and the size of a hosted hub); whether "references only" also changes the copy of thread entries that the hub keeps under THR-012 (R-292, R-431), which is OD-THR139.
+
+## R-767 — Code v6: bots of Code and the sessions of all computers are approved as changed; API keys, switches, the limit and the engine on the hub
+
+The operator, 2026-12-08, first-hand in the chat of the session that records R-766, after the session listed its eight readings of R-766 and the points that it left open. His words, as he wrote them: "also the API key the rest is good build it and push it on". Then, on three question cards: "Both existing (Recommended)" for the switches of a node, "Only when Limited" for the limit, and "Install on demand (Recommended)" for the engine on the hub. R-766; Sections 4.22 and 4.23 of [agent-threads.md](proposals/agent-threads.md); OD-THR133, OD-THR135 and OD-THR139; PLN-007.
+
+It decides:
+
+1. API keys. The MCP tools may make, change and delete a bot also with an API key of write scope, not only with a login token. The audit entry that names the MCP client stays. The exclusions of THR-281 stay: no tool answers an approval or a question of a run, changes "Who may ask", or reads or copies a sign-in. INT-003 of the design specification does not name a mutation of a bot, so it does not change; THR-262 and the exception to MCP-006 in [cli-mcp-plan.md](plans/cli-mcp-plan.md) change.
+2. The readings 1, 2, 3, 4, 6, 7 and 8 of R-766 are confirmed as written. OD-THR139 is (A): THR-012 stays as it is for the threads of a device whose switch of OD-THR19 is on, and only the import of Section 4.23 keeps references.
+3. OD-THR133 is (A): "Both existing (Recommended)". A run on a node needs both switches: "takes work" (USE-004) and "Threads may start here" with the folder of the project in its list (TH33).
+4. OD-THR135 is (B): "Only when Limited". A bot stops starting runs only when the account is Limited (THR-191). There is no reserve (THR-276).
+5. The engine on the hub: "Install on demand (Recommended)". The hub installs the official agent program on demand into its data volume, the first time a bot needs it. The program is not in the image of the hub, so BOT-031 holds. On a small hosted hub, the client warns about the processor and the memory before the first run on the hub (THR-290). Task TH204 builds the runner of the hub and its encrypted store of sign-ins.
+6. "build it and push it on": Section 4.22 (THR-261 to THR-285) and Section 4.23 (THR-286 to THR-289) of agent-threads.md, with THR-290, are approved as changed by R-766 and this ruling. Tasks TH188 to TH204 are named for the build (PLN-007), in the order of their table. The separate security read TH198 still comes before the merge of the code of TH190 to TH193 and TH204 (THR-285).
+
+It does not decide: whether a sign-in can be copied from a Mac, where Claude Code keeps it in the Keychain (it stays not verified); the size of a hosted hub at which the warning of THR-290 shows (TH204 measures it); the state of agent-threads.md as a whole, which stays Direction decided; USE-004 of [jobs.md](proposals/jobs.md), which a run needs and which is proposed.
+
+## R-768 — Code v6: the K1 contract of bots of Code is approved, and any write token may confirm a bot
+
+The operator, 2026-12-08, first-hand on three question cards in the chat of the coordinating session, after a summary of the draft of TH188; relayed to the session that records it. R-767; CON-001; task TH188 and Section 6.15.1 of [agent-threads.md](proposals/agent-threads.md); OD-THR140 to OD-THR144. His answers, as he selected them:
+
+- Card 1, the contract with OD-THR140 A, OD-THR143 A, OD-THR144 A, the mutations of the sign-in of the hub in this contract, and the refusal of a delete during a run: "Approve as drafted (Recommended)".
+- Card 2, OD-THR141: "Any write token".
+- Card 3, OD-THR142: "Any change".
+
+It decides:
+
+1. The draft of the K1 change for bots of Code is approved under CON-001: [contracts/code-bots.graphql](../contracts/code-bots.graphql) at commit d6b15f466, and the rules of Section 6.15.1 of agent-threads.md, as changed by items 3 and 4. TH189 moves its definitions into `contracts/schema.graphql` with the hub.
+2. OD-THR140 is (A): `AgentThreadSummary.deviceId` becomes `ID`, null only for a run on the hub, with the new field `onHub`. OD-THR143 is (A): a bot names one repository of its project. OD-THR144 is (A): the audit entry names the client by the actor of LOG-012 to LOG-019 (Agent, the token kind and the name of the API key), with no change of K7. The queries and mutations of the sign-in of the hub (`hubAgentSignIns`, `copyAgentSignInToHub`, `removeHubAgentSignIn`) are in this contract, for the person only. `deleteBot` is refused with CONFLICT while a run is active.
+3. OD-THR141 is (B), not the recommendation: each write token may confirm the terms of a bot (`confirmBotTerms`), also an API key of scope WRITE and an MCP tool. THR-273 changes: the confirmation is a confirmation of a write token, not only of a person.
+4. OD-THR142 is (C), not the recommendation: each change of a bot, by any token, clears the confirmation, and the next run waits for a new one.
+5. With item 3, a token of scope WRITE can make, confirm and run a bot with no person present, and the bot runs with full access (OD-THR134). The operator accepts this risk. The security read TH198 keeps it in its list (THR-285).
+
+It does not decide: the transport of a sign-in from a node to the hub (K8 and K10), which TH204 drafts; the report of the parent of a worker in the K8 summary (TH82); the size of a hosted hub for the warning of THR-290.
+
+## R-769 — Code v6: the database and domain rows of bots, four K1 additions, two drafts, and TH32 and TH33 before TH190
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the coordinating session; relayed to the session that records it. R-768; CON-001; Sections 6.15, 6.15.1 and 6.16 of [agent-threads.md](proposals/agent-threads.md). His answers, as he selected them:
+
+- Card 1, four items, each with its own box: "Bot DB + domain rows", "'Not shared' state", "Show refused CI actor" and "'Runner not ready' reason". He selected all four.
+- Card 2, the transport of a sign-in from a node to the hub: "Draft the transport (Recommended)".
+- Card 3, the import of a session from a different computer and a start on a chosen computer: "Yes, draft it (Recommended)".
+- Card 4, TH32 and TH33: "Build TH32/TH33 too (Recommended)".
+
+It decides:
+
+1. The K2 row of the schema `bots` (migrations 1100 to 1119) in [contracts/database.md](../contracts/database.md), and the K3 section `bots` with its import edges in [contracts/hub-domains.md](../contracts/hub-domains.md), are approved under CON-001, as TH189 wrote them and as the merge of TH191 and TH204 completes them (1101 the events of GitHub, 1102 the copies of the sign-ins of the hub).
+2. A read of the content of a session of a different computer (THR-288) says that the session is not shared on that computer, not that the node is down, when the sharing of transcripts is off on that computer. This is a change of K1 and K8 for TH200 and TH202, on the track of the sessions of all computers.
+3. `BotTrigger.author` of a refused trigger of the kind FAILED_WORKFLOW_RUN is the numeric GitHub account that caused the run (its triggering actor, else its actor), and `authorLogin` is the last login that the hub saw for it, as for a mention. The Home of the bot shows that account. The audit entry `bot.trigger` keeps the account ID as digits and no login (THR-280).
+4. The new K1 value `BotReason.RUNNER_NOT_READY` is a Waiting reason for an event that arrives before a run can start: the bot is ready (its terms are confirmed, and a bot on the hub has its copy of the sign-in), but the runner of its place cannot start a run yet. The reader of the events writes a Waiting trigger with it, where it wrote none before.
+5. A draft of the change of K8 and K10 that carries the sign-in of a program from a node to the hub when the person asks for it (`copyAgentSignInToHub`), and the report of a sign-out on the node, is to be written for its own ruling under CON-001. A different session writes it (task TH212; first numbered TH205, renumbered because the drafts line used TH205 to TH211 for the build tasks).
+6. A draft of the K1 change for the import of a session from a different computer and for the start of a session on a computer that the person chooses, then its `anima` commands and MCP tools (CMD-030), is to be written for its own ruling. A different session writes it (task TH213; first numbered TH206, renumbered for the same reason).
+7. TH32 and TH33 are named for building before TH190 (PLN-007), by a different session.
+
+It does not decide: the words of the two drafts, which wait for their own rulings; the size of a hosted hub for the warning of THR-290; the state of agent-threads.md as a whole, which stays Direction decided.
+
+## R-770 — Code v6: the drafts of the sign-in copy and of the import and start of a session are approved, with a switch at the machine and write tokens for new sessions
+
+The operator, 2026-12-08, first-hand on four question cards in the chat of the coordinating session; relayed to the session that records it. R-769; CON-001; tasks TH212 and TH213 (first numbered TH205 and TH206 by R-769) and Sections 6.15.2 and 6.16.1 of [agent-threads.md](proposals/agent-threads.md); OD-THR145 to OD-THR152. His answers, as he selected them:
+
+- Card 1, draft A (the copy of a sign-in from a node to the hub: K8 Section 14 and the K1 read `agentSignInSources`) and draft B (the import of a session and the start of a session on a chosen computer: K1 and K10), with OD-THR146, OD-THR147, OD-THR148 and OD-THR151 as recommended: "Approve with defaults (Recommended)".
+- Card 2, OD-THR145: "Per-program switch (Recommended)".
+- Card 3, OD-THR149 and OD-THR150: "Write tokens new, you continue (Recommended)".
+- Card 4, OD-THR152: "Any thread".
+
+It decides:
+
+1. Draft A is approved under CON-001: [contracts/agent-sign-in-copy.md](../contracts/agent-sign-in-copy.md) at commit 5fb002b6c, and the rules of Section 6.15.2 of agent-threads.md. TH205 moves Section 14 into [daemon-push.md](../contracts/daemon-push.md) and the K1 text into `contracts/schema.graphql` with the hub.
+2. Draft B is approved under CON-001: [contracts/agent-sessions.graphql](../contracts/agent-sessions.graphql) at commit 5fb002b6c, and the rules of Section 6.16.1. TH208 moves the SDL into `contracts/schema.graphql` and the K10 text into Section 6.5 of [work-route.md](../contracts/work-route.md) with the hub.
+3. OD-THR145 is (B): a node gives the sign-in of a program to the hub only when a switch at the machine for that program is on. The switch is off by default, and the hub cannot change it (`anima-daemon sign-ins allow <program>`, or the desktop app of that computer).
+4. OD-THR146 is (A): the two routes of K8 Section 14 take the daemon token alone until step 1 of K10 Section 15.11 (W7) is built, then the signature of K8 Section 12. The operator accepts the risk that the threat model of Section 6.15.2 writes for a stolen daemon token until then. TH198 reads it.
+5. OD-THR147 is (A): the request of the hub reaches the node through a new long request, `POST /daemon/v1/sign-ins/requests`.
+6. OD-THR148 is (A): an import is a mark on the reference of a session. The hub keeps an imported reference after the node no longer lists it. It keeps no content (THR-287).
+7. OD-THR149 is (A) and OD-THR150 is (B): each write token may start a new session (`startAgentSession`). Only a person may continue an existing session (`continues`). A start by an API key or a request that declares an AI agent also needs the switch "takes work" (USE-004) on the node, with "Threads may start here" and its folder (TH33). `startAgentThread` stays Person only.
+8. OD-THR151 is (A): `startAgentSession` may start a session on the hub, with the gates of a run of a bot (the copied sign-in of THR-264, a worktree of the project, the warning of THR-290). TH210 builds it, and its code merges only after the security read TH198.
+9. OD-THR152 is (A): the MCP tools may send a prompt to each thread and stop each thread, also a thread that the person started (`sendAgentThreadPrompt`, `stopAgentThread`, Write). The answer to an approval or a question (`answerAgentThreadRequest`) stays Person only (MCP-005).
+10. TH205 to TH211 are named for building (PLN-007). TH212 and TH213, the two drafts that R-769 asked for, are Done with commit 5fb002b6c.
+
+It does not decide: the build of W7; the size of a hosted hub for the warning of THR-290; whether a refresh of a token on the hub signs the node out (the human check of TH205 measures it); the state of agent-threads.md as a whole, which stays Direction decided.
+
+## R-771 — Code v6: the agent of a bot on the hub runs in a runner container of its own, and the command line cannot change who may ask a bot or the sign-ins of the hub
+
+The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session, and on three more after the session that records it reported the open points of the read; relayed to that session. The security read TH198 ([th198-security-read.md](research/bots/th198-security-read.md)); THR-264, THR-285, THR-290; R-766; R-767; D-23. His answers, as he selected them:
+
+- Card 1, where the agent program of a bot on the hub runs (finding 1 of TH198: the agent runs as the user of the hub, so it can read the keys of the hub, its database and the socket of the VPN broker): "Separate runner container (Recommended)".
+- Card 2, who may change "Who may ask" of a bot and the sign-ins of the hub (finding 4 of TH198: an AI agent with the `anima` command and its token can add an account to the list): "no cli as well".
+- Card 3, whether `copyAgentSignInToHub` is one of the roots of decision 2: "Keep CLI allowed".
+- Card 4, how a run of an agent is kept from acting as the person in Anima (THR-040 forbids a marker of Anima in the environment of an agent): "No Anima token in runs (Recommended)".
+- Card 5, the K1 descriptions of the three roots, which still named the command-line token: "Yes, fix the wording".
+
+It decides:
+
+1. The agent program of a bot on the hub runs in a runner service of its own, not in the process or the container of the hub. The runner has its own user and its own volume. It holds no secret of the hub, has no route to the network of the database and no socket of the VPN broker. The hub sends it only the run and the sealed sign-in of that run. A separate lane drafts the contract of the runner for its own ruling under CON-001. Until that contract is approved and built, no code of the hub installs an agent program or writes a sign-in for a run.
+2. `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` refuse the token of the command line, as they refuse an API key and a request that declares an AI agent. Only the desktop app or a login in a browser may use them. The `anima` commands of the three roots send nothing and say so; they have no MCP tool (MCP-004).
+3. `copyAgentSignInToHub` is not one of the roots of decision 2. It keeps the command-line token, as its approved contract [agent-sign-in-copy.md](../contracts/agent-sign-in-copy.md) says (R-770).
+4. No marker: THR-040 does not change, and an agent is not asked to declare itself. A run gets no login token and no command-line token of Anima in its home or its environment, on the hub and on a node. On the hub the runner removes the folder `.config/anima` from the home of a run. On a node the daemon leaves out each `ANIMA_` name and each value of such a name from the environment of an agent (`crates/daemon/src/threads/runner/login.rs`), also for a start that the hub asks for (remote Code), which goes through the same runner. The operator accepts the risk that stays: an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or in the configuration folder of that person.
+5. The K1 descriptions of `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` in `contracts/schema.graphql` and its copy in `crates/anima-cli/` say "a login or browser token" and cite this ruling. The signatures do not change.
+
+It does not decide: the words of the contract of the runner container; the state of agent-threads.md as a whole, which stays Direction decided.
+
+## R-764 — The nightly desktop app has its own folder and its own device link
+
+The operator, 2026-12-07, at about 4:30 PM PT (America/Los_Angeles), first-hand in the chat of a coding session. The session found that the nightly desktop app (0.0.11) and the stable app (0.8.30) on one Mac used one folder (`ing.anima.desktop`), one copy of `anima-link` and one unit of the user (`ing.anima.link`), and that each start of one app put its own program in that unit and restarted the link. It asked: "Which way should the link go: A, B or C?", with the options A "One link for the computer; the newest code wins", B "Each channel has its own link and data" and C "One channel per computer". The operator wrote: "B, separate per channel".
+
+Later the same day, at about 4:40 PM PT, the session wrote that the daemon would stay with the link of the app that enrolled it. The operator wrote: "That should be automatic. The daemon enrollment for the nightly version, when you install the nightly version, takes precedence over the other one. It shouldn't be a manual install process."
+
+It decides: the nightly app keeps its own folder, with its own state of the device link, its own copy of `anima-link` and its own unit of the user. The nightly joins its hub as a separate device and signs in through its own link. A start of one app does not change or restart the link of the other. The daemon of the computer stays one daemon for both apps, and the enrolment of the nightly comes first, with no step of the person: at each start the nightly enrols the daemon through its own link when the daemon goes through the link of the stable app, also when its device on the hub reports already. The stable app leaves the daemon alone while the link of the nightly serves its daemon socket, and enrols it again only when no link of the nightly serves it. Task B8w of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) builds this.
+
+It does not decide: whether the local hub also gets one copy for each channel (it stays shared); the version numbers of the nightly (0.0.N is lower than 0.8.N, so the copy of the daemon and the local hub of the stable app stay in place); what the hub shows for the device of the stable app after the daemon moves to the nightly (its metrics stop); the `anima` command that both apps install.
+
+## R-772 — The runner of the hub is approved (K12), and it starts on each deployment
+
+The operator, 2026-12-08, first-hand on question cards in a chat with a coding session. The session had drafted K12 ([hub-runner.md](../contracts/hub-runner.md)) and Section 6.15.3 of [agent-threads.md](proposals/agent-threads.md) after R-771 ("Separate runner container") and put OD-THR153 to OD-THR159 to him with a recommendation for each. He chose "Approve all recommended" on the first card, and on the card for OD-THR159 he chose "On by default everywhere", which is option B and not the recommendation (A, a profile that is off by default).
+
+It decides:
+
+1. K12 is approved under CON-001, with the two changes to approved texts that it names: the removal of the copy of a sign-in at `revokeDaemonToken` (K8 Section 14.2, cause `device_revoked`) and the column `copy` (revision) of `bots.hub_sign_ins`. Tasks TH214 to TH219 are named for building (PLN-007).
+2. OD-THR153 A: the hub unseals the copy for each run and sends the plain bytes in `start` over the private socket; the runner never holds the hub key.
+3. OD-THR154 A: a Unix socket that the hub serves; `SO_PEERCRED` is checked on both sides; a challenge with HMAC-SHA256 over the token of the deployment.
+4. OD-THR155 A: the supervisor holds SETUID, SETGID and KILL only, and each slot has its own user.
+5. OD-THR156 A: the login file goes back to the hub at the end of a run and each 5 minutes; the hub keeps the first refresh.
+6. OD-THR157 A: removing the copy stops each run of that program at once.
+7. OD-THR158 A: a GitHub App installation token for one repository, `contents: write` only (with `metadata: read`), at most 1 hour, renewed while the run lives.
+8. OD-THR159 B: each deployment starts a runner. The service of Compose has no profile. Hosted hubs and the one-click local hub also start one. Because the runner now starts with no step of the operator, the host firewall rule ships with the install and upgrade path of the deployment; the runner refuses to take a run (`hubRunner.state` is `EGRESS_OPEN`) while its own probe finds its route out open, and when the probe cannot run, the read `hubRunner` shows the firewall step as pending. A runner on a slice too small for a run (the free hosted slice of 0.125 processor and 0.75 GB, and the 1 processor and 1.5 GiB of HAG-002; THR-290) starts, takes no run and says "size" (`TOO_SMALL`); TH219 measures the limit. THR-290 and BOT-031 say "the volume of the runner" and not "the data volume of the hub" (R-767).
+
+It does not decide: the application of the firewall rule to the live Hostinger VPS, which still needs the confirmation of the operator in chat (VPS-005) and is a step of TH214, not done; how the one-click local hub, which has no Docker, separates its runner from the hub (K12 Section 10 leaves it open); the measured size limit and the defaults of K12 Section 9 (TH219); the build of TH214 to TH219; the state of agent-threads.md as a whole, which stays Direction decided.
+
+## R-773 — Code v6: a key stops a thread by its ID alone, and the K2 row records the import and the start of a session
+
+The operator, 2026-12-08, first-hand on two question cards in the chat of the coordinating session; relayed to the session that records it. R-770; OD-THR152 A; CON-001; tasks TH208 and TH211 of [agent-threads.md](proposals/agent-threads.md). The session that built TH211 found that `anima_code_thread_stop` needed the ID of a process, which only the Person-only read `agentThreadControl` gives, so a key could not stop a thread. His answers, as he selected them:
+
+- Card 1, the form of a stop for a key: "Stop by thread ID (Recommended)".
+- Card 2, the note of migration 1085 in the K2 row of the session draft: "Yes, add it".
+
+It decides:
+
+1. The K1 change of `stopAgentThread` is approved under CON-001: `AgentThreadStopInput` takes exactly one of `target` (the process form, kept for each caller that has it) and `kind` (`interrupt` or `end`, by the thread alone). With `kind`, the hub takes the one stop target of that kind that the live control offer of the thread lists. With no live offer, or with no such target, it refuses with `target_stale`; with both or neither member, with `VALIDATION`. The tier stays the Write tier of OD-THR152 A. A key never sees the ID of a process. The command that the hub keeps and gives to the daemon is always the process form, so K10 does not change.
+2. `anima code remote stop --thread <id>` (with `--end` for the end of the thread) and the MCP tool `anima_code_thread_stop` take the ID of the thread alone. TH208 and TH211 build it.
+3. The K2 row 1080 to 1099 of [database.md](../contracts/database.md) records migration 1085 of TH208: the mark of an import and the flag `listed` on `session_references`, and the members `session` and `unattended` on `launches`.
+4. The header of [agent-sessions.graphql](../contracts/agent-sessions.graphql) says that the hub serves the draft (built by TH208 and TH211), with this ruling and R-770.
+
+It does not decide: the start on the hub (TH210, after TH198); the continue of a session by the daemon (TH209); a stop of a thread whose offer lists two targets of one kind (the hub refuses it with `target_stale`).
+
+## R-778 — Bot runs: a thread can be on the hub, an edited item refuses its trigger, and runBot moves into the schema
+
+The operator, 2026-12-09, first-hand on question cards in the chat of the coordinating session; relayed to the session that builds TH193 of [agent-threads.md](proposals/agent-threads.md). R-768, R-772; CON-001. The session that built the hub side of TH193 found three gaps in the contracts: a run on the hub has no thread (K2: `agent_threads.summaries.device_id` is NOT NULL), K1 has no reason for an issue or comment that changed after the gate read it, and `runBot` was only in [code-bots.graphql](../contracts/code-bots.graphql). His answers, as he selected them:
+
+- Hub threads: "Placement column (Recommended)".
+- Edited item: "Add EDITED (Recommended)".
+- `runBot`: no card. [code-bots.graphql](../contracts/code-bots.graphql) is approved as drafted (R-768), so moving `runBot` into `schema.graphql` builds an approved contract.
+
+It decides:
+
+1. The K2 change is approved under CON-001: `agent_threads.summaries.device_id` can be NULL, and a new column `placement` (`node` or `hub`) says where the thread runs. A check requires `device_id` when `placement` is `node` and forbids it when `placement` is `hub`. The events of a run on the hub are stored as the entries of its thread. Each read that assumed a device takes the placement, and the client shows a hub thread as "on the hub". The K2 row of [database.md](../contracts/database.md) records the migration.
+2. The K1 change is approved under CON-001: the reason `EDITED` of a refused trigger. When the issue or comment of a waiting trigger is edited or deleted after the gate read it, the hub refuses the trigger at once with `EDITED`. Both copies of the schema and [code-bots.graphql](../contracts/code-bots.graphql) carry it, and the client has its words.
+3. `runBot` moves into `schema.graphql` as [code-bots.graphql](../contracts/code-bots.graphql) drafts it, with its `anima` command, and with an MCP tool only if Section 7 of [cli-mcp-plan.md](plans/cli-mcp-plan.md) allows it.
+4. TH193 continues with the drive of the runner, the git command of the runner, the renewal payload with no plain copy of the token, the pin of the vendor binary and self-update off, and the limit gate of THR-276. The workers wait for TH82.
+
+It does not decide: the workers and the caution at 16 (they wait for TH82); the measured size limit of the runner (TH219).
+## R-775 — Anima OS keeps the GPU drivers in the base image and installs only the profiles of the hardware it finds
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+AOS-050, AOS-051 and OD-AOS14). The question: after the GPU research of 2026-12-08, do GPU drivers and compute runtimes
+go in the base image or only in add-ons? The facts given with it: the image keeps the firmware of AMD, Intel and NVIDIA
+GPUs and the full Mesa, with no compute runtime; Intel video decode adds about 190 MiB and a Vulkan `llama-server`
+about 135 MiB; ROCm adds several GiB; the installer installs one prebuilt, signed system closure
+(`crates/anima-os-install/src/linux/install.rs:68-78`). The operator wrote: "base img but some form or check for the
+hardware and then enablwi'm jt it can drop the unused ones (maybw flake or somethijt idk) we can also start enavleing
+flakw profiles as wxtensions"
+
+It decides:
+
+1. The base image keeps the support of each standard GPU, so that the live system and the offline installer work on
+   each of them.
+2. A hardware check finds the GPUs of the machine. The installed system enables the profiles of the hardware that the
+   check finds and does not keep the drivers and firmware of the other GPUs (AOS-050).
+3. A profile is a NixOS module of `os/` that the flake exports. Anima starts to offer such profiles as extensions
+   (AOS-051), inside the limits of R-697: a module that Anima reviews is a supported input.
+
+It does not decide: how the device gets the system of its profiles (OD-AOS14), the list of the first profiles, whether a
+compute runtime (ROCm, Intel compute, CUDA) is a profile of the first set, or the authorization of a task. OS3-R21 is not
+authorized.
+
+## R-774 — The ARM families of Anima OS are Apple Silicon Macs and Snapdragon laptops
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+Section 1, AOS-052, AOS-053, OD-AOS4 and OD-AOS15). The question: which ARM machines does the operator have for the ARM
+families? The facts given with it: the ARM research of 2026-12-08 found that Raspberry Pi 5 is not supported on the
+pinned NixOS 26.05, that RK3588 boards and UEFI servers are the cheapest first family, that Snapdragon X laptops need a
+device tree for each model and firmware from Windows, and that Apple Silicon needs the Asahi kernel, 16 KiB pages and a
+boot path with no EFI variables; Section 1 puts Apple Silicon outside the first version. The operator wrote: "I hage
+only m chips but would like to support snap dragon too"
+
+It decides:
+
+1. The only ARM machines that the operator has are Apple Silicon Macs (M chips). They are the first ARM family to test
+   (AOS-052). Section 1 no longer puts Apple Silicon outside the scope; it is a preview family until it has the
+   evidence of Section 7.
+2. Snapdragon laptops are a wanted ARM family (AOS-053). It is a preview family after Apple Silicon.
+
+It does not decide: the Asahi kernel in a signed image, the update and fallback path on a boot with no EFI variables,
+the Snapdragon models, CI runners for aarch64, or the authorization of a task. OD-AOS15 holds these questions. OS3-R22
+and OS3-R23 are not authorized.
+
+## R-777 — Anima OS gets the system of its GPU profiles as one signed closure for each set; the operator's Macs are not test machines
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+OD-AOS14 and OD-AOS15; R-775; R-774). The questions: (1) for OD-AOS14, does CI build and sign one system closure for
+each set of GPU profiles (A, recommended), or does each device build its own system from the flake (B)? (2) for
+OD-AOS15, may a signed image hold the Asahi kernel, which Macs does the operator have, and where do aarch64 builds run?
+(3) which Snapdragon laptop? The operator wrote: "1. yes" and "2. I think so but do more reasearch as to the state of
+it i don't have a snap dragon machine i have an m3 and an m5 chip but would rather not test it out on myself"
+
+It decides:
+
+1. OD-AOS14 is A. CI builds and signs one system closure for each set of the first GPU profiles (no GPU profile, AMD,
+   Intel, NVIDIA and their combinations). The feed lists them, and each device installs and follows the closure of its
+   set. The offline install and the one signed system of AOS-036 do not change. B is decided again when R-697 (c)
+   defines the review of other modules.
+2. The operator has an M3 Mac and an M5 Mac and does not test Anima OS on them. A test of the Apple Silicon preview
+   uses a different machine.
+3. The operator has no Snapdragon laptop.
+
+It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
+Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
+
+## R-779 — Build the GPU hardware profiles and the aarch64 CI lane now, untested on real hardware
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+OS3-R21; R-775; R-777; OD-AOS15 (4)). The session asked for a yes or no on two things: (1) buy a used Mac mini M1 now and
+a ThinkPad T14s Gen 6 later; (2) start building the hardware profiles (OS3-R21) and the virtual-machine CI checks for
+ARM. The operator wrote: "Just start building it an mention that it is untested"
+
+It decides:
+
+1. OS3-R21 is authorized. The session builds it and says, in the task row, the human check and the message, that it is
+   not tested on real hardware.
+2. The aarch64 CI lane of OD-AOS15 (4) A is authorized as OS3-R24: the free `ubuntu-24.04-arm` runner builds and tests
+   the daemon, the link and the OS controllers. Its QEMU boot lanes wait for the image of OS3-R22.
+
+It does not decide: the test machines (the Mac mini M1 and the ThinkPad), the Asahi kernel in a signed image, or the
+authorization of OS3-R22 or OS3-R23.
+
+
+## R-780 — Code v6: a start on the hub is a launch with a placement, has the gates of a run of a bot, and TH210 builds the commands of the runner
+
+The operator, 2026-12-09, first-hand on question cards in the chat of the coordinating session; relayed to the session that builds TH210 of [agent-threads.md](proposals/agent-threads.md). R-770 (OD-THR151 A), R-772, R-773, R-778; CON-001. The session found that K2 has no place for the receipt of a start on the hub (`agent_threads.launches.device_id` is NOT NULL, and `remote_commands` names a device), that the hub had no rule for a start by an API key or a declared agent on the hub, and that the runner refuses the commands `prompt`, `answer` and `stop` of a person with `no_process` (the row of TH193). His answers, as he selected them:
+
+- Storage: "Placement on launches (Recommended)".
+- The gate of a start on the hub by an API key or a declared agent: "Same gates as bot runs (Recommended)".
+- The commands of the runner: TH210 builds them.
+
+It decides:
+
+1. The K2 change is approved under CON-001: `agent_threads.launches` and `agent_threads.remote_commands` get the column `placement` (`node` or `hub`), and their `device_id` can be NULL, with the same check as `summaries` (R-778): `device_id` is set exactly when `placement` is `node`. A start on the hub keeps its receipt there, so `agentThreadLaunch` and `agentThreadCommand` read it, with the same retry and `LAUNCH_CONFLICT` rules as a start on a node. The K2 row of [database.md](../contracts/database.md) records the migration, and its text for migration 1086 no longer says that a thread on the hub is only a run of a bot.
+2. A start on the hub by each token of the Write tier, also an API key or a request that declares an AI agent, has the gates of a run of a bot on the hub and no other switch: a copied sign-in of the program, a worktree of the project, a runner whose state is READY, and the confirmation `hubLoad` when the warning of THR-290 applies.
+3. TH210 also builds, in the runner, the `offer` of K12 Section 7.3 and the commands `prompt`, `answer` and `stop` of K12 Section 7.4. K12 already permits them, so this is no change of a contract. The answer to a request stays Person only (MCP-005). A stop by kind (R-773) takes its target from the offer when the runner sends one; until then the hub maps no stop by kind to a different form.
+4. The description of `startAgentSession` in K1 (`contracts/schema.graphql` and its copy in `crates/anima-cli/schema.graphql`) no longer says that a start on the hub is `UNAVAILABLE` until TH210: it says that a start on the hub is served with the gates of a run of a bot (item 2). The coordinator, 2026-12-09, for the operator.
+5. The runner sends the `offer` of a session each 10 seconds while the run lives, also when no request is open, because the hub keeps an offer for 30 seconds. K12 Section 7.3 says so, as a correction in its Section 14. The coordinator, 2026-12-09, for the operator.
+
+It does not decide: the measured size limit of the runner (TH219); the workers of a run (TH82); the state of agent-threads.md as a whole, which stays Direction decided.
+
+
+## R-781 — Bots: the install section (BOT-058 to BOT-078) is approved, with OD-BOT21 to OD-BOT23
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Approve BI0 (BOT-058 to BOT-078, with rulings on OD-BOT21 to OD-BOT23) to unblock the recipes". His answer: "Approved". The three answers are the ones that [bots.md](proposals/bots.md) proposed in its table of open decisions; he approved them as written.
+
+It decides:
+
+1. BI0 is done. The requirements BOT-058 to BOT-078 are approved.
+2. OD-BOT21: yes. MCP-006 has a narrow exception for a recipe of the catalogue only. No tool opens a session, and the sign-in pane stays with the operator (BOT-068).
+3. OD-BOT22: no. An AI agent may not start a recipe before the operator confirmed its terms row on that machine.
+4. OD-BOT23: no in the first version. The operator sets a lasting key on the machine.
+
+It does not decide: the state of bots.md as a whole, which stays Draft because only the requirements of the install section are approved (PLN-007); the contract text of BI1, which needs its own ruling for CON-001.
+
+
+## R-782 — The one-click hub serves a run on the hub through the node of its own computer
+
+The operator, 2026-12-09, in the chat of the coordinating session. The question: "Decide how the one-click local hub keeps its runner separate". His answer: "idk do the best you can". He gave the decision to the coordinating session, and the coordinator decided for him. K12 ([hub-runner.md](../contracts/hub-runner.md)) left the separation on the one-click hub open; R-772 (OD-THR159 B) put the runner "on by default everywhere". The one-click hub (`anima-local-hub`, [one-click](plans/one-click/)) runs on macOS and Linux as the user of the person at login, with no Docker and no root.
+
+It decides:
+
+1. On the one-click hub, the node of the same computer serves the place "the hub". A run or a session on the hub of a one-click hub is a start through the hub on the daemon of that computer and its runner of threads, with the gates of a start on that node: it takes work, "Threads may start here", and the program is installed, signed in and confirmed on that node.
+2. The folder sandbox of the daemon denies the hub root of `anima-local-hub` (its data folder, its credential key and its database) to each such run, in each mode of the sandbox.
+3. There is no second runner process, no copy of a sign-in to the hub (the node already holds it), and no install into a data volume on the one-click hub.
+4. When no daemon of that computer is enrolled as a node, the hub reports `NOT_INSTALLED` with the sentence "This hub has no runner on this computer."
+5. Reasons: a second process of the same user gives no separation from the files of the person; a separate user of the system needs root at install, which the one-click install does not have; the runner of the daemon is built and its sandbox already confines runs.
+6. The change of K12 (the row of `anima-local-hub` and its Section 14) is approved under CON-001. TH220 of [agent-threads.md](proposals/agent-threads.md) builds it.
+
+It does not decide: the size limit of the runner (TH219); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-783 — A run of a bot that ends with a question posts no comment to GitHub
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Confirm my reading of TH192: a bot run that ends with a question posts nothing to GitHub". His answer: "Sure".
+
+It decides: a run of a bot that ends with a question to the person (it needs input) posts no comment to GitHub. The question waits in "Needs you" of the app. This is the behaviour of TH192 in [agent-threads.md](proposals/agent-threads.md); the ruling confirms it and changes no code.
+## R-785 — The key of a Claude Code account is a keyed hash of its email address and organization
+
+The operator, 2026-12-09, relayed by the coordinating session to the session that builds DEF-019; not first-hand in the session that records it. OD-E35 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-132, THR-149; CAP-025; LOG-007; CON-001. The answer: option A, with "Measure the real fields first (fixture from a real answer, with the email replaced)" and "Never log the email or the hash input".
+
+It decides:
+
+1. The identifier of a Claude Code account, for its account key, is the email address that Claude Code names in the member `account` of its answer to `initialize`, in lower case, a line feed, and the `organization` of the same member as Claude Code gives it. The daemon makes the key from it as K8 Section 4 says. No file of the program is read (CAP-025).
+2. The fields were measured with Claude Code 2.1.341 on 2026-12-09: `account` holds `email`, `organization`, `subscriptionType` (the plan, for example "Claude Ultra") and `apiProvider`. A test fixture holds such an answer with made-up values.
+3. The email address, the organization and the text of the identifier go to no log line, no error and no `Debug` (LOG-007). The address goes to the hub as THR-149 and R-368 say; the organization does not leave the computer.
+4. K8 Section 4 changes its words for the identifier of Claude Code under CON-001.
+
+It does not decide: the profiles of a program on one device (R-784).
+
+## R-784 — A device reports one account for each profile of a program, as Gas Town has them
+
+The operator, 2026-12-09, relayed by the coordinating session; not first-hand in the session that records it. OD-E36 of [extensions-plan.md](plans/extensions-plan.md); THR-120, THR-132 case 2; CON-001. The answer: "Follow Gas Town for it." The coordinating session read the source of Gas Town (`gt account`): an account is a named profile with a handle, an optional email and description and its own configuration folder; a session is bound to an account only by the variable of the configuration folder of the program; the identity is the handle.
+
+It decides:
+
+1. A program on a device can have more than one account profile: a handle, an optional description, its own configuration folder (`CLAUDE_CONFIG_DIR` for Claude Code, `CODEX_HOME` for Codex), and one default for each program. The person signs in once in that folder; Anima stores no credential.
+2. The runner binds a thread to a profile only by the variable of its configuration folder. It never moves, links or deletes a configuration folder (unlike `gt account switch`). An unknown handle is an error.
+3. The runner keeps and reports one account for each profile. K8 Section 4 allows one entry of `accounts` for each `source` and `key`, at most 8; a daemon sends more than one entry of one `source`, or more than 4 entries, only to a hub that answered `accountProfiles: true` (K8 Section 8.2), so an older hub never gets a batch that it refuses. K2 keys `agent_usage.accounts` and `agent_usage.account_limits` by device, source and key in a new migration. These changes of K8 and K2 are approved under CON-001.
+4. The work is two tasks: AU-15 (the key of R-785, the K8 and K2 changes, the hub) and AU-16 (the profiles, the `anima` command, a read-only MCP tool, the Start dialog and the handle in By account).
+
+It does not decide: whether an MCP tool may add a profile (the plan of the command line, Section 7, decides it: a sign-in setup is not an MCP tool).
+
+
+
+## R-786 — The hub lists the GPU hardware profiles of Anima OS with a new read-only root of K1
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session; relayed to the session that builds the
+AOS-051 part of OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md). OD-AOS17; AOS-050, AOS-051; R-697,
+R-779; CON-001, CMD-030. The session asked whether the hub may add a root of K1 for the list of the hardware profiles, and
+where a profile is listed (options A, B and C of the row of OD-AOS17). The operator wrote: "yes", in answer to OD-AOS17,
+which recommends A.
+
+It decides:
+
+1. OD-AOS17 is decided as A. The change of K1 is approved under CON-001: the root `hardwareProfiles: [HardwareProfile!]!`
+   and the type `HardwareProfile` (`name`, `vendor`, `pciVendor`, `firmware`, `graphicsPackages`, `reviewed`, `notice`)
+   enter `contracts/schema.graphql` and its copy `crates/anima-cli/schema.graphql`, with no `@pending` mark, in the commit
+   of the hub code that serves them. There is no mutation.
+2. The root is in the catalogue domain of the hub (`crates/hub/src/work/catalogue/`), open to each token that may read,
+   also a read key. The hub reads the facts from `Profile` of `crates/anima-os-hardware`, which a test compares with
+   `os/profiles/*.nix`. `reviewed` is true for each profile of `os/profiles/` (R-697 (b)), and `notice` is a fixed text
+   that says that the profile is for Anima OS only.
+3. The function is built in the order of CMD-030: the root, `anima catalogue profiles`, the read MCP tool
+   `anima_catalogue_profiles` (tool set `devices`; it takes and returns no secret and decides no trust), and the section
+   "Hardware profiles" of the Catalogue page of the client. The root gets a row in the table of MCP-059 when that table is
+   built.
+4. The catalogue domain may use the crate `anima-os-hardware` ([hub-domains.md](../contracts/hub-domains.md)).
+
+It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
+warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
+
+## R-787 — The card, the command and the tool name the profile of an account on each computer
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. OD-E37 of [extensions-plan.md](plans/extensions-plan.md); R-784, AU-16; LOG-007;
+CON-001, CMD-030. The card asked whether "By account" of Agent usage names the profile of an account (the choices A, B
+and C of OD-E37). The operator chose "Show it everywhere (Recommended)", which is A.
+
+It decides:
+
+1. OD-E37 is decided as A. The changes of K8, K2 and K1 are approved under CON-001: each entry of
+   `agentUsage.accounts` of K8 Section 4 gets the optional `profile`, the handle of the account profile whose folder the
+   program read (absent for the usual folder of the program); a daemon sends it only to a hub that answered
+   `profileHandles: true` (K8 Section 8.2), as `accountProfiles` does for R-784; a new migration of K2 adds a nullable
+   column `profile` to `agent_usage.accounts`; the type `AgentAccount` of `contracts/schema.graphql` and its copy
+   `crates/anima-cli/schema.graphql` get the optional field `profile`.
+2. The function is built in the order of CMD-030: the hub, `anima agents usage` (and `anima agents accounts`, which
+   shows the profile of the accounts of this computer since AU-16), the MCP tool `anima_agents_usage`, and the cards of
+   By account. The work is task AU-17.
+3. The handle is chosen by the person. It goes to no log line, no error text and no diagnostics (LOG-007), and it is
+   deleted with the row of its account.
+
+It does not decide: the use of tokens of the threads of a profile folder (R-788).
+
+## R-788 — The daemon counts the use of tokens in the folder of each account profile
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. AU-16 of [extensions-plan.md](plans/extensions-plan.md) names the gap: the use
+of tokens of a thread in a profile folder is not counted, because the daemon reads only `~/.claude` and `~/.codex`
+(K8 Section 4). R-784; AIS-018, AIS-022, AIS-023; CON-001. The card asked whether to fix the gap. The operator chose
+"Yes, fix it (Recommended)".
+
+It decides:
+
+1. The change of K8 Section 4 is approved under CON-001: the daemon also reads the session files of the configuration
+   folder of each account profile that the record of its runner names (`CLAUDE_CONFIG_DIR` and `CODEX_HOME`, R-784),
+   with the same patterns, depths and limits as in the usual folders. It reads nothing else of such a folder: no
+   credential file and no settings file.
+2. Before it reads, the daemon compares each folder by its real path, with every link resolved, and reads a folder
+   only once. A session found in more than one folder counts once, in the first: the usual folder, then the folders
+   of the profiles by handle. A session counts for the profile of the folder that it was read from.
+3. The counts-only rule of K8 Section 4 does not change: no text of a session leaves the device. The work is task
+   AU-18.
+
+It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.

@@ -66,14 +66,11 @@ fn main() -> ExitCode {
 #[cfg(target_os = "linux")]
 async fn run() -> Result<serde_json::Value> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if let [operation, manifest, flag, key] = args.as_slice()
+    if let [operation, manifest, flag, key, profiles @ ..] = args.as_slice()
         && operation == "verify"
         && flag == "--key"
     {
-        let bytes = state::read_bounded(Path::new(manifest), 65536)?;
-        return Ok(serde_json::to_value(
-            feed::verify(&bytes, Path::new(key)).await?,
-        )?);
+        return verify(Path::new(manifest), Path::new(key), profiles).await;
     }
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Refused("Local owner authentication required."));
@@ -118,19 +115,60 @@ async fn run() -> Result<serde_json::Value> {
     update::dispatch(action, lease).await
 }
 
+/// `verify MANIFEST --key KEY [--profiles SET]`: the signed release that the manifest authorizes.
+/// With no `--profiles`, the rules of the legacy feed apply, as before the sets (OS3-R21).
+#[cfg(target_os = "linux")]
+async fn verify(manifest: &Path, key: &Path, profiles: &[String]) -> Result<serde_json::Value> {
+    let followed = match profiles {
+        [] => feed::Feed::Legacy,
+        [flag, set] if flag == "--profiles" => feed::Feed::of_installed(Some(set))?,
+        _ => {
+            return Err(Error::Refused(
+                "Choose verify MANIFEST --key KEY, optionally with --profiles SET.",
+            ));
+        }
+    };
+    let bytes = state::read_bounded(manifest, 65536)?;
+    Ok(serde_json::to_value(
+        feed::verify(&bytes, key, &followed, feed::now()?).await?,
+    )?)
+}
+
 #[cfg(not(target_os = "linux"))]
 fn main() -> std::process::ExitCode {
     println!("{{\"ok\":false,\"error\":\"Anima OS updates are supported only on Linux.\"}}");
     std::process::ExitCode::FAILURE
 }
 
+/// The owner's restarts wait for an idle node. The automatic restart of a failed candidate
+/// (`failure`) takes no lease, so running work cannot keep a bad system (OS3-R15).
+#[cfg(target_os = "linux")]
+fn owned_operation(action: &str) -> Option<anima_os_maintenance::Operation> {
+    match action {
+        "activate" => Some(anima_os_maintenance::Operation::Activate),
+        "rollback" => Some(anima_os_maintenance::Operation::Rollback),
+        _ => None,
+    }
+}
+
 #[cfg(target_os = "linux")]
 async fn maintenance(action: &str) -> Result<Option<anima_os_maintenance::Lease>> {
-    let operation = match action {
-        "activate" => anima_os_maintenance::Operation::Activate,
-        "failure" if update::retry_needed()? => anima_os_maintenance::Operation::Activate,
-        "rollback" => anima_os_maintenance::Operation::Rollback,
-        _ => return Ok(None),
-    };
-    Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?))
+    match owned_operation(action) {
+        Some(operation) => Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?)),
+        None => Ok(None),
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::owned_operation;
+
+    #[test]
+    fn only_the_owners_restarts_wait_for_an_idle_node() {
+        assert!(owned_operation("activate").is_some());
+        assert!(owned_operation("rollback").is_some());
+        for action in ["failure", "health", "check", "automatic", "download"] {
+            assert!(owned_operation(action).is_none(), "{action}");
+        }
+    }
 }

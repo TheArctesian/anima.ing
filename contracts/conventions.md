@@ -96,6 +96,8 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 - Spans at I/O boundaries only (CQ-026): GraphQL request, SQL call, probe, gateway connection, tunnel.
 - Never log: passwords, private keys, passphrases, tokens, tunnel tokens, session content (LOG-007). (Phase 2) Also never log: RDP and VNC passwords, SNMP communities and v3 passwords, file content, and file paths in the process log (paths go only to the audit log). Secret types implement neither `Debug` nor `Display` (see `hub-domains.md`).
 - (Phase 3) Never log API key secrets, browser tokens and cookie values, notification secrets (whole webhook URLs, webhook header values, ntfy topics and tokens, SMTP passwords, Apprise URLs and keys), email recipient addresses in the process log, a notification target's reply body, daemon tokens and daemon enrolment codes (K8).
+- (K12) Never log the runner token, a challenge, a nonce or a proof of the channel of the runner, a copied sign-in, the
+  git token of a run, or the name of the home or the workspace of a run ([hub-runner.md](hub-runner.md)).
 
 ## Configuration
 
@@ -110,6 +112,10 @@ Environment variables, read once in `main.rs` into a typed `Config` that is pass
 | `ANIMA_PERMITTED_NETWORKS` | Comma-separated CIDRs (NET-001) | VPN range + site subnets |
 | `ANIMA_PROBE_DENY` | Comma-separated CIDRs that checks must never probe: the hub's own Docker networks and public address (R-030). (Phase 2) Also applies to session and metrics targets (P2-004). (Phase 3) Also applies to notification and RDAP targets (P3-003) | empty; the hub logs a warning at start when empty. A hosted hub (`ANIMA_HOSTED_CLOUD_KEY_FILE`) does not start when it is empty: the pool gives it the bridge of the containers and the host (R-030; `anima-local-hub run --probe-deny`) |
 | `ANIMA_GUACD_DRIVE_ROOT` (Phase 2) | guacd's path for shared drives; an absolute path, because guacd resolves it in its own file system | `/var/lib/guacd/drives` |
+| `ANIMA_RUNNER_SOCKET` (K12) | The Unix socket that the hub serves for the runner of the hub, in the volume `runner_socket`. Empty: no runner, and `hubRunner.state` is `NOT_INSTALLED` ([hub-runner.md](hub-runner.md)). The settings are in `deploy/compose.yaml` from TH214; the hub reads them from TH215 | `/run/anima-runner/runner.sock` in compose |
+| `ANIMA_RUNNER_UID` (K12) | The user ID that the hub accepts at `accept` of that socket, by `SO_PEERCRED` | `10003` |
+| `ANIMA_RUNNER_TOKEN_FILE` (K12) | File with the runner token, 32 random bytes in base64 (SEC-004). Never logged (LOG-007) | `/run/secrets/runner_token` |
+| `ANIMA_THIS_COMPUTER_DAEMON` (K12, R-782) | The folder where the daemon of the same person on the same computer keeps its enrolment (`daemon.json`). `anima-local-hub` sets it for a hub that is not hosted. The hub reads the device there at each start on the hub and takes it only when it holds that device with an enrolled daemon: that node then serves the place "the hub" ([hub-runner.md](hub-runner.md) Section 10). Refused outside the link mode, on a hosted hub and with `ANIMA_RUNNER_SOCKET`. Before it sets it, `anima-local-hub` writes the file `one-click-hub.json` in that folder (mode 0600, the folder 0700): `{"root": "<hub root>", "socketFolder": "<socket folder of the database>"}`, the absolute folders that it uses, also a custom `--root` and `--socket-folder`. When it cannot write the file, it does not set the setting. The holder of the daemon reads that file at each start of an agent program and walls those folders off ([hub-runner.md](hub-runner.md) Section 14); it is a file, not a setting of the environment, so no run can set or change it, and the wall keeps it read only to each run | empty |
 | `ANIMA_TAILSCALE_LOCALAPI` (Phase 2) | `host:port` of the LocalAPI proxy (D-4); empty: Tailscale ping checks are Unknown with a message | empty |
   | `ANIMA_PUBLIC_ORIGIN` | The origin clients use (`https://hub.anima.ing`). The cookie Origin check and the CSP use it | `https://hub.anima.ing` |
   | `ANIMA_WEB_ROOT` | The folder with the web client's static build. Empty: no web client, and unknown paths get 404 | empty (compose sets `/usr/share/anima/web`) |
@@ -123,6 +129,20 @@ Environment variables, read once in `main.rs` into a typed `Config` that is pass
 | `ANIMA_UPDATER_PUBLIC_KEY` (R-108, R-117, CR-26) | The minisign public key of the updater, the same text as `plugins.updater.pubkey` in `tauri.conf.json`; not secret. The hub signs releases with the private key of `ANIMA_UPDATER_KEY_FILE`, which must be this key's. Empty, or another key: publishing is off with a fixed reason and the hub still starts | empty |
 | `ANIMA_UPDATER_KEY_FILE` (R-117, CR-26) | File containing the updater's minisign secret key as `tauri signer generate` writes it, scrypt-sealed (SEC-004). Read once at start. Missing, unreadable, larger than 4 KiB or not a key: publishing is off with a fixed reason and the hub still starts. Never logged (LOG-007) | `/run/secrets/updater/updater_key` |
 | `ANIMA_UPDATER_KEY_PASSWORD_FILE` (R-117, CR-26) | File containing the password of `ANIMA_UPDATER_KEY_FILE`; one trailing line break is ignored (SEC-004). It is empty when the key was made with no password (`tauri signer generate` still seals that key, with the empty password). A wrong, missing or unreadable password file turns publishing off with a fixed reason and the hub still starts. Never logged (LOG-007) | `/run/secrets/updater/updater_key_password` |
+
+The runner of the hub (`anima-runner`, K12 [hub-runner.md](hub-runner.md), task TH216) runs in its own container and
+reads only the variables whose names start with `ANIMA_RUNNER_`, and `ANIMA_LOG`. A missing or wrong value stops it with
+a sentence that names the variable, never its value. `deploy/compose.yaml` sets them (TH214).
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `ANIMA_RUNNER_HUB_SOCKET` (K12) | The Unix socket of the hub that the supervisor dials; an absolute path. Required | `/run/anima-runner/runner.sock` in compose |
+| `ANIMA_RUNNER_TOKEN_FILE` (K12) | File with the runner token, the same value as the file of the hub: the standard base64 of 32 bytes (SEC-004). An absolute path. Required. Never logged (LOG-007) | `/run/secrets/runner_token` |
+| `ANIMA_RUNNER_SLOTS` (K12 Section 9) | The count of runs at one time, 1 to 64 | `2` |
+| `ANIMA_RUNNER_RUN_DISK` (K12 Section 7.5) | The disk of one run: `4g`, `512m` or a count of MiB, above 0 | `4g` |
+| `ANIMA_RUNNER_PROBES` (K12 Section 2.4) | Comma-separated `address:port` targets of the egress probe, besides the gateway | `169.254.169.254:80,100.127.255.254:443,10.255.255.254:443` |
+| `ANIMA_RUNNER_DATA` (K12 Section 2.3) | The volume of the runner: `programs/`, `work/` and the mark of life `alive` that `anima-runner health` reads; an absolute path | `/var/lib/anima-runner` |
+| `ANIMA_RUNNER_RUNS` (K12 Section 7.1) | The memory file system of the homes of the runs; an absolute path | `/runs` |
 
 ## Prometheus series (Phase 3, INT-001, INT-002)
 

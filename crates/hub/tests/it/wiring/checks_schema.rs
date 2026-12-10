@@ -16,7 +16,7 @@ const CHECK_FIELDS: &str = "name status lastHeartbeat { at } uptime(window: DAY)
     heartbeats(first: 5) { edges { node { status } } pageInfo { hasNextPage } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks", "maintenance"))
 )]
 async fn h_4_a_check_and_the_maintenance_windows_answer_through_the_hub_schema(pool: PgPool) {
@@ -42,7 +42,7 @@ async fn h_4_a_check_and_the_maintenance_windows_answer_through_the_hub_schema(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn h_4_devices_show_their_status_uptime_ip_and_checks_through_the_hub_schema(pool: PgPool) {
@@ -84,7 +84,7 @@ async fn h_4_devices_show_their_status_uptime_ip_and_checks_through_the_hub_sche
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_4_check_and_window_mutations_run_through_the_hub_schema(pool: PgPool) {
@@ -125,7 +125,7 @@ const FEW_AT_MOST: usize = 30;
 const MANY_AT_MOST: usize = 200;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_005_the_hub_schema_batches_the_device_and_check_loaders(pool: PgPool) {

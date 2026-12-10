@@ -32,7 +32,7 @@ pub(in crate::fleet) async fn upload(
         return Err(Error::malformed());
     }
     let launch = store::launch(conn, owner.account, request.launch).await?;
-    if launch.device_id != owner.device
+    if launch.device_id != Some(owner.device)
         || launch.device_removed_at.is_some()
         || launch.runner_id != Some(request.runner)
     {
@@ -129,11 +129,13 @@ pub(super) async fn thread_device<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
     thread: Uuid,
 ) -> Result<Uuid, Error> {
-    sqlx::query_scalar("SELECT device_id FROM agent_threads.summaries WHERE id = $1")
-        .bind(thread)
-        .fetch_optional(db)
-        .await?
-        .ok_or(Error::Refused("THREAD_NOT_FOUND"))
+    sqlx::query_scalar(
+        "SELECT device_id FROM agent_threads.summaries WHERE id = $1 AND device_id IS NOT NULL",
+    )
+    .bind(thread)
+    .fetch_optional(db)
+    .await?
+    .ok_or(Error::Refused("THREAD_NOT_FOUND"))
 }
 
 pub(super) async fn bound(

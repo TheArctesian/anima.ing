@@ -18,7 +18,7 @@ async fn rows(pool: &PgPool) -> (i64, i64) {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn itg_004_remove_with_records_kept_keeps_every_project(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -41,7 +41,7 @@ async fn itg_004_remove_with_records_kept_keeps_every_project(pool: PgPool) {
     assert_eq!((inserted, changed), (0, 2), "adopted, not imported");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn itg_004_remove_with_records_deleted_deletes_its_projects(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -58,7 +58,7 @@ async fn itg_004_remove_with_records_deleted_deletes_its_projects(pool: PgPool) 
 
 const CONFIRM: &str = "mutation($id: ID!) { confirmProjectResource(id: $id) { id state } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_002_removing_one_account_with_records_keeps_what_another_still_lists(pool: PgPool) {
     let kit = kit(&pool).await;
     files(&kit.stub, "me/site", &[], &[]);

@@ -81,7 +81,7 @@ fn served_clock() -> Arc<dyn Clock> {
 /// Long enough that neither the sign-in deadline nor a re-check ends the connection mid-test.
 const PATIENT: Duration = Duration::from_secs(120);
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_pings_before_sign_in_buffer_a_bounded_amount(pool: PgPool) {
     let served = serve_watched(&pool, served_clock(), PATIENT, PATIENT).await;
     let mut socket = open_small(served.addr).await;
@@ -90,7 +90,7 @@ async fn h_6_pings_before_sign_in_buffer_a_bounded_amount(pool: PgPool) {
     assert!(pongs * PONG_FRAME <= BOUNDED, "{pongs} pongs were buffered");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_pings_after_sign_in_buffer_a_bounded_amount(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;

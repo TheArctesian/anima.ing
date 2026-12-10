@@ -37,7 +37,7 @@ async fn no_content_stored(bench: &Bench) {
 
 #[cfg(unix)] // The test SSH server creates a POSIX symlink on its host.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_directory_lists_its_files_folders_and_links(pool: PgPool) {
@@ -68,7 +68,7 @@ async fn ra_032_a_directory_lists_its_files_folders_and_links(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_listing_stops_at_its_cap(pool: PgPool) {
@@ -82,7 +82,7 @@ async fn ra_032_a_listing_stops_at_its_cap(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_download_sends_its_size_its_bytes_and_done(pool: PgPool) {
@@ -138,7 +138,7 @@ async fn ra_032_a_download_sends_its_size_its_bytes_and_done(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_upload_of_exactly_its_size_lands_on_the_device(pool: PgPool) {
@@ -177,7 +177,7 @@ async fn ra_032_an_upload_of_exactly_its_size_lands_on_the_device(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_upload_opens_its_file_exclusively(pool: PgPool) {
@@ -193,7 +193,7 @@ async fn ra_032_an_upload_opens_its_file_exclusively(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_upload_past_its_size_is_a_protocol_error(pool: PgPool) {
@@ -218,7 +218,7 @@ async fn ra_032_an_upload_past_its_size_is_a_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_cancelled_download_ends_with_done(pool: PgPool) {
@@ -252,7 +252,7 @@ async fn ra_032_a_cancelled_download_ends_with_done(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_cancelled_upload_is_removed(pool: PgPool) {
@@ -276,7 +276,7 @@ async fn ra_032_a_cancelled_upload_is_removed(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_007_sec_009_no_path_content_or_token_reaches_the_process_log(pool: PgPool) {

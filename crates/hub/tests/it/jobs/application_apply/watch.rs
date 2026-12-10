@@ -28,7 +28,7 @@ const PUBLISHING: &str = concat!(
 );
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn host_008_a_done_apply_adds_a_check_for_each_service_and_an_entry_for_a_network_port(

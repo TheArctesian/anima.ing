@@ -15,7 +15,7 @@ fn saved() -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_a_never_pinned_device_moved_before_its_first_connection_gets_no_password(

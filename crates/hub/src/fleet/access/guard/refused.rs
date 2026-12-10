@@ -24,7 +24,9 @@
 /// trust decision (a grant): login or browser token only (R-147, K-E5 Section 2.2).
 /// The log of a container can hold a secret, as private code can, and so can the command or a
 /// label in its details: login or browser token only (HOST-001, HOST-017, MCP-004, R-149, R-150).
-/// Applying operator Compose can send environment secrets (K10 Section 6.4.12).
+/// Applying operator Compose can send environment secrets (K10 Section 6.4.12), and so can the
+/// apply of a file from a repository or of a newer commit of its branch, while a follow mode
+/// decides who chooses what a machine runs (task H23).
 /// The work of an application names the person who queued each item: login or browser token
 /// only (HOST-036, R-691).
 /// Making an application public on the internet, checking its proof and removing it is for a
@@ -32,9 +34,13 @@
 /// What a daemon waits for is reported by the signed-in desktop app of its computer: login or
 /// browser token only (R-364). The token of the command line comes only from the app's own
 /// login token, never from an API key (R-383).
+/// "Who may ask" of a bot of Code opens the bot to the events of GitHub accounts, a trust
+/// decision of the person: login, browser or command-line token only (THR-268, MCP-005). The
+/// copies of sign-ins that the hub keeps for its bots name the place of a secret, and their
+/// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 100] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -103,7 +109,12 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "containerLog",
     "containerDetail",
     "queueApplicationApply",
+    // A Compose file from a repository and the follow of its branch (task H23, R-760).
+    "queueApplicationApplyFromRepository",
+    "setApplicationFollow",
+    "applyPendingSource",
     "queueApplicationRemove",
+    "queueDockerPrune",
     "applicationWork",
     "createLocationIngestToken",
     "connectDawarich",
@@ -121,13 +132,21 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 92] = [
     "agentThreadLaunch",
     "agentThreadControl",
     "agentThreadCommand",
+    // A key of scope WRITE may send a prompt to and stop a thread (OD-THR152 A); an answer to a
+    // request stays a trust decision of the person (MCP-005, THR-031).
     "startAgentThread",
-    "sendAgentThreadPrompt",
     "answerAgentThreadRequest",
-    "stopAgentThread",
     "stopJob",
     "setDeviceWork",
     "setProjectWorkDevices",
     "setProjectWorkMachine",
     "setDeviceWorkExcluded",
+    "setBotAskers",
+    "hubAgentSignIns",
+    "removeHubAgentSignIn",
+    // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
+    "copyAgentSignInToHub",
+    "agentSignInSources",
+    // The content of an agent session can hold a secret: a person reads it (THR-029, MCP-004).
+    "agentSessionContent",
 ];

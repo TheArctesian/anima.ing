@@ -24,7 +24,7 @@ async fn me(app: &axum::Router, token: &str) -> Value {
     serde_json::from_str(&send(app, PERMITTED, request).await.body).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_092_met_013_daemon_secrets_are_signed_out_everywhere(pool: PgPool) {
     let now = database_now(&pool).await;
     let login = stored(&pool, LOGIN, now + TimeDelta::days(1)).await;
@@ -52,7 +52,7 @@ async fn r_092_met_013_daemon_secrets_are_signed_out_everywhere(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_092_an_api_key_whose_text_begins_daemon_or_enrol_is_still_a_key(pool: PgPool) {
     let now = database_now(&pool).await;
     let (app, _web) = app(&pool, now).await;

@@ -47,7 +47,7 @@ async fn holding(pool: &PgPool, channel: ChannelId, id: OutboxId) -> Outbox {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_two_claimers_take_disjoint_rows_and_none_twice(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     let ops = channel(&pool, "ops").await;
@@ -76,7 +76,7 @@ async fn not_001_two_claimers_take_disjoint_rows_and_none_twice(pool: PgPool) {
     assert_eq!(again.len(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_a_claim_skips_rows_another_transaction_holds_instead_of_waiting(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     let ops = channel(&pool, "ops").await;
@@ -112,7 +112,7 @@ async fn not_001_a_claim_skips_rows_another_transaction_holds_instead_of_waiting
     assert_eq!(claimed, ids[3..].iter().copied().collect());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_claim_skips_future_and_finished_rows_and_a_lease_expires(pool: PgPool) {
     let ops = channel(&pool, "ops").await;
     let at = now(&pool).await;
@@ -146,7 +146,7 @@ async fn not_004_a_claim_skips_future_and_finished_rows_and_a_lease_expires(pool
     assert!(hour_on.iter().any(|row| row.id == future));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_each_claim_counts_a_try_and_a_finished_row_stays_finished(pool: PgPool) {
     let ops = channel(&pool, "ops").await;
     let at = now(&pool).await;
@@ -170,7 +170,7 @@ async fn d_16_each_claim_counts_a_try_and_a_finished_row_stays_finished(pool: Pg
     assert!(!sql::give_up(&pool, &retry[0], at).await.unwrap());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_claim_whose_lease_ended_changes_nothing_once_another_claim_holds_the_row(
     pool: PgPool,
 ) {
@@ -199,7 +199,7 @@ async fn d_16_a_claim_whose_lease_ended_changes_nothing_once_another_claim_holds
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_clean_up_deletes_only_rows_finished_more_than_7_days_ago(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     let ops = channel(&pool, "ops").await;

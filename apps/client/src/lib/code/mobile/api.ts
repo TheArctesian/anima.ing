@@ -10,11 +10,13 @@ graphql(`
   fragment MobileThreadSummary on AgentThreadSummary {
     id
     deviceId
+    onHub
     program
     state
     title
     activityAt
     repository
+    question { request text choices }
   }
 `);
 

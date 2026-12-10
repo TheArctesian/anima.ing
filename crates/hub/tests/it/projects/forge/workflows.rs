@@ -16,7 +16,7 @@ const ONE: &str = "query($repository: ID!, $runId: ID!) { workflowRun(repository
     $repository, runId: $runId) { id status jobs { total succeeded failed running queued \
     other failing partial } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_035_workflows_come_by_name(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok(
@@ -39,7 +39,7 @@ async fn prj_035_workflows_come_by_name(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_runs_come_back_in_k1_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -100,7 +100,7 @@ async fn prj_034_runs_come_back_in_k1_shape(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_a_filtered_list_ends_at_1000_runs(pool: PgPool) {
     let forge = forge(&pool).await;
     let page: Vec<Value> = (1..=100).map(run).collect();
@@ -132,7 +132,7 @@ async fn prj_034_a_filtered_list_ends_at_1000_runs(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_a_branch_with_a_control_character_is_validation(pool: PgPool) {
     let forge = forge(&pool).await;
     for branch in ["", "main\u{0}", &"b".repeat(256)] {
@@ -146,7 +146,7 @@ async fn prj_034_a_branch_with_a_control_character_is_validation(pool: PgPool) {
     assert_eq!(forge.live_reads(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_one_run_with_its_jobs_counted(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/actions/runs/41", &run(41));

@@ -34,7 +34,7 @@ impl Clock for ExpireAtPublication {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn an_expiry_during_publication_leaves_no_retained_archive(pool: PgPool) {

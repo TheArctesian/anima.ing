@@ -19,6 +19,7 @@ mod grok;
 mod lifecycle;
 mod made;
 mod managed;
+mod profiles;
 mod relay;
 mod usage;
 

@@ -60,7 +60,7 @@ async fn assert_refused(pool: &PgPool, cases: &[(&str, &str)], expected: Refusal
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_start_check_refuses_a_superuser(pool: PgPool) {
     let outcome = check_runtime_role(&pool).await;
 
@@ -70,7 +70,7 @@ async fn r_016_start_check_refuses_a_superuser(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_a_superuser_login_behind_a_session_role(pool: PgPool) {
     let session = super::pool_as(&pool, "anima_runtime").await;
     let outcome = check_runtime_role(&session).await;
@@ -82,7 +82,7 @@ async fn r_023_start_check_refuses_a_superuser_login_behind_a_session_role(pool:
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_start_check_refuses_a_login_that_can_become_a_superuser(pool: PgPool) {
     let cases = [(
         "do $$ begin execute format('grant %I to {role}', current_user); end $$",
@@ -93,7 +93,7 @@ async fn r_016_start_check_refuses_a_login_that_can_become_a_superuser(pool: PgP
 }
 
 /// A session role hides the login's rights from `current_user`; `RESET ROLE` brings them back (R-023).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_a_login_whose_session_runs_as_another_role(pool: PgPool) {
     let cases = [("alter role {role} set role = 'anima_runtime'", "")];
     assert_refused(&pool, &cases, Refusal::SessionRole).await;
@@ -120,7 +120,7 @@ async fn r_023_start_check_refuses_a_login_whose_session_runs_as_another_role(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_an_owner_of_the_database_schema_or_logs(pool: PgPool) {
     let mut cases = vec![
         (
@@ -160,7 +160,7 @@ async fn r_023_start_check_refuses_an_owner_of_the_database_schema_or_logs(pool:
     assert_refused(&pool, &cases, Refusal::Owner).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_members_of_server_file_program_and_maintain_roles(pool: PgPool) {
     let cases = [
         ("grant pg_execute_server_program to {role}", ""),
@@ -215,7 +215,7 @@ const CHANGE_RIGHTS: [(&str, &str); 16] = [
     ),
 ];
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_start_check_refuses_a_login_that_can_change_log_entries(pool: PgPool) {
     assert_refused(&pool, &CHANGE_RIGHTS, Refusal::CanChangeLogs).await;
 }
@@ -246,12 +246,12 @@ const DEFAULT_RIGHTS: [(&str, &str); 5] = [
     ),
 ];
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_write_rights_through_default_privileges(pool: PgPool) {
     assert_refused(&pool, &DEFAULT_RIGHTS, Refusal::DefaultPrivileges).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_passes_a_plain_member_of_anima_runtime(pool: PgPool) {
     let cases = [
         ("", ""),
@@ -274,7 +274,7 @@ async fn r_023_start_check_passes_a_plain_member_of_anima_runtime(pool: PgPool) 
     assert_eq!(found, [None, None, None]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_start_check_refuses_a_database_without_the_events_schema(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     execute(&mut conn, "drop schema events cascade").await;

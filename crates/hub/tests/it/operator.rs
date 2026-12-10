@@ -10,7 +10,7 @@ async fn count(pool: &PgPool, sql: &str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_a_rename_clears_the_old_name_and_its_locked_address(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -35,7 +35,7 @@ async fn sec_002_d_9_a_rename_clears_the_old_name_and_its_locked_address(pool: P
     assert!(response["data"]["login"]["token"].is_string(), "{response}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_operator_set_clears_the_addresses_its_name_was_tried_from(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -85,7 +85,7 @@ async fn insert_token(pool: &PgPool, fill: u8, expires_at: DateTime<Utc>) {
     .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_prune_keeps_89_days_of_attempts_and_tokens_until_their_expiry(pool: PgPool) {
     set_operator(&pool).await;
     let now = start();
@@ -115,7 +115,7 @@ async fn sec_002_prune_keeps_89_days_of_attempts_and_tokens_until_their_expiry(p
     assert_eq!(token_expiry, now + TimeDelta::seconds(1));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_the_database_refuses_a_username_outside_the_pattern(pool: PgPool) {
     let insert = sqlx::query(
         "insert into access.operators (id, username, password_hash, created_at) \
@@ -132,7 +132,7 @@ async fn sec_002_d_9_the_database_refuses_a_username_outside_the_pattern(pool: P
     assert_eq!(long.await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_8_failures_older_than_the_window_still_hold_a_lockout(pool: PgPool) {
     set_operator(&pool).await;
     let now = start();

@@ -63,7 +63,7 @@ async fn status_line(raw: &mut TcpStream) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_client_that_leaves_during_the_opening_ends_the_session_operator(pool: PgPool) {
@@ -81,7 +81,7 @@ async fn mv_003_a_client_that_leaves_during_the_opening_ends_the_session_operato
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_002_d_10_end_session_during_the_opening_sends_guacd_no_credential(pool: PgPool) {
@@ -129,7 +129,7 @@ async fn sec_002_d_10_end_session_during_the_opening_sends_guacd_no_credential(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_session_task_that_panics_still_ends_the_session(pool: PgPool) {
@@ -150,7 +150,7 @@ async fn mv_003_a_session_task_that_panics_still_ends_the_session(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_a_session_task_that_panics_after_end_session_ends_with_the_enders_cause(pool: PgPool) {
@@ -173,7 +173,7 @@ async fn d_9_a_session_task_that_panics_after_end_session_ends_with_the_enders_c
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_002_known_gap_a_client_that_leaves_after_a_stray_byte_is_seen_only_at_the_wait(
@@ -208,7 +208,7 @@ async fn fail_first_commit_on_update(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_005_an_end_whose_first_commit_fails_is_written_by_the_retry(pool: PgPool) {

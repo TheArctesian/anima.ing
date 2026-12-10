@@ -6,6 +6,19 @@
 # An addition marked @pending is ignored until the hub declares it; then the
 # programme orchestrator removes @pending (P2-002, P3-002, K7 / WP-17 E-2).
 # The remote Code operations implement the accepted TH30 amendment (R-460).
+# R-750 (operator, 2026-12-05; CON-001) rules the fields and mutations of the key of a device in K10
+# Section 15.10 (task W7). They enter this file, with no @pending mark, in the commit of the hub code that serves them.
+# R-768 (operator, 2026-12-08; CON-001) approves the K1 text of bots of Code (contracts/code-bots.graphql).
+# TH189 moves the parts that the hub serves into this file; TH204 moves hubAgentSignIns, removeHubAgentSignIn and
+# HubAgentSignIn. TH193 moves runBot, RunBotInput and AgentThreadSummary.onHub (R-778). The other changes
+# of AgentThreadSummary and agentThreads (TH190, TH193) stay in code-bots.graphql until their tasks serve them.
+# R-770 (operator, 2026-12-08; CON-001) approves the copy of a sign-in from a node (contracts/agent-sign-in-copy.md).
+# TH205 moves copyAgentSignInToHub, agentSignInSources, AgentSignInSource, AgentSignInState and AgentSignInCopy
+# into this file; R-771 keeps the command-line token for copyAgentSignInToHub.
+# R-772 (operator, 2026-12-08; CON-001) approves K12 (contracts/hub-runner.md). TH215 moves hubRunner and its
+# types from Section 12 of K12 into this file.
+# R-786 (operator, 2026-12-09; CON-001) adds hardwareProfiles and HardwareProfile (OD-AOS17 A of
+# docs/proposals/spare-computer-os.md, AOS-051). There is no mutation.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -412,6 +425,9 @@ type Device {
   daemonVersion: String
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  # work/jobs (USE-004, ROU-006; R-756)
+  "The work state of the device's daemon for this hub. Null when the hub holds none: the machine never asked this hub for work and the operator never set its switch in the hub. Open to a read key."
+  work: DeviceWork
   transfer: TransferPolicy!
   accessWarnings: [AccessWarning!]!
   "Most live sessions at once (RA-036); null: no limit. File tunnels do not count."
@@ -1213,6 +1229,54 @@ input ApplicationApplyInput {
   keepPrevious: Boolean! = true
 }
 
+"""
+What the hub does when the followed branch of an application source moves (task H23, R-760): PINNED, the
+application stays at its commit; REVIEW, a newer commit waits as pending until the operator applies it; AUTO, a newer
+commit that passes each check is applied by itself. AUTO is off by default: anyone who can push to the branch then
+chooses what the machine runs, within its rules.
+"""
+enum ApplicationFollow {
+  PINNED
+  REVIEW
+  AUTO
+}
+
+"Where the Compose file of a managed application comes from (HOST-039). The file text is never kept or returned."
+type ApplicationSource {
+  applicationId: ID!
+  "ProjectRepository.id."
+  repository: ID!
+  path: String!
+  "The followed branch; null when PINNED."
+  branch: String
+  "The commit of the last apply that was queued from this source: 40 hexadecimal digits."
+  commit: String!
+  follow: ApplicationFollow!
+  "A newer commit of the branch that is not applied."
+  pending: String
+  "Why pending waits even under AUTO: RULES_REFUSED, NEW_VARIABLE or HISTORY_REWRITTEN."
+  held: String
+  checkedAt: DateTime
+  "Fixed words; never a provider reply."
+  problem: String
+}
+
+input ApplicationSourceInput {
+  deviceId: ID!
+  "The application ID of a previous apply, to update that application."
+  applicationId: ID
+  "ProjectRepository.id: access READY and not gone."
+  repository: ID!
+  path: String!
+  "A branch, read as the commit at its head, or a commit of 40 hexadecimal digits."
+  ref: String!
+  follow: ApplicationFollow! = PINNED
+  "Only from the operator: the hub never reads an environment file from the repository."
+  environmentFile: String
+  pull: Boolean! = true
+  keepPrevious: Boolean! = true
+}
+
 type ApplicationApplyRequest {
   id: ID!
   applicationId: ID!
@@ -1285,6 +1349,35 @@ type RemovedParts {
   networks: RemovedCount!
   volumes: RemovedCount
   images: RemovedCount
+}
+
+"What a clean-up removes (HOST-023; K10 Section 6.4.10). CONTAINERS: the stopped containers of the applications that Anima installed. NETWORKS: the networks of such an application that no container uses. IMAGES: the images pulled for an application that no container uses. With the setting All containers of the machine on, each means what the prune of Docker removes. None takes an image that a kept version holds, a protected name or an adopted project. There is no volume member: a volume goes only with its application (OD-HOST-69)."
+enum DockerPruneMember {
+  CONTAINERS
+  IMAGES
+  NETWORKS
+}
+
+input DockerPruneInput {
+  deviceId: ID!
+  "At least one member, each one time."
+  what: [DockerPruneMember!]!
+}
+
+"What a clean-up that ended well took away, as the machine says; a member is null when the clean-up did not name it or the machine gave no count."
+type PrunedParts {
+  containers: RemovedCount
+  networks: RemovedCount
+  images: RemovedCount
+}
+
+type DockerPruneRequest {
+  id: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  what: [DockerPruneMember!]!
+  removed: PrunedParts
 }
 
 enum ContainerActionVerb {
@@ -1736,6 +1829,24 @@ type CatalogueInstall {
   apply: ApplicationApplyRequest
 }
 
+"One GPU hardware profile of Anima OS (AOS-050, AOS-051): the firmware and the drivers of one GPU vendor, from its NixOS module in os/profiles/. A profile is for Anima OS only. Enabling a profile is a change of the system of the computer (AOS-010), not a change in the hub."
+type HardwareProfile {
+  "The name of the profile in os/profiles/ and in the name of a set of profiles: amd, intel or nvidia."
+  name: String!
+  "The name of the GPU vendor, for a person: AMD, Intel or NVIDIA."
+  vendor: String!
+  "The PCI vendor identifier of the GPUs of the profile, as 0x and four lower-case hexadecimal digits (0x1002)."
+  pciVendor: String!
+  "The folders of linux-firmware that the module installs."
+  firmware: [String!]!
+  "The packages that the module adds to the graphics stack of the base image; empty when it adds none."
+  graphicsPackages: [String!]!
+  "True for each profile of os/profiles/: Anima reviews these modules (R-697 (b))."
+  reviewed: Boolean!
+  "The fixed text that says that the profile is for Anima OS only."
+  notice: String!
+}
+
 "An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
 type CatalogueEntry {
   "The identifier of the entry, a name of letters, digits, '-' and '_'."
@@ -1869,7 +1980,7 @@ enum ModelFormat {
 enum ModelHubScope {
   "The approved organisations only (LIBM-003), at most 8: unsloth and mlx-community first when they are approved, then the others in name order."
   APPROVED
-  "Each owner on Hugging Face. Only when modelHubCommunitySearch is on; it is off by default. A result of an organisation that is not approved cannot be added (SEC-C-009)."
+  "Each owner on Hugging Face. Only when modelHubCommunitySearch is on; it is on by default (R-751). A result of an organisation that is not approved is added only when a person confirms it (addLibraryModel confirmUntrusted)."
   COMMUNITY
 }
 
@@ -1886,7 +1997,7 @@ type ModelHubRepository {
   "organisation/name, as the naming rule of addLibraryModel accepts it."
   repository: String!
   organisation: String!
-  "True when the organisation is in approvedModelSources; only then can addLibraryModel read it."
+  "True when the organisation is in approvedModelSources, the trusted list: addLibraryModel reads it with no confirm. False: a person must confirm the add (confirmUntrusted, R-751)."
   approved: Boolean!
   "True when the repository is in featuredModelRepositories."
   featured: Boolean!
@@ -2229,6 +2340,8 @@ type AgentAccount {
   source: AgentSource!
   "The email address that the program is signed in with, of the newest report; personal data, shown only to the person (THR-149): a login or browser token reads it; it is null for an API key. Null when the program gives none."
   address: String
+  "The handle of the account profile of the newest report, as the person named it on the device (OD-E37, AU-16); null for the usual folder of the program."
+  profile: String
   "The name of the plan as the program states it."
   plan: String
   "The limit windows of the newest report; the limit is the account's, shared by its devices."
@@ -4579,17 +4692,308 @@ input ApplicationRouteInput {
   redirectTo: String
 }
 
+# ---------------------------------------------------------------- bots of Code (THR-261 to THR-285; R-768; task TH189)
+
+"A standing agent of Code (THR-261). The hub keeps the record."
+type Bot {
+  id: ID!
+  "1 to 32 characters: lower-case letters, digits and hyphens, with a letter first. Unique on the hub (THR-263)."
+  name: String!
+  "@anima-<name>: the mention in a comment of GitHub. The label of OD-THR129 is the same text without the @ (THR-263)."
+  handle: String!
+  program: AgentThreadLaunchProgram!
+  "The hub project of the bot (PRO-001)."
+  projectId: ID!
+  "The repository of the project in which a run works and from which events come (OD-THR143)."
+  repositoryId: ID!
+  place: BotPlace!
+  "The text that the agent gets at the start of each run, before the text of the trigger (THR-263). Not a secret, and the form says so. 1 to 20,000 characters, with no control character except a line end and a tab. No audit entry and no log holds it (THR-280)."
+  instructions: String!
+  "Null when the bot has no schedule."
+  schedule: BotSchedule
+  "The events of GitHub that start a run (THR-267, OD-THR129). A bot has a schedule, an event or both."
+  events: [BotEventKind!]!
+  "The GitHub accounts that may start a run with a mention or a label (THR-268). Only setBotAskers changes it."
+  askers: [BotAsker!]!
+  "The number of workers that one run may start, which the person sets: 0 or more, with no upper limit (THR-272, R-766)."
+  workers: Int!
+  "At this count of active workers in one run, and above it, the client shows the caution of THR-272. Always 16."
+  workerCaution: Int!
+  state: BotState!
+  "Why the bot waits or is broken. Null when the state is ACTIVE or PAUSED (THR-284)."
+  reason: BotReason
+  "The time that the reason names: the reset of the limit for LIMITED (THR-276). Null for each other reason."
+  reasonUntil: DateTime
+  "The next time of the schedule. Null with no schedule, or while the bot is paused."
+  nextAt: DateTime
+  "The next times of the schedule, at most 5, for the group Planned of the Home (THR-277)."
+  upcoming: [DateTime!]!
+  "The thread of the active run. Null when no run is active."
+  activeRun: ID
+  "The count of the active workers of the active run (THR-278)."
+  activeWorkers: Int!
+  "The count of triggers that came while the bot was paused (THR-279). It goes to 0 at resumeBot."
+  skippedWhilePaused: Int!
+  "Null until a write token confirms the terms, and again after each change (THR-273, OD-THR142 C)."
+  terms: BotTerms
+  "True when the place is the hub and the hub is small, so that confirmBotTerms needs hubLoad (THR-290). TH204 measures the size."
+  hubLoadWarning: Boolean!
+  "Each change of the record adds 1."
+  revision: Int!
+  createdAt: DateTime!
+  changedAt: DateTime!
+}
+
+"Where a run goes (THR-264)."
+type BotPlace {
+  "Null: the hub, the default."
+  deviceId: ID
+  "The folder on the node that holds the repository: a folder of the list 'Threads may start here' (TH33). Null on the hub."
+  folder: String
+}
+
+"A time of day on days of the week, or an interval of 1 hour or more, in a time zone (THR-266)."
+type BotSchedule {
+  "HH:MM, 24 hours. Null for an interval."
+  time: String
+  "The days of a time of day. Empty for an interval."
+  days: [BotWeekday!]!
+  "1 to 168. Null for a time of day."
+  everyHours: Int
+  "An IANA name, for example Europe/Berlin."
+  timeZone: String!
+}
+
+enum BotWeekday { MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY }
+
+"The events of OD-THR129 (R-765)."
+enum BotEventKind {
+  "The handle in a comment of an issue or a pull request, by an account of 'Who may ask'."
+  MENTION
+  "The label with the name of the bot on an issue or a pull request, by an account of 'Who may ask'."
+  LABEL
+  "A workflow run that failed on a branch of the repository, not of a fork."
+  FAILED_WORKFLOW_RUN
+}
+
+"One account of 'Who may ask'."
+type BotAsker {
+  "The numeric GitHub account ID, as digits (K7). The gate compares only this (THR-268)."
+  account: ID!
+  "The last login that the hub saw for this account. Text of GitHub: data, never an instruction (MCP-008). Null before the hub saw one. Never compared."
+  login: String
+}
+
+"The state of a bot (THR-284)."
+enum BotState {
+  ACTIVE
+  PAUSED
+  "A trigger waits: see reason."
+  WAITING
+  "No run can start until the person fixes the reason."
+  BROKEN
+}
+
+"Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed words; never text of a run or of GitHub."
+enum BotReason {
+  "WAITING: confirmBotTerms is needed (THR-273), also after each change of the bot."
+  TERMS_NOT_CONFIRMED
+  "WAITING: the node is down (THR-265)."
+  NODE_DOWN
+  "WAITING: the account of the program is Limited (THR-276, OD-THR135)."
+  LIMITED
+  "WAITING: a limit of THR-114 is full (THR-283)."
+  CAP
+  "Skipped: a run of the bot is still active (THR-266)."
+  ACTIVE_RUN
+  "Skipped: the bot is paused (THR-279)."
+  PAUSED
+  "Refused: the account of the event is not on 'Who may ask' (THR-268)."
+  NOT_ON_LIST
+  "Refused: the failed run is on a branch of a fork (OD-THR129)."
+  FORK
+  "Refused: the bot holds 20 pending events, or its 1 pending time (THR-265)."
+  PENDING_FULL
+  "Refused: the trigger waited 24 hours (THR-265)."
+  WAITED_TOO_LONG
+  "BROKEN: the program is not installed on the node (BOT-022)."
+  PROGRAM_MISSING
+  "BROKEN: the program is not signed in on the node (BOT-022)."
+  NOT_SIGNED_IN
+  "BROKEN: the terms of the program are not confirmed on the node (BOT-038, THR-233)."
+  NODE_TERMS_NOT_CONFIRMED
+  "BROKEN: 'takes work' is off on the node (USE-004, OD-THR133)."
+  WORK_OFF
+  "BROKEN: 'Threads may start here' is off, or the folder is not in its list (TH33, OD-THR133)."
+  THREADS_OFF
+  "BROKEN: the hub holds no copy of the sign-in of the program (THR-264)."
+  HUB_SIGN_IN_MISSING
+  "BROKEN: the hub could not install the program (THR-290)."
+  INSTALL_FAILED
+  "BROKEN: the repository is gone or not connected (PRJ-032)."
+  REPOSITORY_GONE
+  "WAITING: the bot is ready, but the runner of its place cannot start a run yet (THR-265, R-769). The event waits for the runner."
+  RUNNER_NOT_READY
+  "Refused: the issue or comment of the event was edited or deleted after the gate read it (TH198 finding 2, R-778)."
+  EDITED
+}
+
+"The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
+type HubAgentSignIn {
+  program: AgentThreadLaunchProgram!
+  "The node from which the hub copied it."
+  deviceId: ID!
+  copiedAt: DateTime!
+}
+
+"What one node reports about one program (K8 Section 14.2, R-770). No account, address, path or token."
+type AgentSignInSource {
+  deviceId: ID!
+  program: AgentThreadLaunchProgram!
+  state: AgentSignInState!
+  copy: AgentSignInCopy!
+  reportedAt: DateTime!
+}
+
+"From the status command of the program (BOT-022)."
+enum AgentSignInState { SIGNED_IN SIGNED_OUT UNKNOWN }
+
+"PERMITTED: the switch at the machine permits it (OD-THR145). OFF: it does not. UNSUPPORTED: Claude Code on macOS (the Keychain), or a daemon of the system unit."
+enum AgentSignInCopy { PERMITTED OFF UNSUPPORTED }
+
+"What the hub knows of its runner (K12 Section 12, TH215)."
+type HubRunner {
+  state: HubRunnerState!
+  "The version that the runner sent in its `hello`. Null when no runner was seen since the start of the hub."
+  version: String
+  slots: Int!
+  activeRuns: Int!
+  programs: [HubRunnerProgram!]!
+  "The figures of `ready.limits`, in MiB and processors. Null when the runner sent none."
+  memoryMib: Int
+  processors: Float
+  "The time of the last frame of the runner."
+  seenAt: DateTime
+  "What the runner found of its route out (K12 Section 2.4). UNKNOWN shows the firewall step as pending."
+  egress: HubRunnerEgress!
+}
+
+enum HubRunnerEgress { RESTRICTED OPEN UNKNOWN }
+
+"NOT_INSTALLED: `ANIMA_RUNNER_SOCKET` is empty. DOWN: no channel. VERSION_MISMATCH: K12 Section 11. EGRESS_OPEN: the runner found its route out unrestricted and takes no run (K12 Section 2.4). TOO_SMALL: the slice cannot hold a run and the runner takes none (K12 Section 9). READY: a channel, and the runner takes runs."
+enum HubRunnerState { NOT_INSTALLED DOWN VERSION_MISMATCH EGRESS_OPEN TOO_SMALL READY }
+
+"One program of the catalogue of the runner."
+type HubRunnerProgram {
+  program: AgentThreadLaunchProgram!
+  "The version of the catalogue of the runner."
+  version: String!
+  installed: Boolean!
+}
+
+"The confirmation of THR-273, as the audit entry bot.terms records it."
+type BotTerms {
+  confirmedAt: DateTime!
+  "The revision of the bot that the person confirmed."
+  revision: Int!
+  program: AgentThreadLaunchProgram!
+  place: BotPlace!
+}
+
+"What one trigger did (THR-265 to THR-268, THR-280)."
+type BotTrigger {
+  id: ID!
+  bot: ID!
+  kind: BotTriggerKind!
+  "Fixed facts that the hub makes: issue#3, pull#12, run#123456, or the time of the schedule in RFC 3339. Never text of GitHub."
+  reference: String!
+  "The repository of an event. Null for SCHEDULE and MANUAL."
+  repositoryId: ID
+  "The numeric GitHub account ID of the author of the event, as digits. For a REFUSED FAILED_WORKFLOW_RUN, the account that caused the run: its triggering actor, else its actor (R-769). Null for SCHEDULE, MANUAL and a FAILED_WORKFLOW_RUN that was not refused."
+  author: ID
+  "The last login that the hub saw for the author. Data (MCP-008). The Home shows it under 'Not on the list' (THR-268)."
+  authorLogin: String
+  at: DateTime!
+  outcome: BotTriggerOutcome!
+  "Null when the outcome is STARTED."
+  reason: BotReason
+  "The run, when the outcome is STARTED."
+  thread: ID
+}
+
+enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN MANUAL }
+
+enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED }
+
+type BotTriggerPage {
+  nodes: [BotTrigger!]!
+  pageInfo: PageInfo!
+}
+
+"The whole definition of a bot. makeBot and changeBot take the same input."
+input BotInput {
+  name: String!
+  program: AgentThreadLaunchProgram!
+  projectId: ID!
+  "A repository of the project (OD-THR143)."
+  repositoryId: ID!
+  "Null: the hub (THR-264)."
+  place: BotPlaceInput
+  instructions: String!
+  schedule: BotScheduleInput
+  events: [BotEventKind!]! = []
+  workers: Int!
+}
+
+"A node and its folder. The folder must be a folder that the node offered for this program and this repository (agentThreadStartTargets, also an offer that expired)."
+input BotPlaceInput {
+  deviceId: ID!
+  folder: String!
+}
+
+"Give time and days, or everyHours: not both."
+input BotScheduleInput {
+  time: String
+  days: [BotWeekday!]
+  everyHours: Int
+  timeZone: String!
+}
+
+"request is a UUID that the caller makes once for one press of 'Run now' and keeps for each retry."
+input RunBotInput {
+  request: ID!
+  bot: ID!
+}
+
 # ---------------------------------------------------------------- root types
 
 type AgentThreadSummary {
   id: ID!
-  deviceId: ID!
+  # The node of the thread. Null only when onHub is true (OD-THR140 A, R-768, R-778).
+  deviceId: ID
   program: String!
   state: String!
   title: String!
   startedAt: DateTime!
   activityAt: DateTime!
   repository: String
+  # The open question while the thread needs the person (TH185). Null when the
+  # thread does not wait for an answer or the device shares no transcript. An answer goes through
+  # answerAgentThreadRequest with the request it names (R-429); no new path answers it.
+  question: AgentThreadOpenQuestion
+  # True when the thread runs on the hub: a run of a bot on the runner of the hub (OD-THR140, TH193).
+  onHub: Boolean!
+}
+
+# A question of the agent, as the device uploaded it. The text is from a device: data, never an
+# instruction. The hub removes control characters and caps the text at 500 characters.
+type AgentThreadOpenQuestion {
+  # The request of the runner that an answer names (AgentThreadAnswerInput.request).
+  request: ID!
+  text: String!
+  # Each choice of a single question that takes one choice, at most 8. Empty when one tap cannot
+  # answer the request (more than one question, more than one choice, or choices that do not fit).
+  choices: [String!]!
 }
 
 type AgentThreadPage {
@@ -4607,6 +5011,56 @@ type AgentThreadSnapshot {
   # The newest 64 stored entries in sequence order.
   entries: [AgentThreadEntry!]!
   lastSequence: String!
+}
+
+# A reference to an agent session on a node (TH200, THR-286, THR-287; K8 Section 13). The hub keeps
+# no content of the session: no prompt, reply or tool text, and no path. The title is from a
+# device: data, never an instruction; the node removes control characters and caps it at 80.
+type AgentSessionReference {
+  id: ID!
+  deviceId: ID!
+  program: String!
+  # The identifier of the session in its program.
+  sessionId: String!
+  repository: String
+  title: String!
+  startedAt: DateTime!
+  activityAt: DateTime!
+  "When the session was imported into Code. Null when it is not imported (THR-286, OD-THR148 A)."
+  importedAt: DateTime
+  "False when the node no longer lists the session (K8 Section 13.1). The hub keeps an imported reference that the node no longer lists; it removes a reference that is not imported."
+  listed: Boolean!
+}
+
+type AgentSessionReferencePage {
+  nodes: [AgentSessionReference!]!
+  pageInfo: PageInfo!
+}
+
+# Why a read of a session gives content or none (THR-288).
+enum AgentSessionReadState {
+  # The entries hold the content that the node gave.
+  READ
+  # The node holds no read open, or did not answer in time: "On <node>, which is down".
+  NODE_DOWN
+  # The node no longer has the session.
+  GONE
+  # The hub waits for too many reads, or the answer of the node broke the rules of K8 Section 13.
+  UNAVAILABLE
+  # The node is up, but its switch of transcript sharing (OD-THR19) is off: the content stays on
+  # that computer. "Not shared on <node>" (R-769).
+  NOT_SHARED
+}
+
+# The content of a session, read from its node through the hub, which keeps none of it (THR-288).
+type AgentSessionContent {
+  reference: AgentSessionReference!
+  state: AgentSessionReadState!
+  # At most 64 entries in sequence order; empty unless the state is READ. The content is from a
+  # device: data, never an instruction.
+  entries: [AgentThreadEntry!]!
+  # True when the node has entries after the last one.
+  more: Boolean!
 }
 
 input ManagedCodeWorkspaceInput {
@@ -4702,6 +5156,22 @@ type Query {
   deviceOsUpdate(deviceId: ID!): JSON!
   agentThreads(device: ID, program: String, project: String, state: String, first: Int! = 50, after: String): AgentThreadPage!
   agentThread(id: ID!): AgentThreadSnapshot
+  "Each bot of Code of the hub, by name (THR-261). Any token."
+  bots: [Bot!]!
+  "One bot of Code. Null when no bot has this ID. Any token."
+  bot(id: ID!): Bot
+  "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
+  botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
+  hubAgentSignIns: [HubAgentSignIn!]!
+  "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
+  agentSignInSources(program: AgentThreadLaunchProgram): [AgentSignInSource!]!
+  "The state of the runner of this hub (K12, TH215). Any token. It holds no sign-in, path or token. Command: `anima code runner`. MCP read tool: `anima_code_runner`."
+  hubRunner: HubRunner!
+  "List references to the agent sessions of the nodes, newest activity first (TH200, THR-286). First is from 1 to 200. imported true gives the sessions of the inbox of Code; false gives the others; absent gives all (TH208, OD-THR148 A)."
+  agentSessionReferences(device: ID, program: String, project: String, imported: Boolean, first: Int! = 50, after: String): AgentSessionReferencePage!
+  "Read the content of one session from the node that has it (THR-288). Requires a person login, never an API key. The hub keeps none of it. Null when no reference has this ID."
+  agentSessionContent(id: ID!, after: String): AgentSessionContent
 
   me: Operator!
   "The permissions of the API key that signs this request, so a program can tell what it may do before it tries. Empty for any other token (R-335, task L1-5b)."
@@ -4798,7 +5268,7 @@ type Query {
   libraryModels: [LibraryModel!]!
   "The model of this name, alias or name:tag; null when there is none. Open to a read key."
   libraryModel(name: String!): LibraryModel
-  "The Hugging Face organisations from which a variant can come, in name order (LIBM-003). Open to a read key."
+  "The trusted Hugging Face organisations, in name order (LIBM-003): a repository of one of them is added with no confirm. Since R-751 a repository of any other organisation can be added when a person confirms it. Open to a read key."
   approvedModelSources: [String!]!
   "How the publisher of a base model gets onto the approved sources. Open to a read key."
   modelPublisherApproval: ModelPublisherApproval!
@@ -4807,7 +5277,7 @@ type Query {
   modelHubSearch(text: String! = "", scope: ModelHubScope! = APPROVED, sort: ModelHubSort! = DOWNLOADS, first: Int! = 30): ModelHubSearch!
   "The featured list of Anima: a short fixed list of repositories of approved organisations, in the hub program. It reads no network. Open to a read key."
   featuredModelRepositories: [String!]!
-  "Whether modelHubSearch can look at each owner of Hugging Face (COMMUNITY). Off by default. Open to a read key."
+  "Whether modelHubSearch can look at each owner of Hugging Face (COMMUNITY). On by default (R-751). Open to a read key."
   modelHubCommunitySearch: Boolean!
   # The single sessions of the AI agent programs (AIS-025, AIS-026)
   "The single sessions that filter admits (default: the 30 days that end today), the newest last use first, each with its sums over those days and the estimate of its cost. At most first (1 to 200) sessions; sessionsLeftOut counts the rest. VALIDATION for a bad filter or first. Open to a read key."
@@ -4817,9 +5287,13 @@ type Query {
   "The state of a queued container action. Null for an unknown action ID."
   containerAction(id: ID!): ContainerActionRequest
   applicationApply(id: ID!): ApplicationApplyRequest
+  "Null when the application was not applied from a repository. Names only: open to a read key (task H23)."
+  applicationSource(applicationId: ID!): ApplicationSource
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
+  "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
+  dockerPrune(id: ID!): DockerPruneRequest
   "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -4846,6 +5320,8 @@ type Query {
   catalogueEntries: [CatalogueEntry!]!
   "The listed entry with this identifier; null when none is listed. Open to a read key."
   catalogueEntry(id: String!): CatalogueEntry
+  "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
+  hardwareProfiles: [HardwareProfile!]!
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -4949,12 +5425,40 @@ type Mutation {
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
-  "Send a prompt to a remote Code thread. Requires a person login, never an API key."
+  "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
-  "Stop a remote Code thread. Requires a person login, never an API key."
+  "Stop a remote Code thread, also one that a person started. Write, as sendAgentThreadPrompt (OD-THR152 A). A caller with no control offer stops by kind (R-773). answerAgentThreadRequest stays Person only."
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
+  "Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
+  importAgentSession(reference: ID!): AgentSessionReference!
+  "Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
+  removeAgentSessionImport(reference: ID!): Boolean!
+  "Start a session of an agent program on a node, or on the hub, with a first prompt (THR-281, THR-289). On a node it is a start through the hub (R-458, K10 Section 6.5) with the same launch, receipt and retry rules as startAgentThread. Write for a new session (OD-THR149 A). continues is Person only (OD-THR149 A). A start by an API key or a declared AI agent also needs the switch takes work on the node (OD-THR150 B). A start on the hub runs on the runner of the hub with the gates of a run of a bot: a copied sign-in of the program, a worktree of the project, a runner that is READY, and hubLoad when the warning of THR-290 applies (OD-THR151 A). FORBIDDEN for an API key of scope READ."
+  startAgentSession(input: AgentSessionStartInput!): AgentThreadLaunchReceipt!
+  "Make a bot (THR-261 to THR-263). The list 'Who may ask' starts with the GitHub account that owns the App of the hub, when it is a personal account; otherwise it starts empty. The bot is WAITING with TERMS_NOT_CONFIRMED until confirmBotTerms. Write."
+  makeBot(input: BotInput!): Bot!
+  "Replace the definition of a bot. revision must equal Bot.revision, or CONFLICT. Each change, by any token, clears the confirmation of the terms (THR-273, OD-THR142 C). 'Who may ask' does not change. Write."
+  changeBot(id: ID!, revision: Int!, input: BotInput!): Bot!
+  "Stop new runs. An active run continues (THR-279). A bot that is paused stays paused. Write."
+  pauseBot(id: ID!): Bot!
+  "Permit new runs again. Starts no run for a trigger of the pause (THR-279). Write."
+  resumeBot(id: ID!): Bot!
+  "Start one run now, as a trigger of the kind MANUAL. The gates of a trigger apply (THR-264, THR-276, THR-283): the result can be WAITING or REFUSED with its reason, which is not an error. A retry with the same request returns the same trigger; a request that started a run of a different bot is CONFLICT. Write (TH193, R-778)."
+  runBot(input: RunBotInput!): BotTrigger!
+  "End the active run and each of its workers (THR-049, THR-279). Keeps the bot as it is. Tier confirm (UI-033). Write."
+  stopBot(id: ID!): Bot!
+  "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."
+  deleteBot(id: ID!, confirm: String!): ID!
+  "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
+  setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
+  "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."
+  confirmBotTerms(id: ID!, revision: Int!, hubLoad: Boolean! = false): Bot!
+  "Copy the sign-in of a program from a node to the hub, for the bots that run on the hub (THR-264, BOT-020 exception; K8 Section 14, R-770). The node must be up and its switch must permit the program, or UNAVAILABLE; the hub waits at most 20 seconds. A refusal of the node is VALIDATION on the field device; NOT_FOUND for an unknown device. Replaces an earlier copy of that program. Tier confirm. Person only: a login, browser or command-line token (R-771); never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). Command: `anima code bot copy-sign-in`."
+  copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
+  "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
+  removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
 
@@ -5141,8 +5645,16 @@ type Mutation {
   queueContainerAction(input: ContainerActionInput!): ContainerActionRequest!
   "Queue operator-authored Compose and optional environment inputs. Login or browser token only (K10 Section 6.4.12)."
   queueApplicationApply(input: ApplicationApplyInput!): ApplicationApplyRequest!
+  "Read the Compose file at one commit of a project repository and queue it as a managed apply; a branch is read as the commit at its head. Login or browser token only (D-23, R-100; task H23)."
+  queueApplicationApplyFromRepository(input: ApplicationSourceInput!): ApplicationApplyRequest!
+  "PINNED, REVIEW or AUTO. CONFLICT for REVIEW or AUTO on a source that names a commit. Login or browser token only (D-23, R-100; task H23)."
+  setApplicationFollow(applicationId: ID!, follow: ApplicationFollow!): ApplicationSource!
+  "Apply the commit that waits as pending, by that commit. CONFLICT when none waits. Login or browser token only (D-23, R-100; task H23)."
+  applyPendingSource(applicationId: ID!): ApplicationApplyRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
+  "Queue the clean-up of a machine: its stopped containers, unused networks and unused images (HOST-023). Login or browser token only, never an API key or an MCP tool (task H11, K10 Sections 6.4.10 and 6.4.12, OD-HOST-69)."
+  queueDockerPrune(input: DockerPruneInput!): DockerPruneRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!
   "Imports a device group, reusing a matching name without replacing assigned projects. Returns only IDs known to this hub. Reuse source on retry: receipts preserve later user changes."
@@ -5307,8 +5819,8 @@ type Mutation {
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
 
   # The model library (compute plan L1-4; R-343)
-  "Reads a Hugging Face repository (organisation/name) of an approved organisation and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer."
-  addLibraryModel(repository: String!, name: String): LibraryModel!
+  "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."
+  addLibraryModel(repository: String!, name: String, confirmUntrusted: Boolean! = false): LibraryModel!
   "Points an alias at a model (name, alias or name:tag), in place of the model that it pointed at (SEL-003). VALIDATION on alias for a bad alias or the name of a model; NOT_FOUND for an unknown model."
   setModelAlias(alias: String!, model: String!): ModelAlias!
   "Adds a Hugging Face organisation to the approved sources (LIBM-003) and returns the list. An organisation that is there already, in any case, changes nothing. VALIDATION on organisation for a bad name. FORBIDDEN for an agent. Login or browser token only (D-23, R-343)."
@@ -5520,6 +6032,26 @@ enum AgentThreadBinding { waiting bound unavailable }
 enum AgentThreadLaunchState { queued claimed reconciling started refused failed stopped expired retired }
 enum AgentThreadCommandState { waiting delivered recorded refused expired retired }
 
+# The start of a session (Section 6.16.1 of docs/proposals/agent-threads.md, R-770).
+input AgentSessionStartInput {
+  "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
+  launch: ID!
+  "The node. Null means the hub (OD-THR151 A)."
+  device: ID
+  program: AgentThreadLaunchProgram!
+  "The repository of the project, host/owner/name (the K8 repository rule)."
+  project: String!
+  "The folder on the node. Absent: the hub takes the one fresh offer of agentThreadStartTargets for this node, program and project; none or more than one is VALIDATION. Must be absent on the hub: the hub makes a worktree (THR-271)."
+  folder: String
+  "The mode of THR-033. Absent: the first mode of THR-033. The ceiling that the owner set at the machine still applies (K10 Section 6.5 A)."
+  access: String
+  prompt: String!
+  "An imported reference to continue (THR-288). Its node and program must be device and program. Person only (OD-THR149 A)."
+  continues: ID
+  "True when the person or the tool saw the warning of THR-290 about the load of a small hub. Must be true for a start on the hub when Bot.hubLoadWarning would be true, or VALIDATION."
+  hubLoad: Boolean! = false
+}
+
 input AgentThreadStartInput {
   launch: ID!
   device: ID!
@@ -5576,7 +6108,14 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
-input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput! }
+input AgentThreadStopInput {
+  command: ID!
+  thread: ID!
+  "The exact target of the control offer of agentThreadControl. Exactly one of target and kind; both or neither is VALIDATION."
+  target: AgentThreadStopTargetInput
+  "A stop by the thread alone (R-773): the hub takes the one target of this kind from the live offer of the thread, so the caller needs no process ID. With no live offer, or no such target, the stop is refused with target_stale."
+  kind: AgentThreadStopKind
+}
 input AgentThreadStopTargetInput { kind: AgentThreadStopKind!, process: ID!, turn: ID }
 
 input AgentThreadAnswerInput {
@@ -5633,6 +6172,20 @@ type WorkJobDetail {
   job: WorkJob!
   "Untrusted text. Up to 65536 UTF-8 bytes from the end of the redacted job log."
   log: String!
+}
+
+# The work state of a device (task W5 of projects-and-builds-plan.md, USE-004, ROU-006). Status: approved by the
+# operator, 2026-12-05, ruling R-756 (CON-001). Read only: setDeviceWork and setDeviceWorkExcluded change it.
+"The work state of one device's daemon for this hub (USE-004, ROU-006)."
+type DeviceWork {
+  "The switch \"takes work\" at the machine, from its last claim; false before its first claim. The hub cannot set it on (USE-004)."
+  onAtMachine: Boolean!
+  "The operator's switch in the hub (setDeviceWork)."
+  onInHub: Boolean!
+  "The end of the hold after failed work; null when the hub does not hold the machine off (K10 Section 11)."
+  heldOffUntil: DateTime
+  "Excluded from work that names no device (setDeviceWorkExcluded, ROU-006)."
+  excluded: Boolean!
 }
 
 # The model key (model-request Section 3.1, task L1-9, R-539). The hub makes each value.

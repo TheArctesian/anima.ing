@@ -164,7 +164,7 @@ async fn configured_networks(pool: &PgPool) -> Vec<String> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_sec_001_the_served_hub_refuses_outside_networks_over_tls(pool: PgPool) {
     let database = pool.connect_options().get_database().unwrap().to_owned();
     let role = runtime_login(&pool).await;

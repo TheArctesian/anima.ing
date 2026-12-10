@@ -85,7 +85,7 @@ pub(in crate::fleet::builds) fn row_locked(options: PgConnectOptions, job: &str)
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_43_a_refused_report_leaves_the_job_unlocked(pool: PgPool) {
     queued_job(&pool, JOB).await;
     let (bus, updates) = (Bus::new(16), Updates::new());
@@ -105,7 +105,7 @@ async fn d_43_a_refused_report_leaves_the_job_unlocked(pool: PgPool) {
     assert!(!row_locked((*pool.connect_options()).clone(), JOB));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_43_a_refused_uploaded_report_leaves_the_job_unlocked(pool: PgPool) {
     queued_job(&pool, JOB).await;
     let (bus, updates) = (Bus::new(16), Updates::new());
@@ -151,7 +151,7 @@ fn transaction_left_open(options: PgConnectOptions) -> bool {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_43_a_claim_refused_as_not_enrolled_leaves_no_transaction_open(pool: PgPool) {
     queued_job(&pool, JOB).await;
     let (bus, updates) = (Bus::new(16), Updates::new());

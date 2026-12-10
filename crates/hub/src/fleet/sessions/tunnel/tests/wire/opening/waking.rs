@@ -64,7 +64,7 @@ fn woken(bench: &Bench) -> Redeemed {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_woken_opening_reaches_guacd_once_the_device_answers(pool: PgPool) {
@@ -83,7 +83,7 @@ async fn ra_031_a_woken_opening_reaches_guacd_once_the_device_answers(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_woken_device_that_never_answers_ends_the_opening_at_the_woken_limit(
@@ -116,7 +116,7 @@ fn ra_031_the_not_awake_message_names_the_woken_limit() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_a_woken_ticket_to_a_denied_address_is_503_at_once_and_never_reached(pool: PgPool) {

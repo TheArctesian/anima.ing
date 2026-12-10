@@ -15,7 +15,7 @@ use crate::hub::{Hub, set_operator, start};
 
 const DEVICES: &str = "{ linkDevices { key } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_api_keys_and_builder_tokens_may_not_invite_or_revoke(pool: PgPool) {
     let link = FakeLink::start(|_| one_device());
     let (hub, token) = hub_over(&pool, &link).await;
@@ -40,7 +40,7 @@ async fn d_23_api_keys_and_builder_tokens_may_not_invite_or_revoke(pool: PgPool)
     assert_eq!(written(&pool).await, before);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_without_anima_link_control_each_link_field_is_unavailable(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -59,7 +59,7 @@ async fn frn_009_without_anima_link_control_each_link_field_is_unavailable(pool:
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_a_reply_over_one_mebibyte_is_unavailable_not_read(pool: PgPool) {
     let link =
         FakeLink::start(|_| format!("{{\"ok\":true,\"result\":\"{}\"}}\n", "a".repeat(1 << 20)));
@@ -71,7 +71,7 @@ async fn frn_009_a_reply_over_one_mebibyte_is_unavailable_not_read(pool: PgPool)
 }
 
 #[cfg(unix)]
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_a_control_socket_others_can_reach_gets_no_request(pool: PgPool) {
     let link = FakeLink::start(|_| one_device());
     let (hub, token) = hub_over(&pool, &link).await;
@@ -87,7 +87,7 @@ async fn frn_009_a_control_socket_others_can_reach_gets_no_request(pool: PgPool)
     fs::set_permissions(folder, fs::Permissions::from_mode(0o700)).unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_009_a_key_over_256_characters_is_refused_before_the_link(pool: PgPool) {
     let link = FakeLink::start(|_| one_device());
     let (hub, token) = hub_over(&pool, &link).await;
