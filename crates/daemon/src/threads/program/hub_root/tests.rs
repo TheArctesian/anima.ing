@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::*;
 
@@ -218,4 +218,27 @@ fn r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start() {
         matches!(built, Err(WallError::Missing | WallError::NoProgram)),
         "{built:?}"
     );
+}
+
+/// Each refusal of the wall is a fixed sentence with no path in it (LOG-007).
+#[test]
+fn r782_a_refusal_of_the_wall_names_no_path() {
+    for error in [
+        WallError::Setting,
+        WallError::Missing,
+        WallError::NoProgram,
+        WallError::NoNamespace,
+    ] {
+        let text = error.to_string();
+        assert!(!text.contains('/'), "{text}");
+    }
+    assert!(WallError::NoNamespace.to_string().contains("AppArmor"));
+}
+
+/// A wall program that cannot make the namespaces is no wall: the start is refused.
+#[cfg(target_os = "linux")]
+#[test]
+fn r782_a_wall_program_that_fails_its_namespaces_is_no_wall() {
+    assert!(!wall::namespaces_work(Path::new("/bin/false")));
+    assert!(!wall::namespaces_work(Path::new("/no/such/bwrap")));
 }

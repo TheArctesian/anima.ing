@@ -46,6 +46,12 @@ pub(in crate::threads) enum WallError {
     Missing,
     #[error("the wall program is missing")]
     NoProgram,
+    /// Ubuntu from version 24.04 refuses it through `AppArmor` (`apparmor_restrict_unprivileged_userns`).
+    #[error(
+        "the wall cannot start on this computer: the system refuses bwrap a user namespace \
+         (on Ubuntu, AppArmor restricts them; see the notes of the one-click hub on AppArmor)"
+    )]
+    NoNamespace,
 }
 
 /// The folders of the one-click hub, as `anima-local-hub` wrote them.
@@ -138,7 +144,8 @@ pub(in crate::threads) fn read(daemon_dir: &Path) -> Result<Option<HubPaths>, Wa
 /// I/O: the wall for `paths`, with the setting at `setting` read only to the run.
 ///
 /// # Errors
-/// [`WallError::Missing`] when a covered folder is not there; [`WallError::NoProgram`].
+/// [`WallError::Missing`] when a covered folder is not there; [`WallError::NoProgram`];
+/// [`WallError::NoNamespace`] when `bwrap` cannot make its namespaces here.
 pub(in crate::threads) fn build(paths: &HubPaths, setting: &Path) -> Result<Wall, WallError> {
     let macos = cfg!(target_os = "macos");
     let program = if macos {
@@ -165,6 +172,10 @@ pub(in crate::threads) fn build(paths: &HubPaths, setting: &Path) -> Result<Wall
         })
         .collect();
     let fixed = std::fs::canonicalize(setting).into_iter().collect();
+    #[cfg(target_os = "linux")]
+    if !wall::namespaces_work(&program) {
+        return Err(WallError::NoNamespace);
+    }
     Ok(Wall {
         program,
         hidden,
@@ -189,6 +200,18 @@ pub(in crate::threads) fn wall_of(shared: &Mutex<Shared>) -> Result<Option<Wall>
     };
     locked(shared).hub = Some(paths.clone());
     build(&paths, &daemon_dir.join(SETTING)).map(Some)
+}
+
+/// I/O: whether the holder of the daemon in `daemon_dir` can wall its programs off now. The
+/// daemon checks it when it starts the holder, so that its log says why no program starts.
+///
+/// # Errors
+/// As [`read`] and [`build`].
+pub(in crate::threads) fn check(daemon_dir: &Path) -> Result<(), WallError> {
+    match read(daemon_dir)? {
+        Some(paths) => build(&paths, &daemon_dir.join(SETTING)).map(drop),
+        None => Ok(()),
+    }
 }
 
 impl Wall {

@@ -106,3 +106,22 @@ fn first_child(pid: u32) -> Option<u32> {
         .parse()
         .ok()
 }
+
+/// I/O: whether `bwrap` at `program` can make the namespaces of the wall on this computer: it
+/// runs itself with `--version` inside them. A system that refuses unprivileged user
+/// namespaces (Ubuntu from version 24.04, through `AppArmor`) gives `false`.
+#[cfg(target_os = "linux")]
+pub(super) fn namespaces_work(program: &Path) -> bool {
+    std::process::Command::new(program)
+        .args(["--dev-bind", "/", "/", "--unshare-pid", "--unshare-ipc"])
+        .args(["--die-with-parent", "--proc", "/proc", "--"])
+        .arg(program)
+        .arg("--version")
+        .env_clear()
+        .current_dir("/")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
+}

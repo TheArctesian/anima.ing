@@ -34,14 +34,19 @@ fn computer(socket_folder: Option<&str>) -> Computer {
     }
 }
 
-/// The wall that the holder builds from the setting; `None` where `bwrap` cannot run here.
+/// The wall that the holder builds from the setting. `None`, with the reason printed, only where
+/// this computer cannot make the wall: no `bwrap`, or no user namespace for it (Ubuntu 24.04 and
+/// later through `AppArmor`, as on the runners of GitHub). Any other refusal fails the test.
 fn wall_here(computer: &Computer) -> Option<Wall> {
     let paths = read(&computer.daemon).expect("reads").expect("a setting");
-    let Ok(wall) = build(&paths, &computer.daemon.join(SETTING)) else {
-        eprintln!("skipped: bwrap is not installed");
-        return None;
-    };
-    Some(wall)
+    match build(&paths, &computer.daemon.join(SETTING)) {
+        Ok(wall) => Some(wall),
+        Err(error @ (WallError::NoProgram | WallError::NoNamespace)) => {
+            eprintln!("skipped: {error}");
+            None
+        }
+        Err(error) => panic!("the wall did not build: {error}"),
+    }
 }
 
 async fn run_in(wall: &Wall, env: &[(String, String)], folder: &Path, script: &str) -> String {

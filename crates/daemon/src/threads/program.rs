@@ -18,7 +18,7 @@ use super::tree;
 use super::wire::{Event, Exit, Line, Stream, ThreadKey};
 
 mod hub_root;
-pub(in crate::threads) use hub_root::{HubPaths, Wall, program_of, wall_of};
+pub(in crate::threads) use hub_root::{HubPaths, Wall, check as wall_check, program_of, wall_of};
 mod inherited;
 pub(crate) mod relay;
 pub use inherited::keep_inherited_from_programs;
