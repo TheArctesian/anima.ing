@@ -55,7 +55,7 @@ pub(super) async fn logged<R>(run: impl Future<Output = R>) -> (String, R) {
     (text, result)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_a_channel_whose_settings_cannot_be_read_is_left_out_of_the_list(pool: PgPool) {
     let schema = schema_for(&pool);
     let broken = create(&schema, webhook("Broken")).await;
@@ -75,7 +75,7 @@ async fn not_002_a_channel_whose_settings_cannot_be_read_is_left_out_of_the_list
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_channel_whose_settings_cannot_be_read_is_deleted_with_one_entry(pool: PgPool) {
     let schema = schema_for(&pool);
     let broken = create(&schema, webhook("Broken")).await;

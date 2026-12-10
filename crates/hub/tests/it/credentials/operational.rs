@@ -40,7 +40,7 @@ async fn api_key(hub: &Hub, login: &str, scope: &str) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_a_value_goes_in_and_no_answer_holds_it(pool: PgPool) {
@@ -78,7 +78,7 @@ async fn r_147_a_value_goes_in_and_no_answer_holds_it(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_an_api_key_reads_the_metadata_and_changes_nothing(pool: PgPool) {
@@ -132,7 +132,7 @@ async fn r_147_an_api_key_reads_the_metadata_and_changes_nothing(pool: PgPool) {
     assert_eq!(versions, 1, "nothing changed");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_147_a_rotation_the_provider_did_not_see_is_recorded_not_rotated(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

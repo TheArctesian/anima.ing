@@ -97,7 +97,7 @@ fn row(answer: &Value, place: &str, variant: &str) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn fit_005_each_variant_has_a_verdict_on_each_machine_that_sent_its_hardware(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn fit_005_each_variant_has_a_verdict_on_each_machine_that_sent_its_hardwa
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn fit_004_a_tag_a_machine_and_a_context_narrow_the_answer(pool: PgPool) {
@@ -182,7 +182,7 @@ async fn fit_004_a_tag_a_machine_and_a_context_narrow_the_answer(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn fit_001_an_unknown_model_tag_or_context_is_refused(pool: PgPool) {

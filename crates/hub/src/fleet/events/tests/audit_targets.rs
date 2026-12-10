@@ -9,7 +9,7 @@ use crate::{
     ids::{ProjectGroupId, ProjectId, RepositoryId, SourceAccountId},
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn src_003_audit_entries_for_source_account_project_and_repository_are_stored_and_read_back(
     pool: PgPool,
 ) {

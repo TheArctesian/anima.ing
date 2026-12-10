@@ -44,7 +44,7 @@ async fn start_entry(pool: &PgPool, job: JobId) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_259_the_machine_with_more_free_memory_gets_a_new_job_and_the_entry_gives_the_reason(
@@ -90,7 +90,7 @@ async fn r_259_the_machine_with_more_free_memory_gets_a_new_job_and_the_entry_gi
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_259_a_job_does_not_wait_for_a_machine_with_no_free_slot(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn r_259_a_job_does_not_wait_for_a_machine_with_no_free_slot(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rou_006_a_named_machine_is_never_replaced_and_one_that_cannot_run_the_job_is_refused(
@@ -156,7 +156,7 @@ async fn rou_006_a_named_machine_is_never_replaced_and_one_that_cannot_run_the_j
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rou_006_an_excluded_machine_gets_only_work_that_names_it(pool: PgPool) {
@@ -193,7 +193,7 @@ async fn rou_006_an_excluded_machine_gets_only_work_that_names_it(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn rou_006_each_job_of_a_project_goes_only_to_the_machine_that_is_pinned_for_it(
@@ -253,7 +253,7 @@ async fn rou_006_each_job_of_a_project_goes_only_to_the_machine_that_is_pinned_f
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_build_conflicting_targets_are_refused_before_queueing(pool: PgPool) {

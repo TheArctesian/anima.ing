@@ -44,6 +44,8 @@ async function openList(): Promise<void> {
 }
 
 const text = () => document.body.textContent;
+/** The groups of the view by group, as folders (PRO-072). */
+const folders = () => [...document.querySelectorAll('.folder button')].map((each) => each.getAttribute('aria-label'));
 const heads = () => [...document.querySelectorAll('button[aria-expanded]')].map((each) => each.textContent.replace(/\s+/g, '').replace(/(\d+)$/, ' $1'));
 
 function click(label: string): void {
@@ -114,9 +116,12 @@ it('PRO-061: the view by group and a closed head are kept on this computer', asy
   document.querySelector<HTMLButtonElement>('button[aria-controls="group-none"]')?.click();
   flushSync();
   expect(text()).not.toContain('acme/acme-site');
+  click('Done');
   if (app !== undefined) await unmount(app);
   app = mount(ProjectsScreen, { target: document.body, props: { store, projectGroups: groups() } });
   flushSync();
+  expect(folders()).toEqual(['Home, 1 project']);
+  click('Select');
   expect(heads()).toEqual(['Home 1', 'Ungrouped 2']);
   expect(text()).not.toContain('acme/acme-site');
   expect(text()).toContain('acme/notes');
@@ -133,15 +138,18 @@ it('PRO-062 and PRO-063: rename, remove from a group and delete a group change n
   click('Remove from group');
   click('Done');
   click('Group');
-  expect(heads()).toEqual(['Work 1', 'Ungrouped 2']);
+  expect(folders()).toEqual(['Work, 1 project']);
+  document.querySelector<HTMLButtonElement>('.folder button')?.click();
+  flushSync();
   click('Rename');
   nameGroup('Sites', 'Rename');
-  expect(heads()).toEqual(['Sites 1', 'Ungrouped 2']);
+  expect(folders()).toEqual(['Sites, 1 project']);
   click('Delete');
   click('Delete group');
   for (let turn = 0; turn < 3; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
   flushSync();
-  expect(heads()).toEqual(['Ungrouped 3']);
+  expect(folders()).toEqual([]);
+  expect(document.querySelectorAll('.loose')).toHaveLength(3);
   expect(store.main).toHaveLength(3);
   expect(hub.sent).toEqual([]);
 });

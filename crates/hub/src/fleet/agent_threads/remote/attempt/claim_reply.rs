@@ -34,11 +34,24 @@ impl ThreadWork {
             lease: Lease { until: end },
             project: row.project.parse().map_err(|_| Error::malformed())?,
             limits: json!({ "seconds": 120, "idleSeconds": 0, "memoryBytes": 0, "diskBytes": 0, "orphanSeconds": 0 }),
-            parameters: json!({
-                "launch": row.id, "account": account, "program": row.program, "folder": row.folder, "access": row.access,
-            }),
+            parameters: parameters(row, account),
         })
     }
+}
+
+/// The members of part A; `session` and `unattended` only when set, so a daemon that does not
+/// know them still reads each other start (Section 6.16.1, K10 Section 6.5 A).
+fn parameters(row: &Launch, account: Uuid) -> Value {
+    let mut parameters = json!({
+        "launch": row.id, "account": account, "program": row.program, "folder": row.folder, "access": row.access,
+    });
+    if let Some(session) = &row.session {
+        parameters["session"] = json!(session);
+    }
+    if row.unattended {
+        parameters["unattended"] = json!(true);
+    }
+    parameters
 }
 
 #[cfg(test)]
@@ -60,7 +73,7 @@ mod tests {
         let row = Launch {
             id: Uuid::from_u128(1),
             work_id: Uuid::from_u128(2),
-            device_id: Uuid::from_u128(3),
+            device_id: Some(Uuid::from_u128(3)),
             first_command: Uuid::from_u128(4),
             fingerprint: vec![],
             key_version: 1,
@@ -68,6 +81,8 @@ mod tests {
             folder: "/synthetic/project".into(),
             program: "codex".into(),
             access: "read_only".into(),
+            session: None,
+            unattended: false,
             deadline: until,
             claimed_at: None,
             lease_end: None,

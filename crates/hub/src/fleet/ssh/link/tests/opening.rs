@@ -27,7 +27,7 @@ async fn refused(bench: &Bench, policy: &AddressPolicy) -> Error {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_the_accepted_key_opens_and_runs_a_command(pool: PgPool) {
@@ -41,7 +41,7 @@ async fn sec_007_the_accepted_key_opens_and_runs_a_command(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_another_key_sends_no_credential(pool: PgPool) {
@@ -56,7 +56,7 @@ async fn sec_007_another_key_sends_no_credential(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_006_no_accepted_key_refuses_before_connecting(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn sec_006_no_accepted_key_refuses_before_connecting(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_003_ssh_off_refuses_before_connecting(pool: PgPool) {
@@ -84,7 +84,7 @@ async fn p2_003_ssh_off_refuses_before_connecting(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_004_the_deny_list_refuses_the_host_before_connecting(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn p2_004_the_deny_list_refuses_the_host_before_connecting(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_032_the_default_policy_does_not_reach_loopback(pool: PgPool) {
@@ -111,7 +111,7 @@ async fn r_032_the_default_policy_does_not_reach_loopback(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_004_a_host_that_does_not_resolve_is_refused(pool: PgPool) {
@@ -124,7 +124,7 @@ async fn p2_004_a_host_that_does_not_resolve_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_003_a_closed_port_is_unreachable(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn p2_003_a_closed_port_is_unreachable(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_003_a_device_that_never_speaks_times_out(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn p2_003_a_device_that_never_speaks_times_out(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn od_9_a_wrong_password_is_refused_after_one_try(pool: PgPool) {
@@ -170,7 +170,7 @@ async fn od_9_a_wrong_password_is_refused_after_one_try(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn od_9_no_stored_credential_is_refused_after_the_pin(pool: PgPool) {
@@ -189,7 +189,7 @@ async fn od_9_no_stored_credential_is_refused_after_the_pin(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_credential_entered_for_another_host_is_not_sent(pool: PgPool) {

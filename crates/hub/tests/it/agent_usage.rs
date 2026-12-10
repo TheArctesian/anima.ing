@@ -3,6 +3,7 @@
 mod account_access;
 mod accounts;
 mod guard;
+mod profiles;
 mod query;
 mod sessions;
 mod storage;

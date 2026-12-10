@@ -127,7 +127,7 @@ const EXPECTED: [&str; 35] = [
 ];
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_no_phase_3_secret_reaches_the_process_log(pool: PgPool) {

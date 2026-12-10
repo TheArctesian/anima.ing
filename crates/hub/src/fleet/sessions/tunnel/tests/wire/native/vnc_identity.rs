@@ -37,7 +37,7 @@ async fn visit(device: &mut Device) -> Visit {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn pinned_vnc_opens_over_tls(pool: PgPool) {
@@ -64,7 +64,7 @@ async fn pinned_vnc_opens_over_tls(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn pinned_vnc_rejects_a_changed_leaf_before_credentials(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn pinned_vnc_rejects_a_changed_leaf_before_credentials(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn pinned_vnc_refuses_a_gateway_without_pin_support(pool: PgPool) {

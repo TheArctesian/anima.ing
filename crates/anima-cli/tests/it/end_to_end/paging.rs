@@ -76,7 +76,7 @@ async fn follow(anima: &Anima, first: &str) -> Vec<Vec<String>> {
     pages
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_026_device_pages_follow_the_printed_hint_and_all_joins_them(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

@@ -90,7 +90,7 @@ async fn audit_count(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_060_a_new_group_holds_the_selected_projects_and_a_move_takes_one_from_its_group(
     pool: PgPool,
 ) {
@@ -131,7 +131,7 @@ async fn pro_060_a_new_group_holds_the_selected_projects_and_a_move_takes_one_fr
     assert_eq!(audit_count(&pool).await, 3);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_059_two_groups_never_share_a_name_and_a_bad_name_or_project_is_refused(pool: PgPool) {
     let kit = kit(&pool).await;
     let [site, ..] = imported(&kit).await;
@@ -169,7 +169,7 @@ async fn pro_059_two_groups_never_share_a_name_and_a_bad_name_or_project_is_refu
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_062_a_delete_keeps_each_project_and_leaves_none_out(pool: PgPool) {
     let kit = kit(&pool).await;
     let [site, blog, _] = imported(&kit).await;
@@ -192,7 +192,7 @@ async fn pro_062_a_delete_keeps_each_project_and_leaves_none_out(pool: PgPool) {
     assert_eq!(groups(&kit).await, Vec::<(String, i64)>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_063_pro_064_a_removed_project_has_no_group_and_a_left_out_one_keeps_it_uncounted(
     pool: PgPool,
 ) {

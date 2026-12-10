@@ -11,7 +11,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_stored_row_holds_no_plaintext(pool: PgPool) {
@@ -33,7 +33,7 @@ async fn sec_003_stored_row_holds_no_plaintext(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_password_round_trips(pool: PgPool) {
@@ -44,7 +44,7 @@ async fn sec_003_password_round_trips(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_private_key_with_passphrase_round_trips(pool: PgPool) {
@@ -61,7 +61,7 @@ async fn sec_003_private_key_with_passphrase_round_trips(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_password_replaces_key_and_passphrase(pool: PgPool) {
@@ -81,7 +81,7 @@ async fn sec_003_password_replaces_key_and_passphrase(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn clear_ssh_removes_the_secret_once(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn clear_ssh_removes_the_secret_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_each_password_kind_round_trips_and_is_replaced(pool: PgPool) {
@@ -132,7 +132,7 @@ async fn sec_003_each_password_kind_round_trips_and_is_replaced(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_003_stored_password_row_holds_no_plaintext(pool: PgPool) {

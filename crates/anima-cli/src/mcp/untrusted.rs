@@ -35,7 +35,8 @@ fn cut(cleaned: String, cap: usize) -> String {
 }
 
 /// The one field per tool that keeps its line breaks (HOST-022, task H38).
-const LINES_KEPT: [(&str, &str); 2] = [
+const LINES_KEPT: [(&str, &str); 3] = [
+    ("anima_bot_get", "instructions"),
     ("anima_compose_from_run", "composeFile"),
     ("anima_catalogue_show", "composeFile"),
 ];

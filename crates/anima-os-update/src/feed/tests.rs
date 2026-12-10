@@ -1,16 +1,20 @@
-use super::Release;
+use super::{Feed, Release};
 use serde_json::Value;
 
-fn decide(payload: Value, now: u64) -> bool {
+fn decide(payload: Value, feed: &Feed, now: u64) -> bool {
     serde_json::from_value::<Release>(payload)
         .map_err(crate::Error::from)
-        .and_then(|release| release.validate(now))
+        .and_then(|release| release.validate(feed, now))
         .is_ok()
+}
+
+fn cases() -> Value {
+    serde_json::from_str(include_str!("../../tests/feed-cases.json")).unwrap()
 }
 
 #[test]
 fn the_updater_decides_each_shared_feed_case_as_written() {
-    let cases: Value = serde_json::from_str(include_str!("../../tests/feed-cases.json")).unwrap();
+    let cases = cases();
     for case in cases["cases"].as_array().unwrap() {
         let mut payload = cases["base"].clone();
         for (field, value) in case["set"].as_object().into_iter().flatten() {
@@ -22,9 +26,10 @@ fn the_updater_decides_each_shared_feed_case_as_written() {
                 .unwrap()
                 .remove(field.as_str().unwrap());
         }
+        let feed = Feed::of_installed(case["feed"].as_str()).unwrap();
         let now = case["now"].as_u64().unwrap();
         assert_eq!(
-            decide(payload, now),
+            decide(payload, &feed, now),
             case["accept"].as_bool().unwrap(),
             "{}",
             case["name"]
@@ -34,7 +39,50 @@ fn the_updater_decides_each_shared_feed_case_as_written() {
 
 #[test]
 fn a_release_without_a_lifetime_keeps_its_format_1_shape() {
-    let cases: Value = serde_json::from_str(include_str!("../../tests/feed-cases.json")).unwrap();
+    let cases = cases();
     let release: Release = serde_json::from_value(cases["base"].clone()).unwrap();
     assert_eq!(serde_json::to_value(&release).unwrap(), cases["base"]);
+}
+
+#[test]
+fn a_device_without_a_profiles_file_reads_the_feed_that_it_always_read() {
+    let feed = Feed::of_installed(None).unwrap();
+    assert_eq!(feed, Feed::Legacy);
+    assert_eq!(
+        feed.latest(),
+        "https://releases.anima.ing/os/preview/x86_64-linux/latest.json"
+    );
+}
+
+#[test]
+fn a_device_with_a_profiles_file_reads_the_feed_of_its_set() {
+    for (installed, latest) in [
+        ("base\n", "sets/base/latest.json"),
+        ("intel\n", "sets/intel/latest.json"),
+        ("amd-intel-nvidia\n", "sets/amd-intel-nvidia/latest.json"),
+    ] {
+        let feed = Feed::of_installed(Some(installed)).unwrap();
+        assert_eq!(
+            feed.latest(),
+            format!("https://releases.anima.ing/os/preview/x86_64-linux/{latest}")
+        );
+    }
+}
+
+#[test]
+fn a_profiles_file_that_names_no_set_stops_the_update_and_never_falls_back() {
+    for installed in [
+        "",
+        "\n",
+        "nvidia-amd",
+        "../base",
+        "amd/../../x",
+        "AMD",
+        "amd amd",
+    ] {
+        assert!(
+            Feed::of_installed(Some(installed)).is_err(),
+            "{installed:?}"
+        );
+    }
 }

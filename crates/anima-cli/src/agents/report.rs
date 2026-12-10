@@ -150,7 +150,8 @@ pub fn notes(answer: &AgentUsageAgentUsage) -> Vec<String> {
     lines
 }
 
-/// The limit of an account is shared by its devices (R-313).
+/// The limit of an account is shared by its devices (R-313); its profile is named when it has
+/// one (OD-E37).
 #[must_use]
 pub fn account_line(account: &AgentUsageAgentUsageAccounts) -> String {
     let plan = account
@@ -183,8 +184,13 @@ pub fn account_line(account: &AgentUsageAgentUsageAccounts) -> String {
     } else {
         limits.join("; ")
     };
+    // The handle that the person gave the profile on the device (OD-E37).
+    let profile = account
+        .profile
+        .as_deref()
+        .map_or_else(String::new, |profile| format!(", profile {profile}"));
     format!(
-        "Account {} ({}{plan}) on {}: {limits}.",
+        "Account {} ({}{profile}{plan}) on {}: {limits}.",
         account.short_key,
         source_name(&account.source),
         devices.join(", ")

@@ -40,7 +40,7 @@ fn refused_on_host(error: &Value, subject: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_030_a_host_in_the_deny_list_is_refused_and_never_reached(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn r_030_a_host_in_the_deny_list_is_refused_and_never_reached(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_030_a_host_outside_the_deny_list_is_still_tested(pool: PgPool) {

@@ -29,7 +29,7 @@ async fn json_of(anima: &Anima, line: &str) -> Value {
         .unwrap_or_else(|_| panic!("{line}: not JSON: {outcome:?}"))
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_every_read_command_answers_from_the_real_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -76,7 +76,7 @@ async fn cmd_020_every_read_command_answers_from_the_real_hub(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_the_other_changes_land_on_the_real_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

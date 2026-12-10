@@ -30,7 +30,7 @@ fn value(added: &MetricsAdded, kind: MetricKind, label: &str) -> Option<f64> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_027_the_first_round_stores_the_drives_and_an_unchanged_list_is_not_written_again(
@@ -72,7 +72,7 @@ async fn met_027_the_first_round_stores_the_drives_and_an_unchanged_list_is_not_
 const LSBLK_POP_OS_TEXT: &[u8] = daemon_core::readings::captures::LSBLK_POP_OS;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_027_a_failed_lsblk_keeps_the_stored_drives_and_fails_nothing(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn met_027_a_failed_lsblk_keeps_the_stored_drives_and_fails_nothing(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_027_old_util_linux_is_read_with_the_mountpoint_column(pool: PgPool) {
@@ -125,7 +125,7 @@ async fn met_027_old_util_linux_is_read_with_the_mountpoint_column(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_028_the_second_round_gives_each_drive_its_activity_and_storage_shows_it(pool: PgPool) {

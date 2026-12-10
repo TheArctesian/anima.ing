@@ -77,18 +77,20 @@ impl Lease {
     }
 
     /// Only the child receives the address. No personal configuration file is changed.
-    pub fn launch(
+    pub(in crate::threads) fn launch(
         &self,
         program: Program,
         start: &Start<'_>,
+        wall: Option<&super::Wall>,
     ) -> std::io::Result<tokio::process::Child> {
-        self.command(program, start)?.spawn()
+        self.command(program, start, wall)?.spawn()
     }
 
     pub(in crate::threads) fn command(
         &self,
         program: Program,
         start: &Start<'_>,
+        wall: Option<&super::Wall>,
     ) -> std::io::Result<tokio::process::Command> {
         let mut args = start.args.to_vec();
         let mut env = start.env.to_vec();
@@ -136,7 +138,7 @@ impl Lease {
             env: &env,
             folder: start.folder,
         }
-        .command())
+        .command(wall))
     }
 
     /// Programs can print their base URL in errors. Remove its secret before the outbox,

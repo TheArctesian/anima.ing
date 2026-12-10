@@ -14,7 +14,7 @@ fn at(text: &str) -> Arc<dyn Clock> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(
         path = "../../../fixtures",
         scripts("devices", "checks", "maintenance")
@@ -44,7 +44,7 @@ async fn chk_006_status_is_judged_at_the_schema_clock_time_so_a_window_turns_dow
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn chk_011_uptime_is_judged_at_the_schema_clock_time(pool: PgPool) {

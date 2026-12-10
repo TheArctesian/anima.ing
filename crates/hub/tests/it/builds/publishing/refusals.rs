@@ -26,7 +26,7 @@ async fn refused(publishing: &Publishing, held: &Held) -> String {
     reason.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_064_a_file_read_back_with_another_digest_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -36,7 +36,7 @@ async fn bld_064_a_file_read_back_with_another_digest_fails_the_job(pool: PgPool
     assert!(reason.contains("does not have the SHA-256"), "{reason}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_064_a_file_read_back_longer_than_reported_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -60,7 +60,7 @@ async fn with_feed(publishing: &Publishing, files: &[File], feed: &Value) -> Hel
     held
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_117_a_proposed_feed_with_a_signature_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let files = linux_files("0.1.12");
@@ -76,7 +76,7 @@ async fn r_117_a_proposed_feed_with_a_signature_fails_the_job(pool: PgPool) {
     assert!(publishing.fake.object(&sig).is_none());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn upd_010_sums_that_do_not_list_the_files_fail_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let mut files = linux_files("0.1.12");
@@ -90,7 +90,7 @@ async fn upd_010_sums_that_do_not_list_the_files_fail_the_job(pool: PgPool) {
     assert!(reason.contains("does not list each file"), "{reason}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_065_a_feed_with_a_foreign_key_or_host_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let files = linux_files("0.1.12");
@@ -115,7 +115,7 @@ async fn bld_065_a_feed_with_a_foreign_key_or_host_fails_the_job(pool: PgPool) {
 }
 
 /// D-27.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_069_a_feed_below_the_published_version_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.11", "LINUX_X86_64").await;
@@ -141,7 +141,7 @@ async fn bld_069_a_feed_below_the_published_version_fails_the_job(pool: PgPool) 
     assert_eq!(publishing.fake.object(LINUX_FEED).unwrap().bytes, published);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_26_a_report_of_files_other_than_the_grant_is_refused(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "LINUX_X86_64").await;
@@ -168,7 +168,7 @@ fn retargeted(upload: &Value, files: &[File], object: &str) -> Value {
 }
 
 /// BLD-060, BLD-061, D-28: a presigned URL writes only its own object; the answer holds no token.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_061_a_presigned_url_writes_only_its_object_and_length(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "LINUX_X86_64").await;

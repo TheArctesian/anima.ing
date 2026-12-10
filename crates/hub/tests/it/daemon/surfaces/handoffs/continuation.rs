@@ -14,7 +14,7 @@ const CPU: u64 = 750;
 const TASKS: u64 = 128;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn a_move_continues_once_after_capacity_and_destination_sign_in(pool: PgPool) {

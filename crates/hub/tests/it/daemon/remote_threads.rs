@@ -74,7 +74,7 @@ fn dispatch(work: &Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn work_off_wins_before_dispatch_and_exact_non_creation_reconciles(pool: PgPool) {
@@ -125,7 +125,7 @@ async fn work_off_wins_before_dispatch_and_exact_non_creation_reconciles(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn exact_retry_survives_capacity_and_summary_alone_never_binds(pool: PgPool) {
@@ -275,4 +275,8 @@ async fn reopen(hub: &Daemons, id: &Value) -> Value {
 }
 
 mod arbitration;
+mod one_click;
 mod retained;
+mod runner_claims;
+mod session_starts;
+mod thread_tiers;

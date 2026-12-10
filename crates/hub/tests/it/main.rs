@@ -2,6 +2,7 @@ mod acceptance;
 mod agent_usage;
 mod api_keys;
 mod bearer;
+mod bots;
 mod browser;
 mod builds;
 mod catalogue;

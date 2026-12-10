@@ -48,7 +48,7 @@ fn row(name: &str, kind: &str, paused: bool) -> (String, String, bool) {
     (name.to_owned(), kind.to_owned(), paused)
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_checks_are_created_paused_resumed_and_deleted_on_the_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -88,7 +88,7 @@ async fn cmd_020_checks_are_created_paused_resumed_and_deleted_on_the_hub(pool: 
     assert_eq!(on_hub, [row("ssh-port", "TCP", false)]);
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_a_maintenance_window_is_created_and_listed(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

@@ -14,7 +14,7 @@ async fn writes(pool: &PgPool) -> Vec<(String, chrono::DateTime<chrono::Utc>)> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_001_after_connect_and_a_sync_every_repository_is_a_project(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -52,7 +52,7 @@ async fn pro_001_after_connect_and_a_sync_every_repository_is_a_project(pool: Pg
     assert_eq!(slugs(&kit.projects(true).await), Vec::<String>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_012_a_second_sync_of_the_same_repositories_reports_all_unchanged(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -72,7 +72,7 @@ async fn src_012_a_second_sync_of_the_same_repositories_reports_all_unchanged(po
     assert_eq!(writes(&pool).await, before, "no repository written again");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_016_a_rename_upstream_is_the_same_project_and_not_imported_again(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -96,7 +96,7 @@ async fn prj_016_a_rename_upstream_is_the_same_project_and_not_imported_again(po
     assert_eq!((inserted, changed), (0, 1));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_repository_missing_from_a_complete_listing_is_gone_not_deleted(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -121,7 +121,7 @@ async fn a_repository_missing_from_a_complete_listing_is_gone_not_deleted(pool: 
     assert_eq!(kit.project("blog").await["repositories"][0]["gone"], false);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_001_a_clashing_slug_takes_the_owner_then_a_number(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -156,7 +156,7 @@ async fn pro_001_a_clashing_slug_takes_the_owner_then_a_number(pool: PgPool) {
 }
 
 /// PostgreSQL refuses U+0000 in text and JSON.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_001_a_repository_whose_text_holds_nul_does_not_stop_the_others(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;

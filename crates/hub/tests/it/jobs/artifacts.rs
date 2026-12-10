@@ -136,7 +136,7 @@ async fn not_retained(store: &Store, offer: Offer) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_artifact_rechecks_expiry_and_stop_after_upload_without_blocking_reports(
@@ -192,7 +192,7 @@ async fn source_artifact_rechecks_expiry_and_stop_after_upload_without_blocking_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_artifact_receipt_replay_requires_the_current_holder(pool: PgPool) {
@@ -231,7 +231,7 @@ async fn source_artifact_receipt_replay_requires_the_current_holder(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_final_report_replays_only_the_accepted_result(pool: PgPool) {
@@ -256,7 +256,7 @@ async fn source_final_report_replays_only_the_accepted_result(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn source_success_requires_retained_output_for_the_same_attempt(pool: PgPool) {

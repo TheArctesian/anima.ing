@@ -26,7 +26,7 @@ fn row(cidr: &str, label: &str) -> (String, String) {
     (cidr.to_owned(), label.to_owned())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_001_permit_networks_makes_the_configured_rows_match_the_variable(pool: PgPool) {
     sqlx::query(
         "insert into access.permitted_networks (id, cidr, label) values \
@@ -74,7 +74,7 @@ async fn net_001_permit_networks_makes_the_configured_rows_match_the_variable(po
     assert_eq!(stored(&pool).await.len(), 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_2_a_container_network_is_never_permitted(pool: PgPool) {
     for given in ["172.30.0.0/24", "172.16.0.0/12", "::ffff:172.30.0.0/120"] {
         let net: ipnet::IpNet = given.parse().unwrap();
@@ -91,7 +91,7 @@ async fn h_2_a_container_network_is_never_permitted(pool: PgPool) {
         .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k2_the_table_refuses_host_bits_and_duplicate_networks(pool: PgPool) {
     let insert = |id: &'static str, cidr: &'static str| {
         sqlx::query(

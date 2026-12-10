@@ -14,7 +14,7 @@ fn stored(config: &CheckConfig) -> Map<String, Value> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn chk_009_every_fixture_config_reads_and_writes_back_its_values(pool: PgPool) {

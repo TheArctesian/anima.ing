@@ -3,14 +3,12 @@ import { dataAge, type HubStatus } from '$lib/hub/hub';
 import type { IconName } from '$lib/icons/icons';
 
 export interface NavDestination {
-  readonly href: '/devices' | '/code' | '/hosting' | '/agents/usage' | '/projects' | '/builds' | '/logs' | '/extensions' | '/settings';
+  readonly href: '/devices' | '/code' | '/hosting' | '/projects' | '/builds' | '/logs' | '/extensions' | '/settings';
   readonly label: string;
   readonly icon: IconName;
 }
 
 export const DEVICES: NavDestination = { href: '/devices', label: 'Devices', icon: 'carbon:bare-metal-server' };
-/** Always shown: the page explains itself when no daemon reports (AIS-020). */
-export const AGENT_USAGE: NavDestination = { href: '/agents/usage', label: 'Agent usage', icon: 'carbon:chart-line' };
 /** Only in the desktop application (THR-017). */
 export const THREADS: NavDestination = { href: '/code', label: 'Code', icon: 'carbon:terminal' };
 /** Directly below Code, or below Devices where Code is not shown (HSE-001). */

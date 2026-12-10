@@ -30,6 +30,7 @@ const DEVICE_READ_TOOLS: [&str; 25] = [
     "anima_compose_from_run",
     "anima_catalogue_list",
     "anima_catalogue_show",
+    "anima_catalogue_profiles",
     "anima_screen_sharing_get",
     "anima_secrets_list",
     "anima_secret_show",

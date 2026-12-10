@@ -78,6 +78,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "daemon-core",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
@@ -408,7 +409,9 @@ dependencies = [
  "anima-database",
  "anima-gateway",
  "anima-hub",
+ "anima-os-hardware",
  "anima-route-proxy",
+ "anima-runner-channel",
  "anima-windows",
  "argon2",
  "async-graphql",
@@ -541,9 +544,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-hardware"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anima-os-install"
 version = "0.1.0"
 dependencies = [
+ "anima-os-hardware",
  "anima-os-storage",
  "clap",
  "rustix",
@@ -600,6 +614,7 @@ dependencies = [
 name = "anima-os-update"
 version = "0.1.0"
 dependencies = [
+ "anima-os-hardware",
  "anima-os-maintenance",
  "base64 0.23.1",
  "nix 0.31.3",
@@ -655,6 +670,51 @@ dependencies = [
  "tokio-rustls",
  "tracing",
  "tracing-subscriber",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-runner"
+version = "0.1.0"
+dependencies = [
+ "agent-threads",
+ "anima-runner-channel",
+ "async-trait",
+ "base64 0.23.1",
+ "chrono",
+ "getrandom 0.4.3",
+ "proptest",
+ "redaction",
+ "reqwest 0.12.28",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "anima-runner-channel"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "getrandom 0.4.3",
+ "hmac 0.13.0",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "subtle",
+ "thiserror 2.0.21",
+ "tokio",
  "uuid",
  "zeroize",
 ]

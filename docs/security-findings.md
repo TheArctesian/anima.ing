@@ -349,6 +349,20 @@ that owns the area.
 | SF-437 | The memory limit of a native job does not count compressed and swapped memory. Medium | Mac jobs (task W4-mac) | Accepted by the operator (2026-12-07, R-763) until task W4-mac-mem |
 | SF-435 | The ID of the build user can be the ID of a later role account of macOS or of a user of a network directory. Low | Mac jobs (task W4-mac) | Open |
 | SF-438 | Names, ICMP, datagrams in and Bonjour still pass the network rule of a native job. Low | Mac jobs (task W4-mac) | Open |
+| SF-442 | An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical | Bots on the hub (tasks TH204, TH193; TH198) | Open: the runner container lane (R-771); no code calls the install or writes a sign-in for a run |
+| SF-440 | An edited comment passes the gate under its first author. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-441 | Refused events of strangers fill the tables of bots and the audit with no limit. Medium | Bots, events of GitHub (task TH191; TH198) | Open (built in commit a34cc44b0) |
+| SF-439 | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-771) |
+| SF-443 | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
+| SF-444 | A resumed Codex thread did not keep the folder of Anima read-only. High | Agent threads, the start that continues a session (task TH209) | Open: the refusal is built on the branch `sessions/th209-daemon-resume`; the send of the profile on `thread/resume` waits for step 8 of HT-344 |
+| SF-445 | `answerAgentThreadRequest` takes a login that declares an AI agent. Medium | Agent threads, a session on a node or on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-448 | The frame of a command on the hub leaves before its receipt commits. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-446 | A command on the hub names no launch that the database checks. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-447 | The hub ends its orphan sessions after the runner can take a new session. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-449 | The socket of the database in the runtime folder was not walled, and peer sign-in maps the person to the superuser. High | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
+| SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5593,6 +5607,257 @@ Effect, and who can cause it: The author of a job can map the LAN by names, ping
 Mitigation now: the rule of the firewall denies each TCP and UDP connection of the build user to the LAN, the VPN and the Mac. A correction needs the decision of the resolver (deny the socket of mDNSResponder in the profile, which stops each lookup of a name, or accept the resolver of the system), and a test of `pf` on a Mac for ICMP and for datagrams in.
 
 State: Open.
+
+## The security read of the code of bots (task TH198, 2026-12-08)
+
+A separate reviewer agent read the code of bots at commit e5ff795a3 of `bots/integration` (THR-285). The record of the read, with the threat model, the nine findings, what the reviewer found sound and the risks that the operator accepts, is [th198-security-read.md](research/bots/th198-security-read.md). The entries below are the five findings of severity Medium or more. The findings of severity Low (the process group and the download of the installer, the fixed lines of the fence) are built in the same branch and are in the record only. Each entry is Open; only the operator closes one.
+
+### SF-442: An install or a run of an agent on the hub runs as the user of the hub, with its secrets. Critical
+
+Requirements: THR-264, THR-290, R-766; finding 1 of TH198.
+
+What it is: the executor of the install (`install`) and the sign-in file of a run (`write_sign_in`) run in the process and the container of the hub, as its user.
+
+Where: `crates/hub/src/fleet/bots/runner/install.rs`, `crates/hub/src/fleet/bots/runner/home.rs`, `deploy/compose.yaml` (the secrets and the socket of the VPN broker that the container of the hub mounts).
+
+Effect, and who can cause it: the server of an install script, or a prompt that turns an agent with full access. Effect: the agent reads the key of the hub, the URL of the database, the keys of the object store and of the updater, and uses the socket of the VPN broker.
+
+Mitigation now: no code of the hub outside the runner module calls `install` or `write_sign_in`, and `copyAgentSignInToHub` has no resolver. The test `th198_the_hub_process_runs_no_install_and_writes_no_sign_in_for_a_run` fails when one does.
+
+Correction: R-771, decision 1: a runner service of its own, with its own user and volume, no secret, no route to the database and no socket of the broker. A separate lane drafts its contract.
+
+State: Open.
+
+### SF-440: An edited comment passes the gate under its first author. Medium
+
+Requirements: THR-267, THR-268; finding 2 of TH198.
+
+What it is: the REST list of comments names the author, not the account that last edited the comment. An account with write access can edit the comment of an account that is on "Who may ask".
+
+Where: `crates/hub/src/fleet/bots/events/found.rs`, `events/read.rs`.
+
+Effect, and who can cause it: an account with write access to the repository that is not on the list. Effect: a run with a prompt of that account.
+
+Correction: a comment or an issue whose `updated_at` is later than its `created_at` starts nothing (`found::unedited`). TH193 applies the same rule to the item that it reads before a run, so the runner uses the text that the gate saw; a hash of the text would be a new column of K2. Tests: `th198_a_comment_that_was_edited_after_it_was_made_starts_nothing`, `th198_an_issue_whose_text_changed_after_it_was_opened_starts_nothing`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-441: Refused events of strangers fill the tables of bots and the audit with no limit. Medium
+
+Requirements: THR-268, THR-280; finding 3 of TH198.
+
+What it is: each refused event wrote a key in `bots.events`, a Refused trigger and an audit entry, and nothing removed them.
+
+Where: `crates/hub/src/fleet/bots/events/taking.rs`, `events/gate.rs`.
+
+Effect, and who can cause it: each account on GitHub, with comments on a public repository or failed runs of a fork. Effect: the database and the audit grow with no limit.
+
+Correction: past 20 refusals of strangers for one bot in one hour, an event keeps its key only, with no trigger and no audit entry. An event older than two days starts nothing. The daily retention job forgets the keys of used events after three days and Refused triggers after 90 days. Tests: `th198_the_refused_events_of_a_stranger_are_bounded`, `th198_old_event_keys_and_old_refusals_are_forgotten`, `th198_the_refusals_of_strangers_past_the_cap_are_not_recorded`.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit a34cc44b0.
+
+### SF-439: An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium
+
+Requirements: THR-262, THR-268, D-23, MCP-004; finding 4 of TH198.
+
+What it is: `setBotAskers`, `hubAgentSignIns` and `removeHubAgentSignIn` refused an API key and the declaration of an AI agent, but took the token of the command line. The declaration is voluntary.
+
+Where: `crates/hub/src/fleet/bots/graphql.rs`, `graphql/sign_ins.rs`.
+
+Effect, and who can cause it: an AI agent with a shell on the computer of the person. Effect: it adds its own account to "Who may ask", or reads or removes the sign-ins of the hub.
+
+Correction: R-771, decision 2: the three roots refuse the token of the command line (`graphql/person.rs`); the three `anima` commands send nothing and say why; the home of a run holds no sign-in of Anima. Tests: `r_codev6i_the_token_of_the_command_line_cannot_use_a_root_of_the_person_in_the_app`, `r_codev6i_askers_and_the_sign_ins_of_the_hub_refuse_on_the_command_line`, `th198_the_home_of_a_run_holds_no_sign_in_of_anima`.
+
+The K1 descriptions of the three roots say "a login or browser token" (R-771, decision 5). `copyAgentSignInToHub` keeps the command-line token (decision 3). No run gets a token of Anima in its home or its environment (decision 4): on the hub, `clear_anima_sign_in`; on a node, the daemon leaves out each `ANIMA_` name and value (`crates/daemon/src/threads/runner/login.rs`, test `r_codev6i_no_token_of_the_command_line_reaches_an_agent`), also for a start of remote Code.
+
+What stays, accepted by the operator (R-771, decision 4): an agent on a computer of the person runs as that person, so it can read the token of the desktop app or of the command line in the key store or the configuration folder of the person, and use it. A marker that makes an agent of a run declare itself needs a change of THR-040, which forbids each `ANIMA_` variable for an agent.
+
+State: Open. Built on the branch `bots/th198-fixes` in commit ea50f300a.
+
+### SF-443: A copied sign-in on the hub outlives its source and its run. Medium
+
+Requirements: THR-264, Section 6.15.2 of agent-threads.md; finding 5 of TH198.
+
+What it is: the plain sign-in file of a run stays after the run; a refresh of the token by the agent program is not sealed again; the removal at a sign-out on the node has no caller; the deletion or the revocation of the source node kept the copy.
+
+Where: `crates/hub/src/fleet/bots/sign_ins.rs`, `runner/home.rs`, `crates/hub/src/schema/device_removal.rs`.
+
+Effect, and who can cause it: a person who removes a node expects its sign-ins to go. A copy that stays lets the bots of the hub run under an account that the person thinks is gone.
+
+Correction of a part: the deletion of a node removes the copies that came from it in the same transaction, each with its audit entry (`device_deleted`). Test: `th198_a_copy_of_a_sign_in_goes_with_the_node_that_it_came_from`. Built in commit ea50f300a.
+
+State: Open. The revocation of a token of a node, the reseal after a refresh, the removal of the plain file and the sign-out report are for the runner container lane and TH205 to TH207.
+
+## The security review of the start that continues a session (task TH209, 2026-12-08)
+
+A separate reviewer agent read the branch `sessions/th209-daemon-resume` at commit e519d717e and proved this finding with a failing test.
+
+### SF-444: A resumed Codex thread did not keep the folder of Anima read-only. High
+
+Requirements: THR-041, THR-040 (5), TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1.
+
+What it is: a start of the hub that continues a Codex session sends `thread/resume`. `Codex::resuming` dropped the folder that the sandbox keeps, and `thread/resume` carried only `"sandbox": "workspace-write"` over the folder of the thread. The profile that keeps the folder of Anima read-only was measured on `thread/start` only. A turn of a resumed thread sent no policy until the mode changed, and the policy of a turn cannot keep a folder in the folder of the thread read-only. The warning of the folder (`crates/daemon/src/threads/notice.rs`) said that Codex in Ask or Accept edits cannot write that folder, which was false for a resumed thread.
+
+Where: `crates/daemon/src/threads/runner/codex.rs` (`resuming`), `crates/daemon/src/threads/runner/remote_code/launch.rs` (`remote_order`), `crates/agent-threads/src/drive/codex_in.rs` (`thread_resume`, `turn_start`).
+
+Effect, and who can cause it: a person or a key that may start a thread on the node continues a Codex session in a folder that holds the folder of the daemon, for example the home folder, in Ask or Accept edits. The agent, or a prompt that turns it, writes the records and the approvals of Anima with no question.
+
+Correction: fix 1, refuse until measured. `Codex::resuming` returns `ResumeRefused` when the folder of the thread holds the folder of the daemon and the mode runs in the sandbox of the folder. `remote_order` refuses such a start before the program starts (`Codex::continuing`). The runner log gets the fixed line "hub start refused: resume would leave the folder of Anima writable", with no folder and no session. The hub gets `refused`, as for each refusal before dispatch (K10 limits of TH209). A folder that is kept after the resume ends the start before `thread/resume` goes. A resume in a folder that does not hold the folder of Anima, a resume in Full access (which never has this protection, as a start in Full access) and a resume of Claude Code are not changed. Tests: `thr_041_a_resume_in_a_mode_of_the_folder_sandbox_in_a_folder_that_holds_anima_is_refused`, `thr_041_a_start_of_the_hub_that_resumes_codex_where_anima_is_refused_and_claude_is_not`, `thr_041_a_folder_kept_after_the_resume_ends_the_start_before_thread_resume`, `th209_a_resume_in_a_folder_with_no_folder_of_anima_sends_the_policy_of_its_mode`.
+
+Open follow-up: fix 2, send the profile of THR-041 (`config`) on `thread/resume`, can replace the refusal only if step 8 of HT-344 shows that Codex honours it on a resume.
+
+State: Open. The refusal is built on the branch `sessions/th209-daemon-resume`, in the commit that adds this entry.
+
+## The security read of a session on the hub (task TH210, 2026-12-09)
+
+A separate reviewer agent read the branch `sessions/th210-hub` at commit f89cd20e2 and proved each finding with a failing test. The record of the read, with the threat model and the two findings of severity Info, is [th210-security-read.md](research/bots/th210-security-read.md). Each entry is Open; only the operator closes one.
+
+### SF-445: `answerAgentThreadRequest` takes a login that declares an AI agent. Medium
+
+Requirements: MCP-005, item 3 of R-780; finding 1 of the read of TH210.
+
+What it is: the root refused an API key, but took a login with the declaration `Anima-Actor: agent`.
+
+Where: `crates/hub/src/fleet/agent_threads/graphql/remote.rs`.
+
+Effect, and who can cause it: an AI agent with the login of the person. Effect: it answers a request of a program, also a request for its own action, on a node or on the hub.
+
+Correction: the root refuses an actor of the kind Agent with `FORBIDDEN`. Tests: `th210_a_declared_agent_cannot_answer_a_request_on_the_hub`, `th210_a_declared_agent_cannot_answer_a_request_on_a_node`. A login that does not declare the agent stays a person (R-771, decision 4).
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-448: The frame of a command on the hub leaves before its receipt commits. Low
+
+Requirements: K12 Section 7.4; finding 2 of the read of TH210.
+
+What it is: the hub queued the frame `command` before the transaction of the receipt committed.
+
+Where: `crates/hub/src/fleet/bots/runs/sessions/command.rs`.
+
+Effect, and who can cause it: a quick runner. Effect: the `commandResult` finds no row and is lost, so the person sees a prompt as not delivered.
+
+Correction: the receipt commits first, then the frame goes; a refused send marks the receipt in a second statement. Test: `th210_a_result_soon_after_the_send_is_recorded`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-446: A command on the hub names no launch that the database checks. Low
+
+Requirements: K2 (migration 1087); finding 3 of the read of TH210.
+
+What it is: a command on the hub has no device, so no foreign key tied it to a launch.
+
+Where: `crates/hub/migrations/1087_agent_thread_hub_launches.sql`, `contracts/database.md`.
+
+Effect, and who can cause it: a defect of the code of the hub. Effect: a command row names a launch that does not exist or a launch of a different placement.
+
+Correction: a foreign key on (account, launch, placement) to `agent_threads.launches`. Test: `th210_a_hub_command_must_name_a_launch`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-447: The hub ends its orphan sessions after the runner can take a new session. Low
+
+Requirements: R-780; finding 4 of the read of TH210.
+
+What it is: the hub served the place of the hub before it ended the sessions of the hub before it.
+
+Where: `crates/hub/src/fleet/bots/runs.rs`.
+
+Effect, and who can cause it: a start of a session in the first moments after a restart of the hub. Effect: the new session is ended as an orphan.
+
+Correction: `Starter::take_sessions` ends the orphans, then serves the place of the hub. Test: `th210_the_hub_ends_its_orphans_before_it_takes_a_session`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+## The security read of the wall of the one-click hub (task TH220, 2026-12-09)
+
+A separate reviewer read the branch `runner/th220-one-click` at commit 01fcc3901 and proved each finding with a test. The
+correction is commit 589d25299. The wall runs as the same account as the person: it is defence in depth, not a boundary
+against a determined program of that account (K12 Section 14 of [hub-runner.md](../contracts/hub-runner.md), OD-THR160 of
+[agent-threads.md](proposals/agent-threads.md)). Each entry is Open; only the operator closes one.
+
+The read also found three Low points that are not entries. The hub read `daemon.json` with a look at the link and then an
+open that follows a link and waits on a pipe; it now opens with `O_NOFOLLOW` and `O_NONBLOCK` and checks the open file
+(test `r782_a_link_a_pipe_or_a_long_file_in_the_place_of_the_configuration_is_not_read`). The path of `bwrap` was fixed;
+it is now looked up only in `/usr/bin`, `/bin` and `/run/current-system/sw/bin`, never on the `PATH` of a run. A run can
+change the device in `daemon.json`, as the file is the person's: the hub then takes only a device that it holds with an
+enrolled daemon, so the run can at most send the work of the hub to a different node of the same account. That last
+point is recorded, not corrected.
+
+### SF-449: The socket of the database in the runtime folder was not walled. High
+
+Requirements: R-782; finding C1 of the read of TH220.
+
+What it is: on Linux the socket folder of the hub is `$XDG_RUNTIME_DIR/anima`. The wall took the runtime folder from the
+environment of the run, which has no `XDG_RUNTIME_DIR`, so it did not cover the socket. The database lets the person in
+through peer sign-in as its superuser.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`, `crates/anima-local-hub/src/members/this_computer.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it reads and changes each table of the hub, also
+the sealed sign-ins and the accounts.
+
+Correction: `anima-local-hub` writes its root and socket folder into `one-click-hub.json` in the folder of the daemon;
+the holder walls the whole `anima` folder and the whole `/run/user/<uid>`. Test:
+`review_the_database_socket_in_the_runtime_folder_is_walled`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-450: A run could start a program outside the wall through systemd or launchd. High
+
+Requirements: R-782; finding C2 of the read of TH220.
+
+What it is: `systemd-run --user` and `systemctl --user` talk to the manager of the person through the bus in
+`/run/user/<uid>`, and that manager starts the program outside the wall. On macOS, `launchctl` asks launchd the same.
+
+Where: `crates/daemon/src/threads/program/hub_root/wall.rs`, `crates/daemon/src/threads/program.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: it runs a command with no wall, which reads the hub
+root.
+
+Correction on Linux: `/run/user/<uid>` is an empty folder in the wall, `DBUS_SESSION_BUS_ADDRESS` is removed, and the
+wall has its own IPC and ends with the holder (`--unshare-ipc`, `--die-with-parent`). Test:
+`r782_a_run_cannot_start_a_unit_of_the_person_outside_the_wall`. The run then has no agent of SSH and no key ring on the
+session bus. A bus with an abstract address stays reachable, as the wall keeps the network of the person. On macOS the
+services of launchd are not denied: the programs need many of them, and no profile that denies only the start of a job
+was tested on a Mac. This part stays open with OD-THR160.
+
+State: Open. Built for Linux on the branch `runner/th220-one-click` in commit 589d25299; macOS not corrected.
+
+### SF-451: The wall took its folders from the environment of the run. Medium
+
+Requirements: R-782; findings H1 and M1 of the read of TH220.
+
+What it is: the wall found the hub from `HOME`, `XDG_DATA_HOME` and `XDG_RUNTIME_DIR` in the environment of the run. A
+run can write a start file of the shell (`.profile`) that changes them for the next run, and a hub with a custom
+`--root` or `--socket-folder` was never walled.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of an earlier run. Effect: a later run starts with the wall over the wrong
+folders.
+
+Correction: the holder reads the folders only from `one-click-hub.json`, which `anima-local-hub` writes with the folders
+that it really uses; the wall keeps that file read only. Test:
+`review_a_profile_written_by_a_run_does_not_remove_the_wall`.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+### SF-452: A renamed hub folder was read as no hub. Medium
+
+Requirements: R-782; finding H2 of the read of TH220.
+
+What it is: the wall was on only when a folder of the hub existed, so a run that renamed the folder turned the wall off
+for the next run.
+
+Where: `crates/daemon/src/threads/program/hub_root.rs`.
+
+Effect, and who can cause it: a program of a run on the hub. Effect: the next run reads the hub root by its new name.
+
+Correction: while `one-click-hub.json` exists, or after the holder read it once, a missing folder of it refuses the
+start. Test: `r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start`. A run that renames the folder of the daemon
+before the holder first reads the file, or a new holder after that rename, is not covered.
+
+State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
 
 ## Closed
 

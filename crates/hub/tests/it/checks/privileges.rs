@@ -79,7 +79,7 @@ async fn runtime_writes(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn db_009_runtime_role_writes_heartbeats_and_aggregates_but_not_partitions(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn db_009_runtime_role_writes_heartbeats_and_aggregates_but_not_partitions
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_009_only_the_runtime_role_may_execute_the_partition_functions(pool: PgPool) {
     let grants: Vec<(String, bool, bool, i64)> = sqlx::query_as(
         "select p.oid::pg_catalog.regprocedure::pg_catalog.text, \
@@ -129,7 +129,7 @@ async fn db_009_only_the_runtime_role_may_execute_the_partition_functions(pool: 
 }
 
 /// The bodies are schema-qualified too, so this pins the search path defence on its own.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_009_partition_functions_run_as_owner_with_pg_temp_searched_last(pool: PgPool) {
     let functions: Vec<(String, bool, Vec<String>)> = sqlx::query_as(
         "select p.oid::pg_catalog.regprocedure::pg_catalog.text, p.prosecdef, p.proconfig \
@@ -147,7 +147,7 @@ async fn db_009_partition_functions_run_as_owner_with_pg_temp_searched_last(pool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_009_runtime_role_cannot_run_code_as_the_partition_owner_through_pg_temp(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap().detach();
     let now = database_now(&mut conn).await;

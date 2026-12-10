@@ -28,7 +28,7 @@ fn found(kind: &str, evidence: Value) -> (String, String, Value) {
     (kind.to_owned(), "FOUND_IN_REPOSITORY".to_owned(), evidence)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_003_each_sign_gives_a_resource_found_in_the_repository(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -53,7 +53,7 @@ async fn pro_003_each_sign_gives_a_resource_found_in_the_repository(pool: PgPool
     assert!(site["resources"][0]["confirmedAt"].is_null());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_004_a_sign_that_goes_removes_a_found_resource_but_not_a_confirmed_one(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -87,7 +87,7 @@ async fn pro_004_a_sign_that_goes_removes_a_found_resource_but_not_a_confirmed_o
     assert_eq!(site["resources"][0]["id"], server);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_004_confirming_twice_is_conflict_and_an_unknown_id_is_not_found(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;

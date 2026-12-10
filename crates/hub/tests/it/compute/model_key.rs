@@ -66,7 +66,7 @@ async fn held_anywhere(pool: &PgPool, value: &str) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_the_first_reveal_makes_version_one_and_writes_an_audit_entry_with_no_value(
@@ -99,7 +99,7 @@ async fn l1_9_the_first_reveal_makes_version_one_and_writes_an_audit_entry_with_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_a_rotation_makes_version_two_and_the_old_key_ends_in_one_hour(pool: PgPool) {
@@ -125,7 +125,7 @@ async fn l1_9_a_rotation_makes_version_two_and_the_old_key_ends_in_one_hour(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_a_revoke_makes_a_new_version_with_no_overlap(pool: PgPool) {
@@ -153,7 +153,7 @@ async fn l1_9_a_revoke_makes_a_new_version_with_no_overlap(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_a_revoke_with_no_key_makes_the_first_one(pool: PgPool) {
@@ -162,7 +162,7 @@ async fn l1_9_a_revoke_with_no_key_makes_the_first_one(pool: PgPool) {
     assert_eq!(revoked["data"]["revokeModelKey"]["version"], 1, "{revoked}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn l1_9_a_waiting_reveal_returns_the_version_the_writer_commits(pool: PgPool) {
     let (hub, login) = signed_in(&pool).await;
     let (_, mut previous) = revealed(&hub, &login).await;
@@ -220,7 +220,7 @@ async fn wait_for_reveal_lock(pool: &PgPool, writer_pid: i32) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_an_api_key_and_an_agent_cannot_reveal_or_change_the_key(pool: PgPool) {

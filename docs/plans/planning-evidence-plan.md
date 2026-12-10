@@ -17,6 +17,15 @@ Serves row 4.3 of [priorities.md](../plan/priorities.md). The rules stay in [rul
 
 | PE-DOC-CLEANUP | Audit tracked documentation for stale guidance. Correct proven drift in place. Preserve approved requirements, historical evidence and open checks. Verify ownership and inbound references before consolidation or deletion. | PLN-011, PLN-013, PLN-016, PLN-022, R-198 | Done: scoped cleanup in commits `67c6bfc51`, `2df45f9e4` and `701db9892`. Independent review checked obligations, references and factual accuracy. The documents gate passed. |
 
+### Tasks of the checks against drift
+
+The operator approved these tasks in chat on 2026-12-10. The plan of all the tasks and the ruling are on the branch `docs/planning-evidence-drift-checks`. Size: S is less than half a day.
+
+| Task | Work and acceptance | Depends on | Size | State |
+| --- | --- | --- | --- | --- |
+| PE-T1 | Correct `humanChecks()` in `quality/src/documents/queue.ts`. It reads an entry under each h2. It accepts the two heading styles (`### HT-n: title` and `## HT-n — title`) and each form of the state line that the file has now (`Result:`, `State:`, `- State:`, `Status:`, `**State.**`). It lists an entry when its state is Open or Failed, or when the entry has no state line. A fixture test has the two styles, an entry after a `## HT-n —` heading, and a Passed entry under "Open". This is the correction of a defect (PLN-013). The commit gives the number of the checks that come back into the queue. | Nothing | S | In progress |
+| PE-T2 | Before the conductor builds a train, it runs the documents gate on `dev`. If the gate fails, it builds no train, holds back no branch, and gives the first fault. The test is in `quality/tests/merge/`. | Nothing | S | In progress |
+
 ## Open decisions
 
 | Decision | Question | Recommendation | State |

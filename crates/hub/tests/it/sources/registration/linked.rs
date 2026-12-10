@@ -49,7 +49,7 @@ fn linked(kit: &Kit, given: Option<&str>) -> crate::hub::Hub {
     crate::hub::Hub::serving(&kit.pool, parts)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_070_a_hub_that_no_browser_can_open_starts_no_attempt_and_makes_no_ticket(
     pool: PgPool,
 ) {
@@ -85,7 +85,7 @@ async fn hmd_070_a_hub_that_no_browser_can_open_starts_no_attempt_and_makes_no_t
     assert!(cancelled["errors"].is_null(), "{cancelled}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_069_a_hub_that_was_given_its_public_origin_builds_the_link_from_it(pool: PgPool) {
     let kit = kit(&pool).await;
     let hub = linked(&kit, Some("https://hub.anima.ing"));

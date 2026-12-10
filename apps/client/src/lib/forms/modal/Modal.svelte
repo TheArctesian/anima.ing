@@ -1,14 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
-  import { press } from '$lib/motion/roles/press';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
   import { fade, modal } from '$lib/motion/roles/transitions';
   import { edgeFade } from '$lib/scroll/edges';
   import { offerFooter } from './footer';
   import { initialFocusIn, trapTab } from './focus';
   import { takeOpener, watchClicks } from './opener';
+  import ModalTitle from './ModalTitle.svelte';
   import { openDialog, type OpenDialog } from './stack';
 
   interface Props {
@@ -16,8 +15,8 @@
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
-    /** `form` has a fixed block size, so its edge never moves while sections open and close. */
-    size?: 'content' | 'form';
+    /** `form` has a fixed block size, so its edge never moves while sections open and close. `screen` takes most of the window, as a full view in a dialog (AU-14). */
+    size?: 'content' | 'form' | 'screen';
     warning?: boolean;
     describedBy?: string;
     closeOnScrim?: boolean;
@@ -27,6 +26,8 @@
     preset?: 'sm' | 'md' | 'lg';
     /** Secondary first, primary last; wins over a form's own footer. */
     footer?: Snippet;
+    /** Controls on the title row, between the title and the close button. */
+    headerActions?: Snippet;
     lowered?: boolean;
     icon?: IconName;
     dismissible?: boolean;
@@ -35,7 +36,7 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
@@ -128,6 +129,7 @@
       class="frame"
       role="presentation"
       class:lowered
+      class:screened={size === 'screen'}
       onmousedown={(event) => {
         // A press on the scrim keeps the focus where it is, so Tab and Escape still reach the dialog.
         if (event.target === event.currentTarget) event.preventDefault();
@@ -139,9 +141,8 @@
       <div
         class="surface frosted-host"
         class:form={size === 'form'}
+        class:screen={size === 'screen'}
         class:warning
-        class:dismissible
-        class:marked={icon !== undefined && !warning}
         role={warning ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={titleId}
@@ -156,16 +157,7 @@
       >
         <!-- The glass sits behind the content, not on the surface: a backdrop filter would make the surface the containing block of a fixed HelpTip (MAT-010). -->
         <div class="glass-layer material-overlay" data-solid={solid || undefined} aria-hidden="true"></div>
-        <h2 id={titleId}>{#if warning}<Icon name="carbon:warning-alt" />{/if}{title}</h2>
-        {#if icon !== undefined && !warning}
-          <!-- Beside the title, not in it: the heading's text stays the title alone. -->
-          <span class="mark"><Icon name={icon} /></span>
-        {/if}
-        {#if dismissible}
-          <button type="button" class="close" data-dismiss aria-label="Close" title="Close" onclick={onClose} {@attach press()}>
-            <Icon name="carbon:close" />
-          </button>
-        {/if}
+        <ModalTitle id={titleId} {title} {warning} {icon} {dismissible} {onClose} actions={headerActions} />
         <div class="body" {@attach edgeFade}>
           {@render children()}
         </div>
@@ -228,6 +220,28 @@
     border-block-start: var(--border-focus) solid var(--status-warning);
   }
 
+  /* Most of the window: the gutter of the frame is 5 % on each side, so the surface is 90 % wide and high (AU-14). */
+  .screened {
+    padding-block: calc(var(--safe-block-start) + 5vh) calc(var(--safe-block-end) + 5vh);
+    padding-inline: calc(var(--safe-inline-start) + 5vw) calc(var(--safe-inline-end) + 5vw);
+  }
+
+  .screen {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* On a phone the dialog is the whole screen (AU-14). */
+  @media (max-width: 767.98px) {
+    .screened {
+      padding: 0;
+    }
+
+    .screen {
+      border-radius: 0;
+    }
+  }
+
   .form {
     block-size: min(100%, calc(var(--space-16) * 12));
   }
@@ -276,75 +290,5 @@
 
   .surface:focus {
     outline: none;
-  }
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-tight);
-  }
-
-  h2 :global(.icon) {
-    color: var(--status-warning);
-  }
-
-  .marked h2,
-  .dismissible h2 {
-    min-block-size: var(--space-8);
-  }
-
-  .marked h2 {
-    padding-inline-start: calc(var(--icon-md) + var(--space-3));
-  }
-
-  .dismissible h2 {
-    padding-inline-end: var(--space-10);
-  }
-
-  .mark {
-    position: absolute;
-    inset-block-start: var(--space-5);
-    inset-inline-start: var(--space-5);
-    display: grid;
-    place-items: center;
-    block-size: var(--space-8);
-    color: var(--accent);
-  }
-
-  .close {
-    position: absolute;
-    inset-block-start: var(--space-5);
-    inset-inline-end: var(--space-4);
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    padding: 0;
-    background: none;
-    border: 0;
-    border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    font: inherit;
-    transition: background-color var(--duration-fast) var(--ease-enter);
-  }
-
-  .close:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  .close:active {
-    transition-duration: var(--duration-press);
-    background: var(--accent-tint);
-  }
-
-  .close:focus-visible {
-    outline: var(--border-focus) solid var(--accent);
-    outline-offset: calc(var(--border-focus) * -1);
   }
 </style>

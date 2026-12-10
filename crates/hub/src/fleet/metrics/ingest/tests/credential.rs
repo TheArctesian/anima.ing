@@ -62,7 +62,7 @@ fn met_013_anything_but_one_bearer_daemon_token_is_no_credential() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_013_the_current_token_stops_working_at_its_expiry(pool: PgPool) {
@@ -75,7 +75,7 @@ async fn met_013_the_current_token_stops_working_at_its_expiry(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_013_an_unused_renewed_token_at_its_expiry_is_refused_and_never_promoted(pool: PgPool) {

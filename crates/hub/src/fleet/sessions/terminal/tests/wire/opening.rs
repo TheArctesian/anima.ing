@@ -25,7 +25,7 @@ fn other_key() -> PublicKey {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_k4_8_3_a_changed_host_key_is_4001_and_the_device_sees_no_sign_in(pool: PgPool) {
@@ -89,7 +89,7 @@ async fn prompted(pool: &PgPool, script: Script) -> usize {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_a_refused_password_is_auth_failed_1011(pool: PgPool) {
@@ -108,7 +108,7 @@ async fn k4_8_6_a_refused_password_is_auth_failed_1011(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_3_no_stored_credential_is_auth_failed_and_nothing_is_sent(pool: PgPool) {
@@ -126,7 +126,7 @@ async fn d_3_no_stored_credential_is_auth_failed_and_nothing_is_sent(pool: PgPoo
 
 /// Same address, another host text: the key matches and still nothing is sent (SEC-011).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_moved_credential_is_auth_failed_and_nothing_is_sent(pool: PgPool) {
@@ -144,7 +144,7 @@ async fn sec_011_a_moved_credential_is_auth_failed_and_nothing_is_sent(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_5_a_device_that_only_prompts_gets_the_password_as_the_answer(pool: PgPool) {
@@ -172,7 +172,7 @@ async fn d_5_a_device_that_only_prompts_gets_the_password_as_the_answer(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_5_four_prompts_in_a_round_are_answered(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn d_5_four_prompts_in_a_round_are_answered(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_5_a_round_of_five_prompts_is_auth_failed_unanswered(pool: PgPool) {
@@ -209,7 +209,7 @@ async fn d_5_a_round_of_five_prompts_is_auth_failed_unanswered(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_5_endless_rounds_are_auth_failed_after_four_answers(pool: PgPool) {
@@ -226,7 +226,7 @@ async fn d_5_endless_rounds_are_auth_failed_after_four_answers(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_5_a_device_that_accepts_the_fourth_answer_gives_a_shell(pool: PgPool) {
@@ -273,7 +273,7 @@ async fn unreadable(pool: &PgPool, key: Vec<u8>, passphrase: Option<Vec<u8>>) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_2_a_key_that_does_not_decode_is_auth_failed(pool: PgPool) {
@@ -281,7 +281,7 @@ async fn k4_8_2_a_key_that_does_not_decode_is_auth_failed(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_2_a_wrong_passphrase_is_auth_failed(pool: PgPool) {
@@ -290,7 +290,7 @@ async fn k4_8_2_a_wrong_passphrase_is_auth_failed(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_2_a_passphrase_that_is_not_utf_8_is_auth_failed(pool: PgPool) {
