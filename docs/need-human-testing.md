@@ -10622,3 +10622,38 @@ a project whose repository has a folder on the computer:
    Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
+
+## HT-NEW-anydevice — A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221)
+
+Status: Open. Related: TH221 and TH224 of [agent-threads.md](proposals/agent-threads.md), THR-291, R-NEW-botform.
+
+Built on the branch `bots/th221-any-device`, in the hub only. `makeBot` and `changeBot` keep `anyDevice`
+(migration `1105_bots_any_device.sql`), and `BotPlace.anyDevice` shows it. At each run the hub picks the machine
+(`crates/hub/src/fleet/agent_threads/any_device.rs`, `crates/hub/src/fleet/bots/runs/anywhere.rs`). It picks among the
+hub runner and the nodes that offer the project for the program, that are on, that take work and whose account is not at
+a limit: first the fewest active runs and threads, then the oldest last run of this bot, then the hub, then the lowest
+device. When no machine can take the run, the time waits with `NO_MACHINE`. `startAgentSession` with `anyDevice: true`
+picks the same way (`.../graphql/remote/session_start/anywhere.rs`). When no machine can take the session, it is refused
+with `UNAVAILABLE: No machine can take this session now.` The tests use a fake runner and a fake node. They do not
+cover real load, real limit windows, two real daemons that offer the same project, or the times of a real schedule.
+The `anima` flag `--any-device` and the MCP argument are not built yet (TH221 row).
+
+1. On a hub with a hub runner and two enrolled nodes, A and B, offer one project for Claude Code on A and on B. Make a
+   bot with `anyDevice: true` (GraphQL `makeBot`) for that project, confirm its terms and trigger it.
+   Expected: the run starts on the hub or on the node with the fewest active runs and threads; `bot` shows
+   `place { anyDevice: true deviceId: null folder: null }`.
+2. Start a long thread on A and on the hub, and trigger the bot again.
+   Expected: the run starts on B.
+3. Turn A and B off (their switch "off") and stop the hub runner. Trigger the bot again.
+   Expected: the time waits with the reason `NO_MACHINE`; when B is on again, the next tick starts the run on B.
+4. Stop the bot while its run is on B.
+   Expected: the stop goes to B (the same as a bot placed on B); the run ends there.
+5. Call `startAgentSession` with `anyDevice: true`, a program and a project, and no device or folder.
+   Expected: the session starts on the machine with the least load. Send the same call again with the same `launch`.
+   Expected: the same session, on the same machine; no second session.
+6. Turn off each machine that offers the project and call `startAgentSession` with `anyDevice: true` again.
+   Expected: `UNAVAILABLE` with the message "No machine can take this session now."
+7. Read the logs of the hub and of both daemons.
+   Expected: no instructions, no prompt and no token in any of them.
+
+Result: Open.
