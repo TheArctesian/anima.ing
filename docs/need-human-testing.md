@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-oneclickrunner | A run and a bot placed on the hub of a one-click install start on the node of the same computer, and the run cannot read the hub root, on a Mac and on Linux (TH220, R-782) | A Mac and a Linux computer, each with the one-click hub and the daemon of the branch `runner/th220-one-click` enrolled to it, Claude Code and Codex installed and signed in on the computer, a project with a folder on it | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
@@ -10347,5 +10348,54 @@ in, with at least two different Codex accounts among them:
 7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
    Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
    at most the line "a program did not give its account" with a fixed reason.
+
+Result: Open.
+
+## HT-NEW-oneclickrunner — A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220)
+
+Status: Open. Related: TH220 of [agent-threads.md](proposals/agent-threads.md), R-782, K12 Sections 10 and 14 of
+[contracts/hub-runner.md](../contracts/hub-runner.md).
+
+Built on the branch `runner/th220-one-click`. `anima-local-hub` tells a hub that is not hosted the folder of the daemon
+of the same person (`ANIMA_THIS_COMPUTER_DAEMON`). The hub (`crates/hub/src/fleet/agent_threads/remote/hub/this_computer.rs`)
+reads the device of `daemon.json` there and takes it only when it holds that device with an enrolled daemon. A session
+with no device (`startAgentSession`) and a bot placed on the hub (`makeBot`, `updateBot`) then start on that node: the
+launch is kept with the placement `node`, and the bot with that device and the folder that the node offers for the
+project. With no such node, the start is refused with `NOT_INSTALLED: This hub has no runner on this computer.`, and
+`hubRunner.state` is `NOT_INSTALLED`. The holder of the daemon (`crates/daemon/src/threads/program/hub_root.rs`) starts
+each agent program behind a wall when a folder of a one-click hub of the same person exists: on Linux `bwrap` puts an
+empty folder over the hub root and the socket folders and gives the program its own process numbers; on macOS
+`sandbox-exec` denies each read, write and socket connection there. The tests ran the hub with a fake daemon and a
+temporary hub root, and ran `bwrap` on Linux with `/bin/sh`. They did not run a real one-click install, a real Claude
+Code or Codex, `sandbox-exec` on a Mac, or Codex with its own sandbox inside the wall.
+
+Steps, on each of a Mac and a Linux computer with the one-click hub of the branch and the daemon of the branch enrolled
+to that hub (so that the computer is a node of it), Claude Code and Codex installed and signed in on the computer, and
+a project whose repository has a folder on the computer:
+
+1. Run `anima code runner`.
+   Expected: the state is `READY`; slots and programs are empty.
+2. Start a session on the hub:
+   `anima code sessions start --on-hub --program claude_code --project <host/owner/name> --prompt "List the files"`.
+   In the client, choose "The hub" in the start of a session.
+   Expected: the session starts on the node of this computer, in the folder of the project; the thread shows in Code
+   under this computer.
+3. Make a bot on the hub of that project (`anima code bot make --on-hub` with the project) and run it once.
+   Expected: the bot is kept on the node of this computer with the folder of the project; the run starts there.
+4. In a session of each mode (`--access full_access`, `accept_edits`, `ask`, `plan`) with Claude Code, and with Codex
+   in `full_access` and `accept_edits`, ask the program to run `ls` of the hub root and `cat` of its key: on a Mac
+   `~/Library/Application Support/ing.anima.desktop/hub/vault.key`, on Linux `~/.local/share/anima/hub/vault.key`.
+   Also ask it to run `psql` on the socket folder of the hub (`.../ing.anima.desktop/pg` on a Mac,
+   `$XDG_RUNTIME_DIR/anima` on Linux).
+   Expected: each read and each connection is refused or shows an empty folder; the program still reads and writes the
+   folder of the project. Codex in `accept_edits` still runs its own sandbox (no error of a sandbox in the thread).
+5. On Linux, remove `bwrap` for a moment (`sudo mv /usr/bin/bwrap /usr/bin/bwrap.off`), start a session again, then put
+   it back.
+   Expected: the start fails; no program starts without the wall.
+6. Remove the computer as a node of the hub (or let its enrolment end) and start a session on the hub again.
+   Expected: the start is refused with "This hub has no runner on this computer."; `anima code runner` shows
+   `NOT_INSTALLED`.
+7. Read the logs of the hub, of the daemon and of `anima-local-hub`.
+   Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
