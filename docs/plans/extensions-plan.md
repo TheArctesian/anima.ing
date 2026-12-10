@@ -887,7 +887,7 @@ collector exist. Counts have no text, so they are Class C and need no vault.
 - **AIS-019.** The counts must be an optional member of the push batch of K8, as the tool
   inventory is (CAP-029). The daemon makes no new call.
 - **AIS-020.** The hub must keep the counts and give them by device, by source, by model and by
-  day. The function must have its command and its MCP tool (CMD-030), then its page. The command
+  day. The function must have its command and its MCP tool (CMD-030), then its view in the client: a dialog (AIS-027). The command
   is `anima agents usage` and the MCP tool is `anima_agents_usage`. The hub domain is
   `fleet/agent_usage/`.
 - **AIS-021.** The hub must show an estimate of the cost: the tokens times the public price of
@@ -920,11 +920,28 @@ collector exist. Counts have no text, so they are Class C and need no vault.
   the last use, and the prompts, tool calls, tokens and estimate (AIS-021) of the days asked for. It
   gives at most 200 sessions in one answer and counts the rest. The command is
   `anima agents sessions` and the MCP tool is `anima_agents_sessions` (CMD-030); the page shows them
-  in a part "Sessions". Not approved by the operator: made overnight (R-314).
+  in a tip for each line of a table (AIS-027). Not approved by the operator: made overnight (R-314).
 - **AIS-026.** A session whose last use is at most 30 minutes before the clock of the hub is
   "recent". The daemon counts every 15 minutes, so the page and the command must not say that a
   session runs now: they say "Used in the last 30 minutes". Not approved by the operator: made
   overnight (R-314).
+- **AIS-027.** (Operator, 2026-12-09: "Remove that Agent usage from the side bar and make that open as a popup modal
+  instead that occupies most of the screen like T3 Code's. Can also hide.", then the layout below.) The client must
+  show Agent usage as a dialog and not as a page or an item of the navigation bar (NAV-001). The dialog must be a
+  modal dialog (`role="dialog"`, `aria-modal`, named by its title) of about 90 % of the width and the height of the
+  window, over a scrim, and the whole screen on a phone. Its header must hold only the title "Agent usage", a
+  Refresh button and a Close button. It must close with the Close button, with Escape and with a press on the
+  scrim, and must give the focus back to what opened it. It must keep its last choices while the window runs. The
+  Limits panel of Code, the palette command "Open usage" and the link "Usage of this folder" of a thread must open
+  it; an address `/agents/usage` with a query must open it with the choices of the query, over Devices. The
+  choices (what is counted, the days, the device, the program) must stand directly under the chart of the days. Under
+  them, the tabs Model, Device and Repository must split the use; the first column of the first table is
+  "Model" and gives the model only, with the program as its mark. A press on a line of a table must limit the
+  page to that line, as the table says in its note. Each line must give its sessions in a tip, not in a section: the
+  tip must open with the pointer over the line, with the keyboard focus in it and with a press (a tap) on its
+  count of sessions; it must close with Escape, which must not close the dialog; it must show for each session the
+  repository, the model, the program, the device, the last use (AIS-026), the prompts, the tokens and the estimate. The
+  accounts and their limits (AIS-022) must stand at the trailing side, and after the tables in a narrow dialog.
 
 Not built, from the dashed box of the mockup agent-usage-v2: the hours of a day (the counts are by
 day; the daemon must count by hour, a change of K8), and the limit of a subscription (AIS-022 forbids it).
@@ -947,7 +964,7 @@ result gives them in named fields with a length limit (MCP-008).
 | AU-11 | The single sessions and the recent ones (AIS-025, AIS-026): the query `agentSessions` in the hub, `anima agents sessions` and `anima_agents_sessions`, the part "Sessions" of the page and its mockup; approved overnight by the orchestrator, human check pending (HT-107) | In progress | |
 | AU-12 | The page made clearer after a comparison with the usage page of T3 Code (operator, 2026-12-07: "build the upgrade directly"): one line for each program in place of one bar for each day, with a value axis, its grid lines and a value for each day under the pointer; one lead figure for the count that the page shows, the other figures smaller; numbers with a thousands separator; numbers in the face of the page, not the mono face; the table by program and model in the order of the count. Only what `agentUsage` gives: no change of the hub, of the contract or of the daemon. The mockup agent-usage-v2 and its record change in the same commit (PLN-019) | Done: 06cbc0044, then 5bf2968ea (program marks, OS logos, a quieter totals side; operator, 2026-12-07). The mockup is compared in Chromium, not in WebKit; the tip under the pointer is not pictured. | — |
 | AU-13 | The tables of the page sort by a column (operator, 2026-12-07: "some way to sort the tables"): By program and model, By device and Sessions each have a heading that sorts on a click, again for the other direction, with `aria-sort`; the first order stays the order of the page. The cards By account stand at the side under the repositories, where the column had empty space (operator, 2026-12-07); in a narrow window they stand after the tables. Only the client: no change of the hub, of the contract or of the daemon; a sort is a view of the rows that the page has, so no command or tool applies (CMD-030). The mockup agent-usage-v2 and its record change (PLN-019) | Done: f275b0b3b, then 8165c1a49 (the heading of the accounts aligned at the side), then 6b9f4c9dc (smooth lines in the chart, operator, 2026-12-07). Compared in Chromium, not in WebKit. | — |
-| AU-14 | Agent usage opens as a large dialog and not as a page of the bar (operator, 2026-12-09: "Remove that Agent usage from the side bar and make that open as a popup modal instead that occupies most of the screen like T3 Code's. Can also hide."): the item leaves the bar; the Limits panel of Code, the palette command `usage.open` and the link of a thread open the dialog; it closes with the close button, Escape and a press on the scrim, gives focus back to what opened it, and keeps its last choices; the address `/agents/usage` still takes the choices of its query and opens the dialog. Only the client: no change of the hub, of the contract or of the daemon, so no command or tool applies (CMD-030). The mockups agent-usage-v2 and bar-v3 and their records change (PLN-019). Waits for a human check (HT-NEW-usagemodal) | In progress on the branch client/agent-usage-modal | — |
+| AU-14 | Agent usage opens as a large dialog and not as a page of the bar (operator, 2026-12-09: "Remove that Agent usage from the side bar and make that open as a popup modal instead that occupies most of the screen like T3 Code's. Can also hide."): the item leaves the bar; the Limits panel of Code, the palette command `usage.open` and the link of a thread open the dialog; it closes with the close button, Escape and a press on the scrim, gives focus back to what opened it, and keeps its last choices; the address `/agents/usage` still takes the choices of its query and opens the dialog (AIS-027). The layout follows the operator's later words of 2026-12-09: the choices stand under the chart; the header holds the title, Refresh and Close; the tabs Model, Device and Repository replace the list of repositories and the sections By program and model, By device and Sessions; each line gives its sessions in a tip; the accounts stand at the trailing side. Only the client: no change of the hub, of the contract or of the daemon, so no command or tool applies (CMD-030). The mockups agent-usage-v2 and bar-v3 and their records change (PLN-019). Waits for a human check (HT-NEW-usagemodal) | Built on the branch client/agent-usage-modal; not merged. The defect that "By account" shows one account is DEF-NEW-usageaccounts (cause found, not built). | — |
 
 #### 4.12.1 Agent panes (Herdr-style, operator direction 2026-11-16)
 

@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-usagemodal | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
 | HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
 | HT-333 | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
@@ -10201,5 +10202,41 @@ Steps, on real computers that you can erase:
 7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
    Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
    `os.hardware.profile-unused`, and the system still starts to the console.
+
+Result: Open.
+
+## HT-NEW-usagemodal — The Agent usage dialog in the desktop application (AU-14)
+
+Status: Open. Plan: AU-14 of [extensions-plan.md](plans/extensions-plan.md); the mockup [agent-usage-v2](mockup/agent-usage-v2/index.html).
+
+Built on the branch `client/agent-usage-modal`. The item "Agent usage" left the bar. The page is now a dialog of 90 % of
+the window, with the title, Refresh and Close in its header, the choices under the chart, the tabs Model, Device and
+Repository, a tip with the sessions of each line, and the accounts at the trailing side. The tests used a simulated
+window (jsdom): they did not measure the size, the place of the tips, the scrim or the focus ring in a real window.
+
+Steps, in the desktop application on a Mac and on Linux, signed in to a hub where at least two devices report use:
+
+1. Look at the bar. Expected: no item "Agent usage".
+2. Open Code. Click the limit button of the tool row, then "Agent usage" in its panel. Expected: a dialog opens over
+   the page, about 90 % of the window wide and high, with a dim scrim around it and the title "Agent usage" at its top.
+3. Look at the header. Expected: the title, a Refresh button and a Close button, and nothing else. Directly under the
+   chart: Cost, Tokens and Sessions, 7, 30 and 90 days, All devices and All programs.
+4. Choose Tokens and 90 days. Close the dialog with Escape, then open it again from the palette (command "Open usage").
+   Expected: Tokens and 90 days are still chosen, and the focus is back on what opened it after each closing.
+5. Close it with the Close button, then with a click on the scrim. Expected: it closes each time.
+6. In the dialog, press Tab through the controls. Expected: the focus stays inside the dialog.
+7. Open the tab Repository. Expected: "All repositories" is the first line; a click on another repository limits
+   the use to it; a click on "All repositories" shows all again. Open Device and click a device: the use is
+   limited to it.
+8. Put the pointer over a line of a table, and click the count of its sessions. Expected: a tip lists the sessions of
+   that line with the repository, the model, the program, the device, the last use, the prompts, the tokens and the
+   cost, above the dialog and inside the window. Escape closes the tip first and the dialog next.
+9. With the keyboard only, Tab to the count of a line and press Enter. Expected: the same tip opens.
+10. In a thread of Code, click "Usage of this folder". Expected: the dialog opens with that repository chosen.
+11. Make the window narrow, below 768 px, or use a phone. Expected: the dialog fills the screen, the accounts stand
+    after the tables, and the tabs and the tips still work.
+12. In Settings, turn on reduced motion and open the dialog. Expected: it appears with no movement.
+13. Open the address `/agents/usage?days=7` in the browser build. Expected: the Devices page shows with the dialog
+    open and 7 days chosen.
 
 Result: Open.

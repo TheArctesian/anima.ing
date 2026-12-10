@@ -96,7 +96,6 @@
     <tbody>
       {#each sorted as row (row.key)}
         {@const sums = row.sums}
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -- the row only shows a tip; each action is a button inside it -->
         <tr
           aria-selected={onPick === undefined ? undefined : picked === row.key}
           onpointerenter={(event) => {

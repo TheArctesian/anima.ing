@@ -48,7 +48,7 @@
 </script>
 
 <!-- The single sessions of one line (AIS-025): a tip, not a section. Counts only; no text of a session is here. -->
-<div class="anchor" data-row-sessions {@attach toBody} onpointerenter={onenter} onpointerleave={onleave}>
+<div class="anchor" role="presentation" data-row-sessions {@attach toBody} onpointerenter={onenter} onpointerleave={onleave}>
   <section class="panel material-overlay" role="status" transition:popover={{ from: anchor }} aria-label="Sessions of {name}">
     <h3>Sessions of {name}</h3>
     {#if shown.length === 0}
