@@ -10517,6 +10517,38 @@ computer, as your own user, in a new empty folder. Do not sign in during this te
 
 Result: Open.
 
+## HT-368 — The glass folders and the drag of projects on real screens (PL3)
+
+Status: Open. Plan: task PL3 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-072, PRO-073,
+PRO-074 (R-792).
+
+Built on the branch `projects/pl3-glass-folders`: the view by group of the Projects screen in
+`apps/client/src/lib/projects/desk/`. The tests drove each drop with synthetic pointer events in jsdom, and a script drove
+a mouse in Chromium over the synthetic hub. They did not prove: the feel of the drag in the Tauri window of macOS and of
+Linux, a drag with a finger on a touch screen (the long press, and that the page does not scroll during a drag), the drag
+with a trackpad, and the glass of a folder over a real background.
+
+Do these steps in the desktop application, with at least three projects, on Projects, with "Group" chosen.
+
+1. Look at the page. Expected: each group is a glass folder with the logos of its projects inside it; each project in no
+   group is a box with the logo of its language, or the logo of git for a project with no language; no box shows letters.
+2. Press a project in no group, move it onto a different project in no group, and let it go. Expected: a copy of the box
+   follows the pointer; on release a folder "New group" holds the two, it opens, and its name is selected. Type a name and
+   press Enter. Expected: the folder has the new name.
+3. Drag a project in no group onto a closed folder and let it go at once. Expected: the folder count goes up by one.
+4. Drag a project over a closed folder and hold it still for about one second. Expected: the folder opens; let the project
+   go inside it. Expected: it is in that group.
+5. Open a folder, drag one of its projects out onto the empty page, and let it go. Expected: the folder closes during the
+   drag, and the project is a loose box again.
+6. Drag a project and let it go where it already is. Expected: it glides back to its place; the project page does not open.
+7. Click a box without a drag. Expected: the project page opens.
+8. On an iPhone, an iPad or a touch screen: hold a box for half a second, then move it onto a folder. Expected: the drag
+   starts after the hold, the page does not scroll during the drag, and the project joins the group. Swipe across the boxes
+   with no hold. Expected: the page scrolls and nothing is dragged.
+9. Turn on Reduce transparency in the settings of the system. Expected: the folders are solid, with no blur.
+
+Result: Open.
+
 ## HT-366 — A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220)
 
 Status: Open. Related: TH220 of [agent-threads.md](proposals/agent-threads.md), R-782, K12 Sections 10 and 14 of

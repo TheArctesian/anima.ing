@@ -3575,6 +3575,18 @@ type ProjectRepository {
   gone: Boolean!
   "The client shows \"not connected\" from this and does not ask for the lists below unless it is READY (PRJ-032)."
   access: RepositoryAccess!
+  "GitHub's main language (PRO-071)."
+  primaryLanguage: String
+  "The number of stars on GitHub (PRO-071)."
+  stars: Int
+  "The size that GitHub gives, in KiB (PRO-071)."
+  sizeKib: Int
+  "The time of the last commit on the default branch (PRO-071)."
+  lastCommitAt: DateTime
+  "The number of commits on the default branch (PRO-071)."
+  commitCount: Int
+  "When GitHub made the repository (PRO-071)."
+  createdAt: DateTime
 }
 
 type ResourceEvidence {
