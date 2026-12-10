@@ -7892,3 +7892,20 @@ It decides:
 
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
+
+## R-NEW-glassfolders — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
+
+The operator, 2026-12-09, first-hand in the chat of the session that made the mockup. PRO-072, PRO-073, PRO-074; tasks
+PL2 to PL5 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PLN-007, PLN-019. The session showed the
+mockup `docs/mockup/projects-v3/index.html` (glass folders, the drag of each drop, and the image of a project in the order
+favicon, custom social preview, logo of the language, logo of git) and asked whether the operator approves it, so that
+task PL3 can start. The operator wrote: "yes".
+
+It decides:
+
+1. The mockup `projects-v3` is approved for the view by group of the Projects screen.
+2. PRO-072, PRO-073 and PRO-074 are approved requirements. Task PL3 builds PRO-072 and PRO-073 and the two last steps of
+   the order of PRO-074 (the logo of the main language, else the logo of git), which need no hub change.
+
+It does not decide: the hub work of PRO-074 (the social preview, task PL4; the favicon, task PL5, which waits for the
+address of a site and a security review of the fetch).

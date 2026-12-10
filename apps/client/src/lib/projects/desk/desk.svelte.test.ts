@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { installAnimations } from '$lib/forms/animations.fixture';
+import { pointer } from '$lib/motion/drag/pointer.fixture';
+import { runs } from '$lib/motion/engine.fixture';
+import { projectsApi, type Project } from '../api';
+import { ProjectGroups } from '../groups/groups.svelte';
+import { SharedProjectGroups } from '../groups/shared.svelte';
+import { fakeHub, repository } from '../projects.fixture';
+import ProjectsScreen from '../ProjectsScreen.svelte';
+import { ProjectsStore } from '../store.svelte';
+import { HOLD_MS } from './drag.svelte';
+
+vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('motion')>()),
+  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
+}));
+
+const PROJECTS: readonly Project[] = [
+  { id: 'p1', slug: 'site', name: 'site', repositories: [repository('r1', 'me/site', { primaryLanguage: 'TypeScript' })], resources: [] },
+  { id: 'p2', slug: 'bot', name: 'bot', repositories: [repository('r2', 'me/bot', { primaryLanguage: 'Python' })], resources: [] },
+  { id: 'p3', slug: 'notes', name: 'notes', repositories: [repository('r3', 'me/notes')], resources: [] },
+];
+
+let app: ReturnType<typeof mount> | undefined;
+let ids = 0;
+
+beforeEach(() => {
+  installAnimations();
+  localStorage.clear();
+  localStorage.setItem('anima.projects.showBy', 'group');
+  ids = 0;
+});
+
+afterEach(async () => {
+  vi.useRealTimers();
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+});
+
+async function openDesk(groups: ProjectGroups | SharedProjectGroups = new ProjectGroups(localStorage, () => `g${String((ids += 1))}`)): Promise<void> {
+  const store = new ProjectsStore(projectsApi(fakeHub(PROJECTS)));
+  await store.load();
+  app = mount(ProjectsScreen, { target: document.body, props: { store, projectGroups: groups } });
+  flushSync();
+}
+
+const settle = async () => {
+  for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  flushSync();
+};
+/** Ends each running motion, such as a box gliding back to its place. */
+async function finishMotion(): Promise<void> {
+  await settle();
+  for (const run of runs.splice(0)) run.finish();
+  await settle();
+}
+const chip = (name: string) => [...document.querySelectorAll<HTMLElement>('a[data-drop="project"]')].find((each) => each.querySelector('.name')?.textContent === name) as HTMLElement;
+const folder = (name: string) => document.querySelector<HTMLElement>(`.folder button[aria-label^="${name},"]`) as HTMLElement;
+/** The folders by their label, then the loose boxes by their name. */
+const desk = () => [
+  ...[...document.querySelectorAll('.folder button')].map((each) => each.getAttribute('aria-label')),
+  ...[...document.querySelectorAll('.loose .name')].map((each) => each.textContent),
+];
+
+function pointAt(element: Element): void {
+  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [element] });
+}
+
+/** Presses `from`, moves past the start distance over `to`, and lets go there. */
+async function dragOnto(from: HTMLElement, to: Element): Promise<void> {
+  from.dispatchEvent(pointer('pointerdown', 0, 0));
+  pointAt(to);
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
+  flushSync();
+  window.dispatchEvent(pointer('pointerup', 20, 20, 20));
+  await settle();
+}
+
+it('PRO-072: each group is a folder that shows its projects, and a project in no group is a box with its logo, not letters', async () => {
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2']);
+  await openDesk(groups);
+  expect(desk()).toEqual(['Tools, 1 project', 'notes', 'site']);
+  expect(folder('Tools').querySelectorAll('.mini svg')).toHaveLength(1);
+  expect(chip('site').textContent).toContain('TypeScript');
+  expect(chip('notes').textContent).toContain('No language');
+  expect([chip('site').querySelector('.mark svg') !== null, chip('site').querySelector('.mark')?.textContent.trim()]).toEqual([true, '']);
+  folder('Tools').click();
+  flushSync();
+  expect(document.querySelector('section[aria-label="Tools"]')?.textContent).toContain('bot');
+});
+
+it('PRO-073: a box dropped on a box makes a group of the two, with its name selected to type over', async () => {
+  await openDesk();
+  await dragOnto(chip('bot'), chip('site'));
+  expect(desk()).toEqual(['New group, 2 projects', 'notes']);
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="Group name"]') as HTMLInputElement;
+  expect([document.activeElement === field, field.selectionStart, field.selectionEnd]).toEqual([true, 0, 'New group'.length]);
+  field.value = 'Bots';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  field.form?.requestSubmit();
+  await settle();
+  expect(desk()).toEqual(['Bots, 2 projects', 'notes']);
+  expect(document.querySelector('input[aria-label="Group name"]')).toBeNull();
+});
+
+it('PRO-073: a box joins a folder, leaves it for the desk, and the click that ends a drag opens nothing', async () => {
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2']);
+  await openDesk(groups);
+  await dragOnto(chip('notes'), folder('Tools'));
+  expect(desk()).toEqual(['Tools, 2 projects', 'site']);
+  folder('Tools').click();
+  flushSync();
+  await dragOnto(chip('notes'), document.querySelector('[data-drop="desk"]') as Element);
+  expect(desk()).toEqual(['Tools, 1 project', 'notes', 'site']);
+  chip('site').dispatchEvent(pointer('pointerdown', 0, 0));
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
+  window.dispatchEvent(pointer('pointerup', 20, 20, 20));
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  chip('site').dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+  await finishMotion();
+  expect(document.querySelector('.drag-ghost')).toBeNull();
+});
+
+it('PRO-073: a box held over a closed folder opens it', async () => {
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2']);
+  await openDesk(groups);
+  vi.useFakeTimers();
+  chip('site').dispatchEvent(pointer('pointerdown', 0, 0));
+  pointAt(folder('Tools'));
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
+  vi.advanceTimersByTime(HOLD_MS);
+  flushSync();
+  expect(folder('Tools').getAttribute('aria-expanded')).toBe('true');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+});
+
+it('PRO-073: a change that the hub refuses puts the box back and shows the words of the hub', async () => {
+  const hub = {
+    request: (document: { definitions: { name?: { value: string } }[] }) =>
+      Promise.resolve(
+        document.definitions[0]?.name?.value === 'SharedProjectGroups'
+          ? { ok: true, value: { projectGroups: [{ id: 'g1', name: 'Tools', projectIds: ['p2'] }] } }
+          : { ok: false, error: { code: 'CONFLICT', message: 'The group is full.' } },
+      ),
+  };
+  const shared = new SharedProjectGroups(hub as unknown as ConstructorParameters<typeof SharedProjectGroups>[0]);
+  await shared.refresh();
+  await openDesk(shared);
+  await dragOnto(chip('notes'), folder('Tools'));
+  expect(desk()).toEqual(['Tools, 1 project', 'notes', 'site']);
+  expect(document.body.textContent).toContain('The group is full. Nothing moved.');
+  await finishMotion();
+  expect(document.querySelector('.drag-ghost')).toBeNull();
+});
+
+it('PRO-073: on a touch screen a long press starts the drag, and a finger that moves first scrolls the page', async () => {
+  await openDesk();
+  vi.useFakeTimers();
+  const touch = (event: PointerEvent) => Object.defineProperty(event, 'pointerType', { value: 'touch' });
+  chip('bot').dispatchEvent(touch(pointer('pointerdown', 0, 0)));
+  window.dispatchEvent(touch(pointer('pointermove', 10, 30, 0)));
+  vi.advanceTimersByTime(1000);
+  expect(document.querySelector('.drag-ghost')).toBeNull();
+  chip('bot').dispatchEvent(touch(pointer('pointerdown', 0, 0)));
+  vi.advanceTimersByTime(1000);
+  flushSync();
+  expect(document.querySelector('.drag-ghost')).not.toBeNull();
+  pointAt(chip('site'));
+  window.dispatchEvent(touch(pointer('pointerup', 20, 0)));
+  vi.useRealTimers();
+  await settle();
+  expect(desk()).toEqual(['New group, 2 projects', 'notes']);
+});
