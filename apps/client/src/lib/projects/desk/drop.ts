@@ -27,9 +27,10 @@ export function dropOf(project: string, from: string | null, target: DropTarget 
   return group === from ? NONE : { kind: 'put', group };
 }
 
-/** The first element under the pointer that names a drop target with `data-drop`, from the top. */
+/** The first element under the pointer that names a drop target with `data-drop`, from the top; one in `data-drop-pass` is passed over. */
 export function targetOf(elements: Iterable<Element>): DropTarget | null {
   for (const element of elements) {
+    if (element.closest('[data-drop-pass]') !== null) continue;
     const marked = element.closest<HTMLElement>('[data-drop]');
     if (marked === null) continue;
     const { drop, project, group } = marked.dataset;

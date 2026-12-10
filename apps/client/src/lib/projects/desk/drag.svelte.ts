@@ -25,6 +25,7 @@ interface Grab {
   readonly x: number;
   readonly y: number;
   readonly touch: boolean;
+  readonly pointer: number;
   timer?: ReturnType<typeof setTimeout>;
 }
 
@@ -43,6 +44,8 @@ export class ProjectDrag {
   over = $state<DropTarget | null>(null);
   #grab: Grab | null = null;
   #lifted: Lifted | null = null;
+  /** A drop waits for the hub, or a box glides home: no new drag starts until it ends. */
+  #settling: Lifted | null = null;
   #hold: ReturnType<typeof setTimeout> | undefined;
   #listening = new AbortController();
 
@@ -56,7 +59,8 @@ export class ProjectDrag {
   handle(project: string, from: string | null): Attachment<HTMLElement> {
     return (element) => {
       const down = (event: PointerEvent) => {
-        if (event.button === 0 && this.#grab === null) this.#start({ project, from, element, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' });
+        if (event.button !== 0 || this.#grab !== null || this.#settling !== null) return;
+        this.#start({ project, from, element, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch', pointer: event.pointerId });
       };
       element.addEventListener('pointerdown', down);
       return () => element.removeEventListener('pointerdown', down);
@@ -68,12 +72,15 @@ export class ProjectDrag {
     if (grab.touch) grab.timer = setTimeout(() => this.#lift(grab.x, grab.y), LONG_PRESS_MS);
     this.#listening = new AbortController();
     const options = { signal: this.#listening.signal };
-    window.addEventListener('pointermove', (event) => this.#move(event), options);
-    window.addEventListener('pointerup', (event) => void this.#up(event), options);
-    window.addEventListener('pointercancel', () => this.#cancel(), options);
+    // Only the pointer that grabbed the box moves it: a second finger or a different button changes nothing.
+    const own = (event: PointerEvent) => event.pointerId === grab.pointer;
+    window.addEventListener('pointermove', (event) => own(event) && this.#move(event), options);
+    window.addEventListener('pointerup', (event) => own(event) && void this.#up(event), options);
+    window.addEventListener('pointercancel', (event) => own(event) && this.#cancel(), options);
     window.addEventListener('keydown', (event) => event.key === 'Escape' && this.#cancel(), options);
-    // A lifted finger must not scroll the page (PRO-073).
+    // A lifted finger must not scroll the page, and a long press must not open the menu of the system (PRO-073).
     window.addEventListener('touchmove', (event) => this.#lifted !== null && event.preventDefault(), { ...options, passive: false });
+    window.addEventListener('contextmenu', (event) => grab.touch && event.preventDefault(), options);
   }
 
   #move(event: PointerEvent): void {
@@ -124,18 +131,36 @@ export class ProjectDrag {
     this.#stop();
     if (grab === null || lifted === null) return;
     swallowClick();
+    this.#settling = lifted;
     const target = targetOf(this.pointAt(event.clientX, event.clientY));
     const moved = await this.ends.drop(grab.project, grab.from, target);
+    if (this.#settling !== lifted) return;
     if (moved) lifted.ghost.remove();
     else await this.#glideHome(lifted);
-    this.dragging = null;
+    this.#settled(lifted);
   }
 
   #cancel(): void {
     const lifted = this.#lifted;
     this.#stop();
     if (lifted === null) return;
-    void this.#glideHome(lifted).then(() => (this.dragging = null));
+    this.#settling = lifted;
+    void this.#glideHome(lifted).then(() => this.#settled(lifted));
+  }
+
+  #settled(lifted: Lifted): void {
+    if (this.#settling !== lifted) return;
+    this.#settling = null;
+    this.dragging = null;
+  }
+
+  /** Ends any drag at once, with no change: the screen that holds the boxes is gone. */
+  destroy(): void {
+    const lifted = this.#lifted ?? this.#settling;
+    this.#stop();
+    this.#settling = null;
+    lifted?.ghost.remove();
+    this.dragging = null;
   }
 
   #stop(): void {
@@ -150,7 +175,7 @@ export class ProjectDrag {
   async #glideHome({ ghost, home }: Lifted): Promise<void> {
     const now = ghost.getBoundingClientRect();
     const motion = springMotion('move', this.preference.reduced);
-    await animate(ghost, { translate: { x: home.left - now.left, y: home.top - now.top }, scale: 1 }, motion).finished;
+    if (ghost.isConnected) await animate(ghost, { translate: { x: home.left - now.left, y: home.top - now.top }, scale: 1 }, motion).finished;
     ghost.remove();
   }
 }

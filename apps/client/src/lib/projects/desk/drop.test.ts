@@ -39,6 +39,8 @@ it('PRO-073: the target is the first marked element under the pointer', () => {
   expect(targetOf(at('chip'))).toEqual(loose('p1'));
   expect(targetOf(at('plain'))).toEqual({ kind: 'desk' });
   expect(targetOf([])).toBeNull();
+  document.body.insertAdjacentHTML('beforeend', '<div data-drop="desk"><button id="scrim" data-drop-pass></button></div>');
+  expect(targetOf([...at('scrim'), ...at('in')])).toEqual({ kind: 'folder', id: 'g1' });
 });
 
 it('PRO-073: a group made by a drop takes the first free name', () => {

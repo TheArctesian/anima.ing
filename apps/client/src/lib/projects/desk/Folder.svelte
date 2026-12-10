@@ -31,6 +31,7 @@
     type="button"
     class="face material-panel"
     aria-expanded={open}
+    aria-controls={`group-folder-${section.id}`}
     aria-label={`${section.title}, ${String(count)} ${count === 1 ? 'project' : 'projects'}`}
     onclick={onOpen}
     {@attach place}
@@ -62,7 +63,7 @@
     border-radius: var(--radius-lg);
     color: var(--text);
     cursor: pointer;
-    transition: scale var(--duration-fast) var(--ease-enter);
+    transition: scale var(--spring-snappy);
   }
 
   .face:focus-visible {

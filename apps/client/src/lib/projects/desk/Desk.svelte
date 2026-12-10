@@ -27,6 +27,7 @@
   const opened = $derived(folders.find((folder) => folder.id === openId));
   const places = new SvelteMap<string, HTMLElement>();
   const drag = new ProjectDrag({ drop, hold: (folder) => (openId = folder) });
+  $effect(() => () => drag.destroy());
 
   /** Each drop sends the change that the select mode sends (PRO-060, PRO-063); a refused one changes nothing. */
   async function drop(project: string, from: string | null, target: DropTarget | null): Promise<boolean> {
@@ -54,14 +55,19 @@
     return typeof problem === 'string' ? problem : null;
   }
 
+  /** Focus goes back to the folder that the panel opened from, when the panel had it. */
   function close(): void {
+    const folder = openId === null ? undefined : places.get(openId);
+    const hadFocus = document.activeElement !== null && document.querySelector('.group-panel')?.contains(document.activeElement) === true;
     openId = null;
     naming = null;
+    if (hadFocus) folder?.focus();
   }
 
   $effect(() => {
     if (drag.dragging === null || openId === null) return;
-    const inside = drag.over?.kind === 'folder' && drag.over.id === openId;
+    const over = drag.over;
+    const inside = (over?.kind === 'folder' && over.id === openId) || (over?.kind === 'project' && over.group === openId);
     if (inside) return;
     const leave = setTimeout(close, LEAVE_MS);
     return () => clearTimeout(leave);
@@ -81,7 +87,8 @@
   <Notice tone="error" title="The hub refused the change" line={`${refusal} Nothing moved.`} />
 {/if}
 <div class="desk" data-drop="desk">
-  <ul class="items" aria-label="Groups and projects">
+  <!-- Behind an open folder the boxes take no focus; during a drag they stay targets (PRO-073). -->
+  <ul class="items" aria-label="Groups and projects" inert={opened !== undefined && drag.dragging === null}>
     {#each folders as section (section.id)}
       <li><Folder {section} {drag} {now} open={openId === section.id} onOpen={() => (openId = section.id)} place={keep(section.id)} /></li>
     {/each}
@@ -90,7 +97,8 @@
     {/each}
   </ul>
   {#if opened !== undefined}
-    <button type="button" class="scrim" aria-label="Close the group" tabindex="-1" onclick={close}></button>
+    <!-- During a drag the pointer passes through the scrim to the folders and boxes under it. -->
+    <button type="button" class="scrim" class:passing={drag.dragging !== null} data-drop-pass aria-label="Close the group" tabindex="-1" onclick={close}></button>
     {#key opened.id}
       <GroupPanel section={opened} {groups} {drag} {now} naming={naming === opened.id} onNamed={() => (naming = null)} onClose={close} from={places.get(opened.id)} />
     {/key}
@@ -126,6 +134,10 @@
     border: 0;
     background: none;
     cursor: default;
+  }
+
+  .passing {
+    pointer-events: none;
   }
 
   /* The copy of a box that follows the pointer, over each layer of the page. */

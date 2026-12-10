@@ -76,7 +76,7 @@
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
     box-shadow: var(--elevation-1);
-    transition: scale var(--duration-fast) var(--ease-enter);
+    transition: scale var(--spring-snappy);
   }
 
   .mark :global(svg) {

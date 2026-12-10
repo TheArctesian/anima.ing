@@ -11,6 +11,7 @@ import { fakeHub, repository } from '../projects.fixture';
 import ProjectsScreen from '../ProjectsScreen.svelte';
 import { ProjectsStore } from '../store.svelte';
 import { HOLD_MS } from './drag.svelte';
+import type { HubResult } from '$lib/hub/hub';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 vi.mock('motion', async (importOriginal) => ({
@@ -66,8 +67,8 @@ const desk = () => [
   ...[...document.querySelectorAll('.loose .name')].map((each) => each.textContent),
 ];
 
-function pointAt(element: Element): void {
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [element] });
+function pointAt(...elements: Element[]): void {
+  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => elements });
 }
 
 /** Presses `from`, moves past the start distance over `to`, and lets go there. */
@@ -139,7 +140,85 @@ it('PRO-073: a box held over a closed folder opens it', async () => {
   vi.advanceTimersByTime(HOLD_MS);
   flushSync();
   expect(folder('Tools').getAttribute('aria-expanded')).toBe('true');
+  // The open folder lies over the scrim and the desk: the pointer in it stays in the folder, and the folder stays open.
+  const panel = document.querySelector('section.group-panel') as Element;
+  pointAt(document.querySelector('.scrim') as Element, panel);
+  window.dispatchEvent(pointer('pointermove', 20, 30, 30));
+  flushSync();
+  vi.advanceTimersByTime(1000);
+  flushSync();
+  vi.useRealTimers();
+  window.dispatchEvent(pointer('pointerup', 30, 30, 30));
+  await settle();
+  expect(desk()).toEqual(['Tools, 2 projects', 'notes']);
+  expect(document.querySelector('section.group-panel')).not.toBeNull();
+});
+
+it('PRO-073: a box dragged out of an open folder closes it, and lands on the desk out of the group', async () => {
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2', 'p3']);
+  await openDesk(groups);
+  folder('Tools').click();
+  await settle();
+  vi.useFakeTimers();
+  chip('bot').dispatchEvent(pointer('pointerdown', 0, 0));
+  pointAt(chip('notes'));
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
+  flushSync();
+  vi.advanceTimersByTime(1000);
+  flushSync();
+  expect(folder('Tools').getAttribute('aria-expanded')).toBe('true');
+  pointAt(document.querySelector('[data-drop="desk"]') as Element);
+  window.dispatchEvent(pointer('pointermove', 10, 30, 30));
+  flushSync();
+  vi.advanceTimersByTime(300);
+  flushSync();
+  expect(folder('Tools').getAttribute('aria-expanded')).toBe('false');
+  vi.useRealTimers();
+  window.dispatchEvent(pointer('pointerup', 20, 20, 20));
+  await settle();
+  expect(desk()).toEqual(['Tools, 1 project', 'bot', 'site']);
+});
+
+it('PRO-073: Escape during a drag puts the box back with no change, and so does leaving the screen', async () => {
+  const groups = new ProjectGroups(localStorage, () => 'g1');
+  groups.create('Tools', ['p2']);
+  await openDesk(groups);
+  chip('site').dispatchEvent(pointer('pointerdown', 0, 0));
+  pointAt(folder('Tools'));
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  window.dispatchEvent(pointer('pointerup', 20, 20, 20));
+  await finishMotion();
+  expect([desk(), document.querySelector('.drag-ghost')]).toEqual([['Tools, 1 project', 'notes', 'site'], null]);
+  chip('site').dispatchEvent(pointer('pointerdown', 0, 0));
+  window.dispatchEvent(pointer('pointermove', 10, 20, 20));
+  expect(document.querySelector('.drag-ghost')).not.toBeNull();
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  window.dispatchEvent(pointer('pointerup', 20, 20, 20));
+  await settle();
+  expect([document.querySelector('.drag-ghost'), groups.members('g1')]).toEqual([null, ['p2']]);
+});
+
+it('PRO-073: no second drag starts while the hub answers a drop', async () => {
+  let answer: (value: HubResult<unknown>) => void = () => undefined;
+  const hub = {
+    request: (document: { definitions: { name?: { value: string } }[] }) =>
+      document.definitions[0]?.name?.value === 'SharedProjectGroups'
+        ? Promise.resolve({ ok: true, value: { projectGroups: [{ id: 'g1', name: 'Tools', projectIds: ['p2'] }] } })
+        : new Promise((resolve) => (answer = resolve)),
+  };
+  const shared = new SharedProjectGroups(hub as unknown as ConstructorParameters<typeof SharedProjectGroups>[0]);
+  await shared.refresh();
+  await openDesk(shared);
+  await dragOnto(chip('notes'), folder('Tools'));
+  chip('site').dispatchEvent(pointer('pointerdown', 0, 0));
+  window.dispatchEvent(pointer('pointermove', 10, 40, 40));
+  expect(document.querySelectorAll('.drag-ghost')).toHaveLength(1);
+  answer({ ok: false, error: { code: 'CONFLICT', message: 'Busy.' } });
+  await finishMotion();
+  expect(document.querySelectorAll('.drag-ghost')).toHaveLength(0);
 });
 
 it('PRO-073: a change that the hub refuses puts the box back and shows the words of the hub', async () => {
@@ -174,8 +253,8 @@ it('PRO-073: on a touch screen a long press starts the drag, and a finger that m
   flushSync();
   expect(document.querySelector('.drag-ghost')).not.toBeNull();
   pointAt(chip('site'));
-  window.dispatchEvent(touch(pointer('pointerup', 20, 0)));
   vi.useRealTimers();
+  window.dispatchEvent(touch(pointer('pointerup', 20, 0)));
   await settle();
   expect(desk()).toEqual(['New group, 2 projects', 'notes']);
 });

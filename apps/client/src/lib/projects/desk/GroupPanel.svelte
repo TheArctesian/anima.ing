@@ -32,6 +32,11 @@
     if (refused === null) onNamed();
   }
 
+  /** The panel takes the focus when it opens, so that the keyboard starts inside it; the name field takes it when naming. */
+  const takeFocus = (panel: HTMLElement) => {
+    if (!naming) panel.focus();
+  };
+
   const selectAll = (field: HTMLInputElement) => {
     field.focus();
     field.select();
@@ -40,7 +45,16 @@
 
 <!-- An open folder (PRO-072): the group's projects as boxes, over the desk. A box dragged out of it onto the desk leaves
      the group; one dropped inside it joins the group (PRO-073). -->
-<section class="panel material-overlay" aria-label={section.title} data-drop="folder" data-group={section.id} transition:popover={{ from }}>
+<section
+  class="panel group-panel material-overlay"
+  id={`group-folder-${section.id}`}
+  aria-label={section.title}
+  tabindex="-1"
+  data-drop="folder"
+  data-group={section.id}
+  transition:popover={{ from }}
+  {@attach takeFocus}
+>
   {#if naming}
     <form class="naming" onsubmit={(event) => void save(event)}>
       <input
@@ -48,7 +62,12 @@
         bind:value={name}
         maxlength="60"
         {@attach selectAll}
-        onkeydown={(event) => event.key === 'Escape' && onNamed()}
+        onkeydown={(event) => {
+          if (event.key !== 'Escape') return;
+          // Escape keeps the name and leaves the field; the folder stays open.
+          event.stopPropagation();
+          onNamed();
+        }}
       />
       {#if problem !== ''}<p class="problem" role="alert">{problem}</p>{/if}
     </form>
@@ -78,6 +97,10 @@
     padding: var(--space-5);
     border-radius: var(--radius-lg);
     --material-lift: var(--elevation-3);
+  }
+
+  .panel:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
   }
 
   .naming input {
