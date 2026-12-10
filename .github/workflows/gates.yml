@@ -263,9 +263,10 @@ jobs:
     needs: base
     if: needs.base.outputs.rust == 'true' && (!needs.base.outputs.proof_plan || !fromJSON(needs.base.outputs.proof_plan).sources['rust-lint'])
     runs-on: ubuntu-24.04
-    # A healthy run takes 6 to 23 minutes. A hung runner fails here instead of after the hour
-    # that GitHub takes to notice it, and the train retries the job once (B8s).
-    timeout-minutes: 30
+    # A healthy run takes 6 to 23 minutes, and up to about 35 when many runs share the runners
+    # (a 30-minute limit cut off a healthy run on 2026-12-09). A hung runner fails here instead of
+    # after the hour that GitHub takes to notice it, and the train retries the job once (B8s).
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:

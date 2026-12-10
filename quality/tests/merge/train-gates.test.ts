@@ -51,6 +51,10 @@ test("only a GitHub runner fault qualifies, including across annotation pages", 
   expect(runnerDisconnected([[unacquired, capacity]])).toBe(true);
   const hung = { ...lost, message: "The job running on runner GitHub Actions 1000001234 has exceeded the maximum execution time of 30 minutes." };
   expect(runnerDisconnected([[hung]])).toBe(true);
+  const limit = { ...lost, message: "The job has exceeded the maximum execution time of 30m0s" };
+  const cancelled = { ...lost, message: "The operation was canceled." };
+  expect(runnerDisconnected([[limit, cancelled]])).toBe(true);
+  expect(runnerDisconnected([[cancelled]])).toBe(false);
   expect(runnerDisconnected([[{ ...hung, message: `${hung.message} Compilation failed.` }]])).toBe(false);
   expect(runnerDisconnected([[lost], [{ ...lost, message: "Compilation failed." }]])).toBe(false);
 });
