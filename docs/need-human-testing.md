@@ -10362,12 +10362,21 @@ reads the device of `daemon.json` there and takes it only when it holds that dev
 with no device (`startAgentSession`) and a bot placed on the hub (`makeBot`, `updateBot`) then start on that node: the
 launch is kept with the placement `node`, and the bot with that device and the folder that the node offers for the
 project. With no such node, the start is refused with `NOT_INSTALLED: This hub has no runner on this computer.`, and
-`hubRunner.state` is `NOT_INSTALLED`. The holder of the daemon (`crates/daemon/src/threads/program/hub_root.rs`) starts
-each agent program behind a wall when a folder of a one-click hub of the same person exists: on Linux `bwrap` puts an
-empty folder over the hub root and the socket folders and gives the program its own process numbers; on macOS
-`sandbox-exec` denies each read, write and socket connection there. The tests ran the hub with a fake daemon and a
-temporary hub root, and ran `bwrap` on Linux with `/bin/sh`. They did not run a real one-click install, a real Claude
-Code or Codex, `sandbox-exec` on a Mac, or Codex with its own sandbox inside the wall.
+`hubRunner.state` is `NOT_INSTALLED`. At each start, `anima-local-hub` writes its hub root and its socket folder into
+`one-click-hub.json` in the folder of the daemon; when it cannot, it does not tell the hub of the daemon either. The
+holder of the daemon (`crates/daemon/src/threads/program/hub_root.rs`) reads that file at each start of an agent
+program, never the environment of the run, and starts each program in each mode behind a wall. On Linux `bwrap` puts an
+empty folder over the whole `anima` folder that holds the hub root and the socket folder (a custom folder as it is), and
+over the whole runtime folder `/run/user/<uid>` (the socket of the database, the session bus of systemd and D-Bus, the
+agent of SSH); it gives the program its own process numbers and its own IPC, ends it with the holder, keeps the setting
+read only, and drops `DBUS_SESSION_BUS_ADDRESS`. On macOS `sandbox-exec` denies each read, write and socket connection
+there. A folder of the setting that is missing refuses the start; `bwrap` is taken only from `/usr/bin`, `/bin` or
+`/run/current-system/sw/bin`. The wall runs as the same account. It is defence in depth, not a boundary against a
+determined program of that account (K12 Section 14, OD-THR160). On macOS, `launchctl` and the other services of launchd
+are not denied: a run can still ask launchd to start a job outside the wall. The tests ran the hub with a fake daemon
+and a temporary hub root, and ran `bwrap` on Linux with `/bin/sh`, `systemd-run --user` and a client of the database
+socket. They did not run a real one-click install, a real Claude Code or Codex, `sandbox-exec` on a Mac, or Codex with
+its own sandbox inside the wall.
 
 Steps, on each of a Mac and a Linux computer with the one-click hub of the branch and the daemon of the branch enrolled
 to that hub (so that the computer is a node of it), Claude Code and Codex installed and signed in on the computer, and
@@ -10395,7 +10404,16 @@ a project whose repository has a folder on the computer:
 6. Remove the computer as a node of the hub (or let its enrolment end) and start a session on the hub again.
    Expected: the start is refused with "This hub has no runner on this computer."; `anima code runner` shows
    `NOT_INSTALLED`.
-7. Read the logs of the hub, of the daemon and of `anima-local-hub`.
+7. Look at `one-click-hub.json` in the folder of the daemon (`~/.config/anima-daemon` on Linux,
+   `~/Library/Application Support/anima-daemon` on a Mac).
+   Expected: it names the hub root and the socket folder of the hub; its mode is 0600. In a session on the hub, ask the
+   program to write to that file and to run `systemctl --user status` and `ssh-add -l`.
+   Expected on Linux: the write is refused; `systemctl --user` and `ssh-add` find no bus and no agent. Write down what
+   the program says that it cannot do because of this (for example a sign-in that a key ring keeps).
+8. Stop the hub and rename its folder (`mv ~/.local/share/anima ~/.local/share/anima.off` on Linux). Start a thread on
+   this computer from the desktop application. Then put the folder back.
+   Expected: the start of the thread fails while the folder is missing; no program starts without the wall.
+9. Read the logs of the hub, of the daemon and of `anima-local-hub`.
    Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
