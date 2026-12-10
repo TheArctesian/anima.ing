@@ -164,6 +164,7 @@ type Documents = {
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": typeof types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.ExtensionsDocument,
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": typeof types.SetExtensionDocument,
+    "\n  query HardwareProfiles {\n    hardwareProfiles {\n      name\n      vendor\n      pciVendor\n      firmware\n      graphicsPackages\n      reviewed\n      notice\n    }\n  }\n": typeof types.HardwareProfilesDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": typeof types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": typeof types.HostingMachinesDocument,
     "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": typeof types.HostingQueuePruneDocument,
@@ -463,6 +464,7 @@ const documents: Documents = {
     "\n  subscription EventAdded($minSeverity: Severity) {\n    eventAdded(minSeverity: $minSeverity) {\n      id\n      at\n      severity\n      source\n      deviceId\n      deviceName\n      message\n    }\n  }\n": types.EventAddedDocument,
     "\n  query Extensions {\n    extensions {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.ExtensionsDocument,
     "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n": types.SetExtensionDocument,
+    "\n  query HardwareProfiles {\n    hardwareProfiles {\n      name\n      vendor\n      pciVendor\n      firmware\n      graphicsPackages\n      reviewed\n      notice\n    }\n  }\n": types.HardwareProfilesDocument,
     "\n  query HubKeptCounts($after: String) {\n    devices(first: 200, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          checks {\n            id\n          }\n        }\n      }\n    }\n  }\n": types.HubKeptCountsDocument,
     "\n  query HostingMachines($after: String) {\n    devices(first: 100, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          status\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          ssh {\n            enabled\n          }\n        }\n      }\n    }\n  }\n": types.HostingMachinesDocument,
     "\n  mutation HostingQueuePrune($input: DockerPruneInput!) {\n    queueDockerPrune(input: $input) { id deviceId state reason what removed { containers { count } networks { count } images { count } } }\n  }\n": types.HostingQueuePruneDocument,
@@ -1226,6 +1228,10 @@ export function graphql(source: "\n  query Extensions {\n    extensions {\n     
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n"): (typeof documents)["\n  mutation SetExtension($key: String!, $on: Boolean!) {\n    setExtension(key: $key, on: $on) {\n      key\n      name\n      built\n      fixed\n      on\n      needs\n      worksWith\n      neededBy\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HardwareProfiles {\n    hardwareProfiles {\n      name\n      vendor\n      pciVendor\n      firmware\n      graphicsPackages\n      reviewed\n      notice\n    }\n  }\n"): (typeof documents)["\n  query HardwareProfiles {\n    hardwareProfiles {\n      name\n      vendor\n      pciVendor\n      firmware\n      graphicsPackages\n      reviewed\n      notice\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

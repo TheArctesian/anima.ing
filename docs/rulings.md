@@ -7801,3 +7801,31 @@ It decides:
 5. The runner sends the `offer` of a session each 10 seconds while the run lives, also when no request is open, because the hub keeps an offer for 30 seconds. K12 Section 7.3 says so, as a correction in its Section 14. The coordinator, 2026-12-09, for the operator.
 
 It does not decide: the measured size limit of the runner (TH219); the workers of a run (TH82); the state of agent-threads.md as a whole, which stays Direction decided.
+
+
+## R-NEW-hardwareprofiles — The hub lists the GPU hardware profiles of Anima OS with a new read-only root of K1
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session; relayed to the session that builds the
+AOS-051 part of OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md). OD-AOS17; AOS-050, AOS-051; R-697,
+R-779; CON-001, CMD-030. The session asked whether the hub may add a root of K1 for the list of the hardware profiles, and
+where a profile is listed (options A, B and C of the row of OD-AOS17). The operator wrote: "yes", in answer to OD-AOS17,
+which recommends A.
+
+It decides:
+
+1. OD-AOS17 is decided as A. The change of K1 is approved under CON-001: the root `hardwareProfiles: [HardwareProfile!]!`
+   and the type `HardwareProfile` (`name`, `vendor`, `pciVendor`, `firmware`, `graphicsPackages`, `reviewed`, `notice`)
+   enter `contracts/schema.graphql` and its copy `crates/anima-cli/schema.graphql`, with no `@pending` mark, in the commit
+   of the hub code that serves them. There is no mutation.
+2. The root is in the catalogue domain of the hub (`crates/hub/src/work/catalogue/`), open to each token that may read,
+   also a read key. The hub reads the facts from `Profile` of `crates/anima-os-hardware`, which a test compares with
+   `os/profiles/*.nix`. `reviewed` is true for each profile of `os/profiles/` (R-697 (b)), and `notice` is a fixed text
+   that says that the profile is for Anima OS only.
+3. The function is built in the order of CMD-030: the root, `anima catalogue profiles`, the read MCP tool
+   `anima_catalogue_profiles` (tool set `devices`; it takes and returns no secret and decides no trust), and the section
+   "Hardware profiles" of the Catalogue page of the client. The root gets a row in the table of MCP-059 when that table is
+   built.
+4. The catalogue domain may use the crate `anima-os-hardware` ([hub-domains.md](../contracts/hub-domains.md)).
+
+It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
+warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.

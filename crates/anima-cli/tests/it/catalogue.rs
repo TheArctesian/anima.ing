@@ -1,4 +1,5 @@
-//! `anima catalogue` and its MCP tools (task H38, CMD-030, R-234).
+//! `anima catalogue` and its MCP tools (task H38, CMD-030, R-234), and the hardware profiles of
+//! Anima OS (AOS-051).
 
 use serde_json::{Value, json};
 
@@ -68,6 +69,20 @@ fn generated() -> Value {
         "digests": [DIGEST], "install": refused(), "environmentVariables": ["TZ"],
         "composeFile": COMPOSE
     } })
+}
+
+const NOTICE: &str = "For Anima OS only. The profile adds the firmware and the drivers of one GPU \
+                      vendor to the system of an Anima OS computer.";
+
+fn profiles() -> Value {
+    json!({ "hardwareProfiles": [
+        { "name": "amd", "vendor": "AMD", "pciVendor": "0x1002",
+          "firmware": ["amdgpu", "radeon"], "graphicsPackages": [], "reviewed": true,
+          "notice": NOTICE },
+        { "name": "intel", "vendor": "Intel", "pciVendor": "0x8086",
+          "firmware": ["i915", "xe"], "graphicsPackages": ["intel-media-driver"],
+          "reviewed": true, "notice": NOTICE }
+    ] })
 }
 
 async fn anima(hub: &FakeHub, words: &[&str]) -> crate::kit::Outcome {
@@ -232,6 +247,45 @@ async fn r_234_an_agent_with_a_write_key_asks_for_an_install_and_gets_the_same_r
             .unwrap_or_default()
             .contains("task H6")
     );
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, API_KEY);
+}
+
+#[tokio::test]
+async fn aos_051_catalogue_profiles_shows_each_profile_and_says_it_is_for_anima_os_only() {
+    let hub = FakeHub::start().await;
+    hub.answer("CatalogueProfiles", data(profiles()));
+    let run = anima(&hub, &["catalogue", "profiles"]).await;
+    assert_eq!(run.code, 0, "{run:?}");
+    let lines: Vec<&str> = run.stdout.lines().collect();
+    assert!(lines[0].starts_with("NAME"), "{}", run.stdout);
+    for shown in ["amd", "AMD", "0x1002", "amdgpu, radeon", "yes"] {
+        assert!(lines[1].contains(shown), "{shown}: {}", run.stdout);
+    }
+    assert!(lines[2].contains("intel-media-driver"), "{}", run.stdout);
+    assert!(run.stderr.contains("For Anima OS only."), "{}", run.stderr);
+
+    let run = anima(&hub, &["catalogue", "profiles", "--json"]).await;
+    assert_eq!(run.code, 0, "{run:?}");
+    let printed: Value = serde_json::from_str(&run.stdout).expect("JSON");
+    assert_eq!(printed, profiles()["hardwareProfiles"]);
+}
+
+#[tokio::test]
+async fn aos_051_an_agent_with_a_read_key_lists_the_hardware_profiles() {
+    let hub = hub().await;
+    hub.answer("CatalogueProfiles", data(profiles()));
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let listed = session.call("anima_catalogue_profiles", json!({})).await;
+    assert_eq!(listed["isError"], false, "{listed}");
+    let found = &listed["structuredContent"];
+    assert_eq!(found["count"], 2, "{found}");
+    assert_eq!(
+        found["profiles"][1]["graphicsPackages"],
+        json!(["intel-media-driver"])
+    );
+    assert_eq!(found["profiles"][0]["reviewed"], true);
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
 }
