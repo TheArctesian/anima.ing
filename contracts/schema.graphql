@@ -2340,6 +2340,8 @@ type AgentAccount {
   source: AgentSource!
   "The email address that the program is signed in with, of the newest report; personal data, shown only to the person (THR-149): a login or browser token reads it; it is null for an API key. Null when the program gives none."
   address: String
+  "The handle of the account profile of the newest report, as the person named it on the device (OD-E37, AU-16); null for the usual folder of the program."
+  profile: String
   "The name of the plan as the program states it."
   plan: String
   "The limit windows of the newest report; the limit is the account's, shared by its devices."

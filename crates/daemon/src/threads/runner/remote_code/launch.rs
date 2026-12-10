@@ -1,5 +1,5 @@
 use agent_threads::{
-    control::{Change, RunState},
+    control::{Change, RunState, USUAL},
     drive::Mode,
 };
 
@@ -163,6 +163,9 @@ impl Runner {
             draft: None,
             attachments: Vec::new(),
             worktree: None,
+            // The sessions that the hub can name are those of the usual folders (K8 Section 4):
+            // a resumed one runs there; a new one runs with the default profile (R-784).
+            profile: parameters.session.as_ref().map(|_| USUAL.to_owned()),
         };
         let (mut row, action) = self.prepared(&new, request.runner, &path).ok()?;
         let Action::Start { program, env, .. } = action else {

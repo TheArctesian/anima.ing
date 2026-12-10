@@ -84,17 +84,17 @@ fn thr_132_the_runner_keeps_the_newest_report_of_each_program() {
         plan: Some("pro".into()),
         ..AccountFacts::default()
     };
-    accounts.note(Program::Codex, plan, at(1));
+    accounts.note((Program::Codex, None), plan, at(1));
     let first = AccountFacts {
         limits: vec![limit(10)],
         ..AccountFacts::default()
     };
-    accounts.note(Program::ClaudeCode, first, at(2));
+    accounts.note((Program::ClaudeCode, None), first, at(2));
     let second = AccountFacts {
         limits: vec![limit(20)],
         ..AccountFacts::default()
     };
-    accounts.note(Program::ClaudeCode, second, at(3));
+    accounts.note((Program::ClaudeCode, None), second, at(3));
     let rows = accounts.rows();
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0].facts.plan.as_deref(), Some("pro"));

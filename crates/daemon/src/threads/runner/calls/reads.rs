@@ -1,5 +1,5 @@
-//! The calls that only read what the runner holds: the threads, the listings, the projects and
-//! the earlier updates of a thread (TH106).
+//! The calls that only read what the runner holds: the threads, the listings, the projects, the
+//! account profiles (R-784) and the earlier updates of a thread (TH106).
 
 use std::path::Path;
 
@@ -22,6 +22,9 @@ impl Runner {
             },
             Action::Listings => self.listings(),
             Action::Projects => self.projects(),
+            Action::Profiles => Outcome::Profiles {
+                profiles: self.profiles.rows(),
+            },
             Action::Version => Outcome::Version {
                 workspace_changes: true,
                 version: env!("CARGO_PKG_VERSION").to_owned(),
