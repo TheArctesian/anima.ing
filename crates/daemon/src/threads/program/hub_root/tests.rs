@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::*;
 
@@ -187,12 +187,9 @@ fn r782_a_setting_that_is_a_link_a_pipe_or_too_long_does_not_read() {
     std::os::unix::fs::symlink(&elsewhere, folder.path().join(SETTING)).expect("link");
     assert_eq!(read(folder.path()), Err(WallError::Setting));
     std::fs::remove_file(folder.path().join(SETTING)).expect("removed");
-    rustix::fs::mknodat(
-        rustix::fs::CWD,
-        folder.path().join(SETTING),
-        rustix::fs::FileType::Fifo,
-        rustix::fs::Mode::from_raw_mode(0o600),
-        0,
+    nix::unistd::mkfifo(
+        &folder.path().join(SETTING),
+        nix::sys::stat::Mode::from_bits_truncate(0o600),
     )
     .expect("a pipe");
     assert_eq!(read(folder.path()), Err(WallError::Setting));
@@ -239,6 +236,8 @@ fn r782_a_refusal_of_the_wall_names_no_path() {
 #[cfg(target_os = "linux")]
 #[test]
 fn r782_a_wall_program_that_fails_its_namespaces_is_no_wall() {
-    assert!(!wall::namespaces_work(Path::new("/bin/false")));
-    assert!(!wall::namespaces_work(Path::new("/no/such/bwrap")));
+    assert!(!wall::namespaces_work(std::path::Path::new("/bin/false")));
+    assert!(!wall::namespaces_work(std::path::Path::new(
+        "/no/such/bwrap"
+    )));
 }
