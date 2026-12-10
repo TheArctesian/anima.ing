@@ -18,6 +18,7 @@ import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlie
 import { saidFrom } from './wire/said';
 import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
 import { profilesFrom, type ProfilesAction, type ProfilesOutcome } from './wire/profiles';
+import type { StartAction } from './wire/start';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -149,20 +150,7 @@ export type Action =
   | ProfilesAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
-  | {
-      readonly call: 'start';
-      readonly program: Program;
-      readonly folder: string;
-      readonly mode: Mode;
-      readonly model: string | null;
-      readonly effort: Effort | null;
-      readonly speed?: string;
-      readonly prompt: string;
-      /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
-      readonly program_path?: string;
-      /** The account profile (R-784); none is the program's default, and an unknown one refuses the start. */
-      readonly profile?: string;
-    }
+  | StartAction
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
   | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
   | AttachAction
