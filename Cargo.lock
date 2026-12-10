@@ -409,6 +409,7 @@ dependencies = [
  "anima-database",
  "anima-gateway",
  "anima-hub",
+ "anima-os-hardware",
  "anima-route-proxy",
  "anima-runner-channel",
  "anima-windows",

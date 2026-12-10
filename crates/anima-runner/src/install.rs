@@ -26,8 +26,9 @@
 //! drive checks the pin again before each run. The recipe module is [`recipe`]; the script is
 //! [`script`].
 //!
-//! The entries of Claude Code and Codex are `BI2a` and `BI2b` of bots.md, which wait for `BI0`, so
-//! the catalogue is empty: an install gives `failed` with the cause `no_recipe`.
+//! The entries of Claude Code and Codex are in `daemon_core::agents` (`BI2a` and `BI2b` of bots.md),
+//! but none is verified yet (no pinned version, no SHA-256), so the catalogue of the runner is
+//! empty until task `BI12`: an install gives `failed` with the cause `no_recipe`.
 
 use std::{
     path::{Path, PathBuf},

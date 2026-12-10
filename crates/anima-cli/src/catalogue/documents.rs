@@ -28,3 +28,12 @@ pub struct CatalogueShow;
     variables_derives = "Debug"
 )]
 pub struct CatalogueInstallAsk;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/profiles.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct CatalogueProfiles;

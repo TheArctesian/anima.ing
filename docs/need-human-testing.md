@@ -30,6 +30,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
+| HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
@@ -9955,6 +9957,7 @@ Built on the branch `runner/th214-deploy`: `deploy/bin/runner-firewall` (the rul
 evaluated the rules against made-up packets with a small evaluator, and read the text of a ruleset. They did not load a
 rule into a kernel, send a packet from a container, or reach the internet through Docker's address translation. The
 live VPS is not changed: that step needs the confirmation of the operator in chat (VPS-005).
+The operator confirmed the change of the live VPS in chat on 2026-12-09 (VPS-005). It is not applied yet.
 
 Steps, on a disposable Linux host, not the VPS, with Docker 28 or later, nftables, the Tailscale client (or a second
 interface named `tailscale0`), and the runner image built (it needs the crate of TH216):
@@ -10215,6 +10218,30 @@ Steps, on a hub where HT-356 passes (a bot on the hub that runs to its end), wit
 
 Result: Open.
 
+## HT-363 — The section Hardware profiles below the Catalogue in Hosting (AOS-051)
+
+Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md) (OD-AOS17 A, R-786).
+
+Built on the branch `os/r21-catalogue`: the read-only root `hardwareProfiles` of the hub, `anima catalogue profiles`,
+the MCP tool `anima_catalogue_profiles` and the section Hardware profiles below the Catalogue
+(`apps/client/src/lib/hardware-profiles/`, Frame 19 of the hosting mockup). The tests read the list through the router of
+the hub and render the section in jsdom. No person looked at the section in a window, in the dark and the light
+appearance, or beside Frame 19; the mockup was compared by reading the source only.
+
+Steps, on a hub built from the branch and the desktop app or a web browser:
+
+1. Sign in, open Hosting, then Catalogue, and scroll below the list of entries. Expected: a heading "Hardware profiles",
+   the line "For Anima OS only. …", and a table with three rows in this order: AMD `amd` `0x1002` `amdgpu, radeon`
+   None; Intel `intel` `0x8086` `i915, xe` `intel-media-driver`; NVIDIA `nvidia` `0x10de` `nvidia` None. Each row says
+   Reviewed by Anima. The section has no button.
+2. Compare the section with Frame 19 of `docs/mockup/hosting/index.html` in the dark and the light appearance. Expected:
+   the same columns in the same order, the text readable in both appearances, and only the differences that the record
+   of the mockup names.
+3. In a terminal, run `anima catalogue profiles`. Expected: the same three rows, and the line "For Anima OS only. …" on
+   standard error. Run `anima catalogue profiles --json`. Expected: a list of three objects with the same facts.
+4. Make an API key with the scope Read and run `ANIMA_TOKEN=<the key> anima catalogue profiles`. Expected: the same three
+   rows; nothing is refused.
+
 ## HT-358 — GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21)
 
 Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md).
@@ -10346,5 +10373,70 @@ in, with at least two different Codex accounts among them:
 7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
    Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
    at most the line "a program did not give its account" with a fixed reason.
+
+Result: Open.
+
+## HT-362 — The Claude Code accounts of real computers in By account (AU-15)
+
+Status: Open. Plan: AU-15 of [extensions-plan.md](plans/extensions-plan.md); R-785, R-784; DEF-019.
+
+Built on the branch `agents/au-15-account-keys`. The runner reads the account that Claude Code names in its answer to
+`initialize` (in a thread, and in an ask of its own with no thread when no report is younger than 10 minutes). The
+daemon makes the key from the address in lower case and the organization, and sends the key, the address and the plan;
+never the organization. The hub keeps one row for each device, program and key (migration 1023) and says
+`accountProfiles` to the daemon. The tests used an answer with made-up values in the shape measured with Claude Code
+2.1.341; they did not use a real account, a real hub with an older daemon, or several computers. The limits of a Claude
+Code account still come only from a turn of a thread.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. On two computers signed in to the same Claude account, and a third signed in to a different Claude account, restart
+   the runner of threads. Start no thread. Wait 35 minutes.
+2. Open Agent usage and look at "By account". Expected: one Claude Code card for the shared account with both computers
+   under it, and one card for the other account, each with its plan (for example "Claude Ultra").
+3. Start a thread of Claude Code on one computer and let it answer once. Wait 15 minutes. Expected: the card of its
+   account shows its limit windows.
+4. On a computer whose daemon is of the version before this branch, and with the hub of this branch, look at the
+   Codex card of that computer. Expected: it still shows; no push of that computer fails.
+5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
+   organization.
+
+Result: Open.
+
+## HT-364 — The recipes of Claude Code and Codex on real computers (BI2a, BI2b)
+
+Status: Open. Plan: tasks BI2a and BI2b of [bots.md](proposals/bots.md), section "Install an agent on a machine";
+BOT-059, BOT-062, BOT-063, BOT-070, BOT-071 (R-781).
+
+Built on the branch `bots/bi2-recipes`: the entries `CLAUDE_CODE` and `CODEX` of `crates/daemon-core/src/agents/catalog.rs`.
+The tests check the entries against the rules and read the version from output strings of the real programs. They
+used no network and ran no script of a vendor. They did not prove that the addresses give the script with no
+redirect, that the scripts run with no root, or that the commands that the table of recipes marks "not verified"
+exist. No install by Anima.ing runs yet (BI4); these steps are by hand. Do each step on the Mac and on the Linux
+computer, as your own user, in a new empty folder. Do not sign in during this test.
+
+1. Run `curl -sSI https://claude.ai/install.sh` and `curl -sSI https://chatgpt.com/codex/install.sh`. Expected: each
+   first status line is `200`, with no `location:` line. Write down any redirect and its target: the runner of the hub
+   refuses a redirect (K12 Section 6).
+2. Run `curl -fsSL -o claude-install.sh https://claude.ai/install.sh` and
+   `curl -fsSL -o codex-install.sh https://chatgpt.com/codex/install.sh`. Run `shasum -a 256 *.sh` (Mac) or
+   `sha256sum *.sh` (Linux) and write down both values with the date.
+3. Run `grep -n -E 'sudo|doas|systemctl|launchctl' claude-install.sh codex-install.sh`. Expected: no line, or only
+   lines that you can read as a message and not as a command. Write down each line that runs one of them (BOT-063,
+   BOT-064).
+4. Look on <https://docs.claude.com/en/docs/claude-code/setup> and <https://developers.openai.com/codex/cli> for a
+   published checksum, a signed manifest or a way to pin a version of the script. Write down what you find, with the
+   address and the date.
+5. Run `bash claude-install.sh`. Expected: no password prompt, and the script ends with exit code 0
+   (`echo $?` prints `0`). Then run `claude --version` in a new terminal. Expected: one line of the form
+   `<version> (Claude Code)`, for example `2.1.311 (Claude Code)`.
+6. Run `sh codex-install.sh`. Expected: no password prompt and exit code 0. Then run `codex --version` in a new
+   terminal. Expected: one line of the form `codex-cli <version>`.
+7. Run `claude auth status; echo $?` and `codex login status; echo $?` while signed out. Expected: each command
+   exists and ends with a non-zero code or says "not logged in". Write down the exact words. If a command does not
+   exist, write that down: the entry keeps it as "not verified" (BOT-022).
+8. Run `claude update --help` and look on the setup page for a switch that turns off the update of Claude Code by
+   itself. Write down the switch and the page, or "none" (BOT-071).
+9. Remove both programs with the steps of their vendors, if you do not want to keep them.
 
 Result: Open.
