@@ -169,6 +169,8 @@ async fn answer(
     let accepted = PushAccepted {
         keys,
         update: None,
+        // This hub takes one account for each profile (K8 Section 8.2, R-NEW-accountprofiles).
+        account_profiles: wants_salt.then_some(true),
         account_salt,
         agent_threads: receipts.threads,
         session_references: receipts.sessions,

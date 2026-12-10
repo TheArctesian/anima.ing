@@ -420,8 +420,11 @@ Request:
       `cacheWriteTokens` are the input tokens read from and written to the cache.
     - Every count (`prompts`, `toolCalls` and the four token counts) is a whole number from 0 to
       9 007 199 254 740 991 (2^53 − 1).
-  - `accounts`: optional (R-313, AIS-022, THR-149). The accounts that the programs of the device use
-    now, 0 to 4 entries, no two with the same `source`. Absent means "nothing new"; a daemon older than
+  - `accounts`: optional (R-313, AIS-022, THR-149, R-NEW-accountprofiles). The accounts that the programs of the
+    device use now, one for each account profile of a program (AU-16): 0 to 8 entries, no two with the same
+    `source` and `key`. The daemon sends more than 4 entries, or two entries with the same `source`, only to a
+    hub that answered `accountProfiles: true` (Section 8.2); to each other hub it sends at most 4 entries, no
+    two with the same `source`, because such a hub refuses each other list as `MALFORMED`. Absent means "nothing new"; a daemon older than
     R-313 sends none, and a hub older than it ignores it. Present, even empty, it asks the hub for
     its account salt (Section 8.2). The daemon sends an entry only when it has the salt of the hub that
     it pushes to.
@@ -429,7 +432,9 @@ Request:
     - `key`: 64 bytes of `[0-9a-f]`: the HMAC-SHA-256, written in lower-case hexadecimal, of the text
       `<source>:<identifier>` with the account salt as the key, where `<identifier>` is the identifier that
       the vendor gives the account (Codex: `account/read` or `creator_account_id` of a rollout; Claude
-      Code: the account of the runner of threads, THR-132). Never the identifier itself. The key is the
+      Code, R-NEW-claudeaccountkey: the `email` of the member `account` of its answer to `initialize`, in lower
+      case, a line feed, and the `organization` of the same member, as Claude Code gives it). Never the
+      identifier itself, and never the organization of a Claude Code account. The key is the
       stable identifier of the account at the hub: the hub groups devices by it.
     - `address`: optional (THR-149), the email address that the program is signed in with, as the program
       gives it: 3 to 254 bytes, one `@` with text before and after it, and no white space, control character,
@@ -442,8 +447,8 @@ Request:
       `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`); `usedPercent`, optional, a whole number from 0
       to 100; `resetsAt`, optional, a K8 time (Section 1); `reached`, true when the program said that the
       limit is reached.
-    - Each entry replaces the earlier report of the same device and `source`. A present list is the whole
-      set of the device: the hub deletes the report of each `source` that it does not name, with its
+    - Each entry replaces the earlier report of the same device, `source` and `key`. A present list is the whole
+      set of the device: the hub deletes the report of each `source` and `key` that it does not name, with its
       address and its limits (THR-149). So a program that signed out, or a daemon whose `sendAccounts` is
       false (it then sends an empty list once after each start), leaves no address at the hub. The empty
       list that asks for the salt after a start also deletes the reports until the next batch gives them.
@@ -727,6 +732,9 @@ different version, and the batch had an `update` member, it answers 200 with `Ac
 - 200 and 204 acknowledge the metrics batch. A push with no optional answer member gets 204.
   For thread summaries, only the explicit `agentThreads` receipt acknowledges their revisions
   (Section 4.1).
+- `accountProfiles` (R-NEW-accountprofiles): `true` in each answer that carries `accountSalt`, from a hub
+  that takes more than one entry of one `source` in `agentUsage.accounts` (Section 4). A daemon keeps the
+  last value with the salt; absent means false.
 - `accountSalt` (R-313, AIS-022): in each answer to a batch with an `agentUsage.accounts` member,
   the account salt of the hub, 32 bytes in standard base64. The hub makes it once, from a random source,
   and keeps it in its database; it does not change. The daemon keeps it in its state folder with the token

@@ -17,7 +17,7 @@ pub(super) async fn write(
     sqlx::query(
         "INSERT INTO agent_usage.accounts (device_id, source, key, address, plan, reported_at) \
          VALUES ($1, $2, $3, $4, $5, $6) \
-         ON CONFLICT (device_id, source) DO UPDATE SET key = excluded.key, \
+         ON CONFLICT (device_id, source, key) DO UPDATE SET \
          address = excluded.address, plan = excluded.plan, reported_at = excluded.reported_at",
     )
     .bind(device)
@@ -28,11 +28,14 @@ pub(super) async fn write(
     .bind(now)
     .execute(&mut *conn)
     .await?;
-    sqlx::query("DELETE FROM agent_usage.account_limits WHERE device_id = $1 AND source = $2")
-        .bind(device)
-        .bind(source)
-        .execute(&mut *conn)
-        .await?;
+    sqlx::query(
+        "DELETE FROM agent_usage.account_limits WHERE device_id = $1 AND source = $2 AND key = $3",
+    )
+    .bind(device)
+    .bind(source)
+    .bind(&account.key)
+    .execute(&mut *conn)
+    .await?;
     let windows: Vec<&str> = account
         .limits
         .iter()
@@ -48,11 +51,13 @@ pub(super) async fn write(
     let reached: Vec<bool> = account.limits.iter().map(|one| one.reached).collect();
     sqlx::query(
         "INSERT INTO agent_usage.account_limits \
-         (device_id, source, window_name, used_percent, resets_at, reached) \
-         SELECT $1, $2, * FROM unnest($3::text[], $4::smallint[], $5::timestamptz[], $6::boolean[])",
+         (device_id, source, key, window_name, used_percent, resets_at, reached) \
+         SELECT $1, $2, $3, * \
+         FROM unnest($4::text[], $5::smallint[], $6::timestamptz[], $7::boolean[])",
     )
     .bind(device)
     .bind(source)
+    .bind(&account.key)
     .bind(&windows)
     .bind(&used)
     .bind(&resets)
@@ -62,16 +67,24 @@ pub(super) async fn write(
     Ok(())
 }
 
+/// Deletes each account of `device` whose source and key the report does not name.
 pub(super) async fn forget_others(
     conn: &mut PgConnection,
     device: DeviceId,
-    named: &[&str],
+    accounts: &[Account],
 ) -> Result<(), Error> {
-    sqlx::query("DELETE FROM agent_usage.accounts WHERE device_id = $1 AND NOT (source = ANY($2))")
-        .bind(device)
-        .bind(named)
-        .execute(&mut *conn)
-        .await?;
+    let sources: Vec<&str> = accounts.iter().map(|one| one.source.as_str()).collect();
+    let keys: Vec<&str> = accounts.iter().map(|one| one.key.as_str()).collect();
+    sqlx::query(
+        "DELETE FROM agent_usage.accounts AS account WHERE device_id = $1 AND NOT EXISTS \
+         (SELECT 1 FROM unnest($2::text[], $3::text[]) AS named (source, key) \
+         WHERE named.source = account.source AND named.key = account.key)",
+    )
+    .bind(device)
+    .bind(&sources)
+    .bind(&keys)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 
@@ -99,6 +112,7 @@ type LimitRow = (
     DeviceId,
     String,
     String,
+    String,
     Option<i16>,
     Option<DateTime<Utc>>,
     bool,
@@ -111,7 +125,7 @@ pub(super) async fn read(db: &PgPool) -> Result<Vec<Reported>, Error> {
     .fetch_all(db)
     .await?;
     let limits: Vec<LimitRow> = sqlx::query_as(
-        "SELECT device_id, source, window_name, used_percent, resets_at, reached \
+        "SELECT device_id, source, key, window_name, used_percent, resets_at, reached \
          FROM agent_usage.account_limits ORDER BY window_name COLLATE \"C\"",
     )
     .fetch_all(db)
@@ -121,8 +135,8 @@ pub(super) async fn read(db: &PgPool) -> Result<Vec<Reported>, Error> {
         .map(|(device, source, key, address, plan, reported_at)| {
             let limits = limits
                 .iter()
-                .filter(|row| row.0 == device && row.1 == source)
-                .map(|(_, _, window, used, resets_at, reached)| Limit {
+                .filter(|row| row.0 == device && row.1 == source && row.2 == key)
+                .map(|(_, _, _, window, used, resets_at, reached)| Limit {
                     window: window.clone(),
                     used_percent: used.and_then(|used| u8::try_from(used).ok()),
                     resets_at: *resets_at,

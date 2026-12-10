@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-claudeaccounts | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
@@ -10346,5 +10347,32 @@ in, with at least two different Codex accounts among them:
 7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
    Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
    at most the line "a program did not give its account" with a fixed reason.
+
+Result: Open.
+
+## HT-NEW-claudeaccounts — The Claude Code accounts of real computers in By account (AU-15)
+
+Status: Open. Plan: AU-15 of [extensions-plan.md](plans/extensions-plan.md); R-NEW-claudeaccountkey, R-NEW-accountprofiles; DEF-019.
+
+Built on the branch `agents/au-15-account-keys`. The runner reads the account that Claude Code names in its answer to
+`initialize` (in a thread, and in an ask of its own with no thread when no report is younger than 10 minutes). The
+daemon makes the key from the address in lower case and the organization, and sends the key, the address and the plan;
+never the organization. The hub keeps one row for each device, program and key (migration 1023) and says
+`accountProfiles` to the daemon. The tests used an answer with made-up values in the shape measured with Claude Code
+2.1.341; they did not use a real account, a real hub with an older daemon, or several computers. The limits of a Claude
+Code account still come only from a turn of a thread.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. On two computers signed in to the same Claude account, and a third signed in to a different Claude account, restart
+   the runner of threads. Start no thread. Wait 35 minutes.
+2. Open Agent usage and look at "By account". Expected: one Claude Code card for the shared account with both computers
+   under it, and one card for the other account, each with its plan (for example "Claude Ultra").
+3. Start a thread of Claude Code on one computer and let it answer once. Wait 15 minutes. Expected: the card of its
+   account shows its limit windows.
+4. On a computer whose daemon is of the version before this branch, and with the hub of this branch, look at the
+   Codex card of that computer. Expected: it still shows; no push of that computer fails.
+5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
+   organization.
 
 Result: Open.

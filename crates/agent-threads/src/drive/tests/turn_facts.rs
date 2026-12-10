@@ -104,15 +104,16 @@ fn th103_a_recorded_claude_turn_gives_its_use_before_its_end() {
 }
 
 #[test]
-fn th104_thr_051_the_claude_models_come_from_initialize_and_its_account_is_dropped() {
+fn th104_thr_051_the_claude_models_come_from_initialize_and_its_account_goes_only_to_the_runner() {
     let line = r#"{"type":"control_response","response":{"subtype":"success","request_id":"anima-initialize","response":{"models":[{"value":"opus","displayName":"Opus","supportsEffort":true,"supportedEffortLevels":["low","max"]},{"value":"haiku","displayName":"Haiku","supportsEffort":false,"supportedEffortLevels":["low"]}],"account":{"email":"someone@example.com"}}}}"#;
     let events = claude(line);
     let [
         DriveEvent::Reply { id, ok, result },
         DriveEvent::Models { models },
+        DriveEvent::Account { .. },
     ] = events.as_slice()
     else {
-        panic!("a reply and the models: {events:?}");
+        panic!("a reply, the models and the account (R-NEW-claudeaccountkey): {events:?}");
     };
     assert_eq!(*id, ProgramRequestId::Text("anima-initialize".into()));
     assert!(*ok, "a success answer stays ok");

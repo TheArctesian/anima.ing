@@ -45,9 +45,13 @@ pub struct BatchLimit {
 /// The accounts of the known sources; `None` when the list breaks K8 Section 4.
 #[must_use]
 pub fn accepted(accounts: Vec<BatchAccount>) -> Option<Vec<Account>> {
-    let sources: BTreeSet<&str> = accounts.iter().map(|one| one.source.as_str()).collect();
+    // One entry for each source and key: one for each profile (R-NEW-accountprofiles).
+    let named: BTreeSet<(&str, &str)> = accounts
+        .iter()
+        .map(|one| (one.source.as_str(), one.key.as_str()))
+        .collect();
     let fits = accounts.len() <= MAX_ACCOUNTS
-        && sources.len() == accounts.len()
+        && named.len() == accounts.len()
         && accounts.iter().all(BatchAccount::fits);
     fits.then(|| {
         accounts

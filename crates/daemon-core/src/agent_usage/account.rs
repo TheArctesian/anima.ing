@@ -10,8 +10,11 @@ use sha2::Sha256;
 
 use super::Source;
 
-/// The most accounts one batch may hold: one for each source, with room for newer sources.
-pub const MAX_ACCOUNTS: usize = 4;
+/// The most accounts one batch may hold: one for each account profile of a program
+/// (R-NEW-accountprofiles).
+pub const MAX_ACCOUNTS: usize = 8;
+/// The most accounts, one for each source, that a hub older than R-NEW-accountprofiles takes.
+pub const MAX_ACCOUNTS_OF_OLDER_HUB: usize = 4;
 pub const MAX_LIMITS: usize = 8;
 pub const SALT_BYTES: usize = 32;
 pub const KEY_DIGITS: usize = 64;
