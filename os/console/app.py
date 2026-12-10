@@ -19,6 +19,7 @@ from physical_record import attachment as physical_attachment, environment as ph
 from terminal import AdminTerminal
 from session_lock import SessionLock
 from telemetry_snapshot import read_frame as local_observation
+from hardware_check import read_frame as hardware_report
 from auto_lock import AutoLock, remote_count
 from input_idle import InputIdle
 from operations import reads as published_reads
@@ -43,6 +44,7 @@ class LocalPage(QWebEnginePage):
 
 class Bridge(QObject):
     telemetryChanged = Signal(str)
+    hardwareChanged = Signal(str)
     answer = Signal(str)
     locked = Signal()
     openBrowser = Signal(str, str)
@@ -73,6 +75,7 @@ class Bridge(QObject):
     def telemetry(self):
         frame = local_observation()
         self.telemetryChanged.emit(frame)
+        self.hardwareChanged.emit(hardware_report())
         self.observe(frame)
 
     def observe(self, frame):

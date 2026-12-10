@@ -6,7 +6,7 @@ let
     mkdir -p $out
     cp ${../console}/app.py ${../console}/signin.py ${../console}/screen.py ${../console}/physical_control.py \
       ${../console}/terminal.py ${../console}/session_lock.py ${../console}/telemetry_snapshot.py \
-      ${../console}/remote_status.py ${../console}/auto_lock.py ${../console}/input_idle.py \
+      ${../console}/remote_status.py ${../console}/hardware_check.py ${../console}/auto_lock.py ${../console}/input_idle.py \
       ${../console}/operations.py ${../console}/panel_scale.py ${../console}/physical_record.py \
       ${../display}/scale.py ${../console}/*.js ${../console}/*.html ${../console}/*.css $out/
     cp ${../branding/hero.png} $out/hero.png
