@@ -10398,22 +10398,29 @@ a project whose repository has a folder on the computer:
    `$XDG_RUNTIME_DIR/anima` on Linux).
    Expected: each read and each connection is refused or shows an empty folder; the program still reads and writes the
    folder of the project. Codex in `accept_edits` still runs its own sandbox (no error of a sandbox in the thread).
-5. On Linux, remove `bwrap` for a moment (`sudo mv /usr/bin/bwrap /usr/bin/bwrap.off`), start a session again, then put
+5. On Ubuntu 24.04 or later, run `sysctl kernel.apparmor_restrict_unprivileged_userns` and start a session on the hub
+   before you change anything.
+   Expected: when the value is 1, the start fails and the log of the daemon says "the wall cannot start on this
+   computer: the system refuses bwrap a user namespace"; no program starts. Then follow "The one-click hub on Linux"
+   in [deploy/README.md](../deploy/README.md): load the profile `bwrap-userns-restrict` (write down where the package
+   keeps it, or that no package has it), start a session again, and check that it starts and that step 4 still holds.
+   Write down which of the two choices of that section you used.
+6. On Linux, remove `bwrap` for a moment (`sudo mv /usr/bin/bwrap /usr/bin/bwrap.off`), start a session again, then put
    it back.
    Expected: the start fails; no program starts without the wall.
-6. Remove the computer as a node of the hub (or let its enrolment end) and start a session on the hub again.
+7. Remove the computer as a node of the hub (or let its enrolment end) and start a session on the hub again.
    Expected: the start is refused with "This hub has no runner on this computer."; `anima code runner` shows
    `NOT_INSTALLED`.
-7. Look at `one-click-hub.json` in the folder of the daemon (`~/.config/anima-daemon` on Linux,
+8. Look at `one-click-hub.json` in the folder of the daemon (`~/.config/anima-daemon` on Linux,
    `~/Library/Application Support/anima-daemon` on a Mac).
    Expected: it names the hub root and the socket folder of the hub; its mode is 0600. In a session on the hub, ask the
    program to write to that file and to run `systemctl --user status` and `ssh-add -l`.
    Expected on Linux: the write is refused; `systemctl --user` and `ssh-add` find no bus and no agent. Write down what
    the program says that it cannot do because of this (for example a sign-in that a key ring keeps).
-8. Stop the hub and rename its folder (`mv ~/.local/share/anima ~/.local/share/anima.off` on Linux). Start a thread on
+9. Stop the hub and rename its folder (`mv ~/.local/share/anima ~/.local/share/anima.off` on Linux). Start a thread on
    this computer from the desktop application. Then put the folder back.
    Expected: the start of the thread fails while the folder is missing; no program starts without the wall.
-9. Read the logs of the hub, of the daemon and of `anima-local-hub`.
+10. Read the logs of the hub, of the daemon and of `anima-local-hub`.
    Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
