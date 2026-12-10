@@ -52,6 +52,8 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .tile .icon { position: relative; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
   font: 500 20px "IBM Plex Mono", monospace; color: var(--surface-sunken); background: var(--lang);
   box-shadow: inset 0 1px 0 #FFFFFF40, 0 1px 2px #00000060; transition: transform 220ms var(--ease-spring), box-shadow 220ms; }
+.tile .icon svg { width: 32px; height: 32px; fill: none; stroke: var(--surface-sunken); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.folder .mini svg { width: 55%; height: 55%; fill: none; stroke: var(--surface-sunken); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
 .tile .live { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%;
   background: var(--status-up); box-shadow: 0 0 0 2px var(--surface-sunken), 0 0 10px var(--status-up); }
 .tile .name { max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
@@ -141,21 +143,21 @@ figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="desk" id="desk"></div>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <figcaption>Frame 1. Dark appearance, 1280 px. The dot on an icon says that a place it deploys to is confirmed. The colour of an icon is its main language (PRO-071). Under each name: the time since the last commit.</figcaption>
+  <figcaption>Frame 1. Dark appearance, 1280 px. The dot on an icon says that a place it deploys to is confirmed. The colour of an icon is its main language (PRO-071); its mark is what it is, from the places the hub finds in it: a globe for a website (Vercel, Cloudflare), a stack for a server (Dockerfile, Compose), a screen for a desktop application (Tauri), and code for each other project. Under each name: the time since the last commit.</figcaption>
 </figure>
 <script>
 const LANG = { Rust: '#D08770', TypeScript: '#88C0D0', Svelte: '#BF616A', Python: '#EBCB8B', Go: '#8FBCBB', Shell: '#A3BE8C', TeX: '#B48EAD', Java: '#B997B3', Ruby: '#BF616A', HTML: '#D2917C' };
 const START = () => ({
   groups: [ { id: 'g1', name: 'Websites' }, { id: 'g2', name: 'Tools' }, { id: 'g3', name: 'School' }, { id: 'g4', name: 'Games' } ],
   projects: [
-    ['acme-site', 'TypeScript', '2 h', true, 'g1'], ['portfolio', 'Svelte', '3 d', true, 'g1'], ['docs-site', 'HTML', '2 mo', false, 'g1'],
-    ['dotfiles', 'Shell', '1 w', false, 'g2'], ['backup-cli', 'Rust', '5 d', false, 'g2'], ['notes-sync', 'Go', '1 mo', false, 'g2'], ['invoice-gen', 'Python', '8 mo', false, 'g2'],
-    ['stats-101', 'Python', '2 y', false, 'g3'], ['essay-drafts', 'TeX', '1 y', false, 'g3'], ['lab-reports', 'Python', '2 y', false, 'g3'], ['algorithms', 'Java', '2 y', false, 'g3'],
-    ['thesis', 'TeX', '1 y', false, 'g3'], ['linear-alg', 'Python', '2 y', false, 'g3'], ['ml-project', 'Python', '1 y', false, 'g3'], ['compilers', 'Rust', '1 y', false, 'g3'],
-    ['databases', 'Java', '2 y', false, 'g3'], ['networks', 'Go', '2 y', false, 'g3'], ['hci-study', 'TypeScript', '1 y', false, 'g3'],
-    ['chess-engine', 'Rust', '4 mo', false, 'g4'], ['puzzle-box', 'TypeScript', '6 mo', true, 'g4'],
-    ['scratch', 'TypeScript', '4 h', false, null], ['recipe-app', 'Svelte', '2 d', true, null], ['weather-bot', 'Python', '3 w', false, null], ['old-blog', 'Ruby', '3 y', false, null],
-  ].map(([name, lang, last, live, group]) => ({ id: name, name, lang, last, live, group })),
+    ['acme-site', 'TypeScript', '2 h', true, 'g1', 'web'], ['portfolio', 'Svelte', '3 d', true, 'g1', 'web'], ['docs-site', 'HTML', '2 mo', false, 'g1', 'web'],
+    ['dotfiles', 'Shell', '1 w', false, 'g2', null], ['backup-cli', 'Rust', '5 d', false, 'g2', null], ['notes-sync', 'Go', '1 mo', false, 'g2', 'server'], ['invoice-gen', 'Python', '8 mo', false, 'g2', null],
+    ['stats-101', 'Python', '2 y', false, 'g3', null], ['essay-drafts', 'TeX', '1 y', false, 'g3', null], ['lab-reports', 'Python', '2 y', false, 'g3', null], ['algorithms', 'Java', '2 y', false, 'g3', null],
+    ['thesis', 'TeX', '1 y', false, 'g3', null], ['linear-alg', 'Python', '2 y', false, 'g3', null], ['ml-project', 'Python', '1 y', false, 'g3', null], ['compilers', 'Rust', '1 y', false, 'g3', null],
+    ['databases', 'Java', '2 y', false, 'g3', null], ['networks', 'Go', '2 y', false, 'g3', null], ['hci-study', 'TypeScript', '1 y', false, 'g3', null],
+    ['chess-engine', 'Rust', '4 mo', false, 'g4', 'desktop'], ['puzzle-box', 'TypeScript', '6 mo', true, 'g4', 'web'],
+    ['scratch', 'TypeScript', '4 h', false, null, null], ['recipe-app', 'Svelte', '2 d', true, null, 'web'], ['weather-bot', 'Python', '3 w', false, null, 'server'], ['old-blog', 'Ruby', '3 y', false, null, 'web'],
+  ].map(([name, lang, last, live, group, kind]) => ({ id: name, name, lang, last, live, group, kind })),
 });
 let state = START();
 let openGroup = null;
@@ -164,12 +166,20 @@ let nextGroup = 5;
 const frame = document.getElementById('frame');
 const desk = document.getElementById('desk');
 const $ = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
-const initials = (name) => name.split(/[-_]/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+/* What a project is, from the places the hub finds in it: a website (Vercel, Cloudflare), a server (Dockerfile,
+   Compose) or a desktop application (Tauri); code for each other project. */
+const GLYPH = {
+  web: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 14.2 0 17M12 3.5c-2.6 2.8-2.6 14.2 0 17"/>',
+  server: '<rect x="4.5" y="4.5" width="15" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="15" height="6" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  desktop: '<rect x="3.5" y="4.5" width="17" height="11" rx="1.5"/><path d="M9 19.5h6M12 15.5v4"/>',
+  code: '<path d="M9 7.5 4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5"/>',
+};
+const glyph = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[p.kind ?? 'code']}</svg>`;
 const members = (g) => state.projects.filter((p) => p.group === g);
 
 function tile(p, where) {
   const el = $(`<div class="tile" data-key="${p.id}" data-drop="project" data-where="${where}">
-    <div class="icon" style="--lang:${LANG[p.lang]}">${initials(p.name)}${p.live ? '<i class="live"></i>' : ''}</div>
+    <div class="icon" style="--lang:${LANG[p.lang]}">${glyph(p)}${p.live ? '<i class="live"></i>' : ''}</div>
     <div class="name">${p.name}</div><div class="meta">${p.lang} · ${p.last}</div></div>`);
   el.addEventListener('pointerdown', (e) => press(e, p, el));
   return el;
@@ -182,7 +192,7 @@ function folder(g) {
     <div class="box"><div class="minis"></div><div class="face"></div><i class="tab"></i></div>
     <div class="label"><span>${g.name}</span><span>${inside.length}</span></div></div>`);
   const minis = el.querySelector('.minis');
-  for (const p of shown) minis.append($(`<div class="mini" style="--lang:${LANG[p.lang]}">${initials(p.name)}</div>`));
+  for (const p of shown) minis.append($(`<div class="mini" style="--lang:${LANG[p.lang]}">${glyph(p)}</div>`));
   if (inside.length > 9) minis.append($(`<div class="mini more">+${inside.length - 8}</div>`));
   el.addEventListener('click', () => { if (!dragging && performance.now() - droppedAt > 80) openFolder(g.id); });
   return el;
