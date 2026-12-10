@@ -28,13 +28,29 @@ rm -rf target
 nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-file \
   path:./os#nixosConfigurations.appliance.config.system.build.toplevel --out-link "$out/system" -L
 python3 os/release/generation.py "$out/system"
+# One system for each set of hardware profiles (OS3-R21, OD-AOS14 A). The ISO holds each of them,
+# so they share most store paths and build once. `receipt.py` records each under systems/<set>.
+read -r -a sets < <(python3 -c 'import sys; sys.path.insert(0, "os/updates"); from feed import SETS; print(*SETS)')
+every=$(python3 -c 'import sys; sys.path.insert(0, "os/updates"); from feed import EVERY; print(EVERY)')
+mkdir -p "$out/systems"
+for set in "${sets[@]}"; do
+  nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-file \
+    "path:./os#nixosConfigurations.appliance-$set.config.system.build.toplevel" --out-link "$out/systems/$set" -L
+  python3 os/release/generation.py "$out/systems/$set"
+done
 nix --extra-experimental-features 'nix-command flakes' build --no-update-lock-file \
   path:./os#iso --out-link "$out/iso" -L
 cp "$out/iso/iso/anima-os-x86_64.iso" "$out/anima-os-x86_64.iso"
 receipt_flags=()
 if [[ "$mode" == signed ]]; then
-  python3 os/updates/package.py "$out/system" "$out/package" --key "$OS_SIGNING_KEY" \
-    --version "${release_version[0]}"
+  # Each set has its own signed feed. The system with every profile also signs the legacy feed,
+  # which each device installed before the profiles follows.
+  for set in "${sets[@]}"; do
+    legacy=()
+    if [[ "$set" == "$every" ]]; then legacy=(--legacy); fi
+    python3 os/updates/package.py "$out/systems/$set" "$out/package" --key "$OS_SIGNING_KEY" \
+      --version "${release_version[0]}" --profiles "$set" "${legacy[@]}"
+  done
 else
   receipt_flags+=(--unsigned)
 fi

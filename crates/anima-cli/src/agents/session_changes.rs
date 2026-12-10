@@ -1,7 +1,8 @@
 //! `anima code sessions import`, `forget` and `start` (TH211, Section 6.16.1, R-770): the
 //! import is a mark on one reference that the hub keeps (OD-THR148 A); a start runs on a node
 //! through the hub (R-458). A write token may import, forget and start a new session; only a
-//! person login continues one (OD-THR149 A). A start on the hub waits for task TH210.
+//! person login continues one (OD-THR149 A). A start on the hub runs on the runner of the hub
+//! (TH210).
 
 use std::io::Read as _;
 
@@ -160,7 +161,7 @@ pub struct StartArgs {
     /// The node: a device name or ID.
     #[arg(long)]
     on: Option<String>,
-    /// Start on the hub (not available until the runner of the hub is built).
+    /// Start on the runner of the hub; give --hub-load too.
     #[arg(long)]
     on_hub: bool,
     /// `claude_code` or `codex`.

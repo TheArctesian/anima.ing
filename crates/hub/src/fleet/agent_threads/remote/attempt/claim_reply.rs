@@ -73,7 +73,7 @@ mod tests {
         let row = Launch {
             id: Uuid::from_u128(1),
             work_id: Uuid::from_u128(2),
-            device_id: Uuid::from_u128(3),
+            device_id: Some(Uuid::from_u128(3)),
             first_command: Uuid::from_u128(4),
             fingerprint: vec![],
             key_version: 1,

@@ -1,3 +1,4 @@
+mod on_hub;
 mod session_start;
 mod shape;
 
@@ -69,9 +70,7 @@ impl RemoteQuery {
         ctx: &Context<'_>,
         thread: ID,
     ) -> Result<AgentThreadControlView> {
-        let offer = remote::control(pool(ctx)?, account(ctx)?, uuid(&thread)?)
-            .await
-            .map_err(|error| refusal(&error))?;
+        let offer = on_hub::offer(ctx, account(ctx)?, uuid(&thread)?).await?;
         Ok(AgentThreadControlView {
             thread,
             offer: offer.as_ref().map(shape::view).transpose()?,
@@ -154,10 +153,15 @@ impl RemoteMutation {
         ctx: &Context<'_>,
         input: AgentThreadAnswerInput,
     ) -> Result<AgentThreadCommandReceipt> {
-        let person = (actor(ctx)?, account(ctx)?, Caller::Person);
+        let actor = actor(ctx)?;
+        // Person only (R-780 item 3, MCP-005): a login that declares an AI agent is not.
+        if actor.0.actor.kind() == ActorKind::Agent {
+            return Err(refused("FORBIDDEN"));
+        }
+        let person = (actor, account(ctx)?, Caller::Person);
         let payload = Payload::Answer {
             process: input.process.to_string(),
-            revision: revision(input.revision)?,
+            revision: shape::revision(input.revision)?,
             request: input.request.to_string(),
             answer: shape::input(&input.answer, "invalid_answer")?,
         };
@@ -197,6 +201,12 @@ async fn command(
     (id, thread): (ID, ID),
     payload: Payload,
 ) -> Result<AgentThreadCommandReceipt> {
+    let writer = (actor.clone(), account, caller);
+    let payload =
+        match on_hub::command(ctx, writer, (id.to_string(), uuid(&thread)?), payload).await? {
+            Ok(row) => return shape::view(&row),
+            Err(payload) => payload,
+        };
     let row = remote::admit(
         (
             pool(ctx)?,
@@ -246,18 +256,6 @@ fn uuid(id: &ID) -> Result<Uuid> {
         .ok()
         .filter(|value| !value.is_nil())
         .ok_or_else(|| refused("MALFORMED"))
-}
-
-fn revision(value: f64) -> Result<i64> {
-    if !(1.0..=9_007_199_254_740_991.0).contains(&value) || value.fract() != 0.0 {
-        return Err(refused("invalid_answer"));
-    }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the range and fractional part were checked"
-    )]
-    let revision = value as i64;
-    Ok(revision)
 }
 
 fn refusal(error: &Error) -> async_graphql::Error {

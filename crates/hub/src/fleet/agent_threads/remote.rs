@@ -6,6 +6,7 @@ mod audit;
 mod commands;
 mod control;
 mod grant;
+pub(in crate::fleet) mod hub;
 mod model;
 mod pace;
 mod store;
@@ -16,6 +17,7 @@ pub(in crate::fleet) use attempt::{candidate, claim, dispatch, evidence, replace
 pub(in crate::fleet) use audit::Actor;
 pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result, valid_prompt};
 pub(in crate::fleet) use control::{control, upload};
+pub(crate) use hub::HubPlace;
 pub(in crate::fleet) use model::*;
 pub(in crate::fleet) use pace::Caller;
 pub(crate) use pace::MutationPace;
