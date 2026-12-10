@@ -1,0 +1,98 @@
+# The K1 and K10 change for the sessions of all computers: import a session into Code, and start a session
+# on a chosen node or on the hub. Section 6.16.1 of docs/proposals/agent-threads.md. Approved under CON-001 by
+# R-770 (2026-12-08), with OD-THR148 A, OD-THR149 A, OD-THR150 B, OD-THR151 A and OD-THR152 A.
+# Built: the hub serves it (TH208) and the commands and tools use it (TH211); R-773 records it.
+# TH208 moved these definitions into schema.graphql (as TH31 did for R-460) and the K10 text at the end of
+# this file into Section 6.5 of work-route.md; those copies are the contract now. R-773 also lets
+# `stopAgentThread` take the thread alone (`kind`; see schema.graphql). This text changes only by a ruling.
+# Requirements: THR-286 to THR-289 (approved as changed, R-767), THR-281, THR-264, THR-290; the
+# exception of MCP-006 in docs/plans/cli-mcp-plan.md (R-766, item 5; R-767, item 1).
+# The rules for tokens, guards, errors, audit entries, logs and the threat model are in Section 6.16.1.
+#
+# Marks: NEW is a new type, field, argument or root field. CHANGED changes a definition of schema.graphql.
+# A line that came from a decision names it (OD-THR148 to OD-THR152, decided by R-770 as each line says).
+#
+# Tokens, as each description says them (the words of contracts/code-bots.graphql):
+#   "Any token": each authenticated token, also an API key of scope READ.
+#   "Write": a login, browser or command-line token, or an API key of scope WRITE; also a request that
+#   declares an AI agent, so an MCP tool can call it (R-766, item 5; R-767, item 1).
+#   "Person only": a login, browser or command-line token. Never an API key, and FORBIDDEN for a request
+#   that declares an AI agent (LOG-016).
+#
+# Text rules: no field holds the content of a session (THR-287). No audit entry or log holds a prompt, a
+# title or any content of a session (LOG-007, THR-044).
+
+# ---------------------------------------------------------------- the import (OD-THR148 A)
+
+# CHANGED root field. schema.graphql has today:
+#   agentSessionReferences(device: ID, program: String, project: String, first: Int! = 50, after: String): AgentSessionReferencePage!
+# This draft adds the filter `imported` (NEW argument). The token rule does not change (any token).
+#   agentSessionReferences(device: ID, program: String, project: String, imported: Boolean, first: Int! = 50, after: String): AgentSessionReferencePage!
+# `imported: true` gives the sessions of the inbox of Code (THR-286); `false` gives the others; absent gives all.
+
+extend type AgentSessionReference {
+  "NEW. When the session was imported into Code. Null when it is not imported (THR-286, OD-THR148 A)."
+  importedAt: DateTime
+  "NEW. False when the node no longer lists the session (K8 Section 13.1). The hub keeps an imported reference that the node no longer lists; it removes a reference that is not imported."
+  listed: Boolean!
+}
+
+extend type Mutation {
+  "NEW. Put a session of a node into the inbox of Code (THR-286). The hub keeps the reference only, never content (THR-287, OD-THR148 A). Importing an imported session returns it unchanged. NOT_FOUND for an unknown reference. Write."
+  importAgentSession(reference: ID!): AgentSessionReference!
+  "NEW. Take a session out of the inbox of Code. The session on the node does not change. When the node no longer lists it, the hub removes the reference. False when it was not imported. Write."
+  removeAgentSessionImport(reference: ID!): Boolean!
+
+  "NEW. Start a session of an agent program on a node, or on the hub, with a first prompt (THR-281, THR-289). On a node it is a start through the hub (R-458, K10 Section 6.5) with the same launch, receipt and retry rules as startAgentThread. Write for a new session (OD-THR149 A). `continues` is Person only (OD-THR149 A). FORBIDDEN for an API key of scope READ."
+  startAgentSession(input: AgentSessionStartInput!): AgentThreadLaunchReceipt!
+}
+
+"NEW. The start of a session (Section 6.16.1)."
+input AgentSessionStartInput {
+  "A UUID that the caller makes once for one start and keeps for each retry (K10 Section 6.5 B)."
+  launch: ID!
+  "The node. Null means the hub (OD-THR151 A)."
+  device: ID
+  program: AgentThreadLaunchProgram!
+  "The repository of the project, host/owner/name (the K8 repository rule)."
+  project: String!
+  "The folder on the node. Absent: the hub takes the one fresh offer of agentThreadStartTargets for this node, program and project; none or more than one is VALIDATION. Must be absent on the hub: the hub makes a worktree (THR-271)."
+  folder: String
+  "The mode of THR-033. Absent: the first mode of THR-033. The ceiling that the owner set at the machine still applies (K10 Section 6.5 A)."
+  access: String
+  prompt: String!
+  "An imported reference to continue (THR-288). Its node and program must be device and program. Person only (OD-THR149 A)."
+  continues: ID
+  "True when the person or the tool saw the warning of THR-290 about the load of a small hub. Must be true for a start on the hub when Bot.hubLoadWarning would be true, or VALIDATION."
+  hubLoad: Boolean! = false
+}
+
+# ---------------------------------------------------------------- prompt and stop (OD-THR152 A)
+
+# CHANGED token rule of two root fields of schema.graphql, with no change of their types:
+#   sendAgentThreadPrompt(input: AgentThreadPromptInput!)   "Person only" becomes "Write".
+#   stopAgentThread(input: AgentThreadStopInput!)            "Person only" becomes "Write".
+# answerAgentThreadRequest stays Person only: an answer is a trust decision (MCP-005, THR-031).
+# agentThreadStartTargets, agentThreadControl, agentThreadLaunch and agentThreadCommand stay Person only (K10
+# Section 6.5 D). A tool reads the result of a start from the receipt that the mutation returns.
+
+# ---------------------------------------------------------------- K10, Section 6.5 (draft text)
+
+# A. The parameters of an `agent_thread` item gain two optional members:
+#   "session": the identifier of a session in its program, 1 to 64 bytes of [0-9A-Za-z_-] (as K8 Section 13.1).
+#     Present only for a start that continues an imported session (`continues`). The daemon checks, at the claim
+#     and again before the start: the program has a session with this identifier in the list that the daemon
+#     reports (K8 Section 13.1); the working folder of that session, made real, is `folder`, below a folder of
+#     the list of "Threads may start here" and not excluded by AIS-008. Else it refuses with the new cause
+#     `session_unknown` (added to the table of K10 Section 5). The runner continues that session in the program
+#     (Claude Code: resume by identifier; Codex: resume of the thread). Not verified in this draft: task TH209
+#     measures each program.
+#   "unattended": true for a start by an API key or a request that declares an AI agent (OD-THR150 B). Then the
+#     daemon also needs the switch "takes work" (USE-004) on, as for the run of a bot (OD-THR133), and refuses
+#     with `switch_off` when it is off. The hub also refuses at admission when the last claim of the device said
+#     `switch: off`.
+# B. `parameters.account` is the operator of the identity of the request (access.operators.id), for each token
+#   of the Write tier: the operator who owns the API key, or the person. Part B of K10 Section 6.5 does not
+#   change otherwise.
+# C. No other change. A start on the hub (device null) makes no K10 item: the runner of the hub starts it
+#   (TH204, TH210), and the receipt goes from `queued` to `started` or `refused`.

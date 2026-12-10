@@ -99,6 +99,37 @@ pub(super) async fn record_summary(
     })
 }
 
+/// Writes the summary of the thread of a run on the hub: its ID is the ID of the run (its runner
+/// ID), and it has no device (R-778). An older revision changes nothing.
+pub(super) async fn record_hub_summary(
+    tx: &mut PgConnection,
+    row: &ThreadSummary,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO agent_threads.summaries AS old (
+            id, device_id, placement, runner_id, program, state, title, started_at, activity_at,
+            repository, revision, first_published_at
+        )
+        VALUES ($1, NULL, 'hub', $1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp())
+        ON CONFLICT (runner_id) WHERE placement = 'hub' DO UPDATE SET
+            program = EXCLUDED.program, state = EXCLUDED.state, title = EXCLUDED.title,
+            started_at = EXCLUDED.started_at, activity_at = EXCLUDED.activity_at,
+            repository = EXCLUDED.repository, revision = EXCLUDED.revision
+        WHERE old.revision < EXCLUDED.revision",
+    )
+    .bind(row.runner_id)
+    .bind(&row.program)
+    .bind(&row.state)
+    .bind(&row.title)
+    .bind(row.started_at)
+    .bind(row.activity_at)
+    .bind(row.repository.as_deref())
+    .bind(row.revision)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 pub(super) async fn list(
     pool: &PgPool,
     filter: Filter,
@@ -172,6 +203,39 @@ pub(super) async fn snapshot(
     .await?;
     tx.commit().await?;
     Ok(Some((summary, entries)))
+}
+
+/// The text of the last message of the agent itself (not of a sub agent) in the thread `id` of
+/// `device` (`None` for a thread on the hub), when no request to the person comes after it: a
+/// node's `asked`, or the `request` that the runner of the hub keeps as said.
+pub(super) async fn final_message(
+    pool: &PgPool,
+    id: Uuid,
+    device: Option<Uuid>,
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT m.content #>> '{event,text}'
+         FROM agent_threads.summaries s
+         JOIN LATERAL (
+            SELECT e.sequence, e.content FROM agent_threads.entries e
+            WHERE e.thread_id = s.id AND e.content ->> 'change' = 'said'
+              AND e.content #>> '{event,kind}' = 'message'
+              AND e.content #>> '{event,parent}' IS NULL
+            ORDER BY e.sequence DESC LIMIT 1
+         ) m ON true
+         WHERE s.id = $1 AND s.device_id IS NOT DISTINCT FROM $2
+           AND NOT EXISTS (
+            SELECT 1 FROM agent_threads.entries later
+            WHERE later.thread_id = s.id AND later.sequence > m.sequence
+              AND (later.content ->> 'change' = 'asked'
+                OR (later.content ->> 'change' = 'said'
+                    AND later.content #>> '{event,kind}' = 'request')))",
+    )
+    .bind(id)
+    .bind(device)
+    .fetch_optional(pool)
+    .await
+    .map(Option::flatten)
 }
 
 pub(super) async fn last_sequence(conn: &mut PgConnection, id: Uuid) -> Result<i64, sqlx::Error> {

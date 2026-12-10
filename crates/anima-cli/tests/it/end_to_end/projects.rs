@@ -53,7 +53,7 @@ async fn synced(anima: &Anima, want: usize) -> Vec<String> {
     panic!("the sync did not import the repositories");
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_030_the_command_line_and_mcp_see_the_projects_the_engine_imported(pool: PgPool) {
     let (hub, stub) = RealHub::with_github(pool).await;
     github::repositories(&stub, &["me/site", "me/blog"]);

@@ -7,7 +7,7 @@ use super::{database_now, enrolled_pve, push, pve};
 use crate::fleet::devices;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_016_daemon_reports_update_the_distribution_and_unusable_values_keep_it(pool: PgPool) {

@@ -1,0 +1,30 @@
+# `anima code bot get`, and the definition that `change` lays its flags over.
+query BotGet($id: ID!) {
+  bot(id: $id) {
+    id
+    name
+    handle
+    program
+    projectId
+    repositoryId
+    place { deviceId folder }
+    instructions
+    schedule { time days everyHours timeZone }
+    events
+    askers { account login }
+    workers
+    workerCaution
+    state
+    reason
+    reasonUntil
+    nextAt
+    activeRun
+    activeWorkers
+    skippedWhilePaused
+    terms { confirmedAt revision program place { deviceId folder } }
+    hubLoadWarning
+    revision
+    createdAt
+    changedAt
+  }
+}

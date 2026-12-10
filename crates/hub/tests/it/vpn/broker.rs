@@ -182,7 +182,7 @@ async fn shown_with(pool: &PgPool, broker: Broker) -> Value {
     shown["vpn"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_nodes_reply_is_merged_as_waiting_routes(pool: PgPool) {
     let fake = start(Duration::ZERO, |_| Some(ok(&nodes_value())));
 
@@ -204,7 +204,7 @@ async fn vp_7_nodes_reply_is_merged_as_waiting_routes(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_missing_socket_is_not_installed(pool: PgPool) {
     let folder = tempfile::tempdir().unwrap();
     let broker = Broker::new(folder.path().join("broker.sock"));
@@ -215,7 +215,7 @@ async fn vp_7_a_missing_socket_is_not_installed(pool: PgPool) {
     assert_eq!(shown["sites"][1]["waitingRouter"], Value::Null);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_eof_with_no_reply_is_unreadable(pool: PgPool) {
     let fake = start(Duration::ZERO, |_| None);
 
@@ -226,7 +226,7 @@ async fn vp_7_eof_with_no_reply_is_unreadable(pool: PgPool) {
     assert_eq!(shown["nodes"][1]["waitingRoutes"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_reply_over_64_kib_is_refused(pool: PgPool) {
     let mut value = nodes_value();
     value["nodes"][0]["name"] = "m".repeat(64 * 1024).into();
@@ -237,7 +237,7 @@ async fn vp_7_a_reply_over_64_kib_is_refused(pool: PgPool) {
     assert_eq!(shown["broker"], "FAILED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_7_a_mutation_during_a_read_takes_its_turn(pool: PgPool) {
     let fake = start(Duration::from_millis(300), |line| {
         let request: Value = serde_json::from_str(line).unwrap();
@@ -269,7 +269,7 @@ async fn vp_7_a_mutation_during_a_read_takes_its_turn(pool: PgPool) {
     assert_eq!(fake.seen().len(), 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bd_15_a_read_while_another_call_holds_the_turn_does_not_connect(pool: PgPool) {
     let fake = start(Duration::from_millis(300), |_| Some(ok(&nodes_value())));
     let broker = fake.broker();

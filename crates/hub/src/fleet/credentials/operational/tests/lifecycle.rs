@@ -14,7 +14,7 @@ fn states(key: &super::OperationalKey) -> Vec<(i32, VersionState)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_key_has_one_active_version_and_a_new_one_supersedes_the_old(pool: PgPool) {
@@ -45,7 +45,7 @@ async fn r_147_a_key_has_one_active_version_and_a_new_one_supersedes_the_old(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_superseded_version_is_given_no_more(pool: PgPool) {
@@ -63,7 +63,7 @@ async fn r_147_a_superseded_version_is_given_no_more(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_revoked_key_is_given_nothing_and_names_who_still_holds_it(pool: PgPool) {
@@ -92,7 +92,7 @@ async fn r_147_a_revoked_key_is_given_nothing_and_names_who_still_holds_it(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_147_a_key_past_its_expiry_reads_expired_and_is_given_no_more(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn r_147_a_key_past_its_expiry_reads_expired_and_is_given_no_more(pool: Pg
     assert_eq!(current, Vec::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_147_an_ended_value_is_deleted_30_days_after_it_ended(pool: PgPool) {
     let now = database_now(&pool).await;
     let desk = Desk::new(&pool);
@@ -151,7 +151,7 @@ async fn r_147_an_ended_value_is_deleted_30_days_after_it_ended(pool: PgPool) {
     assert!(lengths[1] > 0, "the active value stays");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_147_a_version_that_expired_stays_ended_when_the_expiry_moves_later(pool: PgPool) {
     let now = database_now(&pool).await;
     let desk = Desk::new(&pool);
@@ -175,7 +175,7 @@ async fn r_147_a_version_that_expired_stays_ended_when_the_expiry_moves_later(po
     assert_eq!(changed.active_version(), None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_147_a_key_past_its_expiry_takes_no_new_value_until_the_expiry_moves(pool: PgPool) {
     let now = database_now(&pool).await;
     let desk = Desk::new(&pool);
@@ -193,7 +193,7 @@ async fn r_147_a_key_past_its_expiry_takes_no_new_value_until_the_expiry_moves(p
     assert_eq!(states(&read), [(1, VersionState::Expired)], "no version 2");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_147_a_revoke_with_no_active_version_is_refused_and_writes_nothing(pool: PgPool) {
     let now = database_now(&pool).await;
     let desk = Desk::new(&pool);

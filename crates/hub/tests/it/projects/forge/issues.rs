@@ -19,7 +19,7 @@ const COMMENTS: &str = "query($repository: ID!, $number: Int!) { issueComments(r
     $repository, number: $number) { edges { node { id authorLogin body bodyCut createdAt \
     updatedAt url } } pageInfo { hasNextPage } read { stale } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_the_issue_list_has_no_pull_requests(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -52,7 +52,7 @@ async fn prj_031_the_issue_list_has_no_pull_requests(pool: PgPool) {
     assert_eq!(response["data"]["issues"]["pageInfo"]["hasNextPage"], false);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_a_page_of_only_pull_requests_still_has_a_next_page(pool: PgPool) {
     let forge = forge(&pool).await;
     let pulls: Vec<Value> = (1..=100).map(pull_as_issue).collect();
@@ -70,7 +70,7 @@ async fn prj_031_a_page_of_only_pull_requests_still_has_a_next_page(pool: PgPool
     assert!(forge.heard("/issues")[1].contains("page=2"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_one_issue_is_null_when_missing_or_a_pull_request(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/issues/3", &issue(3));
@@ -89,7 +89,7 @@ async fn prj_031_one_issue_is_null_when_missing_or_a_pull_request(pool: PgPool) 
     assert_eq!(refused["errors"][0]["extensions"]["code"], "VALIDATION");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_comments_come_oldest_first_in_k1_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -123,7 +123,7 @@ async fn prj_031_comments_come_oldest_first_in_k1_shape(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_a_body_is_cut_at_20000_characters_and_marked(pool: PgPool) {
     let forge = forge(&pool).await;
     let mut long = issue(8);
@@ -144,7 +144,7 @@ async fn prj_031_a_body_is_cut_at_20000_characters_and_marked(pool: PgPool) {
     assert_eq!(node["labels"].as_array().unwrap().len(), 20);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_issues_off_is_conflict(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(

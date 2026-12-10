@@ -54,7 +54,7 @@ pub async fn site_and_device(anima: &Anima) -> String {
     device.json()["id"].as_str().expect("an id").to_owned()
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_a_write_key_changes_only_what_int_003_permits(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -98,7 +98,7 @@ async fn int_003_a_write_key_changes_only_what_int_003_permits(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_keys_are_made_for_a_user_or_an_agent_and_a_read_key_changes_nothing(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -144,7 +144,7 @@ async fn int_003_keys_are_made_for_a_user_or_an_agent_and_a_read_key_changes_not
     assert_eq!(left, expected);
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_key_made_with_permission_device_policy_sets_a_device_policy(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -197,7 +197,7 @@ async fn r_335_a_key_made_with_permission_device_policy_sets_a_device_policy(poo
     );
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_read_key_cannot_be_made_with_a_permission_and_a_key_cannot_grant_one(
     pool: PgPool,
 ) {

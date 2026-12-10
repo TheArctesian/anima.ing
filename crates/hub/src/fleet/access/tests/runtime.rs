@@ -12,7 +12,7 @@ use crate::fleet::access::{
     tokens::{Scope, Token, TokenKind},
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_006_r_016_runtime_role_runs_the_login_flow_on_access_tables(pool: PgPool) {
     // Detached: a connection whose role changed must not return to the pool (R-019).
     let mut conn = pool.acquire().await.unwrap().detach();

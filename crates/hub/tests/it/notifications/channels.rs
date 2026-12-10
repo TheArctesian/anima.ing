@@ -8,7 +8,7 @@ use super::harness::{
     instant, now, run, schema_for, stored_row, update, validation_fields, webhook,
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_005_a_webhook_reads_back_with_its_origin_and_header_names_only(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;
@@ -36,7 +36,7 @@ async fn sec_005_a_webhook_reads_back_with_its_origin_and_header_names_only(pool
     assert_ne!(sealed, Vec::<u8>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_each_kind_is_created_with_the_k1_defaults(pool: PgPool) {
     let schema = schema_for(&pool);
     let ntfy = create(
@@ -87,7 +87,7 @@ async fn not_002_each_kind_is_created_with_the_k1_defaults(pool: PgPool) {
     holds_no_secret("the channel list", &Value::Array(listed).to_string());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_mobile_channel_seals_its_relay_credentials_and_requires_the_token_for_a_new_url(
     pool: PgPool,
 ) {
@@ -119,7 +119,7 @@ async fn a_mobile_channel_seals_its_relay_credentials_and_requires_the_token_for
     assert!(validation_fields(&changed).contains(&"settings.mobile.token".to_owned()));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_an_explicit_null_takes_the_k1_default(pool: PgPool) {
     let schema = schema_for(&pool);
     let hook = create(
@@ -158,7 +158,7 @@ async fn not_002_an_explicit_null_takes_the_k1_default(pool: PgPool) {
     assert_eq!(apprise["settings"]["tags"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_a_taken_name_is_a_validation_error_on_name(pool: PgPool) {
     let schema = schema_for(&pool);
     create(&schema, webhook("Ops hook")).await;
@@ -172,7 +172,7 @@ async fn not_002_a_taken_name_is_a_validation_error_on_name(pool: PgPool) {
     assert_eq!(channels(&schema).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cr_14_6_an_invalid_channel_is_refused_by_field_and_nothing_is_stored(pool: PgPool) {
     let schema = schema_for(&pool);
     let input = json!({ "name": "", "settings": { "webhook": {
@@ -187,7 +187,7 @@ async fn cr_14_6_an_invalid_channel_is_refused_by_field_and_nothing_is_stored(po
     assert_eq!(channels(&schema).await, Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_an_input_that_cannot_be_read_is_refused_without_quoting_it(pool: PgPool) {
     let schema = schema_for(&pool);
     let shapes = [
@@ -204,7 +204,7 @@ async fn log_007_an_input_that_cannot_be_read_is_refused_without_quoting_it(pool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_delete_removes_the_channel_and_a_second_delete_finds_nothing(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;

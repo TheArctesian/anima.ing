@@ -13,7 +13,7 @@ const REQUEST: &str = "6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55";
 
 fn summary() -> Value {
     json!({
-        "id": THREAD, "deviceId": DEVICE, "program": "claude_code", "state": "needs_you",
+        "id": THREAD, "deviceId": DEVICE, "onHub": false, "program": "claude_code", "state": "needs_you",
         "title": "Login fix", "startedAt": "2026-12-07T09:00:00Z",
         "activityAt": "2026-12-07T09:05:00Z", "repository": "anima.ing",
         "question": { "request": REQUEST, "text": "Push fix/812-login?\u{1b}[31m",

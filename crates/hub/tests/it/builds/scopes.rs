@@ -16,7 +16,7 @@ fn forbidden(message: &str) -> (String, String) {
     (message.to_owned(), "FORBIDDEN".to_owned())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_is_refused_on_every_operator_field(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -36,7 +36,7 @@ async fn bld_022_a_builder_token_is_refused_on_every_operator_field(pool: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_an_operator_token_is_refused_on_every_builder_field(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -49,7 +49,7 @@ async fn bld_022_an_operator_token_is_refused_on_every_builder_field(pool: PgPoo
     assert_eq!(error(&response), forbidden(NOT_BUILDER));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_024_a_builder_token_from_another_address_is_refused(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -69,7 +69,7 @@ async fn bld_024_a_builder_token_from_another_address_is_refused(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_023_a_revoked_builder_token_stops_working(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -89,7 +89,7 @@ async fn bld_023_a_revoked_builder_token_stops_working(pool: PgPool) {
     assert_eq!(listed["builders"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_023_the_builder_token_is_kept_only_as_its_hash_for_180_days(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

@@ -10,14 +10,18 @@ use super::refused;
 
 macro_rules! tags {
     ($name:ident: $($variant:ident),+) => {
+        tags!(pub(super) $name: $($variant),+);
+    };
+    ($visibility:vis $name:ident: $($variant:ident),+) => {
         #[derive(Clone, Copy, Eq, PartialEq, Enum, Deserialize, Serialize)]
         #[graphql(rename_items = "snake_case")]
         #[serde(rename_all = "snake_case")]
-        pub(super) enum $name { $($variant),+ }
+        $visibility enum $name { $($variant),+ }
     };
 }
 
-tags!(AgentThreadLaunchProgram: ClaudeCode, Codex);
+// The bots of Code name their program with this K1 enum too (THR-261, task TH189).
+tags!(pub(crate) AgentThreadLaunchProgram: ClaudeCode, Codex);
 tags!(AgentThreadAction: Prompt, Answer, Stop);
 tags!(AgentThreadRequestKind: Approval, Question);
 tags!(AgentThreadStopKind: Interrupt, End);

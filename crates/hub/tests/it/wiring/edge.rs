@@ -9,7 +9,7 @@ use crate::hub::{CLIENT, Hub, USERNAME, set_operator, start};
 const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_2_a_write_seals_with_the_vault_and_audits_the_operator_and_client(pool: PgPool) {

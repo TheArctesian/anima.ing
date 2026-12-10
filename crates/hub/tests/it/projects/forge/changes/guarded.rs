@@ -115,7 +115,7 @@ async fn as_agent(forge: &Forge, token: &str, query: &str, variables: Value) -> 
     serde_json::from_str(&text).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_the_five_roots_refuse_every_api_key_and_take_a_login_token(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);
@@ -161,7 +161,7 @@ async fn d_23_the_five_roots_refuse_every_api_key_and_take_a_login_token(pool: P
 const VALUE: &str = "INPUT-VALUE-SECRET-9035";
 const ANSWERED: &str = "GITHUB-ANSWERED-6402";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_workflow_input_value_and_githubs_answer_are_never_kept(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

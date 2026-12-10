@@ -54,7 +54,7 @@ async fn put_host_key(conn: &mut PgConnection, device: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_006_r_016_runtime_role_reads_and_writes_host_keys(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn host_key_scans(conn: &mut PgConnection) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_005_host_keys_reads_many_devices_in_one_query(pool: PgPool) {
@@ -106,7 +106,7 @@ async fn api_005_host_keys_reads_many_devices_in_one_query(pool: PgPool) {
     assert_eq!(host_key_scans(&mut tx).await, 4);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn api_005_host_keys_of_no_devices_runs_no_query(pool: PgPool) {
     let mut tx = pool.begin().await.unwrap();
     // After an error PostgreSQL refuses every statement until the transaction ends.
@@ -143,7 +143,7 @@ async fn accept(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_accepting_a_certificate_replaces_the_device_s_previous_one(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn certificate_scans(conn: &mut PgConnection) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_005_server_certificates_reads_only_devices_with_one_in_one_query(pool: PgPool) {
@@ -218,7 +218,7 @@ async fn api_005_server_certificates_reads_only_devices_with_one_in_one_query(po
     assert_eq!(stored[&device(DOCKER_HOST)], docker);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn api_005_server_certificates_of_no_devices_runs_no_query(pool: PgPool) {
     let mut tx = pool.begin().await.unwrap();
     // After an error PostgreSQL refuses every statement until the transaction ends.

@@ -96,6 +96,26 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
         }),
         files: anima_hub::engine::files::Store::off(),
         reminders: anima_hub::engine::reminders::Live::default(),
+        runner: anima_hub::fleet::bots::runner::channel::Link::reported(
+            anima_hub::fleet::bots::runner::channel::Limits {
+                memory_mib: 4096,
+                processors: 2.0,
+                host_memory_mib: 16_384,
+                host_processors: 4,
+                free_disk_mib: 10_000,
+            },
+            2,
+        ),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
+            anima_hub::fleet::bots::schedule::Node {
+                up: true,
+                takes_work: Some(true),
+                threads_here: Some(true),
+            },
+            Vec::new(),
+        )),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
     }
 }
 

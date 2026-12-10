@@ -34,6 +34,8 @@
   import DevicePane from '../panel/device/DevicePane.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import { DeviceDockState } from './workspace/device-dock.svelte';
+  import BotWorkspace from '../bots/page/BotWorkspace.svelte';
+  import { botsState } from '../bots/context';
   import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
@@ -81,6 +83,7 @@
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
   let workspace = $state<CodeWorkspace>();
+  const bots = botsState();
   let sideFoot = $state<SideChatPane>();
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
@@ -178,12 +181,14 @@
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
     if (newOff !== null) return;
+    bots?.close();
     if (narrow) sheetOpen = false;
     draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
+    bots?.close();
     if (view.reach(id)) { if (narrow) sheetOpen = false; draft = null; return; }
     if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
@@ -303,6 +308,7 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
+  {#if bots?.bot !== undefined}<BotWorkspace {bots} inset={!shown || narrow} />{:else}
   {#snippet devicePane()}<DevicePane onScreenshot={screenshot?.attach} screenshotLabel={screenshot?.label} />{/snippet}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
@@ -326,6 +332,7 @@
     {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
     {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
+  {/if}
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}

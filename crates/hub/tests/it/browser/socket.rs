@@ -105,7 +105,7 @@ pub(crate) fn ack() -> Value {
 
 pub(crate) const FORBIDDEN: Result<Value, Option<u16>> = Err(Some(4403));
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_a_socket_from_the_public_origin_signs_in_by_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -129,7 +129,7 @@ async fn d_3_a_socket_from_the_public_origin_signs_in_by_cookie(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_a_socket_from_another_origin_ignores_the_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -156,7 +156,7 @@ async fn d_3_a_socket_from_another_origin_ignores_the_cookie(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_on_a_socket_the_payload_bearer_wins_and_must_not_be_a_browser_token(pool: PgPool) {
     set_operator(&pool).await;
     let login = Hub::new(&pool, start()).token().await;
@@ -231,7 +231,7 @@ pub(crate) async fn serve_watched(pool: &PgPool, clock: Arc<dyn Clock>) -> Serve
     serve(Router::new().route("/graphql", route)).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_a_cookie_socket_closes_when_its_token_is_deleted(pool: PgPool) {
     set_operator(&pool).await;
     let token = browser_token(&browser_hub(&pool, start())).await;
@@ -253,7 +253,7 @@ async fn d_3_a_cookie_socket_closes_when_its_token_is_deleted(pool: PgPool) {
     assert_eq!(receive(&mut socket).await, FORBIDDEN);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_a_cookie_socket_closes_at_the_token_expiry(pool: PgPool) {
     set_operator(&pool).await;
     let token = browser_token(&browser_hub(&pool, start())).await;

@@ -7,14 +7,16 @@ pub mod documents;
 pub mod drive;
 #[cfg(unix)]
 pub mod files;
+pub(crate) mod hub_sessions;
 pub(crate) mod hub_threads;
 #[cfg(unix)]
 pub mod listing;
 pub mod managed;
-mod remote_threads;
+pub(crate) mod remote_threads;
 pub mod report;
 #[cfg(unix)]
 pub mod runner;
+pub(crate) mod session_changes;
 pub mod sessions;
 pub mod threads;
 pub mod usage;
@@ -37,6 +39,15 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: remote_threads::RemoteCommand,
     },
+    /// Bots of Code: standing agents that the hub keeps (list, get, triggers, make, change,
+    /// pause, resume, stop, delete, askers, confirm).
+    Bot {
+        #[command(subcommand)]
+        command: crate::bots::BotCommand,
+    },
+    /// Show the state of the runner of the hub that runs bots: its version, slots, programs,
+    /// limits and route out, and why it takes no run when it takes none.
+    Runner(crate::bots::RunnerArgs),
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -152,6 +163,8 @@ impl AgentCommand {
         match self {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
+            Self::Bot { command } => command.run(invocation).await,
+            Self::Runner(args) => args.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,

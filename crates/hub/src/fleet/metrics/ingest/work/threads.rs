@@ -35,6 +35,20 @@ impl ThreadOffer {
             && self.types.iter().any(|kind| kind == "agent_thread")
             && self.kinds.iter().any(|kind| kind == "person")
     }
+
+    /// Whether the claim comes from the thread runner and offers only threads. Such a claim
+    /// must not write the machine record: its switch is always off and it holds no job, so it
+    /// would turn off the stored "takes work" switch (USE-004) and end the jobs that the work
+    /// runner holds.
+    fn runner_only(&self, base: &Claim) -> bool {
+        self.threads.is_some()
+            && self.types.iter().all(|kind| kind == "agent_thread")
+            && self.kinds.iter().all(|kind| kind == "person")
+            && base.switch == Switch::Off
+            && base.applications.is_off()
+            && base.build_recipes.is_none()
+            && base.holds.is_empty()
+    }
 }
 
 pub(super) async fn claim(
@@ -77,23 +91,27 @@ async fn issue(
     } else {
         None
     };
-    let regular = jobs::claim_in(
-        &mut tx,
-        &state.bus,
-        (holder.device, name, &base),
-        (
-            client,
-            state.clock.now(),
-            jobs::Dispatch {
-                device,
-                thread_at,
-                threads_on: offer.threads == Some(Switch::On),
-                model_policy: policy,
-            },
-        ),
-    )
-    .await
-    .map_err(Error::Jobs)?;
+    let regular = if offer.runner_only(&base) {
+        Claimed::Nothing
+    } else {
+        jobs::claim_in(
+            &mut tx,
+            &state.bus,
+            (holder.device, name, &base),
+            (
+                client,
+                state.clock.now(),
+                jobs::Dispatch {
+                    device,
+                    thread_at,
+                    threads_on: offer.threads == Some(Switch::On),
+                    model_policy: policy,
+                },
+            ),
+        )
+        .await
+        .map_err(Error::Jobs)?
+    };
     let answer = match (regular, candidate) {
         (Claimed::Job(job), _) => refusals::json(StatusCode::OK, &*job),
         (Claimed::Host(work), _) => refusals::json(StatusCode::OK, &*work),

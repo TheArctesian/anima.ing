@@ -4,6 +4,7 @@ mod asking;
 mod calls;
 mod changes;
 mod engine;
+mod engine_bots;
 mod engine_projects;
 mod engine_records;
 mod engine_repositories;

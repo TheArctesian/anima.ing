@@ -43,7 +43,7 @@ async fn link(pool: &PgPool, check: CheckId, channels: &[crate::ids::ChannelId])
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_001_observe_queues_one_row_per_enabled_channel_with_cleaned_placeholders(
@@ -73,7 +73,7 @@ async fn not_001_observe_queues_one_row_per_enabled_channel_with_cleaned_placeho
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_001_a_rollback_leaves_neither_rows_nor_state(pool: PgPool) {
@@ -95,7 +95,7 @@ async fn not_001_a_rollback_leaves_neither_rows_nor_state(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_001_the_same_down_sequence_sends_down_once_and_up_once(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn not_001_the_same_down_sequence_sends_down_once_and_up_once(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_001_no_channels_still_updates_state_and_queues_nothing(pool: PgPool) {
@@ -128,7 +128,7 @@ async fn not_001_no_channels_still_updates_state_and_queues_nothing(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_005_observe_reads_the_checks_resend_setting(pool: PgPool) {
@@ -158,7 +158,7 @@ async fn not_005_observe_reads_the_checks_resend_setting(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_006_observe_queues_an_expiry_with_days_and_marks_it_once(pool: PgPool) {
@@ -181,7 +181,7 @@ async fn not_006_observe_queues_an_expiry_with_days_and_marks_it_once(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_adopt_defaults_links_only_channels_on_by_default(pool: PgPool) {
@@ -206,7 +206,7 @@ async fn not_003_adopt_defaults_links_only_channels_on_by_default(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn api_005_for_checks_batches_channels_and_defaults_without_secrets(pool: PgPool) {
@@ -244,7 +244,7 @@ async fn api_005_for_checks_batches_channels_and_defaults_without_secrets(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn log_007_a_dirty_device_name_is_cleaned_and_a_201_character_check_name_is_cut_at_200(

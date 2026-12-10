@@ -57,7 +57,7 @@ async fn ended_by_end_session(pool: &PgPool, bench: &Bench, mut raw: tokio::net:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_002_d_10_end_session_during_the_sign_in_is_operator_and_opens_no_channel(
@@ -76,7 +76,7 @@ async fn sec_002_d_10_end_session_during_the_sign_in_is_operator_and_opens_no_ch
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_002_d_10_end_session_during_the_key_exchange_is_operator(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn sec_002_d_10_end_session_during_the_key_exchange_is_operator(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_10_shutdown_during_the_opening_is_hub_shutdown(pool: PgPool) {
@@ -126,7 +126,7 @@ async fn d_10_shutdown_during_the_opening_is_hub_shutdown(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_client_that_leaves_during_the_opening_is_operator(pool: PgPool) {

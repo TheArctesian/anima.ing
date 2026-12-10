@@ -94,7 +94,7 @@ async fn payloads(stream: &mut BoxStream<'static, Response>) -> Vec<String> {
     sent
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_018_log_007_the_key_and_token_are_nowhere_after_connect_and_sync(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -168,7 +168,7 @@ async fn prj_018_log_007_the_key_and_token_are_nowhere_after_connect_and_sync(po
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_log_007_the_conversion_reply_secrets_are_in_no_log_or_error(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

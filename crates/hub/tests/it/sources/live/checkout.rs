@@ -17,7 +17,7 @@ const REVOKE: &str = "/installation/token";
 const CHECKOUT_TOKEN: &str = "fixture-checkout";
 const REPOSITORY_ID: NonZeroU64 = NonZeroU64::new(127).unwrap();
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_checkout_uses_one_repository_and_leaves_the_installation_cache_unchanged(pool: PgPool) {
     let (kit, account) = live_kit(&pool).await;
     let scheduling = kit.at(start());
@@ -62,7 +62,7 @@ async fn a_checkout_uses_one_repository_and_leaves_the_installation_cache_unchan
     });
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_checkout_refuses_and_revokes_a_token_without_proof_of_narrow_scope(pool: PgPool) {
     let (kit, account) = live_kit(&pool).await;
     let scheduling = kit.at(start());
@@ -102,7 +102,7 @@ async fn a_checkout_refuses_and_revokes_a_token_without_proof_of_narrow_scope(po
     });
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_checkout_token_is_revoked_if_the_account_pauses_during_minting(pool: PgPool) {
     let (kit, account) = live_kit(&pool).await;
     let expires = start() + TimeDelta::hours(1);

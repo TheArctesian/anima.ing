@@ -79,7 +79,7 @@ fn who(node: &Value) -> (Value, Value, Value) {
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_014_each_request_is_recorded_with_its_kind(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -131,7 +131,7 @@ async fn log_014_each_request_is_recorded_with_its_kind(pool: PgPool) {
     assert!(!kinds.contains(&&Value::Null), "every new event has a kind");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_020_the_audit_list_filters_by_actor_kind(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -151,7 +151,7 @@ async fn log_020_the_audit_list_filters_by_actor_kind(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_018_no_entry_holds_a_token_or_a_key(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -187,7 +187,7 @@ async fn log_018_no_entry_holds_a_token_or_a_key(pool: PgPool) {
     assert!(names.contains(&Some("claude".to_owned())));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_006_an_entry_from_before_the_actor_kinds_reads_back_with_none(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -239,7 +239,7 @@ async fn log_006_an_entry_from_before_the_actor_kinds_reads_back_with_none(pool:
     assert_eq!(old_event["node"]["actorKind"], Value::Null);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_015_made_for_cannot_change(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -263,7 +263,7 @@ async fn socket_kind(pool: &PgPool, payload: Value) -> ActorKind {
     identity.operator().unwrap().actor.kind()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_016_a_socket_declares_in_its_connection_init(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

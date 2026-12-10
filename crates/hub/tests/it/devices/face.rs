@@ -9,7 +9,7 @@ fn id(text: &str) -> DeviceId {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k3_get_returns_every_field_with_tags_and_ssh(pool: PgPool) {
@@ -34,7 +34,7 @@ async fn k3_get_returns_every_field_with_tags_and_ssh(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k3_get_of_an_unknown_id_is_not_found(pool: PgPool) {
@@ -44,7 +44,7 @@ async fn k3_get_of_an_unknown_id_is_not_found(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k3_list_returns_all_devices_in_name_byte_order(pool: PgPool) {
@@ -58,7 +58,7 @@ async fn k3_list_returns_all_devices_in_name_byte_order(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k3_in_maintenance_is_true_only_for_jellyfin(pool: PgPool) {
@@ -80,7 +80,7 @@ async fn k3_in_maintenance_is_true_only_for_jellyfin(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_025_a_detected_os_is_written_only_over_other(pool: PgPool) {

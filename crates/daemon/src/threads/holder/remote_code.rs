@@ -11,7 +11,7 @@ mod pending;
 use pending::keep_or_end;
 pub(super) use pending::{end_pending, reap_pending, recover_stale};
 
-use agent_threads::drive::{Launch, Program, SessionStart};
+use agent_threads::drive::{Launch, Program};
 use tokio::time::Instant;
 
 use super::{Shared, locked};
@@ -231,7 +231,7 @@ fn prepare(
         mode: order.mode,
         model: None,
         effort: None,
-        session: SessionStart::New(order.request.runner),
+        session: parameters.session_start(order.request.runner)?,
     }
     .invocation()
     .ok()?;

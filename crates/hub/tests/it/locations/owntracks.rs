@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use super::{LocationHub, NOW, count, fix, logs};
 use crate::hub::{error, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_145_an_owntracks_post_is_stored_once_with_its_provider_and_both_times(pool: PgPool) {
     assert_eq!(start().timestamp(), NOW, "the fixture time of these tests");
     let hub = LocationHub::new(&pool).await;
@@ -49,7 +49,7 @@ async fn r_145_an_owntracks_post_is_stored_once_with_its_provider_and_both_times
     assert!(sample["altitudeM"].is_null() && sample["speedMps"].is_null());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_146_log_007_a_position_is_sealed_and_no_log_holds_it_or_the_token(pool: PgPool) {
     let hub = LocationHub::new(&pool).await;
     let (_, token) = hub.ingest_token("Phone").await;
@@ -88,7 +88,7 @@ async fn r_146_log_007_a_position_is_sealed_and_no_log_holds_it_or_the_token(poo
     assert_eq!(reads[0]["count"], 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_145_the_owntracks_path_refuses_a_wrong_a_revoked_and_a_login_token(pool: PgPool) {
     let hub = LocationHub::new(&pool).await;
     let (id, token) = hub.ingest_token("Phone").await;
@@ -136,7 +136,7 @@ async fn r_145_the_owntracks_path_refuses_a_wrong_a_revoked_and_a_login_token(po
     assert_eq!(error(&answer).1, "UNAUTHENTICATED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_stored_fix_writes_no_event_and_each_ended_hour_one_audit_entry(pool: PgPool) {
     let hub = LocationHub::new(&pool).await;
     let (_, token) = hub.ingest_token("Phone").await;

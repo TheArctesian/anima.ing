@@ -12,7 +12,7 @@ use crate::{logs::Capture, sources::unreachable};
 const REPLY_MARKER: &str = "REPLY-BODY-MARKER-3333";
 const CHANGE_MARKER: &str = "CHANGE-BODY-MARKER-4444";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_the_token_and_the_bodies_are_in_no_log_line_or_error(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

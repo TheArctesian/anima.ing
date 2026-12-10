@@ -49,6 +49,10 @@ fn io_error(step: &'static str) -> impl FnOnce(io::Error) -> BackupError {
     move |source| BackupError::Io { step, source }
 }
 
+/// The table whose rows no backup holds: the sealed copies of the sign-ins of agent programs that
+/// the hub keeps for its bots (THR-264, task TH204). A backup leaves the hub; the copy must not.
+pub const NEVER_BACKED_UP: &str = "bots.hub_sign_ins";
+
 /// Writes a backup of the hub's database to `file`, with mode 0600; it appears whole or not at all.
 ///
 /// # Errors
@@ -80,7 +84,10 @@ pub fn write(tree: &Tree, layout: &Layout, file: &Path) -> Result<(), BackupErro
     let dumped = command
         .args(["--username", SUPERUSER, "--format", "custom"])
         // `check` adds the `amcheck` extension; it is not a part of the hub's database.
-        .args(["--exclude-extension", "amcheck", DATABASE])
+        .args(["--exclude-extension", "amcheck"])
+        // The copies of sign-ins of agent programs stay on the hub (THR-264, TH204): the backup
+        // keeps the table and leaves out its rows.
+        .args(["--exclude-table-data", NEVER_BACKED_UP, DATABASE])
         .stdin(Stdio::null())
         .stdout(new.try_clone().map_err(io_error("make the backup file"))?)
         .stderr(Stdio::null())

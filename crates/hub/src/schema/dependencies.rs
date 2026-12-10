@@ -9,14 +9,17 @@ use crate::{
     config::Config,
     engine::{files, reminders, sources},
     fleet::{
-        builds, credentials::Vault, events::Bus, metrics, sessions::Live, targets::AddressPolicy,
-        vpn,
+        agent_threads, bots, builds, credentials::Vault, events::Bus, metrics, sessions::Live,
+        targets::AddressPolicy, vpn,
     },
 };
 
 /// What `main.rs` builds once and the schema hands to resolvers as context data (R-002).
 pub struct Dependencies {
     pub config: Arc<Config>,
+    /// The facts of the nodes for the gate of `runBot` (TH193); `main.rs` reads them from the
+    /// domains that hold them, as the schedule does.
+    pub bot_nodes: Arc<dyn bots::schedule::Nodes>,
     pub clock: Arc<dyn Clock>,
     pub pool: PgPool,
     pub bus: Bus,
@@ -52,4 +55,14 @@ pub struct Dependencies {
     /// The hub's one way to the open applications (K-E6 Section 5): the sender of the reminders
     /// gets a clone of this same value, so it counts the open `reminderFirings`.
     pub reminders: reminders::Live,
+    /// The hub's one handle of its runner (K12, TH215): `hubRunner` and the warning of a small
+    /// hub (`Bot.hubLoadWarning`, K12 Section 9) read it, and `main.rs` gives the socket of the
+    /// channel this same value.
+    pub runner: bots::runner::channel::Link,
+    /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
+    /// clone of this same value, or no read the schema asks reaches its node.
+    pub session_reads: agent_threads::sessions::Reads,
+    /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
+    /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
+    pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
 }

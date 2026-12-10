@@ -31,7 +31,7 @@ async fn asked_again(forge: &Forge) {
     assert_eq!(forge.heard("/issues").len(), 2, "the held list was dropped");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_create_issue_posts_the_title_body_and_labels_and_returns_the_new_issue(
     pool: PgPool,
 ) {
@@ -82,7 +82,7 @@ async fn od_e14_create_issue_posts_the_title_body_and_labels_and_returns_the_new
     asked_again(&forge).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_comment_is_posted_and_read_back_from_the_last_page(pool: PgPool) {
     let forge = forge(&pool).await;
     listed(&forge).await;
@@ -128,7 +128,7 @@ async fn od_e14_a_comment_is_posted_and_read_back_from_the_last_page(pool: PgPoo
     asked_again(&forge).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_closing_an_issue_patches_its_state_and_reason(pool: PgPool) {
     let forge = forge(&pool).await;
     listed(&forge).await;
@@ -171,7 +171,7 @@ async fn od_e14_closing_an_issue_patches_its_state_and_reason(pool: PgPool) {
     asked_again(&forge).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_opening_an_open_issue_sends_nothing_and_records_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/issues/3", &issue(3));
@@ -191,7 +191,7 @@ async fn od_e14_opening_an_open_issue_sends_nothing_and_records_nothing(pool: Pg
     assert!(audits(&pool).await.is_empty(), "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_reopening_sends_open_with_no_reason(pool: PgPool) {
     let forge = forge(&pool).await;
     let path = format!("{}/issues/4", super::super::BASE);

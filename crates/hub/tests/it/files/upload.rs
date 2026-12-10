@@ -14,7 +14,7 @@ use super::{BOOK, FileHub, count, photo, read_key, sha256};
 const QUERY: &str = "owner=book:isbn-9780141439518&name=cover.jpg&key=engine";
 const QUERY_BIN: &str = "owner=book:isbn-9780141439518&name=pages.bin&key=engine";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_001_the_same_bytes_are_stored_once_for_each_key(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let bytes = b"the same bytes".repeat(10);
@@ -46,7 +46,7 @@ async fn fil_001_the_same_bytes_are_stored_once_for_each_key(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_005_a_body_over_256_mb_is_refused_while_it_streams_and_leaves_no_piece(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     // Over the limit after the 4 096th part, streamed with no declared length.
@@ -64,7 +64,7 @@ async fn fil_005_a_body_over_256_mb_is_refused_while_it_streams_and_leaves_no_pi
     assert_eq!(hub.stored_files(), Vec::<std::path::PathBuf>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_005_a_declared_length_over_256_mb_is_refused_before_the_body_is_read(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let request = axum::http::Request::post(format!("/files/v1/attachments?{QUERY}"))
@@ -80,7 +80,7 @@ async fn fil_005_a_declared_length_over_256_mb_is_refused_before_the_body_is_rea
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_003_a_jpeg_is_sent_without_gps_and_the_stored_piece_does_not_change(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let original = photo::photo();
@@ -119,7 +119,7 @@ async fn fil_003_a_jpeg_is_sent_without_gps_and_the_stored_piece_does_not_change
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_003_a_file_that_is_not_a_jpeg_is_sent_as_it_is(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let made = hub.upload(QUERY, b"%PDF-1.7 not a photo").await;
@@ -131,7 +131,7 @@ async fn fil_003_a_file_that_is_not_a_jpeg_is_sent_as_it_is(pool: PgPool) {
     assert_eq!(sent, b"%PDF-1.7 not a photo");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_003_keep_location_keeps_the_position_only_when_asked(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let original = photo::photo();
@@ -166,7 +166,7 @@ async fn fil_003_keep_location_keeps_the_position_only_when_asked(pool: PgPool) 
     assert_eq!(listed[0]["latitude"], Value::Null);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_001_a_read_key_cannot_upload_and_no_token_gets_401(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let reader = read_key(&pool).await;
@@ -179,7 +179,7 @@ async fn fil_001_a_read_key_cannot_upload_and_no_token_gets_401(pool: PgPool) {
     assert_eq!(count(&pool, "attachment").await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_001_without_a_file_store_an_upload_is_unavailable_and_the_hub_serves(pool: PgPool) {
     let folders = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let hub = FileHub::with_store(&pool, Store::off(), folders).await;
@@ -196,7 +196,7 @@ async fn fil_001_without_a_file_store_an_upload_is_unavailable_and_the_hub_serve
     assert_eq!(listed["data"]["attachments"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_001_a_bad_owner_name_or_key_is_refused_by_field(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
 
@@ -219,7 +219,7 @@ async fn fil_001_a_bad_owner_name_or_key_is_refused_by_field(pool: PgPool) {
     assert!(!answer.to_string().contains("vault"), "no value is echoed");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_003_a_jpeg_with_broken_segments_is_sent_as_it_is(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     // The start of a JPEG, then a segment whose length says 1: no walk of the segments.
@@ -236,7 +236,7 @@ async fn fil_003_a_jpeg_with_broken_segments_is_sent_as_it_is(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_002_a_file_of_each_part_boundary_comes_back_as_it_was_sent(pool: PgPool) {
     const PART: usize = 64 * 1024;
     let hub = FileHub::new(&pool).await;
@@ -256,7 +256,7 @@ async fn fil_002_a_file_of_each_part_boundary_comes_back_as_it_was_sent(pool: Pg
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_002_a_stored_piece_that_is_cut_short_or_reordered_is_not_sent(pool: PgPool) {
     const PART: usize = 64 * 1024;
     let hub = FileHub::new(&pool).await;
@@ -282,7 +282,7 @@ async fn fil_002_a_stored_piece_that_is_cut_short_or_reordered_is_not_sent(pool:
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_001_the_hub_does_not_seal_a_file_with_the_key_of_a_class_a_extension(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
 

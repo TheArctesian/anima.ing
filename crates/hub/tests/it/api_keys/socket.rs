@@ -56,7 +56,7 @@ async fn signed_in_socket(addr: std::net::SocketAddr, secret: &str) -> Socket {
 const CREATE_KEY: &str = "mutation { createApiKey(input: { name: \"x\", scope: WRITE, madeFor: USER, \
                           expiresAt: \"2030-06-01T00:00:00Z\" }) { secret } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_socket_signed_in_with_a_key_is_refused_the_listed_roots(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let write = secret(&hub, &token, "writer", "WRITE").await;
@@ -83,7 +83,7 @@ async fn d_23_a_socket_signed_in_with_a_key_is_refused_the_listed_roots(pool: Pg
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_socket_signed_in_with_a_read_key_runs_no_mutation(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let read = secret(&hub, &token, "reader", "READ").await;

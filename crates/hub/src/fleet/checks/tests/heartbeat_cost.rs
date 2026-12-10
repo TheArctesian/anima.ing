@@ -83,7 +83,7 @@ async fn plan_of(pool: &PgPool, sql: &str, check: Uuid, page: Option<i64>) -> Va
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_005_a_page_of_heartbeats_reads_the_page_not_the_history(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn api_005_a_page_of_heartbeats_reads_the_page_not_the_history(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_005_the_latest_heartbeat_reads_a_few_rows_not_the_history(pool: PgPool) {

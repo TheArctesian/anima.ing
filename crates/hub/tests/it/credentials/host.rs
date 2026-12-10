@@ -13,7 +13,7 @@ use super::{
 const PVE_01_HOST: &str = "pve-01.home.lan";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_011_a_secret_opens_only_for_its_host_and_stays_stored(pool: PgPool) {
@@ -43,7 +43,7 @@ async fn sec_011_a_secret_opens_only_for_its_host_and_stays_stored(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_011_storing_again_binds_the_secret_to_the_new_host(pool: PgPool) {
@@ -99,7 +99,7 @@ async fn insert_from_before(pool: &PgPool, text: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_011_the_migration_binds_older_rows_to_the_host_of_their_device(pool: PgPool) {
@@ -142,7 +142,7 @@ async fn sec_011_the_migration_binds_older_rows_to_the_host_of_their_device(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_011_a_recorded_host_does_not_rebind_a_new_row(pool: PgPool) {

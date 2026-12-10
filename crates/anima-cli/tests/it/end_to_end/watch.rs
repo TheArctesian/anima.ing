@@ -17,7 +17,7 @@ const DEADLINE: Duration = Duration::from_secs(30);
 /// Sign in again after this: nothing outside the hub shows when the watch has subscribed.
 const EACH_TRY: Duration = Duration::from_millis(250);
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_event_watch_prints_whole_json_lines_until_it_stops(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
@@ -82,7 +82,7 @@ async fn cmd_020_event_watch_prints_whole_json_lines_until_it_stops(pool: PgPool
 }
 
 #[cfg(windows)]
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_windows_console_ctrl_c_stops_a_running_watch(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

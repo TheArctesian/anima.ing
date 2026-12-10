@@ -13,7 +13,7 @@ use super::{
 
 const SLOW: Duration = Duration::from_secs(3600);
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_a_used_or_wrong_ticket_gets_the_fixed_page(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let id = started(&served.kit).await;
@@ -40,7 +40,7 @@ async fn prj_041_a_used_or_wrong_ticket_gets_the_fixed_page(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_wrong_state_a_missing_cookie_and_a_second_browser_change_nothing(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, s1) = at_github(&served).await;
@@ -80,7 +80,7 @@ async fn prj_039_a_wrong_state_a_missing_cookie_and_a_second_browser_change_noth
 }
 
 /// GitHub sends S2 back from Install, so a return without a state counts as a wrong state.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_the_bound_browser_back_from_install_without_a_state_looks_up_nothing(
     pool: PgPool,
 ) {
@@ -106,7 +106,7 @@ async fn prj_039_the_bound_browser_back_from_install_without_a_state_looks_up_no
     assert_eq!(shown(&served.kit).await["phase"], "APP_CREATED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_open_needs_a_browser_session_from_anima(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     started(&served.kit).await;
@@ -152,7 +152,7 @@ async fn prj_041_open_needs_a_browser_session_from_anima(pool: PgPool) {
     browser.form_state().await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_open_without_a_waiting_attempt_is_409(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let mut browser = Browser::new(&served);

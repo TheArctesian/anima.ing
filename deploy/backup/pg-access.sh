@@ -21,13 +21,18 @@ fail() {
 
 superuser_sql() { pg_run psql -X -q -v ON_ERROR_STOP=1 -U "$ANIMA_DB_SUPERUSER" -d postgres "$@"; }
 
+# The rows of this table never leave the hub: the sealed copies of the sign-ins of agent programs
+# (THR-264, TH204). The dump keeps the table and leaves out its rows, and the counts skip it.
+NEVER_BACKED_UP="bots.hub_sign_ins"
+
 # It selects no column, so no row content can reach the output.
 counts_query() {
     cat <<'SQL'
 select t || ' ' || (xpath('/row/c/text()',
         query_to_xml(format('select count(*) as c from %s', t), false, true, '')))[1]::text
 from (select format('%I.%I', schemaname, tablename) as t from pg_tables
-      where schemaname not in ('pg_catalog', 'information_schema')) tables
+      where schemaname not in ('pg_catalog', 'information_schema')
+        and (schemaname, tablename) <> ('bots', 'hub_sign_ins')) tables
 order by 1;
 SQL
 }

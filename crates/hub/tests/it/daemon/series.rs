@@ -66,7 +66,7 @@ async fn push_all(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_098_e_a_device_creates_at_most_1024_series_in_an_hour(pool: PgPool) {
@@ -122,7 +122,7 @@ async fn r_098_e_a_device_creates_at_most_1024_series_in_an_hour(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_098_e_back_dated_points_cannot_create_series_past_the_cap(pool: PgPool) {
@@ -146,7 +146,7 @@ async fn r_098_e_back_dated_points_cannot_create_series_past_the_cap(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_098_e_two_batches_at_once_cannot_pass_the_cap_together(pool: PgPool) {

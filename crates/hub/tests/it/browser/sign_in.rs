@@ -12,7 +12,7 @@ use crate::{
     totp::{code, enrol},
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_sign_in_browser_sets_exactly_the_cookie_and_answers_without_the_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -51,7 +51,7 @@ async fn d_3_sign_in_browser_sets_exactly_the_cookie_and_answers_without_the_tok
     assert_eq!(stored_expiry, start() + TimeDelta::days(7));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_4_sign_in_browser_from_another_origin_is_forbidden_and_not_recorded(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -89,7 +89,7 @@ async fn a_4_sign_in_browser_from_another_origin_is_forbidden_and_not_recorded(p
     assert_eq!(counts, (0, 0), "no attempt recorded, no token issued");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_4_failed_logins_throttle_sign_in_browser(pool: PgPool) {
     set_operator(&pool).await;
     let desktop = Hub::new(&pool, start());
@@ -106,7 +106,7 @@ async fn d_4_failed_logins_throttle_sign_in_browser(pool: PgPool) {
     assert!(answer.headers.get(header::SET_COOKIE).is_none());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_4_failed_browser_sign_ins_throttle_login_and_are_recorded(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -124,7 +124,7 @@ async fn d_4_failed_browser_sign_ins_throttle_login_and_are_recorded(pool: PgPoo
     assert_eq!(failures, 6);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_4_sign_in_browser_needs_the_totp_code_once_enrolled(pool: PgPool) {
     let secret = enrol(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -142,7 +142,7 @@ async fn d_4_sign_in_browser_needs_the_totp_code_once_enrolled(pool: PgPool) {
     assert_eq!(with.set_cookies().len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_the_desktop_app_still_signs_in_from_its_web_view(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -183,7 +183,7 @@ const HIDDEN_SIGN_INS: [&str; 3] = [
         fragment F on Mutation { signInBrowser(input: $input) { expiresAt } }",
 ];
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_signed_out_only_one_sign_in_runs_and_never_through_a_fragment(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -211,7 +211,7 @@ async fn api_003_signed_out_only_one_sign_in_runs_and_never_through_a_fragment(p
     assert_eq!(counts, (0, 0), "no attempt recorded, no token issued");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_4_a_hub_without_a_public_origin_signs_no_browser_in(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

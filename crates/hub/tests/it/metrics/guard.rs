@@ -27,7 +27,7 @@ fn signed_in(query: &str) -> Request {
     Identity::for_tests(operator, now() + TimeDelta::days(3650)).attach(Request::new(query))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cap_030_capabilities_refuses_a_caller_who_is_not_signed_in(pool: PgPool) {
     let schema = Schema::build(Query, EmptyMutation, EmptySubscription)
         .data(pool)
