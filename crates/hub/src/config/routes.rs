@@ -3,7 +3,11 @@
 
 use std::{collections::BTreeMap, net::IpAddr, ops::RangeInclusive, path::PathBuf};
 
+mod certificates;
+
 use super::{Error, paths::optional_socket};
+
+pub use self::certificates::Certificates;
 
 /// The Unix socket of the one interface of the proxy process; unset: not served.
 const SOCKET: &str = "ANIMA_ROUTES_SOCKET";
@@ -34,6 +38,8 @@ pub struct Routes {
     pub streams_per_link: usize,
     pub streams_per_device: usize,
     pub stream_ports: Option<RangeInclusive<u16>>,
+    /// The ACME directory and the DNS zone of the certificates; `None`: not configured.
+    pub certificates: Option<Certificates>,
 }
 
 /// # Errors
@@ -73,6 +79,7 @@ pub(super) fn from_env(env: &BTreeMap<String, String>) -> Result<Routes, Error> 
     }
     Ok(Routes {
         stream_ports: stream_ports(env)?,
+        certificates: certificates::from_env(env)?,
         socket,
         proxy_uid,
         cookie_domains,

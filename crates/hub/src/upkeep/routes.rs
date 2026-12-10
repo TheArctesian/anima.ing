@@ -1,8 +1,10 @@
-//! The routes of applications in the hub process (task H21): the socket of the one interface of
-//! the route proxy, served only when `ANIMA_ROUTES_SOCKET` is set (off by default, SF-329), and
-//! the round that reads the proof of each name and orders its certificate. The issuer stays
-//! "not configured" until the operator gives an ACME account (OD-HOST-44). I/O edge: the logs
-//! hold counts and fault words only (LOG-007).
+//! The routes of applications in the hub process (tasks H21 and H22): the socket of the one
+//! interface of the route proxy, served only when `ANIMA_ROUTES_SOCKET` is set (off by default,
+//! SF-329), and the round that reads the proof of each name and orders its certificate. The
+//! issuer is the ACME flow with the challenge `DNS-01` at Cloudflare when
+//! `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` is set, and "not configured" otherwise. The token is read
+//! from its file once, here, at start (SEC-004). I/O edge: the logs hold counts and fault words
+//! only, never the token or a path of a secret (LOG-007).
 
 use std::{sync::Arc, time::Duration};
 
@@ -11,8 +13,19 @@ use anima_hub::{
     config::Config,
     fleet::credentials::Vault,
     schema::Dependencies,
-    work::routes::{self, Ordering, Settings, SystemDns, certificates::NotConfigured},
+    config::Certificates,
+    fleet::credentials::Secret,
+    work::routes::{
+        self, Ordering, Settings, SystemDns,
+        certificates::{
+            Issuer, NotConfigured,
+            acme::{Acme, Waits},
+            authority::HttpAuthority,
+            cloudflare::Cloudflare,
+        },
+    },
 };
+use reqwest::Url;
 use sqlx::PgPool;
 use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
@@ -27,6 +40,7 @@ pub fn spawn(dependencies: &Dependencies) -> Vec<JoinHandle<()>> {
         vault: dependencies.vault.clone(),
         clock: dependencies.clock.clone(),
         settings: Settings::new(&dependencies.config, dependencies.policy.clone()),
+        issuer: issuer(dependencies),
     };
     let mut jobs = vec![tokio::spawn(round.keep())];
     jobs.extend(socket(dependencies));
@@ -38,6 +52,7 @@ struct Rounds {
     vault: Vault,
     clock: Arc<dyn Clock>,
     settings: Settings,
+    issuer: Box<dyn Issuer>,
 }
 
 impl Rounds {
@@ -54,7 +69,7 @@ impl Rounds {
                 db: &self.db,
                 vault: &self.vault,
                 resolver: &dns,
-                issuer: &NotConfigured,
+                issuer: self.issuer.as_ref(),
             };
             match routes::round(ordering, &self.settings, self.clock.now()).await {
                 Ok(done) => tracing::debug!(
@@ -71,6 +86,43 @@ impl Rounds {
             }
         }
     }
+}
+
+/// The issuer of the hub: the ACME flow when the certificates are configured and their token
+/// file reads, and "not configured" otherwise.
+fn issuer(dependencies: &Dependencies) -> Box<dyn Issuer> {
+    let Some(settings) = &dependencies.config.routes.certificates else {
+        tracing::info!(job = "routes", issuer = "not configured", "certificates");
+        return Box::new(NotConfigured);
+    };
+    match acme(dependencies, settings) {
+        Ok(issuer) => {
+            tracing::info!(job = "routes", issuer = "acme dns-01", "certificates");
+            issuer
+        }
+        Err(fault) => {
+            job_failed(fault);
+            Box::new(NotConfigured)
+        }
+    }
+}
+
+/// The ACME flow of the settings, or the fault word of the step that failed.
+fn acme(dependencies: &Dependencies, settings: &Certificates) -> Result<Box<dyn Issuer>, &'static str> {
+    let token = std::fs::read(&settings.token_file)
+        .map(Secret::new)
+        .map_err(|_| "certificates token file")?;
+    let zone = (settings.zone_id.as_str(), settings.zone.as_str());
+    let zone = Cloudflare::new(zone, &token, dependencies.policy.clone())
+        .map_err(|_| "certificates zone")?;
+    drop(token);
+    let directory = Url::parse(&settings.directory).map_err(|_| "certificates directory")?;
+    let keeping = (dependencies.pool.clone(), dependencies.vault.clone());
+    let clock = dependencies.clock.clone();
+    let authority = HttpAuthority::new(directory, keeping, clock, dependencies.policy.clone());
+    let resolver = SystemDns::new().map_err(|_| "dns")?;
+    let flow = Acme::new(authority, Box::new(zone), Box::new(resolver), Waits::HUB);
+    Ok(Box::new(flow))
 }
 
 /// The fault word of a failed round; never its text (LOG-007).

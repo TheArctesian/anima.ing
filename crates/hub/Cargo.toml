@@ -89,6 +89,8 @@ compose-rules = { path = "../compose-rules" }
 anima-os-hardware = { path = "../anima-os-hardware" }
 # The events of a Compose file for its syntax check (HOST-022). No machine is reached.
 yaml-rust2 = { version = "0.13", default-features = false }
+# The key and the certificate request of a route's certificate at the ACME authority (task H22).
+rcgen.workspace = true
 
 # The one interface of the route proxy, a process apart from the hub (task H21). It is a Unix
 # socket: routing needs a hub on Linux (R-366).
@@ -131,7 +133,6 @@ rustix = { version = "1.1", features = ["process", "pty", "time"] }
 # The reference minisign implementation makes the test updater keys and checks the hub's
 # signatures (BLD-045, BLD-064), so the hub is proved against it and not only against itself.
 minisign = "0.10"
-rcgen.workspace = true
 # Makes the throwaway RSA App keys of the sources tests in the test itself; never a key file.
 rsa = { version = "0.9", features = ["getrandom"] }
 tokio = { workspace = true, features = ["test-util"] }

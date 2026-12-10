@@ -23,7 +23,7 @@ use runner::this_computer;
 pub use link::{LINK_DEVICES, dial_socket};
 pub use own_daemon::OwnDaemon;
 pub use releases::Releases;
-pub use routes::Routes;
+pub use routes::{Certificates, Routes};
 pub use runner::Runner;
 
 const LISTEN: &str = "ANIMA_LISTEN";
