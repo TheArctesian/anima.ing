@@ -91,3 +91,52 @@ describe("PLN-023 what the queue lists", () => {
     ]);
   });
 });
+
+describe("PLN-014 the human checks that the queue lists", () => {
+  const list = (text: string) => ({ path: "docs/need-human-testing.md", text });
+  const listed = (text: string) =>
+    queueRows([list(text)])
+      .split("\n")
+      .filter((line) => line.startsWith("| HT-"));
+  const table = (...rows: string[]) => `## Open\n\n| Entry | Subject | Needs | State |\n| --- | --- | --- | --- |\n${rows.join("\n")}\n\n`;
+  const only = (documents: Document[]) => check(documents).filter((line) => line.includes("human-check"));
+
+  test("an entry with an h2 heading does not hide the entries after it", () => {
+    const text = `${table()}### HT-001: the first check\n\nResult: Open.\n\n## HT-002 — the second check\n\nStatus: Open.\n\n### HT-003: the third check\n\nState: Open.\n\n## HT-004 — the fourth check\n\n**State.** Open for the client.\n`;
+    expect(listed(text)).toEqual(["| HT-001 | the first check |", "| HT-002 | the second check |", "| HT-003 | the third check |", "| HT-004 | the fourth check |"]);
+  });
+
+  test("the state line of an entry decides, not the section that holds it", () => {
+    const text = `${table()}### HT-001: passed under Open\n\nResult: Passed (operator, 2026-11-23).\n\n## Deferred\n\n### HT-002: deferred\n\nResult: Deferred (R-169).\n\n## Passed\n\n### HT-003: open under Passed\n\nResult: Open.\n\n### HT-004: passed\n\nResult: Passed.\n`;
+    expect(listed(text)).toEqual(["| HT-003 | open under Passed |"]);
+  });
+
+  test("a Passed entry that still has a row in the table Open is not listed, and the gate names the row", () => {
+    const text = `${table("| HT-007 | The pinned Rust version | A Linux computer | Passed |")}### HT-007: the pinned Rust version\n\nResult: Passed (operator, 2026-11-23).\n`;
+    expect(listed(text)).toEqual([]);
+    expect(only([list(text)])).toEqual(['docs/need-human-testing.md: human-check-row-not-open HT-007 is Passed and has a row in the table "Open"']);
+  });
+
+  test("an entry with no state line takes the state of its row, and is Open with no row", () => {
+    const text = `${table("| HT-001 | Row passed | A computer | Passed |")}### HT-001: no state line, row passed\n\nSteps.\n\n## Passed\n\n### HT-002: no state line and no row\n\nSteps.\n`;
+    expect(listed(text)).toEqual(["| HT-002 | no state line and no row |"]);
+  });
+
+  test("an entry that only points to the same check is not listed", () => {
+    const text = `${table()}### HT-094: Same check as HT-084\n### HT-084: the battery of a real laptop\n\nResult: Open.\n`;
+    expect(listed(text)).toEqual(["| HT-084 | the battery of a real laptop |"]);
+  });
+
+  test("a state line that disagrees with the row of the entry fails the gate", () => {
+    const text = `${table("| HT-001 | A check | A computer | Open |")}### HT-001: a check\n\nResult: Failed (operator, 2026-12-01).\n`;
+    expect(only([list(text)])).toEqual(['docs/need-human-testing.md: human-check-state-differs HT-001 says Failed and its row in the table "Open" says Open']);
+    expect(only([list(text.replace("Result: Failed (operator, 2026-12-01).", "Result: Open."))])).toEqual([]);
+  });
+
+  test("a table in an entry under the older checks is not a row of an older check", () => {
+    const text = "## Checks that other documents hold\n\n| Check | Result |\n| --- | --- |\n| O-4 | Open |\n\n## HT-258 — A check\n\n**State.** Passed.\n\n| Step | Result |\n| --- | --- |\n| Reboot | Open |\n";
+    expect(queueRows([list(text)])).toContain("| O-4 | Open |");
+    expect(queueRows([list(text)])).not.toContain("Reboot");
+    expect(listed(text)).toEqual([]);
+  });
+});
