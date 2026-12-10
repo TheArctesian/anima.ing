@@ -5,7 +5,7 @@
 use agent_threads::control::{Action, Outcome, ProfileRow, Refusal, USUAL};
 use agent_threads::drive::{Mode, Program};
 
-use super::runner::{Client, Kit};
+use super::{Client, Kit};
 
 /// A made Claude Code whose account is named for the folder that `CLAUDE_CONFIG_DIR` gives it:
 /// `claude-work@example.com` for `<home>/claude-work`, `usual@example.com` with no variable.

@@ -1,12 +1,47 @@
-//! The calls of the person that change the account profiles (R-784): add one, or choose the
-//! default of a program. Each change is in the record before it is answered.
+//! The account profiles in the runner (R-784): the calls of the person that add one or choose
+//! the default of a program, each in the record before it is answered; the profiles of the
+//! record at a start; and the report of the account of a thread under its profile.
 
 use agent_threads::control::{Action, Outcome, ProfileRow, Refusal};
+use agent_threads::drive::{AccountFacts, Program};
+use uuid::Uuid;
 
 use super::super::Runner;
 use super::profiles::{self, Profiles};
 
+impl Profiles {
+    /// The profiles of the record at the start of the runner. A profile that breaks a rule is
+    /// left out, and only their number goes to the log: no handle and no folder.
+    pub fn kept(saved: Vec<ProfileRow>) -> Self {
+        let (profiles, left_out) = Self::of_record(saved);
+        if left_out > 0 {
+            tracing::warn!(
+                left_out,
+                "the record named account profiles that break a rule"
+            );
+        }
+        profiles
+    }
+}
+
 impl Runner {
+    /// The account that the program of `thread` reported, kept under the profile of the thread.
+    pub(in super::super) fn account_reported(
+        &mut self,
+        thread: Uuid,
+        program: Program,
+        facts: AccountFacts,
+    ) {
+        let profile = self
+            .threads
+            .get(&thread)
+            .and_then(|thread| thread.row.profile.clone());
+        let now = chrono::Utc::now();
+        self.said
+            .accounts
+            .note((program, profile.as_deref()), facts, now);
+    }
+
     /// `AddProfile` or `DefaultProfile`: the profiles after the change, or why it was refused.
     pub(in super::super) fn profile_call(&mut self, action: Action) -> Outcome {
         let changed = match action {

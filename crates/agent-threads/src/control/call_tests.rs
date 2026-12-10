@@ -9,26 +9,6 @@ use super::{Action, Call, ListingChange, Outcome, ProjectChange, Reply};
 use crate::drive::{Answer, ChosenSkill, Mode, Program};
 use crate::git::{GitAction, GitOutcome, Scope};
 
-/// A start that names each part it can: a worktree, its base and an account profile (R-784).
-fn start() -> Action {
-    Action::Start {
-        provider_address: None,
-        program: Program::Codex,
-        folder: PathBuf::from("/work"),
-        mode: Mode::Ask,
-        model: None,
-        effort: None,
-        speed: Some("fast".to_owned()),
-        prompt: "words".to_owned(),
-        program_path: None,
-        draft: None,
-        attachments: Vec::new(),
-        worktree: true,
-        base: Some("main".to_owned()),
-        profile: Some("work".to_owned()),
-    }
-}
-
 /// One of each call that reads, or that starts or drives a thread.
 fn reads() -> Vec<Action> {
     let thread = Uuid::from_u128(7);
@@ -37,7 +17,7 @@ fn reads() -> Vec<Action> {
     let mut calls = vec![
         Action::List,
         Action::Watch,
-        start(),
+        profiles::start(),
         Action::Send {
             thread,
             text: text(),
@@ -77,23 +57,6 @@ fn reads() -> Vec<Action> {
         start: Box::new(start),
     });
     calls
-}
-
-/// One of each call on the account profiles (R-784).
-fn profiles() -> Vec<Action> {
-    vec![
-        Action::Profiles,
-        Action::AddProfile {
-            program: Program::ClaudeCode,
-            handle: "work".to_owned(),
-            description: Some("words".to_owned()),
-            folder: PathBuf::from("/home/a/.claude-work"),
-        },
-        Action::DefaultProfile {
-            program: Program::Codex,
-            handle: "work".to_owned(),
-        },
-    ]
 }
 
 /// One of each call that changes a thread or how it is listed.
@@ -295,7 +258,7 @@ fn th109_each_call_reads_back_from_its_frame() {
     let mut named = [false; KINDS];
     for action in reads()
         .into_iter()
-        .chain(profiles())
+        .chain(profiles::calls())
         .chain(changes())
         .chain(lists())
         .chain(files())
@@ -343,3 +306,4 @@ fn th109_each_call_reads_back_from_its_frame() {
 }
 
 mod git;
+mod profiles;
