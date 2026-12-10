@@ -52,10 +52,12 @@ pub struct Status {
 }
 
 impl Adopted {
-    /// Queue the action as the signed-in operator.
+    /// Queue the action as the signed-in operator. Before an `up`, show what an update does and
+    /// ask to confirm, or take `--yes` (K10 Section 6.4.7, CMD-024); nothing is sent when the
+    /// operator declines.
     ///
     /// # Errors
-    /// `--pull` without `up`, an unknown device, or a refusal from the hub.
+    /// `--pull` without `up`, an unknown device, [`Failure::Declined`], or a refusal from the hub.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         if self.pull && !matches!(self.action, Verb::Up) {
             return Err(Failure::Usage {
@@ -64,6 +66,20 @@ impl Adopted {
             });
         }
         let hub = invocation.hub()?;
+        if matches!(self.action, Verb::Up) {
+            invocation.output.message(WHAT_AN_UPDATE_DOES);
+            invocation.output.message(NO_SHELL);
+            invocation.prompter.confirm(&format!(
+                "Start {} on {}{}?",
+                self.project,
+                self.device,
+                if self.pull {
+                    " with the newest images"
+                } else {
+                    ""
+                }
+            ))?;
+        }
         let input = queue_adopted_apply::AdoptedApplyInput {
             device_id: resolve(&hub, &self.device).await?,
             project: self.project,

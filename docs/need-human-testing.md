@@ -5033,20 +5033,25 @@ branch `hosted/h16-adopted`: the client (`apps/client/src/lib/hosting/adopted/`)
 "Adopt it at the machine" with no action. Start and Update first show the two sentences of K10 Section 6.4.7. Mockup
 Frames 20 and 21 of hosting/index.html.
 
-**The step at the machine.** The administrator of the machine adopts a project by a record in `adoptedProjects` of the
-settings file of the applications program (`{ "name", "folder", "files" }`, `crates/anima-applications/src/settings.rs`).
-`anima-hosting-settings --enable` writes that list empty; no command or screen at the machine adds a project to it yet.
-Until one is built, the administrator writes the record into the settings file by hand, as root.
+**The step at the machine.** The administrator of the machine adopts a project with the command
+`anima-applications adopt <settings> <docker-config-directory> <application-root> <project> [--record]`
+(`crates/anima-applications/src/control/apply/adoption.rs`). Without `--record` it only shows the two sentences of K10
+Section 6.4.7 and the record that it would write (the folder and the files from the labels of the containers). With
+`--record` it adds the record to `adoptedProjects` of the settings file. It refuses a project whose configuration hash
+changed since its containers were created, a project with no such hash, a project from two folders, and a name that
+starts with `anima-`.
 
-**What the tests did not cover.** The tests give fake answers of the hub to the client. No test used a real machine with
-Docker and an adopted project, the adopted list reaching the hub in a claim, a real up, stop, restart or update, the wait
+**What the tests did not cover.** The tests give fake answers of the hub to the client. The tests of the adoption command use fake
+containers and a temporary settings file. No test used a real machine with Docker and an adopted project, the adopted list reaching the hub in a claim, a real up, stop, restart or update, the wait
 for the health of the stack, or the refusal `not_adopted` from a real machine.
 
 **Steps.**
 
 1. On a disposable machine with "Manage applications" on, start two Compose projects by hand, `paper` and `other`, each
-   with a service that has a health check. As root, add `{ "name": "paper", "folder": "<its folder>", "files":
-   ["<its compose file>"] }` to `adoptedProjects` in the settings file. Restart the daemon.
+   with a service that has a health check. As root, run `/usr/local/libexec/anima/anima-applications adopt
+   /var/lib/anima-applications/settings.json /etc/anima/docker-client /var/lib/anima-applications paper`. Then run the
+   same command with `--record` at the end. Restart the applications program (`systemctl restart anima-applications`)
+   and the daemon.
 2. In the desktop application, open Hosting, Applications, and open the row of `paper`.
 3. Select Stop.
 4. Select Start. Read the dialog, then select Start paper.
@@ -5058,11 +5063,15 @@ for the health of the stack, or the refusal `not_adopted` from a real machine.
 9. Turn "Manage applications" off on the machine. Select Restart on `paper`.
 10. Turn "Manage applications" on again and add the record of `paper` again. On a computer with the `anima` command and
     a login, run `anima containers projects <machine>`, then `anima containers adopted <machine> paper restart`, then
-    `anima containers adopted-status <the request ID>`. Then run `anima containers adopted <machine> paper stop --pull`.
+    `anima containers adopted-status <the request ID>`. Then run `anima containers adopted <machine> paper stop --pull`. Then run
+    `anima containers adopted <machine> paper up --pull` and answer `n`.
 
 **Expected.**
 
-1. The daemon starts with no error about the settings file.
+1. The first command shows the two sentences of K10 Section 6.4.7, the folder and the compose file of `paper`, and
+   "Nothing is recorded."; the settings file does not change. The command with `--record` says "Adopted.", and
+   `adoptedProjects` of the settings file holds the record of `paper`. The applications program and the daemon start
+   with no error about the settings file.
 2. The row has "Adopted at the machine", the folder and the file that step 1 recorded, and Start, Stop, Restart and
    Update. The row has no label Managed.
 3. The line says Queued, then "Stopped." The containers of `paper` stop on the machine.
@@ -5076,7 +5085,8 @@ for the health of the stack, or the refusal `not_adopted` from a real machine.
 9. The line says that "Manage applications" is off on this machine. Nothing changes on the machine.
 10. The column ADOPTED says `yes` for `paper` and `no` for `other`. The restart is queued, and the status shows the
     state `done` and the health. The command with `--pull` and `stop` stops with "--pull is permitted only with up." and
-    queues nothing.
+    queues nothing. The command with `up --pull` shows the two sentences of K10 Section 6.4.7 and asks first; after
+    `n` it queues nothing.
 
 ## HT-304 — One toolbar for each list of Hosting
 

@@ -10,6 +10,7 @@ mod socket;
 pub mod terminal;
 mod wire;
 
+pub use apply::adoption;
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
 
