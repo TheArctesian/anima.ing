@@ -17,6 +17,7 @@ use super::outbox::{MAX_LINE, TOO_LONG};
 use super::tree;
 use super::wire::{Event, Exit, Line, Stream, ThreadKey};
 
+mod hub_root;
 mod inherited;
 pub(crate) mod relay;
 pub use inherited::keep_inherited_from_programs;
@@ -55,10 +56,21 @@ impl Start<'_> {
         self.command().spawn()
     }
 
+    /// Behind the wall of a one-click hub of the same person when its folders exist (R-782).
     pub(super) fn command(&self) -> tokio::process::Command {
-        let mut command = tokio::process::Command::new(self.program);
+        let macos = cfg!(target_os = "macos");
+        let hub = hub_root::existing(hub_root::hub_folders(self.env, macos));
+        let mut command =
+            if let Some((wall, args)) = hub_root::walled((self.program, self.args), &hub, macos) {
+                let mut command = tokio::process::Command::new(wall);
+                command.args(args);
+                command
+            } else {
+                let mut command = tokio::process::Command::new(self.program);
+                command.args(self.args);
+                command
+            };
         command
-            .args(self.args)
             .env_clear()
             .envs(self.env.iter().map(|(name, value)| (name, value)))
             .current_dir(self.folder)

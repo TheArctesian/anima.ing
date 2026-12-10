@@ -19,6 +19,7 @@ use anima_local_hub::programs;
 use anima_local_hub::root_copy::{self, RootCopyError};
 use anima_local_hub::run::{self, Ended, RunError};
 use anima_local_hub::state::{self, Status};
+use anima_local_hub::this_computer_daemon;
 use anima_local_hub::units::install::{self, Request};
 use anima_local_hub::units::listen::require_allowed;
 use anima_local_hub::units::update;
@@ -110,6 +111,10 @@ fn serve(place: &Place, listen: SocketAddr, programs: RunFiles) -> Result<ExitCo
         pool,
         link_relay,
         relay_controller,
+        this_computer_daemon: this_computer_daemon(
+            |name| std::env::var(name).ok(),
+            cfg!(target_os = "macos"),
+        ),
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
