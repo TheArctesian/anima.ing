@@ -4968,20 +4968,23 @@ copy of the setup that you can lose.
 **State.** Open.
 
 **What was built.** Task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
-`hosted/h19-rollback`: the work type `application_back` (K10 Section 6.4.9) goes from the hub queue
-(`queueApplicationBack`) to the daemon and the applications program. The program starts the kept Compose file
-and environment file with the kept image digests and no pull, deletes the kept version, waits for health and
-reports `health` and `dataNotRestored`. The command is `anima containers back <application>`;
-`anima containers back-status <id>` and the MCP tool `anima_application_back_status` read the result. Hosting
-shows "Go back to earlier images" in the result of Deploy Compose.
+`hosted/h19-rollback`: the work type `application_back` (K10 Section 6.4.9, with `data` false) goes from the hub
+queue (`queueApplicationBack`; a login, a browser session, an API key or an MCP tool) to the daemon and the
+applications program. The program checks the kept Compose file and environment file again under the rules of now,
+starts them with the kept image digests and no pull, deletes the kept version, waits for health and reports `health`
+and `dataNotRestored`. An item with `data` true is refused at the hub, the daemon and the program (task H61). The
+command is `anima containers back <application>`; `anima containers back-status <id>`, the MCP tool
+`anima_application_back` and the read tool `anima_application_back_status` complete it. Hosting shows "Go back to
+earlier images" in the result of an update in Deploy Compose that kept the earlier version (Frame 20 of
+[hosting/index.html](mockup/hosting/index.html)).
 
 **What the tests did not cover.** The tests check the plan of the way back, the report and the result checks of
 the hub with given facts. No test started Docker or Compose on a real machine, and no test reached a daemon.
 
 **Steps.**
 
-1. Deploy a disposable test application with a named volume and a health check, image version A, as in
-   HT-191. Note its application ID. Write a file into its volume.
+1. In Hosting, deploy a disposable test application with a named volume and a health check, image version A,
+   as in HT-191. Note its application ID. Write a file into its volume.
 2. Update it to image version B with "Keep the previous version" on. Write a second file into the volume.
 3. In Hosting, in the result of the update, choose "Go back to earlier images". Wait for the final state.
 4. On the VM, run `docker ps` and `docker inspect` on the container of the application, and list the files of
@@ -4992,7 +4995,7 @@ the hub with given facts. No test started Docker or Compose on a real machine, a
 
 **Expected.**
 
-1. The apply is healthy.
+1. The apply is healthy. Its result in Deploy Compose has no "Go back to earlier images", as nothing is kept.
 2. The update is healthy.
 3. The state becomes `done`, the health shows, and the page says that the data in its volumes was not brought
    back.

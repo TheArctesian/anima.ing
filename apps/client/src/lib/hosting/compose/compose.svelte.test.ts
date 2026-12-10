@@ -127,3 +127,50 @@ it('converts a docker run command and puts the file in the Compose editor', asyn
   flushSync();
   expect(composeFile.value).toContain('image: nginx:1.27');
 });
+
+async function applied(applicationId: string, keep: boolean): Promise<ReturnType<typeof vi.fn>> {
+  const apply: ApplyStatus = { id: 'apply-3', applicationId: applicationId === '' ? 'app-3' : applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' };
+  const queue = vi.fn(async () => ({ ok: true as const, value: apply }));
+  const goBack = vi.fn(async () => ({ ok: true as const, value: { id: 'back-1', applicationId: apply.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, health: null, dataNotRestored: null } }));
+  const calls = { ...fakeHosting().apply, queue, back: { queue: goBack, status: vi.fn() } };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const [composeFile] = document.querySelectorAll<HTMLTextAreaElement>('textarea');
+  if (composeFile === undefined) throw new Error('Missing the Compose editor');
+  text(composeFile, 'services:\n  web:\n    image: example/web:2');
+  const fields = [...document.querySelectorAll<HTMLInputElement>('input')];
+  const id = fields.find((field) => field.type === 'text');
+  if (id === undefined) throw new Error('Missing Application ID');
+  text(id, applicationId);
+  const keepBox = fields.find((field) => field.type === 'checkbox' && field.parentElement?.textContent.includes('Keep the previous version') === true);
+  if (keepBox === undefined) throw new Error('Missing Keep the previous version');
+  if (keepBox.checked !== keep) {
+    keepBox.click();
+    flushSync();
+  }
+  button('Queue apply').click();
+  await Promise.resolve();
+  flushSync();
+  return goBack;
+}
+
+it('offers the way back after an update that kept the earlier version, and says that data does not come back (HOST-032)', async () => {
+  const goBack = await applied('app-9', true);
+  expect(document.body.textContent).toContain('This does not bring back data');
+  button('Go back to earlier images').click();
+  await Promise.resolve();
+  flushSync();
+  expect(goBack).toHaveBeenCalledExactlyOnceWith('app-9');
+});
+
+it('does not offer the way back after a first install or an update that kept nothing (HOST-032)', async () => {
+  await applied('', true);
+  expect(document.body.textContent).not.toContain('Go back to earlier images');
+  await unmount(mounted);
+  mounted = undefined;
+  document.body.replaceChildren();
+  await applied('app-9', false);
+  expect(document.body.textContent).not.toContain('Go back to earlier images');
+});

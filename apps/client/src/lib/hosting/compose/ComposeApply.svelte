@@ -30,6 +30,8 @@
   let trackId = $state('');
   let pull = $state(true);
   let keepPrevious = $state(true);
+  /** The apply of this dialog kept no earlier version: a first install, or Keep the previous version off. */
+  let nothingKept = $state(false);
 
   let status = $state.raw<ApplyStatus | null>(null);
   let syntax = $state.raw<ComposeCheck | null>(null);
@@ -94,6 +96,7 @@
       pull: id === '' || pull,
       keepPrevious,
     };
+    nothingKept = id === '' || !keepPrevious;
     const answer = fromRepository
       ? await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() })
       : await calls.queue({ ...common, composeFile: compose });
@@ -121,6 +124,7 @@
   async function readStatus(id: string): Promise<void> {
     if (sending || reading || id.trim() === '') return;
     reading = true;
+    nothingKept = false;
     const answer = await calls.status(id.trim());
     reading = false;
     if (!open) return;
@@ -152,6 +156,7 @@
     problem = '';
     pull = true;
     keepPrevious = true;
+    nothingKept = false;
     void loadTargets();
   }
 </script>
@@ -167,7 +172,7 @@
         <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
         <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
       </dl>
-      {#if calls.back !== undefined && status.state === 'done'}
+      {#if calls.back !== undefined && status.state === 'done' && !nothingKept}
         {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} />{/key}
       {/if}
     {:else}
