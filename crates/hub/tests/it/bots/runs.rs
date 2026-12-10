@@ -16,7 +16,7 @@ use anima_hub::{
             listen::{self, Listening},
         },
         runs::{Forge, Round, Running, Starter},
-        schedule::Window,
+        schedule::{Nodes, Window},
     },
 };
 use anima_runner_channel::{
@@ -37,9 +37,12 @@ use super::{
 };
 use crate::hub::{start, test_vault};
 
+mod accounts;
 mod by_hand;
 mod refusals;
 mod replies;
+mod secrecy;
+mod sessions;
 
 const SIGN_IN: &str = "harness";
 const STATE: &str = "query($id: ID!) { bot(id: $id) { activeRun } }";
@@ -63,6 +66,11 @@ impl Scene {
 
     /// A scene whose accounts have `windows` (THR-276).
     async fn with_windows(pool: &PgPool, windows: Vec<Window>) -> Self {
+        Self::with_nodes(pool, Arc::new(Facts(READY, windows))).await
+    }
+
+    /// A scene whose nodes and accounts are `nodes`.
+    async fn with_nodes(pool: &PgPool, nodes: Arc<dyn Nodes>) -> Self {
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;
         let folder = tempfile::tempdir().expect("a folder");
@@ -92,11 +100,12 @@ impl Scene {
             link: link.clone(),
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
-            nodes: Arc::new(Facts(READY, windows)),
+            nodes,
             clock,
             random: || Some([9; 16]),
         };
         let starter = Starter::new(running);
+        starter.take_sessions().await;
         let mut scene = Self {
             bots,
             link,

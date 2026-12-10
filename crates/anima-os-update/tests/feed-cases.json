@@ -1,5 +1,5 @@
 {
-  "about": "Signed feed payload rules that the Rust updater (src/feed.rs) and the Python publisher (os/updates/feed.py) must both decide the same way (OS3-R15). Each case changes the base payload, then decides at the Unix time 'now'.",
+  "about": "Signed feed payload rules that the Rust updater (src/feed.rs) and the Python publisher (os/updates/feed.py) must both decide the same way (OS3-R15, OS3-R21). Each case changes the base payload, then decides at the Unix time 'now'. A case with 'feed' decides as a device whose installed set of hardware profiles has that name; a case without it decides as a device installed before the profiles, which follows the legacy feed.",
   "base": {
     "format": 1,
     "version": "20261121000000",
@@ -262,6 +262,143 @@
         "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       },
       "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a legacy device accepts a release that names no set",
+      "set": {
+        "profiles": null
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a legacy device refuses a release that names a set",
+      "set": {
+        "profiles": "amd-intel-nvidia"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a legacy device refuses a release of a set at the address of the set",
+      "set": {
+        "profiles": "amd-intel-nvidia",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd-intel-nvidia/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set accepts the release of its set",
+      "feed": "amd",
+      "set": {
+        "profiles": "amd",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a device of no GPU profile accepts the release of base",
+      "feed": "base",
+      "set": {
+        "profiles": "base",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/base/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a device of a set accepts the release of its set with a lifetime",
+      "feed": "intel-nvidia",
+      "set": {
+        "profiles": "intel-nvidia",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/intel-nvidia/20261121000000/system.nar.xz",
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 1796000000,
+      "accept": true
+    },
+    {
+      "name": "a device of a set refuses a legacy release",
+      "feed": "amd-intel-nvidia",
+      "set": {},
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses a release that names no set at the address of its set",
+      "feed": "amd",
+      "set": {
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses the release of another set",
+      "feed": "amd",
+      "set": {
+        "profiles": "nvidia",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/nvidia/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses its set at the address of another set",
+      "feed": "amd",
+      "set": {
+        "profiles": "amd",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/nvidia/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses its set at the legacy address",
+      "feed": "amd",
+      "set": {
+        "profiles": "amd",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses a set name in another order",
+      "feed": "amd-nvidia",
+      "set": {
+        "profiles": "nvidia-amd",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/nvidia-amd/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses a set that is not text",
+      "feed": "amd",
+      "set": {
+        "profiles": [
+          "amd"
+        ],
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz"
+      },
+      "now": 1796000000,
+      "accept": false
+    },
+    {
+      "name": "a device of a set refuses an expired release of its set",
+      "feed": "amd",
+      "set": {
+        "profiles": "amd",
+        "url": "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz",
+        "issuedAt": 1795000000,
+        "expiresAt": 1797000000
+      },
+      "now": 1797000000,
       "accept": false
     }
   ]

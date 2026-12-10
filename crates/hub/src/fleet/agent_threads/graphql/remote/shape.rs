@@ -148,3 +148,15 @@ pub(super) fn input<T: DeserializeOwned>(from: &impl Serialize, code: &'static s
 pub(super) fn view<T: DeserializeOwned>(from: &impl Serialize) -> Result<T> {
     input(from, "INTERNAL")
 }
+
+pub(super) fn revision(value: f64) -> Result<i64> {
+    if !(1.0..=9_007_199_254_740_991.0).contains(&value) || value.fract() != 0.0 {
+        return Err(refused("invalid_answer"));
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the range and fractional part were checked"
+    )]
+    let revision = value as i64;
+    Ok(revision)
+}

@@ -82,6 +82,24 @@ pub(crate) async fn project_of_repository_name(
     store::project_of_repository_name(db, full_name).await
 }
 
+/// The project and the repository of the GitHub repository `host/owner/name` (the K8 repository
+/// rule): the worktree of a session on the hub (THR-271, TH210).
+///
+/// # Errors
+/// The database error.
+pub(crate) async fn repository_of_name(
+    db: &PgPool,
+    name: &str,
+) -> Result<Option<(ProjectId, RepositoryId)>, sqlx::Error> {
+    let Some(full_name) = name.strip_prefix("github.com/") else {
+        return Ok(None);
+    };
+    if full_name.split('/').count() != 2 {
+        return Ok(None);
+    }
+    store::repository_of_name(db, full_name).await
+}
+
 /// Whether a project has this ID (PRO-001; a bot of Code names one, task TH189).
 ///
 /// # Errors

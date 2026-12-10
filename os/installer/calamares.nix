@@ -1,4 +1,4 @@
-{ pkgs, lib, installedSystem, installerProgram }:
+{ pkgs, lib, systems, installerProgram }:
 let
   yaml = value: builtins.toJSON value;
   extension = pkgs.runCommand "anima-calamares" {} ''
@@ -7,7 +7,7 @@ let
     cp ${./calamares/main.py} $out/lib/calamares/modules/anima/main.py
     substituteInPlace $out/lib/calamares/modules/anima/main.py \
       --replace-fail @installerProgram@ ${installerProgram}/bin/anima-os-install \
-      --replace-fail @installedSystem@ ${installedSystem}
+      --replace-fail @installedSystems@ ${systems}
     cp ${./calamares/show.qml} $out/share/calamares/branding/anima/show.qml
     cp ${./calamares/branding.desc} $out/share/calamares/branding/anima/branding.desc
     cp ${./calamares/stylesheet.qss} $out/share/calamares/branding/anima/stylesheet.qss
@@ -79,6 +79,7 @@ let
       flock --nonblock 9 || exit 1
       umask 077
       ${installerProgram}/bin/anima-os-install inventory > /run/anima-installer-disks.json
+      ${installerProgram}/bin/anima-os-install profiles --systems ${systems} > /run/anima-installer-profiles.json
       export XDG_DATA_DIRS="${extension}/share:''${XDG_DATA_DIRS:-/run/current-system/sw/share}"
       export XDG_CONFIG_DIRS="${extension}/etc:/etc/xdg"
       export QT_FONT_DPI=96

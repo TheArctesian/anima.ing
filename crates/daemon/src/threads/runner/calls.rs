@@ -80,6 +80,7 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::Accounts => self.accounts_call(!agent, chrono::Utc::now()),
                 Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::LocalTerminal { terminal } => self.local_terminal_call(terminal),

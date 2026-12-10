@@ -2,13 +2,13 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
-import { installAnimations, played } from '../animations.fixture';
-import ConfirmModal from './ConfirmModal.svelte';
-import HostKeyModal from './HostKeyModal.svelte';
+import { installAnimations, played } from '../../animations.fixture';
+import ConfirmModal from '../ConfirmModal.svelte';
+import HostKeyModal from '../HostKeyModal.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('../../motion/engine.fixture')).fakeRun,
+  animate: (await import('../../../motion/engine.fixture')).fakeRun,
 }));
 
 const OK: HubResult<unknown> = { ok: true, value: undefined };

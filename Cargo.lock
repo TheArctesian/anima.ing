@@ -543,9 +543,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-hardware"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anima-os-install"
 version = "0.1.0"
 dependencies = [
+ "anima-os-hardware",
  "anima-os-storage",
  "clap",
  "rustix",
@@ -602,6 +613,7 @@ dependencies = [
 name = "anima-os-update"
 version = "0.1.0"
 dependencies = [
+ "anima-os-hardware",
  "anima-os-maintenance",
  "base64 0.23.1",
  "nix 0.31.3",
@@ -675,6 +687,7 @@ dependencies = [
  "redaction",
  "reqwest 0.12.28",
  "rustix",
+ "serde",
  "serde_json",
  "sha2 0.11.1",
  "tempfile",

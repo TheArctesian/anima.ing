@@ -7864,3 +7864,75 @@ It decides:
 It does not decide: the list of functions and data that a given move back drops (U16 makes it from the migrations of
 the nightly); a different form of the nightly version, if U17 finds that a tool refuses `-nightly.R`; when "beta"
 leaves the names of Anima OS (the evidence of AOS-023 and OS7).
+## R-779 — Build the GPU hardware profiles and the aarch64 CI lane now, untested on real hardware
+
+The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
+OS3-R21; R-775; R-777; OD-AOS15 (4)). The session asked for a yes or no on two things: (1) buy a used Mac mini M1 now and
+a ThinkPad T14s Gen 6 later; (2) start building the hardware profiles (OS3-R21) and the virtual-machine CI checks for
+ARM. The operator wrote: "Just start building it an mention that it is untested"
+
+It decides:
+
+1. OS3-R21 is authorized. The session builds it and says, in the task row, the human check and the message, that it is
+   not tested on real hardware.
+2. The aarch64 CI lane of OD-AOS15 (4) A is authorized as OS3-R24: the free `ubuntu-24.04-arm` runner builds and tests
+   the daemon, the link and the OS controllers. Its QEMU boot lanes wait for the image of OS3-R22.
+
+It does not decide: the test machines (the Mac mini M1 and the ThinkPad), the Asahi kernel in a signed image, or the
+authorization of OS3-R22 or OS3-R23.
+
+
+## R-780 — Code v6: a start on the hub is a launch with a placement, has the gates of a run of a bot, and TH210 builds the commands of the runner
+
+The operator, 2026-12-09, first-hand on question cards in the chat of the coordinating session; relayed to the session that builds TH210 of [agent-threads.md](proposals/agent-threads.md). R-770 (OD-THR151 A), R-772, R-773, R-778; CON-001. The session found that K2 has no place for the receipt of a start on the hub (`agent_threads.launches.device_id` is NOT NULL, and `remote_commands` names a device), that the hub had no rule for a start by an API key or a declared agent on the hub, and that the runner refuses the commands `prompt`, `answer` and `stop` of a person with `no_process` (the row of TH193). His answers, as he selected them:
+
+- Storage: "Placement on launches (Recommended)".
+- The gate of a start on the hub by an API key or a declared agent: "Same gates as bot runs (Recommended)".
+- The commands of the runner: TH210 builds them.
+
+It decides:
+
+1. The K2 change is approved under CON-001: `agent_threads.launches` and `agent_threads.remote_commands` get the column `placement` (`node` or `hub`), and their `device_id` can be NULL, with the same check as `summaries` (R-778): `device_id` is set exactly when `placement` is `node`. A start on the hub keeps its receipt there, so `agentThreadLaunch` and `agentThreadCommand` read it, with the same retry and `LAUNCH_CONFLICT` rules as a start on a node. The K2 row of [database.md](../contracts/database.md) records the migration, and its text for migration 1086 no longer says that a thread on the hub is only a run of a bot.
+2. A start on the hub by each token of the Write tier, also an API key or a request that declares an AI agent, has the gates of a run of a bot on the hub and no other switch: a copied sign-in of the program, a worktree of the project, a runner whose state is READY, and the confirmation `hubLoad` when the warning of THR-290 applies.
+3. TH210 also builds, in the runner, the `offer` of K12 Section 7.3 and the commands `prompt`, `answer` and `stop` of K12 Section 7.4. K12 already permits them, so this is no change of a contract. The answer to a request stays Person only (MCP-005). A stop by kind (R-773) takes its target from the offer when the runner sends one; until then the hub maps no stop by kind to a different form.
+4. The description of `startAgentSession` in K1 (`contracts/schema.graphql` and its copy in `crates/anima-cli/schema.graphql`) no longer says that a start on the hub is `UNAVAILABLE` until TH210: it says that a start on the hub is served with the gates of a run of a bot (item 2). The coordinator, 2026-12-09, for the operator.
+5. The runner sends the `offer` of a session each 10 seconds while the run lives, also when no request is open, because the hub keeps an offer for 30 seconds. K12 Section 7.3 says so, as a correction in its Section 14. The coordinator, 2026-12-09, for the operator.
+
+It does not decide: the measured size limit of the runner (TH219); the workers of a run (TH82); the state of agent-threads.md as a whole, which stays Direction decided.
+
+
+## R-781 — Bots: the install section (BOT-058 to BOT-078) is approved, with OD-BOT21 to OD-BOT23
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Approve BI0 (BOT-058 to BOT-078, with rulings on OD-BOT21 to OD-BOT23) to unblock the recipes". His answer: "Approved". The three answers are the ones that [bots.md](proposals/bots.md) proposed in its table of open decisions; he approved them as written.
+
+It decides:
+
+1. BI0 is done. The requirements BOT-058 to BOT-078 are approved.
+2. OD-BOT21: yes. MCP-006 has a narrow exception for a recipe of the catalogue only. No tool opens a session, and the sign-in pane stays with the operator (BOT-068).
+3. OD-BOT22: no. An AI agent may not start a recipe before the operator confirmed its terms row on that machine.
+4. OD-BOT23: no in the first version. The operator sets a lasting key on the machine.
+
+It does not decide: the state of bots.md as a whole, which stays Draft because only the requirements of the install section are approved (PLN-007); the contract text of BI1, which needs its own ruling for CON-001.
+
+
+## R-782 — The one-click hub serves a run on the hub through the node of its own computer
+
+The operator, 2026-12-09, in the chat of the coordinating session. The question: "Decide how the one-click local hub keeps its runner separate". His answer: "idk do the best you can". He gave the decision to the coordinating session, and the coordinator decided for him. K12 ([hub-runner.md](../contracts/hub-runner.md)) left the separation on the one-click hub open; R-772 (OD-THR159 B) put the runner "on by default everywhere". The one-click hub (`anima-local-hub`, [one-click](plans/one-click/)) runs on macOS and Linux as the user of the person at login, with no Docker and no root.
+
+It decides:
+
+1. On the one-click hub, the node of the same computer serves the place "the hub". A run or a session on the hub of a one-click hub is a start through the hub on the daemon of that computer and its runner of threads, with the gates of a start on that node: it takes work, "Threads may start here", and the program is installed, signed in and confirmed on that node.
+2. The folder sandbox of the daemon denies the hub root of `anima-local-hub` (its data folder, its credential key and its database) to each such run, in each mode of the sandbox.
+3. There is no second runner process, no copy of a sign-in to the hub (the node already holds it), and no install into a data volume on the one-click hub.
+4. When no daemon of that computer is enrolled as a node, the hub reports `NOT_INSTALLED` with the sentence "This hub has no runner on this computer."
+5. Reasons: a second process of the same user gives no separation from the files of the person; a separate user of the system needs root at install, which the one-click install does not have; the runner of the daemon is built and its sandbox already confines runs.
+6. The change of K12 (the row of `anima-local-hub` and its Section 14) is approved under CON-001. TH220 of [agent-threads.md](proposals/agent-threads.md) builds it.
+
+It does not decide: the size limit of the runner (TH219); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-783 — A run of a bot that ends with a question posts no comment to GitHub
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Confirm my reading of TH192: a bot run that ends with a question posts nothing to GitHub". His answer: "Sure".
+
+It decides: a run of a bot that ends with a question to the person (it needs input) posts no comment to GitHub. The question waits in "Needs you" of the app. This is the behaviour of TH192 in [agent-threads.md](proposals/agent-threads.md); the ruling confirms it and changes no code.

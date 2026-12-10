@@ -40,7 +40,7 @@ async fn mention(pool: &PgPool, bot: &str, reference: &str) {
     .unwrap();
 }
 
-fn message(text: &str) -> Value {
+pub(super) fn message(text: &str) -> Value {
     json!({"change": "said", "event": {"kind": "message", "text": text, "parent": null}})
 }
 
@@ -50,7 +50,7 @@ fn question() -> Value {
 
 /// The runner sends `contents` as the entries of `run`, from sequence 1, and ends it with
 /// `outcome`.
-async fn ran(scene: &mut Scene, run: &str, contents: &[Value], outcome: &str) {
+pub(super) async fn ran(scene: &mut Scene, run: &str, contents: &[Value], outcome: &str) {
     let summary = json!({"runnerId": run, "program": "codex", "state": "working", "title": "Bot run",
         "startedAt": "2026-12-09T10:00:00Z", "activityAt": "2026-12-09T10:00:01Z", "revision": 1});
     let entries: Vec<Value> = (1..)
@@ -71,7 +71,7 @@ async fn ran(scene: &mut Scene, run: &str, contents: &[Value], outcome: &str) {
 
 /// Waits until the follower of the run ended its token, which it does just before the reply,
 /// and a little longer.
-async fn followed(scene: &Scene, revoked: usize) {
+pub(super) async fn followed(scene: &Scene, revoked: usize) {
     for _ in 0..300 {
         if scene.github.revoked.load(Ordering::SeqCst) >= revoked {
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -203,7 +203,7 @@ async fn th192_a_run_that_the_hub_lost_posts_nothing(pool: PgPool) {
 }
 
 /// The GitHub App of the hub as the loopback GitHub plays it, and the repository `octo/widgets`.
-async fn live(pool: &PgPool) -> (Forge, Live, RepositoryId) {
+pub(super) async fn live(pool: &PgPool) -> (Forge, Live, RepositoryId) {
     let forge = forge(pool).await;
     let live = Live {
         scheduling: forge.kit.scheduling(Arc::new(forge.clock.clone())),

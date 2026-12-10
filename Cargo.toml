@@ -32,6 +32,7 @@ members = [
     "crates/anima-os-update",
     "crates/anima-os-install",
     "crates/anima-os-storage",
+    "crates/anima-os-hardware",
     "crates/anima-cli",
     "crates/anima-database",
     "crates/anima-local-hub",
