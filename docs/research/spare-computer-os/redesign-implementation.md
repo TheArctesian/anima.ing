@@ -1451,13 +1451,13 @@ Hosting can submit Compose and an optional environment file to a device with a c
 
 The CLI exposes `anima containers apply`, `apply-status` and `apply-targets`. An apply with no previous application gets a new application ID. Updates can reuse that ID and the recorded image digests. Submission requires an operator login or browser session. MCP has read tools for status and eligible devices. The status record holds the result, health and IDs only.
 
-The GraphQL regression checked API-key refusal, fresh target selection, dispatch, redacted status and the terminal lost-file result. The Hosting interaction test checked submission to the selected device, status polling and the fresh form after file loss. Retained-build registry promotion remains open. The installed check is [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+The GraphQL regression checked API-key refusal, fresh target selection, dispatch, redacted status and the terminal lost-file result. The Hosting interaction test checked submission to the selected device, status polling and the fresh form after file loss. Retained-build registry promotion remains open. The installed check is [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Managed projects in Hosting inventory, 2026-11-25
 
 The hub associates a Docker container with a managed application when the device has a completed apply for the same application ID and the Compose project, working directory and final-form path all match the installed AnimaOS layout. Hosting groups a project as managed when all its observed members agree. The expanded row shows the ID the operator can use for an update. The inventory classification does not authorize a mutation. The applications service continues to check the local project and policy before acting.
 
-The inventory regression exercised the GraphQL list with PostgreSQL and a synthetic SSH peer. It excluded a completed apply on another device and a project member with different Compose paths. All 91 hub container checks, 34 PostgreSQL work-route tests, ten API-key backstop tests, four Linux daemon coordinator tests and 77 client Hosting and container tests passed. The K1 schema, CLI coverage, client type and generated-operation checks, and scoped source limits passed. Installing and updating a real Compose project stays under HT-191.
+The inventory regression exercised the GraphQL list with PostgreSQL and a synthetic SSH peer. It excluded a completed apply on another device and a project member with different Compose paths. All 91 hub container checks, 34 PostgreSQL work-route tests, ten API-key backstop tests, four Linux daemon coordinator tests and 77 client Hosting and container tests passed. The K1 schema, CLI coverage, client type and generated-operation checks, and scoped source limits passed. Installing and updating a real Compose project stays under HT-NEW-deploycompose.
 
 ### Interrupted Compose version recording, 2026-11-25
 
@@ -1465,7 +1465,7 @@ The Linux applications service now syncs a private transition record before prep
 
 If the command's exit was unconfirmed, recovery restores the last confirmed configuration files. If the command succeeded and file promotion stopped partway through, recovery finishes the confirmed version. Recovery changes only the recorded files. An interrupted attempt can still have changed Docker state, so Hosting and the CLI advise inspecting the application before submitting another apply. The daemon reports `orphan` when the applications service cannot confirm its version records.
 
-The disposable executable regressions exercised a Compose command failure, process death before confirming the command's exit, and a blocked version-file rename after a confirmed exit. They reopened the service where needed and checked the current and kept files and the command invocation count. The daemon transport regression verified that the owner result arrives at the hub as `orphan`. Installed Docker qualification remains [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+The disposable executable regressions exercised a Compose command failure, process death before confirming the command's exit, and a blocked version-file rename after a confirmed exit. They reopened the service where needed and checked the current and kept files and the command invocation count. The daemon transport regression verified that the owner result arrives at the hub as `orphan`. Installed Docker qualification remains [HT-NEW-deploycompose](../../need-human-testing.md).
 
 The disposable native Linux run passed 96 library tests, seven executable tests and five daemon coordinator tests. Strict Linux Clippy passed for both crates. The ARM64 Nix package ran its normal check phase and passed all 96 library tests. The x86_64 package compiled with a local check-phase override after the emulator returned `Storage(Unsupported)` in two filesystem tests. The production package and CI still enable the check phase. The CLI Clippy check, client Compose test and types, documentation, formatting and scoped source limits passed.
 
@@ -1479,21 +1479,21 @@ The verifier passed manifest and nested-index fixtures, plus corrupted blob, des
 
 ### Registry handoff for a retained source image, 2026-11-25
 
-The operator confirms the retained receipt and exact image digest in `anima project build publish-image`. The hub revalidates the completed attempt and its OCI archive before writing to the private registry configured by the hub administrator. The writer streams the selected objects by digest from the verified archive, verifies registry readback and returns an immutable reference. The node accepts that reference through the existing Compose apply. It uses a separate, administrator-owned Docker client configuration for pull credentials. The installed build-to-running-container journey remains open under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+The operator confirms the retained receipt and exact image digest in `anima project build publish-image`. The hub revalidates the completed attempt and its OCI archive before writing to the private registry configured by the hub administrator. The writer streams the selected objects by digest from the verified archive, verifies registry readback and returns an immutable reference. The node accepts that reference through the existing Compose apply. It uses a separate, administrator-owned Docker client configuration for pull credentials. The installed build-to-running-container journey remains open under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 The daemon partial-delivery regression now checks that the terminal failure records the same work ID and attempt as the consumed file fetches. It passed for loss of either file response. There were zero applications-service apply calls, and Hosting can direct the operator to submit both files again.
 
-All five disposable Linux coordinator tests, six PostgreSQL artifact tests, three CLI artifact tests, two registry transport tests and three OCI verifier tests passed. The PostgreSQL fixture denied the publication request from outside the permitted network and rejected a mismatched receipt without a publication audit. The loopback registry fixture checked exact bytes, dependency order, replay and refusal of an upload URL outside the configured repository. Strict Clippy, scoped file limits, the OS source checks, Nix service derivation evaluation, the documentation gate and 107 packaging checks passed. The registry fixture used synthetic data and HTTP loopback. The private TLS registry and installed Docker pull still need the HT-191 VM journey.
+All five disposable Linux coordinator tests, six PostgreSQL artifact tests, three CLI artifact tests, two registry transport tests and three OCI verifier tests passed. The PostgreSQL fixture denied the publication request from outside the permitted network and rejected a mismatched receipt without a publication audit. The loopback registry fixture checked exact bytes, dependency order, replay and refusal of an upload URL outside the configured repository. Strict Clippy, scoped file limits, the OS source checks, Nix service derivation evaluation, the documentation gate and 107 packaging checks passed. The registry fixture used synthetic data and HTTP loopback. The private TLS registry and installed Docker pull still need the HT-NEW-deploycompose VM journey.
 
 ### Prepared Podman bind import, 2026-11-25
 
 The root-only `anima-applications import-binds` command accepts an exact application and import ID. It validates an independently prepared tree, checks that every regular-file hard link belongs to the staged copy, and syncs the tree before installing it. One no-replace rename puts the bind directories and matching manifest into the application store together. The existing applications lock covers that rename. An exact retry after installation returns the saved receipt. Compose uses the same directory boundary for imported and new binds and preserves existing numeric ownership below the private parent.
 
-The Linux applications suite passed, including the executable regressions for receipt replay, preserved ownership, link isolation and collision refusal. Strict Clippy, scoped source limits, documentation and Nix staging-directory evaluation passed. The administrator prepares the application-consistent backup and translates rootless ownership before import. Source fencing, cutover authority, health and generation rollback remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The Linux applications suite passed, including the executable regressions for receipt replay, preserved ownership, link isolation and collision refusal. Strict Clippy, scoped source limits, documentation and Nix staging-directory evaluation passed. The administrator prepares the application-consistent backup and translates rootless ownership before import. Source fencing, cutover authority, health and generation rollback remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Local authorization for an imported Docker candidate, 2026-11-25
 
-An imported application now starts with a hold. A root administrator confirms external source starters have been disabled and records the immutable import manifest hash and observed Podman graph root. The source probe uses the original account and requires the exact source container IDs, stopped state, zero PIDs, and disabled engine restart. Every authorized apply checks the source before consuming the Compose files and at the actual Compose execution boundary after image pulls. Managed Docker start and restart requests also check the hold. The reason reaches the daemon, hub and operator as `migration_held`. The authorization permits a candidate. Final authority, autonomous source fencing, installed rootful and rootless checks, and generation rollback qualification remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+An imported application now starts with a hold. A root administrator confirms external source starters have been disabled and records the immutable import manifest hash and observed Podman graph root. The source probe uses the original account and requires the exact source container IDs, stopped state, zero PIDs, and disabled engine restart. Every authorized apply checks the source before consuming the Compose files and at the actual Compose execution boundary after image pulls. Managed Docker start and restart requests also check the hold. The reason reaches the daemon, hub and operator as `migration_held`. The authorization permits a candidate. Final authority, autonomous source fencing, installed rootful and rootless checks, and generation rollback qualification remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 The isolated owner-socket test refused an imported apply before authorization, refused engine restart, reproduced the same authorization on retry, and held an apply when the source graph root changed. It then revived the synthetic source during the image pull and verified that Compose did not run. A fresh apply succeeded after the source was stopped. The Linux applications suite, five daemon coordination regressions, three PostgreSQL application-apply tests and 11 client tests passed. Strict Clippy, documentation, source limits and the Nix runtime package list passed.
 
@@ -1501,7 +1501,7 @@ The isolated owner-socket test refused an imported apply before authorization, r
 
 The installed applications owner serializes cutover authorization with managed boot changes using the node maintenance lock. It requires a settled boot trial and compatible running and Anima-managed boot generations. When a cutover authorization is retained, the updater checks the actual boot entries against the compatible closures before activation, rollback or a boot retry. Compatible OS closures carry a versioned marker. Unknown cutover records and incompatible boot entries require local recovery.
 
-A disposable Linux command fixture refused a candidate without the marker without changing the update state or boot files. It also refused rollback when a compatible entry selected a different closure from the recorded fallback. The same fixture allowed a compatible candidate and recorded the reboot request through a mock. All 106 applications tests, six maintenance and updater tests and strict Linux Clippy passed. Nix evaluated the compatibility marker and service ordering. Installed reboot and rollback, firmware-selected boot entries, external source launchers and final authority after verified writes remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+A disposable Linux command fixture refused a candidate without the marker without changing the update state or boot files. It also refused rollback when a compatible entry selected a different closure from the recorded fallback. The same fixture allowed a compatible candidate and recorded the reboot request through a mock. All 106 applications tests, six maintenance and updater tests and strict Linux Clippy passed. Nix evaluated the compatibility marker and service ordering. Installed reboot and rollback, firmware-selected boot entries, external source launchers and final authority after verified writes remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Installed console dialog ownership, 2026-11-25
 
@@ -1513,7 +1513,7 @@ The OS source checks and synthetic Chromium suite passed. The browser run covere
 
 The root-only `confirm-cutover` command commits Docker authority atomically into the existing application cutover record. It requires an exact finalized Compose form, matching service configuration hashes and pinned images on the selected Docker engine, matching imported mounts with at least one writable bind, a healthy project, an operator-confirmed persistent write and a fresh check of the stopped Podman source. It records the installed OS generation, Docker socket and bind root. Exact retries return the saved receipt. Subsequent managed starts verify the recorded Docker socket and source quiescence.
 
-The executable regression covered refusal before a managed start, a missing write confirmation, a stale digest, an unhealthy candidate, a substituted mount, a mismatched live service configuration and a revived Podman source. It then committed and replayed the receipt, and checked that an active source held a later apply. The Linux run passed 107 applications tests, six updater and maintenance tests and strict Clippy. The native ARM64 Nix package built with its standard check phase. A separate local Docker Compose fixture matched the generated service hash to the actual container label and verified the digest and bind metadata. Changing the service environment changed the hash. The fixture created and removed a stopped synthetic container. Application-level write readback, real rootful and rootless source migration, and reboot into a compatible previous generation are still part of [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The executable regression covered refusal before a managed start, a missing write confirmation, a stale digest, an unhealthy candidate, a substituted mount, a mismatched live service configuration and a revived Podman source. It then committed and replayed the receipt, and checked that an active source held a later apply. The Linux run passed 107 applications tests, six updater and maintenance tests and strict Clippy. The native ARM64 Nix package built with its standard check phase. A separate local Docker Compose fixture matched the generated service hash to the actual container label and verified the digest and bind metadata. Changing the service environment changed the hash. The fixture created and removed a stopped synthetic container. Application-level write readback, real rootful and rootless source migration, and reboot into a compatible previous generation are still part of [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Managed Docker dispatch during maintenance, 2026-11-25
 
@@ -1525,7 +1525,7 @@ The executable regression ran the real applications listener under a synthetic e
 
 The Workloads inventory now shows Quadlet source paths and systemd enablement from the selected Podman account. Matched unit rows indicate whether a Quadlet definition, container label or conventional unit name brought them into the report. The native query caps and projects both sources. A failed query leaves the other startup source and the container, volume and network inventory available. The renderer shows unavailable sources separately from observed empty results.
 
-The disposable Linux executable test used the authenticated session protocol and real account switching with synthetic Podman and systemctl commands. It checked system and rootless scopes, custom unit matching, suppression of raw diagnostic output and preservation of an empty systemd result when Quadlet was unavailable. Strict Clippy, the native ARM64 Nix session build, source checks and the synthetic browser suite passed. The browser test verified text escaping and startup status presentation. Real Podman and systemd interoperability and fencing of external launchers remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The disposable Linux executable test used the authenticated session protocol and real account switching with synthetic Podman and systemctl commands. It checked system and rootless scopes, custom unit matching, suppression of raw diagnostic output and preservation of an empty systemd result when Quadlet was unavailable. Strict Clippy, the native ARM64 Nix session build, source checks and the synthetic browser suite passed. The browser test verified text escaping and startup status presentation. Real Podman and systemd interoperability and fencing of external launchers remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Pinned public repositories in managed Code workspaces, 2026-11-25
 
@@ -1555,7 +1555,7 @@ The loopback regression reproduced an old stream remaining open after an off/on 
 
 ### Daemon Hosting coordination in CI, 2026-11-25
 
-The OS checks workflow runs the five daemon Hosting coordination tests serially in a disposable Linux container. The checkout is read-only, and the tests use their own loopback hub and root-owned applications socket. A local run of the workflow step passed all five tests, including both lost-response cases for one-use Compose files. Each case made zero apply calls and reported `secret_failed` for the same attempt, which prompts the operator to submit the files again. Installed Hosting qualification remains open under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+The OS checks workflow runs the five daemon Hosting coordination tests serially in a disposable Linux container. The checkout is read-only, and the tests use their own loopback hub and root-owned applications socket. A local run of the workflow step passed all five tests, including both lost-response cases for one-use Compose files. Each case made zero apply calls and reported `secret_failed` for the same attempt, which prompts the operator to submit the files again. Installed Hosting qualification remains open under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Hub device removal closes remote sessions, 2026-11-25
 
@@ -1583,7 +1583,7 @@ The import gate went from 20 findings to zero and its 34 tests passed. The routi
 
 The artifact owner syncs the staged receipt before taking the final device turn and job locks. It checks the lease before the archive rename and after syncing the retained directory. If it observes expiry during publication, it puts the newly renamed archive back under incoming storage, syncs the withdrawal, and denies the receipt. This covers a timing gap between the existing post-upload authorization and receipt acknowledgement.
 
-The PostgreSQL regression drove the clock past the lease deadline when the new directory first appeared. Before the fix, the request refused the receipt and left the archive consuming quota. With the fix the archive was withdrawn and the quota could be used again. All 36 PostgreSQL work-route tests and six artifact tests passed. Strict Linux hub library Clippy, formatting, imports and documentation checks passed. The protocol retains exact replay for ambiguous disk failures. Installed build-to-Hosting qualification remains under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+The PostgreSQL regression drove the clock past the lease deadline when the new directory first appeared. Before the fix, the request refused the receipt and left the archive consuming quota. With the fix the archive was withdrawn and the quota could be used again. All 36 PostgreSQL work-route tests and six artifact tests passed. Strict Linux hub library Clippy, formatting, imports and documentation checks passed. The protocol retains exact replay for ambiguous disk failures. Installed build-to-Hosting qualification remains under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Build and daemon-ingest module ownership, 2026-11-25
 
@@ -1601,13 +1601,13 @@ All 17 Linux maintenance and execution tests passed, including the pressure reco
 
 ### Podman Compose configuration handoff, 2026-11-25
 
-The local applications owner prepares a reviewed Compose manifest against the exact imported backup and explicit legacy-to-imported bind map. It converts the mount and fixed-port forms, preserves supported bridge topology and restart settings, and uses the same portable rules as Hosting. Environment values supplied for validation stay separate from the generated template. Unsupported network and mount settings require manual translation. The command reads the installed import and emits the candidate without starting either runtime. Installed rootful and rootless cutover qualification remains under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The local applications owner prepares a reviewed Compose manifest against the exact imported backup and explicit legacy-to-imported bind map. It converts the mount and fixed-port forms, preserves supported bridge topology and restart settings, and uses the same portable rules as Hosting. Environment values supplied for validation stay separate from the generated template. Unsupported network and mount settings require manual translation. The command reads the installed import and emits the candidate without starting either runtime. Installed rootful and rootless cutover qualification remains under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 The disposable Linux command fixture preserved read-only mode, IPv4 and IPv6 port bindings, interpolation placeholders, restart policy, network aliases and the internal bridge flag. An incomplete bind map and custom IPAM both failed before emitting a candidate. The imported file still matched the backup. The 109 applications tests, 30 Compose rules tests, five daemon Hosting coordination tests, strict Clippy, and changed-path documentation and import checks passed. The OS checks workflow now includes the root-only migration tests. Installed cutover and rollback remain open.
 
 ### Persistent masks for observed Podman launchers, 2026-11-25
 
-Cutover now queries any systemd launcher reported by the exact retained source containers. The original account's manager must show the unit inactive and persistently masked. Authorization, Docker dispatch and final confirmation share that check. It adds no fields to the persisted cutover receipt. The operator still reviews timers and external automation. Sources that remove their container when stopped and rollback through actual root and user managers remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+Cutover now queries any systemd launcher reported by the exact retained source containers. The original account's manager must show the unit inactive and persistently masked. Authorization, Docker dispatch and final confirmation share that check. It adds no fields to the persisted cutover receipt. The operator still reviews timers and external automation. Sources that remove their container when stopped and rollback through actual root and user managers remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 The executable fixture reproduced an enabled launcher passing authorization before the change. The new check refused disabled, enabled, runtime-masked and active units, and stopped a Compose attempt when the launcher became enabled during image pull. The same fixture passed under root and after real account switching to the synthetic rootless user. It substitutes Podman, systemctl and Docker, so it does not qualify live managers. All 109 applications tests, strict Clippy, workflow shell syntax, formatting, document and import checks passed. The OS workflow runs the two cutover fixtures.
 
@@ -1615,7 +1615,7 @@ The executable fixture reproduced an enabled launcher passing authorization befo
 
 The root capture command records source IDs, names, the graph root, auto-remove flags and unit names in the staged manifest. After shutdown, it can replay that capture. The cutover owner requires persistent launcher masks and checks that the original graph root still matches. It permits a captured auto-remove source to be absent only when the ID and name are both absent. A replacement using the captured name holds the attempt. Retained containers continue to require the existing stopped and restart-disabled proof.
 
-Version 2 authorization requires an additional marker on every Anima-managed boot entry. The updater derives its minimum from the highest retained format. A version 2 generation still accepts version 1 cutover records. The disposable rootless fixture passed captured import, replacement refusal during image pull, and confirmation after the name cleared. An updater fixture proved that a retained version 2 record requires the new marker. Installed auto-remove cutover and managed reboot remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting). [Podman inspect structures](https://github.com/containers/podman/blob/v5.8.0/libpod/define/container_inspect.go)
+Version 2 authorization requires an additional marker on every Anima-managed boot entry. The updater derives its minimum from the highest retained format. A version 2 generation still accepts version 1 cutover records. The disposable rootless fixture passed captured import, replacement refusal during image pull, and confirmation after the name cleared. An updater fixture proved that a retained version 2 record requires the new marker. Installed auto-remove cutover and managed reboot remain open under [HT-NEW-podmanmigration](../../need-human-testing.md). [Podman inspect structures](https://github.com/containers/podman/blob/v5.8.0/libpod/define/container_inspect.go)
 
 
 The staged import recovers private temporary files left by interrupted capture writes under its existing lock. The regression reproduced import refusal with the leftover file before recovery was added. All 121 Linux applications, maintenance, session and updater tests passed, along with strict Clippy and the OS source checks. A separate network-disabled probe ran the production projections against the packaged Podman 5.8.9 and distinguished original, absent and replacement IDs. The console renderer shows the capture instruction for reported auto-remove containers, and its source reference was regenerated.
@@ -1983,7 +1983,7 @@ The PostgreSQL regression returned the same job to two concurrent submissions
 and refused a changed strategy for their shared identity. The Projects client
 regression recovered a lost reply after reopening and showed the completed
 job. All 52 Projects client tests passed. The installed build-to-Hosting
-check remains open under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+check remains open under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Local checks for private remote access, 2026-11-25
 
@@ -2234,7 +2234,7 @@ The Chromium fixture reproduced the missing startup default and passed after the
 
 The preparation command resolves interpolated named-volume keys and bind paths with Hosting's environment parser. Each resolved source must match the reviewed backup map before it is replaced with the exact imported bind. Fixed short-form port mappings retain placeholders for Hosting, including bracketed IPv6 addresses. An unresolved source or an expansion that changes the short mount's field boundaries is refused before a candidate is emitted.
 
-The Linux command fixture failed on the interpolated manifest before the change and passed afterward. It confirmed that environment values stayed separate and the imported data kept its sentinel. Docker Compose's config command agreed on the two source mounts and the published ports. All 129 executed applications, Compose rules and disposable migration tests passed, along with strict Clippy and the import, limits and documentation checks. Installed cutover and rollback remain open under [HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The Linux command fixture failed on the interpolated manifest before the change and passed afterward. It confirmed that environment values stayed separate and the imported data kept its sentinel. Docker Compose's config command agreed on the two source mounts and the published ports. All 129 executed applications, Compose rules and disposable migration tests passed, along with strict Clippy and the import, limits and documentation checks. Installed cutover and rollback remain open under [HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Local approval for the reviewed update, 2026-11-25
 
@@ -2291,7 +2291,7 @@ the emulator's `openat2` limitation. The standard package retains its
 checks. The offline ISO harness now forces an initial service failure
 and checks recovery through real systemd with the same saved settings.
 That installed test remains open
-under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Installed Workloads views, 2026-11-25
 
@@ -2375,7 +2375,7 @@ result to the frozen ISO checksum.
 
 The OS source and changed-path quality checks passed. Running the
 fixture against the installed candidate remains open under
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+[HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Observed display orientation, 2026-11-25
 
@@ -2536,7 +2536,7 @@ a failing systemctl fixture. It confirmed the recovery text, preservation of
 settings on a repeated enable and the native Workloads observations. The
 ISO harness now checks those observations before enable, during a forced
 systemd startup failure and after recovery. The frozen installed run remains
-open under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+open under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Installed data-volume ownership, 2026-11-26
 
@@ -2941,7 +2941,7 @@ A disposable Linux check used real Btrfs and a controlled systemd result
 to verify the reason after cleanup and reservation removal. The daemon
 regression previously received `step_failed` and now receives
 `limit_memory`. The Project Builds browser test passed. The installed
-journey remains open under [HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+journey remains open under [HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Console presentation in OS checks, 2026-11-26
 
@@ -3045,7 +3045,7 @@ the release regression for an omitted cutover result passed. A disposable
 shell probe checked guest script staging, imports, arguments and cleanup.
 Installed execution of this smoke, rootless and Quadlet scenarios, and
 cross-generation rollback remain open under
-[HT-192](../../need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+[HT-NEW-podmanmigration](../../need-human-testing.md).
 
 ### Hosting pressure observation outage, 2026-11-26
 
@@ -4285,7 +4285,7 @@ changed. The guest powered off and the unselected disk checksum matched.
 
 The Anima client journey, the authenticated private registry round
 trip and the build memory failure in Projects remain open under
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+[HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Signed upgrade and rollback for the private-link Hosting generation
 
@@ -4341,7 +4341,7 @@ passed. The socket fixtures use synthetic Hub and root peers. The
 installed build from public commit to retained
 image, the authenticated registry round trip and the Projects client
 journey remain under
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+[HT-NEW-deploycompose](../../need-human-testing.md).
 
 The frozen `53b17c298` ISO passed offline installation in a disposable
 x86-64 KVM guest on Linux. Its SHA-256 was
@@ -4376,7 +4376,7 @@ publication audit. Two authorized requests returned the same digest
 reference. Each recorded a start audit before upload and a completion
 audit after registry readback. The installed source-build and private Docker pull
 remain part of
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+[HT-NEW-deploycompose](../../need-human-testing.md).
 
 AnimaOS exposes Docker's per-registry certificate directory from
 `/persist/anima-applications/registry-certificates`. Root owns it with
@@ -4482,7 +4482,7 @@ corrected check revalidated the installed revision, ISO hash, job ID,
 memory and terminal receipts, and shutdown and disk evidence in the
 actual output directory. The Projects and Hosting client component
 tests also passed. The full client journey is still tracked under
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting).
+[HT-NEW-deploycompose](../../need-human-testing.md).
 
 ### Qualification by revision, 2026-12-02
 
@@ -4508,7 +4508,7 @@ and [HT-069](../../need-human-testing.md#ht-069-anima-os-preview-hardware-and-en
 track physical displays, Wi-Fi, touch, and live enrollment.
 [HT-188](../../need-human-testing.md#ht-188--managed-workspace-provider-sign-in)
 tracks real provider accounts and desktop/mobile Code.
-[HT-191](../../need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+[HT-NEW-deploycompose](../../need-human-testing.md)
 tracks the enrolled Projects and Hosting client journey.
 
 ### Signed update of the frozen integration candidate, 2026-12-02

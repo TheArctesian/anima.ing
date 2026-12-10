@@ -227,7 +227,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (362)
+## 4. Checks that only the operator can do (357)
 
 | Check | What |
 | --- | --- |
@@ -247,7 +247,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
-| HT-230 | Manage applications on and off on Linux, in the terminal and in the app (H32) |
 | HT-260 | The AppImage carries the programs of Manage applications (H33) |
 | HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
@@ -357,13 +356,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-283 | Leaving the old waitlist, and the retention of the logs of the site |
 | HT-268 | The delete of an account, its undo and the delete after 7 days |
 | HT-270 | The Stripe customer of a deleted account |
-| HT-273 | The delete of an account that pays for the hub of another person |
 | HT-294 | The server for paid hubs does not answer |
-| HT-291 | The delete of an account that pays for the hub of another person |
+| HT-273 | The delete of an account that pays for the hub of another person |
 | HT-223 | hosted sign-in when the system browser does not open |
 | HT-258 | AnimaOS Hosting container actions |
-| HT-191 | Deploy Compose from AnimaOS Hosting |
-| HT-192 | Migrate Podman data to Docker Hosting |
+| HT-NEW-deploycompose | Deploy Compose from AnimaOS Hosting |
+| HT-NEW-podmanmigration | Migrate Podman data to Docker Hosting |
 | HT-204 | RDP and VNC on the same Mac |
 | HT-262 | Remove a managed Compose application |
 | HT-233 | A relay of two nodes on two servers |
@@ -400,7 +398,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-109 | "Not logged in" of Claude Code on a busy computer |
 | HT-108 | the holder of the threads after an update of the daemon |
 | HT-102 | the account, the plan and the limits of Claude Code and Codex stay on this computer (THR-051, THR-132) |
-| HT-103 | the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) |
 | HT-099 | the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) |
 | HT-074 | the native Windows desktop client (WIN1) |
 | HT-073 | labels in sentence case in the whole application (R-279) |
@@ -408,7 +405,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-085 | the plan and its use on the page of a hosted hub (HM-T39, HMD-073) |
 | HT-086 | the daemon of a hosted hub enrols itself and sends the figures of its container (HM-T35, HM-T34) |
 | HT-095 | the daemon of a hosted hub keeps its enrolment across starts and enrols again after a refusal (HM-T35, HMD-046) |
-| HT-094 | the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3) |
 | HT-084 | the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3) |
 | HT-089 | the battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) |
 | HT-091 | the row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) |
@@ -451,7 +447,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-213 | the model launcher where AppArmor restricts user namespaces |
 | HT-214 | a pull of a real copy, its progress, and its removal |
 | HT-217 | the fit of each variant on each machine, and the Library of Hosting > Models |
-| HT-220 | the running daemon claims model work on `pop-os`, and the switch at the machine stops it |
 | HT-215 | the running daemon claims model work on `pop-os`, and the switch at the machine stops it |
 | HT-212 | the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are |
 | HT-218 | the loads, the idle time and the pin of real copies on `pop-os` |

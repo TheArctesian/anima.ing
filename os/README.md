@@ -312,7 +312,7 @@ advertises the service through the work route. Hosting and
 `anima containers apply` submit Compose updates with verified image digests
 and a health result. The service reconciles private version records before
 the next apply. An indeterminate result asks the operator to check the
-application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-NEW-deploycompose](../docs/need-human-testing.md)
 
 For private image pulls, add the registry authority to `registriesWithLogin` in the local settings. Place a root-owned `config.json` with mode 0600 in `/persist/anima-applications/docker-client` with only the Docker `auths` member. Scope its credential to pulling the intended repository. Run the startup check with that configuration directory and restart the applications service after changing the settings or credentials. When the persistent config is absent the service uses `/etc/anima/docker-client`.
 
@@ -575,4 +575,4 @@ anima-applications confirm-cutover \
 
 Confirmation checks the saved version against the configuration hashes of the running Compose containers. It also checks pinned images, transferred mounts and Docker health. It checks the original Podman source again before committing Docker authority to the same private cutover record. The receipt records the OS generation, Docker socket, data directory, candidate digest, health and the operator's write verification. Repeating the same confirmation returns the saved receipt. A different digest requires local review. Subsequent managed starts check the recorded Docker socket and continued Podman quiescence.
 
-The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-NEW-podmanmigration](../docs/need-human-testing.md).

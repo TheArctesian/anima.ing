@@ -51,7 +51,7 @@ assembled, it checks that the commit contains the Docker migration module and
 Workloads asset. Before writing the receipt, it checks the installed cutover
 marker, packaged source revision and the exact Workloads bytes. Use the ISO
 named `anima-os-x86_64.iso` in the output directory for installed cutover, reboot
-and rollback checks. [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+and rollback checks. [HT-NEW-podmanmigration](../docs/need-human-testing.md)
 
 In **OS source and controller checks**, enable **fresh_install** for the graphical
 install, Storage, Podman cutover, Hosting terminal and private-protocol checks. Enable
@@ -99,7 +99,7 @@ loopback and workspace app authentication checks in the run.
 For first-run Hosting recovery, run the serial installation harness from the
 candidate revision with that ISO. Keep its `first-run-hosting-settings-and-service`
 result and confirm the recorded ISO checksum matches `candidate.json`.
-[HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+[HT-NEW-deploycompose](../docs/need-human-testing.md)
 
 ## Console runtime packaging
 
@@ -178,12 +178,12 @@ absent filesystem must show an unmounted row with no capacity while
 `installed-storage-capacity`, with the measured `filesystem_bytes` and a
 `console-storage-capacity.ppm` screenshot.
 
-The same guest exercises HT-192 with a rootful Podman named volume, an
+The same guest exercises HT-NEW-podmanmigration with a rootful Podman named volume, an
 independent backup, and a real Hosting apply over the installed local socket.
 After the regular persistence reboot, Docker must read the new value while
 the stopped Podman source and backup retain the old value. The report
 records `installed-podman-to-docker-cutover-and-reboot`.
-[HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+[HT-NEW-podmanmigration](../docs/need-human-testing.md)
 
 The workspace smoke stops only `anima-hosting-pressure.service` and waits
 for the current sample to expire. The node must stop offering new capacity
