@@ -24,7 +24,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 
 [ "$(uname -sm)" = "Darwin arm64" ] || { echo "build-image: needs a Mac with Apple silicon" >&2; exit 2; }
-command -v tart >/dev/null || { echo "build-image: tart is not on PATH (brew install cirruslabs/cli/tart)" >&2; exit 2; }
+command -v tart >/dev/null || { echo "build-image: tart is not on PATH (brew install openai/tools/tart)" >&2; exit 2; }
 if tart get "$BASE_VM" >/dev/null 2>&1; then
   echo "build-image: $BASE_VM exists; run 'tart delete $BASE_VM' to make it again" >&2
   exit 2

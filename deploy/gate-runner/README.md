@@ -32,7 +32,7 @@ the Android release calls it. None of these workflows has a `pull_request` trigg
 You need a Mac with Apple silicon, macOS 13 or later, about 150 GB of free disk, and the `gh` login of an account that
 can administer the repository.
 
-1. Install the tools: `brew install cirruslabs/cli/tart gh`.
+1. Install the tools: `brew tap openai/tools`, `brew trust --formula openai/tools/tart openai/tools/softnet`, then `brew install openai/tools/tart gh` (Cirrus Labs moved tart from `cirruslabs/cli` to `openai/tools`; Homebrew asks to trust a new tap).
 2. Sign in: `gh auth login`. Check: `gh api repos/TheArctesian/anima.ing/actions/runners --jq .total_count`
    prints a number. The loop uses this login to ask for each runner configuration.
 3. In a checkout of the repository on `dev`, make the base VM: `sh deploy/gate-runner/build-image`. The first run
