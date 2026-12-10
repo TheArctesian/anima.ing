@@ -3,6 +3,7 @@
 mod dependencies;
 mod device_removal;
 mod loaders;
+mod mutation;
 mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
@@ -12,6 +13,7 @@ use axum::Router;
 
 pub use dependencies::Dependencies;
 pub use device_removal::DeviceRemoval;
+pub use mutation::Mutation;
 pub use token_revocation::TokenRevocation;
 
 use loaders::with_devices_loaders;
@@ -27,7 +29,6 @@ use crate::{
             process_log::{InternalErrors, RequestSpan},
         },
         link, maintenance, metrics, notifications, os_updates, retention, sessions, trust, vpn,
-        web_interfaces,
     },
     work::{catalogue, containers, jobs, projects, routes},
 };
@@ -84,67 +85,6 @@ pub struct Query(
     locations::graphql::Query,
     reminders::graphql::Query,
     sealed_records::graphql::Query,
-);
-
-#[derive(MergedObject, Default)]
-pub struct Mutation(
-    agent_threads::managed::provider_login::Mutation,
-    agent_threads::managed::graphql::Mutation,
-    agent_threads::provisioning::graphql::Mutation,
-    os_updates::graphql::Mutation,
-    access::graphql::Mutation,
-    agent_threads::graphql::RemoteMutation,
-    agent_threads::graphql::SessionStartMutation,
-    agent_threads::sessions::graphql::Mutation,
-    bots::graphql::Mutation,
-    bots::graphql::sign_ins::Mutation,
-    bots::graphql::by_hand::Mutation,
-    bots::graphql::sign_in_copy::Mutation,
-    builds::graphql::Mutation,
-    builds::graphql::BuilderMutation,
-    catalogue::graphql::Mutation,
-    checks::graphql::Mutation,
-    compute::graphql::Mutation,
-    compute::model_key::graphql::Mutation,
-    compute::model_address::operator::Mutation,
-    compute::library::graphql::Mutation,
-    compute::model_search::graphql::Mutation,
-    compute::copies::graphql::Mutation,
-    compute::copies::graphql::ValidationMutation,
-    containers::graphql::Mutation,
-    credentials::graphql::Mutation,
-    jobs::device_work::graphql::Mutation,
-    devices::graphql::Mutation,
-    devices::graphql::screen_sharing::ScreenSharingMutation,
-    DeviceRemoval,
-    extensions::graphql::Mutation,
-    link::graphql::Mutation,
-    link::graphql::HostedMutation,
-    link::graphql::ComputerMutation,
-    links::graphql::Mutation,
-    maintenance::graphql::Mutation,
-    metrics::graphql::Mutation,
-    TokenRevocation,
-    notifications::graphql::Mutation,
-    places::graphql::Mutation,
-    projects::graphql::Mutation,
-    jobs::graphql::Mutation,
-    routes::graphql::Mutation,
-    retention::graphql::Mutation,
-    sessions::graphql::Mutation,
-    sessions::FilesMutation,
-    sessions::WakeMutation,
-    sources::graphql::Mutation,
-    sources::graphql::GithubConnectMutation,
-    trust::graphql::Mutation,
-    vpn::graphql::Mutation,
-    vpn::graphql::RouteMutation,
-    web_interfaces::graphql::Mutation,
-    files::graphql::Mutation,
-    files::graphql::ProposalMutation,
-    locations::graphql::Mutation,
-    reminders::graphql::Mutation,
-    sealed_records::graphql::Mutation,
 );
 
 #[derive(MergedSubscription, Default)]
