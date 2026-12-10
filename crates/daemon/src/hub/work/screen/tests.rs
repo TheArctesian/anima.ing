@@ -175,13 +175,17 @@ async fn k4_device_publisher_upgrades_on_the_hubs_verified_https_client() {
     let certificate = rcgen::generate_simple_self_signed(vec![host.into()]).expect("fixture key");
     let trusted =
         reqwest::Certificate::from_der(certificate.cert.der()).expect("fixture trust root");
-    let tls = ServerConfig::builder()
-        .with_no_client_auth()
-        .with_single_cert(
-            vec![certificate.cert.der().clone()],
-            PrivatePkcs8KeyDer::from(certificate.signing_key.serialize_der()).into(),
-        )
-        .expect("fixture TLS server");
+    // The provider is named: a macOS build links both rustls back ends, so no process default exists.
+    let tls =
+        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_safe_default_protocol_versions()
+            .expect("fixture TLS versions")
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![certificate.cert.der().clone()],
+                PrivatePkcs8KeyDer::from(certificate.signing_key.serialize_der()).into(),
+            )
+            .expect("fixture TLS server");
     let listener = TcpListener::bind(("127.0.0.1", 0))
         .await
         .expect("isolated HTTPS listener");
