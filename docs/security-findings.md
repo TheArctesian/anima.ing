@@ -5202,11 +5202,11 @@ State: Open. Found by the review of task H12 (2026-12-04).
 
 | Decision | Question | Recommendation |
 | --- | --- | --- |
-| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). |
-| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. |
-| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. |
-| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
-| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
+| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). **Decided (R-NEW-h12terminal, operator, 2026-12-10):** as recommended. |
+| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. **Decided (R-NEW-h12terminal, operator, 2026-12-10):** as recommended. |
+| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. **Decided (R-NEW-h12terminal, operator, 2026-12-10):** as recommended. |
+| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. **Decided (R-NEW-h12terminal, operator, 2026-12-10):** as recommended. |
+| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. **Decided (R-NEW-h12terminal, operator, 2026-12-10):** as recommended. |
 
 
 ## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
