@@ -17,6 +17,7 @@ import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/com
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
+import { profilesFrom, type ProfilesAction, type ProfilesOutcome } from './wire/profiles';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -115,6 +116,7 @@ export type Outcome =
   | EarlierPage
   | ExecutionOutcome
   | CommandsOutcome
+  | ProfilesOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -144,6 +146,7 @@ export type Action =
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
+  | ProfilesAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
   | {
@@ -157,6 +160,8 @@ export type Action =
       readonly prompt: string;
       /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
       readonly program_path?: string;
+      /** The account profile (R-784); none is the program's default, and an unknown one refuses the start. */
+      readonly profile?: string;
     }
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
   | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
@@ -317,6 +322,8 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return earlierFrom(value.updates, updateFrom);
     case 'local_terminal':
       return terminalFrom(value.terminal);
+    case 'profiles':
+      return profilesFrom(value.profiles);
     default:
       return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
