@@ -44,6 +44,18 @@ pub(super) struct RepositoryView {
     gone: bool,
     /// The client shows "not connected" from this and does not ask for the lists below unless it is READY (PRJ-032).
     access: RepositoryAccess,
+    /// GitHub's main language (PRO-071).
+    primary_language: Option<String>,
+    /// The number of stars on GitHub (PRO-071).
+    stars: Option<i32>,
+    /// The size that GitHub gives, in KiB (PRO-071).
+    size_kib: Option<i32>,
+    /// The time of the last commit on the default branch (PRO-071).
+    last_commit_at: Option<DateTime<Utc>>,
+    /// The number of commits on the default branch (PRO-071).
+    commit_count: Option<i32>,
+    /// When GitHub made the repository (PRO-071).
+    created_at: Option<DateTime<Utc>>,
 }
 
 #[derive(SimpleObject)]
@@ -135,6 +147,12 @@ fn repository(row: RepositoryRow, standings: &[(SourceAccountId, Standing)]) -> 
         access: access(row.left_out, row.gone, standing),
         left_out: row.left_out,
         gone: row.gone,
+        primary_language: row.primary_language,
+        stars: row.stars,
+        size_kib: row.size_kib,
+        last_commit_at: row.last_commit_at,
+        commit_count: row.commit_count,
+        created_at: row.repository_created_at,
     }
 }
 
