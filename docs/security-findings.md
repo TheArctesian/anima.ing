@@ -355,6 +355,10 @@ that owns the area.
 | SF-439 | An AI agent with the token of the `anima` command can change who may ask a bot and the sign-ins of the hub. Medium | Bots (tasks TH190, TH204; TH198) | Open (built in commits ea50f300a and ed0c77617); an agent on the computer of the person can still read the token of the person (accepted, R-771) |
 | SF-443 | A copied sign-in on the hub outlives its source and its run. Medium | Bots on the hub (task TH204; TH198) | Open: the runner container lane; the removal at the deletion of a node is built in commit ea50f300a |
 | SF-444 | A resumed Codex thread did not keep the folder of Anima read-only. High | Agent threads, the start that continues a session (task TH209) | Open: the refusal is built on the branch `sessions/th209-daemon-resume`; the send of the profile on `thread/resume` waits for step 8 of HT-344 |
+| SF-NEW-th210answer | `answerAgentThreadRequest` takes a login that declares an AI agent. Medium | Agent threads, a session on a node or on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-NEW-th210receipt | The frame of a command on the hub leaves before its receipt commits. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-NEW-th210launch | A command on the hub names no launch that the database checks. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
+| SF-NEW-th210orphans | The hub ends its orphan sessions after the runner can take a new session. Low | Agent threads, a session on the hub (task TH210) | Open (built in commit e8118a404) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -5699,6 +5703,66 @@ Correction: fix 1, refuse until measured. `Codex::resuming` returns `ResumeRefus
 Open follow-up: fix 2, send the profile of THR-041 (`config`) on `thread/resume`, can replace the refusal only if step 8 of HT-344 shows that Codex honours it on a resume.
 
 State: Open. The refusal is built on the branch `sessions/th209-daemon-resume`, in the commit that adds this entry.
+
+## The security read of a session on the hub (task TH210, 2026-12-09)
+
+A separate reviewer agent read the branch `sessions/th210-hub` at commit f89cd20e2 and proved each finding with a failing test. The record of the read, with the threat model and the two findings of severity Info, is [th210-security-read.md](research/bots/th210-security-read.md). Each entry is Open; only the operator closes one.
+
+### SF-NEW-th210answer: `answerAgentThreadRequest` takes a login that declares an AI agent. Medium
+
+Requirements: MCP-005, item 3 of R-NEW-hubsessions; finding 1 of the read of TH210.
+
+What it is: the root refused an API key, but took a login with the declaration `Anima-Actor: agent`.
+
+Where: `crates/hub/src/fleet/agent_threads/graphql/remote.rs`.
+
+Effect, and who can cause it: an AI agent with the login of the person. Effect: it answers a request of a program, also a request for its own action, on a node or on the hub.
+
+Correction: the root refuses an actor of the kind Agent with `FORBIDDEN`. Tests: `th210_a_declared_agent_cannot_answer_a_request_on_the_hub`, `th210_a_declared_agent_cannot_answer_a_request_on_a_node`. A login that does not declare the agent stays a person (R-771, decision 4).
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-NEW-th210receipt: The frame of a command on the hub leaves before its receipt commits. Low
+
+Requirements: K12 Section 7.4; finding 2 of the read of TH210.
+
+What it is: the hub queued the frame `command` before the transaction of the receipt committed.
+
+Where: `crates/hub/src/fleet/bots/runs/sessions/command.rs`.
+
+Effect, and who can cause it: a quick runner. Effect: the `commandResult` finds no row and is lost, so the person sees a prompt as not delivered.
+
+Correction: the receipt commits first, then the frame goes; a refused send marks the receipt in a second statement. Test: `th210_a_result_soon_after_the_send_is_recorded`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-NEW-th210launch: A command on the hub names no launch that the database checks. Low
+
+Requirements: K2 (migration 1087); finding 3 of the read of TH210.
+
+What it is: a command on the hub has no device, so no foreign key tied it to a launch.
+
+Where: `crates/hub/migrations/1087_agent_thread_hub_launches.sql`, `contracts/database.md`.
+
+Effect, and who can cause it: a defect of the code of the hub. Effect: a command row names a launch that does not exist or a launch of a different placement.
+
+Correction: a foreign key on (account, launch, placement) to `agent_threads.launches`. Test: `th210_a_hub_command_must_name_a_launch`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
+
+### SF-NEW-th210orphans: The hub ends its orphan sessions after the runner can take a new session. Low
+
+Requirements: R-NEW-hubsessions; finding 4 of the read of TH210.
+
+What it is: the hub served the place of the hub before it ended the sessions of the hub before it.
+
+Where: `crates/hub/src/fleet/bots/runs.rs`.
+
+Effect, and who can cause it: a start of a session in the first moments after a restart of the hub. Effect: the new session is ended as an orphan.
+
+Correction: `Starter::take_sessions` ends the orphans, then serves the place of the hub. Test: `th210_the_hub_ends_its_orphans_before_it_takes_a_session`.
+
+State: Open. Built on the branch `sessions/th210-hub` in commit e8118a404.
 
 ## Closed
 
