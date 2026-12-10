@@ -1,4 +1,4 @@
-//! The K1 roots of the catalogue (HOST-047, tasks H38 and H60).
+//! The K1 roots of the catalogue (HOST-047, tasks H38 and H60) and of the hardware profiles (AOS-051).
 //! An API key may ask for the install of a tested entry (R-234), but not of a shell (OD-HOST-54) or of a generated entry with no passed test on a machine.
 //! An install that no refusal stops queues a managed apply, which needs an operator session.
 
@@ -7,6 +7,7 @@ use async_graphql::{Context, ID, Object, Result};
 use super::environment::environment_file;
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{GeneratedFrom, NetworkPort, OptionalPart, Port, Stream};
+use super::profiles::{HardwareProfile, hardware_profiles};
 use super::{Ask, EntryKind, Install, Listed, MarkKind, Refusal, entries, entry, install};
 use crate::{
     api_errors::{FieldError, internal, invalid},
@@ -75,6 +76,13 @@ impl Query {
     #[graphql(guard = "Authenticated")]
     async fn catalogue_entry(&self, id: String) -> Option<&'static Listed> {
         entry(&id)
+    }
+
+    /// Each GPU hardware profile of Anima OS, in the order of `os/profiles/default.nix`
+    /// (AOS-051). No mutation changes it.
+    #[graphql(guard = "Authenticated")]
+    async fn hardware_profiles(&self) -> Vec<HardwareProfile> {
+        hardware_profiles()
     }
 }
 
