@@ -4,7 +4,7 @@
   import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
-  import { moved, type KeyAction } from '$lib/agent-threads/keys';
+  import type { KeyAction } from '$lib/agent-threads/keys';
   import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { shownTitle, UNTITLED } from '$lib/agent-threads/thread';
@@ -47,7 +47,7 @@
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusOpener, focusThreadRow, pageKey } from './page-keys';
+  import { focusOpener, focusThreadRow, pageKey, runKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
@@ -222,29 +222,11 @@
 
   /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
   function run(action: KeyAction, target: EventTarget | null): boolean {
-    const order = view.order.map((item) => item.row.id);
-    switch (action.kind) {
-      case 'move':
-      case 'jump': {
-        const next = order[action.kind === 'jump' ? action.place : moved(order.indexOf(store.chosen ?? ''), action.by, order.length)];
-        if (next !== undefined && next !== store.chosen) void follow(next, target);
-        return true;
-      }
-      case 'search':
-        field?.focus();
-        return true;
-      case 'leave':
-        if (target instanceof HTMLElement) target.blur();
-        return true;
-      case 'find':
-        if (lineageId === null) return false;
-        void find.open(lineageId, target);
-        return true;
-      // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
-      case 'tools':
-      case 'help':
-        return false;
-    }
+    const id = lineageId;
+    return runKey(action, target, {
+      order: view.order.map((item) => item.row.id), chosen: store.chosen, follow: (next) => void follow(next, target),
+      search: () => field?.focus(), find: id === null ? undefined : () => void find.open(id, target),
+    });
   }
 
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */

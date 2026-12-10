@@ -1,4 +1,4 @@
-import { keyAction, type KeyAction } from '$lib/agent-threads/keys';
+import { keyAction, moved, type KeyAction } from '$lib/agent-threads/keys';
 import { DONE_NEXT_NEEDS_YOU, NEXT_NEEDS_YOU, parseChord, pressedIs } from '../palette/keys/keymap';
 
 const ATTENTION_KEY = parseChord(NEXT_NEEDS_YOU);
@@ -74,4 +74,39 @@ export function focusThreadRow(page: HTMLElement | undefined, id: string, from: 
 export function focusOpener(opener: HTMLElement | null, page: HTMLElement | undefined): void {
   if (opener?.isConnected) opener.focus();
   else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
+}
+
+/** What a thread key of the page reaches: the order of the inbox and the parts that the key moves to. */
+export interface KeyTargets {
+  readonly order: readonly string[];
+  readonly chosen: string | null;
+  readonly follow: (id: string) => void;
+  readonly search: () => void;
+  /** Opens the search in the open thread; `undefined` when no thread is open. */
+  readonly find: (() => void) | undefined;
+}
+
+/** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
+export function runKey(action: KeyAction, target: EventTarget | null, to: KeyTargets): boolean {
+  switch (action.kind) {
+    case 'move':
+    case 'jump': {
+      const next = to.order[action.kind === 'jump' ? action.place : moved(to.order.indexOf(to.chosen ?? ''), action.by, to.order.length)];
+      if (next !== undefined && next !== to.chosen) to.follow(next);
+      return true;
+    }
+    case 'search':
+      to.search();
+      return true;
+    case 'leave':
+      if (target instanceof HTMLElement) target.blur();
+      return true;
+    case 'find':
+      to.find?.();
+      return to.find !== undefined;
+    // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
+    case 'tools':
+    case 'help':
+      return false;
+  }
 }
