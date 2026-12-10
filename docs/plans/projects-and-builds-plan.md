@@ -1707,7 +1707,7 @@ Group PL: the Projects list and page (PRO-071; operator, 2026-12-09). It needs n
 | Task | Content | Needs | Done when | State | Commits |
 | --- | --- | --- | --- | --- | --- |
 | PL1 | The facts of a repository (PRO-071): the fields in `contracts/schema.graphql` and the hub, then `anima project get` and `anima project list`, the MCP tools `anima_project_get` and `anima_projects_search`, then the project page of the client. | — | A hub test reads each fact back through GraphQL; the tests of the command, of MCP and of the client pass. | In progress | — |
-| PL2 | The mockup `projects-v3`: the glass folders and the drag of PRO-072 and PRO-073, in a browser, with a record in `docs/mockup/records/` (PLN-019). | PL1 | The operator can try each drop of PRO-073 in the mockup; its record is in the index. | Done | This branch (`projects/pl2-glass-folders-mockup`): `docs/mockup/projects-v3/index.html`. |
+| PL2 | The mockup `projects-v3`: the glass folders and the drag of PRO-072 and PRO-073, in a browser, with a record in `docs/mockup/records/` (PLN-019). | PL1 | The operator can try each drop of PRO-073 in the mockup; its record is in the index. | Done | `d04e2926a`: `docs/mockup/projects-v3/index.html`. |
 | PL3 | The client: PRO-072 and PRO-073 on the Projects screen, with tests of each drop and of a refused drop. | PL2, and the operator's approval of `projects-v3` | The tests of the client pass; an entry in [need-human-testing.md](../need-human-testing.md) for touch and for the feel of the drag. | Not started | — |
 
 ## Conflicts with text that exists
