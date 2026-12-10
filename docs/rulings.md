@@ -7936,3 +7936,57 @@ It does not decide: the size limit of the runner (TH219); the state of agent-thr
 The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Confirm my reading of TH192: a bot run that ends with a question posts nothing to GitHub". His answer: "Sure".
 
 It decides: a run of a bot that ends with a question to the person (it needs input) posts no comment to GitHub. The question waits in "Needs you" of the app. This is the behaviour of TH192 in [agent-threads.md](proposals/agent-threads.md); the ruling confirms it and changes no code.
+## R-785 — The key of a Claude Code account is a keyed hash of its email address and organization
+
+The operator, 2026-12-09, relayed by the coordinating session to the session that builds DEF-019; not first-hand in the session that records it. OD-E35 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-132, THR-149; CAP-025; LOG-007; CON-001. The answer: option A, with "Measure the real fields first (fixture from a real answer, with the email replaced)" and "Never log the email or the hash input".
+
+It decides:
+
+1. The identifier of a Claude Code account, for its account key, is the email address that Claude Code names in the member `account` of its answer to `initialize`, in lower case, a line feed, and the `organization` of the same member as Claude Code gives it. The daemon makes the key from it as K8 Section 4 says. No file of the program is read (CAP-025).
+2. The fields were measured with Claude Code 2.1.341 on 2026-12-09: `account` holds `email`, `organization`, `subscriptionType` (the plan, for example "Claude Ultra") and `apiProvider`. A test fixture holds such an answer with made-up values.
+3. The email address, the organization and the text of the identifier go to no log line, no error and no `Debug` (LOG-007). The address goes to the hub as THR-149 and R-368 say; the organization does not leave the computer.
+4. K8 Section 4 changes its words for the identifier of Claude Code under CON-001.
+
+It does not decide: the profiles of a program on one device (R-784).
+
+## R-784 — A device reports one account for each profile of a program, as Gas Town has them
+
+The operator, 2026-12-09, relayed by the coordinating session; not first-hand in the session that records it. OD-E36 of [extensions-plan.md](plans/extensions-plan.md); THR-120, THR-132 case 2; CON-001. The answer: "Follow Gas Town for it." The coordinating session read the source of Gas Town (`gt account`): an account is a named profile with a handle, an optional email and description and its own configuration folder; a session is bound to an account only by the variable of the configuration folder of the program; the identity is the handle.
+
+It decides:
+
+1. A program on a device can have more than one account profile: a handle, an optional description, its own configuration folder (`CLAUDE_CONFIG_DIR` for Claude Code, `CODEX_HOME` for Codex), and one default for each program. The person signs in once in that folder; Anima stores no credential.
+2. The runner binds a thread to a profile only by the variable of its configuration folder. It never moves, links or deletes a configuration folder (unlike `gt account switch`). An unknown handle is an error.
+3. The runner keeps and reports one account for each profile. K8 Section 4 allows one entry of `accounts` for each `source` and `key`, at most 8; a daemon sends more than one entry of one `source`, or more than 4 entries, only to a hub that answered `accountProfiles: true` (K8 Section 8.2), so an older hub never gets a batch that it refuses. K2 keys `agent_usage.accounts` and `agent_usage.account_limits` by device, source and key in a new migration. These changes of K8 and K2 are approved under CON-001.
+4. The work is two tasks: AU-15 (the key of R-785, the K8 and K2 changes, the hub) and AU-16 (the profiles, the `anima` command, a read-only MCP tool, the Start dialog and the handle in By account).
+
+It does not decide: whether an MCP tool may add a profile (the plan of the command line, Section 7, decides it: a sign-in setup is not an MCP tool).
+
+
+
+## R-786 — The hub lists the GPU hardware profiles of Anima OS with a new read-only root of K1
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session; relayed to the session that builds the
+AOS-051 part of OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md). OD-AOS17; AOS-050, AOS-051; R-697,
+R-779; CON-001, CMD-030. The session asked whether the hub may add a root of K1 for the list of the hardware profiles, and
+where a profile is listed (options A, B and C of the row of OD-AOS17). The operator wrote: "yes", in answer to OD-AOS17,
+which recommends A.
+
+It decides:
+
+1. OD-AOS17 is decided as A. The change of K1 is approved under CON-001: the root `hardwareProfiles: [HardwareProfile!]!`
+   and the type `HardwareProfile` (`name`, `vendor`, `pciVendor`, `firmware`, `graphicsPackages`, `reviewed`, `notice`)
+   enter `contracts/schema.graphql` and its copy `crates/anima-cli/schema.graphql`, with no `@pending` mark, in the commit
+   of the hub code that serves them. There is no mutation.
+2. The root is in the catalogue domain of the hub (`crates/hub/src/work/catalogue/`), open to each token that may read,
+   also a read key. The hub reads the facts from `Profile` of `crates/anima-os-hardware`, which a test compares with
+   `os/profiles/*.nix`. `reviewed` is true for each profile of `os/profiles/` (R-697 (b)), and `notice` is a fixed text
+   that says that the profile is for Anima OS only.
+3. The function is built in the order of CMD-030: the root, `anima catalogue profiles`, the read MCP tool
+   `anima_catalogue_profiles` (tool set `devices`; it takes and returns no secret and decides no trust), and the section
+   "Hardware profiles" of the Catalogue page of the client. The root gets a row in the table of MCP-059 when that table is
+   built.
+4. The catalogue domain may use the crate `anima-os-hardware` ([hub-domains.md](../contracts/hub-domains.md)).
+
+It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
+warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.

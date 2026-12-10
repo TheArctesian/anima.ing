@@ -19,6 +19,8 @@ pub struct UsageBacklog {
     accounts: Option<Vec<ProgramAccount>>,
     /// In memory only: a new start or enrolment asks for the salt again.
     salt: Option<[u8; SALT_BYTES]>,
+    /// The hub takes one account for each profile (K8 Section 8.2 `accountProfiles`).
+    profiles: bool,
     accepted: Option<Vec<BatchAccount>>,
     accounts_in_flight: Option<Vec<BatchAccount>>,
 }
@@ -44,9 +46,14 @@ impl UsageBacklog {
         }
     }
 
+    /// What the hub said with its salt: whether it takes one account for each profile.
+    pub fn take_profiles(&mut self, profiles: bool) {
+        self.profiles = profiles;
+    }
+
     fn changed_accounts(&self) -> Option<Vec<BatchAccount>> {
         let accounts = self.accounts.as_ref()?;
-        let now = accounts::outgoing(self.salt.as_ref(), accounts);
+        let now = accounts::outgoing(self.salt.as_ref(), self.profiles, accounts);
         (self.accepted.as_ref() != Some(&now)).then_some(now)
     }
 

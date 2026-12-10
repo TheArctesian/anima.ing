@@ -132,3 +132,21 @@ fn def_019_an_account_is_asked_only_when_neither_a_report_nor_an_ask_is_fresh() 
         "each program on its own"
     );
 }
+
+#[test]
+fn r_claudeaccountkey_claude_code_gives_its_account_in_its_answer_to_initialize() {
+    let init = json!({"type": "system", "subtype": "init", "session_id": "s"});
+    assert!(matches!(claude_heard(&init), Heard::Nothing));
+    let answer = json!({"type": "control_response", "response": {
+    "subtype": "success", "request_id": CLAUDE_CALL, "response": {
+        "account": {"email": "Me@Example.com", "organization": "Org", "subscriptionType": "Claude Max"}
+    }}});
+    let Heard::Done(Some(facts)) = claude_heard(&answer) else {
+        panic!("the account");
+    };
+    assert_eq!(
+        facts.id.as_ref().map(Private::reveal),
+        Some("me@example.com\nOrg")
+    );
+    assert_eq!(facts.plan.as_deref(), Some("Claude Max"));
+}

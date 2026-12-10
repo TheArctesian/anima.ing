@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::runner::{Client, Kit, state_is};
 
 /// A made Claude Code that answers `initialize` with its models (and an account, which the
-/// runner drops), then says one reply for each prompt.
+/// runner keeps for its accounts), then says one reply for each prompt.
 const CLAUDE_MODELS: &str = r#"#!/usr/bin/perl
 $| = 1;
 my $sid = "none";

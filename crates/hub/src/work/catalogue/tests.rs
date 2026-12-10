@@ -1,4 +1,5 @@
-//! The list of the catalogue in the hub and the refusal of the install (task H38).
+//! The list of the catalogue in the hub and the refusal of the install (task H38), and the list
+//! of the hardware profiles (AOS-051).
 
 use catalogue::{
     Recipe,
@@ -6,8 +7,12 @@ use catalogue::{
 };
 
 use super::{
-    Ask, EntryKind, Refusal, entries, entry, environment::environment_file, install,
-    listing::listed, model::Tier,
+    Ask, EntryKind, Refusal, entries, entry,
+    environment::environment_file,
+    install,
+    listing::listed,
+    model::Tier,
+    profiles::{HardwareProfile, NOTICE, hardware_profiles, pci_vendor},
 };
 
 fn person_with_digest(listed: &super::Listed) -> Ask<'_> {
@@ -269,4 +274,48 @@ fn h60_a_comment_that_names_a_generated_variable_is_kept() {
         environment_file("# SECRET=example\n", &generated, counter()),
         "# SECRET=example\nSECRET=value1\n"
     );
+}
+
+#[test]
+fn aos_051_the_hub_lists_each_hardware_profile_with_its_facts_in_order() {
+    let listed: Vec<_> = hardware_profiles()
+        .into_iter()
+        .map(|HardwareProfile(profile)| {
+            (
+                profile.name(),
+                profile.vendor_name(),
+                pci_vendor(profile),
+                profile.firmware(),
+                profile.graphics_packages(),
+            )
+        })
+        .collect();
+    let none: &[&str] = &[];
+    assert_eq!(
+        listed,
+        [
+            (
+                "amd",
+                "AMD",
+                "0x1002".to_owned(),
+                &["amdgpu", "radeon"][..],
+                none
+            ),
+            (
+                "intel",
+                "Intel",
+                "0x8086".to_owned(),
+                &["i915", "xe"][..],
+                &["intel-media-driver"][..]
+            ),
+            (
+                "nvidia",
+                "NVIDIA",
+                "0x10de".to_owned(),
+                &["nvidia"][..],
+                none
+            ),
+        ]
+    );
+    assert!(NOTICE.starts_with("For Anima OS only."), "{NOTICE}");
 }
