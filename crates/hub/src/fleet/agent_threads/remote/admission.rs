@@ -102,6 +102,9 @@ async fn retry(
         Err(Error::Refused("LAUNCH_UNKNOWN")) => return Ok(None),
         Err(error) => return Err(error),
     };
+    if prior.device_id.is_none() {
+        return Err(Error::Refused("LAUNCH_CONFLICT"));
+    }
     let digest =
         store::fingerprint(conn, prior.key_version, "launch", &(owner.device, request)).await?;
     if !bool::from(prior.fingerprint.as_slice().ct_eq(digest.as_slice())) {
@@ -165,9 +168,11 @@ pub(in crate::fleet) async fn launch_receipt(
     account: Uuid,
     id: Uuid,
 ) -> Result<LaunchReceipt, Error> {
-    let device = store::launch_device(db, account, id).await?;
     let mut tx = db.begin().await?;
-    let receipt = retained_receipt(&mut tx, Owner { account, device }, id).await?;
+    let receipt = match store::launch_device(&mut tx, account, id).await? {
+        Some(device) => retained_receipt(&mut tx, Owner { account, device }, id).await?,
+        None => super::hub::receipt(&mut tx, account, id).await?,
+    };
     tx.commit().await?;
     Ok(receipt)
 }

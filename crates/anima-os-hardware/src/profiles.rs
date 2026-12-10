@@ -2,6 +2,8 @@
 //! from the set of the installed system.
 
 #[cfg(test)]
+mod modules_tests;
+#[cfg(test)]
 mod tests;
 
 use crate::pci::PciDevice;
@@ -28,12 +30,42 @@ impl Profile {
         }
     }
 
-    /// The PCI vendor identifier of the GPUs of this profile.
-    const fn vendor(self) -> u16 {
+    /// The PCI vendor identifier of the GPUs of this profile: its hardware match (AOS-051).
+    #[must_use]
+    pub const fn vendor(self) -> u16 {
         match self {
             Self::Amd => 0x1002,
             Self::Intel => 0x8086,
             Self::Nvidia => 0x10de,
+        }
+    }
+
+    /// The name of the GPU vendor as the operator reads it.
+    #[must_use]
+    pub const fn vendor_name(self) -> &'static str {
+        match self {
+            Self::Amd => "AMD",
+            Self::Intel => "Intel",
+            Self::Nvidia => "NVIDIA",
+        }
+    }
+
+    /// The folders of `linux-firmware` that the module of the profile installs.
+    #[must_use]
+    pub const fn firmware(self) -> &'static [&'static str] {
+        match self {
+            Self::Amd => &["amdgpu", "radeon"],
+            Self::Intel => &["i915", "xe"],
+            Self::Nvidia => &["nvidia"],
+        }
+    }
+
+    /// The packages that the module of the profile adds to the graphics stack of the base image.
+    #[must_use]
+    pub const fn graphics_packages(self) -> &'static [&'static str] {
+        match self {
+            Self::Intel => &["intel-media-driver"],
+            Self::Amd | Self::Nvidia => &[],
         }
     }
 

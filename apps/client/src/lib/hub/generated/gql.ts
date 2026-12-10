@@ -129,7 +129,7 @@ type Documents = {
     "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": typeof types.CodeSessionFieldsFragmentDoc,
     "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeSessionReferencesDocument,
     "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": typeof types.CodeSessionContentDocument,
-    "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }": typeof types.CodeSessionTargetsDocument,
+    "\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { repositories { fullName archived gone } } } }\n  }\n": typeof types.CodeSessionStartChoicesDocument,
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": typeof types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": typeof types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": typeof types.CodeSessionStartDocument,
@@ -434,7 +434,7 @@ const documents: Documents = {
     "\n  fragment CodeSessionFields on AgentSessionReference {\n    id\n    deviceId\n    program\n    sessionId\n    repository\n    title\n    startedAt\n    activityAt\n    importedAt\n    listed\n  }\n": types.CodeSessionFieldsFragmentDoc,
     "\n  query CodeSessionReferences($imported: Boolean, $first: Int!, $after: String) {\n    agentSessionReferences(imported: $imported, first: $first, after: $after) {\n      nodes { ...CodeSessionFields }\n      pageInfo { hasNextPage endCursor }\n    }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeSessionReferencesDocument,
     "\n  query CodeSessionContent($id: ID!, $after: String) {\n    agentSessionContent(id: $id, after: $after) {\n      reference { ...CodeSessionFields }\n      state\n      entries { sequence content }\n      more\n    }\n  }\n": types.CodeSessionContentDocument,
-    "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }": types.CodeSessionTargetsDocument,
+    "\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { repositories { fullName archived gone } } } }\n  }\n": types.CodeSessionStartChoicesDocument,
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": types.CodeSessionStartDocument,
@@ -1101,7 +1101,7 @@ export function graphql(source: "\n  query CodeSessionContent($id: ID!, $after: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }"): (typeof documents)["query CodeSessionTargets { agentThreadStartTargets { device project folder program expiresAt } }"];
+export function graphql(source: "\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { repositories { fullName archived gone } } } }\n  }\n"): (typeof documents)["\n  query CodeSessionStartChoices {\n    agentThreadStartTargets { device project folder program expiresAt }\n    projects(first: 100) { edges { node { repositories { fullName archived gone } } } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

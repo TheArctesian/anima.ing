@@ -7,7 +7,7 @@ use std::{collections::HashMap, time::Duration};
 use anima_runner_channel::{
     admission::{self, Admission, Need},
     message::{
-        Code, Egress, Limits, Program, RefreshOutcome, RunState,
+        Code, Egress, Limits, Program, RefreshOutcome, RunKind, RunState,
         from_hub::{Git, Start},
         from_runner::ReadyRun,
     },
@@ -34,6 +34,18 @@ pub const ANSWER_WAIT: Duration = Duration::from_secs(30);
 /// while GitHub gives none, so two are more than a run ever holds.
 pub const RENEWALS: usize = 2;
 
+/// The commands of a person that wait for their session (K12 Section 7.4): the hub admits at
+/// most 32 open commands of a thread, and the drive takes each one at once.
+pub const COMMANDS: usize = 8;
+
+/// A command of a person to a session: the ID of its frame and its payload of K10 Section 6.5 D,
+/// which the drive parses (never trusts) and answers with `commandResult`.
+#[derive(Debug)]
+pub struct Commanded {
+    pub id: Uuid,
+    pub payload: serde_json::Value,
+}
+
 struct Entry {
     program: Program,
     /// The revision that the run holds: the one of `start`, or of its last `kept` refresh.
@@ -47,6 +59,8 @@ struct Entry {
     asked: Option<Instant>,
     /// The new git tokens for the life of the run (K12 Section 7.4).
     renewals: mpsc::Sender<Git>,
+    /// The commands of a person; `None` for a run of a bot, which takes none (THR-275).
+    commands: Option<mpsc::Sender<Commanded>>,
     /// The last sequence of `events` that the run sent, and the last that the hub acknowledged
     /// (K12 Section 7.3).
     sent: u64,
@@ -60,12 +74,13 @@ pub enum Taken {
     Known(RunState),
     /// The runner takes no run now, with the cause.
     Refused(Code),
-    /// The run holds `slot`; `stopped` gives the cause of an early end and `renewals` its new
-    /// git tokens.
+    /// The run holds `slot`; `stopped` gives the cause of an early end, `renewals` its new git
+    /// tokens and `commands` the commands of a person to a session.
     Started {
         slot: Slot,
         stopped: oneshot::Receiver<Code>,
         renewals: mpsc::Receiver<Git>,
+        commands: Option<mpsc::Receiver<Commanded>>,
     },
 }
 
@@ -111,6 +126,12 @@ impl Runs {
         };
         let (stop, stopped) = oneshot::channel();
         let (renewals, renewed) = mpsc::channel(RENEWALS);
+        let (commands, commanded) = if start.kind == RunKind::Session {
+            let (commands, commanded) = mpsc::channel(COMMANDS);
+            (Some(commands), Some(commanded))
+        } else {
+            (None, None)
+        };
         let entry = Entry {
             program: start.program,
             copy: start.sign_in.copy,
@@ -119,6 +140,7 @@ impl Runs {
             refreshes: true,
             asked: None,
             renewals,
+            commands,
             sent: 0,
             acked: 0,
         };
@@ -127,6 +149,7 @@ impl Runs {
             slot,
             stopped,
             renewals: renewed,
+            commands: commanded,
         }
     }
 
@@ -159,6 +182,21 @@ impl Runs {
                 mpsc::error::TrySendError::Full(_) => "busy",
                 mpsc::error::TrySendError::Closed(_) => "thread_ended",
             })
+    }
+
+    /// Hands a command of a person to the session `run`, whose drive answers it, or gives the
+    /// cause of the refusal: `thread_unknown`, `no_process` for a run of a bot (THR-275),
+    /// `thread_ended`, or `busy` when [`COMMANDS`] already wait.
+    ///
+    /// # Errors
+    /// The cause of the refusal, a code of K10 Section 6.5 or of this text.
+    pub fn command(&self, run: Uuid, command: Commanded) -> Result<(), &'static str> {
+        let entry = self.entries.get(&run).ok_or("thread_unknown")?;
+        let commands = entry.commands.as_ref().ok_or("no_process")?;
+        commands.try_send(command).map_err(|refused| match refused {
+            mpsc::error::TrySendError::Full(_) => "busy",
+            mpsc::error::TrySendError::Closed(_) => "thread_ended",
+        })
     }
 
     /// Records that `run` sent its events up to `sequence`.

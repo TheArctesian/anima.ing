@@ -26,7 +26,7 @@ use tokio::{
 use super::{
     Context,
     life::{self, code},
-    runs::{Runs, Surroundings, Taken},
+    runs::{Commanded, Runs, Surroundings, Taken},
 };
 use crate::{health, limits};
 
@@ -97,11 +97,13 @@ fn start(context: &Context, start: Box<Start>, surroundings: Surroundings) -> Op
             slot,
             stopped,
             renewals,
+            commands,
         } => {
             let held = life::Held {
                 slot,
                 stopped,
                 renewals,
+                commands,
             };
             tokio::spawn(life::live(Arc::clone(&context.life), start, held));
             None
@@ -148,18 +150,25 @@ fn react(
             queue_install(context, install);
             None
         }
-        FromHub::Command(command) => Some(FromRunner::CommandResult(commanded(&record(), command))),
+        FromHub::Command(command) => commanded(&record(), command).map(FromRunner::CommandResult),
     })
 }
 
-/// The answer to a command (K12 Section 7.4): a new git token goes to its run; the drive takes no
-/// prompt, answer or stop of a person yet, so each other kind is refused with `no_process`.
-fn commanded(record: &Runs, command: Command) -> CommandResult {
+/// The answer to a command (K12 Section 7.4): a new git token goes to its run at once; a prompt,
+/// an answer or a stop of a person goes to the drive of its session, which answers it later, so
+/// only its refusal comes now (`no_process` for a run of a bot, THR-275).
+fn commanded(record: &Runs, command: Command) -> Option<CommandResult> {
     let cause = match command.payload {
         Payload::Git(git) => record.renew(command.run, git).err(),
-        Payload::Other(_) => Some("no_process"),
+        Payload::Other(payload) => {
+            let commanded = Commanded {
+                id: command.id,
+                payload,
+            };
+            Some(record.command(command.run, commanded).err()?)
+        }
     };
-    CommandResult {
+    Some(CommandResult {
         id: command.id,
         outcome: code(if cause.is_none() {
             "recorded"
@@ -167,7 +176,7 @@ fn commanded(record: &Runs, command: Command) -> CommandResult {
             "refused"
         }),
         cause: cause.map(code),
-    }
+    })
 }
 
 /// Hands an install to the one install task; a full queue drops it (K12 Section 6).

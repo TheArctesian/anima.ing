@@ -10,3 +10,4 @@ mod install;
 mod refresh;
 mod renewal;
 mod runs;
+mod sessions;

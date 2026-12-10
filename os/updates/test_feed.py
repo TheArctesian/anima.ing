@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 import re
-from feed import FEED, USER_AGENT, validate, verify
+from feed import EVERY, FEED, SETS, USER_AGENT, feed_url, validate, verify
 from package import lifetime
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,7 +21,7 @@ class SharedRules(unittest.TestCase):
                 del payload[field]
             with self.subTest(case['name']):
                 try:
-                    validate(payload, case['now'])
+                    validate(payload, case['now'], case.get('feed'))
                     accepted = True
                 except (ValueError, KeyError, TypeError):
                     accepted = False
@@ -30,6 +30,23 @@ class SharedRules(unittest.TestCase):
     def test_the_publisher_names_itself_as_the_device_updater_does(self):
         source = (ROOT/'crates/anima-os-update/src/feed.rs').read_text()
         self.assertEqual(re.search(r'USER_AGENT: &str = "([^"]+)"', source).group(1), USER_AGENT)
+
+    def test_the_publisher_names_each_set_as_the_flake_and_the_device_do(self):
+        nix = (ROOT/'os/profiles/default.nix').read_text()
+        names = re.search(r'names = \[([^\]]*)\]', nix).group(1).split()
+        self.assertEqual(tuple(name.strip('"') for name in names), ('amd', 'intel', 'nvidia'))
+        self.assertEqual(SETS, ('base', 'amd', 'intel', 'nvidia', 'amd-intel', 'amd-nvidia',
+                                'intel-nvidia', 'amd-intel-nvidia'))
+        self.assertEqual(EVERY, 'amd-intel-nvidia')
+
+    def test_a_device_without_a_set_keeps_the_feed_address_it_always_read(self):
+        self.assertEqual(feed_url(), 'https://releases.anima.ing/os/preview/x86_64-linux/latest.json')
+        self.assertEqual(feed_url(), FEED)
+        self.assertEqual(feed_url('intel-nvidia'),
+                         'https://releases.anima.ing/os/preview/x86_64-linux/sets/intel-nvidia/latest.json')
+        for unknown in ('nvidia-amd', '../base', '', 'AMD'):
+            with self.subTest(unknown=unknown), self.assertRaises(ValueError):
+                feed_url(unknown)
 
     def test_a_signed_lifetime_is_written_only_when_asked_and_always_holds_at_issue(self):
         self.assertEqual(lifetime(1795000000, None), {})
@@ -72,6 +89,14 @@ class SignedRelease(unittest.TestCase):
                 verify(repeated,public)
             with self.assertRaises(ValueError):
                 verify(json.dumps(dict(good,extra='x')),public)
+            amd=dict(release,profiles='amd',url=feed_url('amd').rsplit('/',1)[0]+'/20261120000000/system.nar.xz')
+            signed_amd=json.dumps(sign(amd))
+            self.assertEqual(verify(signed_amd,public,profiles='amd'),amd)
+            for profiles in (None,'nvidia',EVERY):
+                with self.subTest(profiles=profiles),self.assertRaises(ValueError):
+                    verify(signed_amd,public,profiles=profiles)
+            with self.assertRaises(ValueError):
+                verify(json.dumps(good),public,profiles=EVERY)
             subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],check=True,capture_output=True)
             with self.assertRaisesRegex(ValueError,'signature'):
                 verify(json.dumps(sign(release)),public)

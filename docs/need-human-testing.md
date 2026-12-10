@@ -30,6 +30,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
+| HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
 | HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
 | HT-333 | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-192 | Open |
@@ -10154,6 +10156,48 @@ Steps, with a hub and two computers with Link that each hold Claude Code or Code
 
 Result: Open.
 
+## HT-359 — A session of Claude Code or Codex on the runner of the hub (TH210)
+
+Status: Open. Related: TH210 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, OD-THR151 A, THR-290,
+K12 Sections 7.1 and 7.3 of [contracts/hub-runner.md](../contracts/hub-runner.md), R-780.
+
+Built on the branch `sessions/th210-hub`. The hub (`crates/hub/src/fleet/bots/runs/sessions/`,
+`crates/hub/src/graphql/remote/on_hub.rs`) starts `startAgentSession` with no device as a session on the runner of the
+hub, with the gates of a run of a bot (the copied sign-in, a worktree of the project, a READY runner, `hubLoad`), keeps
+the receipt in `launches` with the placement `hub`, and sends the prompt, the answer and the stop of a person to the
+runner as a K12 `command`. The runner (`crates/anima-runner/src/supervisor/life/control.rs`, `session.rs`, `talk.rs`)
+keeps the session open after each turn, sends the offer each 10 seconds, and gives each command to the program. The
+client (`apps/client/src/lib/code/sessions/start/`) has the choice "The hub" with the warning of THR-290;
+`anima code sessions start --on-hub --hub-load` is the command. The tests played the runner on a socket pair and played
+Claude Code with a script. They did not run a real Claude Code or Codex, did not answer a real approval or question
+(mode `ask`), did not interrupt a real turn of Codex, did not start a real runner container, and did not mint a token
+from a real GitHub App.
+
+Steps, on a hub with Projects on, a GitHub App connected to a repository of a project, the runner container running
+(HT-346) with Claude Code and Codex installed, and the sign-in of each program copied to the hub:
+
+1. In Code, select Sessions, then "Start". Choose "The hub", Claude Code, the project, write the first prompt "List the
+   files of the repository", and select Start without the check box of the load.
+   Expected: the dialog says to accept the load of the hub; no session starts.
+2. Select the check box of the load and select Start; select Start again at once.
+   Expected: one session starts; the second select gives the same launch and no second session. The thread of the
+   session shows in Code with the replies of Claude Code.
+3. When the turn ends, write a second prompt in the thread and send it.
+   Expected: Claude Code answers the second prompt in the same session.
+4. Start a session on the hub with Codex and the mode `ask`
+   (`anima code sessions start --on-hub --hub-load --program codex --access ask --project <repository>`) with a prompt
+   that changes a file.
+   Expected: the thread shows an approval; Approve lets Codex change the file; a second approval that you Deny is not
+   done. An API key cannot answer (`FORBIDDEN`).
+5. Send a long prompt to the Codex session and select "Interrupt" while it works.
+   Expected: the turn stops; the session stays open and takes a next prompt.
+6. Select "End" on the session.
+   Expected: the session ends `stopped` within 10 seconds; the runner has no process of the session.
+7. Read `docker compose logs runner`, the logs of the hub and the audit log.
+   Expected: no prompt, no answer, no `ghs_` token and no content of a sign-in in any of them; the audit log names the
+   launch, the place `hub` and the program only.
+8. Remove the copy of the sign-in of Claude Code from the hub and start a session on the hub again.
+   Expected: the start is refused with `HUB_SIGN_IN_MISSING`, and no session starts.
 ## HT-357 — A bot run replies once on its issue or pull request through the GitHub App (TH192)
 
 Status: Open. Related: TH192 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-270, OD-THR134
@@ -10206,8 +10250,14 @@ holds each system. `anima-os-install profiles` reads the PCI devices and names t
 system of that set, and the Review step shows it in the Graphics row. At each start, `anima-hardware-check.service`
 writes `/run/anima-hardware/check.json` with a warning when a GPU has no profile or a profile has no GPU. The Rust
 tests used stand-in PCI folders. Nothing was built with Nix or run in a VM or on a real computer: no ISO was built,
-the size of the ISO with eight systems was not measured, and no GPU was used with its profile. The signed feed does
-not yet have one system for each set; an installed device still updates to the system with every profile.
+the size of the ISO with eight systems was not measured, and no GPU was used with its profile.
+
+Built on the branch `os/r21-feed`: one signed feed for each set (`os/ISO.md`, "One feed for each set"). The updater
+reads `/etc/anima-hardware-profiles` and follows `sets/<set>/latest.json`; a device without the file keeps the legacy
+feed. The release build signs and publishes the system of each set, and signs the system with every profile also for
+the legacy feed. The Rust and Python tests used fixture feeds and a disposable key. The release workflow did not run
+with the sets: no set was built, signed or published, no device updated from the feed of its set, and the time of the
+build and the size of the candidate artifact were not measured.
 
 Steps, on real computers that you can erase:
 
@@ -10225,5 +10275,100 @@ Steps, on real computers that you can erase:
 7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
    Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
    `os.hardware.profile-unused`, and the system still starts to the console.
+8. Unlock the console and open Settings, then Diagnostics & recovery. Expected: a "Hardware" part shows "Installed
+   system" and "GPUs found" with the sets of step 7, and one warning with its reason and its id for each warning of the
+   file. Open Overview. Expected: a notice says that the hardware check has warnings and links to that part. No button
+   changes the system; a line says that the change is not available yet. Run `sudo mv /run/anima-hardware/check.json
+   /run/anima-hardware/check.off`. Expected: within a few seconds the part says that no report exists, and the console
+   does not stop. Move the file back; the warnings return. On the computers of steps 3 to 6, the part shows no warning.
+
+Steps for the feed of each set, after the release workflow published a release with the sets:
+
+8. Open the run of the workflow "OS preview release". Expected: it passed. Write down the time of the job `build` and
+   the size of the artifact `os-candidate`.
+9. On a computer, run `curl -s https://releases.anima.ing/os/preview/x86_64-linux/sets/base/latest.json` and the same
+   for `amd`, `intel`, `nvidia`, `amd-intel`, `amd-nvidia`, `intel-nvidia` and `amd-intel-nvidia`. Expected: each
+   prints a JSON object with `payload` and `signature`.
+10. On the AMD computer of step 3, installed from the ISO of an earlier release with the sets, open Settings, then
+    Updates, and check for updates. Then run `sudo anima-os-update check | jq .value.release`. Expected: the update
+    is offered, `profiles` is `amd`, and `url` has `/sets/amd/`.
+11. Download the update and restart. Expected: `cat /etc/anima-hardware-profiles` prints `amd`, and
+    `ls /run/current-system/firmware/lib/firmware` has `amdgpu` and has no `i915`, `xe` or `nvidia`.
+12. On a computer installed from a preview ISO from before the profiles, run `cat /etc/anima-hardware-profiles`.
+    Expected: the file does not exist. Check for updates, then run `sudo anima-os-update check | jq .value.release`.
+    Expected: the update is offered, the release has no `profiles`, and `url` is
+    `https://releases.anima.ing/os/preview/x86_64-linux/<version>/system.nar.xz`.
+13. Download the update of step 12 and restart. Expected: `cat /etc/anima-hardware-profiles` prints
+    `amd-intel-nvidia`. Check for updates again. Expected: no update is available, and the console shows no error.
+
+Result: Open.
+
+## HT-360 — The Agent usage dialog in the desktop application (AU-14)
+
+Status: Open. Plan: AU-14 of [extensions-plan.md](plans/extensions-plan.md); the mockup [agent-usage-v2](mockup/agent-usage-v2/index.html).
+
+Built on the branch `client/agent-usage-modal`. The item "Agent usage" left the bar. The page is now a dialog of 90 % of
+the window, with the title, Refresh and Close in its header, the choices under the chart, the tabs Model, Device and
+Repository, a tip with the sessions of each line, and the accounts at the trailing side. The tests used a simulated
+window (jsdom): they did not measure the size, the place of the tips, the scrim or the focus ring in a real window.
+
+Steps, in the desktop application on a Mac and on Linux, signed in to a hub where at least two devices report use:
+
+1. Look at the bar. Expected: no item "Agent usage".
+2. Open Code. Click the limit button of the tool row, then "Agent usage" in its panel. Expected: a dialog opens over
+   the page, about 90 % of the window wide and high, with a dim scrim around it and the title "Agent usage" at its top.
+3. Look at the header. Expected: the title, a Refresh button and a Close button, and nothing else. Directly under the
+   chart: Cost, Tokens and Sessions, 7, 30 and 90 days, All devices and All programs.
+4. Choose Tokens and 90 days. Close the dialog with Escape, then open it again from the palette (command "Open usage").
+   Expected: Tokens and 90 days are still chosen, and the focus is back on what opened it after each closing.
+5. Close it with the Close button, then with a click on the scrim. Expected: it closes each time.
+6. In the dialog, press Tab through the controls. Expected: the focus stays inside the dialog.
+7. Open the tab Repository. Expected: "All repositories" is the first line; a click on another repository limits
+   the use to it; a click on "All repositories" shows all again. Open Device and click a device: the use is
+   limited to it.
+8. Put the pointer over a line of a table, and click the count of its sessions. Expected: a tip lists the sessions of
+   that line with the repository, the model, the program, the device, the last use, the prompts, the tokens and the
+   cost, above the dialog and inside the window. Escape closes the tip first and the dialog next.
+9. With the keyboard only, Tab to the count of a line and press Enter. Expected: the same tip opens.
+10. In a thread of Code, click "Usage of this folder". Expected: the dialog opens with that repository chosen.
+11. Make the window narrow, below 768 px, or use a phone. Expected: the dialog fills the screen, the accounts stand
+    after the tables, and the tabs and the tips still work.
+12. In Settings, turn on reduced motion and open the dialog. Expected: it appears with no movement.
+13. Open the address `/agents/usage?days=7` in the browser build. Expected: the Devices page shows with the dialog
+    open and 7 days chosen.
+
+Result: Open.
+
+## HT-361 — The accounts of Codex on several real computers, with no thread (DEF-019)
+
+Status: Open. Plan: [DEF-019](work-items/defects/DEF-019.md); AIS-022 and AU-8 of [extensions-plan.md](plans/extensions-plan.md); THR-132.
+
+Built on the branch `fix/def-019-usage-accounts`. When the daemon or the person asks the runner of threads for the
+accounts, and no report of Codex is younger than 10 minutes, the runner starts `codex app-server` in `/`, asks
+`account/read` and `account/rateLimits/read`, keeps the answer in memory and ends the program. The tests used
+lines of Codex written by hand: they did not start a real Codex, did not prove that `codex app-server` answers the
+two calls with no thread, and did not use real accounts or several computers. The key of a Claude Code account
+(OD-E35) and two accounts of one program on one computer (OD-E36) are not built, so a Claude Code account does not
+show yet.
+
+Steps, with the daemon and the runner of threads of this branch on two or more computers that each have Codex signed
+in, with at least two different Codex accounts among them:
+
+1. On each computer, restart the runner of threads (or restart the computer). Do not start a thread of Codex.
+   Wait 35 minutes (two reads of the daemon).
+2. Open Agent usage in the client and look at "By account". Expected: one card for each Codex account, with its plan
+   and its limit windows; a computer that uses an account is under that account. A Codex account that two computers
+   use is one card with both computers under it.
+3. Run `anima agents usage` on a computer with the command line. Expected: the same accounts as the page.
+4. On one computer, while step 1 waits, run `ps -eo pid,etime,args | grep "codex app-server"` a few times. Expected:
+   a `codex app-server` that the runner started ends within 2 minutes of its start, and no more than one runs for
+   the runner at one time.
+5. On one computer, sign out of Codex (`codex logout`), wait 35 minutes and look at "By account" again. Expected: that
+   computer is no longer under its earlier Codex account. Sign in again after the step.
+6. On a computer where Codex is not installed, with the runner running, wait 35 minutes. Expected: no error in the
+   runner and no Codex card for that computer.
+7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
+   Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
+   at most the line "a program did not give its account" with a fixed reason.
 
 Result: Open.
