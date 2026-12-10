@@ -309,16 +309,18 @@ const callbacks={};
 window.fixture={calls:[],pending:0,enrolled:false,signedIn:false,scan:[],download:false,failScan:false,radio:'enabled',devices:null,scanDelay:20,connections:[],enrollments:[],screenOff:0};
 const machine=()=>({hostname:'anima-node-demo',enrolled:fixture.enrolled,daemon:'inactive',supplicant:'active',network:'70:full',radio:fixture.radio,devices:fixture.devices||[{device:'enp1s0',type:'ethernet',state:'connected',connection:'Wired connection'},{device:'wlan0',type:'wifi',state:'disconnected',connection:''}],storage:{used:18*1024**3,total:128*1024**3},drives:[{type:'disk',name:'nvme0n1',model:'Preview SSD',size:128*1024**3}]});
 const consoleBridge={
- answer:{connect:f=>callbacks.answer=text=>{fixture.pending--;f(text);}},locked:{connect:f=>callbacks.locked=f},telemetryChanged:{connect:f=>callbacks.telemetry=f},
+ answer:{connect:f=>callbacks.answer=text=>{fixture.pending--;f(text);}},locked:{connect:f=>callbacks.locked=f},telemetryChanged:{connect:f=>callbacks.telemetry=f},hardwareChanged:{connect:f=>callbacks.hardware=f},
  telemetry(){
   const original={batteries:[{name:'Battery',percent:82,state:'Discharging'}],cpu:7,memoryTotal:16*1024**3,memoryUsed:3*1024**3,uptime:3900,remoteConnections:{rdp:0,vnc:0}};
   callbacks.telemetry(JSON.stringify(fixture.telemetrySnapshot===undefined?original:fixture.telemetrySnapshot));
+  callbacks.hardware(JSON.stringify(fixture.hardwareReport===undefined?null:fixture.hardwareReport));
  },
  lock(){callbacks.locked();},
  screenOff(){fixture.screenOff++;callbacks.locked();},
  terminal(){fixture.terminalOpened=true;},
  applicationTerminal(container,name,user){fixture.terminalTarget={container,name,user};},
  request(text){fixture.pending++;const r=JSON.parse(text);fixture.calls.push(r.op);let value={};
+ if(r.op==='unlock')value={operations:fixture.operations??{}};
  if(r.op==='status')value=machine();
  if(r.op==='data-volumes')value=fixture.dataVolumes??[];
  if(r.op==='remote-disconnect')value={transportRestarted:true};
@@ -412,6 +414,54 @@ const consoleBridge={
  }};
 window.qt={webChannelTransport:{}};
 window.QWebChannel=function(transport,ready){ready({objects:{console:consoleBridge}});};
+
+fixture.operations={
+  "activity": "read",
+  "cancel-sign-in": "change",
+  "code-attention": "background",
+  "connect": "change",
+  "data-volumes": "background",
+  "diagnostics": "read",
+  "displays": "read",
+  "enroll": "change",
+  "enroll-install": "change",
+  "enroll-selfhost": "change",
+  "keep-rotation": "change",
+  "maintenance-drain-begin": "destructive",
+  "maintenance-drain-cancel": "destructive",
+  "maintenance-impact": "read",
+  "maintenance-release": "destructive",
+  "maintenance-status": "read",
+  "migration-accounts": "read",
+  "migration-inventory": "read",
+  "radio-on": "change",
+  "remote-access-retry-defaults": "destructive",
+  "remote-access-set": "destructive",
+  "remote-access-status": "background",
+  "remote-disconnect": "destructive",
+  "restart": "destructive",
+  "revert": "change",
+  "rotate": "change",
+  "scan": "background",
+  "shutdown": "destructive",
+  "sign-in": "change",
+  "sign-in-poll": "change",
+  "status": "background",
+  "update-activate": "destructive",
+  "update-cancel-activation": "destructive",
+  "update-check": "change",
+  "update-download": "change",
+  "update-rollback": "destructive",
+  "update-schedule-activation": "destructive",
+  "update-status": "background",
+  "work-admission": "background",
+  "workload-build-logs": "background",
+  "workload-details": "read",
+  "workload-logs": "background",
+  "workload-terminal-target": "read",
+  "workloads": "background"
+}
+;
 
 fixture.scan=[{device:'wlan0',bssid:'00:11:22:33:44:01',ssid:'Workshop',signal:'91',security:'WPA3'},{device:'wlan0',bssid:'00:11:22:33:44:02',ssid:'Guest',signal:'64',security:'--'}];
 setTimeout(()=>{fixture.signedIn=true;document.querySelector('[name=password]').value='preview';document.querySelector('#unlock-form').requestSubmit();},100);
@@ -620,6 +670,33 @@ window.AnimaDiagnostics = (() => {
   const glyphFor = name => byName.find(([pattern]) => pattern.test(name))?.[1] ?? 'activity';
   const rows = readings => html`${Object.entries(readings).map(([name, value]) => row({title: name, value, glyph: glyphFor(name)}))}`;
   return {rows};
+})();
+</script><script>
+/* The start report of the hardware check (AOS-048): installed set, found set and the warnings, read only. */
+window.AnimaHardware = (() => {
+  const {html, row, notice, section} = AnimaParts;
+  let report = null;
+  const setName = name => name === '' || name === 'base' ? 'No GPU drivers' : name.split('-').join(' + ').toUpperCase();
+    const warnings = () => report?.warnings ?? [];
+
+  function body() {
+    if (!report) return html`<p>No hardware report. The check runs at each start.</p>`;
+    const {installed, found} = report;
+    return html`${row({title: 'Installed system', value: setName(installed), glyph: 'bare-metal-server'})}${row({title: 'GPUs found', value: setName(found.set), glyph: 'bare-metal-server'})}${found.unsupported.length ? row({title: 'No profile for', value: found.unsupported.join(', '), glyph: 'activity'}) : ''}${warnings().map(warning => notice({tone: 'warning', title: warning.reason, line: undefined, children: html` <small>${warning.id}</small>`}))}${warnings().length ? html`<p><small>Changing the system for this hardware is not available yet. It needs your approval in the console.</small></p>` : ''}`;
+  }
+
+  const render = () => section({title: 'Hardware', attributes: {'data-hardware-section': ''}, children: body()});
+  const overview = () => warnings().length
+    ? notice({tone: 'warning', children: html`The hardware check has ${warnings().length === 1 ? 'a warning' : warnings().length + ' warnings'}. ${AnimaParts.pageLink('Recovery', 'Open hardware report', 'Installed and found GPU profiles')}`})
+    : '';
+
+  /** Replace the report; redraw the parts that are on the screen. */
+  function update(frame) {
+    report = frame && typeof frame === 'object' ? frame : null;
+    for (const target of document.querySelectorAll('[data-hardware-section]')) target.outerHTML = String(render());
+    for (const target of document.querySelectorAll('[data-hardware-overview]')) target.innerHTML = String(overview());
+  }
+  return {render, overview, update};
 })();
 </script><script>
 /* The Network page: pure markup from the observed state, no requests. */
@@ -2145,6 +2222,8 @@ let state=null,available=[],signedIn=false,email='',locked=true,pending=0,bridge
 const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!locked&&!pending});
 const {close,modal}=dialog;
 const waiting=new Map();
+// The local session publishes the kind of each operation in its unlock reply (OS3-R18).
+let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
 const unlocked=()=>!locked;
 const enrollment=AnimaEnrollment.create({modal,busy,refresh});
@@ -2200,20 +2279,20 @@ function draw(){
  Settings:()=>html`${pageHeader({title:'Settings',detail:'Display preferences, system updates and local recovery.'})}${row({title:'Private remote access',details:'SSH, RDP and VNC through your enrolled device',value:button('Manage','remote-access-status'),glyph:'activity'})}<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
- Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
+ Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
  pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
 }
 function overviewScreen(){
  const storageText=state?size(state.storage.available??state.storage.total-state.storage.used)+' available of '+size(state.storage.total):'Not yet checked';
  const attention=(title,detail)=>notice({children:html`${title} ${detail}`});
- return html`${pageHeader({title:state?.hostname||'This computer',detail:'Local management · Anima OS'})}${connectionPanel()}<div data-attention-overview aria-live="polite">${AnimaActivity.overview()}</div><div data-overview-admission>${trusted(workAdmission.render())}</div>${state?.daemon==='failed'?notice({tone:'warning',children:html`Monitoring needs attention. ${pageLink('Recovery','Open diagnostics','Check the local service')}`}):''}${updates.ready?attention('An OS update is ready.',pageLink('Updates','Review update','Restart only when you are ready')):''}${section({title:'Local resources',children:html`<div id="telemetry-readings"></div>`})}<div class="summary-grid"><section><h2>Network</h2><p>${networkLabel()}</p>${pageLink('Network','Network settings','Adapters and Wi-Fi')}</section><section><h2>Persistent storage</h2><p>${storageText}</p>${pageLink('Storage','Storage details','Disks and capacity')}</section></div>`;
+ return html`${pageHeader({title:state?.hostname||'This computer',detail:'Local management · Anima OS'})}${connectionPanel()}<div data-attention-overview aria-live="polite">${AnimaActivity.overview()}</div><div data-overview-admission>${trusted(workAdmission.render())}</div><div data-hardware-overview>${AnimaHardware.overview()}</div>${state?.daemon==='failed'?notice({tone:'warning',children:html`Monitoring needs attention. ${pageLink('Recovery','Open diagnostics','Check the local service')}`}):''}${updates.ready?attention('An OS update is ready.',pageLink('Updates','Review update','Restart only when you are ready')):''}${section({title:'Local resources',children:html`<div id="telemetry-readings"></div>`})}<div class="summary-grid"><section><h2>Network</h2><p>${networkLabel()}</p>${pageLink('Network','Network settings','Adapters and Wi-Fi')}</section><section><h2>Persistent storage</h2><p>${storageText}</p>${pageLink('Storage','Storage details','Disks and capacity')}</section></div>`;
 }
 function call(op,args={}){
  if(!bridge)return Promise.reject(Error('The local service is starting.'));
  const id=op==='unlock'?'unlock':crypto.randomUUID();
  if(waiting.has(id))return Promise.reject(Error('Wait for the current request.'));
- const quiet=op==='code-attention'||op==='workloads'||op==='work-admission'||op==='data-volumes'||op==='workload-logs'||op==='workload-build-logs'||op==='remote-access-status'||op==='update-status';if(!quiet)pending++;
+ const quiet=operationKinds[op]==='background';if(!quiet)pending++;
  return new Promise((resolve,reject)=>{waiting.set(id,{resolve,reject,quiet});bridge.request(JSON.stringify({id,op,args}));});
 }
 function errorMessage(error){
@@ -2364,7 +2443,7 @@ root.addEventListener('submit',async e=>{
   if(form.id==='unlock-form'){
    const input=form.elements.password,feedback=form.querySelector('#unlock-feedback'),password=input.value;
    input.value='';feedback.textContent='';
-   try{await call('unlock',{password});}catch(error){
+   try{operationKinds=(await call('unlock',{password}))?.operations??{};}catch(error){
     if(epoch===lockEpoch&&form.isConnected){feedback.textContent=error.message;input.focus();}
     return;
    }
@@ -2395,7 +2474,7 @@ lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
- bridge.telemetry();
+ bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
