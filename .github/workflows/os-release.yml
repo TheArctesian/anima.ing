@@ -189,7 +189,7 @@ jobs:
         with:
           name: os-qualified-railpack
           path: ${{ runner.temp }}/proof/railpack
-      - name: Verify public artifacts and promote the two feeds
+      - name: Verify public artifacts and promote the feed of each set, the legacy feed and the ISO feed
         env:
           OS_RELEASE_CREDENTIALS: ${{ secrets.OS_RELEASE_CREDENTIALS }}
         run: |
