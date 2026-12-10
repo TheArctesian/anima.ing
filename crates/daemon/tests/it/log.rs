@@ -160,14 +160,18 @@ async fn met_014_the_log_tells_a_panicked_sampler_from_one_that_returned() {
 }
 
 #[tokio::test]
-async fn thr_149_trace_logs_hold_no_address_of_an_account() {
+async fn thr_149_trace_logs_hold_no_address_and_no_profile_of_an_account() {
     use anima_daemon::sampling::agent_usage::{ProgramAccount, UsageReport};
     use daemon_core::agent_usage::{Source, UsageState};
 
     const ADDRESS: &str = "person-e4c1@example.com";
     LazyLock::force(&LOG);
     let hub = FakeHub::start().await;
-    let salt = r#"{"accountSalt":"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="}"#;
+    // The hub takes the handle of a profile too (OD-E37).
+    let salt = concat!(
+        r#"{"accountSalt":"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=","#,
+        r#""accountProfiles":true,"profileHandles":true}"#
+    );
     hub.queue_push([
         Reply::json(200, salt),
         Reply::refuse(RefusalCode::Unavailable),
@@ -185,6 +189,7 @@ async fn thr_149_trace_logs_hold_no_address_of_an_account() {
         accounts: Some(vec![ProgramAccount {
             source: Source::Codex,
             facts,
+            profile: Some("handle-e4c1".to_owned()),
         }]),
     }));
     for round in 0..4 {
@@ -199,8 +204,17 @@ async fn thr_149_trace_logs_hold_no_address_of_an_account() {
         .iter()
         .any(|seen| seen.body.to_string().contains(ADDRESS));
     assert!(sent, "the address went to the hub");
+    let handle = hub
+        .seen("push")
+        .iter()
+        .any(|seen| seen.body.to_string().contains("handle-e4c1"));
+    assert!(handle, "the handle went to the hub");
     assert!(
         !LOG.text().contains("person-e4c1"),
         "an address reached the log"
+    );
+    assert!(
+        !LOG.text().contains("handle-e4c1"),
+        "a handle reached the log"
     );
 }

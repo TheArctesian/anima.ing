@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::agent_usage::account::{
-    Account, Address, Limit, MAX_ACCOUNTS, MAX_LIMITS, is_key, is_plan, is_window,
+    Account, Address, Limit, MAX_ACCOUNTS, MAX_LIMITS, ProfileHandle, is_key, is_plan, is_window,
 };
 use crate::agent_usage::{Source, is_word};
 
@@ -20,6 +20,10 @@ pub struct BatchAccount {
     /// A text that is not an email address makes the batch `MALFORMED`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<Address>,
+    /// The handle of the account profile (OD-E37); a text that is not a handle makes the batch
+    /// `MALFORMED`. Sent only to a hub that answered `profileHandles` (K8 Section 8.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<ProfileHandle>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
     #[serde(default)]
@@ -80,6 +84,7 @@ impl BatchAccount {
             source: Source::parse(&self.source)?,
             key: self.key,
             address: self.address,
+            profile: self.profile,
             plan: self.plan,
             limits: self
                 .limits
@@ -101,6 +106,7 @@ impl From<&Account> for BatchAccount {
             source: account.source.as_str().to_owned(),
             key: account.key.clone(),
             address: account.address.clone(),
+            profile: account.profile.clone(),
             plan: account.plan.clone(),
             limits: account
                 .limits

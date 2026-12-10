@@ -95,9 +95,10 @@ pub fn definition() -> Definition {
         (
             "accounts",
             "array",
-            "Each account that the devices report now, as a key only: shortKey, source, plan, \
-             reportedAt, devices (id, name) that share it, and limits (window, usedPercent, \
-             resetsAt, reached), which the devices of the account share.",
+            "Each account that the devices report now, as a key only: shortKey, source, \
+             profile (the handle of its account profile on the device, null for the usual \
+             folder), plan, reportedAt, devices (id, name) that share it, and limits (window, \
+             usedPercent, resetsAt, reached), which the devices of the account share.",
         ),
         (
             "pricesAsOf",

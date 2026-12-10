@@ -1,10 +1,11 @@
 use agent_threads::drive::AccountFacts;
 use base64::Engine as _;
-use daemon_core::agent_usage::account::{Address, account_key};
+use daemon_core::agent_usage::account::{Address, ProfileHandle, account_key};
 use daemon_core::agent_usage::{Source, UsageState};
 use serde_json::json;
 
 use super::UsageBacklog;
+use crate::push::accounts::HubTakes;
 use crate::sampling::agent_usage::{ProgramAccount, UsageReport};
 
 const SALT: [u8; 32] = [7; 32];
@@ -15,6 +16,7 @@ fn codex(facts: serde_json::Value) -> ProgramAccount {
     ProgramAccount {
         source: Source::Codex,
         facts: serde_json::from_value::<AccountFacts>(facts).expect("facts"),
+        profile: None,
     }
 }
 
@@ -144,6 +146,7 @@ fn ais_022_a_program_with_no_identifier_or_signed_out_sends_no_account() {
             "limits": [{ "window": "five_hour", "used_percent": 50, "resets_at": null, "reached": false }]
         }))
         .expect("facts"),
+        profile: None,
     };
     let out = codex(json!({ "limits": [], "signed_out": true }));
     backlog.take(report(Some(vec![claude, out])));
@@ -207,7 +210,10 @@ fn r_accountprofiles_an_older_hub_gets_one_account_of_each_source() {
 fn r_accountprofiles_a_hub_that_takes_profiles_gets_each_account() {
     let mut backlog = UsageBacklog::default();
     backlog.take_salt(Some(&salt_text()));
-    backlog.take_profiles(true);
+    backlog.take_support(HubTakes {
+        profiles: true,
+        handles: false,
+    });
     backlog.take(report(Some(vec![signed_in(), second_codex(), signed_in()])));
     let sent = backlog
         .outgoing()
@@ -236,6 +242,7 @@ fn r_claudeaccountkey_a_claude_code_account_goes_with_the_key_of_its_identifier(
             "id": identifier, "name": NAME, "plan": "Claude Ultra", "limits": []
         }))
         .expect("facts"),
+        profile: None,
     };
     backlog.take(report(Some(vec![claude])));
     let sent = backlog.outgoing().expect("a batch");
@@ -250,4 +257,62 @@ fn r_claudeaccountkey_a_claude_code_account_goes_with_the_key_of_its_identifier(
         !text.contains("Organization"),
         "the organization never leaves: {text}"
     );
+}
+
+fn in_profile(handle: &str) -> ProgramAccount {
+    ProgramAccount {
+        profile: Some(handle.to_owned()),
+        ..second_codex()
+    }
+}
+
+#[test]
+fn r_profilehandle_the_handle_goes_only_to_a_hub_that_keeps_it() {
+    let mut backlog = UsageBacklog::default();
+    backlog.take_salt(Some(&salt_text()));
+    backlog.take_support(HubTakes {
+        profiles: true,
+        handles: false,
+    });
+    backlog.take(report(Some(vec![signed_in(), in_profile("work")])));
+    let sent = backlog.outgoing().expect("a batch");
+    let text = serde_json::to_string(&sent).expect("json");
+    assert!(!text.contains("\"profile\""), "{text}");
+
+    backlog.take_support(HubTakes {
+        profiles: true,
+        handles: true,
+    });
+    let sent = backlog
+        .outgoing()
+        .expect("the handle is new to the hub")
+        .accounts
+        .expect("accounts");
+    let handles: Vec<Option<&str>> = sent
+        .iter()
+        .map(|one| one.profile.as_ref().map(ProfileHandle::reveal))
+        .collect();
+    assert_eq!(
+        handles,
+        [None, Some("work")],
+        "the usual folder has no handle"
+    );
+}
+
+#[test]
+fn r_profilehandle_a_handle_that_breaks_k8_is_not_sent() {
+    let mut backlog = UsageBacklog::default();
+    backlog.take_salt(Some(&salt_text()));
+    backlog.take_support(HubTakes {
+        profiles: true,
+        handles: true,
+    });
+    backlog.take(report(Some(vec![in_profile("usual")])));
+    let sent = backlog
+        .outgoing()
+        .expect("a batch")
+        .accounts
+        .expect("accounts");
+    assert_eq!(sent.len(), 1, "the account goes");
+    assert_eq!(sent[0].profile, None, "with no handle");
 }

@@ -41,6 +41,7 @@ query AgentUsage($filter: AgentUsageFilter, $by: [AgentUsageDimension!]!) {
     accounts {
       shortKey
       source
+      profile
       plan
       reportedAt
       devices {

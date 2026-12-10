@@ -20,6 +20,9 @@ pub struct UsageReport {
 pub struct ProgramAccount {
     pub source: Source,
     pub facts: AccountFacts,
+    /// The handle of the account profile whose folder the program read; `None` for its usual
+    /// folder (R-784, OD-E37). In no log line (LOG-007).
+    pub profile: Option<String>,
 }
 
 /// One session day: the key the hub upserts by (K8 Section 4).

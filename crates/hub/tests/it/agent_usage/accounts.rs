@@ -19,7 +19,7 @@ const OWN: &str = "aa9a0c55e1d24b7aa0b1c2d3e4f5061728394a5b6c7d8e9f0011223344556
 pub(super) const ADDRESS: &str = "person-9b2e@example.com";
 
 pub(super) const ACCOUNTS: &str = "query { agentUsage { accounts {
-    key shortKey source address plan reportedAt devices { name }
+    key shortKey source address profile plan reportedAt devices { name }
     limits { window usedPercent resetsAt reached } } } }";
 
 pub(super) fn account(key: &str, used: u8) -> Value {

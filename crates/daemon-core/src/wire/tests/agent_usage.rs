@@ -4,6 +4,7 @@ use chrono::NaiveDate;
 use proptest::prelude::*;
 
 mod accounts;
+mod profiles;
 
 use super::*;
 use crate::agent_usage::{Source, UsageState};

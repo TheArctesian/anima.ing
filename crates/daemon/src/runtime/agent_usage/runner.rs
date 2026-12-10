@@ -36,6 +36,7 @@ pub(super) async fn accounts(env: impl Fn(&str) -> Option<String>) -> Option<Vec
                 Some(ProgramAccount {
                     source: source_of(row.program)?,
                     facts: row.facts,
+                    profile: row.profile,
                 })
             })
             .collect(),
