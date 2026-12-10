@@ -1,5 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+#[path = "cli/entries.rs"]
+mod entries;
 #[path = "cli/holder_mode.rs"]
 mod holder_mode;
 #[path = "cli/logging.rs"]
@@ -69,13 +71,8 @@ fn main() -> ExitCode {
 }
 
 async fn daemon(args: Vec<String>) -> ExitCode {
-    #[cfg(unix)]
-    if args.first().map(String::as_str) == Some("local-terminal-helper") {
-        return anima_daemon::threads::local_terminal::helper(&args[1..]);
-    }
-    #[cfg(target_os = "linux")]
-    if args == ["screen-sharing-host"] {
-        return anima_daemon::screen_sharing::wayvnc::run().await;
+    if let Some(status) = entries::internal(&args).await {
+        return status;
     }
     #[cfg(windows)]
     let _ = anima_windows::console::attach_parent();
@@ -125,6 +122,8 @@ async fn daemon(args: Vec<String>) -> ExitCode {
             ExitCode::FAILURE
         }
         Command::KeyForget => done(KeyStore::open(&home).forget()),
+        #[cfg(target_os = "linux")]
+        Command::ScreenSharing(turn) => entries::screen_sharing(turn).await,
     }
 }
 

@@ -73,6 +73,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-NEW-screencmd | Screen sharing from the command line, with no desktop application (LVS-W4) | A Linux computer on Hyprland with the link and an enrolled daemon of this branch, a second enrolled device | Open |
 | HT-230 | Manage applications on and off on a Linux machine with the system Docker engine, from the terminal and from the desktop application (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install` with task H33 (`dev` after both merges), and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
@@ -339,6 +340,29 @@ passes. Use a test account and non-sensitive desktop content.
    expect the new bundled runtime, not an executable installed on the system.
 8. Repeat with a missing required Wayland protocol and a conflicting local port.
    Expect a useful failure and no unauthenticated or external listener.
+
+### HT-NEW-screencmd: Screen sharing from the command line (LVS-W4)
+
+State: Open. Added 2026-12-09. Owner: LVS-W4 of linux-screen-sharing-plan.md.
+`anima-daemon screen-sharing <on | off | state>` runs the private WayVNC host of
+LVS-W2 in the user unit `anima-screen-sharing.service`. The tests cover the command
+words, the folders, the copy of the bundle and the text of the unit. They do not
+start systemd, the compositor, the link or the hub. One run on framework
+(2026-12-09) gave `on`, `off`, `state` and the stored credential; it is not this check.
+
+1. Quit the desktop application. Run `anima-daemon screen-sharing on` from a terminal
+   of the Hyprland session, once with `--bundle <folder>` that holds `bin/wayvnc`
+   if no earlier copy exists. Expect one line that says it is on, and `state` prints `on`.
+2. From a second enrolled device, open a VNC session to this computer through Anima.
+   Expect the current desktop with no password to type.
+3. Restart the desktop application, and then update it. Expect the session to
+   continue or to connect again, and `state` to stay `on`.
+4. Log out and log in again. Expect the unit to start with the session and `state`
+   to print `on`.
+5. Run `anima-daemon screen-sharing off`. Expect the session to end, `state` to print
+   `off`, no `wayvnc` process and no listener on port 5900.
+6. Run `on` from inside the mounted app package (`$APPDIR/usr/bin/anima-daemon`).
+   Expect a refusal that names the installed `anima-daemon`.
 
 ### HT-181: the runner relay with real agent programs (TH118)
 

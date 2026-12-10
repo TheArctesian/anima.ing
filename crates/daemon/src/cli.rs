@@ -25,6 +25,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon threads here <on | off>
        anima-daemon threads folders [<folder>...]
        anima-daemon sign-ins <allow | deny> <claude_code | codex>
+       anima-daemon screen-sharing <on [--bundle <folder>] | off | state>   (Linux)
        anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
@@ -81,6 +82,9 @@ pub enum Command {
         program: crate::sign_ins::Program,
         allow: bool,
     },
+    /// The screen-sharing switch of the person at this computer (LVS-W4).
+    #[cfg(target_os = "linux")]
+    ScreenSharing(crate::screen_sharing::switch::Turn),
     /// Internal transient login pipe, launched only inside a managed workspace.
     #[cfg(target_os = "linux")]
     WorkspaceAuthCodex,
@@ -146,6 +150,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         },
         Some("threads") => threads(args),
         Some("sign-ins") => sign_ins(args),
+        #[cfg(target_os = "linux")]
+        Some("screen-sharing") => crate::screen_sharing::switch::Turn::parse(args)
+            .map(Command::ScreenSharing)
+            .ok_or(CliError::Usage),
         #[cfg(target_os = "linux")]
         Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
         #[cfg(target_os = "linux")]
