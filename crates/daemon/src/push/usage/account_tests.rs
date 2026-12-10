@@ -261,7 +261,7 @@ fn r_claudeaccountkey_a_claude_code_account_goes_with_the_key_of_its_identifier(
 
 fn in_profile(handle: &str) -> ProgramAccount {
     ProgramAccount {
-        profile: Some(handle.to_owned()),
+        profile: ProfileHandle::parse(handle),
         ..second_codex()
     }
 }
@@ -297,22 +297,4 @@ fn r_profilehandle_the_handle_goes_only_to_a_hub_that_keeps_it() {
         [None, Some("work")],
         "the usual folder has no handle"
     );
-}
-
-#[test]
-fn r_profilehandle_a_handle_that_breaks_k8_is_not_sent() {
-    let mut backlog = UsageBacklog::default();
-    backlog.take_salt(Some(&salt_text()));
-    backlog.take_support(HubTakes {
-        profiles: true,
-        handles: true,
-    });
-    backlog.take(report(Some(vec![in_profile("usual")])));
-    let sent = backlog
-        .outgoing()
-        .expect("a batch")
-        .accounts
-        .expect("accounts");
-    assert_eq!(sent.len(), 1, "the account goes");
-    assert_eq!(sent[0].profile, None, "with no handle");
 }

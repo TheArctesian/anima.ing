@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use agent_threads::drive::AccountFacts;
 use chrono::NaiveDate;
+use daemon_core::agent_usage::account::ProfileHandle;
 use daemon_core::agent_usage::{SessionDay, Source, UsageState};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,8 +22,9 @@ pub struct ProgramAccount {
     pub source: Source,
     pub facts: AccountFacts,
     /// The handle of the account profile whose folder the program read; `None` for its usual
-    /// folder (R-784, OD-E37). In no log line (LOG-007).
-    pub profile: Option<String>,
+    /// folder, or for a handle that breaks K8 (R-784, OD-E37). Its `Debug` shows no text
+    /// (LOG-007).
+    pub profile: Option<ProfileHandle>,
 }
 
 /// One session day: the key the hub upserts by (K8 Section 4).

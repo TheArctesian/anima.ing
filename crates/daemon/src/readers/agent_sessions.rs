@@ -135,8 +135,7 @@ impl AgentSessions {
         let profiles = self
             .runner
             .as_deref()
-            .map(session_folders::profiles)
-            .unwrap_or_default();
+            .map_or_default(session_folders::profiles);
         let bounds = Bounds {
             home: &self.home,
             real_home: &self.real_home,

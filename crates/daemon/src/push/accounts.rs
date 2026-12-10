@@ -3,8 +3,8 @@
 use base64::Engine as _;
 use chrono::DateTime;
 use daemon_core::agent_usage::account::{
-    Account, Address, Limit, MAX_ACCOUNTS, MAX_ACCOUNTS_OF_OLDER_HUB, MAX_LIMITS, ProfileHandle,
-    SALT_BYTES, account_key, is_plan, is_window,
+    Account, Address, Limit, MAX_ACCOUNTS, MAX_ACCOUNTS_OF_OLDER_HUB, MAX_LIMITS, SALT_BYTES,
+    account_key, is_plan, is_window,
 };
 use daemon_core::wire::BatchAccount;
 
@@ -54,10 +54,10 @@ pub fn outgoing(
             continue;
         };
         let key = account_key(salt, one.source, id.reveal());
-        let taken = sent
+        let already_sent = sent
             .iter()
             .any(|done| done.source == one.source.as_str() && (!profiles || done.key == key));
-        if sent.len() == most || taken {
+        if sent.len() == most || already_sent {
             continue;
         }
         let account = Account {
@@ -67,11 +67,7 @@ pub fn outgoing(
                 .name
                 .as_ref()
                 .and_then(|name| Address::parse(name.reveal())),
-            profile: one
-                .profile
-                .as_deref()
-                .filter(|_| takes.handles)
-                .and_then(ProfileHandle::parse),
+            profile: one.profile.clone().filter(|_| takes.handles),
             plan: facts.plan.clone().filter(|plan| is_plan(plan)),
             limits: facts
                 .limits

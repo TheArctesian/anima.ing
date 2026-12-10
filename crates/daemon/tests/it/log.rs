@@ -162,6 +162,7 @@ async fn met_014_the_log_tells_a_panicked_sampler_from_one_that_returned() {
 #[tokio::test]
 async fn thr_149_trace_logs_hold_no_address_and_no_profile_of_an_account() {
     use anima_daemon::sampling::agent_usage::{ProgramAccount, UsageReport};
+    use daemon_core::agent_usage::account::ProfileHandle;
     use daemon_core::agent_usage::{Source, UsageState};
 
     const ADDRESS: &str = "person-e4c1@example.com";
@@ -189,7 +190,7 @@ async fn thr_149_trace_logs_hold_no_address_and_no_profile_of_an_account() {
         accounts: Some(vec![ProgramAccount {
             source: Source::Codex,
             facts,
-            profile: Some("handle-e4c1".to_owned()),
+            profile: ProfileHandle::parse("handle-e4c1"),
         }]),
     }));
     for round in 0..4 {
