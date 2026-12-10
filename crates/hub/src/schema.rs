@@ -49,6 +49,7 @@ pub struct Query(
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
     bots::graphql::Query,
+    bots::graphql::import::Query,
     bots::graphql::runner::Query,
     bots::graphql::sign_ins::Query,
     bots::graphql::sign_in_copy::Query,
