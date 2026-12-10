@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
 | HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
@@ -10404,6 +10405,41 @@ Steps, with the hub, the daemon and the runner of threads of this branch:
    organization.
 
 Result: Open.
+
+## HT-367 — The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18)
+
+Status: Open. Plan: AU-17 and AU-18 of [extensions-plan.md](plans/extensions-plan.md); R-787,
+R-788; OD-E37; R-784.
+
+Built on the branch `agents/au-17-18-profile-handles`. The daemon sends the handle of the profile of each account to a
+hub that answers `profileHandles`, and the hub keeps it (migration 1024) and gives it in `AgentAccount.profile`. `anima
+agents usage` writes "profile <handle>" in the line of an account, the MCP tool `anima_agents_usage` gives `profile`, and
+a card of By account names it before the key. The daemon also reads the session files of the folder of each profile
+that the record of its runner names, compares each folder by its real path, and counts a session once. The tests used
+temporary folders, a fake hub and a test database; they did not use a real sign-in, a real runner record, the desktop
+window, or two computers.
+
+Steps, with a hub, two computers and the desktop application of this branch, and on the first computer a Claude Code
+profile `work` with a second account (HT-365 steps 1 and 2):
+
+1. On the first computer, start a thread in the profile `work` (`anima agents start --profile work ...`) and send two
+   prompts. Expected: the thread answers.
+2. Wait 35 minutes. Run `anima agents usage` on the second computer. Expected: a line "Account
+   <key> (Claude Code, profile work, ...)" and a line for the usual account with no profile.
+3. Open Agent usage in the desktop application of the second computer. Expected: the card of the second account in
+   "By account" reads "profile work · account <key> · reported ..."; the card of the usual account names no profile.
+4. Ask an AI agent to call the MCP tool `anima_agents_usage`. Expected: the account of the profile has `"profile":
+   "work"`, the usual one `null`.
+5. Look at the use of the first computer in Agent usage (Model tab, the last day). Expected: the tokens of the
+   thread of step 1 are in the sums; before this branch they were not.
+6. Make a link to `~/.claude` (`ln -s ~/.claude ~/.claude-alias`) and add it as a profile:
+   `anima agents profiles add claude-code alias --folder ~/.claude-alias`. Wait 35 minutes. Expected: the sums of
+   the first computer do not change: the folder is read once.
+7. Read the logs of the daemon, of the runner and of the hub. Expected: no handle of a profile (`work`, `alias`), no
+   folder of a profile and no email address.
+
+Result: Open.
+
 
 ## HT-365 — Account profiles of Claude Code and Codex on one computer (AU-16)
 
