@@ -2,6 +2,8 @@
 //! as `ANIMA_ROUTES_SOCKET`: the hub then shows `NOT_INSTALLED`. A deployment of Compose sets
 //! all three. The token is read from its file at start (SEC-004); this holds only its path.
 
+pub(super) mod this_computer;
+
 use std::{collections::BTreeMap, path::PathBuf};
 
 use super::{
