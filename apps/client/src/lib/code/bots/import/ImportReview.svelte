@@ -69,15 +69,16 @@
 </script>
 
 {#snippet actions()}
-  <FormButton tone="secondary" onclick={onBack}>Back</FormButton>
-  <FormButton tone="primary" disabled={count === 0 || busy} {busy} onclick={() => void makeAll()}>Make {count} {count === 1 ? 'bot' : 'bots'}</FormButton>
+  <div class="foot">
+    <FormButton tone="secondary" onclick={onBack}>Back</FormButton>
+    <FormButton tone="primary" disabled={count === 0 || busy} {busy} onclick={() => void makeAll()}>Make {count} {count === 1 ? 'bot' : 'bots'}</FormButton>
+  </div>
 {/snippet}
 
 <!-- The review of an import (THR-292): which bots, their names, where they go, and what comes across and what stays behind. -->
 <div class="where" role="group" aria-label="Where the bots go">
   <span class="quiet">Each bot goes to</span>
   <RepositoryPicker projects={read.projects} projectId={where.projectId} repositoryId={where.repositoryId} onChoose={(choice) => (where = { ...where, projectId: choice.projectId, repositoryId: choice.repositoryId, folder: '' })} />
-  <span class="quiet">and runs</span>
   <PlacePicker entries={places.entries} value={where.place} folder={where.folder} folders={places.folders} onChoose={(place, folder) => (where = { ...where, place, folder })} />
 </div>
 <ul class="drafts" aria-label="Bots found">
@@ -108,7 +109,7 @@
 {/if}
 <p class="note"><CodeIcon name="shield-check" />Each bot waits until you confirm its terms. No trigger runs before that.</p>
 {#if made > 0 && problems.size > 0}<p class="quiet" role="status">{made} made. The others need a change.</p>{/if}
-{#if footer === undefined}<div class="foot">{@render actions()}</div>{/if}
+{#if footer === undefined}{@render actions()}{/if}
 
 <style>
   .where {

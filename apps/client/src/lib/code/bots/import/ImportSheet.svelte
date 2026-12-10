@@ -105,7 +105,7 @@
 </script>
 
 <!-- The import of bots (THR-292; mockup code-bots version 8): the sources, or a link; then the review of what was found. -->
-<Modal open={bots.importing !== null} title={step === 'review' ? 'Review the bots' : 'Import bots'} onClose={close} size="form" preset="md" footer={step === 'review' ? undefined : stepFooter}>
+<Modal open={bots.importing !== null} title={step === 'review' ? 'Review the bots' : 'Import bots'} onClose={close} preset="md" lowered footer={step === 'review' ? undefined : stepFooter}>
   {#if step === 'review'}
     <ImportReview {bots} {read} bind:rows {source} {skipped} onBack={() => (step = 'sources')} onDone={close} />
   {:else}

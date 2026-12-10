@@ -99,7 +99,7 @@
 <svelte:window {onkeydown} />
 
 <!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
-<Modal open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} size="form" preset="md">
+<Modal open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
   <form id="{id}-bot" class="sheet" onsubmit={save} novalidate>
     <div class="identity">
       <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
