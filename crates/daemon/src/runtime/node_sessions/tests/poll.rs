@@ -85,6 +85,8 @@ async fn reader(user: &Path, home: &Path, reads: Vec<Value>) -> (Reader, FakeHub
         .unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await });
     let home = Home::at(home.join("daemon"));
+    // The macOS Keychain store names the folder of the daemon, so the folder must exist first.
+    home.ensure().unwrap();
     let origin = Origin::parse("https://example.invalid").unwrap();
     let device = Uuid::now_v7();
     let tokens = TokenStore::open(&home);
