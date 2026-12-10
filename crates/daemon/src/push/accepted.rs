@@ -20,6 +20,11 @@ impl Pusher {
         #[cfg(not(unix))]
         let _ = batch;
         self.usage.take_salt(accepted.account_salt.as_deref());
+        if accepted.account_salt.is_some() {
+            // Absent beside the salt means an older hub (K8 Section 8.2).
+            self.usage
+                .take_profiles(accepted.account_profiles == Some(true));
+        }
         #[cfg(unix)]
         if let Some(receipt) = accepted.session_references {
             self.revised

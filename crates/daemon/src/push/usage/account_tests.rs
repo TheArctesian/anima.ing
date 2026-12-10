@@ -180,3 +180,74 @@ fn thr_149_turned_off_an_empty_list_goes_once() {
     backlog.take(report(Some(Vec::new())));
     assert_eq!(backlog.outgoing(), None, "said once");
 }
+
+fn second_codex() -> ProgramAccount {
+    codex(json!({ "id": "user-second-ID", "name": "second-7f3a9c@example.com", "limits": [] }))
+}
+
+#[test]
+fn r_accountprofiles_an_older_hub_gets_one_account_of_each_source() {
+    let mut backlog = UsageBacklog::default();
+    backlog.take_salt(Some(&salt_text()));
+    backlog.take(report(Some(vec![signed_in(), second_codex()])));
+    let sent = backlog
+        .outgoing()
+        .expect("a batch")
+        .accounts
+        .expect("accounts");
+    assert_eq!(
+        sent.len(),
+        1,
+        "a hub with no accountProfiles refuses two of one source"
+    );
+    assert_eq!(sent[0].key, account_key(&SALT, Source::Codex, ID));
+}
+
+#[test]
+fn r_accountprofiles_a_hub_that_takes_profiles_gets_each_account() {
+    let mut backlog = UsageBacklog::default();
+    backlog.take_salt(Some(&salt_text()));
+    backlog.take_profiles(true);
+    backlog.take(report(Some(vec![signed_in(), second_codex(), signed_in()])));
+    let sent = backlog
+        .outgoing()
+        .expect("a batch")
+        .accounts
+        .expect("accounts");
+    let keys: Vec<&str> = sent.iter().map(|one| one.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            account_key(&SALT, Source::Codex, ID).as_str(),
+            account_key(&SALT, Source::Codex, "user-second-ID").as_str()
+        ],
+        "one entry for each source and key"
+    );
+}
+
+#[test]
+fn r_claudeaccountkey_a_claude_code_account_goes_with_the_key_of_its_identifier() {
+    let mut backlog = UsageBacklog::default();
+    backlog.take_salt(Some(&salt_text()));
+    let identifier = "person-7f3a9c@example.com\nAn Organization";
+    let claude = ProgramAccount {
+        source: Source::ClaudeCode,
+        facts: serde_json::from_value(json!({
+            "id": identifier, "name": NAME, "plan": "Claude Ultra", "limits": []
+        }))
+        .expect("facts"),
+    };
+    backlog.take(report(Some(vec![claude])));
+    let sent = backlog.outgoing().expect("a batch");
+    let text = serde_json::to_string(&sent).expect("json");
+    let accounts = sent.accounts.expect("accounts");
+    assert_eq!(
+        accounts[0].key,
+        account_key(&SALT, Source::ClaudeCode, identifier)
+    );
+    assert_eq!(accounts[0].plan.as_deref(), Some("Claude Ultra"));
+    assert!(
+        !text.contains("Organization"),
+        "the organization never leaves: {text}"
+    );
+}

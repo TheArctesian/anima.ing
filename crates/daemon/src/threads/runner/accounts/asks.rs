@@ -1,8 +1,8 @@
 //! The account of a program that no thread of the runner reported (DEF-019, THR-132): the runner
 //! starts the program by itself, as it does for the models (TH104), asks it only for its account
-//! and its limits, and ends it. Only Codex: `codex app-server` answers `account/read` and
-//! `account/rateLimits/read` with no thread. Claude Code gives its limits only in a turn, and no
-//! identifier of its account, so an ask of it would give nothing that the daemon may send.
+//! and its limits, and ends it. `codex app-server` answers `account/read` and
+//! `account/rateLimits/read` with no thread; Claude Code names its account in its answer to
+//! `initialize` (R-785) and gives its limits only in a turn.
 //!
 //! The answer goes only into the memory of the runner, as the report of a thread does (THR-051).
 //! No line of the program and no fact of the account goes to a log (LOG-007).
@@ -10,7 +10,9 @@
 use std::path::PathBuf;
 
 use agent_threads::control::Outcome;
-use agent_threads::drive::{AccountFacts, CodexInput, Program, codex_account, codex_limits};
+use agent_threads::drive::{
+    AccountFacts, ClaudeInput, CodexInput, Program, claude_account, codex_account, codex_limits,
+};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::Value;
 use tokio::sync::mpsc;
@@ -19,11 +21,13 @@ use super::super::login::asking::{self, Fault, Heard};
 use super::super::{Runner, login, models};
 
 /// The programs whose account the runner asks for by itself.
-const ASKED: [Program; 1] = [Program::Codex];
+const ASKED: [Program; 2] = [Program::ClaudeCode, Program::Codex];
 /// A report or an ask younger than this is not asked again. The daemon reads the accounts each
 /// 15 minutes, so each of its reads finds the answer of an ask that its earlier read started.
 const FRESH: TimeDelta = TimeDelta::minutes(10);
-/// The IDs of the two calls after `initialize` (ID 1).
+/// The ID of the `initialize` of Claude Code.
+const CLAUDE_CALL: &str = "account";
+/// The IDs of the two calls of Codex after `initialize` (ID 1).
 const ACCOUNT_CALL: i64 = 2;
 const LIMITS_CALL: i64 = 3;
 
@@ -99,7 +103,7 @@ impl Runner {
             let env = models::environment(program, self.env.clone(), &path);
             let sender = self.account_asks.sender.clone();
             tokio::spawn(async move {
-                let facts = ask(path, env).await;
+                let facts = ask(program, path, env).await;
                 if let Err(fault) = facts {
                     let why = fault.words();
                     tracing::info!(?program, why, "a program did not give its account");
@@ -121,18 +125,31 @@ impl Runner {
     }
 }
 
-/// Asks Codex for its account and its limits.
-async fn ask(path: PathBuf, env: Vec<(String, String)>) -> Result<Option<AccountFacts>, Fault> {
-    let asked = asking::Asked {
-        program: Program::Codex,
-        path,
-        env,
-    };
+/// Asks `program` for its account, and Codex also for its limits.
+async fn ask(
+    program: Program,
+    path: PathBuf,
+    env: Vec<(String, String)>,
+) -> Result<Option<AccountFacts>, Fault> {
+    let asked = asking::Asked { program, path, env };
+    if program == Program::ClaudeCode {
+        return asking::ask(asked, ClaudeInput::initialize(CLAUDE_CALL), claude_heard).await;
+    }
     let mut gathered = Gathered::default();
     asking::ask(asked, CodexInput::initialize(1), |value| {
         gathered.heard(value)
     })
     .await
+}
+
+/// One line of Claude Code: its answer to `initialize` ends the ask.
+fn claude_heard(value: &Value) -> Heard<Option<AccountFacts>> {
+    let response = &value["response"];
+    if value["type"] == "control_response" && response["request_id"] == CLAUDE_CALL {
+        Heard::Done(claude_account(&response["response"]["account"]))
+    } else {
+        Heard::Nothing
+    }
 }
 
 /// The answer to one of the two calls.

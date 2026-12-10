@@ -7838,3 +7838,29 @@ It does not decide: the size limit of the runner (TH219); the state of agent-thr
 The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Confirm my reading of TH192: a bot run that ends with a question posts nothing to GitHub". His answer: "Sure".
 
 It decides: a run of a bot that ends with a question to the person (it needs input) posts no comment to GitHub. The question waits in "Needs you" of the app. This is the behaviour of TH192 in [agent-threads.md](proposals/agent-threads.md); the ruling confirms it and changes no code.
+## R-785 — The key of a Claude Code account is a keyed hash of its email address and organization
+
+The operator, 2026-12-09, relayed by the coordinating session to the session that builds DEF-019; not first-hand in the session that records it. OD-E35 of [extensions-plan.md](plans/extensions-plan.md); AIS-022, THR-132, THR-149; CAP-025; LOG-007; CON-001. The answer: option A, with "Measure the real fields first (fixture from a real answer, with the email replaced)" and "Never log the email or the hash input".
+
+It decides:
+
+1. The identifier of a Claude Code account, for its account key, is the email address that Claude Code names in the member `account` of its answer to `initialize`, in lower case, a line feed, and the `organization` of the same member as Claude Code gives it. The daemon makes the key from it as K8 Section 4 says. No file of the program is read (CAP-025).
+2. The fields were measured with Claude Code 2.1.341 on 2026-12-09: `account` holds `email`, `organization`, `subscriptionType` (the plan, for example "Claude Ultra") and `apiProvider`. A test fixture holds such an answer with made-up values.
+3. The email address, the organization and the text of the identifier go to no log line, no error and no `Debug` (LOG-007). The address goes to the hub as THR-149 and R-368 say; the organization does not leave the computer.
+4. K8 Section 4 changes its words for the identifier of Claude Code under CON-001.
+
+It does not decide: the profiles of a program on one device (R-784).
+
+## R-784 — A device reports one account for each profile of a program, as Gas Town has them
+
+The operator, 2026-12-09, relayed by the coordinating session; not first-hand in the session that records it. OD-E36 of [extensions-plan.md](plans/extensions-plan.md); THR-120, THR-132 case 2; CON-001. The answer: "Follow Gas Town for it." The coordinating session read the source of Gas Town (`gt account`): an account is a named profile with a handle, an optional email and description and its own configuration folder; a session is bound to an account only by the variable of the configuration folder of the program; the identity is the handle.
+
+It decides:
+
+1. A program on a device can have more than one account profile: a handle, an optional description, its own configuration folder (`CLAUDE_CONFIG_DIR` for Claude Code, `CODEX_HOME` for Codex), and one default for each program. The person signs in once in that folder; Anima stores no credential.
+2. The runner binds a thread to a profile only by the variable of its configuration folder. It never moves, links or deletes a configuration folder (unlike `gt account switch`). An unknown handle is an error.
+3. The runner keeps and reports one account for each profile. K8 Section 4 allows one entry of `accounts` for each `source` and `key`, at most 8; a daemon sends more than one entry of one `source`, or more than 4 entries, only to a hub that answered `accountProfiles: true` (K8 Section 8.2), so an older hub never gets a batch that it refuses. K2 keys `agent_usage.accounts` and `agent_usage.account_limits` by device, source and key in a new migration. These changes of K8 and K2 are approved under CON-001.
+4. The work is two tasks: AU-15 (the key of R-785, the K8 and K2 changes, the hub) and AU-16 (the profiles, the `anima` command, a read-only MCP tool, the Start dialog and the handle in By account).
+
+It does not decide: whether an MCP tool may add a profile (the plan of the command line, Section 7, decides it: a sign-in setup is not an MCP tool).
+
