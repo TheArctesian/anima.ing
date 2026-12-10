@@ -289,8 +289,7 @@ lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
- bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));
- bridge.telemetry();
+ bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
