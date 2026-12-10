@@ -134,7 +134,7 @@ fn operator_of(account: &Account, kind: TokenKind) -> Operator {
 }
 
 /// Gives the token of `entry`. A device's new sign-in replaces its earlier ones and keeps their
-/// command-line token (R-383, SGN-NEW-linked), in the same transaction.
+/// command-line token (R-383, SGN-001), in the same transaction.
 async fn issue(db: &PgPool, bus: &Bus, entry: Entry<'_>) -> Result<SignedIn, Error> {
     let Entry {
         client,

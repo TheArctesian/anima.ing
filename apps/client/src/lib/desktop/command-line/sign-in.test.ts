@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 describe('writeTokenAndCommandLine (R-383)', () => {
-  it('SGN-NEW-adopt: the app token is written first, and a failed write signs nothing in', async () => {
+  it('SGN-002: the app token is written first, and a failed write signs nothing in', async () => {
     const order: string[] = [];
     tauri.invoke.mockImplementation((command: string) => {
       order.push(command);
@@ -37,7 +37,7 @@ describe('writeTokenAndCommandLine (R-383)', () => {
     expect(order).toEqual([]);
   });
 
-  it('SGN-NEW-adopt: off desktop nothing is asked of a shell', async () => {
+  it('SGN-002: off desktop nothing is asked of a shell', async () => {
     tauri.isTauri.mockReturnValue(false);
     await writeTokenAndCommandLine(() => Promise.resolve())(ADDRESS, 'app-token');
     expect(tauri.invoke).not.toHaveBeenCalled();
@@ -46,7 +46,7 @@ describe('writeTokenAndCommandLine (R-383)', () => {
 });
 
 describe('signOutCommandLine (R-383)', () => {
-  it('SGN-NEW-adopt: anima signs out of the same hub, and a shell that fails is told', async () => {
+  it('SGN-002: anima signs out of the same hub, and a shell that fails is told', async () => {
     tauri.invoke.mockResolvedValueOnce(undefined);
     expect(await signOutCommandLine(ADDRESS)).toBe(true);
     expect(tauri.invoke).toHaveBeenCalledWith('command_line_sign_out', { hub: ADDRESS.origin });

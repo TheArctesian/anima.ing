@@ -221,7 +221,7 @@ impl Mutation {
     }
 
     /// A command-line token for the `anima` program on `computer`, linked to the desktop app's
-    /// login token of this request; it ends with that token (R-383, SGN-NEW-linked). Shown once.
+    /// login token of this request; it ends with that token (R-383, SGN-001). Shown once.
     #[graphql(guard = "Authenticated")]
     async fn issue_command_line_token(
         &self,

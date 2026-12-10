@@ -1,4 +1,4 @@
-//! One sign-in (R-383; K-E5 Section 3b, SGN-NEW-linked): the token of the kind `command_line`
+//! One sign-in (R-383; K-E5 Section 3b, SGN-001): the token of the kind `command_line`
 //! that the desktop app asks for and gives to the `anima` program on its computer, its end with
 //! the app's token, and its move to the app's new token when a device of a hosted hub signs in
 //! again. Each token that ends or moves has its audit entry; no entry holds a token (LOG-007).
@@ -120,7 +120,7 @@ pub(in crate::fleet::access) async fn issue(
 }
 
 /// Deletes the command-line token linked to the app's token `parent`, with an audit entry,
-/// in the transaction of the app's sign-out (SGN-NEW-linked).
+/// in the transaction of the app's sign-out (SGN-001).
 pub(in crate::fleet::access) async fn end_linked(
     conn: &mut PgConnection,
     parent: Uuid,

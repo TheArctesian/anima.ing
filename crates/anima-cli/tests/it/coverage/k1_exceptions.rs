@@ -19,11 +19,11 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
     ),
     (
         "Mutation.commandLineSignIn",
-        "approval details are for the signed-in app or browser, never an agent (SGN-NEW-approve)",
+        "approval details are for the signed-in app or browser, never an agent (SGN-011)",
     ),
     (
         "Mutation.approveCommandLineSignIn",
-        "a person approves in the app or browser, never through the CLI or MCP (SGN-NEW-approve)",
+        "a person approves in the app or browser, never through the CLI or MCP (SGN-011)",
     ),
     (
         "Mutation.managedCodePreviewHandoff",
@@ -51,7 +51,7 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
     ),
     (
         "Mutation.hostedCommandLineClaim",
-        "the account site only: a cloud-authorized browser approval (SGN-NEW-hosted)",
+        "the account site only: a cloud-authorized browser approval (SGN-010)",
     ),
     (
         "Mutation.signInBrowser",

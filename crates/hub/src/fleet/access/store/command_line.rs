@@ -1,5 +1,5 @@
 //! The SQL of the tokens of the kind `command_line` and of their link to the login token of the
-//! app (R-383, SGN-NEW-linked). Only the hash of a token is stored (D-7).
+//! app (R-383, SGN-001). Only the hash of a token is stored (D-7).
 
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;

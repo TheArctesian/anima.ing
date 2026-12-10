@@ -1,5 +1,5 @@
 //! `anima auth adopt`: the token that the Anima app gives the `anima` program it carries (R-383,
-//! SGN-NEW-adopt). The token comes on standard input only, never from a terminal, an argument
+//! SGN-002). The token comes on standard input only, never from a terminal, an argument
 //! or an environment variable (CMD-014, LOG-007). It is checked with `me`, kept as `anima auth
 //! login` keeps a token (CMD-012), and its hub becomes the current context, so that a hub that
 //! the app reaches through the link (`http://127.0.0.1:<port>`) is the hub of the command line.

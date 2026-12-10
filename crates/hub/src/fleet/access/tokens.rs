@@ -86,7 +86,7 @@ pub enum TokenKind {
     Builder,
     /// The `anima` program's sign-in, which the desktop app asks for and gives it: a bearer
     /// value, the token text alone. It acts as the person and ends with the app's login token
-    /// (R-383, SGN-NEW-linked).
+    /// (R-383, SGN-001).
     CommandLine,
 }
 

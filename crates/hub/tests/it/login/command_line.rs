@@ -1,4 +1,4 @@
-//! The command-line token of one sign-in (R-383; K-E5 Section 3b, SGN-NEW-linked): only the
+//! The command-line token of one sign-in (R-383; K-E5 Section 3b, SGN-001): only the
 //! app's login token of a person asks for it, it acts as the person, a new one ends the one
 //! before, and it ends with the app's token, each change with its audit entry and no token in
 //! an entry (LOG-007).

@@ -1,4 +1,4 @@
-//! The sign-in of the `anima` program that the app carries (R-383, SGN-NEW-adopt): at the app's
+//! The sign-in of the `anima` program that the app carries (R-383, SGN-002): at the app's
 //! sign-in, the shell runs `anima auth adopt --hub <origin> -` with the command-line token on
 //! standard input; at the app's sign-out, `anima auth logout --hub <origin>`. The token is never
 //! in an argument, an environment variable, a log line or an error (CMD-014, LOG-007): the

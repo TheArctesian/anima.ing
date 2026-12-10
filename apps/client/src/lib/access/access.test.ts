@@ -324,7 +324,7 @@ describe('signOut in a browser', () => {
 });
 
 describe('signOut and the command line (R-383)', () => {
-  it('SGN-NEW-adopt: the app signs anima out of the same hub, and a refusal there is not told', async () => {
+  it('SGN-002: the app signs anima out of the same hub, and a refusal there is not told', async () => {
     const api = { logout: () => Promise.resolve(ok(true)) };
     const signOutCommandLine = vi.fn(() => Promise.resolve(false));
     const clearToken = vi.fn(() => Promise.resolve());
