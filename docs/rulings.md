@@ -8052,3 +8052,83 @@ It decides:
    AU-18.
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
+
+## R-NEW-odhost29 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-29 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): who can turn on the
+port of an application at a machine, so that a hosted hub reaches it through the link (HOST-045, R-250). The operator
+approved the recommendations of the open rows ("I approve everything that's here"), so the choice is A.
+
+It decides:
+
+1. Only the administrator turns on the port of an application, in the machine settings that the applications program
+   reads. The user does not turn it on, and the file of the link does not hold it (B is refused).
+2. The daemon runs as the same user as the link and takes requests from the hub, so it never opens the port of an
+   application by itself. The administrator is asked one more time for each application whose page he wants in the hub.
+3. This unblocks the design of task H35 (Section 11 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)).
+
+## R-NEW-odhost30 — No page of a different publisher in the hub at first, then a name of its own (OD-HOST-30)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-30: under which name does the hub serve the web page of an application of a different
+publisher (HOST-045). The operator approved the recommendation: B first, then A.
+
+It decides:
+
+1. In the first version the hub serves no page of an application of a different publisher. It shows state and health,
+   and the operator opens the page in a session to the machine.
+2. Later, the hub serves such a page under a name of its own for each application, below a separate domain that holds
+   no session of a hub. This needs a change of DNS that only the operator can make, and a new ruling at that time.
+3. The origin of the hub with the cookies removed (C) is refused: a script of such a page could use the session, and
+   with one gateway for all hosted hubs (R-239) it could reach each hub of the operator.
+
+## R-NEW-odhost44 — One ACME account for each hub, and the challenge is DNS-01 through Cloudflare (OD-HOST-44)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-44 (Section 12.5, SF-228 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)):
+one ACME account for the pool, or one for each hub. The operator approved the recommendation, and in a question card
+he also chose the challenge: "ACME with Cloudflare DNS-01".
+
+It decides:
+
+1. One ACME account for each hub, held by that hub, with a limit of new hubs each hour. The cloud service holds no
+   key that asks for a certificate of the name of a customer.
+2. The hub proves a name with a `DNS-01` `TXT` record that it writes through the Cloudflare API. The credential is a
+   scoped API token with DNS edit on one zone, held in the secrets of the hub (LOG-007: it goes to no log line).
+3. This changes the challenge `TLS-ALPN-01` that task H22 and Section 12.5 of the proposal name, and item 7 of
+   Section 12.4 (the door routes `TLS-ALPN-01` and `HTTP-01`). It also changes the sentence in Section 12.5 that says
+   `DNS-01` is not used. The session that builds task H22 changes that text and the row of H22; this ruling does not.
+4. SF-228 and the security review of Section 12 must read the new credential (a token for the DNS of a zone, in
+   the hub) before the real `Authority` is built.
+
+## R-NEW-odhost66 — The design of the applications program of task H30 is approved (OD-HOST-66, closes OD-HOST-25)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-66: approve the design of the applications program of task H30
+([applications-program.md](research/applications-program/applications-program.md), version 2). The operator approved
+the recommendation: A.
+
+It decides:
+
+1. The design is approved: option A of R-246 with the measurements. On a Mac with Docker Desktop and on a rootless
+   engine the program runs as the user who owns the engine, and the rules of K10 protect against the hub, not against
+   a program of that user. On a system engine it runs as the administrator. On each kind it refuses to start when a
+   program of Docker can be written by a user other than the one it runs as.
+2. This closes OD-HOST-25 (R-237 waited for this approval). The Mac part of tasks H30, H32 and H33 no longer waits for
+   a decision. The checks on a real machine (HT-260 and the checks of tasks H31 and H32) stay open.
+
+## R-NEW-h12terminal — The terminal in a running container: decisions D1 to D5 of task H12
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The questions were the decisions D1 to D5 under the review of task H12 (HOST-024) in
+[security-findings.md](security-findings.md) (SF-402 to SF-414). The operator approved the recommendation of each.
+
+It decides:
+
+1. D1 (SF-402): the terminal uses a new stream from the hub to the daemon and to the applications program. It never
+   uses SSH with `docker exec`. The text goes into K4 and K10 under CON-001, in a change that this ruling approves.
+2. D2 (SF-407): the terminal waits for the key of the device (task W7). It is a setting at the machine, off after
+   the install, and each request is signed.
+3. D3 (SF-409): the shell runs as the user of the image. The hub cannot choose root in this version.
+4. D4 (SF-412): only the login token and the browser token may open a container terminal. The actor Agent cannot, and
+   there is no `anima` command and no MCP tool for it.
+5. D5 (SF-405): on a hosted hub, each open needs a second factor, and the session ends with the browser session.
+
+Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
+Open until the build closes them.
