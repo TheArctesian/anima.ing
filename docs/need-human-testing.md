@@ -10201,5 +10201,11 @@ Steps, on real computers that you can erase:
 7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
    Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
    `os.hardware.profile-unused`, and the system still starts to the console.
+8. Unlock the console and open Settings, then Diagnostics & recovery. Expected: a "Hardware" part shows "Installed
+   system" and "GPUs found" with the sets of step 7, and one warning with its reason and its id for each warning of the
+   file. Open Overview. Expected: a notice says that the hardware check has warnings and links to that part. No button
+   changes the system; a line says that the change is not available yet. Run `sudo mv /run/anima-hardware/check.json
+   /run/anima-hardware/check.off`. Expected: within a few seconds the part says that no report exists, and the console
+   does not stop. Move the file back; the warnings return. On the computers of steps 3 to 6, the part shows no warning.
 
 Result: Open.
