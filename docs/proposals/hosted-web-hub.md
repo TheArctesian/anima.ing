@@ -1,7 +1,7 @@
 ---
 kind: Proposal
-state: Direction decided
-evidence: Direction decided: R-239 (operator, 2026-11-19, relayed) holds his eight answers: one front door at `hub.anima.ing` in the form A1, no second factor at first, a security review before other people, each hosted plan, the name moves straight away, GitHub connected once, a browser session counts as use, a browser may be first. The requirements are HMD-059 to HMD-070 of hosted-mode.md, proposed and not approved. Nothing is built and nothing here is verified on a server.
+state: Approved
+evidence: Approved: R-266 (operator, 2026-11-20) approves HMD-059 to HMD-070 of hosted-mode.md as written (HMD-068 and HMD-069 later changed by R-304). Direction decided before: R-239 (operator, 2026-11-19, relayed) holds his eight answers: one front door at `hub.anima.ing` in the form A1, no second factor at first, a security review before other people, each hosted plan, the name moves straight away, GitHub connected once, a browser session counts as use, a browser may be first. The requirements are HMD-059 to HMD-070 of hosted-mode.md. Tasks HM-T25 to HM-T27 and HM-T29 to HM-T32 of hosted-mode.md are built and in `dev` (2026-11-19 to 2026-11-21); each waits for its human check (HT-066, HT-080, HT-104), and the side of the gateway, the account site and the pool is in the private repositories. Nothing here is verified on a server.
 ---
 
 # Proposal: a hosted hub in a browser at `hub.anima.ing`
