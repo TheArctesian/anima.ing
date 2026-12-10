@@ -4963,7 +4963,6 @@ input BotInput {
   workers: Int!
 }
 
-"A node and its folder. The folder must be a folder that the node offered for this program and this repository (agentThreadStartTargets, also an offer that expired)."
 "NEW (R-NEW-botform). The app that wrote the definitions (THR-292)."
 enum BotImportSource {
   "Markdown with frontmatter in .claude/agents/."
@@ -5032,6 +5031,7 @@ type BotImportSkip {
   reason: String!
 }
 
+"A node and its folder. The folder must be a folder that the node offered for this program and this repository (agentThreadStartTargets, also an offer that expired)."
 input BotPlaceInput {
   deviceId: ID!
   folder: String!
