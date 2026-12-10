@@ -12,9 +12,11 @@
     certificateChanged?: boolean;
     /** The connection steps stand over it in the middle of the pane (5.7.3), so it stands in the middle under them. */
     underSteps?: boolean;
+    /** The last picture of the display lies under it (RA-088): it stands in the middle, on a solid card. */
+    over?: boolean;
   }
 
-  const { ending, settled, onreconnect, certificateChanged = false, underSteps = false }: Props = $props();
+  const { ending, settled, onreconnect, certificateChanged = false, underSteps = false, over = false }: Props = $props();
   let action: HTMLButtonElement | undefined = $state();
 
   /** The button, for a caller whose dialog gives focus back to it. */
@@ -24,7 +26,7 @@
 </script>
 
 <!-- The reason is the plain text `ending` gives, never text from the hub or the gateway (RA-007, R-035). -->
-<div class="ended" class:under-steps={underSteps} role="status">
+<div class="ended" class:under-steps={underSteps} class:over role="status">
   <p class="reason">
     <Icon name="carbon:unlink" />
     <span data-reason={ending.reason ?? 'unknown'}>{ending.text}</span>
@@ -49,6 +51,25 @@
     align-self: center;
     align-items: center;
     text-align: center;
+  }
+
+  /*
+   * A card in the middle of the picture, as a dialog of the desktop sits over the dimmed windows. Solid, as each surface
+   * in a session view is (MAT-008). Under the steps it keeps its place below them (MV-004).
+   */
+  .over {
+    align-self: center;
+    align-items: center;
+    padding: var(--space-5) var(--space-6);
+    border: var(--border-thin) solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface-overlay);
+    box-shadow: var(--elevation-3);
+    text-align: center;
+  }
+
+  .over:not(.under-steps) {
+    margin-block: auto;
   }
 
   .reason {

@@ -161,7 +161,7 @@ RA-088 of the specification.
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| SES-END | When an RDP or VNC tab stops after it showed a picture, keep the last picture of the remote display under the end panel: dimmed with the scrim (MAT-003), blurred with the overlay blur, and the reason and Reconnect of RA-007 in the middle on a `material-overlay` card (MAT-010). Under reduced transparency or more contrast the picture is not blurred and the card is solid (MAT-006). The picture is kept only in the memory of the tab, and a new picture replaces it. SSH tabs are out of scope | Nothing | Not started |
+| SES-END | When an RDP or VNC tab stops after it showed a picture, keep the last picture of the remote display under the end panel, dimmed with the scrim (MAT-003), with the reason and Reconnect of RA-007 in the middle on a solid card (MAT-008: no material in a session view). The picture is kept only in the memory of the tab, and the next picture replaces it. SSH tabs are out of scope | Nothing | Built on the branch `ui/ses-end-last-frame` (`frame/` in `sessions/view/remote`, the `over` card of `EndedPanel`, the `see` form of `ConnectionPanel`); jsdom tests in `frame/last-frame.test.ts`. The look is HT-NEW-lastframe (Open) |
 
 ## 3a. Motion audit tasks (2026-11-23)
 

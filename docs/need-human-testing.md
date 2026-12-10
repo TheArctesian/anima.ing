@@ -74,6 +74,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-NEW-lastframe | The last picture of a remote desktop under the end panel (SES-END, RA-088) | The desktop application of this branch on Linux and macOS, a VNC or RDP device | Open |
 | HT-230 | Manage applications on and off on a Linux machine with the system Docker engine, from the terminal and from the desktop application (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install` with task H33 (`dev` after both merges), and the administrator password | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
@@ -340,6 +341,26 @@ passes. Use a test account and non-sensitive desktop content.
    expect the new bundled runtime, not an executable installed on the system.
 8. Repeat with a missing required Wayland protocol and a conflicting local port.
    Expect a useful failure and no unauthenticated or external listener.
+
+### HT-NEW-lastframe: The last picture under the end panel (SES-END, RA-088)
+
+State: Open. Added 2026-12-09. Owner: SES-END of ui-site-language-plan.md.
+When an RDP or VNC tab stops after it showed a picture, the tab keeps that picture,
+dimmed, with the reason and Reconnect on a solid card in its middle.
+The tests run in jsdom, which draws no pixels: they prove that the picture is kept,
+that the card holds the reason and Reconnect, and that a new picture replaces it.
+They do not prove how it looks in WebKitGTK and WebKit.
+
+1. Open a VNC tab to a device, with windows on its screen. Stop the connection
+   (turn off the network of this computer, or stop screen sharing on the device).
+   Expect the last picture of the device's screen, darker, with the reason and
+   Reconnect on a card in the middle; the windows can still be seen.
+2. Click Reconnect. Expect the connection steps over the same dimmed picture, and
+   then the live screen, sharp and not dimmed.
+3. Open a tab that stops before it shows a picture (a device that is off). Expect
+   the plain panel with the reason and Reconnect, with no picture.
+4. Repeat step 1 on Linux (WebKitGTK) and on macOS, in the dark and the light
+   theme. Expect the same picture, and the card readable in each theme.
 
 ### HT-181: the runner relay with real agent programs (TH118)
 

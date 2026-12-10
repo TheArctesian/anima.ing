@@ -14,6 +14,7 @@ function surface() {
     scale: vi.fn(),
     onresize: null,
     flush: (done: () => void) => done(),
+    flatten: () => document.createElement('canvas'),
   });
   const show = vi.fn();
   const pointer = vi.fn();
