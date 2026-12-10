@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects v3: mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@200;400;500&amp;display=swap">
+<style>
+/* Layout: a review board with one working frame, the Projects screen by group at up to 1280 px in the dark
+   appearance (PRO-072, PRO-073; task PL2). The colours, materials and motion are the values of design/tokens
+   (Graphite; material panel and overlay; elevation 3); the colour of each language is a role colour of the
+   same palette. The projects are invented: this repository is public. */
+body { margin: 0; padding: 24px 16px 48px; background: #101214; color: #E6E7E9; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+h1.board { margin: 0 0 4px; font-weight: 200; font-size: 28px; }
+p.about { margin: 0 0 12px; color: #A4A8B0; font-size: 14px; max-width: 90ch; }
+ul.try { margin: 0 0 20px; padding-left: 18px; color: #A4A8B0; font-size: 13px; max-width: 90ch; line-height: 1.6; }
+ul.try b { color: #E6E7E9; font-weight: 500; }
+.toggles { display: flex; gap: 20px; flex-wrap: wrap; margin: 0 0 16px; font-size: 13px; color: #A4A8B0; }
+.toggles label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; font-size: 12px; color: #A4A8B0; max-width: 90ch; }
+
+.v3 {
+  --surface-sunken: #16181B; --surface-base: #1B1D21; --surface-raised: #23262B; --surface-overlay: #2C3036;
+  --border-subtle: #2C3036; --text: #E6E7E9; --text-secondary: #A4A8B0; --text-tertiary: #7E838C;
+  --accent: #88C0D0; --accent-tint: #333F45; --status-up: #A3BE8C; --status-down: #BF616A;
+  --status-degraded: #EBCB8B; --status-warning: #D08770; --status-maintenance: #B48EAD; --planned: #B997B3;
+  --material-edge: #FFFFFF24; --material-sheen: #FFFFFF0F; --scrim: #0000008C; --shadow: #000000;
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15); --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative; max-width: 1280px; min-height: 760px; overflow: hidden; border-radius: 12px;
+  background: var(--surface-sunken); color: var(--text); font-size: 14px; user-select: none; -webkit-user-select: none;
+}
+/* The desk: soft light behind the glass, so that the faces have something to show through. */
+.v3::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(520px 320px at 18% 30%, #88C0D01F, transparent 70%),
+    radial-gradient(460px 300px at 78% 70%, #B48EAD1A, transparent 70%),
+    radial-gradient(#FFFFFF0A 1px, transparent 1px) 0 0 / 22px 22px; }
+.bar { position: relative; display: flex; align-items: center; gap: 16px; padding: 20px 28px 8px; }
+.bar h2 { margin: 0; font-weight: 400; font-size: 22px; flex: 1; }
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-base); }
+.seg span { padding: 6px 12px; border-radius: 6px; color: var(--text-secondary); font-size: 13px; }
+.seg span.on { background: var(--surface-overlay); color: var(--text); }
+.quiet { color: var(--text-secondary); font-size: 13px; }
+
+.desk { position: relative; display: grid; grid-template-columns: repeat(auto-fill, 112px); grid-auto-rows: 124px;
+  grid-auto-flow: dense; gap: 20px 24px; padding: 20px 28px 40px; min-height: 600px; }
+
+/* A project: an icon tile, its name and how long ago its last commit was. */
+.tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px; border-radius: 14px;
+  cursor: grab; touch-action: none; transition: transform 220ms var(--ease-spring), opacity 160ms; }
+.tile .icon { position: relative; width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center;
+  font: 500 20px "IBM Plex Mono", monospace; color: var(--surface-sunken); background: var(--lang);
+  box-shadow: inset 0 1px 0 #FFFFFF40, 0 1px 2px #00000060; transition: transform 220ms var(--ease-spring), box-shadow 220ms; }
+.tile .live { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--status-up); box-shadow: 0 0 0 2px var(--surface-sunken), 0 0 10px var(--status-up); }
+.tile .name { max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.tile .meta { margin-top: -4px; font-size: 11px; color: var(--text-tertiary); }
+.tile.lifted { opacity: 0.25; }
+.tile.target .icon { transform: scale(1.14); box-shadow: 0 0 0 3px var(--accent), 0 8px 24px #00000080; }
+.jiggle .tile:not(.lifted) .icon { animation: jiggle 260ms ease-in-out infinite alternate; }
+.jiggle .tile:nth-child(2n) .icon { animation-delay: -130ms; }
+@keyframes jiggle { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+
+/* A group: a glass folder over its projects (PRO-072). The face lets the chips show through it. */
+.folder { grid-column: span 2; grid-row: span 2; position: relative; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  transition: transform 240ms var(--ease-spring); }
+.folder .box { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #23262B33;
+  outline: 1px solid var(--material-edge); outline-offset: -1px; }
+.folder .tab { position: absolute; left: 18px; top: 0; width: 64px; height: 10px; border-radius: 0 0 8px 8px; background: var(--material-edge); }
+.folder .minis { position: absolute; inset: 18px 16px 16px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; }
+.folder .mini { border-radius: 10px; background: var(--lang); display: grid; place-items: center; font: 500 12px "IBM Plex Mono", monospace;
+  color: var(--surface-sunken); transition: transform 260ms var(--ease-spring); }
+.folder .mini.more { background: var(--surface-overlay); color: var(--text-secondary); }
+.folder .face { position: absolute; inset: 0; border-radius: 20px; pointer-events: none;
+  background: linear-gradient(160deg, var(--material-sheen) 0%, transparent 38%), #23262B59;
+  backdrop-filter: blur(1.5px) saturate(130%); -webkit-backdrop-filter: blur(1.5px) saturate(130%);
+  transition: backdrop-filter 260ms, background-color 260ms, opacity 260ms; }
+.folder:hover .face { backdrop-filter: blur(0) saturate(130%); -webkit-backdrop-filter: blur(0) saturate(130%); opacity: 0.55; }
+.folder .label { display: flex; justify-content: space-between; padding: 0 6px; font-size: 13px; }
+.folder .label span:last-child { color: var(--text-tertiary); font-size: 12px; }
+.folder.target .box { outline: 2px solid var(--accent); }
+.folder.target { transform: scale(1.04); }
+.folder.target .mini { transform: scale(0.9); }
+.folder.opening .box { outline: 2px solid var(--accent); }
+.folder.empty .minis::after { content: "Empty"; grid-column: 1 / -1; align-self: center; text-align: center; color: var(--text-tertiary); font-size: 12px; }
+.solid .folder .face { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface-raised); opacity: 0.9; }
+.solid .folder:hover .face { opacity: 0.75; }
+
+/* An open group: the overlay material over a blurred desk. */
+.scrim { position: absolute; inset: 0; background: #0000004D; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transition: opacity 240ms var(--ease-out); z-index: 5; }
+.scrim.on { opacity: 1; }
+.solid .scrim { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--scrim); }
+.panel { position: absolute; left: 50%; top: 96px; width: min(720px, calc(100% - 56px)); translate: -50% 0; z-index: 6;
+  padding: 20px 24px 28px; border-radius: 24px; background: #2C3036DB; outline: 1px solid var(--material-edge); outline-offset: -1px;
+  backdrop-filter: blur(32px) saturate(150%); -webkit-backdrop-filter: blur(32px) saturate(150%);
+  box-shadow: 0 12px 40px #0000008C; transform-origin: top left; }
+.solid .panel { background: var(--surface-overlay); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.panel input { width: 100%; box-sizing: border-box; margin: 0 0 16px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--text); font: 400 22px "IBM Plex Sans", sans-serif; text-align: center; }
+.panel input:focus { outline: none; border-color: var(--accent); background: var(--surface-sunken); }
+.panel .inside { display: grid; grid-template-columns: repeat(auto-fill, 112px); grid-auto-rows: 124px; gap: 16px 20px; justify-content: center; min-height: 124px; }
+.panel.target { outline: 2px solid var(--accent); }
+.panel .hint { margin: 12px 0 0; text-align: center; color: var(--text-tertiary); font-size: 12px; }
+
+.ghost { position: fixed; z-index: 50; pointer-events: none; margin: 0; transform: scale(1.1); transition: none; }
+.ghost .icon { box-shadow: 0 12px 40px #0000008C, inset 0 1px 0 #FFFFFF40; }
+.ghost.back { transition: left 300ms var(--ease-spring), top 300ms var(--ease-spring), transform 300ms; transform: scale(1); }
+.toast { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; padding: 10px 14px; border-radius: 10px;
+  background: #3C2F35; color: #CA888F; font-size: 13px; box-shadow: 0 4px 16px #00000066; opacity: 0; transition: opacity 200ms; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile .icon, .folder, .folder .mini, .scrim, .ghost.back { transition-duration: 1ms !important; }
+  .jiggle .tile .icon { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<h1 class="board">Projects v3: groups as glass folders, drag to group</h1>
+<p class="about">Proposed (PRO-072, PRO-073; task PL2 of projects-and-builds-plan.md). The view by group of the Projects screen. Each group is a folder with a see-through face over its projects; a project in no group is a loose tile. Each drop sends the change that the select mode sends today, and the select mode stays for the keyboard and screen readers. The frame below works: try it.</p>
+<ul class="try">
+  <li><b>Make a group:</b> drag <i>weather-bot</i> onto <i>scratch</i>. The new folder opens with "New group" selected; type a name and press Enter.</li>
+  <li><b>Add to a group:</b> drag a loose project onto a folder. <b>Hold</b> it over a folder for a moment and the folder opens, so that you can drop it inside.</li>
+  <li><b>Take out or move:</b> open a folder, then drag a project out of it onto the desk, or onto a different folder.</li>
+  <li><b>Look through:</b> point at a folder and its glass clears. Touch: hold a project to start the drag.</li>
+</ul>
+<div class="toggles">
+  <label><input type="checkbox" id="refuse"> The hub refuses the next change</label>
+  <label><input type="checkbox" id="solid"> Reduce transparency</label>
+  <label><button type="button" id="reset">Start again</button></label>
+</div>
+<figure>
+  <div class="v3" id="frame">
+    <div class="bar">
+      <h2>Projects</h2>
+      <span class="seg"><span>Status</span><span class="on">Group</span></span>
+      <span class="quiet">Sort: last commit</span>
+      <span class="quiet">Select</span>
+    </div>
+    <div class="desk" id="desk"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <figcaption>Frame 1. Dark appearance, 1280 px. The dot on an icon says that a place it deploys to is confirmed. The colour of an icon is its main language (PRO-071). Under each name: the time since the last commit.</figcaption>
+</figure>
+<script>
+const LANG = { Rust: '#D08770', TypeScript: '#88C0D0', Svelte: '#BF616A', Python: '#EBCB8B', Go: '#8FBCBB', Shell: '#A3BE8C', TeX: '#B48EAD', Java: '#B997B3', Ruby: '#BF616A', HTML: '#D2917C' };
+const START = () => ({
+  groups: [ { id: 'g1', name: 'Websites' }, { id: 'g2', name: 'Tools' }, { id: 'g3', name: 'School' }, { id: 'g4', name: 'Games' } ],
+  projects: [
+    ['acme-site', 'TypeScript', '2 h', true, 'g1'], ['portfolio', 'Svelte', '3 d', true, 'g1'], ['docs-site', 'HTML', '2 mo', false, 'g1'],
+    ['dotfiles', 'Shell', '1 w', false, 'g2'], ['backup-cli', 'Rust', '5 d', false, 'g2'], ['notes-sync', 'Go', '1 mo', false, 'g2'], ['invoice-gen', 'Python', '8 mo', false, 'g2'],
+    ['stats-101', 'Python', '2 y', false, 'g3'], ['essay-drafts', 'TeX', '1 y', false, 'g3'], ['lab-reports', 'Python', '2 y', false, 'g3'], ['algorithms', 'Java', '2 y', false, 'g3'],
+    ['thesis', 'TeX', '1 y', false, 'g3'], ['linear-alg', 'Python', '2 y', false, 'g3'], ['ml-project', 'Python', '1 y', false, 'g3'], ['compilers', 'Rust', '1 y', false, 'g3'],
+    ['databases', 'Java', '2 y', false, 'g3'], ['networks', 'Go', '2 y', false, 'g3'], ['hci-study', 'TypeScript', '1 y', false, 'g3'],
+    ['chess-engine', 'Rust', '4 mo', false, 'g4'], ['puzzle-box', 'TypeScript', '6 mo', true, 'g4'],
+    ['scratch', 'TypeScript', '4 h', false, null], ['recipe-app', 'Svelte', '2 d', true, null], ['weather-bot', 'Python', '3 w', false, null], ['old-blog', 'Ruby', '3 y', false, null],
+  ].map(([name, lang, last, live, group]) => ({ id: name, name, lang, last, live, group })),
+});
+let state = START();
+let openGroup = null;
+let editing = null;
+let nextGroup = 5;
+const frame = document.getElementById('frame');
+const desk = document.getElementById('desk');
+const $ = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const initials = (name) => name.split(/[-_]/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const members = (g) => state.projects.filter((p) => p.group === g);
+
+function tile(p, where) {
+  const el = $(`<div class="tile" data-key="${p.id}" data-drop="project" data-where="${where}">
+    <div class="icon" style="--lang:${LANG[p.lang]}">${initials(p.name)}${p.live ? '<i class="live"></i>' : ''}</div>
+    <div class="name">${p.name}</div><div class="meta">${p.lang} · ${p.last}</div></div>`);
+  el.addEventListener('pointerdown', (e) => press(e, p, el));
+  return el;
+}
+
+function folder(g) {
+  const inside = members(g.id);
+  const shown = inside.length > 9 ? inside.slice(0, 8) : inside;
+  const el = $(`<div class="folder${inside.length === 0 ? ' empty' : ''}" data-key="${g.id}" data-drop="folder" data-group="${g.id}">
+    <div class="box"><div class="minis"></div><div class="face"></div><i class="tab"></i></div>
+    <div class="label"><span>${g.name}</span><span>${inside.length}</span></div></div>`);
+  const minis = el.querySelector('.minis');
+  for (const p of shown) minis.append($(`<div class="mini" style="--lang:${LANG[p.lang]}">${initials(p.name)}</div>`));
+  if (inside.length > 9) minis.append($(`<div class="mini more">+${inside.length - 8}</div>`));
+  el.addEventListener('click', () => { if (!dragging && performance.now() - droppedAt > 80) openFolder(g.id); });
+  return el;
+}
+
+/* Re-draws the desk; each tile and folder that stays slides from where it was (5.7.3 Reorder). */
+function render() {
+  const before = new Map([...frame.querySelectorAll('[data-key]')].map((el) => [el.dataset.key, el.getBoundingClientRect()]));
+  desk.replaceChildren(...state.groups.map(folder), ...state.projects.filter((p) => p.group === null).map((p) => tile(p, 'desk')));
+  frame.querySelector('.scrim')?.remove();
+  frame.querySelector('.panel')?.remove();
+  if (openGroup !== null) drawPanel();
+  for (const el of frame.querySelectorAll('[data-key]')) {
+    const was = before.get(el.dataset.key);
+    if (!was) continue;
+    const now = el.getBoundingClientRect();
+    const dx = was.left - now.left, dy = was.top - now.top;
+    if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.1)' });
+  }
+}
+
+function drawPanel() {
+  const g = state.groups.find((x) => x.id === openGroup);
+  const scrim = $('<div class="scrim"></div>');
+  const panel = $(`<div class="panel" data-drop="panel" data-group="${g.id}"><input aria-label="Group name" value=""><div class="inside"></div>
+    <p class="hint">Drag a project out of the folder to take it out of the group.</p></div>`);
+  const input = panel.querySelector('input');
+  input.value = g.name;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = g.name; input.blur(); } });
+  input.addEventListener('change', () => { g.name = input.value.trim() || g.name; });
+  panel.querySelector('.inside').append(...members(g.id).map((p) => tile(p, 'panel')));
+  scrim.addEventListener('click', closeFolder);
+  frame.append(scrim, panel);
+  requestAnimationFrame(() => scrim.classList.add('on'));
+  if (editing === g.id) { editing = null; setTimeout(() => { input.focus(); input.select(); }, 60); }
+}
+
+function openFolder(id) {
+  const from = desk.querySelector(`.folder[data-key="${id}"] .box`)?.getBoundingClientRect();
+  openGroup = id;
+  render();
+  const panel = frame.querySelector('.panel');
+  if (from && panel) {
+    const to = panel.getBoundingClientRect();
+    panel.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0.4 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 360, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.05)' });
+  }
+}
+
+function closeFolder() {
+  const panel = frame.querySelector('.panel');
+  const to = desk.querySelector(`.folder[data-key="${openGroup}"] .box`)?.getBoundingClientRect();
+  if (panel && to) {
+    const from = panel.getBoundingClientRect();
+    frame.querySelector('.scrim')?.classList.remove('on');
+    panel.animate([{ transform: 'none', opacity: 1 },
+      { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`, opacity: 0 }],
+      { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).onfinish = () => { openGroup = null; render(); };
+  } else { openGroup = null; render(); }
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openGroup !== null && document.activeElement?.tagName !== 'INPUT') closeFolder(); });
+
+/* ---------- The drag (PRO-073) ---------- */
+let dragging = null;
+let droppedAt = 0;
+function press(e, p, el) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const start = { x: e.clientX, y: e.clientY };
+  let timer = null;
+  const begin = (ev) => { cleanup(); lift(ev, p, el); };
+  const move = (ev) => { if (e.pointerType !== 'touch' && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 5) begin(ev); };
+  const cleanup = () => { clearTimeout(timer); removeEventListener('pointermove', move); removeEventListener('pointerup', cleanup); };
+  if (e.pointerType === 'touch') timer = setTimeout(() => begin(e), 400);
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', cleanup);
+}
+
+function lift(e, p, el) {
+  const rect = el.getBoundingClientRect();
+  const ghost = el.cloneNode(true);
+  ghost.classList.add('ghost');
+  Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px` });
+  document.body.append(ghost);
+  el.classList.add('lifted');
+  frame.classList.add('jiggle');
+  dragging = { p, el, ghost, rect, off: { x: e.clientX - rect.left, y: e.clientY - rect.top }, target: null, hold: null, leave: null };
+  addEventListener('pointermove', drag);
+  addEventListener('pointerup', drop, { once: true });
+  drag(e);
+}
+
+function targetAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (!frame.contains(el)) continue;
+    const t = el.closest('[data-drop]');
+    if (t && t !== dragging.el) return t;
+    if (el === desk || el.classList.contains('scrim')) return desk;
+  }
+  return null;
+}
+
+function drag(e) {
+  const d = dragging;
+  d.ghost.style.left = `${e.clientX - d.off.x}px`;
+  d.ghost.style.top = `${e.clientY - d.off.y}px`;
+  let t = targetAt(e.clientX, e.clientY);
+  if (t?.dataset.drop === 'project' && t.dataset.where === 'panel') t = frame.querySelector('.panel');
+  if (t !== d.target) {
+    d.target?.classList.remove('target', 'opening');
+    clearTimeout(d.hold);
+    d.target = t;
+    if (t && t !== desk) t.classList.add('target');
+    // Hold over a closed folder: it opens, so that the project can go to a place inside it.
+    if (t?.dataset.drop === 'folder') {
+      d.hold = setTimeout(() => { t.classList.add('opening'); openFolder(t.dataset.group); d.target = null; }, 700);
+    }
+  }
+  // A project dragged out of an open folder: the folder closes and the desk is the target.
+  const panel = frame.querySelector('.panel');
+  if (panel && d.p.group === openGroup) {
+    const r = panel.getBoundingClientRect();
+    const outside = e.clientX < r.left - 16 || e.clientX > r.right + 16 || e.clientY < r.top - 16 || e.clientY > r.bottom + 16;
+    if (outside && !d.leave) d.leave = setTimeout(() => { if (dragging) { openGroup = null; render(); dragging.el = frame.querySelector(`[data-key="${dragging.p.id}"]`) ?? dragging.el; dragging.el.classList.add('lifted'); } }, 250);
+    if (!outside) { clearTimeout(d.leave); d.leave = null; }
+  }
+}
+
+function drop() {
+  const d = dragging;
+  droppedAt = performance.now();
+  removeEventListener('pointermove', drag);
+  clearTimeout(d.hold); clearTimeout(d.leave);
+  d.target?.classList.remove('target', 'opening');
+  frame.classList.remove('jiggle');
+  const change = decide(d.p, d.target);
+  if (change && document.getElementById('refuse').checked) {
+    document.getElementById('refuse').checked = false;
+    refuse(d, 'The hub refused the change: a group named "New group" exists. Nothing moved.');
+    return;
+  }
+  if (!change) { back(d); return; }
+  d.ghost.remove();
+  dragging = null;
+  change();
+}
+
+/* What a drop means: null when it changes nothing. Each change is one hub call of the select mode (PRO-060, PRO-063). */
+function decide(p, t) {
+  if (!t) return null;
+  const kind = t === desk ? 'desk' : t.dataset.drop;
+  if (kind === 'folder' || kind === 'panel') {
+    const g = t.dataset.group;
+    return g === p.group ? null : () => { p.group = g; render(); };
+  }
+  if (kind === 'project') {
+    const other = state.projects.find((x) => x.id === t.dataset.key);
+    if (!other || other.group !== null) return null;
+    return () => {
+      const g = { id: `g${nextGroup++}`, name: 'New group' };
+      const at = state.groups.length;
+      state.groups.splice(at, 0, g);
+      other.group = g.id; p.group = g.id;
+      editing = g.id;
+      openGroup = null; render(); openFolder(g.id);
+    };
+  }
+  if (kind === 'desk') return p.group === null ? null : () => { p.group = null; render(); };
+  return null;
+}
+
+/* A drop that changes nothing: the project glides back to where it was. */
+function back(d) {
+  d.ghost.classList.add('back');
+  const home = d.el.isConnected ? d.el.getBoundingClientRect() : d.rect;
+  d.ghost.style.left = `${home.left}px`; d.ghost.style.top = `${home.top}px`;
+  setTimeout(() => { d.ghost.remove(); d.el.classList.remove('lifted'); dragging = null; render(); }, 320);
+}
+
+function refuse(d, words) {
+  back(d);
+  const toast = document.getElementById('toast');
+  toast.textContent = words; toast.classList.add('on');
+  setTimeout(() => toast.classList.remove('on'), 3200);
+}
+
+document.getElementById('solid').addEventListener('change', (e) => frame.classList.toggle('solid', e.target.checked));
+document.getElementById('reset').addEventListener('click', () => { state = START(); openGroup = null; render(); });
+if (matchMedia('(prefers-reduced-transparency: reduce)').matches) { frame.classList.add('solid'); document.getElementById('solid').checked = true; }
+render();
+</script>
+</body>
+</html>
