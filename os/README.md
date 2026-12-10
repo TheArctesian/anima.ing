@@ -6,6 +6,7 @@ instructions and requirements are in [ISO.md](ISO.md).
 
 - [images](images) composes the appliance, installer, and container images.
 - [modules](modules) defines installed services, access and resource policy.
+- [profiles](profiles) holds one hardware profile for each GPU vendor; the flake builds one installed system for each set.
 - [packages](packages) builds the Rust controllers, private link and console runtime.
 - [console](console) and [installer](installer) own the local user interfaces.
 - [release](release) prepares runtime inputs, builds candidates and records provenance.
@@ -24,6 +25,7 @@ controller. Calamares passes the reviewed disk selection to the separate
 | [`anima-osd`](../crates/anima-osd) | Local observations and diagnostic jobs over a Unix socket. |
 | [`anima-os-update`](../crates/anima-os-update) | Signed update verification, staging, activation and rollback. |
 | [`anima-os-storage`](../crates/anima-os-storage) | Mount recorded data filesystems by UUID at boot. |
+| [`anima-os-hardware`](../crates/anima-os-hardware) | The GPU hardware profiles: the set that the PCI devices need, and the check at each start. |
 | [`anima-os-maintenance`](../crates/anima-os-maintenance) | Shared maintenance leases, hosting pressure and admission reservations. |
 | [`anima-os-execution`](../crates/anima-os-execution) | Isolated workspaces, agent runs, previews and source builds. |
 | [`anima-applications`](../crates/anima-applications) | Managed Docker deployments, application terminals and Podman cutover. |

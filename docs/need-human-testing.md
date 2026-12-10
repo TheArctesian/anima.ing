@@ -10170,3 +10170,36 @@ Steps, on a hub where HT-356 passes (a bot on the hub that runs to its end), wit
    comment, and the hub log says "the run ended with no final message to post".
 
 Result: Open.
+
+## HT-358 — GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21)
+
+Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/hardware-profiles`. The firmware of each GPU vendor moved from the base image into a hardware
+profile (`os/profiles/amd.nix`, `intel.nix`, `nvidia.nix`). The flake makes one installed system for each set of
+profiles (`appliance-base`, `appliance-amd`, … `appliance-amd-intel-nvidia`); `appliance` keeps every profile. The ISO
+holds each system. `anima-os-install profiles` reads the PCI devices and names the set; the installer installs the
+system of that set, and the Review step shows it in the Graphics row. At each start, `anima-hardware-check.service`
+writes `/run/anima-hardware/check.json` with a warning when a GPU has no profile or a profile has no GPU. The Rust
+tests used stand-in PCI folders. Nothing was built with Nix or run in a VM or on a real computer: no ISO was built,
+the size of the ISO with eight systems was not measured, and no GPU was used with its profile. The signed feed does
+not yet have one system for each set; an installed device still updates to the system with every profile.
+
+Steps, on real computers that you can erase:
+
+1. Build the ISO (`os/ISO.md`). Expected: the build succeeds. Write down the size of the ISO and compare it with the
+   last preview ISO.
+2. Boot the ISO on a computer with only an AMD GPU. Expected: the live desktop shows at the full resolution of the
+   screen. In a terminal, `anima-os-install profiles --systems /etc/anima-install-systems.json` prints `"set":"amd"`.
+3. Install. Expected: the Review step shows "Graphics: AMD drivers only". After the restart, `cat
+   /etc/anima-hardware-profiles` prints `amd`, `ls /run/current-system/firmware/lib/firmware` has `amdgpu` and has no
+   `i915`, `xe` or `nvidia`, and the console shows at the full resolution.
+4. Run `cat /run/anima-hardware/check.json`. Expected: `"warnings":[]`.
+5. Do steps 2 to 4 on a computer with only an Intel GPU. Expected: the set is `intel`, the firmware has `i915` and
+   `xe`, and `vainfo` (if present) names the iHD driver.
+6. Do steps 2 to 4 on a laptop with an Intel GPU and an NVIDIA GPU. Expected: the set is `intel-nvidia`.
+7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
+   Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
+   `os.hardware.profile-unused`, and the system still starts to the console.
+
+Result: Open.
