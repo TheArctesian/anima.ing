@@ -7801,3 +7801,40 @@ It decides:
 5. The runner sends the `offer` of a session each 10 seconds while the run lives, also when no request is open, because the hub keeps an offer for 30 seconds. K12 Section 7.3 says so, as a correction in its Section 14. The coordinator, 2026-12-09, for the operator.
 
 It does not decide: the measured size limit of the runner (TH219); the workers of a run (TH82); the state of agent-threads.md as a whole, which stays Direction decided.
+
+
+## R-NEW-bizeroapproval — Bots: the install section (BOT-058 to BOT-078) is approved, with OD-BOT21 to OD-BOT23
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Approve BI0 (BOT-058 to BOT-078, with rulings on OD-BOT21 to OD-BOT23) to unblock the recipes". His answer: "Approved". The three answers are the ones that [bots.md](proposals/bots.md) proposed in its table of open decisions; he approved them as written.
+
+It decides:
+
+1. BI0 is done. The requirements BOT-058 to BOT-078 are approved.
+2. OD-BOT21: yes. MCP-006 has a narrow exception for a recipe of the catalogue only. No tool opens a session, and the sign-in pane stays with the operator (BOT-068).
+3. OD-BOT22: no. An AI agent may not start a recipe before the operator confirmed its terms row on that machine.
+4. OD-BOT23: no in the first version. The operator sets a lasting key on the machine.
+
+It does not decide: the state of bots.md as a whole, which stays Draft because only the requirements of the install section are approved (PLN-007); the contract text of BI1, which needs its own ruling for CON-001.
+
+
+## R-NEW-oneclickrunner — The one-click hub serves a run on the hub through the node of its own computer
+
+The operator, 2026-12-09, in the chat of the coordinating session. The question: "Decide how the one-click local hub keeps its runner separate". His answer: "idk do the best you can". He gave the decision to the coordinating session, and the coordinator decided for him. K12 ([hub-runner.md](../contracts/hub-runner.md)) left the separation on the one-click hub open; R-772 (OD-THR159 B) put the runner "on by default everywhere". The one-click hub (`anima-local-hub`, [one-click](plans/one-click/)) runs on macOS and Linux as the user of the person at login, with no Docker and no root.
+
+It decides:
+
+1. On the one-click hub, the node of the same computer serves the place "the hub". A run or a session on the hub of a one-click hub is a start through the hub on the daemon of that computer and its runner of threads, with the gates of a start on that node: it takes work, "Threads may start here", and the program is installed, signed in and confirmed on that node.
+2. The folder sandbox of the daemon denies the hub root of `anima-local-hub` (its data folder, its credential key and its database) to each such run, in each mode of the sandbox.
+3. There is no second runner process, no copy of a sign-in to the hub (the node already holds it), and no install into a data volume on the one-click hub.
+4. When no daemon of that computer is enrolled as a node, the hub reports `NOT_INSTALLED` with the sentence "This hub has no runner on this computer."
+5. Reasons: a second process of the same user gives no separation from the files of the person; a separate user of the system needs root at install, which the one-click install does not have; the runner of the daemon is built and its sandbox already confines runs.
+6. The change of K12 (the row of `anima-local-hub` and its Section 14) is approved under CON-001. TH220 of [agent-threads.md](proposals/agent-threads.md) builds it.
+
+It does not decide: the size limit of the runner (TH219); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-NEW-thquestion — A run of a bot that ends with a question posts no comment to GitHub
+
+The operator, 2026-12-09, first-hand in the chat of the coordinating session. The question: "Confirm my reading of TH192: a bot run that ends with a question posts nothing to GitHub". His answer: "Sure".
+
+It decides: a run of a bot that ends with a question to the person (it needs input) posts no comment to GitHub. The question waits in "Needs you" of the app. This is the behaviour of TH192 in [agent-threads.md](proposals/agent-threads.md); the ruling confirms it and changes no code.

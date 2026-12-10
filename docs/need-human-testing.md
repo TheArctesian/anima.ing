@@ -9955,6 +9955,7 @@ Built on the branch `runner/th214-deploy`: `deploy/bin/runner-firewall` (the rul
 evaluated the rules against made-up packets with a small evaluator, and read the text of a ruleset. They did not load a
 rule into a kernel, send a packet from a container, or reach the internet through Docker's address translation. The
 live VPS is not changed: that step needs the confirmation of the operator in chat (VPS-005).
+The operator confirmed the change of the live VPS in chat on 2026-12-09 (VPS-005). It is not applied yet.
 
 Steps, on a disposable Linux host, not the VPS, with Docker 28 or later, nftables, the Tailscale client (or a second
 interface named `tailscale0`), and the runner image built (it needs the crate of TH216):
