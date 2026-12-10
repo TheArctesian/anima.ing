@@ -23,6 +23,7 @@ fn draft() -> Draft {
         project: Uuid::now_v7().to_string(),
         repository: Uuid::now_v7().to_string(),
         place: None,
+        any_device: false,
         instructions: SECRET_LOOKING.to_owned(),
         schedule: Some(DraftSchedule {
             time: Some("03:30".to_owned()),
@@ -51,6 +52,7 @@ pub(in crate::fleet::bots) fn bot() -> Bot {
         paused: false,
         skipped_while_paused: 0,
         active_run: None,
+        active_device: None,
         terms: None,
         hub_sign_in: true,
         revision: 1,
@@ -208,6 +210,52 @@ fn a_node_needs_a_device_id_and_an_absolute_folder() {
     assert_eq!(
         refused_fields(node(&device, "/a\u{0}b")),
         vec!["place.folder"]
+    );
+}
+
+#[test]
+fn any_device_names_no_node_and_is_refused_with_a_place() {
+    let any = Draft {
+        any_device: true,
+        ..draft()
+    };
+    let checked = definition::check(any.clone()).expect("any device alone is valid");
+    assert_eq!(checked.place, Place::AnyDevice);
+    let both = Draft {
+        place: Some((Uuid::now_v7().to_string(), "/home/a/repo".to_owned())),
+        ..any
+    };
+    assert_eq!(refused_fields(both), vec!["anyDevice"]);
+}
+
+#[test]
+fn a_small_hub_warns_a_bot_that_may_run_on_the_hub() {
+    let mut bot = bot();
+    assert!(super::hub_load_warning(&bot, true));
+    bot.definition.place = Place::AnyDevice;
+    assert!(
+        super::hub_load_warning(&bot, true),
+        "any device may pick the hub"
+    );
+    assert!(!super::hub_load_warning(&bot, false));
+    bot.definition.place = Place::Node {
+        device: Uuid::now_v7().into(),
+        folder: "/home/a/repo".to_owned(),
+    };
+    assert!(!super::hub_load_warning(&bot, true));
+}
+
+#[test]
+fn a_bot_on_any_device_needs_no_copy_of_the_sign_in_on_the_hub() {
+    let mut bot = bot();
+    bot.hub_sign_in = false;
+    bot.definition.place = Place::AnyDevice;
+    assert_eq!(
+        bot.state(),
+        (
+            State::Waiting,
+            Some(super::model::Reason::TermsNotConfirmed)
+        )
     );
 }
 

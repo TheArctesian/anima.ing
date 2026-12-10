@@ -114,21 +114,19 @@ impl Bot {
 /// Where a run goes (THR-264).
 #[derive(SimpleObject)]
 pub(super) struct BotPlace {
+    /// Each run goes to the least busy machine that can take it (THR-291).
+    any_device: bool,
     device_id: Option<ID>,
     folder: Option<String>,
 }
 
 impl From<&Place> for BotPlace {
     fn from(place: &Place) -> Self {
-        match place {
-            Place::Hub => Self {
-                device_id: None,
-                folder: None,
-            },
-            Place::Node { device, folder } => Self {
-                device_id: Some(id(&device)),
-                folder: Some(folder.clone()),
-            },
+        let (device, folder, any_device) = place.parts();
+        Self {
+            any_device,
+            device_id: device.as_ref().map(id),
+            folder: folder.map(str::to_owned),
         }
     }
 }
@@ -232,6 +230,8 @@ pub(super) struct BotInput {
     project_id: ID,
     repository_id: ID,
     place: Option<BotPlaceInput>,
+    #[graphql(default)]
+    any_device: bool,
     instructions: String,
     schedule: Option<BotScheduleInput>,
     #[graphql(default)]
@@ -261,6 +261,7 @@ impl From<BotInput> for Draft {
             project: input.project_id.0,
             repository: input.repository_id.0,
             place: input.place.map(|place| (place.device_id.0, place.folder)),
+            any_device: input.any_device,
             instructions: input.instructions,
             schedule: input.schedule.map(|schedule| DraftSchedule {
                 time: schedule.time,
