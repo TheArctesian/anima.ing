@@ -55,7 +55,12 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
     assert_eq!(claim["kinds"], json!(["host"]));
     assert_eq!(
         claim["types"],
-        json!(["container_action", "application_apply"])
+        json!([
+            "container_action",
+            "application_apply",
+            "application_remove",
+            "docker_prune"
+        ])
     );
     let states: Vec<_> = events
         .iter()

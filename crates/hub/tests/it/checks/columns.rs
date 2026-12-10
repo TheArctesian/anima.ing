@@ -45,7 +45,7 @@ async fn set(pool: &PgPool, column: &str, value: i32) -> Result<(), sqlx::Error>
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn db_011_a_new_check_gets_every_default_from_the_schema(pool: PgPool) {
@@ -80,7 +80,7 @@ async fn db_011_a_new_check_gets_every_default_from_the_schema(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn db_011_a_new_uptime_bucket_starts_with_zero_counts(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn db_011_a_new_uptime_bucket_starts_with_zero_counts(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn db_011_check_settings_outside_their_ranges_are_refused(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn db_011_check_settings_outside_their_ranges_are_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn db_008_heartbeat_and_uptime_values_outside_their_ranges_are_refused(pool: PgPool) {
@@ -200,7 +200,7 @@ async fn db_008_heartbeat_and_uptime_values_outside_their_ranges_are_refused(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_009_only_the_fixed_lower_case_type_ids_are_accepted(pool: PgPool) {
@@ -219,7 +219,7 @@ async fn chk_009_only_the_fixed_lower_case_type_ids_are_accepted(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_009_a_push_token_is_set_exactly_for_push_checks(pool: PgPool) {

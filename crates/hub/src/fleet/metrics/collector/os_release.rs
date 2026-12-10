@@ -1,31 +1,11 @@
 //! Distribution identification from os-release and known appliance markers (DEV-016).
 
+use daemon_core::inventory::os_release_distribution;
+
 use crate::fleet::devices::Distribution;
 
 pub(in crate::fleet::metrics) fn distribution(os_release: &[u8]) -> Option<Distribution> {
-    let id = field(os_release, b"ID=")?;
-    let edition = match (id, field(os_release, b"VARIANT_ID=")) {
-        ("fedora", Some("silverblue")) => "fedora-silverblue",
-        ("fedora", Some("kinoite")) => "fedora-kinoite",
-        ("fedora", Some("coreos")) => "fedora-coreos",
-        _ => id,
-    };
-    Distribution::new(edition)
-}
-
-fn field<'a>(os_release: &'a [u8], key: &[u8]) -> Option<&'a str> {
-    let value = os_release
-        .split(|byte| *byte == b'\n')
-        .filter_map(|line| line.trim_ascii().strip_prefix(key))
-        .next_back()?;
-    std::str::from_utf8(value).ok().map(unquoted)
-}
-
-fn unquoted(value: &str) -> &str {
-    ['"', '\'']
-        .into_iter()
-        .find_map(|quote| value.strip_prefix(quote)?.strip_suffix(quote))
-        .unwrap_or(value)
+    os_release_distribution(os_release).and_then(Distribution::new)
 }
 
 /// Files specific to an appliance whose base distribution may still own os-release.

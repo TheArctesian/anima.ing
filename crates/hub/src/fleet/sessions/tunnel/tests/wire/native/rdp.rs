@@ -69,7 +69,7 @@ async fn first_frame(client: &mut Socket) -> (Vec<guac_protocol::Instruction>, S
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn s2_an_rdp_session_through_the_native_gateway_signs_in_draws_and_takes_keys(pool: PgPool) {
@@ -137,7 +137,7 @@ async fn s2_an_rdp_session_through_the_native_gateway_signs_in_draws_and_takes_k
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_an_rdp_device_with_another_certificate_never_gets_the_account(pool: PgPool) {

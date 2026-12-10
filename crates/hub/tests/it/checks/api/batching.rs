@@ -63,7 +63,7 @@ async fn loader_statements(schema: &TestSchema, groups: &[String], selection: &s
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn api_005_status_last_heartbeat_and_uptime_cost_a_bounded_number_of_statements(
@@ -92,7 +92,7 @@ async fn api_005_status_last_heartbeat_and_uptime_cost_a_bounded_number_of_state
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn api_005_the_loaders_agree_with_the_per_check_rules(pool: PgPool) {
@@ -124,7 +124,7 @@ async fn api_005_the_loaders_agree_with_the_per_check_rules(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn api_005_heartbeat_pages_of_many_checks_on_many_devices_take_a_bounded_number_of_statements(

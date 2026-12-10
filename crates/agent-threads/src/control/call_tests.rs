@@ -17,21 +17,7 @@ fn reads() -> Vec<Action> {
     let mut calls = vec![
         Action::List,
         Action::Watch,
-        Action::Start {
-            provider_address: None,
-            program: Program::Codex,
-            folder: PathBuf::from("/work"),
-            mode: Mode::Ask,
-            model: None,
-            effort: None,
-            speed: Some("fast".to_owned()),
-            prompt: text(),
-            program_path: None,
-            draft: None,
-            attachments: Vec::new(),
-            worktree: true,
-            base: Some("main".to_owned()),
-        },
+        profiles::start(),
         Action::Send {
             thread,
             text: text(),
@@ -188,6 +174,7 @@ fn files() -> Vec<Action> {
         Action::WorkspaceChanges(crate::git::workspace::Request {
             thread,
             scope: Scope::Uncommitted,
+            turn_end: None,
         }),
         Action::Git {
             thread,
@@ -258,16 +245,20 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceReview(_) => 41,
         Action::WorkspacePullRequest(_) => 42,
         Action::LocalWorkflow { .. } => 43,
+        Action::Profiles => 44,
+        Action::AddProfile { .. } => 45,
+        Action::DefaultProfile { .. } => 46,
     }
 }
 
-const KINDS: usize = 44;
+const KINDS: usize = 47;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
     let mut named = [false; KINDS];
     for action in reads()
         .into_iter()
+        .chain(profiles::calls())
         .chain(changes())
         .chain(lists())
         .chain(files())
@@ -315,3 +306,4 @@ fn th109_each_call_reads_back_from_its_frame() {
 }
 
 mod git;
+mod profiles;

@@ -1,7 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BACKUP, DATABASE, RESTORE_CHECK, backUp, createDatabase, shimDirectory, backupFiles, resetSample, run, state, tearDownSample, toolDirectory } from "./backup-fixture.ts";
+import { BACKUP, DATABASE, RESTORE_CHECK, backUp, createDatabase, owner, shimDirectory, backupFiles, resetSample, run, state, tearDownSample, toolDirectory } from "./backup-fixture.ts";
+import { finish } from "./finished-process.ts";
 
 if (process.platform !== "win32") beforeEach(resetSample);
 if (process.platform !== "win32") afterAll(tearDownSample);
@@ -43,6 +44,23 @@ describe.skipIf(process.platform === "win32")("backup.sh files (DB-007, VPS-006)
     );
     const path = await backUp({}, shim);
     expect(readFileSync(`${path}.counts`, "utf8")).toContain("devices.device_tags 1\n");
+    expect((await run(RESTORE_CHECK, [path])).exitCode).toBe(0);
+  });
+
+  test("TH204: the dump keeps the table of copied sign-ins and none of its rows, and the drill still passes", async () => {
+    const marker = "zq-sign-in-marker-5521";
+    await owner(`insert into bots.hub_sign_ins values ('codex', '00000000-0000-0000-0000-0000000000a1', now(),
+      'key-1', decode(repeat('00', 24), 'hex'), convert_to('${marker}', 'UTF8'))`);
+    const path = await backUp();
+    const listed = await finish([join(toolDirectory(), "pg_restore"), "--list", path]);
+    expect(listed.stdout).toMatch(/TABLE bots hub_sign_ins/);
+    expect(listed.stdout).not.toMatch(/TABLE DATA bots hub_sign_ins/);
+    const plain = await finish([join(toolDirectory(), "pg_restore"), "-f", "-", path]);
+    expect(plain.exitCode).toBe(0);
+    const hex = Buffer.from(marker).toString("hex");
+    expect(plain.stdout).not.toContain(marker);
+    expect(plain.stdout).not.toContain(hex);
+    expect(readFileSync(`${path}.counts`, "utf8")).not.toContain("hub_sign_ins");
     expect((await run(RESTORE_CHECK, [path])).exitCode).toBe(0);
   });
 

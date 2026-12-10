@@ -37,18 +37,30 @@ def check_fixture_key(machine, expected):
         machine.command(f"printf '%s\\n' {checksum} | sha256sum -c -")
 
 
+def followed(baseline):
+    """The release that the installed baseline follows: the feed of its set when its ISO had sets
+    (os/release/channel.py baseline), else the legacy feed. None when no baseline is given."""
+    if baseline is None:
+        return None
+    return baseline.get('installed', baseline)
+
+
 def run(args):
     iso, package, output = (path.resolve() for path in (args.iso, args.package, args.output))
-    envelope = (package/'latest.json').read_bytes()
-    candidate = verify(envelope) if args.fixture_public_key is None else verify(envelope, key=args.fixture_public_key)
-    fixture_key_hash = digest(args.fixture_public_key) if args.fixture_public_key is not None else None
-    expected = shlex.quote(candidate['system'])
     baseline_manifest = args.baseline_manifest.read_bytes() if args.baseline_manifest else None
     baseline = json.loads(baseline_manifest) if baseline_manifest is not None else None
+    installed = followed(baseline)
+    profiles = installed.get('profiles') if installed is not None else None
+    feed = package if profiles is None else package/'sets'/profiles
+    envelope = (feed/'latest.json').read_bytes()
+    key = {} if args.fixture_public_key is None else {'key': args.fixture_public_key}
+    candidate = verify(envelope, profiles=profiles, **key)
+    fixture_key_hash = digest(args.fixture_public_key) if args.fixture_public_key is not None else None
+    expected = shlex.quote(candidate['system'])
     iso_sha256 = digest(iso)
     if baseline and 'isoSha256' in baseline and baseline['isoSha256'] != iso_sha256:
         raise ValueError('The ISO differs from the verified upgrade baseline')
-    if baseline and baseline['system'] == candidate['system']:
+    if installed and installed['system'] == candidate['system']:
         raise ValueError('An upgrade must exercise two different generations')
     if args.resume:
         disk=output/'installed.qcow2';fixture=output/'update-origin.raw'
@@ -69,8 +81,8 @@ def run(args):
             eject_install_media(output)
         login(machine,password)
         check_fixture_key(machine, fixture_key_hash)
-        if baseline is not None:
-            machine.command('test "$(readlink -f /run/current-system)" = '+shlex.quote(baseline['system']))
+        if installed is not None:
+            machine.command('test "$(readlink -f /run/current-system)" = '+shlex.quote(installed['system']))
         if with_data_volume:
             check_data_volume(machine)
         results.append({'case':'installed-baseline-ready-for-upgrade','result':'Passed'})
@@ -126,7 +138,7 @@ def run(args):
         machine.close()
         results.append({'case':'unselected-disk','result':'Passed' if digest(output/'sentinel.raw')==before else 'Failed'})
         (output/'results.json').write_text(json.dumps({
-            'iso_sha256':iso_sha256, 'baseline_system': baseline['system'] if baseline else None,
+            'iso_sha256':iso_sha256, 'baseline_system': installed['system'] if installed else None,
             'baseline_manifest_sha256': hashlib.sha256(baseline_manifest).hexdigest() if baseline_manifest is not None else None,
             'update_system':candidate['system'], 'update_sha256':candidate['sha256'], 'results':results,
             'fixture_public_key_sha256': fixture_key_hash,

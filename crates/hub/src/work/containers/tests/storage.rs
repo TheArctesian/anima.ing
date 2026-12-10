@@ -200,7 +200,7 @@ fn host_020_a_device_with_nothing_has_empty_lists_and_a_failed_answer_is_an_erro
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_020_both_reads_run_fixed_read_only_docker_commands_and_ask_for_no_label(

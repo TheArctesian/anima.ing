@@ -53,6 +53,10 @@ pub struct StartArgs {
     /// The branch or commit that the worktree starts from (the current one when not named).
     #[arg(long, requires = "worktree")]
     base: Option<String>,
+    /// The account profile of the program, from `anima agents profiles`; the default of the
+    /// program when not named, and `usual` for its usual folder (R-784).
+    #[arg(long)]
+    profile: Option<String>,
     /// The first prompt.
     prompt: String,
 }
@@ -119,6 +123,7 @@ impl StartArgs {
             attachments: Vec::new(),
             worktree: self.worktree,
             base: self.base,
+            profile: self.profile,
         };
         loop {
             match link.call(action.clone()).await? {

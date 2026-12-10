@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::{SET, signed_in};
 use crate::hub::{error, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_an_api_key_gets_forbidden_on_set_extension_and_nothing_changes(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let create = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";

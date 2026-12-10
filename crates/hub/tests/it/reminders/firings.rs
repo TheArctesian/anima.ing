@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::{FIRING, create, daily, signed_in};
 use crate::hub::error;
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_007_a_test_makes_a_firing_and_only_a_sent_firing_is_snoozed_or_acknowledged(
     pool: PgPool,
 ) {

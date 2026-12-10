@@ -91,11 +91,7 @@ impl Distribution {
     /// `text` when it is a valid distribution id; `None` for anything else.
     #[must_use]
     pub fn new(text: &str) -> Option<Self> {
-        let allowed = |byte: u8| {
-            byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'.' | b'_' | b'-')
-        };
-        let valid = (1..=32).contains(&text.len()) && text.bytes().all(allowed);
-        valid.then(|| Self(text.to_owned()))
+        daemon_core::inventory::is_distribution(text).then(|| Self(text.to_owned()))
     }
 
     #[must_use]

@@ -3,7 +3,7 @@
 
 mod access;
 mod cache;
-mod changes;
+pub mod changes;
 mod code;
 mod code_safety;
 mod failures;

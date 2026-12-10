@@ -14,7 +14,7 @@ use crate::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn db_009_runtime_role_does_everything_the_hub_needs(pool: PgPool) {
@@ -92,7 +92,7 @@ async fn db_009_runtime_role_does_everything_the_hub_needs(pool: PgPool) {
     assert_eq!(state, CheckState::default());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_009_runtime_role_cannot_create_or_drop_a_partition_directly(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     create_partitions_ahead(&runtime, now(&pool).await)
@@ -124,7 +124,7 @@ async fn db_009_runtime_role_cannot_create_or_drop_a_partition_directly(pool: Pg
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_009_the_partition_function_refuses_a_day_outside_its_window(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
 
@@ -135,7 +135,7 @@ async fn db_009_the_partition_function_refuses_a_day_outside_its_window(pool: Pg
     assert_eq!(refusal(&runtime, ancient).await.as_deref(), Some("22023"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_009_the_runtime_role_owns_nothing_in_the_schema(pool: PgPool) {
     let owned: i64 = sqlx::query_scalar(
         "select (select count(*) from pg_class c where c.relnamespace = 'notifications'::regnamespace \

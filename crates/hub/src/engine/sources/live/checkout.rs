@@ -27,6 +27,28 @@ pub async fn mint_repository_checkout(
     account: SourceAccountId,
     repository_id: NonZeroU64,
 ) -> Result<RepositoryToken, LiveFailure> {
+    mint_scoped(scheduling, account, CheckoutScope::new(repository_id)).await
+}
+
+/// Issue a fresh token that can push to one repository, for the run of a bot of Code: contents
+/// write and metadata read, at most one hour (OD-THR158 A). The caller owns the authorization of
+/// the bot; the token never enters the installation cache.
+///
+/// # Errors
+/// As [`mint_repository_checkout`].
+pub async fn mint_repository_push(
+    scheduling: &Scheduling,
+    account: SourceAccountId,
+    repository_id: NonZeroU64,
+) -> Result<RepositoryToken, LiveFailure> {
+    mint_scoped(scheduling, account, CheckoutScope::writing(repository_id)).await
+}
+
+async fn mint_scoped(
+    scheduling: &Scheduling,
+    account: SourceAccountId,
+    scope: CheckoutScope,
+) -> Result<RepositoryToken, LiveFailure> {
     let (account, declaration) = reachable(scheduling, account).await?;
     if declaration.key != DECLARATION.key {
         return Err(LiveFailure::Unusable);
@@ -39,7 +61,7 @@ pub async fn mint_repository_checkout(
     let issued = mint(
         &scheduling.transport,
         &key,
-        CheckoutScope::new(repository_id),
+        scope,
         (scheduling.clock.as_ref(), &SystemRandom::new()),
     )
     .await

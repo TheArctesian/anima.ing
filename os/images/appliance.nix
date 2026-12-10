@@ -1,14 +1,22 @@
 { config, lib, pkgs, daemonPackage, workspaceRoot ? ../.., ... }:
-{
-  imports = [ ../modules/branding.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
+let
+  confine = import ../modules/confinement.nix { inherit lib; };
+  # Written by os/release/prepare-runtime.sh for a signed release only (OS3-R20).
+  releaseVersion = ../payload/RELEASE-VERSION;
+in {
+  imports = [ ../modules/branding.nix ../modules/hardware.nix ../modules/hardware-check.nix ../modules/fonts.nix ../modules/minimal.nix ../modules/storage.nix ../modules/console.nix ../modules/display.nix ../modules/updates.nix ../modules/naming.nix ../modules/control.nix ../modules/remote.nix ../modules/password-lockout.nix ../modules/containers.nix ../modules/terminal.nix ../modules/resources.nix ../modules/execution.nix ../modules/builds.nix ];
   services.anima-os-control = {
     enable = true;
     publishConsoleSnapshot = true;
     package = import ../packages/control-package.nix { inherit pkgs workspaceRoot; };
   };
+  services.anima-os-updates.releaseVersion = lib.mkIf (builtins.pathExists releaseVersion)
+    (lib.removeSuffix "\n" (builtins.readFile releaseVersion));
   system.stateVersion = "26.05";
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 3;
+  # The menu shows for 1 s; boot counting selects the fallback after a failed boot.
+  boot.loader.timeout = 1;
   boot.loader.efi.canTouchEfiVariables = false;
   boot.initrd.systemd.enable = true;
   boot.initrd.availableKernelModules = [ "virtio_pci" "virtio_blk" "ahci" "nvme" "xhci_pci" "usb_storage" "sd_mod" ];
@@ -27,6 +35,8 @@
   networking.networkmanager.dns = "systemd-resolved";
   # NetworkManager owns profiles; the supplicant must not touch /etc after root locks.
   networking.wireless.extraConfig = "update_config=0";
+  # A cable with no DHCP made network-online.target, Docker and the boot health check wait 60 s.
+  systemd.services.NetworkManager-wait-online.serviceConfig.ExecStart = [ "" "${pkgs.networkmanager}/bin/nm-online -s -q --timeout=10" ];
   services.resolved.enable = true;
   networking.firewall.enable = true;
   users.mutableUsers = false;
@@ -63,26 +73,20 @@
   systemd.services.anima-daemon = {
     description = "Anima enrolled device monitoring";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" "anima-root-lock.service" ];
+    # The daemon and the link retry their connections. They do not wait for network-online.target,
+    # so the boot health check, ordered after the daemon, does not wait for it either.
+    after = [ "anima-root-lock.service" ];
     wants = [ "network-online.target" ];
     requires = [ "anima-root-lock.service" ];
     unitConfig.ConditionPathExists = "/var/lib/anima-daemon/daemon.json";
     environment.ANIMA_DAEMON_HOME = "/var/lib/anima-daemon";
     path = [ pkgs.coreutils pkgs.util-linux ];
-    serviceConfig = {
+    serviceConfig = confine { addressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ]; unprivileged = true; } // {
       ExecStart = "${daemonPackage}/bin/anima-daemon run";
       User = "anima-daemon"; Group = "anima-daemon";
       Restart = "on-failure"; RestartSec = 10;
-      StateDirectory = "anima-daemon"; StateDirectoryMode = "0700"; UMask = "0077";
-      NoNewPrivileges = true; CapabilityBoundingSet = ""; AmbientCapabilities = "";
-      ProtectSystem = "strict"; ProtectHome = true; PrivateTmp = true;
-      ProtectKernelTunables = true; ProtectKernelModules = true; ProtectKernelLogs = true;
-      ProtectControlGroups = true; ProtectClock = true; ProtectHostname = true;
-      LockPersonality = true; RestrictRealtime = true; RestrictSUIDSGID = true;
-      RestrictNamespaces = true; RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
-      SystemCallArchitectures = "native"; SystemCallFilter = [ "@system-service" ];
-      SystemCallErrorNumber = "EPERM"; MemoryDenyWriteExecute = true;
-      ProtectProc = "invisible"; PrivateIPC = true; RemoveIPC = true; LimitCORE = 0;
+      StateDirectory = "anima-daemon"; StateDirectoryMode = "0700";
+      ProtectClock = true;
       SocketBindDeny = "any";
       IPAddressDeny = "any";
       IPAddressAllow = [ "localhost" "100.64.0.0/10" "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "fc00::/7" ];
@@ -91,20 +95,22 @@
   systemd.services.anima-link = {
     description = "Anima persistent private hub link";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     before = [ "anima-daemon.service" ];
     unitConfig.ConditionPathExists = "/var/lib/anima-link/device.json";
-    serviceConfig = {
+    # The link is a user-space WireGuard node: no TUN device and no capability. It reaches the
+    # hub, the relays, its peers and the local web interfaces, so it keeps every address, and
+    # AF_NETLINK lets it follow the routes of the host.
+    serviceConfig = confine {
+      writable = [ "/var/lib/anima-link" "/var/lib/anima-daemon" ];
+      addressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK" ];
+      unprivileged = true;
+    } // {
       User = "anima-daemon"; Group = "anima-daemon";
       ExecStart = "${import ../packages/link-package.nix { inherit pkgs; }}/bin/anima-link device -state /var/lib/anima-link -daemon-socket /var/lib/anima-daemon/link.sock";
-      Restart = "on-failure"; RestartSec = 5; UMask = "0077";
-      NoNewPrivileges = true; ProtectSystem = "strict"; ProtectHome = true;
-      ReadWritePaths = [ "/var/lib/anima-link" "/var/lib/anima-daemon" ];
-      PrivateTmp = true; LimitCORE = 0;
+      Restart = "on-failure"; RestartSec = 5;
     };
   };
-  services.tailscale.enable = true;
   services.journald.extraConfig = "SystemMaxUse=128M";
   systemd.targets.reboot.unitConfig = { JobTimeoutSec = "60s"; JobTimeoutAction = "reboot-force"; };
   systemd.settings.Manager = { RuntimeWatchdogSec = "20s"; RebootWatchdogSec = "60s"; };

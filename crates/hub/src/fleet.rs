@@ -3,6 +3,7 @@
 pub mod access;
 pub mod agent_threads;
 pub mod agent_usage;
+pub mod bots;
 pub mod builds;
 pub mod checks;
 pub(crate) mod code_previews;

@@ -1,0 +1,168 @@
+//! The input of `anima_bot_make` and `anima_bot_change`: the whole definition of a bot as K1
+//! `BotInput` takes it (THR-262, THR-263). "Who may ask" is not here: only the person sets it
+//! (THR-268, MCP-005).
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+
+use crate::bots::documents::{bot_change, bot_make};
+use crate::mcp::arguments::{k1_input, present};
+use crate::mcp::outcome::ToolError;
+
+/// K1 `AgentThreadLaunchProgram`.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgramInput {
+    ClaudeCode,
+    Codex,
+}
+
+/// K1 `BotWeekday`.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DayInput {
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
+}
+
+/// K1 `BotEventKind`.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum EventInput {
+    Mention,
+    Label,
+    FailedWorkflowRun,
+}
+
+/// A node and its folder.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PlaceInput {
+    /// The node's device ID.
+    device_id: String,
+    /// A folder that the node offered for this program and repository.
+    folder: String,
+}
+
+/// Give `time` and `days`, or `everyHours`: not both.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScheduleInput {
+    /// A time of day, `HH:MM`, with `days`.
+    time: Option<String>,
+    /// The days of `time`.
+    days: Option<Vec<DayInput>>,
+    /// An interval of 1 to 168 hours, in place of `time`.
+    every_hours: Option<i64>,
+    /// An IANA time zone, such as `Europe/Berlin`.
+    time_zone: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MakeInput {
+    /// 1 to 32 lower-case letters, digits and hyphens, with a letter first.
+    name: String,
+    /// The agent program of each run.
+    program: ProgramInput,
+    /// The ID of the hub project.
+    project_id: String,
+    /// The ID of a repository of that project.
+    repository_id: String,
+    /// What each run does, as the operator wrote or approved it: at most 20,000 characters. It
+    /// is not a secret.
+    instructions: String,
+    /// The node and folder of each run. Leave it out to run on the hub.
+    place: Option<PlaceInput>,
+    /// When the bot starts a run by itself. Needs this or `events`.
+    schedule: Option<ScheduleInput>,
+    /// The events of GitHub that start a run.
+    #[serde(default)]
+    events: Vec<EventInput>,
+    /// How many workers one run may start (default 0).
+    workers: Option<i64>,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ChangeInput {
+    /// The bot's ID or exact name.
+    pub bot: String,
+    /// A new name.
+    name: Option<String>,
+    /// A new program.
+    program: Option<ProgramInput>,
+    /// A different project.
+    project_id: Option<String>,
+    /// A different repository of the project.
+    repository_id: Option<String>,
+    /// New instructions: at most 20,000 characters. They are not a secret.
+    instructions: Option<String>,
+    /// A node and folder. To run on the hub, set `onHub` instead.
+    place: Option<PlaceInput>,
+    /// True to run on the hub.
+    on_hub: Option<bool>,
+    /// The new schedule; it replaces the old one.
+    schedule: Option<ScheduleInput>,
+    /// True to take the schedule away.
+    no_schedule: Option<bool>,
+    /// The events of GitHub that start a run; they replace the old list.
+    events: Option<Vec<EventInput>>,
+    /// How many workers one run may start.
+    workers: Option<i64>,
+}
+
+/// The K1 input of `makeBot`.
+///
+/// # Errors
+/// [`ToolError::Refused`] when a field does not fit K1.
+pub fn make_variables(input: &MakeInput) -> Result<bot_make::Variables, ToolError> {
+    let mut fields = present(input);
+    fields.insert("workers".to_owned(), json!(input.workers.unwrap_or(0)));
+    k1_input(fields, "bot").map(|input| bot_make::Variables { input })
+}
+
+/// The K1 input of `changeBot`: the fields of `bot` as `base` holds them, with these over them.
+///
+/// # Errors
+/// [`ToolError::Refused`] when the result does not fit K1, or when nothing changes.
+pub fn change_input(
+    input: &ChangeInput,
+    mut base: Map<String, Value>,
+) -> Result<bot_change::BotInput, ToolError> {
+    let mut over = present(input);
+    for key in ["bot", "onHub", "noSchedule"] {
+        over.remove(key);
+    }
+    let hub = input.on_hub == Some(true);
+    let unscheduled = input.no_schedule == Some(true);
+    if over.is_empty() && !hub && !unscheduled {
+        return Err(ToolError::Refused(
+            "Nothing was changed: give at least one field besides `bot`.".to_owned(),
+        ));
+    }
+    if hub && over.contains_key("place") {
+        return Err(ToolError::Refused(
+            "Give `place` or `onHub`, not both.".to_owned(),
+        ));
+    }
+    if unscheduled && over.contains_key("schedule") {
+        return Err(ToolError::Refused(
+            "Give `schedule` or `noSchedule`, not both.".to_owned(),
+        ));
+    }
+    base.extend(over);
+    if hub {
+        base.insert("place".to_owned(), Value::Null);
+    }
+    if unscheduled {
+        base.insert("schedule".to_owned(), Value::Null);
+    }
+    k1_input(base, "bot")
+}

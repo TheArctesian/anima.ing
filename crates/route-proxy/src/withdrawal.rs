@@ -1,4 +1,4 @@
-//! A connection ends when its route stops serving (K10 Section 4, version 0.7): the hub takes a
+//! A connection ends when its route stops serving (K10 Section 4, version 0.8): the hub takes a
 //! route out of the table when the consent at the machine is withdrawn or lost, and each open
 //! connection of that route is then closed at the next read of the table.
 

@@ -56,7 +56,7 @@ async fn ticket(schema: &TestSchema, protocol: &str) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn k4_1_start_session_refuses_rdp_and_vnc_while_they_are_off(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn k4_1_start_session_refuses_rdp_and_vnc_while_they_are_off(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_rdp_without_an_accepted_certificate_is_a_conflict(pool: PgPool) {
@@ -108,7 +108,7 @@ async fn sec_007_rdp_without_an_accepted_certificate_is_a_conflict(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn k4_1_rdp_starts_with_a_certificate_or_when_none_is_checked(pool: PgPool) {
@@ -135,7 +135,7 @@ async fn k4_1_rdp_starts_with_a_certificate_or_when_none_is_checked(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn k4_1_vnc_starts_when_on_without_a_host_key_or_certificate(pool: PgPool) {

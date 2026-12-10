@@ -37,7 +37,7 @@ async fn signed_in(pool: &PgPool) -> (Served, Socket) {
     (served, socket)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_a_duplicate_operation_id_closes_with_4409(pool: PgPool) {
     let (_served, mut socket) = signed_in(&pool).await;
     send(&mut socket, &subscribe_events("1")).await;
@@ -46,7 +46,7 @@ async fn h_6_a_duplicate_operation_id_closes_with_4409(pool: PgPool) {
     assert_eq!(receive(&mut socket).await, Received::Closed(Some(4409)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_the_33rd_running_operation_closes_the_socket(pool: PgPool) {
     let (_served, mut socket) = signed_in(&pool).await;
     for id in 0..CAP {
@@ -62,7 +62,7 @@ async fn h_6_the_33rd_running_operation_closes_the_socket(pool: PgPool) {
     assert_eq!(receive(&mut socket).await, Received::Closed(Some(1008)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_an_operation_the_hub_completes_no_longer_counts(pool: PgPool) {
     let (_served, mut socket) = signed_in(&pool).await;
     for id in 0..CAP - 1 {

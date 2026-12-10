@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::harness::{claim, create_job, data, enrol, operator};
 use crate::hub::{Hub, error, start, unauthenticated};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_is_stored_as_the_builder_kind_and_scope(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -21,7 +21,7 @@ async fn bld_022_a_builder_token_is_stored_as_the_builder_kind_and_scope(pool: P
     assert_eq!(stored, ("builder".to_owned(), "builder".to_owned()));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_opens_no_tunnel(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -30,7 +30,7 @@ async fn bld_022_a_builder_token_opens_no_tunnel(pool: PgPool) {
     assert!(matches!(tunnel, Err(access::Error::Unauthenticated)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_builder_token_spelled_as_an_api_key_is_no_identity(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -42,7 +42,7 @@ async fn d_23_a_builder_token_spelled_as_an_api_key_is_no_identity(pool: PgPool)
     assert_eq!(claimed["claimBuildJob"]["state"], "CLAIMED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_the_database_keeps_the_builder_scope_on_the_builder_kind_alone(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

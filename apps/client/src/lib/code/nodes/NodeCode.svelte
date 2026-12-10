@@ -24,7 +24,7 @@
   import '../kit/code.css';
   import './nodes.css';
 
-  const { onlocal, returnLabel = 'Code on this computer' }: { onlocal?: () => void; returnLabel?: string } = $props();
+  const { onlocal, returnLabel = 'Code on this computer', startOn = '' }: { onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
   const hub = useHub();
   const api = nodeCodeApi(hub);
   const transcriptApi = mobileCodeApi(hub);
@@ -138,7 +138,7 @@
         const pending = readIntent(storage, workspaceRequestKey(hub.address.origin, id), id);
         return pending !== null && isMove(pending.action);
       });
-      device = recovering?.id ?? machines[0]?.id ?? '';
+      device = recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? machines[0]?.id ?? '';
       void refresh();
     });
     const timer = setInterval(() => {

@@ -4,7 +4,7 @@
 let
   # The last IBM Plex Sans Regular file in sorted order: the TrueType file, if it exists.
   plexSans = ''
-    font=$(find ${pkgs.ibm-plex}/share/fonts \( -name IBMPlexSans-Regular.ttf -o -name IBMPlexSans-Regular.otf \) | sort | tail -n 1)
+    font=$(find ${pkgs.ibm-plex.override { families = [ "sans" ]; }}/share/fonts \( -name IBMPlexSans-Regular.ttf -o -name IBMPlexSans-Regular.otf \) | sort | tail -n 1)
     test -n "$font"
   '';
   card = "#1b1d21";

@@ -38,7 +38,7 @@ async fn typed_until(bench: &mut super::Bench, expected: &[u8]) -> Vec<u8> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_ra_011_a_full_session_relays_bytes_both_ways_and_resizes(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn k4_8_4_ra_011_a_full_session_relays_bytes_both_ways_and_resizes(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_the_hub_pings_when_silent_and_client_pings_keep_the_session(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn k4_8_4_the_hub_pings_when_silent_and_client_pings_keep_the_session(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_output_the_client_has_not_read_waits_in_the_device_not_the_hub(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn k4_8_5_output_the_client_has_not_read_waits_in_the_device_not_the_hub(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_034_shutdown_publishes_the_terminal_s_hub_shutdown_end_once_written(pool: PgPool) {

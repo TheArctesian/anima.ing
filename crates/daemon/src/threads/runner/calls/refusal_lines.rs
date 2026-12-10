@@ -94,6 +94,8 @@ pub(in crate::threads::runner) const fn refusal_word(why: &Refusal) -> &'static 
         Refusal::CannotAttach { .. } => "a file cannot go",
         Refusal::FolderShared { .. } => "a folder of the sandbox is shared",
         Refusal::Worktree { .. } => "the worktree was not made",
+        Refusal::UnknownProfile => "unknown account profile",
+        Refusal::Profile { .. } => "account profile refused",
     }
 }
 

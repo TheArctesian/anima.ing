@@ -44,11 +44,17 @@ func taskArguments(args []string) string {
 }
 
 func windowsPlace(on System) (Plan, error) {
+	if err := on.Channel.check(); err != nil {
+		return Plan{}, err
+	}
 	if !sidPattern.MatchString(on.SID) || !windowsPath(on.ConfigHome) || !windowsPath(on.Windows) {
 		return Plan{}, refused("Windows needs this user's SID, local application folder and system directory")
 	}
 	name := `Anima.ing-Link-` + on.SID
-	file := strings.TrimRight(on.ConfigHome, `\/`) + `\Anima\units\link.xml`
+	if on.Channel != "" {
+		name = `Anima.ing-Link-` + string(on.Channel) + `-` + on.SID
+	}
+	file := strings.TrimRight(on.ConfigHome, `\/`) + `\Anima\units\link` + on.Channel.suffix("-") + `.xml`
 	program := strings.TrimRight(on.Windows, `\/`) + `\System32\schtasks.exe`
 	step := func(mayFail bool, args ...string) Step { return Step{Program: program, Args: args, MayFail: mayFail} }
 	return Plan{File: file,

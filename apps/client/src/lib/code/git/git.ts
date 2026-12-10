@@ -54,6 +54,8 @@ export type GitRefusal =
   | 'default_branch'
   | 'not_our_branch'
   | 'not_pushed'
+  | 'push_review_changed'
+  | 'remote_check_busy'
   | 'no_commits'
   | 'unknown_forge'
   | 'branch_exists'
@@ -80,6 +82,8 @@ const REFUSALS: Record<GitRefusal, string> = {
   default_branch: 'This is the default branch. Confirm the push, or commit on a new branch.',
   not_our_branch: 'This chat did not make this branch, so it does not move it. Commit on a new branch.',
   not_pushed: 'Current branch has not been pushed. Push it before opening a pull request.',
+  push_review_changed: 'The push review expired or the commit, destination or accepted settings changed. Review the push again.',
+  remote_check_busy: 'A remote check is already running or has just finished. Try again in a minute.',
   no_commits: 'No local commits to include in a pull request.',
   unknown_forge: 'The remote is not GitHub or GitLab, so no pull request page can be opened.',
   branch_exists: 'A branch of this name exists.',
@@ -93,9 +97,9 @@ const REFUSALS: Record<GitRefusal, string> = {
   not_on_windows: 'Worktrees, checkpoints and the Git actions of a chat are not available on Windows yet.'
 };
 
-export function gitRefusalWords(reason: string): string {
-  if (reason === 'not_pushed') return 'Push this thread’s branch with the Anima CLI before opening its pull request page.';
-  return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason as GitRefusal] : 'The runner could not prepare the pull request page.';
+export function gitRefusalWords(reason: string, fallback = 'The runner could not complete the Git action.'): string {
+  if (reason === 'not_pushed') return 'Push this thread’s branch before opening its pull request page.';
+  return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason as GitRefusal] : fallback;
 }
 
 /** The one action of the card's main button, with the reason when it is off. */

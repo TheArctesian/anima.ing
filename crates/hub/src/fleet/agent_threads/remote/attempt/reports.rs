@@ -40,7 +40,7 @@ pub(in crate::fleet) async fn report(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(row) = row else { return Ok(None) };
-    if row.device_id != owner.device
+    if row.device_id != Some(owner.device)
         || row.device_removed_at.is_some()
         || row
             .evidence

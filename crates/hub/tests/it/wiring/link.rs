@@ -214,7 +214,7 @@ async fn events(pool: &PgPool, expected: usize) -> Vec<String> {
     panic!("the event log did not get {expected} events");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_the_links_devices_and_this_computer_sign_in_and_the_audit_names_each(
     pool: PgPool,
 ) {
@@ -233,7 +233,7 @@ async fn net_002_the_links_devices_and_this_computer_sign_in_and_the_audit_names
     assert_eq!(clients, [LAPTOP, DESK, "127.0.0.1"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_a_socket_connection_that_names_no_device_gets_no_answer_and_is_logged(
     pool: PgPool,
 ) {
@@ -269,7 +269,7 @@ async fn claim(hub: &Linked, from: From<'_>, builder: &str) -> Value {
     graphql(hub, from, Some(builder), json!({ "query": query })).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_024_a_builder_token_works_only_from_the_device_that_enrolled_it(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     let laptop = From::Device(LAPTOP);
@@ -300,7 +300,7 @@ async fn bld_024_a_builder_token_works_only_from_the_device_that_enrolled_it(poo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k8_a_daemon_refusal_is_logged_for_each_device_of_the_link(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     let unknown = format!("anima_daemon_{}", "A".repeat(43));

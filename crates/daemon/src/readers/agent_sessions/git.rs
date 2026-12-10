@@ -121,7 +121,7 @@ fn lexical(path: &Path) -> PathBuf {
     plain
 }
 
-fn guarded(folder: &Path, bounds: &Bounds) -> bool {
+pub(super) fn guarded(folder: &Path, bounds: &Bounds) -> bool {
     bounds.macos
         && GUARDED
             .iter()

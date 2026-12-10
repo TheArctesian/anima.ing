@@ -5,7 +5,7 @@
 macro_rules! db_test {
     ($(#[$meta:meta])* async fn $name:ident($pool:ident: PgPool) $body:block) => {
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "crate::MIGRATIONS",
             fixtures(path = "../../../../tests/fixtures", scripts("devices"))
         )]
         $(#[$meta])*

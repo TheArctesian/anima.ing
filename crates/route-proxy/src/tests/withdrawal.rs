@@ -1,4 +1,4 @@
-//! An open connection ends when its route leaves the table (K10 Section 4, version 0.7).
+//! An open connection ends when its route leaves the table (K10 Section 4, version 0.8).
 
 use std::{
     sync::{

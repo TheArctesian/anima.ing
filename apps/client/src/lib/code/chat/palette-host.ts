@@ -1,5 +1,4 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import { folderName, shownTitle } from '$lib/agent-threads/thread';
 import type { PaletteChat, PaletteHost } from '../palette/adapter';
@@ -47,6 +46,8 @@ export interface PageForPalette {
   readonly failed: boolean;
   readonly chosen: string | null;
   readonly newThread: (() => void) | undefined;
+  readonly nextNeedsYou?: (() => void) | undefined;
+  readonly doneNextNeedsYou?: (() => void) | undefined;
   /** Opens a draft with the "Add project" palette. */
   readonly addProject: (() => void) | undefined;
   readonly open: (id: string) => void;
@@ -78,7 +79,9 @@ export function paletteHost(page: PageForPalette): PaletteHost {
     runs: {
       'settings.open': page.settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
-      'usage.open': () => void goto(resolve('/agents/usage')),
+      'usage.open': () => { usageDialog.show(); },
+      'thread.nextNeedsYou': page.nextNeedsYou,
+      'thread.doneNextNeedsYou': page.doneNextNeedsYou,
       ...(page.findChat === undefined ? {} : { 'chat.find': page.findChat }),
       ...(page.goToFile === undefined ? {} : { 'filePicker.toggle': page.goToFile }),
       ...(page.newThread === undefined ? {} : { 'chat.new': page.newThread }),

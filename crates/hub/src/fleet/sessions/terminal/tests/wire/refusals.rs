@@ -35,7 +35,7 @@ async fn is_live(pool: &PgPool, bench: &super::Bench) -> bool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_api_009_no_or_unknown_token_is_403_and_spends_nothing(pool: PgPool) {
@@ -61,7 +61,7 @@ async fn k4_8_1_api_009_no_or_unknown_token_is_403_and_spends_nothing(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_api_009_a_used_ticket_is_403(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn k4_8_1_api_009_a_used_ticket_is_403(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_api_009_an_expired_ticket_is_403_and_swept_timeout(pool: PgPool) {
@@ -99,7 +99,7 @@ async fn k4_8_1_api_009_an_expired_ticket_is_403_and_swept_timeout(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_sec_002_a_ticket_from_another_address_is_403(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn k4_8_1_sec_002_a_ticket_from_another_address_is_403(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_no_terminal_subprotocol_is_400_spends_the_ticket_and_is_protocol_error(
@@ -141,7 +141,7 @@ async fn k4_8_1_no_terminal_subprotocol_is_400_spends_the_ticket_and_is_protocol
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_an_unreachable_device_is_503_and_gateway_error(pool: PgPool) {
@@ -163,7 +163,7 @@ async fn k4_8_1_an_unreachable_device_is_503_and_gateway_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_1_ssh_turned_off_after_start_is_503_and_gateway_error(pool: PgPool) {
@@ -187,7 +187,7 @@ async fn k4_8_1_ssh_turned_off_after_start_is_503_and_gateway_error(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_032_a_host_that_resolves_to_loopback_is_503_and_never_reached(pool: PgPool) {
@@ -209,7 +209,7 @@ async fn r_032_a_host_that_resolves_to_loopback_is_503_and_never_reached(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_007_the_token_and_password_never_reach_the_log(pool: PgPool) {

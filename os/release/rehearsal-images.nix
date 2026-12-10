@@ -17,8 +17,13 @@ let
   };
   appliance = flake.nixosConfigurations.appliance.extendModules { modules = [ fixture ]; };
   installedSystem = appliance.config.system.build.toplevel;
+  profiles = import (source + "/profiles") { inherit (flake.inputs.nixpkgs) lib; };
   installer = flake.nixosConfigurations.installer.extendModules {
-    specialArgs = { inherit installedSystem; };
+    # Each set installs the one fixture system.
+    specialArgs.installedSystems = builtins.listToAttrs (map (set: {
+      name = profiles.setName set;
+      value = installedSystem;
+    }) profiles.sets);
   };
 in {
   system = installedSystem;

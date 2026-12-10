@@ -1,9 +1,21 @@
 mod cutover;
+pub mod retention;
+#[cfg(test)]
+mod tests;
 
 use crate::{Error, Result, command, feed, state};
 pub use anima_os_maintenance::cutover::BOOT_ENTRIES as ENTRIES;
 use anima_os_maintenance::cutover::require_entry;
-use std::{fs, path::Path};
+use std::{
+    fs,
+    io::{self, Read as _},
+    path::Path,
+};
+
+/// Seconds the menu waits; `boot.loader.timeout` in the image must hold the same value.
+const MENU_TIMEOUT: u8 = 1;
+/// The signed release version that the image build writes into the system, when it does.
+const RELEASE_VERSION: &str = "etc/anima-release-version";
 
 pub fn current() -> Result<String> {
     let current = fs::canonicalize("/run/current-system")?;
@@ -30,12 +42,9 @@ fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
         return Err(Error::Refused("The boot system path is invalid."));
     }
     let source = Path::new(system);
-    let hash = source
-        .file_name()
-        .and_then(|s| s.to_str())
-        .and_then(|s| s.split('-').next())
+    let hash = retention::asset_name(system)
         .ok_or(Error::Refused("The boot system identity is invalid."))?;
-    let destination = Path::new("/boot/EFI/anima").join(hash);
+    let destination = Path::new(retention::ASSETS).join(hash);
     fs::create_dir_all(&destination)?;
     for asset in ["kernel", "initrd"] {
         let temporary = destination.join(format!("{asset}.tmp"));
@@ -53,10 +62,14 @@ fn entry(system: &str, name: &str, title: &str, version: u8) -> Result<()> {
     state::atomic(&Path::new(ENTRIES).join(name), body.as_bytes())
 }
 
+fn loader(pattern: &str) -> String {
+    format!("default {pattern}\ntimeout {MENU_TIMEOUT}\neditor no\n")
+}
+
 pub async fn select(pattern: &str) -> Result<()> {
     state::atomic(
         Path::new("/boot/loader/loader.conf"),
-        format!("default {pattern}\ntimeout 5\neditor no\n").as_bytes(),
+        loader(pattern).as_bytes(),
     )?;
     command::run("bootctl", &["set-default", ""]).await?;
     Ok(())
@@ -150,4 +163,38 @@ pub async fn profile(system: &str) -> Result<()> {
     )
     .await
     .map(drop)
+}
+
+/// The release version that a system carries, if its image wrote one.
+pub fn release_version(system: &str) -> Result<Option<String>> {
+    let file = match fs::File::open(Path::new(system).join(RELEASE_VERSION)) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    let mut text = String::new();
+    file.take(64).read_to_string(&mut text)?;
+    release_version_text(&text)
+        .map(|version| Some(version.to_owned()))
+        .ok_or(Error::Refused("The installed release version is invalid."))
+}
+
+fn release_version_text(text: &str) -> Option<&str> {
+    let version = text.trim_end_matches('\n');
+    (version.len() == 14 && version.bytes().all(|c| c.is_ascii_digit())).then_some(version)
+}
+
+/// Mark a counted boot good. A boot with no counter, or one already good, needs nothing.
+pub async fn bless() -> Result<()> {
+    let program = std::env::var("ANIMA_BLESS_BOOT")
+        .unwrap_or_else(|_| "/run/current-system/sw/lib/systemd/systemd-bless-boot".into());
+    let status = command::run(&program, &["status"]).await?;
+    if needs_blessing(&status) {
+        command::run(&program, &["good"]).await?;
+    }
+    Ok(())
+}
+
+fn needs_blessing(status: &str) -> bool {
+    status.trim() == "indeterminate"
 }

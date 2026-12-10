@@ -12,14 +12,38 @@
 
 use std::time::Duration;
 
-use agent_threads::git::GitRefusal;
+use agent_threads::git::{GitOutcome, GitRefusal};
 
-use super::checkpoint;
 use super::place::{self, Worktree, own, shared};
 use super::project::refs::{self, Head, Was};
-use super::run::hooks::Hooks;
-use super::run::settings::Person;
+use super::run::hooks::{self, Hooks};
+use super::run::settings::{self, Person};
 use super::run::{Git, GitError, Run};
+use super::{Caller, Engine, checkpoint, project, trust};
+
+impl Engine {
+    pub(super) async fn commit(
+        &self,
+        (caller, git, worktree): (Caller, &Git, &Worktree),
+        (message, reviewed): (&str, &str),
+        (files, new_branch): (Option<&[String]>, Option<&str>),
+    ) -> Result<GitOutcome, GitRefusal> {
+        let listed = project::settings(git, &worktree.layout(), worktree.folder()).await?;
+        let hooks = hooks::of(caller.access, self.as_thread.as_ref(), (worktree, &listed));
+        trust::accepted(worktree, &listed, hooks.as_ref())?;
+        let asked = Asked {
+            message,
+            reviewed,
+            files,
+            new_branch,
+            who: &settings::person(&listed),
+            hooks: hooks.as_ref(),
+        };
+        let own = |name: &str| self.rewrite(worktree, |r| r.branches.push(name.to_owned()));
+        let (commit, branch) = make(git, worktree, asked, &own).await?;
+        Ok(GitOutcome::Committed { commit, branch })
+    }
+}
 
 /// The most bytes of a commit message.
 const MOST: usize = 64 * 1024;

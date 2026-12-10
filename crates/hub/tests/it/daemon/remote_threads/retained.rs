@@ -11,7 +11,7 @@ async fn not_created(hub: &Daemons, token: &str, work: &Value) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn proven_non_creation_prevents_first_dispatch_even_with_a_live_lease(pool: PgPool) {
@@ -27,7 +27,7 @@ async fn proven_non_creation_prevents_first_dispatch_even_with_a_live_lease(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn proven_non_creation_keeps_an_issued_grant_as_a_reconciliation_reference(pool: PgPool) {
@@ -91,7 +91,7 @@ async fn active(hub: &Daemons, token: &str) -> (Value, Value) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn device_removal_scrubs_content_but_retains_receipts_and_conflicts(pool: PgPool) {

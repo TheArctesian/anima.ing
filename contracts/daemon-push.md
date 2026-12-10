@@ -28,11 +28,24 @@ The first wait after a failure in Section 7 was changed from 10 to 2 seconds by 
 made overnight, not yet confirmed; CON-001). It changes no message, so it needs no new version of this contract.
 The clear of the need of a daemon in Section 4 was added by R-364 (made overnight, not yet confirmed; CON-001).
 It changes no message, so it needs no new version of this contract.
+The `profile` of an entry of `agentUsage.accounts` (Section 4) and `profileHandles` of `Accepted` (Section 8.2) were added
+by R-787 (the operator, 2026-12-10, in a question card; OD-E37; CON-001). The reading of the folders of the
+account profiles (Section 4) was added by R-788 (the operator, 2026-12-10, in a question card; CON-001).
+They are optional members and a wider read of the same files, so they need no new version of this contract.
 Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key` of the enrolment and of the
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
 has a key, so it needs no new version of this contract. Nothing of it is built yet.
+Section 13 (the references to the agent sessions of a node: the member `sessionReferences` of `Batch` and of `Accepted`,
+and the routes `POST /daemon/v1/sessions/reads` and `POST /daemon/v1/sessions/content`) was added by R-767
+(operator, 2026-12-08; CON-001; THR-286 to THR-288; task TH200). Its members are optional and its routes are new, so it
+needs no new version of this contract. The hub side is built by TH200; the daemon side is task TH202.
+Section 14 (the copy of a sign-in from a node: the member `signIns` of `Batch` and of `Accepted`, the routes
+`POST /daemon/v1/sign-ins/requests` and `POST /daemon/v1/sign-ins/copy`, and the switch file `sign-in-copy.json`) was
+approved by R-770 (operator, 2026-12-08; CON-001; THR-264; OD-THR145 B, OD-THR146 A, OD-THR147 A) in
+[agent-sign-in-copy.md](agent-sign-in-copy.md), and task TH205 moved it here. Its members are optional and its routes
+are new, so it needs no new version of this contract. The hub side is built by TH205; the daemon side by TH206.
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -118,6 +131,8 @@ This contract and the work route contract K10 ([work-route.md](work-route.md); a
 | `POST /daemon/v1/update/file` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, the bytes of the file (Section 8) |
 | `POST /daemon/v1/keys/fetch` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `FetchedKey` (Section 9) |
 | `POST /daemon/v1/device-key` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `DeviceKeyState` (Section 12) |
+| `POST /daemon/v1/sessions/reads` | Daemon token, `Authorization: Bearer` | 4 KiB | 200, `SessionReads`; or 204, empty (Section 13) |
+| `POST /daemon/v1/sessions/content` | Daemon token, `Authorization: Bearer` | 2 MiB + 64 KiB | 204, empty (Section 13) |
 
 After the enrolment, each request also carries the header `Anima-Signature` (Section 12).
 
@@ -300,6 +315,13 @@ Request:
   change. The session establishes certificate trust, verifies credentials, and confirms that
   the private route works. The private-link owner controls port exposure.
 
+- `distribution`: optional Linux distribution ID (DEV-016, R-758). The daemon reads
+  `ID` from `/etc/os-release` (or `/usr/lib/os-release` when the first file is unavailable) at start
+  and during its regular inventory probe. Known Fedora editions use `VARIANT_ID` as in DEV-016.
+  It announces a changed ID and repeats it after 24 hours. The hub stores a valid ID only on the
+  authenticated Linux device that uses daemon metrics. An absent or invalid ID keeps the stored
+  value. Older hubs ignore the member.
+
 - `inventory`: optional; the tool inventory (operator, 2026-11-15, CAP-020 to CAP-031; ruling number to be
   assigned). The daemon probes its tools at start and every 15 minutes and sends the whole inventory in its
   first batch after start, again whenever a probe result changes, and again when 24 hours have passed since it
@@ -402,8 +424,11 @@ Request:
       `cacheWriteTokens` are the input tokens read from and written to the cache.
     - Every count (`prompts`, `toolCalls` and the four token counts) is a whole number from 0 to
       9 007 199 254 740 991 (2^53 − 1).
-  - `accounts`: optional (R-313, AIS-022, THR-149). The accounts that the programs of the device use
-    now, 0 to 4 entries, no two with the same `source`. Absent means "nothing new"; a daemon older than
+  - `accounts`: optional (R-313, AIS-022, THR-149, R-784). The accounts that the programs of the
+    device use now, one for each account profile of a program (AU-16): 0 to 8 entries, no two with the same
+    `source` and `key`. The daemon sends more than 4 entries, or two entries with the same `source`, only to a
+    hub that answered `accountProfiles: true` (Section 8.2); to each other hub it sends at most 4 entries, no
+    two with the same `source`, because such a hub refuses each other list as `MALFORMED`. Absent means "nothing new"; a daemon older than
     R-313 sends none, and a hub older than it ignores it. Present, even empty, it asks the hub for
     its account salt (Section 8.2). The daemon sends an entry only when it has the salt of the hub that
     it pushes to.
@@ -411,7 +436,9 @@ Request:
     - `key`: 64 bytes of `[0-9a-f]`: the HMAC-SHA-256, written in lower-case hexadecimal, of the text
       `<source>:<identifier>` with the account salt as the key, where `<identifier>` is the identifier that
       the vendor gives the account (Codex: `account/read` or `creator_account_id` of a rollout; Claude
-      Code: the account of the runner of threads, THR-132). Never the identifier itself. The key is the
+      Code, R-785: the `email` of the member `account` of its answer to `initialize`, in lower
+      case, a line feed, and the `organization` of the same member, as Claude Code gives it). Never the
+      identifier itself, and never the organization of a Claude Code account. The key is the
       stable identifier of the account at the hub: the hub groups devices by it.
     - `address`: optional (THR-149), the email address that the program is signed in with, as the program
       gives it: 3 to 254 bytes, one `@` with text before and after it, and no white space, control character,
@@ -419,13 +446,18 @@ Request:
       give the name of a workspace instead, which is not sent). The address is personal data: neither side
       writes it in a log line, an error text or a notification (LOG-007, THR-149 point 7), the hub gives it in
       no diagnostics, and the hub deletes it with its device (DEV-015).
+    - `profile`: optional (R-787, OD-E37), the handle that the person gave the account profile whose
+      folder the program read (R-784): 1 to 32 bytes of `[a-z0-9-]`, a letter or a digit first, and not `usual`; the
+      hub refuses another form as `MALFORMED` before it writes. Absent for the usual folder of the program. The daemon
+      sends it only to a hub that answered `profileHandles: true` (Section 8.2). Neither side writes it in a log line,
+      an error text or diagnostics (LOG-007); the hub deletes it with its account.
     - `plan`: optional, 1 to 32 bytes of `[A-Za-z0-9 ._-]`: the name of the plan as the program states it.
     - `limits` holds 0 to 8 entries with unique `window` names: `window`, 1 to 32 bytes of
       `[a-z0-9_ ]` (`five_hour`, `seven_day`, `300 min`); `usedPercent`, optional, a whole number from 0
       to 100; `resetsAt`, optional, a K8 time (Section 1); `reached`, true when the program said that the
       limit is reached.
-    - Each entry replaces the earlier report of the same device and `source`. A present list is the whole
-      set of the device: the hub deletes the report of each `source` that it does not name, with its
+    - Each entry replaces the earlier report of the same device, `source` and `key`. A present list is the whole
+      set of the device: the hub deletes the report of each `source` and `key` that it does not name, with its
       address and its limits (THR-149). So a program that signed out, or a daemon whose `sendAccounts` is
       false (it then sends an empty list once after each start), leaves no address at the hub. The empty
       list that asks for the salt after a start also deletes the reports until the next batch gives them.
@@ -433,7 +465,10 @@ Request:
     pass them.
   - The daemon reads only the session files `~/.claude/projects/*/*.jsonl` (with the sub-agent files
     `~/.claude/projects/*/<id>/subagents/**/agent-*.jsonl`, at most 3 folders down) and
-    `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), and of the nearest folder at or
+    `~/.codex/sessions/**/rollout-*.jsonl` (at most 4 folders down), the same files under the configuration folder
+    of each account profile that the record of its runner names (R-788, R-784: `<folder>/projects/` for a
+    profile of Claude Code, the folder of `CLAUDE_CONFIG_DIR`; `<folder>/sessions/` for a profile of Codex, the folder
+    of `CODEX_HOME`), and of the nearest folder at or
     above each working folder that has a `.git`, and is below the home folder, only its `.git` link, the
     `commondir` file of a worktree and the git `config` file (AIS-022). It never opens a credential or
     settings file of the programs. It opens each of these files without following a symbolic link
@@ -443,6 +478,14 @@ Request:
     else the session has no `repository`. On macOS it reads no git file under `~/Documents`,
     `~/Desktop`, `~/Downloads` or `~/Library/Mobile Documents`, so the system asks the operator for no
     access; such a session has no `repository`.
+  - The folders of the profiles (R-788): the daemon reads the record of its runner only when it is a
+    regular file of mode 0600 of its user, of at most 8 MiB, and takes at most 6 profiles that keep the rules of a
+    profile (R-784). It leaves out a folder that does not exist and, on macOS, a folder under one of the guarded
+    folders above. Before it reads, it compares each folder by its real path, with every link resolved, and reads a
+    folder only once, so that no file is counted twice. A session found in more than one folder (a folder copied from
+    another) counts once, in the first: the usual folder, then the folders of the profiles by handle. A session counts
+    for the profile of the folder that it was read from. The limits above, the count of files and the counts-only rule
+    are the same for each folder.
   - Only a daemon that runs as the user of the operator reads the files: the launchd agent and the systemd
     user unit (AIS-024). A daemon whose `HOME` is not set, or is the state folder of the system unit
     (`/var/lib/anima-daemon`), or whose `ANIMA_DAEMON_HOME` is that folder, sends `system_unit`.
@@ -709,6 +752,12 @@ different version, and the batch had an `update` member, it answers 200 with `Ac
 - 200 and 204 acknowledge the metrics batch. A push with no optional answer member gets 204.
   For thread summaries, only the explicit `agentThreads` receipt acknowledges their revisions
   (Section 4.1).
+- `accountProfiles` (R-784): `true` in each answer that carries `accountSalt`, from a hub
+  that takes more than one entry of one `source` in `agentUsage.accounts` (Section 4). A daemon keeps the
+  last value with the salt; absent means false.
+- `profileHandles` (R-787): `true` in each answer that carries `accountSalt`, from a hub that keeps the
+  `profile` of an entry of `agentUsage.accounts` (Section 4). A daemon keeps the last value with the salt; absent
+  means false, and the daemon then sends no `profile`.
 - `accountSalt` (R-313, AIS-022): in each answer to a batch with an `agentUsage.accounts` member,
   the account salt of the hub, 32 bytes in standard base64. The hub makes it once, from a random source,
   and keeps it in its database; it does not change. The daemon keeps it in its state folder with the token
@@ -1154,3 +1203,233 @@ checks the bearer, then the signature, then the body. A refusal is `401 SIGNATUR
 **What a device with no `confirmed` key gets** from K8 (K10 Section 15.8): the push stores metrics, but the hub keeps
 no `agentThreads` summary, no entry of `POST /daemon/v1/threads/entries` and no result of
 `POST /daemon/v1/screen-sharing/vnc`; the renewal and `POST /daemon/v1/keys/fetch` get `401 SIGNATURE_REFUSED`.
+
+## 13. The agent sessions of a node (TH200; THR-286 to THR-288; R-767; R-769)
+
+The hub keeps a reference to each agent session of a node, also a session that Anima did not start. The content of a
+session (prompts, replies, tool input and output) stays on the node. A person reads it through the hub, from the node,
+while the node is up; the hub passes it through and keeps none of it. This section does not change Sections 4.1 and
+4.2: the hub still keeps the summaries and the entries of the threads of a device whose switch of OD-THR19 is on
+(THR-012, OD-THR139).
+
+### 13.1 The references (`sessionReferences`)
+
+`Batch` gains the optional member `sessionReferences`:
+
+```json
+"sessionReferences": {
+  "revision": 7,
+  "sessions": [
+    { "program": "claude_code", "id": "6f0c2d9e-3b1a-4c55-9e7d-2a8b4c6d8e10",
+      "repository": "github.com/example/anima", "title": "Fix the sign-in page",
+      "startedAt": "2026-11-07T22:14:03Z", "activityAt": "2026-11-08T09:58:41Z" }
+  ]
+}
+```
+
+- `revision`: an integer from 1 to 2⁵³ − 1. The daemon keeps it across restarts and makes it greater each time its
+  list changes.
+- `sessions`: the whole list of the node, 0 to 256 rows: the sessions with the newest `activityAt` when the node has
+  more. Each row: `program` (`claude_code` or `codex`); `id`, the identifier of the session in its program, 1 to 64
+  bytes of `[0-9A-Za-z_-]` (as `agentUsage.sessionDays.id`); the optional `repository` (the K8 `repository` rule of
+  Section 4.1); `title`, at most 80 characters with no control character, which the daemon cleans and caps
+  (OD-THR13); `startedAt` and `activityAt` (Section 1 times, activity at or after start). No two rows have the same
+  `program` and `id`. A row holds no prompt, reply or tool text, and no path.
+- A malformed member refuses the batch (`MALFORMED`).
+
+The hub writes the list in the push transaction. Only a strictly greater `revision` replaces the stored list of the
+device, and then the list replaces it whole: a session that is not in the list is removed. A reference keeps its hub
+`id` while its `program` and `id` stay in the list. An absent member leaves the stored list as it is. Device deletion
+removes its references.
+
+After commit, a push with this member gets `200 Accepted` with `sessionReferences`: `{ "revision": <stored revision> }`.
+The daemon sends its list again with each push until an answer names its revision or a greater one.
+
+### 13.2 The read of a session
+
+The daemon listens on no port. It asks the hub for reads with a long request, as it asks for the remote commands of
+K10 Section 6.5.
+
+**`POST /daemon/v1/sessions/reads`.** The body is `{ "device": "<device>" }`. The hub holds the request for at most 25
+seconds. When a person asks to read a session of this device, the hub answers `200` with `SessionReads`:
+
+```json
+{ "reads": [ { "read": "5f0c…", "program": "codex", "id": "019a…", "after": "120" } ] }
+```
+
+with 1 to 4 reads. `read` is a random UUID that names the read. `after`, when present, is a sequence as text: the
+daemon gives the entries after it; when it is absent, the newest entries. When no read comes in 25 seconds, the hub
+answers `204`. The daemon asks again at once after an answer, and after 5 seconds after a failure. At most one such
+request of a device is open at once; a second gets `503 UNAVAILABLE`.
+
+The hub counts a device as up for reads while it holds a request of this route, and for 35 seconds after the start of the last one. A
+read of a device that is not up ends at once with the state `NODE_DOWN` (K1 `AgentSessionReadState`), and so does a
+read that gets no content within 15 seconds.
+
+The daemon holds this request also while the switch of OD-THR19 is off on its computer (R-769). It then
+answers each read with the state `not_shared` and no entries, and it reads the switch before it opens any session file.
+So a person learns that the content stays on that computer (K1 `NOT_SHARED`), not that the node is down. The daemon
+reads the switch again for each read. This design adds no member to a push and no column to the hub: the hub does not
+store the switch, so it cannot give a state that the switch no longer has, and a node that is down is still `NODE_DOWN`.
+No content moves: a `not_shared` answer has only the device, the read and the state.
+
+**`POST /daemon/v1/sessions/content`.** The body is `SessionContent`:
+
+```json
+{ "device": "<device>", "read": "5f0c…", "state": "read", "more": false,
+  "entries": [ { "sequence": 121, "content": { "change": "said" } } ] }
+```
+
+- `state`: `read`; `gone` when the node no longer has the session; or `not_shared` when the switch of OD-THR19 is off
+  on the node. With `gone` or `not_shared`, `entries` is empty and `more` is false.
+- `entries`: 0 to 64, `sequence` strictly increasing from 1 to 2⁵³ − 1, and greater than `after` when the read had one;
+  each `content` a JSON object of at most 32 KiB as JSON, with no NUL in a string or a key: the normalized entry form
+  of Section 4.2.
+- `more`: true when the node has entries after the last one.
+
+The hub answers `204` when it takes the content, and also when no read of this device waits for it (a read that ended,
+or a read of a different device); it then drops the content. A body that breaks a rule gets `400 MALFORMED`, and the
+read that it names ends with the state `UNAVAILABLE`.
+
+The hub keeps the content only in memory, until the answer of the GraphQL read is written: in no table and no log. The
+buffer of the body is wiped when it is dropped, and a refusal never echoes the body (Section 6). The hub waits for at
+most 16 reads at once, and at most 4 of one device; a further read ends with the state `UNAVAILABLE`.
+
+## 14. The copy of a sign-in (TH204, TH205; THR-264; R-770)
+
+The hub asks a node for the login file of one agent program only when a person asks for it with
+`copyAgentSignInToHub`. The daemon reads the file, checks it, and sends it one time. The hub seals it with the
+credential key of the hub (TH204) and keeps the plain bytes only in memory until then. Separately, the daemon
+reports the sign-in state of each program in its batches, so the hub deletes a copy when the person signs out on
+the node.
+
+| Route | Credential | Body limit | Success |
+| --- | --- | --- | --- |
+| `POST /daemon/v1/sign-ins/requests` | Daemon token, `Authorization: Bearer` (and the signature of Section 12 when OD-THR146 says so) | 4 KiB | 200, `SignInRequests`; or 204, empty |
+| `POST /daemon/v1/sign-ins/copy` | As above | 96 KiB | 204, empty |
+
+Both answers carry `Cache-Control: no-store`. Both routes are logged by their template only. No log line, event,
+metric, error text, trace field or `Debug` output of either side holds a byte of a sign-in, its base64, its path,
+its account, or a `request` value (LOG-007).
+
+### 14.1 The switch at the machine (OD-THR145)
+
+A daemon gives a sign-in only for a program that the person permitted at that computer. The hub cannot change
+the switch.
+
+- The file `sign-in-copy.json` in the daemon's folder (Section 2): `{ "programs": ["claude_code", "codex"] }`.
+  At most 4 KiB. Absent, empty or unreadable means "no program". A name that the daemon does not know is ignored.
+  The file has the owner and the mode rules of the daemon's folder (Section 2).
+- `anima-daemon sign-ins allow <program>` and `anima-daemon sign-ins deny <program>` write it (a temporary file in
+  the same folder, then a rename). The desktop app of that computer can write it with the same command.
+- The daemon reads the file again at each request of Section 14.3, so a `deny` applies at once.
+
+### 14.2 The report of the sign-in state (`signIns`)
+
+`Batch` gains the optional member `signIns`:
+
+```json
+"signIns": {
+  "revision": 3,
+  "programs": [
+    { "program": "claude_code", "state": "signed_in", "copy": "permitted" },
+    { "program": "codex", "state": "signed_out", "copy": "off" }
+  ]
+}
+```
+
+- `revision`: an integer from 1 to 2⁵³ − 1. The daemon keeps it across restarts and makes it greater each time
+  its list changes (as Section 13.1).
+- `programs`: 0 to 4 rows, no two with the same `program`. `program` is `claude_code` or `codex`; the hub drops a
+  row of a program that it does not know.
+- `state`: `signed_in`, `signed_out` or `unknown`. The daemon takes it from the status command of BOT-022
+  (`claude auth status`, `codex login status`): the exit code only, with a limit of 10 seconds. It never opens the
+  login file for this. `unknown`: the program is not installed, the command did not end in time, or its exit code
+  has no meaning that BOT-022 names.
+- `copy`: `permitted` (the program is in the file of Section 14.1 and the platform is supported), `off` (it is
+  not in the file), or `unsupported`: Claude Code on macOS, which keeps its sign-in in the Keychain and not in a
+  file (R-767 leaves this not verified; this draft does not read the Keychain); and each program of a daemon
+  that runs as the systemd system unit (AIS-024), which is not the user of the program.
+- The member does not depend on `sendAccounts` or on `agentUsage.state`. It holds no account, address, path or
+  token.
+- The daemon sends it in the first batch after each start, and in each batch after its list changed, until an
+  `Accepted` answer names its revision or a greater one: `Accepted` gains `signIns: { "revision": <stored> }`.
+- A malformed member refuses the batch (`MALFORMED`).
+
+The hub writes the list in the push transaction. Only a strictly greater `revision` replaces the stored list of
+the device. Then, in the same transaction, for each row with `state` `signed_out`, the hub deletes its copy of
+that program when the copy came from this device (`Removal::SignedOut` of TH204) and writes the audit entry
+`agent.sign_in.remove` with the cause `signed_out`. A row with `unknown`, a program with no row, and `copy` `off`
+keep the copy. The deletion of a device deletes each copy that came from it, with the cause `device_removed`.
+
+### 14.3 The request (`POST /daemon/v1/sign-ins/requests`)
+
+This is the long request of Section 13.2, for sign-ins (OD-THR147). The daemon listens on no port.
+
+- The daemon holds this request open only while the file of Section 14.1 names at least one program. The body is
+  `{ "device": "<device>" }`.
+- The hub holds the request for at most 25 seconds. When a person asks for a copy from this device, the hub answers
+  `200` with `SignInRequests`:
+
+  ```json
+  { "requests": [ { "request": "8d2f…", "program": "codex" } ] }
+  ```
+
+  with exactly one request. `request` is a random UUID (version 4, from the OS random source). When no request comes
+  in 25 seconds, the hub answers `204`. The daemon asks again at once after an answer, and after 5 seconds after a
+  failure. At most one such request of a device is open at once; a second gets `503 UNAVAILABLE`.
+- The hub counts a device as up for copies while it holds a request of this route, and for 35 seconds after the
+  start of the last one.
+- A request is single use and short-lived. The hub keeps it in memory only, bound to the operator account of the
+  device, the device and the program. It ends at the first copy of Section 14.5 that names it, 20 seconds after the
+  hub made it, when the mutation that made it ends, and when the hub stops. The hub holds at most one request for
+  each device and at most 4 in all; a further `copyAgentSignInToHub` gets `UNAVAILABLE`.
+
+### 14.4 What the daemon does with a request
+
+In this order. Each step that fails sends the copy of Section 14.5 with that `state` and no `signIn`.
+
+1. The program must be in the file of Section 14.1, read now. Else `off`.
+2. The platform must be supported (Section 14.2, `unsupported`). Else `unsupported`.
+3. The path is fixed for each program, below the home folder of the user that runs the daemon, as the user
+   database names it (not `HOME`, `CLAUDE_CONFIG_DIR` or `CODEX_HOME`): `.claude/.credentials.json` for
+   `claude_code`, `.codex/auth.json` for `codex`. The request names no path, user or account.
+4. The daemon opens each folder of the path below the home folder without following a link (`O_DIRECTORY |
+   O_NOFOLLOW`, relative to the folder above). Each must be owned by the user and not writable by the group or
+   others. It opens the file the same way (`O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`). No file: `missing`.
+5. On the open descriptor (not on the path), the file must be a regular file, owned by the user, with no access for
+   the group or others (mode `0600` or stricter), with one link (`st_nlink` 1), and of 1 to 65 536 bytes. Else
+   `refused` (the type, owner, mode or link) or `too_large`.
+6. The daemon reads at most 65 537 bytes. More than 65 536: `too_large`. The bytes must be UTF-8 and one JSON
+   object; the daemon checks this and reads no member. Else `unreadable`.
+7. It sends the copy one time, with `state` `sent`. It does not send it again after a failure: the person asks
+   again. It wipes each buffer that held the bytes when it is dropped.
+
+The Rust type of the bytes on both sides has no `Debug`, `Display`, `Clone` or `Serialize` that can print them, and
+wipes on drop (as `daemon_core::wire::KeyValue`, Section 9).
+
+### 14.5 The copy (`POST /daemon/v1/sign-ins/copy`)
+
+The body is `SignInCopy`:
+
+```json
+{ "device": "<device>", "request": "8d2f…", "program": "codex", "state": "sent", "signIn": "<standard base64>" }
+```
+
+- `state`: `sent`, `off`, `unsupported`, `missing`, `refused`, `too_large` or `unreadable`. `signIn` is present
+  exactly when `state` is `sent`: the standard base64 of 1 to 65 536 bytes.
+- The hub checks, in this order: the bearer, the signature (OD-THR146), the size, the JSON (`MALFORMED`), the device
+  (`WRONG_DEVICE`). Then it looks for an open request with this `request`, this device and this `program`. When none
+  matches (unknown, ended, of a different device or program), it answers `204` and drops the body, so the route
+  tells nothing about a request.
+- A body that breaks a rule gets `400 MALFORMED`, and the request that it names ends with `UNAVAILABLE`.
+- With `sent`, the hub decodes the bytes, seals them and keeps the copy (TH204: it replaces an earlier copy of that
+  program), writes the audit entry `agent.sign_in.copy`, ends the request and answers `204`. With any other
+  `state`, it ends the request with that state.
+- The hub never echoes the body. It wipes the buffer of the body and of the decoded bytes when it drops them.
+
+### 14.6 What a device with no `confirmed` key gets
+
+OD-THR146 is (A) (R-770): before step 1 of K10 Section 15.11 is built, both routes take the
+daemon token alone, on devices that the operator owns alone, as R-460 permits for the starts of threads; after it,
+both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` does.

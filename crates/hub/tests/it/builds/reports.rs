@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::harness::{claim, create, create_job, data, enrol, hub_at, operator, report};
 use crate::hub::{Hub, error, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_010_a_builder_without_the_lease_cannot_report(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -31,7 +31,7 @@ async fn bld_010_a_builder_without_the_lease_cannot_report(pool: PgPool) {
     assert_eq!(reported["reportBuildJob"]["state"], "BUILDING");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_049_a_token_in_a_log_line_is_redacted_before_it_is_stored(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -69,7 +69,7 @@ async fn bld_049_a_token_in_a_log_line_is_redacted_before_it_is_stored(pool: PgP
     assert_eq!(data(log)["buildJobLog"][2]["sequence"], 3);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_048_a_job_keeps_the_last_2_mib_of_its_log(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -97,7 +97,7 @@ async fn log_size(pool: &PgPool) -> (i64, i64) {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_048_short_and_blank_lines_cannot_keep_unbounded_rows(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -123,7 +123,7 @@ async fn bld_048_short_and_blank_lines_cannot_keep_unbounded_rows(pool: PgPool) 
     assert_eq!(rows, 2 * 1024 * 1024 / 65);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_048_the_log_is_read_a_page_at_a_time(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -152,7 +152,7 @@ async fn bld_048_the_log_is_read_a_page_at_a_time(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_004_a_log_page_costs_by_its_size(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -181,7 +181,7 @@ async fn stored_lines(pool: &PgPool) -> Vec<String> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_049_a_key_block_split_across_reports_keeps_none_of_its_body(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -216,7 +216,7 @@ async fn bld_049_a_key_block_split_across_reports_keeps_none_of_its_body(pool: P
     assert_eq!(stored_lines(&pool).await.last().unwrap(), "AttemptTwo");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_26_an_uploaded_report_needs_the_files_of_its_upload_urls(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -257,7 +257,7 @@ async fn d_26_an_uploaded_report_needs_the_files_of_its_upload_urls(pool: PgPool
     assert_eq!(job, ("uploading".to_owned(), true));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_002_a_version_that_is_not_new_is_refused(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

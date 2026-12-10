@@ -5,11 +5,13 @@ mod container;
 mod pairing;
 pub(crate) mod public;
 mod removal;
+mod restart;
 mod socket;
 pub mod terminal;
 mod wire;
 
 pub(crate) use apply::verify_candidate;
+pub use restart::exit_status;
 
 use std::{
     io,

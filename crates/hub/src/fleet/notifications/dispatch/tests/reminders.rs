@@ -21,7 +21,7 @@ fn reminder() -> Reminder {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_010_a_reminder_is_sent_through_the_channels_with_its_own_words(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -71,7 +71,7 @@ async fn rem_010_a_reminder_is_sent_through_the_channels_with_its_own_words(pool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_008_an_ntfy_channel_with_a_short_topic_gets_no_reminder(pool: PgPool) {
     let (server, _egress) = answering(NO_CONTENT).await;
     let settings = Settings::Ntfy(NtfySettings {
@@ -104,7 +104,7 @@ async fn rem_008_an_ntfy_channel_with_a_short_topic_gets_no_reminder(pool: PgPoo
     assert_eq!(channels, [Uuid::from(random)]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_008_a_rule_with_no_channels_uses_each_channel_that_is_on_by_default(pool: PgPool) {
     let (server, _egress) = answering(NO_CONTENT).await;
     let chosen = channel(&pool, "chosen", webhook(&server)).await;

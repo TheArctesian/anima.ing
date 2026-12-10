@@ -123,7 +123,10 @@
       "sources",
       "extensions",
       "events",
-      "access"
+      "access",
+      "jobs",
+      "credentials",
+      "containers"
     ],
     "timeline": [
       "events"
@@ -137,7 +140,17 @@
       "devices",
       "events",
       "checkout",
-      "jobs"
+      "jobs",
+      "projects"
+    ],
+    "bots": [
+      "access",
+      "agent_threads",
+      "credentials",
+      "devices",
+      "events",
+      "projects",
+      "sources"
     ],
     "code_previews": [
       "access",

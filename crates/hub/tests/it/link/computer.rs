@@ -79,7 +79,7 @@ async fn devices(hub: &Hub, token: &str) -> Vec<Value> {
     edges.iter().map(|edge| edge["node"].clone()).collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_the_computer_that_joined_trades_the_claim_for_a_code_of_its_new_device(
     pool: PgPool,
 ) {
@@ -130,7 +130,7 @@ async fn hm_t33_the_computer_that_joined_trades_the_claim_for_a_code_of_its_new_
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_a_claim_from_another_computer_of_the_link_is_refused_and_spent(pool: PgPool) {
     let link = computer_link(&[("other", "::9")]);
     let (hub, token) = hub_over(&pool, &link).await;
@@ -149,7 +149,7 @@ async fn hm_t33_a_claim_from_another_computer_of_the_link_is_refused_and_spent(p
     assert_eq!(devices(&hub, &token).await, Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_a_claim_from_off_the_link_spends_nothing(pool: PgPool) {
     let link = computer_link(&[("other", "::9")]);
     let (hub, token) = hub_over(&pool, &link).await;
@@ -161,7 +161,7 @@ async fn hm_t33_a_claim_from_off_the_link_spends_nothing(pool: PgPool) {
     assert!(enrolled["errors"].is_null(), "{enrolled}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_a_new_install_cancels_the_open_invites_of_its_name(pool: PgPool) {
     let link = computer_link(&[]);
     let (hub, token) = hub_over(&pool, &link).await;
@@ -177,7 +177,7 @@ async fn hm_t33_a_new_install_cancels_the_open_invites_of_its_name(pool: PgPool)
     assert!(stored.contains("invitesCancelled"), "{stored}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_a_name_that_two_devices_of_the_link_have_gets_no_install_code(pool: PgPool) {
     let link = computer_link(&[("build-1", "::8"), ("build-1", "::9")]);
     let (hub, token) = hub_over(&pool, &link).await;
@@ -188,7 +188,7 @@ async fn hm_t33_a_name_that_two_devices_of_the_link_have_gets_no_install_code(po
     assert!(made["data"].is_null(), "{made}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_a_second_install_of_a_computer_on_the_link_gets_a_claim_and_keeps_its_device(
     pool: PgPool,
 ) {
@@ -212,7 +212,7 @@ async fn hm_t33_a_second_install_of_a_computer_on_the_link_gets_a_claim_and_keep
     assert_eq!(invites, 1, "one invite only");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hm_t33_the_install_needs_a_signed_in_operator(pool: PgPool) {
     let link = computer_link(&[]);
     let (hub, _) = hub_over(&pool, &link).await;

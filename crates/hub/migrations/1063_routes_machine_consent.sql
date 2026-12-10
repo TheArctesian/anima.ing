@@ -1,4 +1,4 @@
--- The consent at the machine of a public route (range 1060-1079; K10 version 0.7, Sections 4 and
+-- The consent at the machine of a public route (range 1060-1079; K10 version 0.8, Sections 4 and
 -- 6.4.2; OD-HOST-43, R-390, SF-391, task H21).
 --
 -- `machine_consent_at`: the time of the last claim of the device of the route whose member

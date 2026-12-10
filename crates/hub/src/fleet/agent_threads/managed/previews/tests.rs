@@ -23,7 +23,7 @@ async fn workspace(pool: &PgPool) -> (Request, DateTime<Utc>) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn retries_preserve_the_grant_and_cannot_rebind_its_port(pool: PgPool) {
@@ -58,7 +58,7 @@ async fn retries_preserve_the_grant_and_cannot_rebind_its_port(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn grants_are_bound_to_the_person_and_workspace_generation(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn grants_are_bound_to_the_person_and_workspace_generation(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn managed_previews_require_the_current_workspace_owner(pool: PgPool) {
@@ -168,7 +168,7 @@ async fn managed_previews_require_the_current_workspace_owner(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_forward_session_spends_one_handoff_and_leaves_no_browser_authority(pool: PgPool) {

@@ -23,6 +23,9 @@ pub struct AgentAccount {
     /// The email address that the program is signed in with, of the newest report: personal
     /// data, for the person's own clients only (THR-149). Null for an API key or a builder token.
     address: Option<String>,
+    /// The handle of the account profile of the newest report, as the person named it on the
+    /// device (OD-E37); null for the usual folder of the program.
+    profile: Option<String>,
     /// The name of the plan as the program states it.
     plan: Option<String>,
     /// The limit windows of the newest report; the limit is the account's, shared by its devices.
@@ -59,6 +62,7 @@ impl AgentAccount {
                 .address
                 .filter(|_| person)
                 .map(|one| one.reveal().to_owned()),
+            profile: group.profile.map(|one| one.reveal().to_owned()),
             plan: group.plan,
             limits: group
                 .limits

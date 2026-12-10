@@ -7,7 +7,7 @@ fn input_with(name: &str, scope: &str, permissions: &[&str]) -> Value {
     wanted
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_login_token_makes_a_write_key_with_a_permission_and_the_audit_entry_lists_it(
     pool: PgPool,
 ) {
@@ -54,7 +54,7 @@ async fn r_335_a_login_token_makes_a_write_key_with_a_permission_and_the_audit_e
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_read_key_cannot_hold_a_permission_and_a_repeat_is_kept_once(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let response = create(&hub, &token, input_with("read", "READ", &["DEVICE_LEASE"])).await;
@@ -72,7 +72,7 @@ async fn r_335_a_read_key_cannot_hold_a_permission_and_a_repeat_is_kept_once(poo
     assert_eq!(key["permissions"], json!(["DEVICE_POLICY"]), "{response}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_the_database_refuses_a_permission_on_a_read_key(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     made(&hub, &token, "reader", "READ").await;
@@ -84,7 +84,7 @@ async fn r_335_the_database_refuses_a_permission_on_a_read_key(pool: PgPool) {
     assert!(refused.is_err());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_only_a_login_or_browser_token_grants_a_permission_never_an_api_key(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let secret = secret(&hub, &token, "writer", "WRITE").await;
@@ -101,7 +101,7 @@ async fn r_335_only_a_login_or_browser_token_grants_a_permission_never_an_api_ke
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_a_key_reads_its_own_permissions_and_a_login_token_has_none(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let holder = create(

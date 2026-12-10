@@ -143,6 +143,10 @@ pub struct Runner {
     /// only.
     said: accounts::Said,
     model_asks: models::Asks,
+    /// The asks of the accounts that no thread reported (DEF-019).
+    account_asks: accounts::Asks,
+    /// The account profiles of the programs (R-784): in the record of the runner.
+    profiles: accounts::Profiles,
     project_creations: projects::Creations,
     /// The skills of Codex in the folders of new threads (TH117): in memory only.
     folder_skills: calls::FolderSkills,
@@ -180,6 +184,8 @@ pub async fn run(
     daemon_env: Vec<(String, String)>,
     stop: impl Future<Output = ()>,
 ) -> Result<(), RunnerError> {
+    // Before the holder or any agent of this uid exists, so none can hold the name first.
+    let owner = socket::bind_owner()?;
     let dir = link::control_folder(daemon_dir)?;
     record::private_folder(&dir)?;
     let _lock = record::lock(&dir)?;
@@ -221,6 +227,8 @@ pub async fn run(
         walked: calls::Walked::default(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        account_asks: accounts::Asks::default(),
+        profiles: accounts::Profiles::kept(saved.profiles),
         project_creations: projects::Creations::default(),
         folder_skills: calls::FolderSkills::default(),
         attached: attachments::Attachments::at(&dir),
@@ -231,7 +239,7 @@ pub async fn run(
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);
-    let outcome = runner.listen(&mut stop).await;
+    let outcome = runner.listen(owner, &mut stop).await;
     runner.terminals.shutdown().await;
     outcome
 }
@@ -244,9 +252,7 @@ impl Runner {
             (Step::Log(what), _) => self.note(Kind::Stop, Some(id), what),
             (Step::Change(change), _) => self.publish(id, change),
             (Step::Queued(queued), _) => self.queued_went(id, queued, last_write),
-            (Step::Account(facts), Some(program)) => {
-                self.said.accounts.note(program, *facts, chrono::Utc::now());
-            }
+            (Step::Account(facts), Some(program)) => self.account_reported(id, program, *facts),
             (Step::Models(models), Some(program)) => {
                 self.said.models.note(program, models, chrono::Utc::now());
             }
@@ -260,6 +266,7 @@ impl Runner {
                 | Step::EndChildren
                 | Step::EndProgram
                 | Step::Workspace
+                | Step::Checkpoint
                 | Step::SideChatReady,
                 _,
             ) => {}
@@ -309,14 +316,7 @@ impl Runner {
                 thread.expect_queue_receipt(queued, line);
             }
             let Some(action) = step.command(&key) else {
-                if step == Step::SideChatReady && !self.side_chat_ready(id).await {
-                    return Err(NotSent::Held);
-                }
-                if step == Step::Workspace {
-                    self.look_at_workspace(id).await;
-                    self.git_turn_ended(id);
-                }
-                self.own_step(id, step, last_write);
+                self.apply_own_step(id, step, last_write).await?;
                 continue;
             };
             let write = matches!(action, Action::Write { .. });
@@ -340,6 +340,11 @@ impl Runner {
                 self.revoke_tree_mcp(thread);
             }
             self.link.suppress_git_root(thread);
+        }
+        if let Action::Write { thread, .. } = &action
+            && let Ok(thread) = Uuid::parse_str(thread)
+        {
+            self.interrupt_review_checkpoint(thread);
         }
         let kept = matches!(
             action,

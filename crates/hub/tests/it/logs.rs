@@ -117,7 +117,7 @@ async fn api_010_h_5_an_unreachable_database_is_logged_by_kind_at_both_edges() {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_5_a_failed_token_lookup_at_the_edge_is_logged_with_its_sqlstate(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

@@ -62,7 +62,7 @@ async fn rows_with(pool: &PgPool, table: &str, text: &str) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_a_signed_in_caller_gets_the_problems_and_never_a_value(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let answer = hub
@@ -94,7 +94,7 @@ async fn host_022_a_signed_in_caller_gets_the_problems_and_never_a_value(pool: P
     assert_eq!(check["problems"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_a_command_is_converted_or_refused_with_a_code(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let command = "docker run -d --name web -p 8080:80 -e TZ=UTC nginx:1.27";
@@ -119,7 +119,7 @@ async fn host_022_a_command_is_converted_or_refused_with_a_code(pool: PgPool) {
     assert!(!answer.to_string().contains(SECRET), "{answer}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_a_caller_who_is_not_signed_in_gets_no_answer(pool: PgPool) {
     let (hub, _) = signed_in(&pool).await;
     for (document, variables) in [
@@ -132,7 +132,7 @@ async fn host_022_a_caller_who_is_not_signed_in_gets_no_answer(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_a_read_key_uses_both_queries(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let input = json!({ "name": "agent", "scope": "READ", "madeFor": "AGENT",
@@ -156,7 +156,7 @@ async fn host_022_a_read_key_uses_both_queries(pool: PgPool) {
     assert_eq!(answer["data"]["composeFromDockerRun"]["service"], "redis");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_the_text_of_the_caller_reaches_no_log_event_or_audit_entry(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -215,7 +215,7 @@ fn copies(field: &str, argument: &str, selection: &str, count: usize) -> (String
     (document, Value::Object(variables))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn host_022_one_request_holds_at_most_four_checks_or_conversions(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for (field, argument, selection) in [

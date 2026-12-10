@@ -16,7 +16,7 @@ async fn context(hub: &LocationHub, event: uuid::Uuid) -> Value {
     answer["data"]["transferContext"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_145_the_context_of_a_transfer_gives_the_roles_and_the_operator_apart(pool: PgPool) {
     let hub = LocationHub::new(&pool).await;
     let place: uuid::Uuid = sqlx::query_scalar(

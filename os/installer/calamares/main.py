@@ -35,7 +35,8 @@ def run():
                                  '-variant', gs.value('keyboardVariant') or ''],
                                 check=True, capture_output=True, text=True).stdout
         libcalamares.job.setprogress(0.05)
-        request = {'system': '@installedSystem@', 'selected': selected[0],
+        system = json.loads(Path('/run/anima-installer-profiles.json').read_text())['system']
+        request = {'system': system, 'selected': selected[0],
                    'data': selected[1:], 'hashed_password': hashed, 'keymap': keymap,
                    'confirmed': [{key: disk.get(key) for key in
                                   ('path', 'maj:min', 'size', 'model', 'serial')}
@@ -53,10 +54,29 @@ def run():
     return None
 
 
+def journal_pipe():
+    """The stderr of the native installer goes to the journal; it holds tool output, never secrets."""
+    try:
+        return subprocess.Popen(['systemd-cat', '--identifier=anima-install', '--priority=err'],
+                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
 def native_install(request):
-    with subprocess.Popen(['@installerProgram@', 'install', '--system', '@installedSystem@'],
+    journal = journal_pipe()
+    try:
+        run_native(request, journal.stdin if journal else subprocess.DEVNULL)
+    finally:
+        if journal:
+            journal.stdin.close()
+            journal.wait(timeout=5)
+
+
+def run_native(request, diagnostics):
+    with subprocess.Popen(['@installerProgram@', 'install', '--systems', '@installedSystems@'],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True) as process:
+                          stderr=diagnostics, text=True) as process:
         process.stdin.write(json.dumps(request))
         process.stdin.close()
         succeeded = False

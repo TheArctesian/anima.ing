@@ -39,11 +39,13 @@ fn signed_in(request: Request) -> Request {
 fn parts(pool: &PgPool, live: &Live) -> Dependencies {
     Dependencies {
         reminders: live.clone(),
+        session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        sign_in_copies: anima_hub::fleet::bots::sign_ins::requests::CopyRequests::default(),
         ..dependencies(pool, fixed_clock(), Bus::new(16))
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_008_reminder_firings_gives_a_firing_when_it_is_sent_and_counts_the_subscription(
     pool: PgPool,
 ) {
@@ -108,7 +110,7 @@ async fn rem_008_reminder_firings_gives_a_firing_when_it_is_sent_and_counts_the_
     assert_eq!(live.open(), 0, "a closed subscription is not counted");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_008_reminder_firings_refuses_a_request_with_no_sign_in(pool: PgPool) {
     let live = Live::default();
     let schema = build_schema(parts(&pool, &live));

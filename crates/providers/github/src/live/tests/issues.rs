@@ -98,3 +98,17 @@ fn prj_031_the_comments_fixture_parses_in_order() {
     assert_eq!(thread[1].author_login, "ghost");
     assert_eq!(thread[1].body, "");
 }
+
+#[test]
+fn th193_one_comment_is_read_again_by_its_id() {
+    let request = comments::one_request(REPOSITORY, 9001).unwrap();
+    assert_eq!(
+        path_and_query(&request),
+        "/repos/sample-org/sample-repo/issues/comments/9001"
+    );
+    let body = fixture("live_issue_comments.json");
+    let first = serde_json::from_slice::<Vec<serde_json::Value>>(&body).unwrap()[0].clone();
+    let one = comments::one_parse(&ok(&serde_json::to_vec(&first).unwrap())).unwrap();
+    assert_eq!(one.id, 9001);
+    assert_eq!(one.body, "First reply.");
+}

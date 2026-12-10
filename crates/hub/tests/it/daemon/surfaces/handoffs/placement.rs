@@ -9,7 +9,7 @@ use uuid::Uuid;
 pub(super) const OTHER: &str = "0190a000-0000-7000-8002-000000000003";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn automatic_move_waits_for_headroom_and_stays_bound_to_the_selected_node(pool: PgPool) {
@@ -142,7 +142,7 @@ async fn automatic_move_waits_for_headroom_and_stays_bound_to_the_selected_node(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn withdrawing_an_unplaced_move_never_fences_the_source(pool: PgPool) {
@@ -161,7 +161,7 @@ async fn withdrawing_an_unplaced_move_never_fences_the_source(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn placement_expiry_leaves_the_source_running_and_allows_a_new_request(pool: PgPool) {

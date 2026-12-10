@@ -31,7 +31,7 @@ fn roots(repository: &Value, resource: &Value) -> [(&'static str, Value); 5] {
     ]
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_002_every_root_is_conflict_while_projects_is_off(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;

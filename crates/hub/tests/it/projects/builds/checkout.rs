@@ -15,7 +15,7 @@ use self::fixture::{CHECKOUT, Fixture, MINT, REVOKE};
 use crate::sources::stub::Reply;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn a_private_build_releases_only_once_on_its_capable_project_pin_and_revokes_on_end(
@@ -65,7 +65,7 @@ async fn a_private_build_releases_only_once_on_its_capable_project_pin_and_revok
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn a_lease_can_report_during_mint_and_expiry_prevents_release(pool: PgPool) {

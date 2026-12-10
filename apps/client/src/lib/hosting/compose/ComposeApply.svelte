@@ -4,6 +4,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import RepositorySource, { type Source } from './RepositorySource.svelte';
   import ComposeEditor from './ComposeEditor.svelte';
   import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
@@ -20,6 +21,8 @@
   let targets = $state.raw<readonly ApplyTarget[] | null>(null);
   let target = $state('');
   let compose = $state('');
+  let fromRepository = $state(false);
+  let source = $state<Source>({ repository: '', ref: '', path: 'compose.yaml', follow: 'PINNED' });
   let environment = $state('');
   let applicationId = $state('');
   let draftId = '';
@@ -36,7 +39,9 @@
 
   const encoder = new TextEncoder();
   const fileLimit = $derived(encoder.encode(compose).length > 256 * 1024 || encoder.encode(environment).length > 64 * 1024);
-  const ready = $derived(target !== '' && compose.trim() !== '' && !fileLimit && syntax?.syntaxValid !== false);
+  const sourceReady = $derived(source.repository !== '' && source.ref.trim() !== '' && source.path.trim() !== '');
+  const fileReady = $derived(compose.trim() !== '' && syntax?.syntaxValid !== false);
+  const ready = $derived(target !== '' && !fileLimit && (fromRepository ? sourceReady : fileReady));
 
   onDestroy(() => {
     clearTimeout(timer);
@@ -81,14 +86,16 @@
     problem = '';
     const id = applicationId.trim();
     if (id === '' && draftId === '') draftId = crypto.randomUUID();
-    const answer = await calls.queue({
+    const common = {
       deviceId: target,
       applicationId: id === '' ? draftId : id,
-      composeFile: compose,
       environmentFile: environment === '' ? null : environment,
       pull: id === '' || pull,
       keepPrevious,
-    });
+    };
+    const answer = fromRepository
+      ? await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() })
+      : await calls.queue({ ...common, composeFile: compose });
     sending = false;
     if (!open) return;
     if (!answer.ok) {
@@ -175,7 +182,21 @@
               {#each targets as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
             </Select>
           </label>
-          <ComposeEditor calls={calls} bind:compose bind:environment bind:syntax tooLarge={fileLimit} />
+          <div class="source" role="radiogroup" aria-label="Source">
+            <label><input type="radio" bind:group={fromRepository} value={false} /> Paste a file</label>
+            <label><input type="radio" bind:group={fromRepository} value={true} /> From a repository</label>
+          </div>
+          {#if fromRepository}
+            <RepositorySource {calls} bind:source />
+            <details open={environment !== ''}>
+              <summary>Environment file</summary>
+              <label class="field">Variables
+                <textarea rows="4" placeholder="NAME=value" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={environment}></textarea>
+              </label>
+            </details>
+          {:else}
+            <ComposeEditor calls={calls} bind:compose bind:environment bind:syntax tooLarge={fileLimit} />
+          {/if}
           <details open={applicationId !== ''}>
             <summary>Update an existing application</summary>
             <label class="field">Application ID
@@ -228,7 +249,8 @@
     cursor: pointer;
   }
 
-  .track {
+  .track,
+  .source {
     display: flex;
     flex-wrap: wrap;
     align-items: end;

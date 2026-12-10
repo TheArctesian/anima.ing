@@ -150,6 +150,10 @@ stops a run after two hours. It is sandboxed: the file system is read-only excep
 - **The certificate.** The certificate container issues it again.
 - **The database passwords.** A new host makes new ones (`deploy/bin/make-secrets`); the roles of its new database take them at the first start.
 - **The file `.env`, the `restic` secret files, and the updater key and the R2 keys of a hub that publishes releases.**
+- **The rows of `bots.hub_sign_ins`.** These are the sealed copies of the sign-ins of agent programs that the hub
+  keeps for its bots (THR-264). They never leave the hub: the dump keeps the table and leaves out its rows, and the
+  `.counts` file does not name it. After a restore, each bot on the hub is Broken until the person copies a sign-in
+  to the hub again.
 
 To restore on a new server, or to move the hub, follow [restore-and-move.md](../../docs/procedures/restore-and-move.md).
 

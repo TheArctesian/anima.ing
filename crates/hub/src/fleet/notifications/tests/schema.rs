@@ -12,7 +12,7 @@ use crate::{
     ids::ChannelId,
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_007_settings_are_seeded_with_the_default_days_and_stay_one_row(pool: PgPool) {
     let settings = sql::installation_settings(&pool).await.unwrap();
 
@@ -39,7 +39,7 @@ async fn not_007_settings_are_seeded_with_the_default_days_and_stay_one_row(pool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_006_certificate_days_hold_one_to_five_values_of_one_to_365(pool: PgPool) {
     for days in [
         "'{}'",
@@ -59,7 +59,7 @@ async fn not_006_certificate_days_hold_one_to_five_values_of_one_to_365(pool: Pg
     assert_eq!(refusal(&pool, accepted).await, None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_kinds_are_the_lower_snake_notification_kinds(pool: PgPool) {
     let id = channel(&pool, "ops").await;
     let insert = |kind: &str| {
@@ -91,7 +91,7 @@ async fn not_001_kinds_are_the_lower_snake_notification_kinds(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_the_event_log_accepts_source_notification_and_still_metrics(pool: PgPool) {
     sqlx::query("select events.ensure_day_partition('event_log', now())")
         .execute(&pool)
@@ -119,7 +119,7 @@ async fn not_004_the_event_log_accepts_source_notification_and_still_metrics(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_deleting_a_check_removes_its_links_settings_and_state(pool: PgPool) {
@@ -153,7 +153,7 @@ async fn not_003_deleting_a_check_removes_its_links_settings_and_state(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_002_deleting_a_channel_removes_links_and_queue_but_keeps_deliveries(pool: PgPool) {
@@ -197,7 +197,7 @@ async fn not_002_deleting_a_channel_removes_links_and_queue_but_keeps_deliveries
     assert_eq!(remaining[&check(PING)], [kept]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_a_channel_name_is_unique(pool: PgPool) {
     channel(&pool, "ops").await;
     let mut conn = pool.acquire().await.unwrap();
@@ -214,7 +214,7 @@ async fn not_002_a_channel_name_is_unique(pool: PgPool) {
     assert!(matches!(error, Error::NameTaken));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_an_ok_delivery_has_no_reason_and_a_failed_one_has_one(pool: PgPool) {
     sqlx::query("select notifications.ensure_day_partition(now())")
         .execute(&pool)

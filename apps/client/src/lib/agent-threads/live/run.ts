@@ -10,13 +10,15 @@ import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
-import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
+import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
 import { refusedFrom, type RefusedOutcome } from './refusals';
 import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
 import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
+import { profilesFrom, type ProfilesAction, type ProfilesOutcome } from './wire/profiles';
+import type { StartAction } from './wire/start';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -109,12 +111,13 @@ export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
-  | PullRequestOutcome
+  | GitOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
   | ExecutionOutcome
   | CommandsOutcome
+  | ProfilesOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -140,24 +143,14 @@ export type Action =
   | EarlierAction
   | ExecutionAction
   | WorkspaceChangesAction
-  | WorkspacePullRequestAction
+  | GitAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
+  | ProfilesAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
-  | {
-      readonly call: 'start';
-      readonly program: Program;
-      readonly folder: string;
-      readonly mode: Mode;
-      readonly model: string | null;
-      readonly effort: Effort | null;
-      readonly speed?: string;
-      readonly prompt: string;
-      /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
-      readonly program_path?: string;
-    }
+  | StartAction
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
   | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
   | AttachAction
@@ -317,8 +310,10 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return earlierFrom(value.updates, updateFrom);
     case 'local_terminal':
       return terminalFrom(value.terminal);
+    case 'profiles':
+      return profilesFrom(value.profiles);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
 }
 

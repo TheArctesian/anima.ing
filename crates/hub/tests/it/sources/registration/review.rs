@@ -58,7 +58,7 @@ async fn given_up(served: &Served, browser: &Browser, path: &str) {
     assert!(sent.is_err(), "the browser gave up");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_dropped_installed_request_still_ends_connected_with_one_account(pool: PgPool) {
     let served = served(&pool, Duration::from_millis(50)).await;
     let (mut browser, s1) = at_github(&served).await;
@@ -82,7 +82,7 @@ async fn prj_039_a_dropped_installed_request_still_ends_connected_with_one_accou
     assert_eq!(accounts(&pool).await, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_created_request_dropped_mid_conversion_reaches_app_created_and_is_audited(
     pool: PgPool,
 ) {
@@ -108,7 +108,7 @@ async fn prj_039_a_created_request_dropped_mid_conversion_reaches_app_created_an
     assert!(done.body.contains("GitHub is connected."), "{}", done.body);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_prj_041_unbound_hits_on_installed_make_no_github_call(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, s1) = at_github(&served).await;
@@ -130,7 +130,7 @@ async fn net_002_prj_041_unbound_hits_on_installed_make_no_github_call(pool: PgP
     assert_eq!(shown(&served.kit).await, before, "nothing changed");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_wakes_from_the_bound_browser_within_the_spacing_make_one_github_call(
     pool: PgPool,
 ) {
@@ -150,7 +150,7 @@ async fn net_002_wakes_from_the_bound_browser_within_the_spacing_make_one_github
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_a_cross_site_hit_on_created_leaves_the_attempt_unchanged(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, s1) = at_github(&served).await;
@@ -174,7 +174,7 @@ async fn prj_041_a_cross_site_hit_on_created_leaves_the_attempt_unchanged(pool: 
     assert_eq!(accounts(&pool).await, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_a_second_start_returns_the_same_state_and_the_first_return_still_exchanges(
     pool: PgPool,
 ) {
