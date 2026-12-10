@@ -35,4 +35,6 @@ rm runner.tar.gz
 # run.sh reads these two files: the PATH and the environment of each step of a job.
 printf '%s\n' "$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" > .path
 printf '%s\n' LANG=en_US.UTF-8 HOMEBREW_NO_AUTO_UPDATE=1 > .env
+# The job fails at once with no Rust when these are missing; check them before the image is kept.
+test -s .path && test -s .env && ! test -e runner.tar.gz
 echo "prepare-vm: done"

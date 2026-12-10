@@ -53,4 +53,14 @@ done
 # The script goes in as an argument, not on standard input, so that no command of it reads its rest.
 tart exec "$BASE_VM" /bin/sh -c "$(cat "$here/prepare-vm")" prepare-vm \
   "$RUNNER_VERSION" "$RUNNER_SHA256" "$toolchain" "$grow"
+# A stop from the host can end the VM before macOS writes its last files to the disk: the
+# first base VM lost the PATH file of the runner that way. Shut down from inside and wait.
+tart exec "$BASE_VM" /bin/sh -c 'sync && sudo shutdown -h now' >/dev/null 2>&1 || true
+waited=0
+while kill -0 "$pid" 2>/dev/null; do
+  [ "$waited" -lt 120 ] || { echo "build-image: $BASE_VM did not shut down in 120s" >&2; exit 1; }
+  sleep 2
+  waited=$((waited + 2))
+done
+trap - EXIT
 echo "build-image: $BASE_VM is ready ($CPUS cores, $MEMORY_MB MB, Rust $toolchain, runner $RUNNER_VERSION)"
