@@ -234,6 +234,7 @@ are private to `events`.
 | `agent_usage` (R-135, operator, 2026-11-17; AIS-020; AU-2) | `devices` (`Device`, `list` only) |
 | `containers` (work, new; R-149, operator, 2026-11-18; HOST-001, HOST-010) | `devices` (`Device`, `get`, `Error` only), `ssh` (`link`, `FixedCommand`, `HexDigits`, `CommandOutput`, `LinkError` only), `credentials` (`Vault` only) |
 | `catalogue` (work, new; R-299, R-300; HOST-047; task H38) | — (no domain; the crate `catalogue` and the leaf `ids` only) |
+| `catalogue` (R-786, adds; AOS-051) | — (no domain); the crate `anima-os-hardware` (`Profile` only) |
 | `routes` (work, new; R-302, R-299; HOST-046; task H21) | `devices` (`get`, `Device`, `Error` only), `events` (the trail types), `credentials` (`Vault`, `Secret`, `Sealed`, `Error` only); the leaves `targets` (`resolve_checked`, `connect`, `on_link`, `AddressPolicy`) and `config`; the crate `anima-route-proxy` (`wire` only) |
 | `metrics` (R-135, adds) | `agent_usage` (`record` only, in the push transaction) |
 | `metrics` (TH21, adds) | `agent_threads` (`record_announced` only, in the push transaction) |
@@ -281,7 +282,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `containers` (R-149; R-150 adds) | `access` | the `Authenticated` guard on `containers`, `containerLog`, `containerDetail`, `containerStorage`, `containerNetworks`, `containerImageUpdates`, `composeFileCheck` and `composeFromDockerRun`; `containerLog` and `containerDetail` join `API_KEY_REFUSED_ROOTS` (a log, a command or a label can hold a secret) |
 | `containers` (AnimaOS Hosting, adds) | `events`, `jobs` | operator context for queueing, readback of container actions and Compose applies, and matching Docker inventory to completed applies |
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
-| `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry` and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
+| `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
@@ -957,6 +958,8 @@ pub fn entry(id: &str) -> Option<&'static Listed>;
 /// the machine needs "Open to the network" (R-229). It never installs: task H6 is not built.
 pub fn install(listed: Option<&Listed>) -> Install;
 ```
+
+`hardwareProfiles` (R-786, AOS-051) lists each GPU hardware profile of Anima OS from `Profile` of the crate `anima-os-hardware`, in the order of `Profile::ALL`; a test of that crate compares each fact with `os/profiles/*.nix`. It reads no file and no machine, and nothing changes it.
 
 A `Listed` holds the entry, the text of its Compose file (with no secret: each secret is a variable that the install makes) and the names of the variables of its example environment file, never a value. `installCatalogueEntry` checks only the form of the device ID; it reads no device row and writes no audit entry, because it changes nothing.
 

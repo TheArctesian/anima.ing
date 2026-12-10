@@ -1,4 +1,5 @@
 //! HOST-047; an agent may install an entry of the tested catalogue (R-234), never a shell (OD-HOST-54).
+//! AOS-051: the read list of the GPU hardware profiles of Anima OS.
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -6,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::super::DeviceTool;
-use crate::catalogue::{install, list, show};
+use crate::catalogue::{install, list, profiles, show};
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
 use crate::mcp::catalogue::Access;
@@ -16,6 +17,10 @@ use crate::mcp::outcome::ToolError;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ProfilesInput {}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,6 +47,7 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
     match tool {
         DeviceTool::CatalogueShow => show_definition(),
         DeviceTool::CatalogueInstall => install_definition(),
+        DeviceTool::CatalogueProfiles => profiles_definition(),
         _ => list_definition(),
     }
 }
@@ -58,6 +64,7 @@ pub async fn call(
     match tool {
         DeviceTool::CatalogueShow => show_entry(hub, arguments).await,
         DeviceTool::CatalogueInstall => install_entry(hub, arguments).await,
+        DeviceTool::CatalogueProfiles => list_profiles(hub, arguments).await,
         _ => list_entries(hub, arguments).await,
     }
 }
@@ -179,5 +186,36 @@ async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value
         ("reason", json!(answer.reason)),
         ("needsOpenToNetwork", json!(answer.needs_open_to_network)),
         ("apply", json(&answer.apply)),
+    ])))
+}
+
+fn profiles_definition() -> Definition {
+    Definition::new::<ProfilesInput>(
+        "anima_catalogue_profiles",
+        Access::Read,
+        Effect::Reads,
+        "The GPU hardware profiles of Anima OS (AOS-051): the firmware and the drivers of one GPU \
+         vendor each, from the modules of os/profiles/. For Anima OS only. No machine is reached, \
+         and nothing here enables a profile on a device.",
+    )
+    .returns(&[
+        ("count", "integer", "How many profiles are listed."),
+        (
+            "profiles",
+            "array",
+            "One profile each: name (amd, intel or nvidia), vendor, pciVendor (0x and four \
+             hexadecimal digits), firmware (folders of linux-firmware), graphicsPackages, \
+             reviewed (true for each module of os/profiles/) and notice (the fixed text that the \
+             profile is for Anima OS only).",
+        ),
+    ])
+}
+
+async fn list_profiles(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let ProfilesInput {} = parse(arguments)?;
+    let found = profiles::fetch(hub).await?;
+    Ok(Value::Object(object([
+        ("count", json!(found.len())),
+        ("profiles", json(&found)),
     ])))
 }

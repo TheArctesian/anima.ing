@@ -10217,6 +10217,30 @@ Steps, on a hub where HT-356 passes (a bot on the hub that runs to its end), wit
 
 Result: Open.
 
+## HT-363 — The section Hardware profiles below the Catalogue in Hosting (AOS-051)
+
+Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md) (OD-AOS17 A, R-786).
+
+Built on the branch `os/r21-catalogue`: the read-only root `hardwareProfiles` of the hub, `anima catalogue profiles`,
+the MCP tool `anima_catalogue_profiles` and the section Hardware profiles below the Catalogue
+(`apps/client/src/lib/hardware-profiles/`, Frame 19 of the hosting mockup). The tests read the list through the router of
+the hub and render the section in jsdom. No person looked at the section in a window, in the dark and the light
+appearance, or beside Frame 19; the mockup was compared by reading the source only.
+
+Steps, on a hub built from the branch and the desktop app or a web browser:
+
+1. Sign in, open Hosting, then Catalogue, and scroll below the list of entries. Expected: a heading "Hardware profiles",
+   the line "For Anima OS only. …", and a table with three rows in this order: AMD `amd` `0x1002` `amdgpu, radeon`
+   None; Intel `intel` `0x8086` `i915, xe` `intel-media-driver`; NVIDIA `nvidia` `0x10de` `nvidia` None. Each row says
+   Reviewed by Anima. The section has no button.
+2. Compare the section with Frame 19 of `docs/mockup/hosting/index.html` in the dark and the light appearance. Expected:
+   the same columns in the same order, the text readable in both appearances, and only the differences that the record
+   of the mockup names.
+3. In a terminal, run `anima catalogue profiles`. Expected: the same three rows, and the line "For Anima OS only. …" on
+   standard error. Run `anima catalogue profiles --json`. Expected: a list of three objects with the same facts.
+4. Make an API key with the scope Read and run `ANIMA_TOKEN=<the key> anima catalogue profiles`. Expected: the same three
+   rows; nothing is refused.
+
 ## HT-358 — GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21)
 
 Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md).
