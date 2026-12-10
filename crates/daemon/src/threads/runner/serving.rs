@@ -11,7 +11,8 @@ use tokio::time::Interval;
 use uuid::Uuid;
 
 use super::{
-    NotSent, Runner, RunnerError, Step, completed, models, silence, socket, start, thread_mcp,
+    NotSent, Runner, RunnerError, Step, accounts, completed, models, silence, socket, start,
+    thread_mcp,
 };
 use crate::threads::wire;
 
@@ -30,6 +31,7 @@ struct Sources {
     incoming: mpsc::Receiver<socket::Incoming>,
     asked: mpsc::Receiver<(u64, silence::Answers)>,
     listed: mpsc::Receiver<(Program, models::Listed)>,
+    accounted: mpsc::Receiver<accounts::Answered>,
     made: mpsc::Receiver<start::WorktreeMade>,
     look: Interval,
     tick: Interval,
@@ -49,7 +51,7 @@ impl Sources {
                 Some(call) = self.incoming.recv() => return Ready::Call(call),
                 Some(request) = next_tree_request(runner.tree_mcp.as_mut()) => return Ready::TreeMcp(request),
                 Some((id, answers)) = self.asked.recv() => return Ready::Answers(id, answers),
-                result = completed::next(&mut self.listed, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
+                result = completed::next(&mut self.listed, &mut self.accounted, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
                 Some(worktree) = self.made.recv() => return Ready::Worktree(Box::new(worktree)),
                 _ = self.look.tick() => return Ready::Look,
                 Some(event) = super::remote_code::next(&mut self.remote, &mut self.tick), if self.person => return Ready::Remote(Box::new(event)),
@@ -148,6 +150,7 @@ impl Runner {
             incoming,
             asked: self.asks.receiver.take().expect("one serve loop"),
             listed: self.model_asks.receiver.take().expect("one serve loop"),
+            accounted: self.account_asks.receiver.take().expect("one serve loop"),
             made: self.asks.made.take().expect("one serve loop"),
             look: tokio::time::interval(Duration::from_secs(10)),
         };

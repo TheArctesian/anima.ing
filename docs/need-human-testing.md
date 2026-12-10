@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
 | HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
@@ -10311,5 +10312,39 @@ Steps, in the desktop application on a Mac and on Linux, signed in to a hub wher
 12. In Settings, turn on reduced motion and open the dialog. Expected: it appears with no movement.
 13. Open the address `/agents/usage?days=7` in the browser build. Expected: the Devices page shows with the dialog
     open and 7 days chosen.
+
+Result: Open.
+
+## HT-361 — The accounts of Codex on several real computers, with no thread (DEF-019)
+
+Status: Open. Plan: [DEF-019](work-items/defects/DEF-019.md); AIS-022 and AU-8 of [extensions-plan.md](plans/extensions-plan.md); THR-132.
+
+Built on the branch `fix/def-019-usage-accounts`. When the daemon or the person asks the runner of threads for the
+accounts, and no report of Codex is younger than 10 minutes, the runner starts `codex app-server` in `/`, asks
+`account/read` and `account/rateLimits/read`, keeps the answer in memory and ends the program. The tests used
+lines of Codex written by hand: they did not start a real Codex, did not prove that `codex app-server` answers the
+two calls with no thread, and did not use real accounts or several computers. The key of a Claude Code account
+(OD-E35) and two accounts of one program on one computer (OD-E36) are not built, so a Claude Code account does not
+show yet.
+
+Steps, with the daemon and the runner of threads of this branch on two or more computers that each have Codex signed
+in, with at least two different Codex accounts among them:
+
+1. On each computer, restart the runner of threads (or restart the computer). Do not start a thread of Codex.
+   Wait 35 minutes (two reads of the daemon).
+2. Open Agent usage in the client and look at "By account". Expected: one card for each Codex account, with its plan
+   and its limit windows; a computer that uses an account is under that account. A Codex account that two computers
+   use is one card with both computers under it.
+3. Run `anima agents usage` on a computer with the command line. Expected: the same accounts as the page.
+4. On one computer, while step 1 waits, run `ps -eo pid,etime,args | grep "codex app-server"` a few times. Expected:
+   a `codex app-server` that the runner started ends within 2 minutes of its start, and no more than one runs for
+   the runner at one time.
+5. On one computer, sign out of Codex (`codex logout`), wait 35 minutes and look at "By account" again. Expected: that
+   computer is no longer under its earlier Codex account. Sign in again after the step.
+6. On a computer where Codex is not installed, with the runner running, wait 35 minutes. Expected: no error in the
+   runner and no Codex card for that computer.
+7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
+   Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
+   at most the line "a program did not give its account" with a fixed reason.
 
 Result: Open.

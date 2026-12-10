@@ -9,6 +9,9 @@ use agent_threads::drive::SpeedChoice;
 use agent_threads::drive::{AccountFacts, Effort, ModelChoice, Program};
 use chrono::{DateTime, Utc};
 
+mod asks;
+pub(super) use asks::{Answered, Asks};
+
 /// What the programs said of themselves for the runner only: their accounts and their models.
 #[derive(Debug, Default)]
 pub struct Said {

@@ -165,6 +165,7 @@ fn fixture(dir: &Path, link: link::HolderLink) -> Runner {
         sign_in_told: BTreeMap::new(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        account_asks: accounts::Asks::default(),
         project_creations: projects::Creations::default(),
         folder_skills: calls::FolderSkills::default(),
         walked: calls::Walked::default(),
