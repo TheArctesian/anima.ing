@@ -1,0 +1,174 @@
+<script lang="ts">
+  import Card from '../../composer/Card.svelte';
+  import { FIRST_CHOICE, type DraftChoice } from '../../draft/choice';
+  import { osOfPlatform } from '../../node-choice/nodes';
+  import PlacePicker from '../../pickers/PlacePicker.svelte';
+  import { isNode, placeEntries, placeWords, THIS_COMPUTER } from '../../pickers/places';
+  import RepositoryPicker from '../../pickers/RepositoryPicker.svelte';
+  import { shortName } from '../../pickers/repositories';
+  import type { StartChoices } from '../api';
+  import type { SessionsState } from '../sessions.svelte';
+  import { startEngine } from './engine';
+  import { ANY, HUB_LOAD_COPY, hubPlaced, offeredProject, startedWords, startInput, startOffers, type StartDraft } from './start';
+
+  interface Props {
+    sessions: SessionsState;
+    /** Starts the thread on this computer instead, in the draft of its runner; none where this computer runs no threads. */
+    onHere?: (() => void) | undefined;
+  }
+
+  const { sessions, onHere }: Props = $props();
+  let choices = $state.raw<StartChoices>({ targets: [], hubProjects: [], projects: [], devices: [] });
+  let choice = $state<DraftChoice>(FIRST_CHOICE);
+  let start = $state<Omit<StartDraft, 'prompt' | 'program'>>({ device: ANY, project: '', folder: '', hubLoad: false });
+  let repository = $state({ projectId: '', repositoryId: '' });
+  let problem = $state<string | null>(null);
+  let done = $state<string | null>(null);
+  /** One launch ID for one start, kept for each retry of the same start (K10 Section 6.5 B); any change makes a new one. */
+  let attempt: { readonly key: string; readonly launch: string } | null = null;
+  const program = $derived(choice.program === 'codex' ? 'codex' : 'claude_code');
+  const names = $derived(new Map(choices.devices.map((device) => [device.id, device.name])));
+  const here = $derived(onHere === undefined ? null : { name: '', os: osOfPlatform(globalThis.navigator?.platform ?? '') });
+  const offered = $derived(new Set(choices.targets.filter((target) => target.program === program).map((target) => target.device)));
+  const entries = $derived(placeEntries(choices.devices, { here, hubReady: null, offered }));
+  const placed = $derived(hubPlaced(start.device));
+
+  // Each opening reads the folders that the nodes offer now (TH33), the repositories of the hub (TH210) and the devices.
+  $effect(() => {
+    void sessions.api.choices().then((result) => {
+      if (result.ok) choices = result.value;
+      else problem = result.error.message;
+    });
+  });
+
+  function place(id: string, folder: string): void {
+    if (id === THIS_COMPUTER) {
+      onHere?.();
+      return;
+    }
+    const node = isNode(id);
+    start = { ...start, device: id, folder, project: node ? offeredProject(choices.targets, id, program, folder) : isNode(start.device) ? '' : start.project };
+    if (node) repository = { projectId: '', repositoryId: '' };
+    done = null;
+  }
+
+  async function send(prompt: string): Promise<{ ok: true } | { ok: false; words: string }> {
+    const key = JSON.stringify([start, program, prompt]);
+    if (attempt?.key !== key) attempt = { key, launch: crypto.randomUUID() };
+    const read = startInput({ ...start, program, prompt }, attempt.launch);
+    if (!read.ok) return { ok: false, words: read.words };
+    const result = await sessions.api.start(read.input);
+    if (!result.ok) return { ok: false, words: result.error.message };
+    const said = startedWords(result.value.state, result.value.cause, start.device);
+    if (!said.done) return { ok: false, words: said.words };
+    attempt = null;
+    done = said.words;
+    return { ok: true };
+  }
+
+  const engine = $derived(startEngine(choice, (next) => (choice = next), send));
+</script>
+
+{#snippet chips()}
+  <PlacePicker {entries} value={start.device} folder={start.folder} folders={(device) => startOffers(choices.targets, device, program)} {problem} onChoose={place} />
+  <RepositoryPicker projects={choices.projects} projectId={repository.projectId} repositoryId={repository.repositoryId} fixed={isNode(start.device) ? (start.project === '' ? 'Choose a folder' : shortName(start.project)) : null}
+    onChoose={(chosen) => ((repository = chosen), (start = { ...start, project: `github.com/${chosen.fullName}` }), (done = null))} />
+{/snippet}
+
+<!--
+  The start of a session (THR-289, THR-291, THR-293; mockup code-bots version 8): no dialog. The new-thread composer,
+  with "Runs on" and the repository beside the paperclip; on the hub or any device the hub makes a worktree.
+-->
+<div class="draft">
+  <div class="stack">
+    <div class="hero">
+      <h1>What should we build on <span class="place">{placeWords(start.device, names)}</span>?</h1>
+      <p class="sub">{placed ? 'The hub makes a worktree of the repository for the session.' : 'The session runs in the folder that the node offers.'}</p>
+    </div>
+    {#if placed}
+      <label class="load">
+        <input type="checkbox" checked={start.hubLoad} onchange={(event) => (start = { ...start, hubLoad: event.currentTarget.checked })} />
+        <span>{HUB_LOAD_COPY} I understand this.</span>
+      </label>
+    {/if}
+    {#if done !== null}<p class="done" role="status">{done}</p>{/if}
+    {#key sessions}<Card {engine} title="New session" {chips} />{/key}
+  </div>
+</div>
+
+<style>
+  .draft {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-block-size: 0;
+    padding: var(--space-3);
+    overflow-y: auto;
+  }
+
+  @media (width >= 40rem) {
+    .draft {
+      padding-inline: var(--space-12);
+    }
+  }
+
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: var(--code-lane);
+    margin-inline: auto;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    text-align: center;
+  }
+
+  @media (width >= 40rem) {
+    h1 {
+      font-size: calc(var(--text-2xl) * 1.25);
+    }
+  }
+
+  .place {
+    border-block-end: var(--border-thin) dotted var(--code-quiet-text);
+    font-weight: var(--weight-medium);
+  }
+
+  .sub {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-2) 0 0;
+    color: var(--text-quiet);
+    font-size: var(--code-text-small);
+  }
+
+  .load {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    padding: var(--space-3);
+    border: var(--border-thin) solid var(--status-degraded);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--code-text-small);
+    line-height: var(--leading-normal);
+  }
+
+  .load input {
+    accent-color: var(--accent);
+  }
+
+  .done {
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-small);
+    text-align: center;
+  }
+</style>

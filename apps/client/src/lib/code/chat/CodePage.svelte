@@ -34,6 +34,8 @@
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
   import BotWorkspace from '../bots/page/BotWorkspace.svelte';
   import { botsState } from '../bots/context';
+  import { sessionsState } from '../sessions/context';
+  import SessionStart from '../sessions/start/SessionStart.svelte';
   import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
@@ -82,6 +84,11 @@
   let foot = $state<ChatFoot>();
   let workspace = $state<CodeWorkspace>();
   const bots = botsState();
+  /** The composer of a new session that the hub places shows in place of a thread (THR-293). */
+  const sessions = sessionsState();
+  $effect(() => {
+    if (sessions?.composing === true && narrow) sheetOpen = false;
+  });
   let sideFoot = $state<SideChatPane>();
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
@@ -177,6 +184,7 @@
   function newThread(): void {
     if (newOff !== null) return;
     bots?.close();
+    if (sessions !== undefined) sessions.composing = false;
     if (narrow) sheetOpen = false;
     draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
   }
@@ -184,6 +192,7 @@
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
     bots?.close();
+    if (sessions !== undefined) sessions.composing = false;
     if (view.reach(id)) { if (narrow) sheetOpen = false; draft = null; return; }
     if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
@@ -309,7 +318,7 @@
     onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
-        thread={draft === null ? open : undefined}
+        thread={draft === null && sessions?.composing !== true ? open : undefined}
         {ancestors}
         onancestor={(id) => void choose(id)}
         end={toggles}
@@ -322,8 +331,8 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
-    {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#if sessions?.composing === true}<SessionStart {sessions} onHere={newOff === null ? newThread : undefined} />{:else if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#snippet composer(sources)}{#if draft === null && sessions?.composing !== true && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {/if}
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}

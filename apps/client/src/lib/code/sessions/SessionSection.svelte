@@ -5,10 +5,18 @@
   import { sessionsState } from './context';
   import ImportDialog from './ImportDialog.svelte';
   import SessionSheet from './SessionSheet.svelte';
-  import StartDialog from './start/StartDialog.svelte';
+  import { botsState } from '../bots/context';
   import { sessionLine, sessionTitle } from './words';
 
   const sessions = sessionsState();
+  const bots = botsState();
+
+  /** The "+" opens the composer of a new session in the main column, where a bot or a thread showed (THR-293). */
+  function compose(): void {
+    if (sessions === undefined) return;
+    bots?.close();
+    sessions.composing = true;
+  }
   // The read is optional: a page with no hub shows no section of sessions (THR-286).
   $effect(() => sessions?.watch());
 </script>
@@ -16,15 +24,14 @@
 <!--
   The sessions of the other computers that the person imported (THR-286): each is a row with its node on the second
   line. A row opens its content, which the hub reads from the node (THR-288). The two buttons open the sessions to
-  import and the start of a new session on a node (R-770).
+  import and the composer of a new session (R-770, THR-293).
 -->
 {#if sessions !== undefined && sessions.loaded}
   <li class="heading">
     <span>Sessions</span>
     <button type="button" class="tool" aria-label="Import a session of a computer" title="Import a session" onclick={() => (sessions.dialog = 'import')}><CodeIcon name="download" /></button>
-    <button type="button" class="tool" aria-label="Start a session on a computer" title="Start a session" onclick={() => (sessions.dialog = 'start')}><CodeIcon name="plus" /></button>
+    <button type="button" class="tool" aria-label="Start a session" title="Start a session" aria-pressed={sessions.composing} onclick={compose}><CodeIcon name="plus" /></button>
     <ImportDialog {sessions} />
-    <StartDialog {sessions} />
     <SessionSheet {sessions} />
   </li>
   {#each sessions.imported as reference (reference.id)}
