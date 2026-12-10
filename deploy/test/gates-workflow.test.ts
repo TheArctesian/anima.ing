@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gateList } from "../../quality/src/gates/gates.ts";
@@ -52,6 +52,17 @@ function gatesThatRun(): string[] {
   });
 }
 
+/**
+ * Reads the one form of `runs-on` that the job macos may have, and gives the runner that GitHub
+ * selects for a value of the variable ANIMA_MAC_RUNNER. GitHub compares strings with no case.
+ */
+function macRunner(runsOn: string): (value: string) => string | string[] {
+  const form = /^\$\{\{ vars\.ANIMA_MAC_RUNNER == '(\w+)' && fromJSON\('(\[[^']*\])'\) \|\| '([\w.-]+)' \}\}$/.exec(runsOn);
+  if (form === null) throw new Error(`unexpected runs-on of the job macos: ${runsOn}`);
+  const [, switchOn = "", labels = "[]", hosted = ""] = form;
+  return (value) => (value.toLowerCase() === switchOn.toLowerCase() ? (JSON.parse(labels) as string[]) : hosted);
+}
+
 describe("the gates workflow (gates.yml)", () => {
   test("CQ-010 the jobs together run each gate of the list one time", () => {
     const all = gateList("x").map((gate) => gate.name);
@@ -74,13 +85,34 @@ describe("the gates workflow (gates.yml)", () => {
     }
   });
 
-  test("PRO-044 no pull request starts it, and no job runs on a self-hosted runner", () => {
+  test("PRO-044 no pull request starts it, and only the job macos can leave the machines of GitHub", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
     // A branch image/* only starts the hub image (hub-image.yml) at a commit that passed already.
     expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "staging", "train/**", "image/**", "platform/windows-desktop"] });
     for (const [name, job] of jobs) {
       expect(job.uses, name).toBeUndefined();
-      expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
+      if (name !== "macos") expect(job["runs-on"], name).toBe("ubuntu-24.04");
+    }
+  });
+
+  test("R-NEW-gaterunners the job macos runs on macos-15 unless ANIMA_MAC_RUNNER is on", () => {
+    const label = macRunner(workflow.jobs["macos"]?.["runs-on"] ?? "");
+    for (const value of ["", "off", "yes", "true", "1"]) expect(label(value)).toBe("macos-15");
+    expect(label("on")).toEqual(["self-hosted", "macOS", "ARM64", "anima-vm"]);
+    // The labels of the operator's Mac appear nowhere else.
+    expect(RAW.split("anima-vm").length - 1).toBe(1);
+  });
+
+  test("R-NEW-gaterunners no workflow that calls the gates has a pull request trigger", () => {
+    const folder = join(ROOT, ".github", "workflows");
+    const callers = readdirSync(folder)
+      .filter((file) => /\.ya?ml$/.test(file))
+      .map((file) => [file, readFileSync(join(folder, file), "utf8")] as const)
+      .filter(([, text]) => text.includes("uses: ./.github/workflows/gates.yml"));
+    expect(callers.length).toBeGreaterThan(0);
+    for (const [file, text] of callers) {
+      const triggers = Object.keys((Bun.YAML.parse(text) as Workflow).on);
+      expect(triggers.filter((trigger) => trigger.startsWith("pull_request")), file).toEqual([]);
     }
   });
 

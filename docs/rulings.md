@@ -7892,3 +7892,30 @@ It decides:
 
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
+
+## R-NEW-gaterunners — The job `macos` of the gates may run on a Mac of the operator, one VM for each job
+
+The operator, 2026-12-10, in chat with the session that coordinates the work; relayed to the session that builds task
+B8y of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) and records the ruling. The job `macos` of the
+workflow `gates` takes about 35 minutes on the `macos-15` machines of GitHub, and waits there for capacity. The
+operator chose "New ruling, one VM per job".
+
+It decides:
+
+1. The machines of the operator may run jobs of the workflow `gates` of this repository
+   (`.github/workflows/gates.yml`), also when a train or another workflow of this repository calls it, only while no
+   workflow that starts it has a `pull_request` or `pull_request_target` trigger. A test holds this.
+2. Each such job runs in a new throwaway virtual machine with a new ephemeral just-in-time runner, and the virtual
+   machine is deleted after the one job. Thus PRO-070 still holds: no job of a pull request from a fork runs on a
+   machine of the operator.
+3. A repository variable is the switch. While it is off, or not set, the job runs on the machines of GitHub, as before.
+   While it is on and the machine of the operator is off line, the job waits in the queue; the operator then turns the
+   switch off.
+4. This narrows R-757, question b, option A ("no runner for a public repository") for the workflow `gates` of
+   `TheArctesian/anima.ing` only. The comment of PRO-044 and OD-W18 in `gates.yml` changes to match.
+
+The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
+`deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
+
+It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
+workflow on a machine of the operator; a cache that two jobs share.

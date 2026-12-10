@@ -30,6 +30,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-gaterunner | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
 | HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
@@ -10477,5 +10478,42 @@ computer, as your own user, in a new empty folder. Do not sign in during this te
 8. Run `claude update --help` and look on the setup page for a switch that turns off the update of Claude Code by
    itself. Write down the switch and the page, or "none" (BOT-071).
 9. Remove both programs with the steps of their vendors, if you do not want to keep them.
+
+Result: Open.
+
+## HT-NEW-gaterunner — The job `macos` of the gates in a throwaway VM of a Mac (B8y)
+
+Status: Open. Plan: task B8y of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-NEW-gaterunners,
+PRO-070, LOG-007.
+
+Built on the branch `t3/macos-ephemeral-gate-runner`: the `runs-on` of the job `macos` in `.github/workflows/gates.yml`,
+which selects the labels `self-hosted`, `macOS`, `ARM64` and `anima-vm` only while the repository variable
+`ANIMA_MAC_RUNNER` is `on`, and the folder `deploy/gate-runner/` (`build-image`, `prepare-vm`, `run-jobs` and a
+LaunchAgent). The tests read the workflow files: the label for each value of the variable, and no `pull_request`
+trigger in a workflow that calls the gates. They did not run a VM, ask GitHub for a runner configuration, run a job on
+the Mac or measure a time. The scripts ran on no Mac. Do the steps on the Mac, from the root of a checkout of the
+branch. Do not set the variable before step 3.
+
+1. Do steps 1 to 3 of "Install" in [deploy/gate-runner/README.md](../deploy/gate-runner/README.md). Expected:
+   `build-image: anima-gate-base is ready`, and `tart list` shows `anima-gate-base`.
+2. Write down the time of the job `macos` of the last run of `gates` on `dev` that ran it on `macos-15`: open the
+   run in the Actions page of the repository, or run `gh run list --workflow gates.yml --branch dev --limit 5`
+   and `gh run view <run id>`.
+3. Run `sh deploy/gate-runner/run-jobs --once` in a terminal. In a second terminal run
+   `gh variable set ANIMA_MAC_RUNNER --body on --repo TheArctesian/anima.ing` and then
+   `gh workflow run gates.yml --ref t3/macos-ephemeral-gate-runner --repo TheArctesian/anima.ing`. Expected: the first
+   terminal shows `runner anima-gate-... waits for a job`. If the job `macos` is skipped because the branch needs no
+   Mac tests, run the workflow for `dev` instead (`--ref dev`).
+4. Open the run. Expected: the job `macos` shows the runner name `anima-gate-...` and the labels of the Mac, and it
+   passes. The first terminal does not show the runner configuration (a long base64 value). Check the log file too
+   if the LaunchAgent ran it.
+5. When the job ends, expected in the first terminal: `ended with status 0` and `deleted anima-gate-...`; the script
+   stops. `tart list` shows only `anima-gate-base`, and
+   `gh api repos/TheArctesian/anima.ing/actions/runners --jq '.runners[].name'` shows no `anima-gate-...` runner.
+6. Write down the time of the job `macos` and compare it with step 2.
+7. Run `gh variable set ANIMA_MAC_RUNNER --body off --repo TheArctesian/anima.ing` and
+   `gh workflow run gates.yml --ref dev --repo TheArctesian/anima.ing`, with no `run-jobs` running. Expected: the job
+   `macos` runs on a machine of GitHub with the label `macos-15`, and does not wait for the Mac.
+8. If you keep the Mac runner, do steps 5 and 6 of "Install" in the README, and set the variable to `on` again.
 
 Result: Open.
