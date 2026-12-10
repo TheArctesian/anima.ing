@@ -14,6 +14,8 @@ pub mod cloudflare;
 pub mod dns01;
 mod egress;
 mod jws;
+#[cfg(test)]
+pub(crate) mod tests;
 mod wire;
 
 use async_trait::async_trait;
