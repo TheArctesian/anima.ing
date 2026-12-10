@@ -63,6 +63,10 @@ pub struct ThreadRow {
     pub mode: Mode,
     pub model: Option<String>,
     pub state: RunState,
+    /// The handle of the account profile whose folder the program reads (R-784); absent for the
+    /// usual folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
     /// The session ID of Claude Code or the thread ID of Codex, when the program named it.
     pub session: Option<String>,
     pub title: String,

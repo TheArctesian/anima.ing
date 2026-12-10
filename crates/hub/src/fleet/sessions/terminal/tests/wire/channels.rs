@@ -10,7 +10,7 @@ use super::{
 use crate::fleet::sessions::tests::fixture::{LOOPBACK, PASSWORD, ended, ended_once};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_gw_013_the_device_hears_only_pty_shell_and_window_change_on_one_channel(
@@ -64,7 +64,7 @@ async fn k4_8_4_gw_013_the_device_hears_only_pty_shell_and_window_change_on_one_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_every_channel_the_device_opens_is_refused(pool: PgPool) {
@@ -101,7 +101,7 @@ async fn k4_8_4_every_channel_the_device_opens_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn od_9_sec_005_no_frame_to_the_client_holds_the_password_or_the_token(pool: PgPool) {

@@ -4,6 +4,7 @@ pub(super) mod admin;
 pub(super) mod adopted;
 pub(super) mod application_files;
 pub(super) mod checkout;
+pub(super) mod history;
 pub(super) mod hosting;
 mod job_row;
 mod logs;

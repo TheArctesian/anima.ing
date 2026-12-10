@@ -1,4 +1,4 @@
-const AnimaWorkAdmission = (() => {
+window.AnimaWorkAdmission = (() => {
   const labels = {
     maintenance: ['Maintenance is holding new work', 'Review the pending operation to reopen admission.'],
     reconciling: ['Recovering previous work', 'New work waits for this boot’s recovery checks.'],
@@ -13,32 +13,16 @@ const AnimaWorkAdmission = (() => {
     const [title, detail] = Object.hasOwn(labels, state) ? labels[state]
       : state === undefined ? ['Checking local work policy…', '']
       : ['Work admission is unavailable', ''];
-    const action = state === 'update-window' ? AnimaPresentation.pageLink('Updates', 'View activation window', '')
+    const next = state === 'update-window' ? AnimaParts.pageLink('Updates', 'View activation window', '')
       : state === 'maintenance' || state === 'draining'
-        ? AnimaPresentation.button('Review maintenance', 'maintenance-review') : '';
+        ? AnimaParts.action({label: 'Review maintenance', action: 'maintenance-review'}) : '';
     return `<section class="notice${state==='clear'||state===undefined?'':' warning'}" data-work-admission aria-label="New agent and build work">
-      <div role="status"><small class="overline">New agent and build work</small><br><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>${action}</section>`;
+      <div role="status"><small class="overline">New agent and build work</small><br><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>${next}</section>`;
   }
 
   function create(call, changed) {
-    let state, generation = 0, reading = false;
-    function clear() {
-      generation++;
-      state = undefined;
-      reading = false;
-    }
-    async function refresh() {
-      if (reading) return;
-      const request = ++generation;
-      reading = true;
-      const next = await call('work-admission').catch(() => null);
-      if (request !== generation) return;
-      reading = false;
-      if (state === next) return;
-      state = next;
-      changed();
-    }
-    return {clear, refresh, render: () => render(state)};
+    const admission = AnimaReading.create({call, op: 'work-admission', equal: (a, b) => a === b, changed});
+    return {clear: admission.clear, refresh: admission.refresh, render: () => render(admission.value)};
   }
 
   return {create, render};

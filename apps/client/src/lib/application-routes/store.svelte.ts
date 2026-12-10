@@ -1,5 +1,7 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
+import type { Added } from './adding/api';
+import { matches } from '$lib/hosting/toolbar/toolbar';
 import { filterCounts, filtered, isNotLinux, type RouteFilter } from './route';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -12,12 +14,20 @@ export class RoutesStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each read, never changed in place
   deviceNames = $state.raw<ReadonlyMap<string, string>>(new Map());
   filter = $state<RouteFilter>('ALL');
+  /** A part of the name of a route (HSE-021). */
+  search = $state('');
+  /** When the routes last loaded, in milliseconds since the epoch (HSE-021). */
+  readAt = $state<number | null>(null);
   selected = $state<string | null>(null);
   notLinux = $state(false);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each check, never changed in place
   checking = $state.raw<ReadonlySet<string>>(new Set());
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each check, never changed in place
   checkProblems = $state.raw<ReadonlyMap<string, string>>(new Map());
+  /** Add a route is open in place of the list (mockup routes, Frames 2 and 4). */
+  adding = $state(false);
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each add, never changed in place
+  sameSiteAsHub = $state.raw<ReadonlySet<string>>(new Set());
   #generation = 0;
 
   /** `hosted`: the hub is hosted by Anima.ing, so it has no streams (OD-HOST-47). */
@@ -33,7 +43,7 @@ export class RoutesStore {
   }
 
   get visible(): ApplicationRoute[] {
-    return filtered(this.routes, this.filter, this.now());
+    return filtered(this.routes, this.filter, this.now()).filter((route) => matches(this.search, route.name));
   }
 
   get counts(): Record<RouteFilter, number> {
@@ -54,6 +64,7 @@ export class RoutesStore {
     this.deviceNames = result.value.deviceNames;
     this.problem = '';
     this.status = 'ready';
+    this.readAt = Date.now();
   }
 
   async open(): Promise<void> {
@@ -62,6 +73,14 @@ export class RoutesStore {
 
   select(id: string | null): void {
     this.selected = id;
+  }
+
+  /** The hub kept a new route: it opens, with the warning of SF-227 when the name shares a domain with the hub. */
+  added({ route, sameSiteAsHub }: Added): void {
+    this.routes = [...this.routes.filter((each) => each.id !== route.id), route];
+    if (sameSiteAsHub) this.sameSiteAsHub = new Set([...this.sameSiteAsHub, route.id]); // eslint-disable-line svelte/prefer-svelte-reactivity -- replaced whole, never changed in place
+    this.adding = false;
+    this.selected = route.id;
   }
 
   async check(id: string): Promise<void> {

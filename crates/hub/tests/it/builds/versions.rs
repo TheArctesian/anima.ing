@@ -13,7 +13,7 @@ const FAIL: &str = "mutation($id: ID!) { reportBuildJob(id: $id, state: FAILED, 
 
 const PUBLISHING: &str = "{ releasePublishing }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_037_a_hub_that_cannot_publish_refuses_a_release_and_says_so(pool: PgPool) {
     let operator = operator(&pool).await;
     let off = Hub::not_publishing(&pool, start());
@@ -39,7 +39,7 @@ async fn pro_037_a_hub_that_cannot_publish_refuses_a_release_and_says_so(pool: P
     data(create(&on, &operator, "0.1.12").await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_7_a_cancelled_or_failed_version_can_be_released_again(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

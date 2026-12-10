@@ -79,6 +79,8 @@ export function gateList(baseRef: string): Gate[] {
     { name: "check", group: "bun", argv: ["bun", "run", "check"] },
     { name: "test", group: "bun", argv: ["bun", "run", "test"] },
     { name: "build", group: "bun", argv: ["bun", "run", "--cwd", "apps/client", "build"] },
+    // Each bun patch file is in the hub image before `bun install` (the failure of the release 0.8.34).
+    { name: "docker-patches", group: "quality", argv: ["bun", "deploy/bin/docker-patches-check.ts"] },
     { name: "limits", group: "quality", argv: ["bun", "run", "quality:limits"] },
     { name: "names", group: "quality", argv: ["bun", "run", "quality:names"] },
     { name: "imports", group: "quality", argv: ["bun", "run", "quality:imports"] },

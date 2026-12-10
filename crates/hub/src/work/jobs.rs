@@ -4,6 +4,7 @@
 mod application_apply;
 mod artifacts;
 mod claiming;
+mod device_work;
 mod enqueue;
 pub mod graphql;
 mod hosting;
@@ -29,16 +30,21 @@ use uuid::Uuid;
 use enqueue::queued;
 
 pub use application_apply::{
-    ApplicationFiles, ReleasedApplicationFile, enqueue_application_apply, take_application_file,
+    ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
+    enqueue_followed_apply, take_application_file,
 };
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
+pub use device_work::MachineWork;
 pub(crate) use enqueue::enqueue_source;
 pub use enqueue::{enqueue, enqueue_in};
-pub use hosting::{enqueue_adopted_apply, enqueue_application_remove, enqueue_container_action};
+pub use hosting::{
+    enqueue_adopted_apply, enqueue_application_remove, enqueue_container_action,
+    enqueue_docker_prune,
+};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -46,7 +52,7 @@ pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
 pub(crate) use reporting::report_in;
 pub use reporting::{end_lost, report};
-pub use store::work_switch::{blocks_dispatch, set_device_work};
+pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{
     fleet::events::{self, Bus, ClientAddr, Operator},
@@ -103,6 +109,14 @@ pub async fn adopted_list(
     device: crate::ids::DeviceId,
 ) -> Result<Option<daemon_core::wire::AdoptedList>, Error> {
     store::adopted::of(db, device).await
+}
+
+/// One clean-up of a machine by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn docker_prune(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::DockerPrune).await
 }
 
 /// Completed managed applications of this device among the observed IDs.
@@ -170,6 +184,9 @@ pub enum Error {
     /// A check or a web interface entry of an installed application (HOST-008).
     #[error("the check or the web interface of the application cannot be added")]
     Watched(#[source] Box<dyn std::error::Error + Send + Sync>),
+    /// The notice of a failed install or update (HOST-036).
+    #[error("the notice of the failed application work cannot be queued")]
+    Notice(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 
 #[derive(Clone, Copy)]

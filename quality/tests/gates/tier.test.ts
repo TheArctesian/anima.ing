@@ -10,7 +10,7 @@ const LAYOUT: Layout = {
     { folder: "apps/desktop/src-tauri", name: "anima-app" },
   ],
   packages: [
-    { folder: "apps/client", name: "@anima/client" },
+    { folder: "apps/client", name: "@anima/client", test: "vitest run" },
     { folder: "apps/desktop", name: "@anima/desktop" },
     { folder: "quality", name: "@anima/quality" },
     { folder: "deploy", name: "@anima/deploy" },
@@ -21,7 +21,7 @@ const FULL = gateList("origin/dev");
 const names = (paths: string[]) => fastGates(choose(paths, LAYOUT), FULL).map((gate) => gate.name);
 const argvOf = (paths: string[], name: string) =>
   fastGates(choose(paths, LAYOUT), FULL).find((gate) => gate.name === name)?.argv.join(" ");
-const QUALITY = ["limits", "names", "imports", "documents", "baseline"];
+const QUALITY = ["docker-patches", "limits", "names", "imports", "documents", "baseline"];
 
 describe("the fast tier (gates:fast)", () => {
   test("a change of documents only runs the documents gate", () => {
@@ -145,6 +145,14 @@ describe("R-268 the fast tier of a busy machine", () => {
     const paths = ["deploy/test/gates-workflow.test.ts", "deploy/release.ts"];
     expect(busyNames(paths)).toEqual(["install", "lint", "check", "test", ...QUALITY]);
     expect(tests(paths)).toEqual(["bun test deploy/test/gates-workflow.test.ts"]);
+  });
+
+  test("a changed test file of a vitest package runs that file with vitest in its folder, not with bun test", () => {
+    const paths = ["apps/client/src/lib/hosting/machines/list.svelte.test.ts", "deploy/test/gates-workflow.test.ts"];
+    expect(tests(paths)).toEqual([
+      "bun test deploy/test/gates-workflow.test.ts",
+      "bun run --cwd apps/client vitest run src/lib/hosting/machines/list.svelte.test.ts",
+    ]);
   });
 
   test("a change of a package with no changed test file runs the tests of that package", () => {

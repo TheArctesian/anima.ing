@@ -3,7 +3,7 @@ use sqlx::PgPool;
 
 use crate::hub::{Hub, set_operator, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn remote_os_restart_requires_confirmation_and_a_review_before_contacting_a_device(
     pool: PgPool,
 ) {

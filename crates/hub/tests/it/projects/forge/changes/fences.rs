@@ -36,7 +36,7 @@ fn fields(response: &Value) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_a_run_in_the_wrong_state_is_refused_before_sending(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/actions/runs/1", &run_in(1, "in_progress", None, 1));
@@ -103,7 +103,7 @@ async fn prj_034_a_run_in_the_wrong_state_is_refused_before_sending(pool: PgPool
     assert!(audits(&pool).await.is_empty(), "nothing was recorded");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_bad_arguments_and_a_missing_run_send_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     let bad = forge
@@ -126,7 +126,7 @@ async fn prj_034_bad_arguments_and_a_missing_run_send_nothing(pool: PgPool) {
     assert_eq!(audits(&pool).await, Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_035_a_start_the_hub_cannot_send_is_refused_before_sending(pool: PgPool) {
     let forge = forge(&pool).await;
     workflows(&forge);
@@ -187,7 +187,7 @@ async fn prj_035_a_start_the_hub_cannot_send_is_refused_before_sending(pool: PgP
     assert_eq!(audits(&pool).await, Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_010_a_status_outside_its_fence_is_refused_before_sending(pool: PgPool) {
     let forge = forge(&pool).await;
     let commit = sha(9);

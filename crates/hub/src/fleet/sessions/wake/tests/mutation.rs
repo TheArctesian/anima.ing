@@ -104,7 +104,7 @@ async fn kinds(pool: &PgPool, table: &str) -> Vec<Option<String>> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_wake_device_returns_the_relay_and_writes_device_wake(pool: PgPool) {
@@ -129,7 +129,7 @@ async fn ra_031_wake_device_returns_the_relay_and_writes_device_wake(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k7_a_refusal_the_operator_can_fix_is_conflict_and_audited(pool: PgPool) {
@@ -146,7 +146,7 @@ async fn k7_a_refusal_the_operator_can_fix_is_conflict_and_audited(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k7_a_failed_wakeonlan_is_unavailable_and_audited(pool: PgPool) {
@@ -157,7 +157,7 @@ async fn k7_a_failed_wakeonlan_is_unavailable_and_audited(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_013_an_agent_s_wake_is_agent_on_the_entry_and_the_event_sent_or_not(pool: PgPool) {
@@ -176,7 +176,7 @@ async fn log_013_an_agent_s_wake_is_agent_on_the_entry_and_the_event_sent_or_not
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k7_an_unknown_device_is_not_found_and_a_bad_id_is_validation(pool: PgPool) {
@@ -191,7 +191,7 @@ async fn k7_an_unknown_device_is_not_found_and_a_bad_id_is_validation(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_003_signed_out_wakes_nothing(pool: PgPool) {

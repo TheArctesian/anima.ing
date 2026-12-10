@@ -151,6 +151,18 @@ record the file scope in Section 7 of the specification before it changes code.
 | SET-NAV | Show one settings section at a time, with search, collapsible navigation and device details; correct the account row, make App and tools easy to find, and add a return from command-line approval. Correct the misleading local missing-VNC-server and unsupported-RDP-installer errors; do not change the Linux VNC setup owned by LVS. Update the settings mockup. No new hub API, command or MCP action: this changes access to existing actions (CMD-030) | Nothing | Built in `3b9aa10d7`; client checks passed; Mac stages passed; full Linux gates await the recorded environment prerequisites; HT-228 remains Open |
 | SET-FILE | Store local preferences in a documented file in the user configuration folder; validate edits and keep the file and graphical controls consistent. Include notification defaults and retention for explicit hub addresses, using the existing APIs, commands and MCP operations. Local appearance is exempt under CLI plan Section 6. The format and apply behavior are in [the file guide](../procedures/settings-file.md) | Nothing | Built in `3b9aa10d7`; client checks passed; Mac stages passed; full Linux gates await the recorded environment prerequisites; HT-228 remains Open |
 
+## Session end tasks (operator, 2026-12-09)
+
+The operator asked in chat that a remote desktop tab whose connection stops no longer
+shows an empty page with only the reason and Reconnect. It must keep the last picture
+of the remote display, faded and softened, with the reason and Reconnect over it, as
+the desktop of Omarchy dims the content behind a popup. This task serves RA-007 and
+RA-088 of the specification.
+
+| Task | Content | Needs | State |
+| --- | --- | --- | --- |
+| SES-END | When an RDP or VNC tab stops after it showed a picture, keep the last picture of the remote display under the end panel: dimmed with the scrim (MAT-003), blurred with the overlay blur, and the reason and Reconnect of RA-007 in the middle on a `material-overlay` card (MAT-010). Under reduced transparency or more contrast the picture is not blurred and the card is solid (MAT-006). The picture is kept only in the memory of the tab, and a new picture replaces it. SSH tabs are out of scope | Nothing | Not started |
+
 ## 3a. Motion audit tasks (2026-11-23)
 
 The record is `docs/research/motion/client-2026-11-23.md`. Each task obeys reduced motion (MOT-040, MOT-041) and uses only `$lib/motion/` and the tokens. Hosting and Code belong to other sessions now: their rows name the owner, and this plan does not build them.

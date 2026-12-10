@@ -14,7 +14,7 @@ const MISSING: &str = "0190a000-0000-7000-8004-0000000000ff";
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../fixtures", scripts("maintenance"))
         )]
         async fn $name($pool: PgPool) $body

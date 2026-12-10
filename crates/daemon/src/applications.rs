@@ -198,7 +198,13 @@ fn removed_of(removed: &anima_applications_wire::Removed) -> daemon_core::wire::
 pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
     if !matches!(
         item["type"].as_str(),
-        Some("container_action" | "application_apply" | "application_remove" | "adopted_apply")
+        Some(
+            "container_action"
+                | "application_apply"
+                | "application_remove"
+                | "docker_prune"
+                | "adopted_apply"
+        )
     ) || item["kind"] != "host"
         || item["attempt"] != 1
     {

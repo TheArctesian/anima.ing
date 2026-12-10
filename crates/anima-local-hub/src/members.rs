@@ -15,8 +15,10 @@ mod link_tests;
 mod own_daemon;
 #[cfg(all(test, unix))]
 mod tests;
+mod this_computer;
 
 pub use own_daemon::{DAEMON, OwnDaemon};
+pub use this_computer::{tell_the_daemon, this_computer_daemon};
 
 pub const DATABASE: &str = "anima-database";
 pub const GATEWAY: &str = "anima-gateway";
@@ -191,9 +193,13 @@ pub fn link(
 /// The hub of `spec` as the pool runs it; with no [`Pool`] option it stays a local hub (R-239).
 /// With the cloud's key file it is hosted and refuses every password sign-in (HMD-038, HMD-039).
 #[must_use]
-pub fn hosted(mut spec: Spec, pool: &Pool) -> Spec {
+pub fn hosted(mut spec: Spec, pool: &Pool, this_computer: Option<&Path>) -> Spec {
     if let Some(file) = &pool.cloud_key_file {
         spec.env.push(("ANIMA_HOSTED_CLOUD_KEY_FILE", file.into()));
+    } else if let Some(daemon) = this_computer {
+        // The one-click hub has no runner: the daemon of this computer runs its agent work (R-782).
+        spec.env
+            .push((this_computer::THIS_COMPUTER_DAEMON, daemon.into()));
     }
     if let Some(origin) = &pool.public_origin {
         spec.env.push(("ANIMA_PUBLIC_ORIGIN", origin.into()));

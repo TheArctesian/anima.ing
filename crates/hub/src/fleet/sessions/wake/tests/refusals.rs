@@ -23,7 +23,7 @@ use crate::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_device_without_a_mac_address_is_refused_before_the_relay(pool: PgPool) {
@@ -40,7 +40,7 @@ async fn ra_031_a_device_without_a_mac_address_is_refused_before_the_relay(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn vpn_006_a_site_without_a_wake_relay_is_refused(pool: PgPool) {
@@ -57,7 +57,7 @@ async fn vpn_006_a_site_without_a_wake_relay_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_4_the_relay_does_not_wake_itself(pool: PgPool) {
@@ -74,7 +74,7 @@ async fn d_4_the_relay_does_not_wake_itself(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_an_unknown_device_is_not_found_and_writes_no_event(pool: PgPool) {
@@ -86,7 +86,7 @@ async fn ra_031_an_unknown_device_is_not_found_and_writes_no_event(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_4_a_relay_with_ssh_off_is_refused_before_connecting(pool: PgPool) {
@@ -110,7 +110,7 @@ async fn d_4_a_relay_with_ssh_off_is_refused_before_connecting(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_006_a_relay_without_an_accepted_key_is_refused_before_connecting(pool: PgPool) {
@@ -133,7 +133,7 @@ async fn sec_006_a_relay_without_an_accepted_key_is_refused_before_connecting(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_004_a_relay_on_a_denied_address_is_refused_before_connecting(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn p2_004_a_relay_on_a_denied_address_is_refused_before_connecting(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_relay_with_another_key_gets_no_credential_and_no_command(pool: PgPool) {

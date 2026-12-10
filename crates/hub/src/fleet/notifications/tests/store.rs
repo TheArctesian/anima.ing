@@ -25,7 +25,7 @@ fn delivery(channel: ChannelId, at: DateTime<Utc>, ok: bool) -> Delivery {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_a_channel_is_stored_updated_and_listed_with_its_sealed_secrets(pool: PgPool) {
     let id = channel(&pool, "b-ops").await;
     let other = channel(&pool, "a-ops").await;
@@ -59,7 +59,7 @@ async fn not_002_a_channel_is_stored_updated_and_listed_with_its_sealed_secrets(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_005_check_state_starts_empty_and_is_written_back_in_the_transaction(pool: PgPool) {
@@ -96,7 +96,7 @@ async fn not_005_check_state_starts_empty_and_is_written_back_in_the_transaction
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_channels_and_settings_are_read_for_many_checks_at_once(pool: PgPool) {
@@ -135,7 +135,7 @@ async fn not_003_channels_and_settings_are_read_for_many_checks_at_once(pool: Pg
     assert!(!settings.contains_key(&check(SSH_PORT)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_deliveries_page_newest_first_by_keyset_and_last_per_channel(pool: PgPool) {
     let ops = channel(&pool, "ops").await;
     let other = channel(&pool, "other").await;
@@ -175,7 +175,7 @@ async fn not_004_deliveries_page_newest_first_by_keyset_and_last_per_channel(poo
     assert_eq!(last[&other], rows[5]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_007_installation_settings_round_trip(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let mut settings = sql::installation_settings(&mut *conn).await.unwrap();
@@ -190,7 +190,7 @@ async fn not_007_installation_settings_round_trip(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_linking_a_missing_channel_or_check_is_a_typed_error(pool: PgPool) {
@@ -206,7 +206,7 @@ async fn not_003_linking_a_missing_channel_or_check_is_a_typed_error(pool: PgPoo
     assert!(matches!(no_check, Err(Error::UnknownCheck)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_007_certificate_days_are_read_largest_first(pool: PgPool) {
     sqlx::query("UPDATE notifications.settings SET certificate_days = '{7,30,14}'")
         .execute(&pool)

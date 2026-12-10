@@ -39,6 +39,9 @@ struct HubThread;
 )]
 struct WatchHubThread;
 
+/// One summary of a thread on the hub, as `anima agents threads --device` lists it.
+pub(crate) type HubThreadRow = hub_threads::HubThreadsAgentThreadsNodes;
+
 #[derive(Debug, clap::Args)]
 pub struct ReadArgs {
     id: String,
@@ -73,17 +76,32 @@ pub(crate) async fn list(
 }
 
 pub(crate) fn list_table(page: &hub_threads::HubThreadsAgentThreads) -> Table {
-    let mut table = Table::new(vec!["ID", "DEVICE", "PROGRAM", "STATE", "TITLE"]);
+    let mut table = Table::new(vec![
+        "ID", "DEVICE", "PROGRAM", "STATE", "TITLE", "QUESTION",
+    ]);
     for row in &page.nodes {
+        let question = row.question.as_ref().map_or_else(String::new, |asked| {
+            question_line(&asked.text, &asked.choices)
+        });
         table.row(vec![
             Cell::new(&row.id),
-            Cell::new(&row.device_id),
+            Cell::new(row.device_id.as_deref().unwrap_or("on the hub")),
             Cell::new(&row.program),
             Cell::new(&row.state),
             Cell::new(&row.title),
+            Cell::new(&question),
         ]);
     }
     table
+}
+
+/// The open question of a thread on one line: its text, then its choices (TH185). The person
+/// answers it in the client or with `anima agents remote answer`; no command here answers.
+pub(crate) fn question_line(text: &str, choices: &[String]) -> String {
+    if choices.is_empty() {
+        return text.to_owned();
+    }
+    format!("{text} ({})", choices.join(" | "))
 }
 
 impl ReadArgs {
@@ -95,6 +113,10 @@ impl ReadArgs {
         invocation.output.data(&snapshot.agent_thread, |snapshot| {
             let mut table = Table::new(vec!["SEQUENCE", "ENTRY"]);
             if let Some(snapshot) = snapshot {
+                if let Some(asked) = &snapshot.summary.question {
+                    let line = question_line(&asked.text, &asked.choices);
+                    table.row(vec![Cell::new("question"), Cell::new(&line)]);
+                }
                 for entry in &snapshot.entries {
                     table.row(vec![
                         Cell::new(&entry.sequence),

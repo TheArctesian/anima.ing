@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { pageKey } from './page-keys';
+import { workspaceKey } from './workspace/shortcuts';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -66,5 +67,39 @@ describe('09 finding 16: the modifier is ⌘ on a Mac and Ctrl elsewhere', () =>
     expect(pageKey(press(field, 'n', { ctrlKey: true }), true, document)).toBeNull();
     expect(pageKey(press(field, 'n', { metaKey: true }), true, document)).toEqual({ kind: 'new' });
     expect(pageKey(press(field, 'n', { ctrlKey: true }), false, document)).toEqual({ kind: 'new' });
+  });
+});
+
+it('opens the next Needs you chat with the platform shortcut outside typing or terminal input', () => {
+  const row = place('<button data-at>Row</button>');
+  const mac = { metaKey: true, shiftKey: true };
+  expect(pageKey(press(row, 'F8', mac), true, document)).toEqual({ kind: 'nextNeedsYou' });
+  expect(pageKey(press(row, 'F9', mac), true, document)).toEqual({ kind: 'doneNextNeedsYou' });
+  expect(pageKey(press(row, 'F8', { ctrlKey: true, shiftKey: true }), false, document)).toEqual({ kind: 'nextNeedsYou' });
+  expect(pageKey(press(row, 'F8', { ...mac, repeat: true }), true, document)).toBeNull();
+  expect(pageKey(press(place('<textarea data-at></textarea>'), 'F8', mac), true, document)).toBeNull();
+  expect(pageKey(press(place('<div data-code-terminal-keys><button data-at>Terminal</button></div>'), 'F8', mac), true, document)).toBeNull();
+});
+
+describe('TC6 workspace keys use desktop and browser bindings without taking terminal input', () => {
+  it('matches the file, diff, terminal and preview shortcuts on desktop', () => {
+    const field = place('<textarea data-at></textarea>');
+    const desktop = { mac: true, web: false };
+    expect(workspaceKey(press(field, 'p', { metaKey: true }), document, desktop)).toBe('filePicker.toggle');
+    expect(workspaceKey(press(field, 'd', { metaKey: true }), document, desktop)).toBe('diff.toggle');
+    expect(workspaceKey(press(field, 'j', { metaKey: true }), document, desktop)).toBe('terminal.toggle');
+    expect(workspaceKey(press(field, 'J', { metaKey: true, shiftKey: true }), document, desktop)).toBe('preview.toggle');
+  });
+
+  it('keeps browser Print, a modal, and keys belonging to xterm with their current owner', () => {
+    const field = place('<textarea data-at></textarea>');
+    const web = { mac: false, web: true };
+    const desktop = { mac: false, web: false };
+    expect(workspaceKey(press(field, 'p', { ctrlKey: true }), document, web)).toBeUndefined();
+    expect(workspaceKey(press(field, 'P', { shiftKey: true, altKey: true }), document, web)).toBe('filePicker.toggle');
+    const terminal = place('<div data-code-terminal-keys><textarea data-at></textarea></div>');
+    expect(workspaceKey(press(terminal, 'd', { ctrlKey: true }), document, desktop)).toBeUndefined();
+    const row = place('<button data-at>Row</button><div aria-modal="true"></div>');
+    expect(workspaceKey(press(row, 'p', { ctrlKey: true }), document, desktop)).toBeUndefined();
   });
 });

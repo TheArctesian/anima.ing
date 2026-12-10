@@ -1,6 +1,7 @@
-//! Reads the session files of Claude Code and Codex of the user the daemon runs as, and gives
-//! the session days whose files changed (AIS-018, AIS-022 to AIS-024, K8 Section 4). This is
-//! the I/O edge; the lines are read by `daemon_core::agent_usage`.
+//! Reads the session files of Claude Code and Codex of the user the daemon runs as, in their usual
+//! folders and in the folder of each account profile of the runner (AU-18), and gives the session
+//! days whose files changed (AIS-018, AIS-022 to AIS-024, K8 Section 4). This is the I/O edge; the
+//! lines are read by `daemon_core::agent_usage`.
 //!
 //! Each file is read from where the last read stopped, and not at all while its size and
 //! modification time stay the same (AIS-001). A file is decided on as soon as it names its
@@ -10,6 +11,9 @@
 mod files;
 mod git;
 mod lines;
+#[cfg(all(test, unix))]
+mod profile_tests;
+mod session_folders;
 #[cfg(test)]
 mod tests;
 
@@ -73,6 +77,8 @@ pub struct AgentSessions {
     real_home: PathBuf,
     macos: bool,
     settings: UsageSettings,
+    /// The folder of the threads of the runner, whose record names the account profiles.
+    runner: Option<PathBuf>,
     followed: HashMap<PathBuf, Followed>,
     repositories: HashMap<String, Repository>,
 }
@@ -103,9 +109,18 @@ impl AgentSessions {
             real_home,
             macos,
             settings,
+            runner: None,
             followed: HashMap::new(),
             repositories: HashMap::new(),
         }
+    }
+
+    /// Also reads the folder of each account profile that the record of the runner in `threads`
+    /// names (R-784, AU-18).
+    #[must_use]
+    pub fn with_profiles_of(mut self, threads: PathBuf) -> Self {
+        self.runner = Some(threads);
+        self
     }
 
     /// Whether the operator's settings send the accounts of the programs (THR-149, on by default).
@@ -117,7 +132,16 @@ impl AgentSessions {
     /// Reads what changed since the last scan and gives every session day of each session one
     /// of whose files changed. Blocking; it ends early when `stopping` is set.
     pub fn scan(&mut self, stopping: &AtomicBool) -> Vec<SessionDay> {
-        let found = files::find(&self.home);
+        let profiles = self
+            .runner
+            .as_deref()
+            .map_or_default(session_folders::profiles);
+        let bounds = Bounds {
+            home: &self.home,
+            real_home: &self.real_home,
+            macos: self.macos,
+        };
+        let found = files::find(&session_folders::session_folders(&bounds, &profiles));
         let present: HashSet<&Path> = found.iter().map(|file| file.path.as_path()).collect();
         self.followed
             .retain(|path, _| present.contains(path.as_path()));
@@ -140,6 +164,8 @@ impl AgentSessions {
             .followed
             .entry(file.path.clone())
             .or_insert_with(|| Followed::new(&file));
+        // The folder of a path can become a profile's, or stop being one, between two scans.
+        followed.found.profile.clone_from(&file.profile);
         let stamp: Stamp = file.stamp;
         if followed.offset > 0 && followed.found.stamp == stamp {
             return false;
@@ -195,17 +221,34 @@ impl AgentSessions {
                 (_, None) => None,
             })
             .collect();
+        // A file whose folder is not known yet may still name an excluded one.
+        let counted: Vec<(&PathBuf, &Followed, &str)> = self
+            .followed
+            .iter()
+            .filter(|(_, file)| file.verdict == Verdict::Counted)
+            .filter_map(|(path, file)| {
+                let id = match (&file.found.session, file.tally.thread()) {
+                    (Some(id), _) => id.as_str(),
+                    (None, Some((own, _))) => root_thread(own, |id| parents.get(id).copied()),
+                    (None, None) => return None,
+                };
+                Some((path, file, id))
+            })
+            .collect();
+        // Each session counts in one folder only (AU-18).
+        let mut owners: HashMap<(Source, &str), Option<&str>> = HashMap::new();
+        for (_, file, id) in &counted {
+            let profile = file.found.profile.as_deref();
+            let owner = owners.entry((file.found.source, id)).or_insert(profile);
+            if session_folders::counts_first(profile, *owner) {
+                *owner = profile;
+            }
+        }
         let mut sessions: BTreeMap<(Source, &str), Group> = BTreeMap::new();
-        for (path, file) in &self.followed {
-            // A file whose folder is not known yet may still name an excluded one.
-            if file.verdict != Verdict::Counted {
+        for (path, file, id) in counted {
+            if owners.get(&(file.found.source, id)) != Some(&file.found.profile.as_deref()) {
                 continue;
             }
-            let id = match (&file.found.session, file.tally.thread()) {
-                (Some(id), _) => id.as_str(),
-                (None, Some((own, _))) => root_thread(own, |id| parents.get(id).copied()),
-                (None, None) => continue,
-            };
             let group = sessions.entry((file.found.source, id)).or_default();
             group.changed |= changed.contains(path);
             if group.cwd.is_none() || file.found.main {

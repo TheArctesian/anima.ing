@@ -1,4 +1,4 @@
-//! Task H16 (R-NEW-h16adopt): the queue of an adopted project and the adopted list of a claim.
+//! Task H16 (OD-NEW-h16adopt): the queue of an adopted project and the adopted list of a claim.
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sqlx::PgPool;

@@ -16,7 +16,7 @@ use sqlx::PgPool;
 use super::harness::{at, claim, create_job, data, enrol, hub_at, operator};
 use crate::hub::{Hub, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_004_concurrent_claims_never_share_a_job(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -45,7 +45,7 @@ async fn bld_004_concurrent_claims_never_share_a_job(pool: PgPool) {
     assert_eq!(claimed, jobs);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_029_a_builder_holding_a_lease_claims_nothing_more(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -69,7 +69,7 @@ async fn lock_waiters(pool: &PgPool) -> i64 {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_029_concurrent_claims_of_one_builder_take_one_lease(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -131,7 +131,7 @@ async fn bld_029_concurrent_claims_of_one_builder_take_one_lease(pool: PgPool) {
     assert_eq!(leased, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_a_claim_skips_a_job_another_transaction_holds_without_waiting(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -162,7 +162,7 @@ async fn failure_events(pool: &PgPool) -> Vec<String> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_006_an_ended_lease_requeues_the_job_and_fails_it_the_third_time(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -189,7 +189,7 @@ async fn bld_006_an_ended_lease_requeues_the_job_and_fails_it_the_third_time(poo
     assert!(events[0].contains("0.1.12"), "{events:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_2_the_upkeep_sweep_ends_leases_that_ran_out(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

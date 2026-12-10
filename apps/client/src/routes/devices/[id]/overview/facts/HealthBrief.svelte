@@ -65,10 +65,9 @@
     gap: var(--space-1) var(--space-3);
   }
 
+  /* A quiet word, not an underlined link: the whole line opens the details. */
   .details-label {
-    color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: var(--border-focus);
+    color: var(--accent);
   }
 
   .check-warning {

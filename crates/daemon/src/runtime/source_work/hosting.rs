@@ -82,7 +82,9 @@ impl Hosting {
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also removes one (H6).
             apply.then_some(WorkType::ApplicationRemove),
-            // It also runs an adopted project in place (H16, R-NEW-h16adopt).
+            // The same program removes what no application uses (H11, K10 Section 6.4.10).
+            apply.then_some(WorkType::DockerPrune),
+            // It also runs an adopted project in place (H16, OD-NEW-h16adopt).
             apply.then_some(WorkType::AdoptedApply),
         ]
         .into_iter()

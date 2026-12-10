@@ -31,7 +31,7 @@
   header {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-6);
   }
@@ -47,10 +47,10 @@
   h1 {
     margin: 0;
     overflow-wrap: anywhere;
-    font-size: var(--text-display);
-    font-weight: var(--weight-light);
+    /* One compact line: the bar already says which page this is, so the title does not need the room of a display title. */
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
   }
 
   p {

@@ -16,12 +16,15 @@ export type PaletteAction =
   | 'projectSearch.toggle'
   | 'chat.find'
   | 'thread.copyReference'
+  | 'thread.nextNeedsYou'
+  | 'thread.doneNextNeedsYou'
   | 'pullRequest.link'
   | 'session.restart'
   | 'pullRequests.open'
   | 'issues.open'
   | 'usage.open'
   | 'settings.open'
+  | 'mode.toggle'
   /** Kept for hosts that still give it; the palette shows no row for it (T3 Code keeps the keys under Settings). */
   | 'keys.open'
   | 'workspace.focusNext'
@@ -45,6 +48,8 @@ export const ACTIONS: readonly ActionLook[] = [
   { id: 'chat.new', label: 'New chat', icon: 'square-pen', terms: ['new thread', 'chat', 'create', 'draft'] },
   { id: 'chat.newWithoutProject', label: 'New chat without a project', icon: 'message-square-dashed', terms: ['new thread', 'no project', 'without project', 'none', 'chat'] },
   { id: 'chat.find', label: 'Find in current chat', icon: 'text-search', terms: ['find', 'search', 'messages', 'plans'], inChat: true },
+  { id: 'thread.nextNeedsYou', label: 'Go to next Needs you chat', icon: 'circle-alert', terms: ['waiting', 'attention', 'approval'] },
+  { id: 'thread.doneNextNeedsYou', label: 'Done, go to next Needs you chat', icon: 'circle-alert', terms: ['settle', 'completed', 'attention'], inChat: true },
   { id: 'thread.copyReference', label: 'Copy chat', icon: 'link', terms: ['copy', 'thread', 'thread id', 'reference'], inChat: true },
   { id: 'pullRequest.link', label: 'Link pull request to chat', icon: 'link-2', terms: ['link', 'pull request', 'pr', 'attach', 'stack'], inChat: true },
   { id: 'session.restart', label: 'Restart agent session', icon: 'rotate-ccw', terms: ['reload', 'agent'], inChat: true },
@@ -57,6 +62,7 @@ export const ACTIONS: readonly ActionLook[] = [
   { id: 'workspace.focusNext', label: 'Focus Next Workspace Area', icon: 'monitor', terms: ['accessibility', 'navigation', 'focus', 'F6'] },
   { id: 'workspace.focusPrevious', label: 'Focus Previous Workspace Area', icon: 'monitor', terms: ['accessibility', 'navigation', 'focus', 'F6'] },
   { id: 'settings.open', label: 'Open settings', icon: 'settings', terms: ['settings', 'preferences', 'configuration', 'keybindings'] },
+  { id: 'mode.toggle', label: 'Switch between Code and Chat', icon: 'message-circle', terms: ['mode', 'code', 'chat'] },
 ];
 
 /** A chat as the palette lists it. */
@@ -82,6 +88,7 @@ export interface PaletteHost {
   readonly openChat?: string;
   /** The actions this host runs; the rest are disabled with their reason. */
   readonly runs: Partial<Record<PaletteAction, () => void>>;
+  readonly availableOnly?: boolean;
   openChatById(id: string): void;
   /**
    * Where the focus goes when the palette closes and no action moved it (T3 Code's `finalFocus`: the end of the
@@ -99,12 +106,15 @@ const NOT_BUILT: Readonly<Record<PaletteAction, string>> = {
   'projectSearch.toggle': 'Comes with the files panel (TC5)',
   'chat.find': 'Comes with the timeline (TC3)',
   'thread.copyReference': 'Chat links are not built yet',
+  'thread.nextNeedsYou': 'Available in Code with no new chat draft open',
+  'thread.doneNextNeedsYou': 'Open a completed, unsettled Code chat with the runner connected',
   'pullRequest.link': 'Comes with Git (TC7)',
   'session.restart': 'The engine cannot restart a session yet',
   'pullRequests.open': 'Comes with Git (TC7)',
   'issues.open': 'Comes with Git (TC7)',
   'usage.open': 'This page does not open agent usage',
   'settings.open': 'This page does not open settings',
+  'mode.toggle': 'Chat mode is off',
   'keys.open': 'The keys are listed in Settings',
   'workspace.focusNext': 'Comes with the shell (TC2)',
   'workspace.focusPrevious': 'Comes with the shell (TC2)',
@@ -118,7 +128,9 @@ export interface ShownAction extends ActionLook {
 
 /** The actions to show for `host`: those of a chat only while one is open. */
 export function shownActions(host: PaletteHost): ShownAction[] {
-  return ACTIONS.filter((action) => action.inChat !== true || host.openChat !== undefined).map((action) => {
+  return ACTIONS.filter((action) => action.inChat !== true || host.openChat !== undefined).filter((action) => {
+    return (!(host.availableOnly || action.id === 'mode.toggle') || host.runs[action.id] !== undefined);
+  }).map((action) => {
     const run = host.runs[action.id];
     return run === undefined ? { ...action, reason: NOT_BUILT[action.id] } : { ...action, run };
   });

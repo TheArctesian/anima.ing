@@ -20,7 +20,7 @@ export const TAB_BLOCKED = 'The tab did not open. Open this page in a browser si
 
 /** For a hub that cannot start the flow in a browser, or does not say. */
 export const NO_BROWSER_ADDRESS =
-  'Coming soon: Connect GitHub in your browser for this hub. Today a browser cannot open a page of this hub, so nothing is opened. If you made a GitHub App yourself, use its key file.';
+  'Connecting in the browser is not ready for this hub yet. If you made a GitHub App yourself, use its key file.';
 
 /** The address of the gateway of the hosted hubs, where a browser signs in with the Anima.ing account (HMD-068). */
 const GATEWAY_HOST = 'hub.anima.ing';

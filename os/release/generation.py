@@ -3,11 +3,14 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 CONTAINERS = 'os/modules/containers.nix'
 WORKLOADS = 'os/console/workloads.js'
+RELEASE_VERSION = 'RELEASE-VERSION'
+INSTALLED_RELEASE_VERSION = 'etc/anima-release-version'
 
 
 def command(*arguments):
@@ -24,6 +27,22 @@ def checked_source(revision, path):
     return committed
 
 
+def release_version(payload):
+    """The release version that prepare-runtime.sh chose for a signed release, or None."""
+    path = payload / RELEASE_VERSION
+    if not path.exists():
+        return None
+    text = path.read_text()
+    if not re.fullmatch(r'[0-9]{14}\n', text):
+        raise ValueError('runtime payload release version is not 14 digits')
+    return text.strip()
+
+
+def installed_release_version(generation):
+    path = generation / INSTALLED_RELEASE_VERSION
+    return path.read_text().strip() if path.exists() else None
+
+
 def member(closure, name):
     matches = [path for path in closure if path.name.partition('-')[2] == name]
     if len(matches) != 1:
@@ -31,8 +50,10 @@ def member(closure, name):
     return matches[0]
 
 
-def verify(generation):
+def verify(generation, os_directory=Path('os')):
     revision = command('git', 'rev-parse', 'HEAD').decode().strip()
+    if installed_release_version(generation) != release_version(os_directory / 'payload'):
+        raise ValueError('installed release version differs from the chosen release version')
     checked_source(revision, CONTAINERS)
     workloads = checked_source(revision, WORKLOADS)
     marker = generation / 'anima-hosting-cutover-captured'
@@ -61,6 +82,9 @@ def record_inputs(destination, os_directory=Path('os'), fixture_key=None):
         with (payload / name).open('rb') as stream:
             hashes[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
     manifest = dict(sourceRevision=revision, payloadSha256=hashes)
+    version = release_version(payload)
+    if version is not None:
+        manifest['releaseVersion'] = version
     if fixture_key is not None:
         with fixture_key.open('rb') as stream:
             manifest['fixturePublicKeySha256'] = hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -78,6 +102,6 @@ if __name__ == '__main__':
         if args.record_inputs:
             record_inputs(args.path, args.os_directory, args.fixture_public_key)
         else:
-            verify(args.path)
+            verify(args.path, args.os_directory)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

@@ -3,6 +3,8 @@
 //! the claim into a token, once, and no one signs in with a password. No invite, claim, token
 //! or key reaches an entry or a log line (LOG-007).
 
+mod address;
+
 use std::{
     collections::BTreeMap,
     sync::{
@@ -107,7 +109,7 @@ async fn invite(cloud: &Hub, key: &str) -> Value {
         .await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_037_the_cloud_key_makes_an_invite_and_its_device_trades_the_claim_for_a_token(
     pool: PgPool,
 ) {
@@ -163,7 +165,7 @@ async fn hmd_037_the_cloud_key_makes_an_invite_and_its_device_trades_the_claim_f
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_129_a_wrong_cloud_key_makes_nothing(pool: PgPool) {
     let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
     let (cloud, _) = hubs(&pool, &link, &folder);
@@ -173,7 +175,7 @@ async fn r_129_a_wrong_cloud_key_makes_nothing(pool: PgPool) {
     assert_eq!(link.changes(), Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_129_a_claim_from_another_device_or_off_the_link_is_refused_and_spent(pool: PgPool) {
     let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
     let (cloud, device) = hubs(&pool, &link, &folder);
@@ -197,7 +199,7 @@ async fn r_129_a_claim_from_another_device_or_off_the_link_is_refused_and_spent(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_037_a_device_already_on_the_link_gets_a_claim_and_no_second_invite(pool: PgPool) {
     let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
     let (cloud, device) = hubs(&pool, &link, &folder);
@@ -219,7 +221,7 @@ async fn hmd_037_a_device_already_on_the_link_gets_a_claim_and_no_second_invite(
     assert_eq!(made.len(), 1, "one invite only: {made:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_129_a_hosted_hub_refuses_every_password_sign_in(pool: PgPool) {
     let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
     let (cloud, _) = hubs(&pool, &link, &folder);
@@ -231,7 +233,7 @@ async fn r_129_a_hosted_hub_refuses_every_password_sign_in(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_129_a_hub_that_is_not_hosted_has_neither_call(pool: PgPool) {
     let hub = Hub::new(&pool, start());
     assert_eq!(code(&invite(&hub, CLOUD_KEY).await), "FORBIDDEN");
@@ -250,7 +252,7 @@ async fn device_token(cloud: &Hub, device: &Hub) -> String {
         .to_owned()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_a_new_sign_in_of_the_device_moves_its_command_line_token(pool: PgPool) {
     let (link, folder) = (hosted_link(), tempfile::tempdir().unwrap());
     let (cloud, device) = hubs(&pool, &link, &folder);
@@ -280,7 +282,7 @@ async fn sgn_linked_a_new_sign_in_of_the_device_moves_its_command_line_token(poo
     assert_eq!(code(&ended), "UNAUTHENTICATED", "{ended}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn remote_claims_are_peer_bound_separate_from_app_claims_and_issue_revocable_sessions(
     pool: PgPool,
 ) {

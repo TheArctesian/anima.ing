@@ -251,7 +251,7 @@ it('DEV-001: the cards are a list, and the table has column headers', async () =
     'Name',
     'Status',
     '24 h',
-    'Last 50 checks',
+    'Checks',
     'Usage',
     'Connect',
   ]);

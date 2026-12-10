@@ -27,7 +27,7 @@ fn minutes(count: i64) -> TimeDelta {
     TimeDelta::minutes(count)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_failing_target_is_tried_after_1_5_15_and_60_minutes_then_given_up_once(
     pool: PgPool,
 ) {
@@ -75,7 +75,7 @@ async fn d_16_a_failing_target_is_tried_after_1_5_15_and_60_minutes_then_given_u
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_retried_send_that_succeeds_is_sent_with_no_warning(pool: PgPool) {
     let (failing, egress) = answering(UNAVAILABLE).await;
     let hooks = channel(&pool, "hooks", webhook(&failing)).await;
@@ -115,7 +115,7 @@ async fn move_channel(
         .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_permanent_failure_is_given_up_at_once_with_one_warning(pool: PgPool) {
     let (server, egress) = answering(NOT_FOUND).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -142,7 +142,7 @@ async fn d_16_a_permanent_failure_is_given_up_at_once_with_one_warning(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_a_channel_turned_off_for_the_check_sends_nothing(pool: PgPool) {
@@ -173,7 +173,7 @@ async fn not_003_a_channel_turned_off_for_the_check_sends_nothing(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices", "checks"))
 )]
 async fn not_003_a_channel_still_on_for_the_check_sends(pool: PgPool) {
@@ -194,7 +194,7 @@ async fn not_003_a_channel_still_on_for_the_check_sends(pool: PgPool) {
     assert!(row(&pool, queued).await.sent);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_a_notification_about_a_deleted_check_is_still_sent(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -207,7 +207,7 @@ async fn not_001_a_notification_about_a_deleted_check_is_still_sent(pool: PgPool
     assert!(row(&pool, queued).await.sent);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_a_channel_deleted_after_the_claim_ends_the_row_unsent(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -248,7 +248,7 @@ async fn unreadable_channel(pool: &PgPool) -> ChannelId {
     id
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_channel_whose_settings_cannot_be_read_gets_a_delivery_and_sends_nothing(
     pool: PgPool,
 ) {
@@ -268,7 +268,7 @@ async fn not_004_a_channel_whose_settings_cannot_be_read_gets_a_delivery_and_sen
     assert_eq!(warnings(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_005_secrets_sealed_for_another_channel_are_secret_unreadable(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -300,7 +300,7 @@ async fn sec_005_secrets_sealed_for_another_channel_are_secret_unreadable(pool: 
     assert!(row(&pool, queued).await.given_up);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_r_103_a_host_that_does_not_resolve_is_tried_again_not_given_up(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let (Settings::Webhook(mut settings), Secrets::Webhook(mut secrets)) = webhook(&server) else {

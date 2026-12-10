@@ -129,6 +129,10 @@ impl TurnBoundaries {
                     None => ControlFlow::Break(()),
                 }
             }
+            Some("turn_aborted") if named.is_some() => {
+                self.pending = None;
+                ControlFlow::Continue(None)
+            }
             Some("task_complete" | "turn_aborted") => ControlFlow::Break(()),
             _ => ControlFlow::Continue(None),
         })

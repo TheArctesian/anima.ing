@@ -1,5 +1,6 @@
 //! The pure part of model work at the machine (`contracts/compute/model-work.md`).
 
+pub mod address;
 pub mod cause;
 pub mod command;
 pub mod drain;

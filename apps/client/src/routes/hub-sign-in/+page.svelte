@@ -44,24 +44,25 @@
     box-sizing: border-box;
   }
 
+  /* The first run's column (operator, 2026-12-04): centred text, a compact heading, one filled button. */
   .panel {
     display: grid;
     gap: var(--space-4);
-    inline-size: min(100%, calc(var(--space-16) * 5));
+    inline-size: min(100%, calc(var(--space-16) * 6));
+    text-align: center;
   }
 
   h1 {
     margin: 0;
-    font-size: var(--text-display);
-    font-weight: var(--weight-light);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
   }
 
   p {
     margin: 0;
     color: var(--text-secondary);
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
   }
 
   button {

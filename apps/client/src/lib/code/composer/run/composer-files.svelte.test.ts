@@ -70,7 +70,7 @@ const button = (name: string): HTMLElement | null => document.querySelector<HTML
 describe('the files of the composer of a chat that the runner drives', () => {
   it('TH111: sends a chosen file to the runner, shows its name as text, and sends the message with its id', async () => {
     const { acts, sent } = composer('chat-a');
-    expect(button('Attach files')?.getAttribute('aria-disabled')).toBe('false');
+    expect(button('Add to message')?.getAttribute('aria-disabled')).toBe('false');
     choose([new File(['abc'], '<img src=x onerror=alert(1)>.txt', { type: 'text/plain' })]);
     await settled();
     expect(acts).toEqual(['chat-a attach']);

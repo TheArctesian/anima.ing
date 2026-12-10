@@ -4,16 +4,21 @@ import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type P
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
 import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
-import { modelListsFrom, type ModelLists } from './models';
+import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
 import type { Program } from '../thread';
 import type { Answer } from '../requests/answer';
 import { workspaceChangesFrom, type VersionAction, type VersionOutcome, type WorkspaceChangesAction, type WorkspaceChangesOutcome, type WorkspaceViewedAction } from '../workspace/changes';
 import type { WorkspaceReviewAction } from '../workspace/comments';
-import { pullRequestFrom, type PullRequestOutcome, type WorkspacePullRequestAction } from '../workspace/pull-request';
+import { gitFrom, type GitAction, type GitOutcome } from '../workspace/git-wire';
 import { terminalFrom, type TerminalAction, type TerminalOutcome } from '../workspace/terminal';
+import { refusedFrom, type RefusedOutcome } from './refusals';
+import { commandsFrom, type ChosenSkill, type CommandsOutcome } from './wire/commands';
 import { earlierFrom, type EarlierAction, type EarlierPage } from './wire/earlier';
 import { saidFrom } from './wire/said';
+import { executionFrom, type ExecutionAction, type ExecutionOutcome } from './wire/execution';
+import { profilesFrom, type ProfilesAction, type ProfilesOutcome } from './wire/profiles';
+import type { StartAction } from './wire/start';
 
 import { lastTurnFrom, queuedFrom, type LastTurn, type QueuedPrompt } from './queue';
 
@@ -48,6 +53,7 @@ export interface RunRow {
   readonly queuePaused?: true;
   readonly lastTurn?: LastTurn | null;
   readonly effort?: Effort | null;
+  readonly speed?: string | null;
   /** Where the thread works, and the use of tokens that the program last said (TH112). */
   readonly workspace?: RunWorkspace | null;
   readonly usage?: RunUsage | null;
@@ -77,7 +83,7 @@ export type Said =
   | { readonly kind: 'message'; readonly text: string }
   | { readonly kind: 'tool_call'; readonly id: string; readonly name: string; readonly input: string }
   | { readonly kind: 'tool_output_delta'; readonly id: string; readonly text: string }
-  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean }
+  | { readonly kind: 'tool_output'; readonly id: string; readonly output: string; readonly failed: boolean; readonly changedPaths?: readonly string[] }
   | { readonly kind: 'turn_ended'; readonly outcome: string; readonly detail: string | null; readonly sourceTurn?: string }
   | { readonly kind: 'notice'; readonly text: string };
 
@@ -95,8 +101,6 @@ export interface Update {
   readonly change: Change;
 }
 
-export type Refusal = (typeof REFUSALS)[number];
-
 export interface Limits {
   readonly depth: number;
   readonly children: number;
@@ -107,10 +111,13 @@ export type Outcome =
   | WorkspaceFileOutcome
   | TerminalOutcome
   | WorkspaceChangesOutcome
-  | PullRequestOutcome
+  | GitOutcome
   | VersionOutcome
   | ProjectsOutcome
   | EarlierPage
+  | ExecutionOutcome
+  | CommandsOutcome
+  | ProfilesOutcome
   | { readonly outcome: 'ok' }
   | { readonly outcome: 'started'; readonly thread: string }
   /** `holder`: words while the holder of the programs is older than the daemon (TH98). */
@@ -121,39 +128,31 @@ export type Outcome =
   /** A folder's notice (THR-046), the files of a thread's folder (TH108), or the folders in a folder (TH113). */
   | FolderOutcome
   /** The models that each program named at the start of its newest thread (TH104). */
-  | { readonly outcome: 'models'; readonly models: ModelLists }
+  | { readonly outcome: 'models'; readonly models: ModelLists; readonly statuses?: ModelStatuses }
   | Attached
   /**
    * `said`: the words of the runner for a refusal that names a program and its path; `answered`: the other copies of a
    * program that did not answer, which did (TH97).
    */
-  | { readonly outcome: 'refused'; readonly why: Refusal; readonly said?: string; readonly answered?: readonly string[] };
+  | RefusedOutcome;
 
 export type Action =
   | WorkspaceFileAction
   | TerminalAction
   | ProjectAction
   | EarlierAction
+  | ExecutionAction
   | WorkspaceChangesAction
-  | WorkspacePullRequestAction
+  | GitAction
   | WorkspaceViewedAction
   | WorkspaceReviewAction
   | VersionAction
+  | ProfilesAction
   | { readonly call: 'list' }
   | { readonly call: 'side_chat'; readonly parent: string; readonly source_turn: string }
-  | {
-      readonly call: 'start';
-      readonly program: Program;
-      readonly folder: string;
-      readonly mode: Mode;
-      readonly model: string | null;
-      readonly effort: Effort | null;
-      readonly prompt: string;
-      /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
-      readonly program_path?: string;
-    }
+  | StartAction
   /** `attachments`: the IDs of files that the person attached for this prompt (TH111). */
-  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[] }
+  | { readonly call: 'send'; readonly thread: string; readonly text: string; readonly attachments?: readonly string[]; readonly skills?: readonly ChosenSkill[] }
   | AttachAction
   | { readonly call: 'answer'; readonly thread: string; readonly request: string; readonly answer: Answer }
   | { readonly call: 'interrupt'; readonly thread: string }
@@ -167,19 +166,19 @@ export type Action =
   /** The `@` list of the composer (TH108): at most `most` paths that match `query`; `most` is 1 to 200. */
   | { readonly call: 'files'; readonly thread: string; readonly query: string; readonly most: number }
   | { readonly call: 'models' }
+  | { readonly call: 'commands'; readonly thread: string }
   /** The queue of a thread (TH109): only the person changes it. */
   | { readonly call: 'queue'; readonly thread: string; readonly text: string }
   | { readonly call: 'requeue'; readonly thread: string; readonly queued: string; readonly text: string }
   | { readonly call: 'unqueue'; readonly thread: string; readonly queued: string }
   | { readonly call: 'send_queued'; readonly thread: string; readonly queued: string }
   /** The model, the effort or the mode of a thread from its next turn (TH110): only the person. */
-  | { readonly call: 'set'; readonly thread: string; readonly model?: string; readonly effort?: Effort; readonly mode?: Mode };
+  | { readonly call: 'set'; readonly thread: string; readonly model?: string; readonly effort?: Effort; readonly mode?: Mode; readonly speed?: string };
 
 const PROGRAMS: readonly string[] = ['claude_code', 'codex', 'grok'];
 const STATES: readonly string[] = ['starting', 'working', 'needs_you', 'idle', 'stopped', 'unknown'];
 const MODES: readonly string[] = ['full_access', 'accept_edits', 'ask', 'plan'];
 const KINDS: readonly string[] = ['command', 'file_change', 'tool', 'question'];
-const REFUSALS = ['unknown_thread', 'folder_not_permitted', 'program_not_found', 'program_does_not_answer', 'bad_value', 'request_gone', 'answer_does_not_fit', 'not_running', 'holder', 'from_an_agent', 'running', 'over_limit', 'queue_full', 'cannot_change', 'too_large', 'cannot_attach', 'cannot_create_project'] as const;
 const EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 
 type Fields = Record<string, unknown>;
@@ -221,7 +220,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {
@@ -294,20 +293,14 @@ function limitsFrom(limits: unknown): Outcome | null {
   return { outcome: 'limits', limits: { depth: limits.depth, children: limits.children, running: limits.running } };
 }
 
-function refusedFrom(value: unknown): Outcome | null {
-  if (!isRecord(value)) return null;
-  const why = oneOf<Refusal>(value.refusal, REFUSALS);
-  const said = str(value.said);
-  const answered = strings(value.answered) ?? [];
-  if (why === null) return null;
-  return { outcome: 'refused', why, ...(said === null ? {} : { said }), ...(answered.length === 0 ? {} : { answered }) };
-}
-
 function collectionOutcomeFrom(value: Fields): Outcome | null {
   switch (value.outcome) {
+    case 'commands':
+      return commandsFrom(value);
     case 'models': {
       const models = modelListsFrom(value.models);
-      return models === null ? null : { outcome: 'models', models };
+      const statuses = modelStatusesFrom(value.programs);
+      return models === null ? null : { outcome: 'models', models, ...(statuses === undefined ? {} : { statuses }) };
     }
     case 'listings': {
       const listings = listingsFrom(value.listings);
@@ -317,13 +310,11 @@ function collectionOutcomeFrom(value: Fields): Outcome | null {
       return earlierFrom(value.updates, updateFrom);
     case 'local_terminal':
       return terminalFrom(value.terminal);
+    case 'profiles':
+      return profilesFrom(value.profiles);
     default:
-      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? pullRequestFrom(value);
+      return folderOutcomeFrom(value) ?? workspaceChangesFrom(value) ?? gitFrom(value);
   }
-}
-
-function startedFrom(thread: unknown): Outcome | null {
-  return typeof thread === 'string' ? { outcome: 'started', thread } : null;
 }
 
 export function outcomeFrom(value: unknown): Outcome | null {
@@ -334,7 +325,7 @@ export function outcomeFrom(value: unknown): Outcome | null {
     case 'ok':
       return { outcome: 'ok' };
     case 'started':
-      return startedFrom(value.thread);
+      return typeof value.thread === 'string' ? { outcome: 'started', thread: value.thread } : null;
     case 'threads':
       return threadsFrom(value.threads, value.holder);
     case 'limits':
@@ -343,6 +334,8 @@ export function outcomeFrom(value: unknown): Outcome | null {
       return { outcome: 'stopped', allEnded: value.all_ended === true };
     case 'attached':
       return attachedFrom(value);
+    case 'execution_receipts':
+      return executionFrom(value);
     case 'workspace_file':
       return workspaceFileFrom(value.result);
     case 'refused':

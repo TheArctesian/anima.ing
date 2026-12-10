@@ -45,12 +45,14 @@ pub enum DeviceTool {
     ApplicationApplyStatus,
     ApplicationApplyTargets,
     ApplicationRemoveStatus,
+    ApplicationSource,
     AdoptedApplyStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
     CatalogueShow,
     CatalogueInstall,
+    CatalogueProfiles,
     Create,
     SiteCreate,
     Wake,
@@ -62,7 +64,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 33] = [
+    pub const ALL: [Self; 35] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -81,12 +83,14 @@ impl DeviceTool {
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
         Self::ApplicationRemoveStatus,
+        Self::ApplicationSource,
         Self::AdoptedApplyStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
         Self::CatalogueShow,
         Self::CatalogueInstall,
+        Self::CatalogueProfiles,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -120,11 +124,13 @@ impl DeviceTool {
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationRemoveStatus
+            | Self::ApplicationSource
             | Self::AdoptedApplyStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
-            Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
-                catalogue_entries::definition_of(self)
-            }
+            Self::CatalogueList
+            | Self::CatalogueShow
+            | Self::CatalogueInstall
+            | Self::CatalogueProfiles => catalogue_entries::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -167,13 +173,15 @@ impl DeviceTool {
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationRemoveStatus
+            | Self::ApplicationSource
             | Self::AdoptedApplyStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }
-            Self::CatalogueList | Self::CatalogueShow | Self::CatalogueInstall => {
-                catalogue_entries::call(self, hub, arguments).await
-            }
+            Self::CatalogueList
+            | Self::CatalogueShow
+            | Self::CatalogueInstall
+            | Self::CatalogueProfiles => catalogue_entries::call(self, hub, arguments).await,
             other => change::call(other, hub, arguments).await,
         }
     }

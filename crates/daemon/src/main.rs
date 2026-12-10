@@ -17,15 +17,15 @@ use anima_daemon::cli::{self, CliError, CodeSource, Command};
 use anima_daemon::config::home::Home;
 #[cfg(unix)]
 use anima_daemon::config::private_file;
-use anima_daemon::hub::enrolment::Enrolment;
-use anima_daemon::hub::{HubClient, TIMEOUT};
+use anima_daemon::hub::{HubClient, TIMEOUT, enrolment::Enrolment};
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
+use anima_daemon::sign_ins::switch::turn_and_say as sign_in_switch;
 use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
-use anima_daemon::{report, runtime};
+use anima_daemon::{remote_code::start_here, report, runtime, work_switch};
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
@@ -113,17 +113,18 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Install { target } => install(target, &home),
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
-        Command::Work { on } => anima_daemon::work_switch::turn_and_say(&home, on)
-            .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS),
+        Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
+        Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
+        Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
+        Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
+        Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
+        Command::Jobs { on } => units::turn_jobs(on, &home),
         Command::Applications(ask) => units::turn_applications(ask),
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE
         }
-        Command::KeyForget => match KeyStore::open(&home).forget() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => failure(&error),
-        },
+        Command::KeyForget => done(KeyStore::open(&home).forget()),
     }
 }
 
@@ -295,6 +296,11 @@ fn usage(error: &CliError) -> ExitCode {
 fn failure(error: &dyn std::error::Error) -> ExitCode {
     eprintln!("{error}");
     ExitCode::FAILURE
+}
+
+/// Success, or the error on standard error.
+fn done<E: std::error::Error>(result: Result<(), E>) -> ExitCode {
+    result.map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
 }
 
 #[cfg(windows)]

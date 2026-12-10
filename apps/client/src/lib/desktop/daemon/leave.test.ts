@@ -16,14 +16,14 @@ const unreachable: HubResult<never> = { ok: false, error: { code: 'unreachable',
 
 interface Answers {
   readonly removal?: DaemonRemoval;
-  readonly linkAddress?: LinkAddress;
+  readonly address?: LinkAddress;
   readonly devices?: HubResult<readonly HubDevice[]>;
   readonly revoke?: HubResult<unknown>;
 }
 
 function parts(answers: Answers = {}) {
   return {
-    linkAddress: vi.fn(() => Promise.resolve(answers.linkAddress ?? { address: ADDRESS })),
+    address: vi.fn(() => Promise.resolve(answers.address ?? { address: ADDRESS })),
     devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
     remove: vi.fn<DaemonLeaveParts['remove']>(() => Promise.resolve(answers.removal ?? { ok: true, wasHere: true })),
     revoke: vi.fn<DaemonLeaveParts['revoke']>(() => Promise.resolve(answers.revoke ?? ok({}))),
@@ -41,7 +41,7 @@ describe('leaveDaemonHere (HMD-056)', () => {
   });
 
   it('HMD-056: a hub that cannot be reached still lets the removal here run, and the hub still lists the daemon', async () => {
-    for (const answers of [{ linkAddress: 'link-list-not-read' } as const, { devices: unreachable }, { revoke: unreachable }]) {
+    for (const answers of [{ address: 'link-list-not-read' } as const, { devices: unreachable }, { revoke: unreachable }]) {
       const given = parts(answers);
       expect(await leaveDaemonHere(given)).toBe(HUB_STILL_LISTS);
       expect(given.remove).toHaveBeenCalledOnce();

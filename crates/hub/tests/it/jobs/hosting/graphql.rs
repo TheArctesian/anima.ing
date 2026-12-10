@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use super::{PVE_01, Work};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn container_action_api_requires_write_and_exposes_its_queued_state_to_readers(pool: PgPool) {

@@ -1,7 +1,7 @@
 use super::{Error, MAX_BYTES, Policy, Result};
 use std::{
     fs,
-    io::{Read, Write},
+    io::Read,
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     path::Path,
 };
@@ -71,19 +71,9 @@ pub(super) fn read(root: &Path) -> Result<Policy> {
 }
 
 pub(super) fn save(root: &Path, policy: &Policy) -> Result<()> {
-    let pending = root.join("policy.pending");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .custom_flags(nix::libc::O_NOFOLLOW | nix::libc::O_NONBLOCK)
-        .open(&pending)?;
-    regular(&file)?;
-    file.set_len(0)?;
-    file.write_all(&serde_json::to_vec(policy)?)?;
-    file.sync_all()?;
-    fs::rename(pending, root.join("policy.json"))?;
-    fs::File::open(root)?.sync_all()?;
-    Ok(())
+    Ok(anima_os_maintenance::durable::replace(
+        &root.join("policy.json"),
+        &serde_json::to_vec(policy)?,
+        0o600,
+    )?)
 }

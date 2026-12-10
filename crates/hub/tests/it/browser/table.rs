@@ -48,7 +48,7 @@ async fn insert(pool: &PgPool, row: &Row) -> Result<(), sqlx::Error> {
     .map(|_| ())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_d_23_each_kind_keeps_its_rules_in_the_table(pool: PgPool) {
     set_operator(&pool).await;
     let accepted = [
@@ -170,7 +170,7 @@ async fn d_3_d_23_each_kind_keeps_its_rules_in_the_table(pool: PgPool) {
     assert_eq!(default_kind, "login");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_5_prune_drops_sign_ins_at_expiry_and_keys_30_days_later(pool: PgPool) {
     set_operator(&pool).await;
     let now = start() + TimeDelta::days(100);

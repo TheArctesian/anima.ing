@@ -1,7 +1,7 @@
 <script lang="ts">
   import './attachments.css';
   import CodeIcon from '../../icons/CodeIcon.svelte';
-  import { fileIcon, readingWords, sizeWords, type Attachment } from './attach';
+  import { attachmentSourceLabel, fileIcon, readingWords, sizeWords, type Attachment } from './attach';
 
   interface Props {
     /** The files of the draft that are not tiles, in the order they were attached. */
@@ -23,6 +23,7 @@
       <CodeIcon name={fileIcon(attachment)} />
       <!-- A name, not a button: only a picture has a preview. -->
       <span class="name" title={attachment.name}>{attachment.name}</span>
+      {#if attachment.source !== undefined}<span class="source">{attachmentSourceLabel(attachment.source)}</span>{/if}
       {#if attachment.state.state === 'failed'}
         <span class="meta failed">{attachment.state.words}</span>
       {:else}
@@ -67,6 +68,15 @@
     flex: 1 1 0;
     min-inline-size: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .source {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: var(--code-text-meta);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

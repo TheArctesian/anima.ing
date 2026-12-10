@@ -1,21 +1,24 @@
 import {checkHero,checkInstalledMotionPreference} from './hero.mjs';
-import {mkdtempSync,readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync,rmSync,appendFileSync} from 'node:fs';
+import {readdirSync,mkdtempSync,readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync,rmSync,appendFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {checkMaintenance,checkUpdateReview} from './maintenance.mjs';
 import {checkDisplay} from './display.mjs';
 import {checkNetwork} from './network.mjs';
+import {checkComponents} from './components.mjs';
 import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
+import {checkHardware} from './hardware.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
 const folder=mkdtempSync(join(tmpdir(),'anima-ui-'));
-for(const name of ['index.html','style.css','lock-screen.css','ui.js','telemetry.js','workloads.js','hero-points.js','hero-motion.js'])copyFileSync(join(source,name),join(folder,name));
-for(const name of ['dialog.js','remote-access.js','maintenance.js','activity.js','presentation.js','pages.js','display-settings.js','storage.js', 'work-admission.js', 'log-snapshot.js', 'updates.js', 'enrollment.js'])if(existsSync(join(source,name)))copyFileSync(join(source,name),join(folder,name));
+for(const name of readdirSync(source))if(/\.(js|css|html)$/.test(name))copyFileSync(join(source,name),join(folder,name));
 copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,'wordmark.svg'));
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
+// The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
+appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
  copyFileSync(join(fontDirectory,`IBMPlexSans-${name}.ttf`),join(folder,`${weight}.ttf`));
@@ -157,7 +160,9 @@ try{
  const shot=async name=>{const image=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(join(out,name+'.png'),Buffer.from(image.data,'base64'));};
  await checkNetwork({js,click,assert,until,shot});
  await checkStorage({js,click,assert});
+ await checkHardware({js,click,assert});
  await checkMigration({js,click,assert,shot});
+ await checkComponents({js,assert});
  await checkBuildProgress({js,click,assert});
  await checkApplicationTerminal({js,click,assert});
  await checkWorkloadViews({js,click,assert,cmd});
@@ -183,7 +188,7 @@ try{
    await click(`nav [data-page=${page}]`);
    const geometry=await js(`({overflow:document.documentElement.scrollWidth>innerWidth,nav:[...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent,width:r.width,height:r.height,x:r.x,right:r.right};}),footer:document.querySelector('footer').getBoundingClientRect().bottom,main:document.querySelector('main').getBoundingClientRect().height})`);
    if(geometry.overflow||geometry.footer>height+1||geometry.main<50||geometry.nav.some(n=>n.width<24||n.height<24||n.x<0||n.right>width+1))throw Error('Viewport geometry '+JSON.stringify({width,height,page,geometry}));
-   if(page==='Network')await assert(`document.querySelector('.wifi-network').getBoundingClientRect().top+44<=document.querySelector('main').getBoundingClientRect().bottom`,'First Wi-Fi network is visible without scrolling at supported sizes');
+   if(page==='Network')await assert(`document.querySelector('.wifi-network').getBoundingClientRect().top+44<=document.querySelector('main').getBoundingClientRect().bottom`,`First Wi-Fi network is visible without scrolling at ${width}x${height}`);
    const shot=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(join(out,`${page.toLowerCase()}-${width}x${height}.png`),Buffer.from(shot.data,'base64'));records.push({width,height,page,...geometry});
   }
  }

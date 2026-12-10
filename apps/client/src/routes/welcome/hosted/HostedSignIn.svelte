@@ -5,6 +5,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import CopyText from '$lib/forms/copy/CopyText.svelte';
   import type { HostedParts } from '$lib/hosted/choose';
+  import Icon from '$lib/icons/Icon.svelte';
   import { crossFade } from '$lib/motion/roles/transitions';
   import { isMobile } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
@@ -68,24 +69,37 @@
   }
 </script>
 
-<h1>Sign in</h1>
-
-<!-- One step at a time; the steps cross-fade in one cell (MOT-008). -->
+<!--
+  One step at a time in the first run's centred column; the steps cross-fade in one cell (MOT-008). A failed step shows
+  its mark above the heading and its one way on as the filled button; nothing else on the screen competes with it.
+-->
 <div class="steps" data-hosted>
   {#key step.kind}
     <div class="step" class:failed={step.kind === 'failed'} transition:crossFade>
-      <h2 tabindex="-1" {@attach focused}>{text.title}</h2>
+      <h1 tabindex="-1" {@attach focused}>
+        {#if step.kind === 'failed'}<span class="mark" aria-hidden="true"><Icon name="carbon:warning-alt" /></span>{/if}{text.title}
+      </h1>
       <p class="line" role={step.kind === 'failed' ? 'alert' : 'status'}>{text.line}</p>
       {#if step.kind === 'waiting'}
-        <p class="code" aria-label="Code {step.code.code.split('').join(' ')}">{step.code.code}</p>
-        <CopyText label="Sign-in link" text={step.code.page} buttonLabel="Copy link" />
+        <dl class="verification">
+          <dt>Verification code</dt>
+          <dd class="code">{step.code.code}</dd>
+        </dl>
+        <div class="main">
+          <FormButton tone="primary" size="lg" fill onclick={act}>{text.action}</FormButton>
+        </div>
+        <details class="sign-in-link" open={!step.opened}>
+          <summary>Use the sign-in link instead</summary>
+          <CopyText label="Sign-in URL" text={step.code.page} buttonLabel="Copy link" />
+        </details>
+      {:else if step.kind === 'failed' && text.action !== null}
+        <div class="main">
+          <FormButton tone="primary" size="lg" fill onclick={act}>{text.action}</FormButton>
+        </div>
       {/if}
-      <div class="actions">
-        {#if canLeave}<a href={resolve('/welcome')}>Back</a>{/if}
-        {#if text.action !== null}
-          <FormButton tone={step.kind === 'waiting' ? 'secondary' : 'primary'} onclick={act}>{text.action}</FormButton>
-        {/if}
-      </div>
+      {#if canLeave}
+        <a class="back" href={resolve('/welcome')}><Icon name="carbon:chevron-left" size="sm" />Back</a>
+      {/if}
     </div>
   {/key}
 </div>
@@ -98,15 +112,23 @@
   .step {
     grid-area: 1 / 1;
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-3);
     align-content: start;
+    justify-items: center;
   }
 
-  h2 {
+  .step > * {
+    inline-size: 100%;
+  }
+
+  h1 {
     margin: 0;
-    font-size: var(--text-lg);
     font-weight: var(--weight-medium);
-    line-height: var(--leading-tight);
+  }
+
+  /* The heading announces the new step. The interactive controls show the keyboard focus ring. */
+  h1:focus {
+    outline: none;
   }
 
   p {
@@ -116,42 +138,79 @@
 
   .line {
     color: var(--text-secondary);
-  }
-
-  .failed .line {
-    padding-inline-start: var(--space-2);
-    border-inline-start: var(--border-focus) solid var(--status-down);
-  }
-
-  .code {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xl);
-    letter-spacing: var(--tracking-label);
-  }
-
-  /* The row keeps its height while a step works, so nothing moves when its button shows (MOT-007). */
-  .actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-block-size: var(--target-min-desktop);
-    margin-block-start: var(--space-2);
-  }
-
-  .actions :global(button) {
-    margin-inline-start: auto;
-  }
-
-  .actions a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--target-min-desktop);
-    min-inline-size: var(--target-min-desktop);
-    color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
-  :is(a, h2):focus-visible {
+  /* A failed step's mark: the warning icon beside its heading, a shape as well as a colour (UI-003). */
+  .mark {
+    display: inline-flex;
+    margin-inline-end: var(--space-2);
+    vertical-align: -0.1em;
+    color: var(--status-down);
+  }
+
+  /* The code is the thing to compare, so it stands alone in large monospace with no box around it. */
+  .verification {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0;
+  }
+
+  .verification dt {
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
+  }
+
+  .code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-display);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-label);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .main {
+    display: grid;
+    margin-block-start: var(--space-2);
+  }
+
+  .sign-in-link summary {
+    inline-size: fit-content;
+    margin-inline: auto;
+    padding-block: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .sign-in-link summary:hover {
+    color: var(--text);
+  }
+
+  .sign-in-link[open] summary {
+    margin-block-end: var(--space-2);
+  }
+
+  .back {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    inline-size: auto;
+    min-block-size: var(--target-min-touch);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--text);
+  }
+
+  :is(a, summary):focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
   }

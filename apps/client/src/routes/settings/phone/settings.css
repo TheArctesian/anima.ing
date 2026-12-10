@@ -30,7 +30,7 @@
     letter-spacing: var(--tracking-small);
   }
 
-  :root [data-settings-page] section > .label :is(.mark, .rule) {
+  :root [data-settings-page] section > .label .mark {
     display: none;
   }
 
@@ -120,6 +120,10 @@
 
   :root [data-settings-page] button.phone-kv {
     cursor: pointer;
+  }
+
+  :root [data-settings-page] a.phone-kv {
+    text-decoration: none;
   }
 
   :root [data-settings-page] .phone-kv .v {

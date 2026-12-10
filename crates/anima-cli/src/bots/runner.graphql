@@ -1,0 +1,19 @@
+# `anima code runner` and the MCP tool `anima_code_runner`: the state of the runner of the hub
+# (K12 Section 12). Any token; it holds no sign-in, path or token.
+query HubRunnerRead {
+  hubRunner {
+    state
+    version
+    slots
+    activeRuns
+    programs {
+      program
+      version
+      installed
+    }
+    memoryMib
+    processors
+    seenAt
+    egress
+  }
+}

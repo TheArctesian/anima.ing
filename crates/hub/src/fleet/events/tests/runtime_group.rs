@@ -22,7 +22,7 @@ async fn migrate_for(
     Some(code.map_or_else(|| error.to_string(), Into::into))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_migrations_0001_and_0501_refuse_a_runtime_group_with_more_rights_than_a_plain_group(
     pool: PgPool,
 ) {
@@ -61,7 +61,7 @@ async fn r_016_migrations_0001_and_0501_refuse_a_runtime_group_with_more_rights_
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_migration_0001_creates_a_missing_runtime_group_as_a_plain_group(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let group = test_role("group");
@@ -82,7 +82,7 @@ async fn r_016_migration_0001_creates_a_missing_runtime_group_as_a_plain_group(p
     assert_eq!(attributes, (false, false, false, false, false));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_016_migration_0501_refuses_a_missing_runtime_group(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
 

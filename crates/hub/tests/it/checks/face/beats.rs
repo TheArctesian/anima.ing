@@ -16,7 +16,7 @@ use super::{PVE_01, beat, count, create, database_now, icmp, new_check, record};
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices", "checks"))
         )]
         async fn $name($pool: PgPool) $body

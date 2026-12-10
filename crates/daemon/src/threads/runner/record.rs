@@ -5,7 +5,9 @@
 use std::io::Write as _;
 use std::path::Path;
 
-use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
+use agent_threads::control::{
+    Change, Limits, Listing, ProfileRow, Project, Queued, RunState, Workspace,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -28,6 +30,9 @@ pub struct Record {
     /// The projects of this computer (TH107); a record of before has none.
     #[serde(default)]
     pub projects: Vec<Project>,
+    /// The named account profiles of the programs (R-784); a record of before has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileRow>,
 }
 
 impl Default for Record {
@@ -37,6 +42,7 @@ impl Default for Record {
             threads: Vec::new(),
             listings: Vec::new(),
             projects: Vec::new(),
+            profiles: Vec::new(),
         }
     }
 }
@@ -241,7 +247,7 @@ impl Runner {
         let over = stopped.len().saturating_sub(super::STOPPED_KEPT);
         for (_, id) in stopped.into_iter().take(over) {
             self.threads.remove(&id);
-            self.terminals.close(id);
+            self.terminals.close_thread(id);
             self.read_up_to.remove(&id);
             // No prompt can go to it again: its files go with it (TH111).
             self.attached.forget(id);
@@ -251,6 +257,7 @@ impl Runner {
             threads: self.threads.values().map(Thread::saved).collect(),
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
+            profiles: self.profiles.named().to_vec(),
         };
         write_record(&self.dir, &record)
     }

@@ -1,6 +1,5 @@
 <script lang="ts">
   import NeedsYouCount from '$lib/agent-threads/NeedsYouCount.svelte';
-  import type { Snippet } from 'svelte';
   import { asset, resolve } from '$app/paths';
   import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
@@ -8,15 +7,15 @@
   import CollapseToggle from './collapse/CollapseToggle.svelte';
   import ResizeEdge from './collapse/ResizeEdge.svelte';
   import HubStatus from './status/HubStatus.svelte';
-  import Running from './running/Running.svelte';
   import LiveSessions from '$lib/sessions/live/LiveSessions.svelte';
+  import RunningWork from '$lib/work/running/RunningWork.svelte';
   import { press } from '$lib/motion/roles/press';
   import { capabilities } from '$lib/platform/platform';
   import { fade } from '$lib/motion/roles/transitions';
   import { watchHubBanner } from './banner-shift';
   import { phoneLayout } from './phone/layout.svelte';
   import './phone/bar.css';
-  import { AGENT_USAGE, DEVICES, HOSTING, THREADS, LOGS, EXTENSIONS, SETTINGS, isActive, optionalDestinations, unreachableBanner, type NavDestination } from './nav';
+  import { DEVICES, HOSTING, THREADS, LOGS, EXTENSIONS, SETTINGS, isActive, optionalDestinations, unreachableBanner, type NavDestination } from './nav';
 
   interface Props {
     /** The current route, for the active item. */
@@ -38,11 +37,9 @@
     ontogglecollapse?: () => void;
     /** Called when the operator drags the bar's edge or uses its arrow keys, with the state it should rest in (5.7.4). */
     oncollapse?: (collapsed: boolean) => void;
-    /** What is running now (builds, live sessions), above the hub status; nothing takes no room (UR-7 P2). */
-    running?: Snippet;
   }
 
-  const { pathname, now, onnavigate, projectsOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse, running }: Props =
+  const { pathname, now, onnavigate, projectsOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
     $props();
   const hub = useHub();
   const banner = $derived(unreachableBanner(hub.status.current, hub.address.origin, now, hubIsHosted(hub.address.origin)));
@@ -77,7 +74,7 @@
   <!-- The top row holds the window buttons on a Mac, and moves the window there (data-tauri-drag-region). -->
   <!-- Collapsed, the bar is one rail on every page, the rail of the page Code: the top row holds the window buttons
        alone, and the mark below it opens the bar (operator, 2026-11-22). -->
-  <div class="bar" data-tauri-drag-region>
+  <div class="bar" class:empty={!(canCollapse && ontogglecollapse && !collapsed)} data-tauri-drag-region>
     {#if canCollapse && ontogglecollapse && !collapsed}
       <CollapseToggle {collapsed} ontoggle={ontogglecollapse} />
     {/if}
@@ -89,7 +86,7 @@
       </CollapseToggle>
     </div>
   {:else}
-    <div class="brand">
+    <div class="brand" data-tauri-drag-region={capabilities().framelessWindow ? 'deep' : undefined}>
       <img src={asset('/logo.png')} alt="" width="24" height="24" />
       <span class="words">Anima.ing</span>
     </div>
@@ -98,7 +95,6 @@
   {#if !phoneLayout() && (capabilities().agentThreads || capabilities().runnerReport)}{@render destination(THREADS)}{/if}
   <!-- The phone layout's place for Hosting is the mobile plan's call (HSE-012). -->
   {#if !phoneLayout()}{@render destination(HOSTING)}{/if}
-  {#if !phoneLayout()}{@render destination(AGENT_USAGE)}{/if}
   {#each optionalDestinations(projectsOn, capabilities().builds && buildsOn) as item (item.href)}
     {@render destination(item)}
   {/each}
@@ -115,7 +111,8 @@
     {/if}
   </div>
   <hr />
-  {#if running !== undefined}<Running>{@render running()}</Running>{/if}
+  <!-- The work that waits or runs, from the hub (PRO-026, PRO-052); the sessions stay in Live sessions below (R-255). -->
+  {#if !phoneLayout()}<RunningWork {hub} {now} {iconOnly} />{/if}
   <!-- What is live sits at the foot, directly above the hub it runs through (NAV-001; operator, 2026-11-19). -->
   {#if phoneLayout()}{@render destination(THREADS)}{:else}<LiveSessions {hub} {iconOnly} />{/if}
   <HubStatus {iconOnly} />
@@ -162,8 +159,9 @@
     padding-inline-start: var(--titlebar-buttons-inline-size);
   }
 
-  :global(:root:not([data-titlebar='overlay'])[data-nav='icons']) .bar {
-    justify-content: center;
+  /* Without window buttons to hold, an empty row is only dead space above the mark. */
+  :global(:root:not([data-titlebar='overlay'])) .bar.empty {
+    display: none;
   }
 
   /* With the window's own title bar the toggle sits at the end of the brand row, as on the website (UR-7). */
@@ -273,6 +271,7 @@
 
   :global(:root[data-nav='icons']) .brand {
     justify-content: center;
+    padding: 0 0 var(--space-3);
   }
 
   /* No blur: a backdrop filter would make the bar the containing block of the fixed strip below. */

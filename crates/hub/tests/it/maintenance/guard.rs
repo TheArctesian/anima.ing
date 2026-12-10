@@ -52,7 +52,7 @@ async fn snapshot(pool: &PgPool) -> Vec<(String, String, bool, i64)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("maintenance"))
 )]
 async fn api_003_every_maintenance_operation_without_an_operator_is_unauthenticated_and_changes_nothing(

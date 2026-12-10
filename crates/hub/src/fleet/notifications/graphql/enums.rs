@@ -50,9 +50,10 @@ pub(super) enum NotificationKind {
     DomainExpiry,
     Test,
     Reminder,
+    ApplicationFailed,
 }
 mirror!(Notification => NotificationKind {
-    Down, Up, StillDown, CertificateExpiry, DomainExpiry, Test, Reminder
+    Down, Up, StillDown, CertificateExpiry, DomainExpiry, Test, Reminder, ApplicationFailed
 });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]

@@ -7,14 +7,16 @@ pub mod documents;
 pub mod drive;
 #[cfg(unix)]
 pub mod files;
+pub(crate) mod hub_sessions;
 pub(crate) mod hub_threads;
 #[cfg(unix)]
 pub mod listing;
 pub mod managed;
-mod remote_threads;
+pub(crate) mod remote_threads;
 pub mod report;
 #[cfg(unix)]
 pub mod runner;
+pub(crate) mod session_changes;
 pub mod sessions;
 pub mod threads;
 pub mod usage;
@@ -37,6 +39,15 @@ pub enum AgentCommand {
         #[command(subcommand)]
         command: remote_threads::RemoteCommand,
     },
+    /// Bots of Code: standing agents that the hub keeps (list, get, triggers, make, change,
+    /// pause, resume, stop, delete, askers, confirm).
+    Bot {
+        #[command(subcommand)]
+        command: crate::bots::BotCommand,
+    },
+    /// Show the state of the runner of the hub that runs bots: its version, slots, programs,
+    /// limits and route out, and why it takes no run when it takes none.
+    Runner(crate::bots::RunnerArgs),
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -121,6 +132,11 @@ pub enum AgentCommand {
     /// or snoozed.
     #[cfg(unix)]
     Listings,
+    /// List the account profiles of Claude Code and Codex on this computer, or add one or
+    /// choose the default of a program (R-784). A profile is a configuration folder of its own
+    /// where you sign in once; a thread names it with `--profile`.
+    #[cfg(unix)]
+    Profiles(accounts::ProfilesArgs),
     /// Show the models that each agent program of this computer offers for a start.
     #[cfg(unix)]
     Models,
@@ -152,6 +168,8 @@ impl AgentCommand {
         match self {
             Self::Node(command) => command.run(invocation).await,
             Self::Remote { command } => command.run(invocation).await,
+            Self::Bot { command } => command.run(invocation).await,
+            Self::Runner(args) => args.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,
@@ -189,6 +207,7 @@ impl AgentCommand {
             Self::Running => drive::running(invocation).await,
             Self::Accounts => accounts::accounts(invocation).await,
             Self::Models => accounts::models(invocation).await,
+            Self::Profiles(args) => accounts::profiles(args, invocation).await,
             Self::Files(args) => files::files(args, invocation).await,
             Self::Commands(args) => files::commands(args, invocation).await,
             Self::Folders(args) => files::folders(args, invocation).await,

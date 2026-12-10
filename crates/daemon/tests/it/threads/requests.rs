@@ -45,6 +45,7 @@ async fn start(client: &mut Client, kit: &Kit) -> Uuid {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {

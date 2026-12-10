@@ -5,7 +5,7 @@
 macro_rules! db_test {
     ($(#[$meta:meta])* async fn $name:ident($pool:ident: PgPool) $body:block) => {
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "crate::MIGRATIONS",
             fixtures(path = "../../../../tests/fixtures", scripts("devices"))
         )]
         $(#[$meta])*
@@ -14,11 +14,14 @@ macro_rules! db_test {
 }
 
 mod caa;
+mod certificates;
 #[cfg(unix)]
 mod door;
 mod kinds;
 mod names;
 mod proof;
+#[cfg(unix)]
+mod serving;
 #[cfg(unix)]
 mod socket;
 mod store;

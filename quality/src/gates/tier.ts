@@ -5,6 +5,8 @@ export interface Member {
   folder: string;
   name: string;
   uses?: string[];
+  /** The `test` script of a bun package. */
+  test?: string;
 }
 
 export interface Layout {
@@ -167,19 +169,28 @@ export function isBusy(load: number, limit: number): boolean {
 
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
+/** A package whose tests run under vitest needs its Vite config (jsdom, `$lib`), so its files run in its folder. */
+function narrowVitest(member: Member, tests: string[]): Gate {
+  const files = tests.map((path) => path.slice(member.folder.length + 1));
+  return { name: "test", group: "bun", argv: ["bun", "run", "--cwd", member.folder, "vitest", "run", ...files] };
+}
+
 function narrowBunTests(touched: string[], paths: string[], packages: Member[]): Gate[] {
   const files: string[] = [];
+  const vitest: Gate[] = [];
   const whole: string[] = [];
   for (const name of touched) {
-    const folder = packages.find((member) => member.name === name)?.folder;
-    const inPackage = folder === undefined ? [] : paths.filter((path) => path.startsWith(`${folder}/`));
+    const member = packages.find((each) => each.name === name);
+    const inPackage = member === undefined ? [] : paths.filter((path) => path.startsWith(`${member.folder}/`));
     const tests = inPackage.filter((path) => TEST_FILE.test(path));
-    if (tests.length > 0) files.push(...tests);
+    if (member !== undefined && tests.length > 0 && member.test?.startsWith("vitest")) vitest.push(narrowVitest(member, tests));
+    else if (tests.length > 0) files.push(...tests);
     else if (inPackage.length > 0) whole.push(name);
   }
   const filters = [...files, ...(paths.some((path) => path.startsWith(WORKFLOWS)) ? ["workflow"] : [])];
   return [
     ...(filters.length > 0 ? [{ name: "test", group: "bun" as const, argv: ["bun", "test", ...filters] }] : []),
+    ...vitest,
     ...(whole.length > 0 ? [{ name: "test", group: "bun" as const, argv: ["bun", "run", ...whole.flatMap((name) => ["--filter", name]), "test"] }] : []),
   ];
 }

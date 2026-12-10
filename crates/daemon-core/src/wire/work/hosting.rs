@@ -55,6 +55,32 @@ pub struct ApplicationRemove {
     pub images: bool,
 }
 
+/// One member of `what` of `docker_prune` (K10 Section 6.4.10). There is no `volumes`: a volume
+/// goes only with its application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PruneMember {
+    Containers,
+    Images,
+    Networks,
+}
+
+/// K10 Section 6.4.10: remove what no application of the machine uses.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DockerPrune {
+    pub what: Vec<PruneMember>,
+}
+
+impl DockerPrune {
+    /// At least one member, each one time.
+    #[must_use]
+    pub fn is_sound(&self) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        !self.what.is_empty() && self.what.iter().all(|member| seen.insert(*member))
+    }
+}
+
 /// What `adopted_apply` does to the project. There is no `down` (K10 Section 6.4.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -74,7 +100,7 @@ pub struct AdoptedApply {
 }
 
 impl AdoptedApply {
-    /// The rules of the hub (R-NEW-h16adopt): `pull` only with `up`, and never a project of Anima.
+    /// The rules of the hub (OD-NEW-h16adopt): `pull` only with `up`, and never a project of Anima.
     /// The machine decides whether the project is adopted.
     #[must_use]
     pub fn permitted(&self) -> bool {

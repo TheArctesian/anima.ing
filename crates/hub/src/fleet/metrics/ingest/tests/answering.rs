@@ -69,7 +69,7 @@ async fn daemons(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_012_a_code_stays_used_when_its_exchange_failed_after_the_mark(pool: PgPool) {
@@ -121,7 +121,7 @@ async fn met_012_a_code_stays_used_when_its_exchange_failed_after_the_mark(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn net_002_a_route_without_the_permitted_networks_layer_serves_nothing(pool: PgPool) {

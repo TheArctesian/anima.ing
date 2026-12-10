@@ -13,6 +13,7 @@
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
   import { createConversation, threadTitle } from './transcript.svelte';
+  import { threadPlace } from '../inbox/nodes/place';
 
   interface Props {
     api: MobileCodeApi;
@@ -132,7 +133,7 @@
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
         <CodeIcon name="chevron-down" />
       </summary>
-        <span>{machines.get(summary.deviceId) ?? 'Connected computer'}{summary.repository ? ` · ${summary.repository}` : ''} · {displayProgram}</span>
+        <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''} · {displayProgram}</span>
       </details>
     </header>
 

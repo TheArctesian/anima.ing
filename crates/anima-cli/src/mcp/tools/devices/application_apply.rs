@@ -1,12 +1,13 @@
-//! Read Compose apply, removal and adopted project metadata. Submitting files and removing an application belong to
-//! the signed-in operator.
+//! Read Compose apply, removal and adopted project metadata, and where an application's file comes
+//! from. Submitting files, removing an application, changing its source and acting on an adopted
+//! project belong to the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, adopted, removal},
+    containers::apply::{self, adopted, removal, source},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -36,6 +37,13 @@ struct Removal {
     id: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Source {
+    /// The application ID.
+    application_id: String,
+}
+
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
     if tool == DeviceTool::AdoptedApplyStatus {
         Definition::new::<Removal>(
@@ -44,6 +52,13 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Effect::Reads,
             "Read the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine, by its request ID.",
         ).returns(&[("request", "object", "The request ID, device ID, project name, action, whether it gets the newest images, state, reason and health.")])
+    } else if tool == DeviceTool::ApplicationSource {
+        Definition::new::<Source>(
+            "anima_application_source",
+            Access::Read,
+            Effect::Reads,
+            "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. No file text is returned. Changing the source belongs to the signed-in operator.",
+        ).returns(&[("source", "object", "The source, or null when the application was not installed from a repository.")])
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
             "anima_application_remove_status",
@@ -77,6 +92,9 @@ pub(super) async fn call(
     if tool == DeviceTool::AdoptedApplyStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationSource {
+        let requested: Source = parse(arguments)?;
+        Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))

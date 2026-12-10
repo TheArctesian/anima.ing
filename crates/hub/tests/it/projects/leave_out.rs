@@ -32,7 +32,7 @@ fn kinds(project: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_002_a_left_out_repository_stays_out_and_its_files_are_never_read(pool: PgPool) {
     let kit = kit(&pool).await;
     let (id, repository) = imported(&kit).await;
@@ -69,7 +69,7 @@ async fn pro_002_a_left_out_repository_stays_out_and_its_files_are_never_read(po
     assert_eq!((outcome.as_deref(), inserted), (Some("ok"), 0));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_002_a_left_out_repository_renamed_upstream_is_not_imported_again(pool: PgPool) {
     let kit = kit(&pool).await;
     let (id, repository) = imported(&kit).await;
@@ -87,7 +87,7 @@ async fn pro_002_a_left_out_repository_renamed_upstream_is_not_imported_again(po
     assert_eq!(reads_of(&kit.stub, "me/new-site"), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_002_restore_brings_the_proposals_back_and_reads_the_files_again(pool: PgPool) {
     let kit = kit(&pool).await;
     let (id, repository) = imported(&kit).await;
@@ -152,7 +152,7 @@ async fn lock_waiter(pool: &PgPool) {
 }
 
 /// A sync page locks the account row, then the repository row; a restore takes the same order.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_002_a_restore_during_a_sync_page_waits_and_never_deadlocks(pool: PgPool) {
     let kit = kit(&pool).await;
     let (id, repository) = imported(&kit).await;
@@ -194,7 +194,7 @@ async fn audits(pool: &PgPool) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_004_leave_out_and_restore_each_leave_one_audit_entry_and_a_repeat_none(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, repository) = imported(&kit).await;
@@ -222,7 +222,7 @@ async fn log_004_leave_out_and_restore_each_leave_one_audit_entry_and_a_repeat_n
     assert_eq!(events.len(), 2, "{events:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn an_unknown_or_malformed_repository_id_is_not_found_or_invalid(pool: PgPool) {
     let kit = kit(&pool).await;
     imported(&kit).await;

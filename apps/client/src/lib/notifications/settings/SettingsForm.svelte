@@ -182,7 +182,8 @@
     padding: var(--space-2);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background-color: var(--surface-raised);
+    /* No fill, as the other fields of Settings: the edge (3:1, WCAG 1.4.11) is what marks it as a field. */
+    background-color: transparent;
     color: var(--text);
     font: inherit;
     font-size: var(--text-md);

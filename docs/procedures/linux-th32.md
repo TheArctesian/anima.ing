@@ -27,8 +27,10 @@ setuid program or file capabilities.
    /usr/local/libexec/anima-daemon linux-supervise /etc/anima/th32.json enrol https://hub.example
    ```
 
-5. Reload the systemd units and start `anima-th32.service`. Use the existing local settings to
-   allow remote starts and to select the projects and provider programs. Remote starts default off.
+5. Reload the systemd units and start `anima-th32.service`. Remote starts default off. As the login
+   user, run `anima-daemon threads here on` and `anima-daemon threads folders <folder>...` to allow
+   remote starts below the named folders (TH33). The local settings select the projects and
+   provider programs.
 
 ```json
 {

@@ -52,7 +52,7 @@ fn issuer(header: &[u8]) -> Value {
     claims["iss"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_an_installation_is_read_with_the_app_token(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     stub.reply("/app/installations/4321", reply(200, &[], ONE));
@@ -76,7 +76,7 @@ async fn prj_039_an_installation_is_read_with_the_app_token(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_an_id_that_is_not_digits_makes_no_request(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     for id in [
@@ -94,7 +94,7 @@ async fn prj_039_an_id_that_is_not_digits_makes_no_request(pool: PgPool) {
     assert_eq!(stub.paths(), Vec::<String>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_each_reply_about_an_installation_maps_to_its_outcome(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     assert_eq!(
@@ -117,7 +117,7 @@ async fn prj_039_each_reply_about_an_installation_maps_to_its_outcome(pool: PgPo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_the_list_asks_for_100_with_the_app_token(pool: PgPool) {
     let (stub, transport) = stub(&pool).await;
     stub.reply("/app/installations", reply(200, &[], LIST));

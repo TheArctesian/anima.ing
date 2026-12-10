@@ -1,6 +1,8 @@
 //! The desktop application: the main window and the OS services of macOS and Linux (REPO-003).
 //! This file wires; it holds no rules.
 
+mod model_chat;
+
 use std::sync::Arc;
 
 use tauri::Manager;
@@ -8,7 +10,8 @@ use tauri::Manager;
 use crate::{
     agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
     hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log,
-    settings_file, stay_awake, system_browser, system_settings, this_machine, web_view,
+    settings_file, stay_awake, system_browser, system_settings, this_machine, user_folders,
+    web_view,
 };
 
 /// Starts the desktop application and returns when it ends.
@@ -34,9 +37,11 @@ pub fn run() {
             let _ = window.hide();
         }
     });
+    let context = tauri::generate_context!();
+    user_folders::remember_channel(&context.config().identifier);
     with_state(app)
         .invoke_handler(commands())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Tauri application failed to start")
         .run(|app, event| on_run_event(app, &event));
 }
@@ -85,6 +90,9 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         agent_runner::agent_runner_call,
         agent_runner::agent_runner_watch,
         agent_runner::agent_thread_notify,
+        model_chat::model_chat_models,
+        model_chat::model_chat_send,
+        model_chat::model_chat_cancel,
         mcp_agents::mcp_agents_read,
         mcp_agents::mcp_agents_check,
         mcp_agents::mcp_agents_change,
@@ -98,6 +106,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         this_machine::this_machine_read,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::daemon_precedence,
         daemon::daemon_remove,
         daemon::manage_applications::daemon_applications_state,
         daemon::manage_applications::daemon_applications_turn,
@@ -169,6 +178,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
             link::rdp::restore(&app.state::<link::Changing>());
             #[cfg(target_os = "linux")]
             link::wayvnc::restore(app.handle());
+            #[cfg(target_os = "linux")]
+            command_line::refresh_at_start();
             local_hub::update::at_start(&app.state::<local_hub::Changing>());
             daemon::update_at_start(app.handle());
             Ok(())

@@ -3,9 +3,10 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Page from './+page.svelte';
 
-const mocks = vi.hoisted(() => ({ desktop: true }));
+const mocks = vi.hoisted(() => ({ desktop: true, carried: vi.fn() }));
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path, asset: (path: string) => path }));
+vi.mock('$lib/desktop/local-hub/shell', () => ({ localHubCarried: mocks.carried }));
 vi.mock('$lib/platform/platform', async () => {
   const { BROWSER, DESKTOP_MAC } = await import('$lib/platform/answers.fixture');
   return { capabilities: () => (mocks.desktop ? DESKTOP_MAC : BROWSER) };
@@ -23,6 +24,7 @@ function open(): HTMLElement {
 
 beforeEach(() => {
   mocks.desktop = true;
+  mocks.carried.mockReset().mockResolvedValue(true);
 });
 
 afterEach(async () => {
@@ -31,23 +33,38 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
-it('FRN-001, NAV-009, HMD-022: the first screen offers sign-in and joining with an enrollment QR', () => {
+const links = (target: HTMLElement) => [...target.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]);
+
+it('FRN-001, NAV-009, HMD-022: the first screen lists every way to a hub, the account first and filled', async () => {
   const target = open();
-  expect(target.querySelector('h1')?.textContent).toBe('Welcome to Anima.ing');
+  await Promise.resolve();
+  flushSync();
+  expect(target.querySelector('h1')?.textContent).toBe('Sign in to Anima.ing');
   expect(document.activeElement).toBe(target.querySelector('h1'));
-  const links = [...target.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]);
-  expect(links).toEqual([
-    ['Sign in', '/welcome/hosted'],
+  expect(links(target)).toEqual([
+    ['Continue with Anima.ing account', '/welcome/hosted'],
+    ['Continue with an invite', '/welcome/join'],
+    ['Continue with a hub address', '/welcome/address'],
+    ['Create a hub on this computer', '/welcome/create'],
     ['Sign up', '/welcome/hosted'],
-    ['Join a hub', '/welcome/hub'],
-    ['Scan enrollment QR', '/welcome/join'],
   ]);
+  expect(target.querySelectorAll('.primary')).toHaveLength(1);
+  expect(target.querySelector('.primary')?.textContent).toBe('Continue with Anima.ing account');
 });
 
-it('CLI-001: in a browser Sign in and Sign up are off and say why; Join a hub stays', () => {
+it('FRN-001: a build that carries no hub programs does not offer to make a hub here', async () => {
+  mocks.carried.mockResolvedValue(false);
+  const target = open();
+  await Promise.resolve();
+  flushSync();
+  expect(links(target).map(([text]) => text)).not.toContain('Create a hub on this computer');
+});
+
+it('CLI-001: in a browser only sign-in to this hub is offered, and one line says why the rest are missing', () => {
   mocks.desktop = false;
   const target = open();
-  expect(target.querySelector('.primary')?.getAttribute('aria-disabled')).toBe('true');
-  expect(target.querySelector('.reason')?.textContent).toBe('Needs the Anima.ing app.');
-  expect([...target.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['Join a hub']);
+  expect(links(target)).toEqual([['Sign in to this hub', '/sign-in']]);
+  expect(target.querySelector('.primary')?.textContent).toBe('Sign in to this hub');
+  expect(target.querySelector('.note')?.textContent).toBe('The Anima.ing account and invites need the Anima.ing app.');
+  expect(mocks.carried).not.toHaveBeenCalled();
 });

@@ -11,6 +11,7 @@ export interface CommandWords {
 /** The words of each command, in the order of the key table within its group. */
 export const COMMAND_WORDS: Readonly<Record<string, CommandWords>> = {
   'commandPalette.toggle': { label: 'Open or close the command palette', group: 'general' },
+  'mode.toggle': { label: 'Switch between Code and Chat', group: 'general' },
   'sidebar.toggle': { label: 'Show or hide the chat list', group: 'general' },
   'workspace.focusNext': { label: 'Focus the next area', group: 'general' },
   'workspace.focusPrevious': { label: 'Focus the previous area', group: 'general' },
@@ -26,6 +27,8 @@ export const COMMAND_WORDS: Readonly<Record<string, CommandWords>> = {
   'chat.find': { label: 'Find in this chat', group: 'threads' },
   'thread.previous': { label: 'Previous chat', group: 'threads' },
   'thread.next': { label: 'Next chat', group: 'threads' },
+  'thread.nextNeedsYou': { label: 'Go to next Needs you chat', group: 'threads' },
+  'thread.doneNextNeedsYou': { label: 'Done, go to next Needs you chat', group: 'threads' },
   ...Object.fromEntries(
     THREAD_JUMPS.map((rule, index) => [rule.command, { label: `Chat ${String(index + 1)} in the list`, group: 'threads' }]),
   ),
@@ -94,6 +97,7 @@ export const KEY_GROUPS: readonly { readonly id: KeyGroup; readonly label: strin
 /** The words for each condition of the default table; a condition not listed here is shown as written. */
 const WHEN_WORDS: Readonly<Record<string, string>> = {
   '!terminalFocus': 'Not in a terminal',
+  'isDesktop && !terminalFocus': 'With Chat mode on, outside the terminal',
   terminalFocus: 'In a terminal',
   previewFocus: 'In the browser',
   '!terminalFocus && !previewFocus': 'Not in a terminal or the browser',

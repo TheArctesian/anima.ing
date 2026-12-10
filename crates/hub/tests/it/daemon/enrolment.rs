@@ -19,7 +19,7 @@ fn time(value: &Value) -> DateTime<Utc> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_a_code_works_once_and_enrols_the_device(pool: PgPool) {
@@ -62,7 +62,7 @@ async fn met_012_a_code_works_once_and_enrols_the_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_a_code_stops_working_at_15_minutes(pool: PgPool) {
@@ -82,7 +82,7 @@ async fn met_012_a_code_stops_working_at_15_minutes(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_a_new_code_makes_the_older_unused_one_useless(pool: PgPool) {
@@ -97,7 +97,7 @@ async fn met_012_a_new_code_makes_the_older_unused_one_useless(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_uses_of_one_code_at_once_enrol_once(pool: PgPool) {
@@ -125,7 +125,7 @@ async fn met_012_uses_of_one_code_at_once_enrol_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_a_new_code_leaves_other_devices_codes_working(pool: PgPool) {
@@ -141,7 +141,7 @@ async fn met_012_a_new_code_leaves_other_devices_codes_working(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_enrolling_again_replaces_the_token(pool: PgPool) {
@@ -157,7 +157,7 @@ async fn met_013_enrolling_again_replaces_the_token(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k8_every_bad_enrol_body_is_the_same_refusal_and_a_large_one_is_too_large(pool: PgPool) {
@@ -196,7 +196,7 @@ async fn k8_every_bad_enrol_body_is_the_same_refusal_and_a_large_one_is_too_larg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k8_a_declared_length_past_4_kib_is_too_large_before_the_body_is_read(pool: PgPool) {
@@ -217,7 +217,7 @@ async fn k8_a_declared_length_past_4_kib_is_too_large_before_the_body_is_read(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_only_a_signed_in_operator_makes_a_code_for_a_device_that_exists(pool: PgPool) {
@@ -237,7 +237,7 @@ async fn met_012_only_a_signed_in_operator_makes_a_code_for_a_device_that_exists
 
 /// T8 S1: no code is spent on a device name the daemon would throw away.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_every_device_name_the_hub_takes_is_one_the_daemon_keeps(pool: PgPool) {

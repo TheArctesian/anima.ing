@@ -6,6 +6,7 @@ instructions and requirements are in [ISO.md](ISO.md).
 
 - [images](images) composes the appliance, installer, and container images.
 - [modules](modules) defines installed services, access and resource policy.
+- [profiles](profiles) holds one hardware profile for each GPU vendor; the flake builds one installed system for each set.
 - [packages](packages) builds the Rust controllers, private link and console runtime.
 - [console](console) and [installer](installer) own the local user interfaces.
 - [release](release) prepares runtime inputs, builds candidates and records provenance.
@@ -24,6 +25,7 @@ controller. Calamares passes the reviewed disk selection to the separate
 | [`anima-osd`](../crates/anima-osd) | Local observations and diagnostic jobs over a Unix socket. |
 | [`anima-os-update`](../crates/anima-os-update) | Signed update verification, staging, activation and rollback. |
 | [`anima-os-storage`](../crates/anima-os-storage) | Mount recorded data filesystems by UUID at boot. |
+| [`anima-os-hardware`](../crates/anima-os-hardware) | The GPU hardware profiles: the set that the PCI devices need, and the check at each start. |
 | [`anima-os-maintenance`](../crates/anima-os-maintenance) | Shared maintenance leases, hosting pressure and admission reservations. |
 | [`anima-os-execution`](../crates/anima-os-execution) | Isolated workspaces, agent runs, previews and source builds. |
 | [`anima-applications`](../crates/anima-applications) | Managed Docker deployments, application terminals and Podman cutover. |
@@ -89,12 +91,15 @@ The live installer formats only the approved additional disks and records
 their filesystem UUIDs in `/persist/data-volumes.json`. On installed boots,
 `anima-data-volumes.service` runs the storage command with the same record
 format. It mounts each present, unambiguous filesystem under
-`/persist/volumes/<UUID>`. An absent disk is reported by UUID in the service
-journal. A duplicate UUID or a conflicting mount fails the service.
+`/persist/volumes/<UUID>`. The service waits at most 90 seconds for a disk
+that the kernel finds late. It tries each recorded volume, reports each absent or
+failed one by UUID in the service journal, and then fails. A duplicate UUID or a
+conflicting mount also fails the service. Docker requires the service, so no
+container starts and writes into an empty mount directory on the system disk.
 
 After connecting a recorded disk, run
 `sudo systemctl restart anima-data-volumes.service` and review the mount in
-Storage. A restart checks an already-mounted volume against its recorded
+Storage. The restart also starts Docker again. A restart checks an already-mounted volume against its recorded
 UUID before continuing. Storage shows used, available and total bytes for
 each verified data mount alongside system storage and physical disks.
 Unmounted or conflicting mountpoints show their state. The local owner
@@ -307,7 +312,7 @@ advertises the service through the work route. Hosting and
 `anima containers apply` submit Compose updates with verified image digests
 and a health result. The service reconciles private version records before
 the next apply. An indeterminate result asks the operator to check the
-application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-369](../docs/need-human-testing.md)
 
 For private image pulls, add the registry authority to `registriesWithLogin` in the local settings. Place a root-owned `config.json` with mode 0600 in `/persist/anima-applications/docker-client` with only the Docker `auths` member. Scope its credential to pulling the intended repository. Run the startup check with that configuration directory and restart the applications service after changing the settings or credentials. When the persistent config is absent the service uses `/etc/anima/docker-client`.
 
@@ -416,7 +421,7 @@ The Anima app also shows the release or rollback target when reviewing a restart
 
 **Pause new work** starts a drain for the current boot. New workspace preparations, standalone source captures, runtime reservations and source supervisor starts are held. Existing reservations and hosted containers are left in place. An accepted source build can move through checkout, capture and build while the drain is active, under the usual hosting pressure and resource limits. A saved capture receipt remains readable during a hold. The accepted pipeline stays visible in the review and holds power changes even between reservations. Stop long-lived workspaces and hosted applications through their owners. **Resume new work** cancels that exact drain. Closing or locking the console leaves the drain in effect. A drain never schedules a power change.
 
-Installed Hosting uses the system engine at `/run/docker.sock`, which is the engine the maintenance controller observes. Managed Compose, start and restart commands hold a local dispatch lock when they reach Docker. Restart, shutdown, update activation, rollback and automatic boot retries acquire that lock before checking for active workloads. New starts wait for a fresh request after maintenance. Container stops remain available for draining.
+Installed Hosting uses the system engine at `/run/docker.sock`, which is the engine the maintenance controller observes. Managed Compose, start and restart commands hold a local dispatch lock when they reach Docker. Restart, shutdown, update activation and rollback acquire that lock before checking for active workloads. The automatic restart of a candidate that failed its boot check does not wait for them (OS3-R15). New starts wait for a fresh request after maintenance. Container stops remain available for draining.
 
 If a Docker command fails after launch or the applications process exits before recording its result, Anima retains its dispatch receipt for the current boot. Read it with `sudo anima-applications dispatch-status`. Inspect the affected containers and confirm that the previous Docker command has ended before running `sudo anima-applications release-dispatch <receipt-id> --verified-no-pending-command`. Release reopens admission for new managed Docker requests. An interrupted request requires its own outcome review. Existing containers can keep running throughout this recovery.
 
@@ -570,4 +575,4 @@ anima-applications confirm-cutover \
 
 Confirmation checks the saved version against the configuration hashes of the running Compose containers. It also checks pinned images, transferred mounts and Docker health. It checks the original Podman source again before committing Docker authority to the same private cutover record. The receipt records the OS generation, Docker socket, data directory, candidate digest, health and the operator's write verification. Repeating the same confirmation returns the saved receipt. A different digest requires local review. Subsequent managed starts check the recorded Docker socket and continued Podman quiescence.
 
-The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-371](../docs/need-human-testing.md).

@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
+import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
 import { focusComposerAtEnd, paletteHost, type PageForPalette } from '../chat/palette-host';
 import { paletteGroups } from './results';
 
-const goto = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock('$app/navigation', () => ({ goto }));
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 
 const NOW = Date.UTC(2026, 10, 21, 12);
 
@@ -43,7 +41,7 @@ describe('the palette of the Code page', () => {
     expect(addProject).toHaveBeenCalledOnce();
   });
 
-  it('opens settings and agent usage', () => {
+  it('AU-14: opens settings, and the agent usage dialog', () => {
     const settings = vi.fn();
     const actions = paletteGroups(paletteHost(page({ settings })), '', NOW)[0]?.rows ?? [];
     actions.find((action) => action.title === 'Open settings')?.run();
@@ -51,7 +49,8 @@ describe('the palette of the Code page', () => {
     const usage = actions.find((action) => action.title === 'Open usage');
     expect(usage?.disabled).toBe(false);
     usage?.run();
-    expect(goto).toHaveBeenCalledWith('/agents/usage');
+    expect(usageDialog.open).toBe(true);
+    usageDialog.hide();
   });
 
   it('puts the caret at the end of the composer, and refuses a composer behind a dialog', () => {

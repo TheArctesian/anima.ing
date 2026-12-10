@@ -2,6 +2,18 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.setBotAskers",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot askers` says so (R-771)",
+    ),
+    (
+        "Query.hubAgentSignIns",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot sign-ins` says so (R-771)",
+    ),
+    (
+        "Mutation.removeHubAgentSignIn",
+        "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot remove-sign-in` says so (R-771)",
+    ),
+    (
         "Mutation.login",
         "password sign-in belongs to the app; the command uses browser approval (CMD-010)",
     ),
@@ -20,6 +32,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "Mutation.hostedDeviceInvite",
         "the Anima.ing cloud only: takes the cloud key, a secret (R-129)",
+    ),
+    (
+        "Mutation.hostedLinkAddress",
+        "the Anima.ing cloud only: takes the cloud key, a secret (HMD-082)",
     ),
     (
         "Mutation.hostedBrowserTicket",
@@ -71,5 +87,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "Query.vaultKeyOffer",
         "client work: a client adds a client by QR code; no command takes part in a key offer \
          (K-E5 Section 3, a trust decision)",
+    ),
+    (
+        "Query.applicationWork",
+        "client work: the history of an application names the person who queued each item, so \
+         only a login or browser token reads it, and task H20 names no command (R-691)",
     ),
 ];

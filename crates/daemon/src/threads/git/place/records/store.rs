@@ -12,6 +12,7 @@ use rustix::fs::{
 use rustix::io::Errno;
 
 use super::{BadRecords, this_user};
+use crate::config::private_file::no_grants;
 
 const DIRECTORY: OFlags = OFlags::DIRECTORY
     .union(OFlags::NOFOLLOW)
@@ -263,31 +264,4 @@ fn owned(fd: &OwnedFd, forbidden: Mode) -> Result<(), BadRecords> {
         return Err(BadRecords::OpenToOthers);
     }
     Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn no_grants(fd: &OwnedFd) -> io::Result<bool> {
-    use std::os::fd::AsFd as _;
-    let acl = calcifer_macos_acl::read_acl(fd.as_fd())?;
-    Ok(acl
-        .entries
-        .iter()
-        .all(|entry| entry.tag == calcifer_macos_acl::TAG_DENY))
-}
-
-#[cfg(target_os = "linux")]
-fn no_grants(fd: &OwnedFd) -> io::Result<bool> {
-    for name in ["system.posix_acl_access", "system.posix_acl_default"] {
-        match rustix::fs::fgetxattr_query(fd, name) {
-            Ok(_) => return Ok(false),
-            Err(Errno::NODATA | Errno::OPNOTSUPP) => {}
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Ok(true)
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn no_grants(_: &OwnedFd) -> io::Result<bool> {
-    Err(io::ErrorKind::Unsupported.into())
 }

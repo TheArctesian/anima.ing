@@ -17,7 +17,7 @@ async fn set_work(pool: &PgPool, on: bool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn a_blocked_mixed_offer_waits_then_delivers_model_reduction_before_thread(pool: PgPool) {

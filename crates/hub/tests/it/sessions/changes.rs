@@ -32,7 +32,7 @@ fn nothing_more(changes: &mut Receiver<SessionChange>) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_034_a_start_is_published_once_committed_then_its_end_with_the_reason(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn ra_034_a_start_is_published_once_committed_then_its_end_with_the_reason
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_034_a_refused_start_publishes_nothing(pool: PgPool) {
@@ -99,7 +99,7 @@ async fn ra_034_a_refused_start_publishes_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_034_shutdown_publishes_each_pending_session_s_hub_shutdown_end(pool: PgPool) {
@@ -152,7 +152,7 @@ async fn next_change(stream: &mut (impl Stream<Item = Response> + Unpin)) -> Val
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_034_every_client_sees_a_start_and_an_end_session_from_another_address(pool: PgPool) {
@@ -186,7 +186,7 @@ async fn ra_034_every_client_sees_a_start_and_an_end_session_from_another_addres
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_003_session_changed_refuses_a_request_without_an_operator(pool: PgPool) {

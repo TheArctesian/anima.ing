@@ -1,0 +1,240 @@
+//! The model-address server list. Its keys stay in this process and the same-user file.
+
+mod files;
+#[cfg(test)]
+mod tests;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use chrono::{DateTime, Utc};
+use daemon_core::model_work::{address, memory::OnServer};
+use serde::Serialize;
+use uuid::Uuid;
+use zeroize::Zeroizing;
+
+use super::server::Running;
+
+#[derive(Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+enum Tree {
+    #[cfg(target_os = "linux")]
+    Linux { cgroup: std::path::PathBuf },
+    #[cfg(not(target_os = "linux"))]
+    Mac { processes: Vec<Process> },
+}
+
+#[cfg(not(target_os = "linux"))]
+#[derive(Clone, PartialEq, Eq, Serialize)]
+struct Process {
+    pid: i32,
+    started: String,
+}
+
+impl Tree {
+    fn of(running: &Running) -> Option<Self> {
+        if !running.known.contains(&running.leader) {
+            return None;
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let cgroup = running.cgroup.as_ref()?.clone();
+            Some(Self::Linux { cgroup })
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let mut processes: Vec<Process> = running
+                .known
+                .iter()
+                .map(|identity| Process {
+                    pid: identity.pid,
+                    started: identity.start.clone(),
+                })
+                .collect();
+            processes.sort_unstable_by_key(|identity| identity.pid);
+            Some(Self::Mac { processes })
+        }
+    }
+}
+
+#[derive(PartialEq, Eq, Serialize)]
+pub(super) struct Server {
+    #[serde(rename = "server")]
+    id: Uuid,
+    runtime: &'static str,
+    port: u16,
+    #[serde(serialize_with = "key")]
+    key: Zeroizing<String>,
+    tree: Tree,
+    copies: Vec<Copy>,
+}
+
+fn key<S: serde::Serializer>(text: &str, into: S) -> Result<S::Ok, S::Error> {
+    into.serialize_str(text)
+}
+
+impl Server {
+    pub(super) fn verified(
+        id: Uuid,
+        runtime: &'static str,
+        port: u16,
+        running: &Running,
+    ) -> Option<Self> {
+        if !super::server::PORTS.contains(&port) || !running.listener_verified {
+            return None;
+        }
+        Some(Self {
+            id,
+            runtime,
+            port,
+            key: running.key.clone(),
+            tree: Tree::of(running)?,
+            copies: Vec::new(),
+        })
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize)]
+struct Copy {
+    copy: Uuid,
+    load: &'static str,
+}
+
+#[derive(Serialize)]
+struct List<'a> {
+    version: u8,
+    device: Uuid,
+    written: DateTime<Utc>,
+    servers: Vec<&'a Server>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Publication(Arc<Mutex<Published>>);
+
+struct Published {
+    path: files::Place,
+    device: Uuid,
+    servers: BTreeMap<Uuid, Server>,
+    pending: bool,
+}
+
+impl Publication {
+    pub(crate) fn locate(
+        home: &std::path::Path,
+        device: Uuid,
+        env: impl Fn(&str) -> Option<String>,
+    ) -> Option<Self> {
+        Some(Self(Arc::new(Mutex::new(Published {
+            path: files::Place::locate(home, env)?,
+            device,
+            servers: BTreeMap::new(),
+            pending: true,
+        }))))
+    }
+
+    /// The empty list precedes the sweep and the first claim. It is also written at shutdown.
+    pub(crate) fn clear(&self) {
+        self.change(|servers| {
+            servers.clear();
+            true
+        });
+    }
+
+    pub(super) fn retry(&self) {
+        self.change(|_| false);
+    }
+
+    pub(super) fn server(&self, id: Uuid, next: Option<Server>) {
+        self.change(|servers| {
+            let Some(mut next) = next else {
+                return servers.remove(&id).is_some();
+            };
+            if let Some(before) = servers.get_mut(&id)
+                && before.key == next.key
+                && before.port == next.port
+            {
+                if next.runtime == before.runtime && next.tree == before.tree {
+                    return false;
+                }
+                next.copies = std::mem::take(&mut before.copies);
+            }
+            servers.insert(id, next);
+            true
+        });
+    }
+
+    /// Identify the router generation by the key used for the observed copy state.
+    pub(super) fn load(&self, (server, key): (Uuid, &str), copy: Uuid, load: OnServer) {
+        self.change(|servers| {
+            let Some(server) = servers
+                .get_mut(&server)
+                .filter(|server| server.key.as_str() == key)
+            else {
+                return false;
+            };
+            let load = load.as_str();
+            match server.copies.binary_search_by_key(&copy, |held| held.copy) {
+                Ok(index) if server.copies[index].load == load => return false,
+                Ok(index) => server.copies[index].load = load,
+                Err(index) => server.copies.insert(index, Copy { copy, load }),
+            }
+            true
+        });
+    }
+
+    pub(super) fn forget(&self, server: Uuid, copy: Uuid) {
+        self.change(|servers| {
+            let Some(server) = servers.get_mut(&server) else {
+                return false;
+            };
+            let Ok(index) = server.copies.binary_search_by_key(&copy, |held| held.copy) else {
+                return false;
+            };
+            server.copies.remove(index);
+            true
+        });
+    }
+
+    fn change(&self, edit: impl FnOnce(&mut BTreeMap<Uuid, Server>) -> bool) {
+        let mut held = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let changed = edit(&mut held.servers);
+        held.pending |= changed;
+        if held.pending {
+            match held.write() {
+                Ok(()) => held.pending = false,
+                Err(error) => crate::report::model_folder_failed(&error),
+            }
+        }
+    }
+}
+
+impl Published {
+    fn write(&self) -> std::io::Result<()> {
+        let copies: usize = self
+            .servers
+            .values()
+            .map(|server| server.copies.len())
+            .sum();
+        let servers = if self.servers.len() <= address::MAX_SERVERS && copies <= address::MAX_COPIES
+        {
+            self.servers.values().collect()
+        } else {
+            Vec::new()
+        };
+        let mut list = List {
+            version: address::VERSION,
+            device: self.device,
+            written: Utc::now(),
+            servers,
+        };
+        let mut bytes = Zeroizing::new(serde_json::to_vec(&list)?);
+        if bytes.len() > address::MAX_BYTES {
+            list.servers.clear();
+            bytes = Zeroizing::new(serde_json::to_vec(&list)?);
+        }
+        self.path.write(bytes.as_slice())
+    }
+}

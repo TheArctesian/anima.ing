@@ -40,4 +40,18 @@
 <style>
   .connect { font-size: var(--text-sm); }
   .connect :global(button) { min-block-size: var(--target-min-touch); }
+
+  /* "Ways in" stays attached to the filled Connect but quiet: an outline, not a second filled block (operator, 2026-12-04). */
+  .connect :global(.chevron.labelled) {
+    border: var(--border-thin) solid var(--border-strong);
+    border-inline-start: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-weight: var(--weight-regular);
+  }
+
+  .connect :global(.chevron.labelled:hover) {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
 </style>

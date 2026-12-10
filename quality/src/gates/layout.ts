@@ -31,12 +31,14 @@ function packages(root: string): Member[] {
     .map((folder) => {
       const each = JSON.parse(readFileSync(join(root, folder, "package.json"), "utf8")) as {
         name?: string;
+        scripts?: Record<string, string>;
         dependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
       };
       const versions = { ...each.dependencies, ...each.devDependencies };
       const uses = Object.keys(versions).filter((name) => versions[name]?.startsWith("workspace:"));
-      return { folder, name: each.name ?? folder, uses };
+      const test = each.scripts?.test;
+      return { folder, name: each.name ?? folder, uses, ...(test === undefined ? {} : { test }) };
     });
 }
 
