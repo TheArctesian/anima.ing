@@ -225,7 +225,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (348)
+## 4. Checks that only the operator can do (349)
 
 | Check | What |
 | --- | --- |
@@ -420,6 +420,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-130 | the editor of the composer of Code in the desktop application (TC4) |
 | HT-137 | the queue of the composer of Code (TC4) |
 | HT-142 | the files of the composer of Code (TC4, TH111) |
+| HT-NEW-code-local-preview | a local dev server embedded in Code (TH68, THR-124) |
 | HT-150 | the `/` and `$` lists of the composer of Code (TC4S) |
 | HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) |
 | HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) |
