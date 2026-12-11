@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (358)
+## 4. Checks that only the operator can do (359)
 
 | Check | What |
 | --- | --- |
@@ -483,6 +483,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
 | HT-261 | The fit of a catalogue entry on each machine |
+| HT-NEW-h58install | An install that runs is a row of its machine group |
 | HT-255 | The load and the numbers of each machine in Hosting > Machines |
 | HT-316 | Clean up a machine |
 | HT-310 | The route proxy serves a private route on a real hub |

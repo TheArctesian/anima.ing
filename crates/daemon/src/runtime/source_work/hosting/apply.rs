@@ -119,6 +119,7 @@ async fn apply(
     work: Work,
 ) -> Result<End, End> {
     let mut lease = Lease::new((authority, held), work.lease, work.lifetime);
+    lease.step("fetch_files");
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
         Err(end @ End::Stopped(_)) => return Err(end),
@@ -126,6 +127,7 @@ async fn apply(
     }
     let files = fetch((client, authority), held, &mut lease, &work.parameters).await?;
     let owner_deadline = Instant::now() + work.lifetime + TIMEOUT;
+    lease.step("stage");
     let prepared = lease
         .while_held(WorkState::Preparing, client.stage_apply(item, files))
         .await?
@@ -143,6 +145,7 @@ async fn started(
     if !write(state, |journal| journal.fence(held)) {
         return Err(End::Lost);
     }
+    lease.step("pull_and_start");
     let ack = lease.confirm(WorkState::Running).await?;
     let stream = time::timeout_at(lease.end(), prepared.start(ack))
         .await
@@ -236,6 +239,11 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End
         match reply {
             Reply::CheckingHealth if phase == WorkState::Running => {
                 phase = WorkState::Finishing;
+                lease.step("check_health");
+                lease.confirm(phase).await?;
+            }
+            Reply::Output { text } if phase == WorkState::Running => {
+                lease.output(&text);
                 lease.confirm(phase).await?;
             }
             Reply::Applied { health } if phase == WorkState::Finishing => {

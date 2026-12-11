@@ -21,6 +21,16 @@ const STATUS = graphql(`
     applicationApply(id: $id) { id applicationId deviceId state reason health }
   }
 `);
+const APPLIES = graphql(`
+  query HostingApplies($deviceId: ID!) {
+    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }
+  }
+`);
+const LOG = graphql(`
+  query HostingApplyLog($id: ID!) {
+    applicationApply(id: $id) { id log }
+  }
+`);
 const TARGETS = graphql(`
   query HostingApplyTargets {
     applicationApplyTargets { id name }
@@ -65,6 +75,10 @@ export interface ApplyCalls {
   queue(input: ApplicationApplyInput): Promise<HubResult<ApplyStatus>>;
   status(id: string): Promise<HubResult<ApplyStatus | null>>;
   check(file: string): Promise<HubResult<ComposeCheck>>;
+  /** HSE-025: the applies of a machine that run, or that ended in the last 15 minutes. */
+  applies(deviceId: string): Promise<HubResult<readonly ApplyStatus[]>>;
+  /** HSE-025: the step lines of one apply (K10 Section 7); empty for an unknown apply. */
+  log(id: string): Promise<HubResult<string>>;
   repositories(): Promise<HubResult<readonly SourceRepository[]>>;
   queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
   fromRun(command: string): Promise<HubResult<ComposeFromRun>>;
@@ -86,6 +100,14 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
     status: async (id) => {
       const result = await hub.request(STATUS, { id });
       return result.ok ? { ok: true, value: result.value.applicationApply ?? null } : result;
+    },
+    applies: async (deviceId) => {
+      const result = await hub.request(APPLIES, { deviceId });
+      return result.ok ? { ok: true, value: result.value.applicationApplies } : result;
+    },
+    log: async (id) => {
+      const result = await hub.request(LOG, { id });
+      return result.ok ? { ok: true, value: result.value.applicationApply?.log ?? '' } : result;
     },
     check: async (file) => {
       const result = await hub.request(CHECK, { file });
@@ -141,7 +163,7 @@ export function statusMessage(apply: ApplyStatus): string {
   }
 }
 
-function failureMessage(cause: ApplyStatus['reason']): string {
+export function failureMessage(cause: ApplyStatus['reason']): string {
   switch (cause) {
     case 'secret_failed': return 'The device did not receive both files. Submit a fresh apply with the Compose file and any environment file.';
     case 'file_not_permitted': return 'The Compose or environment file failed validation on the device.';

@@ -137,6 +137,14 @@ pub struct ApplicationRemoveStatus;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/containers/applies.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct ApplicationApplies;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/containers/apply/source.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"
@@ -158,6 +166,14 @@ pub struct QueueApplicationApplyFromRepository;
     response_derives = "Debug, Serialize"
 )]
 pub struct QueueDockerPrune;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/apply_log.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct ApplicationApplyLog;
 
 #[derive(GraphQLQuery)]
 #[graphql(
