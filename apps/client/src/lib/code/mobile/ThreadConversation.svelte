@@ -250,15 +250,23 @@
   .icon-button { padding: 0; min-inline-size: var(--target-min-touch); }
 
   .jump {
-    position: absolute;
+    position: relative;
     pointer-events: auto;
-    inset-block-start: calc(var(--target-min-touch) + var(--space-4));
-    inset-inline-end: var(--space-1);
-    min-inline-size: var(--target-min-touch);
-    box-shadow: var(--elevation-1);
-    z-index: var(--layer-sticky);
+    inline-size: var(--target-min-touch);
+    padding: 0;
     background: var(--surface-raised);
   }
+  .jump span {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--space-1));
+    inset-inline-end: 0;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--text-xs);
+  }
+  nav:has(.jump) + .conversation-heading { padding-inline-end: calc(var(--target-min-touch) * 2 + var(--space-5)); }
 
   h1 {
     margin: 0 0 var(--space-2);

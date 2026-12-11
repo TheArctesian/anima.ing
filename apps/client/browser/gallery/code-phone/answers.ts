@@ -32,7 +32,7 @@ function bot(change: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-const THREAD = {
+export const THREAD = {
   summary: { id: 'attention', deviceId: 'dev-1', onHub: false, program: 'codex', state: 'idle', title: 'Review checkout changes before release', activityAt: new Date().toISOString(), repository: 'storefront', question: null },
   entries: [
     { sequence: '1', content: { change: 'prompt', text: 'Can you check the checkout flow on mobile?' } },

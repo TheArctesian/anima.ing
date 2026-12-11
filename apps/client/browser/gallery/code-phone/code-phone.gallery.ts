@@ -6,7 +6,7 @@ import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { storedSettings, type ThemeName } from '../shots';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE } from '../threads/scenario';
-import { installCodeAnswers } from './answers';
+import { installCodeAnswers, THREAD } from './answers';
 
 // The Code screens of TH223 and TH225 at the width of a phone and of a narrow window (TH226). Runs with `GALLERY_CODE_PHONE=1`.
 
@@ -196,6 +196,27 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       expect(await days.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
       await buttons.last().click();
       await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
+  {
+    name: 'phone-history-jump',
+    open: async (page) => {
+      const entries = Array.from({ length: 24 }, (_, i) => ({ ...THREAD.entries[i % 4], sequence: String(i + 1) }));
+      await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+        if (!route.request().postData()?.includes('MobileThreadSnapshot')) return route.fallback();
+        await route.fulfill({ json: { data: { agentThread: { ...THREAD, entries, lastSequence: '24' } } } });
+      });
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      const list = page.getByRole('list', { name: 'Recent messages' });
+      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      const jump = page.getByRole('button', { name: /Jump to latest message/ });
+      await jump.click();
+      await expect(list.getByRole('listitem').last()).toBeInViewport();
+      await expect(jump).toBeHidden();
+      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(jump).toBeVisible();
+      const bottom = await jump.evaluate((node) => node.getBoundingClientRect().bottom);
+      expect(bottom).toBeLessThanOrEqual(await list.evaluate((node) => node.getBoundingClientRect().top));
     },
   },
 ];
