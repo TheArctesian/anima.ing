@@ -25,6 +25,8 @@
   let repository = $state({ projectId: '', repositoryId: '' });
   let problem = $state<string | null>(null);
   let done = $state<string | null>(null);
+  /** The whole text of the warning shows under its line; a touch screen has no title to show it. */
+  let whole = $state(false);
   /** One launch ID for one start, kept for each retry of the same start (K10 Section 6.5 B); any change makes a new one. */
   let attempt: { readonly key: string; readonly launch: string } | null = null;
   const program = $derived(choice.program === 'codex' ? 'codex' : 'claude_code');
@@ -89,16 +91,21 @@
       <p class="sub">{placed ? 'The hub makes a worktree of the repository for the session.' : 'The session runs in the folder that the node offers.'}</p>
     </div>
     {#if placed}
-      <!-- The load of the hub (THR-290) as one quiet line: the mark, the short words, the confirmation; the whole copy is its title. -->
-      <p class="load" title={HUB_LOAD_COPY}>
-        <CodeIcon name="triangle-alert" />
-        <span class="why">{HUB_LOAD_LINE}</span>
-        <label class="confirm">
-          <input type="checkbox" checked={start.hubLoad} aria-describedby="hub-load-copy" onchange={(event) => (start = { ...start, hubLoad: event.currentTarget.checked })} />
-          I understand
-        </label>
-        <span id="hub-load-copy" class="copy">{HUB_LOAD_COPY}</span>
-      </p>
+      <!--
+        The load of the hub (THR-290) as one quiet line: the mark, the short words, the confirmation. The short words are a
+        button that shows the whole text under the line, as a title cannot on a touch screen.
+      -->
+      <div class="load">
+        <p class="line" title={HUB_LOAD_COPY}>
+          <CodeIcon name="triangle-alert" />
+          <button type="button" class="why" aria-expanded={whole} aria-controls="hub-load-copy" onclick={() => (whole = !whole)}>{HUB_LOAD_LINE}</button>
+          <label class="confirm">
+            <input type="checkbox" checked={start.hubLoad} aria-describedby="hub-load-copy" onchange={(event) => (start = { ...start, hubLoad: event.currentTarget.checked })} />
+            I understand
+          </label>
+        </p>
+        <p id="hub-load-copy" class="copy" class:whole>{HUB_LOAD_COPY}</p>
+      </div>
     {/if}
     {#if done !== null}<p class="done" role="status">{done}</p>{/if}
     {#key sessions}<Card {engine} title="New session" {chips} />{/key}
@@ -106,9 +113,12 @@
 </div>
 
 <style>
-  /* Beside the paperclip of the card, before the model and the send. */
+  /* Beside the paperclip of the card, before the model and the send. It takes the free room of its line first, so on a
+     phone it stays beside the paperclip and the model and the send go to the next line. */
   .chips {
     display: flex;
+    flex: 100 1 calc(var(--space-16) * 3);
+    flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
     min-inline-size: 0;
@@ -132,6 +142,8 @@
 
   .stack {
     display: grid;
+    /* The column is the width of the page, never the width of its longest line. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     inline-size: 100%;
     max-inline-size: var(--code-lane);
@@ -168,18 +180,25 @@
   }
 
   .load {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+  }
+
+  .line {
     display: flex;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     align-items: center;
     justify-content: center;
     min-inline-size: 0;
     margin: 0;
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
     white-space: nowrap;
   }
 
-  .load :global(.code-icon) {
+  .line :global(.code-icon) {
     flex: none;
     inline-size: var(--code-icon-small);
     block-size: var(--code-icon-small);
@@ -188,8 +207,22 @@
 
   .why {
     min-inline-size: 0;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: var(--space-1);
     text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .why:focus-visible {
+    border-radius: var(--radius-sm);
+    outline: var(--border-focus) solid var(--focus-ring);
   }
 
   .confirm {
@@ -205,13 +238,20 @@
     margin: 0;
   }
 
-  /* The whole copy for a screen reader only: the line shows its short words. */
-  .copy {
+  /* The whole copy for a screen reader only, until the short words are pressed. */
+  .copy:not(.whole) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .copy {
+    max-inline-size: calc(var(--space-16) * 8);
+    margin: 0;
+    line-height: var(--leading-normal);
+    text-align: center;
   }
 
   .load input {

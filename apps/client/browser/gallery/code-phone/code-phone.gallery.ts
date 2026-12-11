@@ -1,0 +1,159 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { storedSettings, type ThemeName } from '../shots';
+import { installDesktopShell } from '../threads/desktop-shell';
+import { EVERY_STATE } from '../threads/scenario';
+import { installCodeAnswers } from './answers';
+
+// The Code screens of TH223 and TH225 at the width of a phone and of a narrow window (TH226). Runs with `GALLERY_CODE_PHONE=1`.
+
+const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-phone/', import.meta.url));
+const SIZES = [{ width: 390, height: 844 }, { width: 720, height: 900 }] as const;
+const THEMES: readonly ThemeName[] = ['dark', 'light'];
+
+async function openCode(page: Page, theme: ThemeName, width: number): Promise<void> {
+  await page.context().addInitScript((stored) => {
+    for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+  }, storedSettings({ theme, width, dyslexic: false, folder: '' }));
+  await installDesktopShell(page.context(), EVERY_STATE);
+  const hub = await installSyntheticHub(page.context(), {});
+  await installCodeAnswers(page.context());
+  await hub.signIn();
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await expect(page.getByRole('button', { name: /Toggle the thread list/ }).or(page.getByRole('button', { name: 'New bot' })).first()).toBeVisible();
+}
+
+/** At a narrow width the list is a sheet: open it when the button of the list is there. */
+async function showList(page: Page): Promise<void> {
+  const bots = page.getByRole('button', { name: 'New bot' });
+  if (await bots.isVisible()) return;
+  await page.getByRole('button', { name: /Toggle the thread list/ }).click();
+  await expect(bots).toBeVisible();
+}
+
+async function plusMenu(page: Page): Promise<void> {
+  await showList(page);
+  await page.getByRole('button', { name: 'New bot' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Start from scratch' })).toBeVisible();
+}
+
+const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
+  { name: 'list', open: showList },
+  { name: 'plus-menu', open: plusMenu },
+  {
+    name: 'new-bot',
+    open: async (page) => {
+      await plusMenu(page);
+      await page.getByRole('menuitem', { name: 'Start from scratch' }).click();
+      await expect(page.getByRole('dialog', { name: 'New bot' })).toBeVisible();
+    },
+  },
+  {
+    name: 'import-apps',
+    open: async (page) => {
+      await plusMenu(page);
+      await page.getByRole('menuitem', { name: 'Import from another app…' }).click();
+      await expect(page.getByRole('dialog', { name: 'Import bots' })).toBeVisible();
+    },
+  },
+  {
+    name: 'import-review',
+    open: async (page) => {
+      await plusMenu(page);
+      await page.getByRole('menuitem', { name: 'From a link…' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Import bots' });
+      await dialog.getByRole('textbox', { name: 'Link' }).fill('https://github.com/acme/anima/tree/main/.claude/agents');
+      await dialog.getByRole('button', { name: /Read|Preview|Find|Continue/ }).last().click();
+      await expect(page.getByRole('dialog', { name: 'Review the bots' })).toBeVisible();
+    },
+  },
+  {
+    name: 'session-start',
+    open: async (page) => {
+      await showList(page);
+      await page.getByRole('button', { name: 'Start a session' }).click();
+      await expect(page.getByRole('heading', { name: /What should we build on/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'session-warning-open',
+    open: async (page) => {
+      await showList(page);
+      await page.getByRole('button', { name: 'Start a session' }).click();
+      await page.getByRole('button', { name: 'A session on the hub can make the hub slow.' }).click();
+      await expect(page.getByText(/uses the processor and the memory of the hub/)).toBeVisible();
+    },
+  },
+  {
+    name: 'session-runs-on',
+    open: async (page) => {
+      await showList(page);
+      await page.getByRole('button', { name: 'Start a session' }).click();
+      await page.getByRole('button', { name: /^Runs on:/ }).click();
+      await expect(page.getByRole('option', { name: /studio-mac/ })).toBeVisible();
+    },
+  },
+];
+
+for (const theme of THEMES) {
+  for (const size of SIZES) {
+    const folder = `${theme}-${String(size.width)}`;
+    test.describe(`code-phone-${folder}`, () => {
+      test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
+      test.use({ viewport: size, colorScheme: theme, hasTouch: true });
+      test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
+      SCREENS.forEach((screen, index) => {
+        const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
+        test(file, async ({ page }) => {
+          await openCode(page, theme, size.width);
+          await screen.open(page);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(400);
+          await page.screenshot({ path: `${FOLDER}${folder}/${file}` });
+        });
+      });
+    });
+  }
+}
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
+  { name: 'phone-code-tab', open: async (page) => { await expect(page.getByRole('list', { name: 'Bots' })).toBeVisible(); } },
+  {
+    name: 'phone-bot-home',
+    open: async (page) => {
+      await page.getByRole('list', { name: 'Bots' }).getByRole('button', { name: /triage/ }).click();
+      await expect(page.getByRole('dialog', { name: 'triage' })).toBeVisible();
+    },
+  },
+];
+
+// The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
+for (const theme of THEMES) {
+  const folder = `${theme}-phone`;
+  test.describe(`code-phone-${folder}`, () => {
+    test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
+    test.use({ viewport: { width: 390, height: 844 }, colorScheme: theme, hasTouch: true, isMobile: false, userAgent: IPHONE });
+    test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
+    PHONE_SCREENS.forEach((screen, index) => {
+      const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
+      test(file, async ({ page }) => {
+        await page.context().addInitScript((stored) => {
+          for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+        }, storedSettings({ theme, width: 390, dyslexic: false, folder: '' }));
+        await installDesktopShell(page.context(), EVERY_STATE);
+        const hub = await installSyntheticHub(page.context(), {});
+        await installCodeAnswers(page.context());
+        await hub.signIn();
+        await page.goto(`${HUB_ORIGIN}/code`);
+        await screen.open(page);
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${FOLDER}${folder}/${file}` });
+      });
+    });
+  });
+}

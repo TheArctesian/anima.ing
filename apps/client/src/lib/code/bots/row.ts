@@ -28,7 +28,8 @@ function lineOf(bot: Bot, facts: RowFacts): string {
   const place = placeName(bot, facts.nodes);
   if (bot.activeRun !== null) return bot.activeWorkers === 0 ? `A run works on ${place}` : `A run with ${String(bot.activeWorkers)} ${bot.activeWorkers === 1 ? 'worker' : 'workers'}`;
   if (bot.reason !== null) return reasonWords(bot.reason, place, bot.reasonUntil === null ? null : new Date(bot.reasonUntil), facts.zone);
-  if (bot.state === 'PAUSED') return bot.skippedWhilePaused === 0 ? 'Paused' : `Paused · ${String(bot.skippedWhilePaused)} skipped`;
+  // The end of the row already says Paused: the line says what the bot would start on.
+  if (bot.state === 'PAUSED') return bot.skippedWhilePaused === 0 ? (startsOn(bot)[0] ?? 'No trigger') : `${String(bot.skippedWhilePaused)} skipped while paused`;
   if (bot.nextAt !== null) return `Next run ${dayClock(new Date(bot.nextAt), facts.now, facts.zone)} on ${place}`;
   return startsOn(bot)[0] ?? 'No trigger';
 }

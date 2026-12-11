@@ -14,6 +14,7 @@ use tokio::sync::Semaphore;
 use uuid::Uuid;
 
 use super::fixture::{CHECKOUT, Fixture, MINT, PVE_01, json_body, send};
+use crate::daemon::signer::Unsigned;
 
 const QUEUE: &str = "mutation($device:ID!, $input:ManagedWorkspaceInput!){
     queueManagedWorkspaceRequest(device:$device,input:$input)}";
@@ -225,4 +226,33 @@ async fn wait_for_enrolment_check(pool: &PgPool, lock_pid: i32) {
     })
     .await
     .expect("the minted credential must reach the final enrolment check before the HTTP deadline");
+}
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn w7_a_live_offer_gives_no_repository_token_without_a_confirmed_device_key(pool: PgPool) {
+    let fixture = Fixture::new(&pool).await;
+    let (_, _, fetch) = offer(&fixture).await;
+    let mut alone = request(SECRET, &fixture.primary, &fetch);
+    alone.extensions_mut().insert(Unsigned);
+    let alone = send(&fixture.app, alone).await;
+    sqlx::query(
+        "UPDATE metrics.device_keys SET state = 'retired', retired_at = now() \
+         WHERE device_id = $1::uuid",
+    )
+    .bind(PVE_01)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let before = fixture.kit.stub.paths().len();
+    fixture.mint_reply();
+
+    let removed = secret(&fixture, &fixture.primary, &fetch).await;
+
+    assert_eq!(alone.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(removed.status(), StatusCode::CONFLICT);
+    assert_eq!(json_body(removed).await["error"], "SECRET_REFUSED");
+    assert_eq!(fixture.kit.stub.paths().len(), before);
 }

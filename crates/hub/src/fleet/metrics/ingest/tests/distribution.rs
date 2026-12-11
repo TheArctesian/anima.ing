@@ -1,9 +1,8 @@
-use axum::http::StatusCode;
 use chrono::{DurationRound as _, TimeDelta};
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::{database_now, enrolled_pve, push, pve};
+use super::{STORED_KEYLESS, database_now, enrolled_pve, push, pve};
 use crate::fleet::devices;
 
 #[sqlx::test(
@@ -32,10 +31,7 @@ async fn dev_016_daemon_reports_update_the_distribution_and_unusable_values_keep
         } else {
             batch.as_object_mut().unwrap().remove("distribution");
         }
-        assert_eq!(
-            push(&pool, now, &token, &batch).await,
-            StatusCode::NO_CONTENT
-        );
+        assert_eq!(push(&pool, now, &token, &batch).await, STORED_KEYLESS);
         let stored = devices::get(&pool, id).await.unwrap();
         assert_eq!(
             stored

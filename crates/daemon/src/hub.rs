@@ -13,6 +13,7 @@ pub mod answer;
 mod artifact;
 pub mod body;
 pub mod enrolment;
+mod exchange;
 #[cfg(target_os = "linux")]
 pub(crate) mod handoffs;
 #[cfg(target_os = "linux")]
@@ -37,17 +38,17 @@ mod workspaces;
 use std::path::Path;
 use std::time::Duration;
 
-use bytes::Bytes;
 use daemon_core::wire::{
-    Batch, DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, FetchedKey, KeyFetch, PushAccepted,
-    RenewRequest, Renewed, ThreadUpload, ThreadUploadReceipt, VncReport,
+    Batch, DaemonToken, DeviceKeyRequest, DeviceKeyState, EnrolRequest, Enrolled, EnrolmentCode,
+    FetchedKey, KeyFetch, KeyOffer, PushAccepted, RenewRequest, Renewed, ThreadUpload,
+    ThreadUploadReceipt, VncReport,
 };
 use reqwest::{Client, Url, redirect};
 use zeroize::Zeroizing;
 
 use crate::config::origin::Reach;
-use answer::{Answer, Cause, answer};
-use body::Body;
+use answer::{Answer, Cause};
+use exchange::observe_date;
 use link_socket::LinkSocketError;
 #[cfg(unix)]
 use peer::{Expected, PeerError};
@@ -192,12 +193,13 @@ impl HubClient {
         }
     }
 
-    /// `POST /daemon/v1/enrol` (K8 Section 3). The code is spent by this call.
-    pub async fn enrol(&self, code: EnrolmentCode) -> Answer<Enrolled> {
+    /// `POST /daemon/v1/enrol` (K8 Sections 3 and 12), with the key of the device when it has
+    /// one. The code is spent by this call.
+    pub async fn enrol(&self, code: EnrolmentCode, key: Option<KeyOffer>) -> Answer<Enrolled> {
         let call = Call {
             route: "daemon/v1/enrol",
             bearer: None,
-            body: json(&EnrolRequest { code }),
+            body: json(&EnrolRequest { code, key }),
             response_limit: body::LIMIT,
             ok: &[200],
         };
@@ -260,82 +262,32 @@ impl HubClient {
         self.post(call, |_, _| Some(())).await
     }
 
-    /// `POST /daemon/v1/renew` with the current token (K8 Section 5).
-    pub async fn renew(&self, token: &DaemonToken) -> Answer<Renewed> {
+    /// `POST /daemon/v1/renew` with the current token and the next key (K8 Sections 5 and 12).
+    pub async fn renew(&self, token: &DaemonToken, key: Option<KeyOffer>) -> Answer<Renewed> {
         let call = Call {
             route: "daemon/v1/renew",
             bearer: Some(token),
-            body: json(&RenewRequest {}),
+            body: json(&RenewRequest { key }),
             response_limit: body::LIMIT,
             ok: &[200],
         };
         self.post(call, |_, body| read_json(body)).await
     }
 
-    async fn post<T>(
+    /// `POST /daemon/v1/device-key` (K8 Section 12): a key of a device that has none at the hub.
+    pub async fn offer_key(
         &self,
-        call: Call<'_>,
-        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
-    ) -> Answer<T> {
-        let exchange = async {
-            let _turn = match turns::for_call(&call) {
-                Some(turn) => Some(turn.lock_owned().await),
-                None => None,
-            };
-            if let Some(local) = &self.local {
-                return local.post(call, read_ok).await;
-            }
-            let limit = call.response_limit + 1;
-            self.post_http(call, limit, read_ok).await
+        token: &DaemonToken,
+        asked: &DeviceKeyRequest,
+    ) -> Answer<DeviceKeyState> {
+        let call = Call {
+            route: "daemon/v1/device-key",
+            bearer: Some(token),
+            body: json(asked),
+            response_limit: body::LIMIT,
+            ok: &[200],
         };
-        tokio::time::timeout(self.timeout, exchange)
-            .await
-            .unwrap_or(Answer::Failed(Cause::Timeout))
-    }
-
-    async fn post_http<T>(
-        &self,
-        call: Call<'_>,
-        limit: usize,
-        read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
-    ) -> Answer<T> {
-        let Ok(url) = self.base.join(call.route) else {
-            return Answer::Failed(Cause::Unreadable);
-        };
-        let mut request = self
-            .http
-            .post(url)
-            .header("content-type", "application/json")
-            // The request owns the body as `Bytes`, so the one copy is wiped when the last
-            // reference to it drops, and no other copy is made by the daemon. (hyper and rustls
-            // copy the request body into their own buffers, which are not wiped: a known
-            // remainder, as for the answer in `body`.)
-            .body(Bytes::from_owner(call.body));
-        if let Some(token) = call.bearer {
-            request = request.bearer_auth(token.expose());
-        }
-        let mut response = match request.send().await {
-            Ok(response) => response,
-            Err(error) => return Answer::Failed(cause(&error)),
-        };
-        let status = response.status().as_u16();
-        let mut bytes = Body::bounded(limit);
-        while !bytes.is_full() {
-            match response.chunk().await {
-                Ok(Some(chunk)) => bytes.add(&chunk),
-                Ok(None) => break,
-                Err(error) => return Answer::Failed(cause(&error)),
-            }
-        }
-        if bytes.is_full() {
-            return Answer::Failed(Cause::Unreadable);
-        }
-        if call.ok.contains(&status) {
-            let read = read_ok(status, bytes.bytes());
-            return read.map_or(Answer::Failed(Cause::Unreadable), Answer::Accepted);
-        }
-        // Not a success status, so the reader of a success is never called.
-        answer(status, bytes.bytes(), call.ok[0], |_| None)
+        self.post(call, |_, body| read_json(body)).await
     }
 }
 

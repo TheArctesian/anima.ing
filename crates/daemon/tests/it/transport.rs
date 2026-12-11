@@ -242,7 +242,7 @@ async fn met_020_an_endless_answer_is_cut_at_the_limit_and_does_not_read() {
     let url = Url::parse(&format!("http://{address}")).expect("url");
     let client = HubClient::new(url, TIMEOUT).expect("a client");
     let started = std::time::Instant::now();
-    let answer = client.renew(&token()).await;
+    let answer = client.renew(&token(), None).await;
     assert!(matches!(answer, Answer::Failed(Cause::Unreadable)));
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
@@ -286,7 +286,7 @@ async fn met_020_a_body_that_trickles_in_after_the_headers_ends_in_a_timeout() {
     let url = slow_hub(100, b"{".to_vec(), std::time::Duration::from_secs(30)).await;
     let client = HubClient::new(url, std::time::Duration::from_millis(300)).expect("a client");
     let started = std::time::Instant::now();
-    let answer = client.renew(&token()).await;
+    let answer = client.renew(&token(), None).await;
     assert!(matches!(answer, Answer::Failed(Cause::Timeout)));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }
@@ -308,7 +308,7 @@ async fn met_020_an_answer_of_60_kib_is_read_and_one_of_70_kib_is_cut_and_does_n
         let body = padded_renewal(padding);
         let url = slow_hub(body.len(), body, std::time::Duration::ZERO).await;
         let client = HubClient::new(url, TIMEOUT).expect("a client");
-        let answer = client.renew(&token()).await;
+        let answer = client.renew(&token(), None).await;
         if accepted {
             assert!(matches!(answer, Answer::Accepted(_)), "{padding} bytes");
         } else {

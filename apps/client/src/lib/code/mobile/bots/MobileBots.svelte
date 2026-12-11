@@ -34,7 +34,7 @@
   </ul>
   {#if bots.bot !== undefined}
     {@const bot = bots.bot}
-    <Modal open title={bot.name} onClose={() => bots.close()} preset="md">
+    <Modal open title={bot.name} onClose={() => bots.close()} preset="md" dismissible>
       <BotHome {bots} {bot} onconfirm={() => (confirming = true)} />
     </Modal>
     <TermsDialog {bots} {bot} open={confirming} onClose={() => (confirming = false)} />

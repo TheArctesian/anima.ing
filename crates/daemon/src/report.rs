@@ -199,3 +199,46 @@ pub fn unit_older(file: &std::path::Path) {
 pub fn unit_refresh_failed(error: &dyn std::error::Error) {
     tracing::warn!(%error, "the unit file was not refreshed");
 }
+
+pub fn device_key_failed(error: &crate::device_key::KeyError) {
+    tracing::error!(%error, "the device key could not be used");
+}
+
+/// A daemon enrolled before task W7 waits for the identity of its hub, which the next accepted
+/// push gives (K8 Section 12, R-812).
+pub fn device_key_waits_for_hub() {
+    tracing::info!(
+        "this daemon was enrolled before device keys and does not know the identity of its hub yet; it gives the hub a key once a push answer names the hub"
+    );
+}
+
+/// The identity of the hub came with an accepted push; it is not secret (K8 Section 12).
+pub fn device_key_hub_learned(hub: uuid::Uuid) {
+    tracing::info!(%hub, "the hub gave its identity; this daemon now gives it a device key");
+}
+
+/// The key identifier is public: the operator compares it with the one on the device's page
+/// before confirming the key (K10 Section 15.4).
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "each tracing macro expands into branches; the function has one match"
+)]
+pub fn device_key_given(state: daemon_core::wire::KeyState, key: &daemon_core::device_key::KeyId) {
+    match state {
+        daemon_core::wire::KeyState::Confirmed => {
+            tracing::info!(%key, "the hub confirmed the device key");
+        }
+        daemon_core::wire::KeyState::Waiting => tracing::warn!(
+            %key,
+            "the device key waits for you: compare this key identifier with the one on the device's page in Anima, then confirm it there; until then the hub gives this device no work"
+        ),
+    }
+}
+
+pub fn device_key_refused(code: RefusalCode) {
+    tracing::warn!(code = code.as_str(), "the hub refused the device key");
+}
+
+pub fn device_key_not_given(cause: Cause) {
+    tracing::warn!(%cause, "the device key could not be given to the hub; trying again");
+}

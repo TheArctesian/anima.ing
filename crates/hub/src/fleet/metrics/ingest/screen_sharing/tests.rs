@@ -8,7 +8,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
-use daemon_core::wire::DaemonToken;
+use daemon_core::device_key::HEADER;
 use http_body_util::BodyExt as _;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -22,7 +22,7 @@ use crate::{
         events::{Bus, ClientAddr},
         metrics::ingest::{
             routes::{Deadlines, daemon_router_within},
-            tests::{database_now, enrolled, enrolled_pve, pve},
+            tests::{Keyed, database_now, keyed, pve},
         },
     },
     ids::DeviceId,
@@ -35,14 +35,16 @@ const OFFICE_MAC: &str = "0190a000-0000-7000-8002-00000000000a";
 async fn post(
     pool: &PgPool,
     now: DateTime<Utc>,
-    (path, bearer): (&str, Option<&DaemonToken>),
+    (path, daemon): (&str, Option<&Keyed>),
     body: String,
 ) -> (StatusCode, String) {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(now));
     let router = daemon_router_within(pool.clone(), Bus::new(16), clock, Deadlines::HUB);
     let mut request = Request::post(path).header("content-type", "application/json");
-    if let Some(token) = bearer {
-        request = request.header("authorization", format!("Bearer {}", token.expose()));
+    if let Some(daemon) = daemon {
+        request = request
+            .header("authorization", format!("Bearer {}", daemon.token.expose()))
+            .header(HEADER, daemon.header(path, body.as_bytes(), now));
     }
     let mut request = request.body(Body::from(body)).unwrap();
     request
@@ -128,33 +130,33 @@ async fn trail_text(pool: &PgPool) -> (i64, String) {
 )]
 async fn lvs_005_the_checks_run_in_the_order_of_k8_section_11(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 21).await;
+    let daemon = keyed(&pool, pve(), now, 21).await;
     let request = ask(&pool, now).await;
     let good = report(pve(), Some(request), "set", Some(PASSWORD));
     let cases = [
         (None, good.clone(), StatusCode::UNAUTHORIZED),
         (
-            Some(&token),
+            Some(&daemon),
             "x".repeat(5 * 1024),
             StatusCode::PAYLOAD_TOO_LARGE,
         ),
         (
-            Some(&token),
+            Some(&daemon),
             "{ not json".to_owned(),
             StatusCode::BAD_REQUEST,
         ),
         (
-            Some(&token),
+            Some(&daemon),
             report(pve(), Some(request), "set", Some("nine-char")),
             StatusCode::BAD_REQUEST,
         ),
         (
-            Some(&token),
+            Some(&daemon),
             report(pve(), Some(request), "failed", Some(PASSWORD)),
             StatusCode::BAD_REQUEST,
         ),
         (
-            Some(&token),
+            Some(&daemon),
             report(
                 OFFICE_MAC.parse().unwrap(),
                 Some(request),
@@ -164,7 +166,7 @@ async fn lvs_005_the_checks_run_in_the_order_of_k8_section_11(pool: PgPool) {
             StatusCode::FORBIDDEN,
         ),
         (
-            Some(&token),
+            Some(&daemon),
             report(pve(), Some(Uuid::new_v4()), "set", Some(PASSWORD)),
             StatusCode::CONFLICT,
         ),
@@ -183,11 +185,11 @@ async fn lvs_005_the_checks_run_in_the_order_of_k8_section_11(pool: PgPool) {
 )]
 async fn lvs_005_a_set_report_stores_the_password_as_the_daemons_and_audits_it_once(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 22).await;
+    let daemon = keyed(&pool, pve(), now, 22).await;
     let request = ask(&pool, now).await;
     let body = report(pve(), Some(request), "set", Some(PASSWORD));
     let (audits_before, _) = trail_text(&pool).await;
-    let (status, _) = post(&pool, now, (ROUTE, Some(&token)), body.clone()).await;
+    let (status, _) = post(&pool, now, (ROUTE, Some(&daemon)), body.clone()).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert_eq!(
         stored_vnc(&pool).await,
@@ -198,7 +200,7 @@ async fn lvs_005_a_set_report_stores_the_password_as_the_daemons_and_audits_it_o
     assert_eq!(audits - audits_before, 1);
     assert!(!text.contains(PASSWORD), "LOG-007");
     // The request is finished: the same report again is stale.
-    let (status, _) = post(&pool, now, (ROUTE, Some(&token)), body).await;
+    let (status, _) = post(&pool, now, (ROUTE, Some(&daemon)), body).await;
     assert_eq!(status, StatusCode::CONFLICT);
 }
 
@@ -208,10 +210,10 @@ async fn lvs_005_a_set_report_stores_the_password_as_the_daemons_and_audits_it_o
 )]
 async fn lvs_002_no_server_finishes_the_request_with_its_message_and_no_password(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 23).await;
+    let daemon = keyed(&pool, pve(), now, 23).await;
     let request = ask(&pool, now).await;
     let body = report(pve(), Some(request), "no_server", None);
-    let (status, _) = post(&pool, now, (ROUTE, Some(&token)), body).await;
+    let (status, _) = post(&pool, now, (ROUTE, Some(&daemon)), body).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (state, message) = setup(&pool).await.unwrap();
     assert_eq!(state, "no_server");
@@ -225,11 +227,11 @@ async fn lvs_002_no_server_finishes_the_request_with_its_message_and_no_password
 )]
 async fn lvs_006_a_report_with_no_request_repairs_the_password(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled_pve(&pool, now, 24).await;
+    let daemon = keyed(&pool, pve(), now, 24).await;
     let (status, _) = post(
         &pool,
         now,
-        (ROUTE, Some(&token)),
+        (ROUTE, Some(&daemon)),
         report(pve(), None, "failed", None),
     )
     .await;
@@ -237,7 +239,7 @@ async fn lvs_006_a_report_with_no_request_repairs_the_password(pool: PgPool) {
     let (status, _) = post(
         &pool,
         now,
-        (ROUTE, Some(&token)),
+        (ROUTE, Some(&daemon)),
         report(pve(), None, "set", Some(PASSWORD)),
     )
     .await;
@@ -255,7 +257,7 @@ async fn lvs_006_a_report_with_no_request_repairs_the_password(pool: PgPool) {
 )]
 async fn lvs_005_a_push_carries_the_open_request_and_only_while_it_is_open(pool: PgPool) {
     let now = database_now(&pool).await;
-    let token = enrolled(&pool, pve(), now, 25).await;
+    let daemon = keyed(&pool, pve(), now, 25).await;
     let at = now.duration_trunc(TimeDelta::seconds(10)).unwrap();
     let batch = |at: DateTime<Utc>| {
         json!({
@@ -266,11 +268,11 @@ async fn lvs_005_a_push_carries_the_open_request_and_only_while_it_is_open(pool:
         .to_string()
     };
     let push = "/daemon/v1/push";
-    let (status, _) = post(&pool, now, (push, Some(&token)), batch(at)).await;
+    let (status, _) = post(&pool, now, (push, Some(&daemon)), batch(at)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let request = ask(&pool, now).await;
     let later = at + TimeDelta::seconds(10);
-    let (status, body) = post(&pool, now, (push, Some(&token)), batch(later)).await;
+    let (status, body) = post(&pool, now, (push, Some(&daemon)), batch(later)).await;
     assert_eq!(status, StatusCode::OK);
     let answer: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(
@@ -279,10 +281,10 @@ async fn lvs_005_a_push_carries_the_open_request_and_only_while_it_is_open(pool:
     );
     let done = report(pve(), Some(request), "set", Some(PASSWORD));
     assert_eq!(
-        post(&pool, now, (ROUTE, Some(&token)), done).await.0,
+        post(&pool, now, (ROUTE, Some(&daemon)), done).await.0,
         StatusCode::NO_CONTENT
     );
     let last = later + TimeDelta::seconds(10);
-    let (status, _) = post(&pool, now, (push, Some(&token)), batch(last)).await;
+    let (status, _) = post(&pool, now, (push, Some(&daemon)), batch(last)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }

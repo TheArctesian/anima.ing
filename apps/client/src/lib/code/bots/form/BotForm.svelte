@@ -135,9 +135,11 @@
           {#if draft.workers >= (editing?.workerCaution ?? 16)}<p class="caution" role="status">{WORKER_CAUTION_COPY}</p>{/if}
         {/snippet}
       </ChipPicker>
-      <span class="fill"></span>
-      <FormButton tone="secondary" onclick={close}>Cancel</FormButton>
-      <FormButton tone="primary" type="submit" form="{id}-bot" disabled={busy}>{editing === undefined ? 'Create' : 'Save'}<Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></FormButton>
+      <!-- Cancel and Create stay together at the end; on a narrow sheet they go to a line of their own. -->
+      <span class="end">
+        <FormButton tone="secondary" onclick={close}>Cancel</FormButton>
+        <FormButton tone="primary" type="submit" form="{id}-bot" disabled={busy}>{editing === undefined ? 'Create' : 'Save'}<span class="keys"><Kbd keys={mac ? '⌘↵' : 'Ctrl ↵'} /></span></FormButton>
+      </span>
     </div>
   {/snippet}
 </Modal>
@@ -261,8 +263,21 @@
     align-items: center;
   }
 
-  .fill {
-    flex: 1;
+  .end {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .keys {
+    display: contents;
+  }
+
+  /* A touch screen has no keys to show. */
+  @media (pointer: coarse) {
+    .keys {
+      display: none;
+    }
   }
 
   .workers {

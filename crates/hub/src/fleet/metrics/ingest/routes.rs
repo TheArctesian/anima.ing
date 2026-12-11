@@ -19,20 +19,20 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Proof;
 use daemon_core::wire::{
-    DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, RefusalCode, RenewRequest, Renewed,
-    TOKEN_BYTES,
+    DaemonToken, EnrolRequest, Enrolled, EnrolmentCode, KeyOffer, RefusalCode, TOKEN_BYTES,
 };
 use sqlx::PgPool;
 use zeroize::Zeroizing;
 
 use super::{
     Error,
-    admission::{Admitted, Stop, admit},
-    credential, enrolment, keys, managed_code, push, random,
+    admission::Stop,
+    device_key, enrolment, keys, managed_code, push, random,
     refusals::{self, Recorder, Refused, Route},
     renewal, screen_sharing,
-    turns::{DAEMON_REQUESTS, Turn, Turns},
+    turns::{DAEMON_REQUESTS, Turns},
     work,
 };
 use crate::{
@@ -45,7 +45,7 @@ use crate::{
 };
 
 /// The enrol and renew bodies are small JSON objects (K8 Section 1).
-const BODY_LIMIT: usize = 4 * 1024;
+pub(super) const BODY_LIMIT: usize = 4 * 1024;
 
 /// How long a daemon request may take, in its parts.
 #[derive(Clone, Copy)]
@@ -133,15 +133,13 @@ fn routes(state: DaemonState) -> Router {
     Router::new()
         .route("/daemon/v1/enrol", post(enrol))
         .route("/daemon/v1/push", post(push))
-        .route(
-            "/daemon/v1/threads/entries",
-            post(push::thread_upload::serve),
-        )
+        .route(push::thread_upload::PATH, post(push::thread_upload::serve))
         .merge(push::session_reads::routes())
         .merge(push::sign_ins::routes())
         .merge(managed_code::code_routes())
         .merge(managed_code::workspace_routes())
-        .route("/daemon/v1/renew", post(renew))
+        .route(renewal::PATH, post(renew))
+        .merge(device_key::routes())
         .merge(keys::routes())
         .merge(screen_sharing::routes())
         .merge(work::routes())
@@ -160,7 +158,7 @@ async fn push(State(state): State<DaemonState>, request: Request) -> Response {
 
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
     let limit = state.deadlines.answer;
-    within(limit, serve_renew(state, request)).await
+    within(limit, renewal::serve_renew(state, request)).await
 }
 
 /// The answer, or `UNAVAILABLE` once `limit` has passed. Dropping the late answer rolls back
@@ -202,7 +200,7 @@ async fn serve_enrol(state: DaemonState, request: Request) -> Response {
     // One turn covers the redeem and the enrolment: a code used by the one must not meet a
     // busy answer before the other. A refusal is written after the turns end (K8 Section 6).
     let enrolled = match code {
-        Some(EnrolRequest { code }) => {
+        Some(EnrolRequest { code, key }) => {
             // Made before the code is redeemed, so a failed random source uses up no code.
             let token = match new_token() {
                 Ok(token) => token,
@@ -211,7 +209,8 @@ async fn serve_enrol(state: DaemonState, request: Request) -> Response {
             let Some(_request) = state.turns.request().await else {
                 return busy();
             };
-            redeem_and_enrol(&state, (&code, token), now).await
+            let key = key.as_ref().map(|key| (key, client.0));
+            redeem_and_enrol(&state, (&code, token, key), now).await
         }
         None => Ok(None),
     };
@@ -227,64 +226,24 @@ async fn serve_enrol(state: DaemonState, request: Request) -> Response {
     }
 }
 
-/// The enrolment `code` gives at `now`, handing out `token`; `None` when the code is not usable
-/// or its device cannot take it.
+/// The enrolment `code` gives at `now`, handing out `token` and confirming `key`; `None` when
+/// the code is not usable, its device cannot take it, or the proof of the key is wrong. The
+/// code is used then too (K10 Section 15.4).
 async fn redeem_and_enrol(
     state: &DaemonState,
-    (code, token): (&EnrolmentCode, DaemonToken),
+    (code, token, key): (&EnrolmentCode, DaemonToken, Option<(&KeyOffer, IpAddr)>),
     now: DateTime<Utc>,
 ) -> Result<Option<Enrolled>, Error> {
     let Some(redeemed) = enrolment::redeem(&state.db, code, now).await? else {
         return Ok(None);
     };
-    enrolment::enrol(&state.db, &state.bus, (redeemed, token), now).await
-}
-
-/// Stores a renewed token for the holder of the bearer token (K8 Section 5). The bearer is
-/// checked before the body is read.
-async fn serve_renew(state: DaemonState, request: Request) -> Response {
-    let Some(client) = client_of(&request) else {
-        return unmounted();
+    let proof = Proof::Enrol {
+        code: code.expose(),
     };
-    let now = state.clock.now();
-    let Some(address) = state.turns.address(client.0) else {
-        return busy();
-    };
-    let (parts, body) = request.into_parts();
-    match renewed(&state, (&parts.headers, body), address, now).await {
-        Ok(renewed) => refusals::json(StatusCode::OK, &renewed),
-        Err(stop) => state.stopped(stop, (Route::Renew, client), now).await,
+    if key.is_some_and(|(key, _)| !key.proves(&proof)) {
+        return Ok(None);
     }
-}
-
-async fn renewed(
-    state: &DaemonState,
-    (headers, body): (&HeaderMap, Body),
-    address: Turn<IpAddr>,
-    now: DateTime<Utc>,
-) -> Result<Renewed, Stop> {
-    let current =
-        credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
-    // A device switched away from the daemon renews nothing (CR-18), as it pushes nothing.
-    let Admitted {
-        device,
-        turn: _turn,
-        ..
-    } = admit(state, &current, address, now).await?;
-    let refused = |code| Stop::Refused(code, Some(device));
-    let body = read_body(state, headers, body, BODY_LIMIT)
-        .await
-        .map_err(refused)?;
-    if !is_renew_request(&body) {
-        return Err(refused(RefusalCode::Malformed));
-    }
-    let next = new_token().map_err(Stop::Failed)?;
-    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    match renewal::renew(&state.db, &current, next, now).await {
-        Ok(Some(renewed)) => Ok(renewed),
-        Ok(None) => Err(refused(RefusalCode::TokenRefused)),
-        Err(error) => Err(Stop::Failed(error)),
-    }
+    enrolment::enrol(&state.db, &state.bus, (redeemed, token, key), now).await
 }
 
 impl DaemonState {
@@ -346,7 +305,7 @@ pub(super) fn busy() -> Response {
 }
 
 /// A new token from the OS random source.
-fn new_token() -> Result<DaemonToken, Error> {
+pub(super) fn new_token() -> Result<DaemonToken, Error> {
     let bytes = random::<TOKEN_BYTES>()?;
     Ok(DaemonToken::from_random(*bytes))
 }
@@ -372,10 +331,4 @@ pub(super) async fn read_body(
         .map_err(|_| RefusalCode::Unavailable)?
         .map_err(|_| RefusalCode::TooLarge)?;
     Ok(Zeroizing::new(Vec::from(bytes)))
-}
-
-/// Whether the body is a JSON object, as `{}` with members the hub ignores (K8 Section 5).
-fn is_renew_request(body: &[u8]) -> bool {
-    body.trim_ascii_start().starts_with(b"{")
-        && serde_json::from_slice::<RenewRequest>(body).is_ok()
 }
