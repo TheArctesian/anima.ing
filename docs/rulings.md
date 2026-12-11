@@ -8468,3 +8468,26 @@ the coordinating session on 2026-12-11 (America/Los_Angeles).
    Support manual verification first. Scope access to the selected zone and connector. Require
    approval of the exact provider changes and separate consent for public routes. Changes to
    live DNS require separate authorization.
+
+## R-NEW-hostingedits — Reviewed Hosting changes and local model controls
+
+The operator decided OD-HOST-73 and OD-HOST-74 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) first-hand in question cards of
+the coordinating session on 2026-12-11 (America/Los_Angeles).
+
+1. H75 may offer typed port, named-volume and environment overrides where the recipe allows them.
+   Accept secret references. Keep the recipe defaults until the operator requests overrides and
+   show the exact proposed change before apply.
+2. H89 may save drafts locally and change supported application settings after review of the
+   versioned diff, restart impact and rollback plan. Reject concurrent changes. Keep sensitive
+   drafts local to the operator.
+3. H114 may replace a route hostname, target or visibility after operator review. Recheck proof and
+   consent as required. Keep the old valid binding when a replacement fails.
+4. The H101 design uses an eligible runtime on the same machine, with explicit prompt consent,
+   bounded streaming and cancellation. Keep prompts and responses off the hub and out of traces.
+5. The H103 design offers explicit load, unload and context changes on eligible runtimes within
+   resource policy and active-request limits. Report observed runtime state. The compute owner
+   and security review define the eligible runtimes and permissions for H101 and H103.
+
+Each contract change still needs review under CON-001. Keep the existing machine and operator
+approval requirements.
