@@ -1,15 +1,15 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 2.0 (2026-12-10): R-NEW-driftchecks approves the deterministic checks against drift in the planning documents and decides OD-PE-1 to OD-PE-11 as recommended; tasks PE-T1 to PE-T13 are new. R-152 (operator, 2026-11-18) named PE-C1 and PE-C2 as read-only preparation; both are done.
+evidence: Version 2.0 (2026-12-10): R-793 approves the deterministic checks against drift in the planning documents and decides OD-PE-1 to OD-PE-11 as recommended; tasks PE-T1 to PE-T13 are new. R-152 (operator, 2026-11-18) named PE-C1 and PE-C2 as read-only preparation; both are done.
 ---
 
 # Plan: evidence that a task owner can use
 
 Serves row 4.3 of [priorities.md](../plan/priorities.md). The rules stay in [rules.md](../plan/rules.md); this document owns only the tasks below and the design of the checks that they build.
 
-Version: 2.0. Date: 2026-12-10. Version 2.0 records R-NEW-driftchecks: the operator approved the deterministic checks against drift in the planning documents (section "Checks against drift"), the tasks PE-T1 to PE-T13 and the decisions OD-PE-1 to OD-PE-11. Version 1 (2026-11-18 to 2026-11-23) held only PE-C1, PE-C2 and PE-DOC-CLEANUP (R-152).
-Status: the header of this document holds the state (PLN-020). The rule texts in the section "Rule text for PE-T3" are approved by R-NEW-driftchecks. They are not rules until PE-T3 writes them in [rules.md](../plan/rules.md).
+Version: 2.0. Date: 2026-12-10. Version 2.0 records R-793: the operator approved the deterministic checks against drift in the planning documents (section "Checks against drift"), the tasks PE-T1 to PE-T13 and the decisions OD-PE-1 to OD-PE-11. Version 1 (2026-11-18 to 2026-11-23) held only PE-C1, PE-C2 and PE-DOC-CLEANUP (R-152).
+Status: the header of this document holds the state (PLN-020). The rule texts in the section "Rule text for PE-T3" are approved by R-793. They are not rules until PE-T3 writes them in [rules.md](../plan/rules.md).
 
 ## Tasks
 
@@ -20,7 +20,7 @@ Status: the header of this document holds the state (PLN-020). The rule texts in
 
 | PE-DOC-CLEANUP | Audit tracked documentation for stale guidance. Correct proven drift in place. Preserve approved requirements, historical evidence and open checks. Verify ownership and inbound references before consolidation or deletion. | PLN-011, PLN-013, PLN-016, PLN-022, R-198 | Done: scoped cleanup in commits `67c6bfc51`, `2df45f9e4` and `701db9892`. Independent review checked obligations, references and factual accuracy. The documents gate passed. |
 
-### Tasks of the checks against drift (R-NEW-driftchecks)
+### Tasks of the checks against drift (R-793)
 
 Size: S is less than half a day, M is approximately one day, L is more.
 
@@ -28,7 +28,7 @@ Size: S is less than half a day, M is approximately one day, L is more.
 | --- | --- | --- | --- | --- |
 | PE-T1 | Correct `humanChecks()` in `quality/src/documents/queue.ts`. It reads an entry under each h2. It accepts the two heading styles (`### HT-n: title` and `## HT-n — title`) and each form of the state line that the file has now (`Result:`, `State:`, `- State:`, `Status:`, `**State.**`). It lists an entry when its state is Open or Failed, or when the entry has no state line. A fixture test has the two styles, an entry after a `## HT-n —` heading, and a Passed entry under "Open". This is the correction of a defect (PLN-013). The commit gives the number of the checks that come back into the queue. | Nothing | S | In progress |
 | PE-T2 | Before the conductor builds a train, it runs the documents gate on `dev`. If the gate fails, it builds no train, holds back no branch, and gives the first fault. The test is in `quality/tests/merge/`. | Nothing | S | Built: commit `f677ff52a`, branch `quality/pe-t2-dev-documents-gate`. The test `quality/tests/merge/dev-gate.test.ts` proves the check; a run of `merge-to-dev` on a `dev` that fails the gate has not been seen yet |
-| PE-T3 | Write the rule texts of the section "Rule text for PE-T3" in [rules.md](../plan/rules.md), `AGENTS.md`, [claims/README.md](../claims/README.md) and `quality/README.md`. | R-NEW-driftchecks | S | Not started |
+| PE-T3 | Write the rule texts of the section "Rule text for PE-T3" in [rules.md](../plan/rules.md), `AGENTS.md`, [claims/README.md](../claims/README.md) and `quality/README.md`. | R-793 | S | Not started |
 | PE-T4 | Human checks (section "Human checks: one entry format and a generated index"): the parser, the five signals, the generated index, and Section 4 of the operator queue from the same parse. A migration script, run one time and not kept: it writes each heading again, puts the state line first, moves the "Needs" cell of each row of the hand table into its entry, and writes Open for each entry that has no state line. It gives the operator a list of those entries. A person removes the duplicate entries (OD-PE-5, OD-PE-6). | PE-T1, PE-T2, PE-T3 | M | Not started |
 | PE-T5 | The report `bun run quality:drift` (section "The report") and `bun quality/bin/landings.ts --audit` (step 1 of the migration). | Nothing (a report) | S | Not started |
 | PE-T6 | The ledger `docs/plan/landings.md`, `settleClaims` in `finishMerge`, the field `continues`, `landings.ts --record`, and the signals of the section "Claims and landings". The backfill commit: the rows of the ledger from the audit, and the deletion of the claims of branches that are in `dev`. | PE-T3, PE-T5 | M | Not started |
@@ -196,7 +196,7 @@ A gate on the age of a claim, on names of branches in text, on `OD-` near the wo
 
 ## Rule text for PE-T3
 
-R-NEW-driftchecks approves these texts. PE-T3 writes them in [rules.md](../plan/rules.md) with the number of that ruling. If a different session takes the numbers PLN-025 and PLN-026 first, PE-T3 uses the next free numbers.
+R-793 approves these texts. PE-T3 writes them in [rules.md](../plan/rules.md) with the number of that ruling. If a different session takes the numbers PLN-025 and PLN-026 first, PE-T3 uses the next free numbers.
 
 New rule PLN-025, "The merge and the claim give the state of a task":
 
@@ -238,14 +238,14 @@ Changes to the rules that exist:
 | --- | --- | --- | --- |
 | PE-D1 | After PE-C1, who resolves check identity before two branches merge? | The integration owner and both check owners compare subjects and evidence on current main; take a fresh number only at integration. | Open. The existing numbering rule is unchanged. The signal `human-check-title-twice` (PE-T4) answers a part of it |
 | PE-D2 | Does the owner want a scripted preflight or coordinated gate scheduling after PE-C2? | First measure the missing prerequisite and contention; approve a small interface separately. Do not treat a rerun under lower load as evidence that a failure was harmless. | Open. No new runner or fixture is approved |
-| OD-PE-1 | Do you approve PLN-025: `quality:register` writes Not started, In progress and Built; a person writes only Done, Cancelled and Parked; "Built" becomes a word of the rules? | Yes. It removes the class of fault that the audit found most frequently. | Decided: yes, as recommended (R-NEW-driftchecks) |
-| OD-PE-2 | Is the derived word written into the row of the plan, or into one generated board of all tasks, with the State cell of a plan only for Done? | Into the row. A reader of a plan sees the state there, and PLN-006 stays true. The cost is that a merge changes one word in a plan file. | Decided: into the row, as recommended (R-NEW-driftchecks) |
-| OD-PE-3 | Does the merge delete each claim of the merged branch, with `continues: yes` to keep one? | Yes. One branch with one landing is the usual case; the claim that a session forgets to delete is the fault to remove. | Decided: yes, as recommended (R-NEW-driftchecks) |
-| OD-PE-4 | Do you approve PLN-026 (no gate reads origin, the clock or GitHub)? | Yes. It is the reason that the checks of claim age, branch names and the release record are reports. | Decided: yes, as recommended (R-NEW-driftchecks) |
-| OD-PE-5 | The human-check entries that are in the file two times with two numbers (HT-243 and HT-253 and their families): can the later copy be deleted, although the list says "do not delete an entry"? | Yes, by this ruling, with each reference moved to the lower number. | Decided: yes, as recommended (R-NEW-driftchecks) |
-| OD-PE-6 | The entries with no state line, and the entries under "Passed" that say Open: who sets them? | The script writes Open for each entry with no line and changes no other state. The operator gets the list and sets Passed where the operator did the check. | Decided: as recommended (R-NEW-driftchecks) |
-| OD-PE-7 | A claim whose branch was never pushed: does something delete it automatically? | Not at first: the report shows it at the start of each session. After two weeks of the report, the conductor deletes a claim that is older than 7 days and has no branch on origin. Never delete a claim only because its branch has no new commit. | Decided: as recommended (R-NEW-driftchecks) |
-| OD-PE-8 | The release record: remove the "Newest version" that a person keeps, or keep it and accept that it is late? | Remove it; the cell gives the command and the feed. No gate. | Decided: remove it, as recommended (R-NEW-driftchecks) |
-| OD-PE-9 | Must a branch that changes code have a claim that names it, or the trailer `Claim: none (<reason>)`? | Yes, as an error, after the warning shows less than one false alarm in a week. It makes PLN-025 complete. | Decided: yes, as recommended (R-NEW-driftchecks) |
-| OD-PE-10 | `hosted-mode.md` is Approved and in `proposals/`; `agent-threads.md` is "Direction decided" and sessions build from it as a plan. Move them? | Move `hosted-mode.md` at a time with few open branches that change it. For `agent-threads.md`, decide its state first; the gate cannot. | Decided: as recommended (R-NEW-driftchecks). The state of `agent-threads.md` stays a question for the operator |
-| OD-PE-11 | Version and date lines that a person keeps: remove them? | No change and no check. PLN-005 and PLN-018 use the version for review rounds; a check against the dates of commits fails on a correction of spelling. | Decided: no change, as recommended (R-NEW-driftchecks) |
+| OD-PE-1 | Do you approve PLN-025: `quality:register` writes Not started, In progress and Built; a person writes only Done, Cancelled and Parked; "Built" becomes a word of the rules? | Yes. It removes the class of fault that the audit found most frequently. | Decided: yes, as recommended (R-793) |
+| OD-PE-2 | Is the derived word written into the row of the plan, or into one generated board of all tasks, with the State cell of a plan only for Done? | Into the row. A reader of a plan sees the state there, and PLN-006 stays true. The cost is that a merge changes one word in a plan file. | Decided: into the row, as recommended (R-793) |
+| OD-PE-3 | Does the merge delete each claim of the merged branch, with `continues: yes` to keep one? | Yes. One branch with one landing is the usual case; the claim that a session forgets to delete is the fault to remove. | Decided: yes, as recommended (R-793) |
+| OD-PE-4 | Do you approve PLN-026 (no gate reads origin, the clock or GitHub)? | Yes. It is the reason that the checks of claim age, branch names and the release record are reports. | Decided: yes, as recommended (R-793) |
+| OD-PE-5 | The human-check entries that are in the file two times with two numbers (HT-243 and HT-253 and their families): can the later copy be deleted, although the list says "do not delete an entry"? | Yes, by this ruling, with each reference moved to the lower number. | Decided: yes, as recommended (R-793) |
+| OD-PE-6 | The entries with no state line, and the entries under "Passed" that say Open: who sets them? | The script writes Open for each entry with no line and changes no other state. The operator gets the list and sets Passed where the operator did the check. | Decided: as recommended (R-793) |
+| OD-PE-7 | A claim whose branch was never pushed: does something delete it automatically? | Not at first: the report shows it at the start of each session. After two weeks of the report, the conductor deletes a claim that is older than 7 days and has no branch on origin. Never delete a claim only because its branch has no new commit. | Decided: as recommended (R-793) |
+| OD-PE-8 | The release record: remove the "Newest version" that a person keeps, or keep it and accept that it is late? | Remove it; the cell gives the command and the feed. No gate. | Decided: remove it, as recommended (R-793) |
+| OD-PE-9 | Must a branch that changes code have a claim that names it, or the trailer `Claim: none (<reason>)`? | Yes, as an error, after the warning shows less than one false alarm in a week. It makes PLN-025 complete. | Decided: yes, as recommended (R-793) |
+| OD-PE-10 | `hosted-mode.md` is Approved and in `proposals/`; `agent-threads.md` is "Direction decided" and sessions build from it as a plan. Move them? | Move `hosted-mode.md` at a time with few open branches that change it. For `agent-threads.md`, decide its state first; the gate cannot. | Decided: as recommended (R-793). The state of `agent-threads.md` stays a question for the operator |
+| OD-PE-11 | Version and date lines that a person keeps: remove them? | No change and no check. PLN-005 and PLN-018 use the version for review rounds; a check against the dates of commits fails on a correction of spelling. | Decided: no change, as recommended (R-793) |

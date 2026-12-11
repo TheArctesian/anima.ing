@@ -7,7 +7,7 @@ query BotGet($id: ID!) {
     program
     projectId
     repositoryId
-    place { deviceId folder }
+    place { anyDevice deviceId folder }
     instructions
     schedule { time days everyHours timeZone }
     events
@@ -21,7 +21,7 @@ query BotGet($id: ID!) {
     activeRun
     activeWorkers
     skippedWhilePaused
-    terms { confirmedAt revision program place { deviceId folder } }
+    terms { confirmedAt revision program place { anyDevice deviceId folder } }
     hubLoadWarning
     revision
     createdAt

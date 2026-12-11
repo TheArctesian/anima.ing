@@ -5,7 +5,7 @@ mutation BotPause($id: ID!) {
     name
     handle
     program
-    place { deviceId folder }
+    place { anyDevice deviceId folder }
     state
     reason
     revision

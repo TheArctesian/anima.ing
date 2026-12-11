@@ -65,8 +65,10 @@ pub(crate) async fn forget(hub: &Hub, reference: String) -> Result<bool, Failure
 pub(crate) struct StartAsk {
     /// A UUID made once for this start; a retry gives the same one.
     pub launch: String,
-    /// A device's ID or exact name; `None` for the hub.
+    /// A device's ID or exact name; `None` for the hub, or for any device.
     pub node: Option<String>,
+    /// The hub picks the machine (THR-291); `node` and `folder` are then `None`.
+    pub any_device: bool,
     /// `true` for Claude Code, `false` for Codex.
     pub claude_code: bool,
     /// The repository of the project, `host/owner/name`.
@@ -96,6 +98,7 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
     let input = hub_session_start::AgentSessionStartInput {
         launch: ask.launch,
         device,
+        any_device: ask.any_device,
         program,
         project: ask.project,
         folder: ask.folder,
@@ -156,7 +159,7 @@ impl ForgetArgs {
 }
 
 #[derive(Debug, clap::Args)]
-#[command(group = clap::ArgGroup::new("place").required(true).args(["on", "on_hub"]))]
+#[command(group = clap::ArgGroup::new("place").required(true).args(["on", "on_hub", "any_device"]))]
 pub struct StartArgs {
     /// The node: a device name or ID.
     #[arg(long)]
@@ -164,6 +167,10 @@ pub struct StartArgs {
     /// Start on the runner of the hub; give --hub-load too.
     #[arg(long)]
     on_hub: bool,
+    /// The hub picks the machine with the least load that can take the session (THR-291); give
+    /// --hub-load too, as the pick may be the hub.
+    #[arg(long, conflicts_with = "folder")]
+    any_device: bool,
     /// `claude_code` or `codex`.
     #[arg(long, value_parser = ["claude_code", "codex"])]
     program: String,
@@ -213,6 +220,7 @@ impl StartArgs {
                 .launch
                 .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
             node: self.on,
+            any_device: self.any_device,
             claude_code: self.program == "claude_code",
             project: self.project,
             folder: self.folder,
