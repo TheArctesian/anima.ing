@@ -19,7 +19,7 @@ test("a documents-only plan edit cannot add or remove an unmapped Hosting workfl
 });
 
 test("runtime inventory keeps H78's exact mapping and its runnable cases", () => {
-  const unmapped = withEdit(INVENTORY, (body) => body.replace('"cli": ["containers list", "containers projects"]', '"cli": ["containers projects"]'));
+  const unmapped = withEdit(INVENTORY, (body) => body.replace(/("task": "H78"[^\n]*"cli": \[)"containers list", /, "$1"));
   const noCase = withEdit(UI_CASE, (body) => body.replace("reads protected detail only", "does not exercise protected detail"));
   const prose = withEdit(INVENTORY, (body) => body.replace("Compare stable identity, last report and stale state", "Runtime verified"));
   expect(hostingParity(unmapped)[0]?.detail).toContain("H78 runtime state");

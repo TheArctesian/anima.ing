@@ -1,8 +1,9 @@
 import type { Container, ImageUpdate } from '$lib/containers/api';
-import { NO_PROJECT, projectGroups, type ContainerRow, type Tone } from '$lib/containers/rows';
+import { NO_PROJECT, PROJECT_STATES, projectGroups, type ContainerRow, type Tone } from '$lib/containers/rows';
 import { brandMark, type BrandMark } from '$lib/brands/mark';
 import { statusLabel } from '$lib/devices/card/card';
 import type { Machine } from './api';
+import { memberships, observedState, runningMembers, type Membership } from './applications/membership';
 
 /** What the hub has answered for one machine, as the store keeps it. */
 export interface Place extends Machine {
@@ -42,6 +43,10 @@ export const APPLICATION_SORTS: readonly { readonly value: ApplicationSort; read
 export interface ApplicationRow {
   /** Unique in the list: the machine and the project or the container. */
   readonly key: string;
+  readonly selectionId: string;
+  readonly runningCount: number;
+  readonly grouped: boolean;
+  readonly projectControls: boolean;
   readonly name: string;
   /** HSE-020: the brand mark of its program, found by its name and its images, else its first letter. */
   readonly mark: BrandMark;
@@ -104,7 +109,7 @@ export function placeGroups(places: readonly Place[], narrowing: Narrowing): rea
         empty: place.status === 'ready' && place.containers.length === 0,
       };
     })
-    .filter((group) => group.rows.length > 0 || (words === '' && narrowing.show === 'all'));
+    .filter((group) => group.rows.length > 0 || group.status === 'failed' || (words === '' && narrowing.show === 'all'));
 }
 
 /** The rows keep their order by name; State puts the rows that need the operator first. */
@@ -118,47 +123,64 @@ export function needingYou(places: readonly Place[], view: View): number {
 }
 
 function applicationRows(place: Place, view: View): readonly ApplicationRow[] {
+  if (view === 'containers') return individualRows(place);
+  const rows = memberships(place.containers).flatMap((group) => groupedRow(place, group) ?? []);
+  return rows.sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
+}
+
+function groupedRow(place: Place, group: Membership): ApplicationRow | undefined {
+  const { members, selectionId, key } = group;
+  const first = members[0];
+  if (first === undefined) return undefined;
+  const containers = projectGroups(members, place.updates).flatMap((project) => project.rows)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const runningCount = runningMembers(members);
+  if (group.kind === 'container' && containers[0] !== undefined) {
+    return individualRow(place, containers[0], first, NO_PROJECT);
+  }
+  const projects = members.flatMap((member) => member.composeProject === null ? [] : [member.composeProject]).sort();
+  const name = projects[0] ?? containers[0]?.name ?? first.name;
+  const scope = place.containers.filter((container) => container.composeProject === first.composeProject);
+  const sameProject = first.composeProject !== null && members.length === scope.length
+    && members.every((member) => member.composeProject === first.composeProject);
+  const [state, tone] = PROJECT_STATES[sameProject && first.composeProjectState !== null
+    ? first.composeProjectState : observedState(members, runningCount)];
+  return {
+    key: `${place.id}/${key}`, selectionId, runningCount, name, grouped: true, projectControls: sameProject,
+    mark: brandMark([name], members.map((member) => member.image)),
+    what: first.composeProject === null && projects.length === 0 ? 'Application' : 'Compose project',
+    state, tone, running: runningCount === members.length, needsYou: tone !== 'up',
+    managedApplicationId: first.managedApplicationId,
+    newer: place.updates.length === 0 ? null : containers.filter((row) => row.update?.newer === true).length,
+    containers,
+    folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
+    files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
+  };
+}
+
+function individualRows(place: Place): readonly ApplicationRow[] {
   const containers = new Map(place.containers.map((container) => [container.id, container]));
-  return projectGroups(place.containers, place.updates).flatMap((group): ApplicationRow[] => {
-    const newer = place.updates.length === 0 ? null : group.rows.filter((row) => row.update?.newer === true).length;
-    if (group.project !== NO_PROJECT && view === 'applications') {
-      const needsYou = group.tone !== 'up';
-      const members = place.containers.filter((container) => container.composeProject === group.project);
-      const application = members[0]?.managedApplicationId ?? null;
-      return [
-        {
-          key: `${place.id}/project/${group.project}`,
-          name: group.project,
-          mark: brandMark([group.project], members.map((container) => container.image)),
-          what: 'Compose project',
-          state: group.state,
-          tone: group.tone,
-          running: members.every((member) => member.state === 'RUNNING'),
-          needsYou,
-          managedApplicationId: members.every((member) => member.managedApplicationId === application) ? application : null,
-          newer,
-          containers: group.rows,
-          folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
-          files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
-        },
-      ];
-    }
-    return group.rows.map((row) => ({
-      key: `${place.id}/container/${row.id}`,
-      name: row.name,
-      mark: brandMark([row.name], [row.image]),
-      what: group.project === NO_PROJECT ? row.image : `${row.image} · Container of ${group.project}`,
-      state: row.state,
-      tone: row.tone,
-      running: containers.get(row.id)?.state === 'RUNNING',
-      needsYou: row.tone !== 'up',
-      managedApplicationId: containers.get(row.id)?.managedApplicationId ?? null,
-      newer: newer === null ? null : Number(row.update?.newer === true),
-      containers: [row],
-      folder: null,
-      files: [],
-    }));
-  });
+  return projectGroups(place.containers, place.updates).flatMap((group) => group.rows.map((row) =>
+    individualRow(place, row, containers.get(row.id), group.project)));
+}
+
+function individualRow(place: Place, row: ContainerRow, container: Container | undefined, project: string): ApplicationRow {
+  const running = container?.state === 'RUNNING';
+  return {
+    key: `${place.id}/container/${row.id}`,
+    selectionId: `container:${row.id}`,
+    runningCount: Number(running),
+    grouped: false, projectControls: false,
+    name: row.name,
+    mark: brandMark([row.name], [row.image]),
+    what: project === NO_PROJECT ? row.image : `${row.image} · Container of ${project}`,
+    state: row.state, tone: row.tone, running, needsYou: row.tone !== 'up',
+    managedApplicationId: container?.managedApplicationId ?? null,
+    newer: place.updates.length === 0 ? null : Number(row.update?.newer === true),
+    containers: [row],
+    folder: null,
+    files: [],
+  };
 }
 
 function shown(row: ApplicationRow, show: Show): boolean {
