@@ -12,7 +12,7 @@ use super::harness::{DELETE, create, data_with, instant, manual_input, schema_fo
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../fixtures", scripts("maintenance"))
         )]
         async fn $name($pool: PgPool) $body

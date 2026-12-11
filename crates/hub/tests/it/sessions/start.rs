@@ -25,7 +25,7 @@ const HOME_ASSISTANT: &str = "0190a000-0000-7000-8002-000000000004";
 const NO_SUCH_DEVICE: &str = "0190a000-0000-7000-8002-0000000000ff";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_009_start_session_writes_a_live_row_and_audit_and_returns_a_ticket(pool: PgPool) {
@@ -96,7 +96,7 @@ async fn nothing_written(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k4_1_start_session_refuses_a_missing_device_with_not_found(pool: PgPool) {
@@ -110,7 +110,7 @@ async fn k4_1_start_session_refuses_a_missing_device_with_not_found(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k4_1_start_session_refuses_a_device_with_ssh_turned_off(pool: PgPool) {
@@ -127,7 +127,7 @@ async fn k4_1_start_session_refuses_a_device_with_ssh_turned_off(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_start_session_refuses_a_device_without_an_accepted_host_key(pool: PgPool) {
@@ -148,7 +148,7 @@ fn fields(error: &Value) -> Vec<&str> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn gw_012_start_session_refuses_a_display_out_of_bounds(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn gw_012_start_session_refuses_a_display_out_of_bounds(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_032_e_6_a_time_zone_that_is_not_a_short_zone_name_starts_without_one(pool: PgPool) {
@@ -218,7 +218,7 @@ async fn r_032_e_6_a_time_zone_that_is_not_a_short_zone_name_starts_without_one(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn gw_012_a_null_dpi_means_96(pool: PgPool) {
@@ -234,7 +234,7 @@ async fn gw_012_a_null_dpi_means_96(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_009_start_session_is_unavailable_when_the_table_is_full_or_the_hub_stops(

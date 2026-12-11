@@ -1,0 +1,11 @@
+# `anima code bot sign-in-sources`: what each node reports about the sign-in of each program
+# (K8 Section 14.2, R-770). No account, address, path or token.
+query AgentSignInSourcesRead($program: AgentThreadLaunchProgram) {
+  agentSignInSources(program: $program) {
+    deviceId
+    program
+    state
+    copy
+    reportedAt
+  }
+}

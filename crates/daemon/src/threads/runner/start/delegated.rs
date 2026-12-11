@@ -74,6 +74,8 @@ impl Runner {
             draft: None,
             attachments: Vec::new(),
             worktree: Some(NewWorktree { base: None }),
+            // The child starts with the default profile of its program (R-784).
+            profile: None,
         };
         if !self.written() {
             return Err(unconfirmed(child));

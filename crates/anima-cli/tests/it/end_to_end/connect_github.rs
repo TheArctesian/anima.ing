@@ -71,7 +71,7 @@ async fn slugs(anima: &crate::kit::Anima) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_the_command_connects_github_in_three_presses_and_the_projects_appear(
     pool: PgPool,
 ) {
@@ -161,7 +161,7 @@ async fn open_as(hub: &RealHub, token: &str, id: &str, agent: bool) -> Value {
     serde_json::from_str(&answer.text().await.expect("a body")).expect("JSON")
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_an_mcp_session_starts_an_attempt_as_an_agent_and_the_hub_refuses_it_the_link(
     pool: PgPool,
 ) {

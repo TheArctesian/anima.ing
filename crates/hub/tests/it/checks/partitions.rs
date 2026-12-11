@@ -11,7 +11,7 @@ async fn days_from_now(pool: &PgPool, days: i64) -> DateTime<Utc> {
     database_now(&mut pool.acquire().await.unwrap()).await + TimeDelta::days(days)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_a_heartbeat_needs_its_day_partition(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let (check, instant) = (Uuid::now_v7(), days_from_now(&pool, 1).await);
@@ -25,7 +25,7 @@ async fn db_004_a_heartbeat_needs_its_day_partition(pool: PgPool) {
     assert_eq!(stored, partition(instant));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_ensure_partition_succeeds_after_a_racing_creator_commits(pool: PgPool) {
     let instant = days_from_now(&pool, 2).await;
     let mut first = pool.begin().await.unwrap();
@@ -58,7 +58,7 @@ async fn db_004_ensure_partition_succeeds_after_a_racing_creator_commits(pool: P
     assert!(table_exists(&mut observer, &partition(instant)).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_concurrent_ensure_calls_on_a_new_day_all_succeed(pool: PgPool) {
     let instant = days_from_now(&pool, 3).await;
     let mut callers = tokio::task::JoinSet::new();
@@ -78,7 +78,7 @@ async fn db_004_concurrent_ensure_calls_on_a_new_day_all_succeed(pool: PgPool) {
     assert!(table_exists(&mut conn, &partition(instant)).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_day_bounds_are_utc_whatever_the_session_time_zone(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let check = Uuid::now_v7();
@@ -110,7 +110,7 @@ async fn db_004_day_bounds_are_utc_whatever_the_session_time_zone(pool: PgPool) 
     assert!(!table_exists(&mut conn, &previous).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_ensure_accepts_only_instants_from_31_days_ago_to_7_days_ahead(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let mut outcomes = Vec::new();
@@ -128,7 +128,7 @@ async fn db_004_ensure_accepts_only_instants_from_31_days_ago_to_7_days_ahead(po
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_ensure_refuses_an_instant_without_a_named_day(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let instants = [

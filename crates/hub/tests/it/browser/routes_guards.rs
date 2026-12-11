@@ -63,7 +63,7 @@ async fn routes_stored(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sf_newhostedroutes_an_agent_adds_a_public_route_on_a_hosted_hub_that_waits_for_the_machine(
@@ -103,7 +103,7 @@ async fn sf_newhostedroutes_an_agent_adds_a_public_route_on_a_hosted_hub_that_wa
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sf_newhostedroutes_a_builder_token_and_an_api_key_change_no_route(pool: PgPool) {

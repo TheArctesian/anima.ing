@@ -66,14 +66,11 @@ fn main() -> ExitCode {
 #[cfg(target_os = "linux")]
 async fn run() -> Result<serde_json::Value> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if let [operation, manifest, flag, key] = args.as_slice()
+    if let [operation, manifest, flag, key, profiles @ ..] = args.as_slice()
         && operation == "verify"
         && flag == "--key"
     {
-        let bytes = state::read_bounded(Path::new(manifest), 65536)?;
-        return Ok(serde_json::to_value(
-            feed::verify(&bytes, Path::new(key), feed::now()?).await?,
-        )?);
+        return verify(Path::new(manifest), Path::new(key), profiles).await;
     }
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Refused("Local owner authentication required."));
@@ -116,6 +113,25 @@ async fn run() -> Result<serde_json::Value> {
         state::require_review(action, review)?;
     }
     update::dispatch(action, lease).await
+}
+
+/// `verify MANIFEST --key KEY [--profiles SET]`: the signed release that the manifest authorizes.
+/// With no `--profiles`, the rules of the legacy feed apply, as before the sets (OS3-R21).
+#[cfg(target_os = "linux")]
+async fn verify(manifest: &Path, key: &Path, profiles: &[String]) -> Result<serde_json::Value> {
+    let followed = match profiles {
+        [] => feed::Feed::Legacy,
+        [flag, set] if flag == "--profiles" => feed::Feed::of_installed(Some(set))?,
+        _ => {
+            return Err(Error::Refused(
+                "Choose verify MANIFEST --key KEY, optionally with --profiles SET.",
+            ));
+        }
+    };
+    let bytes = state::read_bounded(manifest, 65536)?;
+    Ok(serde_json::to_value(
+        feed::verify(&bytes, key, &followed, feed::now()?).await?,
+    )?)
 }
 
 #[cfg(not(target_os = "linux"))]

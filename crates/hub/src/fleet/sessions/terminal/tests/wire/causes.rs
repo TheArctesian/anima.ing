@@ -28,7 +28,7 @@ use crate::fleet::sessions::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_a_client_close_is_operator_1000(pool: PgPool) {
@@ -40,7 +40,7 @@ async fn k4_8_6_a_client_close_is_operator_1000(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_d_10_end_session_is_operator_1000_and_names_who_asked(pool: PgPool) {
@@ -64,7 +64,7 @@ async fn k4_8_6_d_10_end_session_is_operator_1000_and_names_who_asked(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_d_10_hub_shutdown_is_1001_and_finishes(pool: PgPool) {
@@ -86,7 +86,7 @@ async fn k4_8_6_d_10_hub_shutdown_is_1001_and_finishes(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_a_device_connection_that_drops_is_gateway_error_1011(pool: PgPool) {
@@ -122,7 +122,7 @@ async fn refused(pool: &PgPool, script: Script, message: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
@@ -136,7 +136,7 @@ async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_6_a_refused_shell_is_gateway_error_1011(pool: PgPool) {
@@ -149,7 +149,7 @@ async fn k4_8_6_a_refused_shell_is_gateway_error_1011(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_no_first_resize_in_time_is_timeout_4002(pool: PgPool) {
@@ -175,7 +175,7 @@ async fn k4_8_5_no_first_resize_in_time_is_timeout_4002(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_client_silence_is_timeout_4002(pool: PgPool) {
@@ -193,7 +193,7 @@ async fn k4_8_5_client_silence_is_timeout_4002(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_client_ping_sent_while_the_hub_s_send_waits_keeps_the_session(pool: PgPool) {

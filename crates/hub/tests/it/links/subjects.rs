@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::{link, links_of, signed_in, stored};
 use crate::hub::error;
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_004_two_records_that_name_one_repository_meet_at_its_key(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let repository = "repository:okita/anima.ing";
@@ -36,7 +36,7 @@ async fn rlk_004_two_records_that_name_one_repository_meet_at_its_key(pool: PgPo
     assert_eq!(listed[0]["targetTitle"], "okita/anima.ing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_004_a_date_key_is_a_date_and_names_itself(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let made = link(
@@ -52,7 +52,7 @@ async fn rlk_004_a_date_key_is_a_date_and_names_itself(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_004_a_subject_key_in_a_second_form_is_refused(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for (target, source) in [

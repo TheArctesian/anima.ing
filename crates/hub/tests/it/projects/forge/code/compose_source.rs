@@ -64,7 +64,7 @@ fn file_reads(forge: &Forge) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn host_039_a_branch_is_applied_by_the_commit_at_its_head_and_the_source_is_kept(
@@ -109,7 +109,7 @@ async fn host_039_a_branch_is_applied_by_the_commit_at_its_head_and_the_source_i
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn host_039_a_commit_stays_pinned_and_following_needs_a_branch(pool: PgPool) {
@@ -140,7 +140,7 @@ async fn host_039_a_commit_stays_pinned_and_following_needs_a_branch(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn host_039_a_pending_commit_is_applied_by_that_commit_only_when_one_waits(pool: PgPool) {
@@ -182,7 +182,7 @@ async fn host_039_a_pending_commit_is_applied_by_that_commit_only_when_one_waits
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn host_039_a_key_reads_a_source_but_never_changes_one(pool: PgPool) {

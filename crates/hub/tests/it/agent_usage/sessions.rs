@@ -65,7 +65,7 @@ async fn seeded(pool: &PgPool) -> Daemons {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_025_sessions_come_newest_use_first_with_their_sums_and_estimate(pool: PgPool) {
@@ -100,7 +100,7 @@ async fn ais_025_sessions_come_newest_use_first_with_their_sums_and_estimate(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_025_the_filter_and_the_limit_apply_and_the_rest_is_counted(pool: PgPool) {
@@ -123,7 +123,7 @@ async fn ais_025_the_filter_and_the_limit_apply_and_the_rest_is_counted(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_025_a_limit_out_of_range_is_refused(pool: PgPool) {

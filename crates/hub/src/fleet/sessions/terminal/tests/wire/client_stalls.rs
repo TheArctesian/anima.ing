@@ -9,7 +9,7 @@ use super::{bench::Setup, fake_ssh::FakeSsh, session};
 use crate::fleet::sessions::tests::fixture::{LOOPBACK, ended, ended_once};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_send_that_stalls_is_timeout_4002(pool: PgPool) {
@@ -31,7 +31,7 @@ async fn k4_8_5_a_send_that_stalls_is_timeout_4002(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_mv_003_a_send_to_a_client_that_reset_the_connection_is_operator(pool: PgPool) {

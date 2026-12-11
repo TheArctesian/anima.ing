@@ -5,7 +5,7 @@ use sqlx::PgPool;
 
 use super::harness::{error_json, schema_for};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_retention_without_an_operator_is_unauthenticated_and_changes_nothing(
     pool: PgPool,
 ) {

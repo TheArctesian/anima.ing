@@ -25,7 +25,7 @@ fn device(name: &str, host: &str, site: &str) -> [String; 3] {
     [name, host, site].map(str::to_owned)
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cmd_020_sites_and_devices_round_trip_through_the_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

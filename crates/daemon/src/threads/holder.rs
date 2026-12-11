@@ -105,6 +105,9 @@ pub struct Shared {
     /// The commands being done now: a stop waits without the turn, and the same command sent
     /// again in that time is not done a second time (H10).
     pub acting: BTreeSet<u64>,
+    /// The folders of the one-click hub of this computer, once read: a setting that a run
+    /// removed does not take the wall away (R-782).
+    pub(in crate::threads) hub: Option<super::program::HubPaths>,
 }
 
 impl Shared {
@@ -198,6 +201,7 @@ fn holder_state(dir: &Path, limit: usize, inherited: Vec<record::Entry>) -> Arc<
         limit: if limit == 0 { LIMIT } else { limit },
         inherited,
         acting: BTreeSet::new(),
+        hub: None,
     }))
 }
 

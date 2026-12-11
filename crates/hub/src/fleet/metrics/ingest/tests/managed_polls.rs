@@ -8,7 +8,7 @@ use serde_json::json;
 use super::*;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
@@ -46,7 +46,7 @@ async fn each_managed_poll_accepts_only_its_own_request_format(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_listener_is_bound_to_one_ready_generation_and_legacy_poll_clears_it(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn poll(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn enrolled_workspace_and_code_offers_fit_node_clocks_with_small_offsets(pool: PgPool) {

@@ -89,7 +89,9 @@ type AgentThreadRequestOffer {
 }
 
 input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
-input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput! }
+# R-773: exactly one of `target` (the process form) and `kind` (by the thread alone; the hub takes the
+# one target of that kind that the live control offer lists, else `target_stale`).
+input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput, kind: AgentThreadStopKind }
 input AgentThreadStopTargetInput { kind: AgentThreadStopKind!, process: ID!, turn: ID }
 
 input AgentThreadAnswerInput {

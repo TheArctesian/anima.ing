@@ -58,7 +58,7 @@ fn names(rows: &[Value]) -> Vec<&str> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cap_029_a_pushed_inventory_replaces_the_stored_one_and_an_older_daemon_keeps_it(
@@ -139,7 +139,7 @@ async fn cap_029_a_pushed_inventory_replaces_the_stored_one_and_an_older_daemon_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cap_030_capabilities_filter_by_usable_tool_and_by_build_target(pool: PgPool) {
@@ -188,7 +188,7 @@ async fn cap_030_capabilities_filter_by_usable_tool_and_by_build_target(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cap_029_an_inventory_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
@@ -212,7 +212,7 @@ async fn cap_029_an_inventory_that_breaks_k8_is_malformed_and_stores_nothing(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cap_020_a_deleted_device_takes_its_inventory_with_it(pool: PgPool) {
@@ -243,7 +243,7 @@ async fn cap_020_a_deleted_device_takes_its_inventory_with_it(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn win2_native_windows_inventory_is_stored_and_listed(pool: PgPool) {
@@ -270,7 +270,7 @@ const HARDWARE: &str = "{ capabilities { device { name } hardware {
     powerSource thermalState operatorActive } } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cap_032_pushed_hardware_values_replace_the_stored_ones_and_are_listed(pool: PgPool) {

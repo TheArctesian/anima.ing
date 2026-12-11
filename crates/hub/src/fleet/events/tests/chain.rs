@@ -59,7 +59,7 @@ async fn whole(pool: &PgPool, now: DateTime<Utc>) -> ChainCheck {
     check
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_021_a_chain_of_several_entries_written_by_the_hub_is_whole(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 5).await;
 
@@ -70,7 +70,7 @@ async fn log_021_a_chain_of_several_entries_written_by_the_hub_is_whole(pool: Pg
     assert_eq!(newest(&pool).await, ids[4]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_027_a_changed_field_is_found_at_its_link(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 4).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -88,7 +88,7 @@ async fn log_027_a_changed_field_is_found_at_its_link(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_027_entries_that_changed_places_are_found_at_the_first_of_them(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 4).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -109,7 +109,7 @@ async fn log_027_entries_that_changed_places_are_found_at_the_first_of_them(pool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_027_a_removed_entry_is_found_at_its_link(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 4).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -127,7 +127,7 @@ async fn log_027_a_removed_entry_is_found_at_its_link(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_027_a_removed_link_breaks_the_chain_at_the_next_link(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 4).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -145,7 +145,7 @@ async fn log_027_a_removed_link_breaks_the_chain_at_the_next_link(pool: PgPool) 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_027_an_inserted_entry_has_no_link(pool: PgPool) {
     write(&pool, day(2031, 6, 30), 2).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -167,7 +167,7 @@ async fn log_027_an_inserted_entry_has_no_link(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_024_two_writers_at_the_same_time_make_one_whole_chain(pool: PgPool) {
     let writers: Vec<_> = (0..2)
         .map(|_| {
@@ -184,7 +184,7 @@ async fn log_024_two_writers_at_the_same_time_make_one_whole_chain(pool: PgPool)
     assert_eq!(check.links, 20);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_026_the_entries_that_exist_are_linked_once_and_the_chain_continues(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     for (n, at) in [
@@ -230,7 +230,7 @@ async fn log_026_the_entries_that_exist_are_linked_once_and_the_chain_continues(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_025_a_chain_across_a_dropped_day_is_whole_after_the_retention(pool: PgPool) {
     write(&pool, day(2031, 6, 1), 2).await;
     write(&pool, day(2031, 6, 30), 2).await;
@@ -248,7 +248,7 @@ async fn log_025_a_chain_across_a_dropped_day_is_whole_after_the_retention(pool:
     assert_eq!((kind, seq), (FaultKind::Missing, Some(1)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_028_the_daily_check_writes_an_error_event_only_for_a_fault(pool: PgPool) {
     let ids = write(&pool, day(2031, 6, 30), 2).await;
     let bus = Bus::new(4);

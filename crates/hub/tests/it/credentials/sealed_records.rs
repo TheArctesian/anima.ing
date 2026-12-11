@@ -40,7 +40,7 @@ fn input(sealed: &[u8]) -> Value {
             "sealedIndex": STANDARD.encode(b"index-bytes"), "keyId": STANDARD.encode([7_u8; 32]) })
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_001_a_sealed_record_is_stored_replaced_read_and_deleted_as_opaque_bytes(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let sealed = sealed_by_a_client(PLAIN);
@@ -91,7 +91,7 @@ async fn vlt_001_a_sealed_record_is_stored_replaced_read_and_deleted_as_opaque_b
     assert!(gone["data"]["sealedRecord"].is_null(), "{gone}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ph_e_002_the_hub_holds_no_plain_byte_of_a_value_that_a_client_sealed(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -153,7 +153,7 @@ async fn ph_e_002_the_hub_holds_no_plain_byte_of_a_value_that_a_client_sealed(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_001_input_that_is_not_valid_names_each_field_and_quotes_nothing(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let bad = json!({ "owner": "no colon", "extension": "Documents", "sealed": "not base64 !",
@@ -184,7 +184,7 @@ async fn vlt_001_input_that_is_not_valid_names_each_field_and_quotes_nothing(poo
     assert_eq!(error(&signed_out).1, "UNAUTHENTICATED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_002_a_vault_key_offer_is_read_one_time_and_not_after_5_minutes(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let offer = "mutation($s: String!) { offerVaultKey(sealed: $s) }";

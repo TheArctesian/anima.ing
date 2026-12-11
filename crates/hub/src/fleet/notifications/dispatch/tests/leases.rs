@@ -28,7 +28,7 @@ fn refusing() -> Egress {
     Egress::new(AddressPolicy::default())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_two_dispatchers_send_each_row_once(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -52,7 +52,7 @@ async fn not_001_two_dispatchers_send_each_row_once(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_claimed_row_waits_out_its_lease_then_another_dispatcher_sends_it(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -71,7 +71,7 @@ async fn d_16_a_claimed_row_waits_out_its_lease_then_another_dispatcher_sends_it
     assert!(row(&pool, queued).await.sent);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_late_retryable_failure_leaves_a_row_another_dispatcher_sent(pool: PgPool) {
     let (working, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&working)).await;
@@ -97,7 +97,7 @@ async fn d_16_a_late_retryable_failure_leaves_a_row_another_dispatcher_sent(pool
     assert_eq!(oks, [true, false], "the late send is still logged");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_late_permanent_failure_leaves_a_row_another_dispatcher_sent(pool: PgPool) {
     let (working, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&working)).await;
@@ -125,7 +125,7 @@ async fn d_16_a_late_permanent_failure_leaves_a_row_another_dispatcher_sent(pool
     assert_eq!(reasons, [None, Some(DeliveryReason::TargetNotPermitted)]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_late_reschedule_leaves_another_dispatchers_lease_whole(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -156,7 +156,7 @@ async fn d_16_a_late_reschedule_leaves_another_dispatchers_lease_whole(pool: PgP
     assert_eq!((state.attempts, state.sent), (2, true));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_row_two_claimers_give_up_warns_once(pool: PgPool) {
     let (server, _) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -188,7 +188,7 @@ async fn d_16_a_row_two_claimers_give_up_warns_once(pool: PgPool) {
     assert_eq!(deliveries(&pool).await.len(), 2, "both sends are logged");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_send_whose_outcome_is_never_written_ends_with_its_tries(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -220,7 +220,7 @@ async fn d_16_a_send_whose_outcome_is_never_written_ends_with_its_tries(pool: Pg
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_the_spawned_dispatcher_tries_a_queued_row(pool: PgPool) {
     let (server, _) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;

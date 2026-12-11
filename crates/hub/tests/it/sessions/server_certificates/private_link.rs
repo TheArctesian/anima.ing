@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{local_socket, sessions::host_keys::schema};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn private_link_certificate_discovery_completes_tls_without_account_bytes(pool: PgPool) {
     let certificate = Certificate::new("PRIVATE-NODE");
     let mut server = rdp(Answer::Tls, &certificate).await;

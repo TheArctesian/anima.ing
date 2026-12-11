@@ -34,7 +34,7 @@ pub(super) fn expected(columns: &[(&str, &str, &str)]) -> Vec<(String, String, S
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k2_session_tables_have_the_contract_columns(pool: PgPool) {
     let (time, text, uuid) = ("timestamp with time zone", "text", "uuid");
     assert_eq!(
@@ -67,7 +67,7 @@ async fn k2_session_tables_have_the_contract_columns(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_end_reason_takes_every_k1_value_and_refuses_other_text(pool: PgPool) {
@@ -95,7 +95,7 @@ async fn ra_008_end_reason_takes_every_k1_value_and_refuses_other_text(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_ended_at_and_end_reason_are_set_together(pool: PgPool) {
@@ -111,7 +111,7 @@ async fn ra_008_ended_at_and_end_reason_are_set_together(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_030_protocol_is_ssh_rdp_or_vnc(pool: PgPool) {
@@ -142,7 +142,7 @@ async fn update(pool: &PgPool, set: &str) -> Result<(), sqlx::Error> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_session_history_survives_device_delete_and_host_key_does_not(pool: PgPool) {
@@ -175,7 +175,7 @@ async fn ra_008_session_history_survives_device_delete_and_host_key_does_not(poo
 }
 
 /// R-113.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ra_008_no_recording_table_flag_or_period_is_left_after_migrate(pool: PgPool) {
     let table: Option<String> =
         sqlx::query_scalar("select to_regclass('sessions.recordings')::text")

@@ -49,7 +49,10 @@ pub(super) const fn kind(action: &Action) -> usize {
         Action::WorkspacePullRequest(_) => 42,
         Action::StartChild { .. } => 43,
         Action::LocalWorkflow { .. } => 44,
+        Action::Profiles => 45,
+        Action::AddProfile { .. } => 46,
+        Action::DefaultProfile { .. } => 47,
     }
 }
 
-pub(super) const KINDS: usize = 45;
+pub(super) const KINDS: usize = 48;

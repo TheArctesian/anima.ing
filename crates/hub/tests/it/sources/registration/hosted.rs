@@ -105,12 +105,12 @@ async fn connects_through_the_gateway(pool: &PgPool, origin: &str) {
     refuses_other_names(&served, origin).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_068_a_hosted_hub_at_the_shared_gateway_address_connects_github(pool: PgPool) {
     connects_through_the_gateway(&pool, SHARED).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_068_a_hosted_hub_at_its_own_gateway_address_connects_github(pool: PgPool) {
     connects_through_the_gateway(&pool, PER_HUB).await;
 }

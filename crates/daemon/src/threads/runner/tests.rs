@@ -36,6 +36,7 @@ fn row(program: Program) -> ThreadRow {
         speed: None,
         workspace: None,
         usage: None,
+        profile: None,
     }
 }
 
@@ -100,6 +101,7 @@ mod launcher;
 mod profile;
 mod queue;
 mod restart;
+mod resume;
 mod settings;
 
 #[test]

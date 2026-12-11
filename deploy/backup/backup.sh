@@ -52,7 +52,8 @@ printf '%s\n' "begin isolation level repeatable read read only;" "select pg_expo
     fail "cannot open the database"
 read -r snapshot_id <&8 || fail "cannot open a snapshot of $ANIMA_DB_NAME"
 
-pg_run pg_dump -Fc --snapshot="$snapshot_id" -U "$ANIMA_DB_OWNER" -d "$ANIMA_DB_NAME" >"$partial" ||
+pg_run pg_dump -Fc --snapshot="$snapshot_id" --exclude-table-data="$NEVER_BACKED_UP" \
+    -U "$ANIMA_DB_OWNER" -d "$ANIMA_DB_NAME" >"$partial" ||
     fail "pg_dump failed"
 # The host may have no pg_restore, so the check runs through the same path as the dump.
 require_readable_dump "$partial"

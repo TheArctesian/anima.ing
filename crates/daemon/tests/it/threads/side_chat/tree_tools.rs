@@ -138,6 +138,7 @@ async fn assert_excluded_routes(calls: &mut super::Client, folder: &Path, one: U
         attachments: vec![],
         worktree: false,
         base: None,
+        profile: None,
     });
     assert_eq!(
         call(

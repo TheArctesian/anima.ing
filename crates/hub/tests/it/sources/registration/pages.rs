@@ -46,7 +46,7 @@ fn assert_protected(answer: &Answer, what: &str) {
     assert!(policy.starts_with("default-src 'none'"), "{what}: {policy}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k7_every_answer_of_the_flow_carries_the_headers(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let mut stranger = Browser::new(&served);
@@ -97,7 +97,7 @@ async fn k7_every_answer_of_the_flow_carries_the_headers(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_the_start_page_runs_only_the_script_its_policy_hashes(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, _) = at_github(&served).await;
@@ -132,7 +132,7 @@ async fn prj_039_the_start_page_runs_only_the_script_its_policy_hashes(pool: PgP
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_the_confirm_page_is_the_same_with_or_without_an_attempt(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let mut browser = Browser::new(&served);
@@ -145,7 +145,7 @@ async fn prj_041_the_confirm_page_is_the_same_with_or_without_an_attempt(pool: P
     assert!(with.body.contains("action=\"/connect/github/open\""));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_no_query_value_is_written_into_a_page(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, s1) = at_github(&served).await;

@@ -28,7 +28,7 @@ async fn marked(pool: &PgPool, warning: &Warning) -> bool {
     mark(&mut conn, warning, now()).await.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_warning_is_marked_once(pool: PgPool) {
     let expiring = warning(Kind::Expiry30, Some(20));
 
@@ -36,7 +36,7 @@ async fn vpn_010_a_warning_is_marked_once(pool: PgPool) {
     assert!(!marked(&pool, &expiring).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_renewed_key_is_marked_again(pool: PgPool) {
     assert!(marked(&pool, &warning(Kind::Expiry30, Some(20))).await);
 
@@ -44,7 +44,7 @@ async fn vpn_010_a_renewed_key_is_marked_again(pool: PgPool) {
     assert!(marked(&pool, &warning(Kind::Expiry14, Some(20))).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_011_not_in_anima_with_no_expiry_is_marked_once(pool: PgPool) {
     let outside = warning(Kind::NotInAnima, None);
 
@@ -52,7 +52,7 @@ async fn vpn_011_not_in_anima_with_no_expiry_is_marked_once(pool: PgPool) {
     assert!(!marked(&pool, &outside).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_mark_holds_only_a_node_key(pool: PgPool) {
     let mut odd = warning(Kind::NotInAnima, None);
     odd.key = "PublicKey:0000".to_owned();

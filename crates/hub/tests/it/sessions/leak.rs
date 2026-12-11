@@ -46,7 +46,7 @@ async fn stored_text(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_the_ticket_token_is_never_stored_logged_or_in_an_error(pool: PgPool) {

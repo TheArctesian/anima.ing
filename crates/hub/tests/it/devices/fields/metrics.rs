@@ -59,7 +59,7 @@ async fn add_gpu(pool: &PgPool, device: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn met_003_004_006_a_device_reads_its_readings_series_and_gpus_with_k1_names(pool: PgPool) {
@@ -86,7 +86,7 @@ async fn met_003_004_006_a_device_reads_its_readings_series_and_gpus_with_k1_nam
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn met_004_a_device_without_a_recent_sample_has_null_readings_and_empty_lists(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn met_004_a_device_without_a_recent_sample_has_null_readings_and_empty_li
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn api_005_readings_and_gpus_cost_a_constant_few_statements_for_13_or_163_devices(

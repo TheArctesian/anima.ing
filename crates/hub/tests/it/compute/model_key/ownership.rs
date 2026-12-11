@@ -21,7 +21,7 @@ fn reserved_name(answer: &Value) -> bool {
             .is_some_and(|message| message.contains("anima model key"))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn l1_9_only_the_hub_can_create_the_model_key(pool: PgPool) {
     let (hub, login) = signed_in(&pool).await;
     let input = json!({
@@ -40,7 +40,7 @@ async fn l1_9_only_the_hub_can_create_the_model_key(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn l1_9_generic_mutations_cannot_change_the_model_key(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn l1_9_generic_mutations_cannot_change_the_model_key(pool: PgPool) {
     assert_eq!(hub.post(Some(&login), read, json!({})).await, before);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn l1_9_a_legacy_operational_key_stays_ordinary_with_the_reserved_name(pool: PgPool) {
     let (hub, login) = signed_in(&pool).await;
     let input = json!({
@@ -142,7 +142,7 @@ async fn l1_9_a_legacy_operational_key_stays_ordinary_with_the_reserved_name(poo
     assert_eq!(refused["errors"][0]["extensions"]["code"], "CONFLICT");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn l1_9_two_hubs_make_and_change_their_model_keys_independently(first_pool: PgPool) {
     let context = Postgres::test_context(&TestArgs::new(concat!(
         module_path!(),
@@ -155,7 +155,7 @@ async fn l1_9_two_hubs_make_and_change_their_model_keys_independently(first_pool
         .connect_with(context.connect_opts)
         .await
         .unwrap();
-    sqlx::migrate!().run(&second_pool).await.unwrap();
+    anima_hub::MIGRATIONS.run(&second_pool).await.unwrap();
 
     let (first, first_login) = signed_in(&first_pool).await;
     let (second, second_login) = signed_in(&second_pool).await;

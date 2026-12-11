@@ -29,7 +29,7 @@ const APP_ORIGIN: &str = "https://hub.example.test";
 const DEVICE_ADDRESS: &str = "fd41:4e49:4d41::7";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../tests/fixtures", scripts("devices"))
 )]
 async fn preview_http_handoffs_reach_only_the_leased_workspace_and_close_on_revocation(

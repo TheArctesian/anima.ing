@@ -5,8 +5,8 @@ This document is a record, not a plan (PLN-010, work plan Section 9). It holds w
 | Item | Value |
 | --- | --- |
 | Document | Deferred work: the list |
-| Version | 1.2 |
-| Date | 2026-11-16 |
+| Version | 1.3 |
+| Date | 2026-12-10 |
 | Status | In use. Add a deferred item here, in the commit that defers it. |
 | Origin | GitHub issue #1: made 2026-11-04, last changed 2026-11-13, with 27 comments. Copied on 2026-11-16. Only the links were changed. Not written in STE yet. |
 | Order | Version 1.1 puts the lists in areas (operator, 2026-11-16). The text of each list did not change. Each heading keeps the package and the date of the list. The line "Revisit" of each area is a proposal; the operator has not approved it. |
@@ -22,7 +22,7 @@ Rules:
 
 | Area | Lists | Items with a box | Revisit |
 | --- | --- | --- | --- |
-| 1. Releases, signing and installation | 1 | 4 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). |
+| 1. Releases, signing and installation | 1 | 4 | Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29); read the list again at the next release change. |
 | 2. Later phases and proposals | 15 | 65 | When the proposal or the phase of the item gets a ruling. Each proposal has a row in the work plan Section 9. |
 | 3. Ideas from other products | 2 | 17 | When the plan that owns the subject is changed next. |
 | 4. Hub: access, logs and security | 7 | 24 | Before a hub is hosted for a different person, and at the next security review of access. |
@@ -37,14 +37,14 @@ Rules:
 
 ## 1. Releases, signing and installation
 
-Revisit: Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md).
+Revisit: Before the first public release (tasks R5 to R7 of projects-and-builds-plan.md). The first public releases are published (0.8.24, 2026-11-29; the release record in [releases.md](procedures/releases.md)), so read this list again at the next release change.
 
 ### Releases and signing
 
 Added 2026-11-04 to 2026-11-13, top of the issue.
 
-- [ ] **iOS TestFlight release pipeline** (Phase 5, spec Section 10). Build and sign the iOS app, upload to TestFlight with an App Store Connect API key, run it in the release workflow on push to `main` (R-005 allows only deployment workflows). iOS updates come from TestFlight / the App Store, not the Tauri updater (UPD-001).
-- [ ] **macOS Developer ID signing and notarization.** Releases start with ad-hoc signing (spec 3.9). Add the Apple secrets (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_KEY`, `APPLE_API_ISSUER`); the release workflow switches to real signing, `notarytool submit --wait` and stapling when all are present.
+- [x] **iOS TestFlight release pipeline** (Phase 5, spec Section 10). Built (2026-12-10): `.github/workflows/testflight.yml`; a run from `staging` uploaded on 2026-12-08 (run 47969975509), and the run on `main` of 2026-12-07 failed (run 47812281409). Build and sign the iOS app, upload to TestFlight with an App Store Connect API key, run it in the release workflow on push to `main` (R-005 allows only deployment workflows). iOS updates come from TestFlight / the App Store, not the Tauri updater (UPD-001).
+- [x] **macOS Developer ID signing and notarization.** Built (2026-12-10): the job `macos` of `.github/workflows/release.yml` signs with Developer ID, notarizes and staples; the macOS releases from 0.8.24 are signed and notarized (the release record in [releases.md](procedures/releases.md)). Releases start with ad-hoc signing (spec 3.9). Add the Apple secrets (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_KEY`, `APPLE_API_ISSUER`); the release workflow switches to real signing, `notarytool submit --wait` and stapling when all are present.
 - [ ] **Windows public signing and release.** Native desktop and host-service work is active in WIN1/WIN2 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md). The release workflow and Authenticode implementation are authorized and built on the Windows branch. Certificate provisioning, a signed trial and a public Windows release remain pending (spec 1.4; releases.md).
 - [ ] **Web client hosting** (Phase 3). Where the web build is served on the private network and how it is deployed.
 
@@ -144,6 +144,14 @@ Added 2026-11-18. From [agent-tools-as-extensions.md](proposals/agent-tools-as-e
 - [ ] The later entries of Section 6.5.1 of the proposal, in waves: A ComfyUI and Unsloth Studio; B OpenClaw (after a security review) and Agent Zero; C JupyterLab and InvokeAI (OD-AXT17, OD-AXT18).
 - [ ] The desktop application of Hermes Agent (AXT-025). The applications of Herdr and T3 Code left this item by R-389 (2026-11-23): Code replaces both.
 - [ ] Aider: removed from the six agents of the first version (OD-AXT16). It comes back only with a new decision.
+
+### R-766: bots of Code and the sessions of all computers
+
+Added 2026-12-08. From R-766 and Sections 4.22 and 4.23 of [agent-threads.md](proposals/agent-threads.md).
+
+- [ ] Hermes Agent as an extension of [agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md): its catalogue entry, its recipe, its row in K-E7 and its hand-over to Code (AXT-020 to AXT-023, AXT-089). Bots of Code take the place of its named assistants; [agents.md](proposals/agents.md) is withdrawn.
+- [ ] The GitHub webhook receiver for the events of a bot of Code (WHK-001 to WHK-010 of [extensions-plan.md](plans/extensions-plan.md)). The first version reads GitHub each 60 seconds (OD-THR130, THR-267).
+- [ ] A shared store of session context and a shared memory between the nodes of a hub, for bots of Code and for the sessions of all computers, as a function of paid or larger hubs. The first version keeps references on the hub and the content on the nodes (THR-264, THR-287).
 
 ### Hosted applications: an always-on machine for a database
 

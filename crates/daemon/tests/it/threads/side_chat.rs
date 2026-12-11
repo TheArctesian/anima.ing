@@ -90,6 +90,7 @@ async fn parent(kit: &Kit, calls: &mut Client, watch: &mut Client) -> Uuid {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         },
     )
     .await;

@@ -44,7 +44,7 @@ fn marked(method: &str, content_type: &str, bearer: Option<&str>, body: &str) ->
     request.body(Body::from(body.to_owned())).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_token_in_the_url_never_reaches_the_process_log(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

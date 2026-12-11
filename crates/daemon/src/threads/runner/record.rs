@@ -6,7 +6,9 @@ use std::io::Write as _;
 use std::path::Path;
 
 use agent_threads::control::delegation::DelegatedStarts;
-use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
+use agent_threads::control::{
+    Change, Limits, Listing, ProfileRow, Project, Queued, RunState, Workspace,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -35,6 +37,9 @@ pub struct Record {
     pub delegated_starts: DelegatedStarts,
     #[serde(default, skip_serializing_if = "DelegatedReports::is_empty")]
     pub(super) delegated_reports: DelegatedReports,
+    /// The named account profiles of the programs (R-784); a record of before has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileRow>,
 }
 
 impl Default for Record {
@@ -46,6 +51,7 @@ impl Default for Record {
             projects: Vec::new(),
             delegated_starts: DelegatedStarts::default(),
             delegated_reports: DelegatedReports::default(),
+            profiles: Vec::new(),
         }
     }
 }
@@ -270,6 +276,7 @@ impl Runner {
             projects: self.projects.clone(),
             delegated_starts: self.delegated_starts.clone(),
             delegated_reports: self.delegated_reports.clone(),
+            profiles: self.profiles.named().to_vec(),
         };
         write_record(&self.dir, &record)
     }

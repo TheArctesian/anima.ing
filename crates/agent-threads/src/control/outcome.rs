@@ -8,8 +8,8 @@ use uuid::Uuid;
 use crate::files::FoundPath;
 
 use super::{
-    AccountRow, Limits, Listing, ModelRow, ProgramState, Project, Refusal, ThreadRow, Update,
-    terminal,
+    AccountRow, Limits, Listing, ModelRow, ProfileRow, ProgramState, Project, Refusal, ThreadRow,
+    Update, terminal,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -46,6 +46,10 @@ pub enum Outcome {
     },
     Accounts {
         accounts: Vec<AccountRow>,
+    },
+    /// The usual folder and the named profiles of each program (R-784).
+    Profiles {
+        profiles: Vec<ProfileRow>,
     },
     /// The notice of a folder, as lines for the person; empty when there is nothing to say.
     Folder {

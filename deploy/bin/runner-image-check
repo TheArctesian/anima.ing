@@ -1,0 +1,47 @@
+#!/bin/sh
+# Lists the files of the runner image and fails when a vendor program is in it (K12 Section 2.1,
+# BOT-031, task TH214). The image holds no `claude`, no `codex` and no `node`: the program goes into
+# the volume of the runner at the first run that needs it.
+#
+# Usage: runner-image-check [IMAGE]    IMAGE defaults to anima-runner:local; `-` reads a listing
+#                                      of paths, one on each line, from standard input (tests).
+#
+# It exports the file system of a container that it makes from the image and never starts, reads
+# the paths, and removes the container. It needs a local Docker daemon; it never contacts a
+# remote host. Exit 0: none of the programs is in the image. 1: a path is listed. 2: no listing.
+set -eu
+
+image=${1:-anima-runner:local}
+banned='claude codex node nodejs npm npx bun deno'
+
+listing() {
+    if [ "$image" = - ]; then
+        cat
+        return
+    fi
+    container=$(docker create "$image") || return 2
+    trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+    docker export "$container" | tar -t
+}
+
+paths=$(listing) || {
+    echo "runner-image-check: cannot list the files of $image" >&2
+    exit 2
+}
+[ -n "$paths" ] || {
+    echo "runner-image-check: the listing of $image is empty" >&2
+    exit 2
+}
+
+found=
+for path in $(printf '%s\n' "$paths" | sed 's|/*$||'); do
+    name=${path##*/}
+    for word in $banned; do
+        if [ "$name" = "$word" ]; then found="$found $path"; fi
+    done
+done
+if [ -n "$found" ]; then
+    echo "runner-image-check: the image holds a vendor program:$found" >&2
+    exit 1
+fi
+echo "runner-image-check: no vendor program in $image"

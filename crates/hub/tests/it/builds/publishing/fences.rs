@@ -17,7 +17,7 @@ use super::{
 use crate::hub::error;
 
 /// A taken-over try checks its hold before the feed, so `latest.json` stays as it was (BLD-070).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_taken_over_try_does_not_write_the_feed_of_a_failed_job(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -45,7 +45,7 @@ async fn d_25_a_taken_over_try_does_not_write_the_feed_of_a_failed_job(pool: PgP
 }
 
 /// The bucket checks each signed request's time against its own clock.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_each_signed_request_reads_the_clock_again(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -64,7 +64,7 @@ async fn d_25_each_signed_request_reads_the_clock_again(pool: PgPool) {
     assert!(publishing.fake.object(LINUX_FEED).is_some());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_try_past_its_hold_writes_nothing(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -94,7 +94,7 @@ async fn d_25_a_try_past_its_hold_writes_nothing(pool: PgPool) {
     assert_eq!(stable, 1, "only the second try copies");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_job_whose_tries_are_spent_fails(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -114,7 +114,7 @@ async fn d_25_a_job_whose_tries_are_spent_fails(pool: PgPool) {
     assert!(publishing.fake.object(LINUX_FEED).is_none());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_taken_over_try_that_refuses_does_not_fail_the_job(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -142,7 +142,7 @@ async fn d_25_a_taken_over_try_that_refuses_does_not_fail_the_job(pool: PgPool) 
 }
 
 /// N-8: a job given to a hub with publishing off fails instead of waiting for a publisher.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_hub_with_publishing_off_fails_the_jobs_it_was_given(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -160,7 +160,7 @@ async fn d_25_a_hub_with_publishing_off_fails_the_jobs_it_was_given(pool: PgPool
     assert_eq!(builds::publishing_off(queue, ready()).await.unwrap(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_job_the_hub_publishes_cannot_be_cancelled(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -186,7 +186,7 @@ async fn broken(pool: &PgPool, sql: &str, job: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_the_database_keeps_the_publishing_rules(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;

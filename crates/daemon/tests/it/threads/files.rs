@@ -35,6 +35,7 @@ async fn started(client: &mut Client, work: std::path::PathBuf) -> Uuid {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {
