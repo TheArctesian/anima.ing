@@ -186,7 +186,14 @@
       <div class="transcript">
       {#if earlier > 0}<p class="notice">{earlier} earlier entries are not shown.</p>{/if}
       {#if conversation.messages.length === 0}
-        <EmptyState title="No shared messages" line="New messages appear here when the computer shares this thread’s transcript." />
+        <div class:quiet-thread={!embedded && !conversation.pending.length && displayedState !== 'needs_you'}>
+          <span class="empty-mark"><CodeIcon name="message-square-dashed" size="lg" /></span>
+          <EmptyState title="No shared messages" line={displayedState === 'stopped' ? 'This session has stopped. Check the conversation on the computer that ran it.' : 'Messages appear here when the computer shares this conversation.'}>
+            {#snippet action()}
+              {#if !embedded && onhistory && displayedState === 'stopped'}<button type="button" onclick={onhistory}>Browse history</button>{/if}
+            {/snippet}
+          </EmptyState>
+        </div>
       {:else}
         <Messages messages={conversation.messages} program={summary.program} {displayProgram} />
         <div class="latest" bind:this={latest}></div>
@@ -289,6 +296,10 @@
 
   .pending p { margin: var(--space-2) 0 0; }
 
+  .empty-mark { display: none; }
+  .quiet-thread { display: grid; justify-items: center; align-content: center; min-block-size: 60dvh; }
+  .quiet-thread .empty-mark { display: grid; place-items: center; inline-size: var(--space-16); block-size: var(--space-16); border-radius: var(--space-5); background: var(--accent-tint); color: var(--accent); }
+  .quiet-thread button { background: var(--surface-raised); font: inherit; padding-inline: var(--space-5); }
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
   .conversation-heading {
     text-align: center;
