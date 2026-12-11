@@ -21,9 +21,11 @@
     onrename?: (title: string) => Promise<string | null>;
     renaming?: boolean;
     onrenaming?: (on: boolean) => void;
+    /** What the column shows with no thread open: the start of a new thread or of a session names itself. */
+    none?: string;
   }
 
-  const { thread, end, ancestors = [], onancestor, inset = false, onproject, onactions, onrename, renaming = false, onrenaming }: Props = $props();
+  const { thread, end, ancestors = [], onancestor, inset = false, onproject, onactions, onrename, renaming = false, onrenaming, none = 'No active thread' }: Props = $props();
   const project = $derived(thread?.folder === null || thread === undefined ? undefined : folderName(thread.folder));
 
   /** A right-click anywhere on the head opens the thread's menu at the pointer (T3 Code). */
@@ -60,7 +62,7 @@
         {onrenaming}
       />
     {:else}
-      <p class="none">No active thread</p>
+      <p class="none">{none}</p>
     {/if}
   </TopBand>
 </div>

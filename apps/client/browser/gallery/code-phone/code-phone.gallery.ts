@@ -79,6 +79,15 @@ const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => 
     },
   },
   {
+    name: 'session-warning-open',
+    open: async (page) => {
+      await showList(page);
+      await page.getByRole('button', { name: 'Start a session' }).click();
+      await page.getByRole('button', { name: 'A session on the hub can make the hub slow.' }).click();
+      await expect(page.getByText(/uses the processor and the memory of the hub/)).toBeVisible();
+    },
+  },
+  {
     name: 'session-runs-on',
     open: async (page) => {
       await showList(page);
