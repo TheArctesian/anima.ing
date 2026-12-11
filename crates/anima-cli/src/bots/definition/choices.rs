@@ -22,6 +22,8 @@ pub(super) enum EventArg {
     Mention,
     Label,
     FailedWorkflowRun,
+    IssueOpened,
+    PullRequestOpened,
 }
 
 impl ProgramArg {
@@ -53,6 +55,8 @@ impl EventArg {
             Self::Mention => "MENTION",
             Self::Label => "LABEL",
             Self::FailedWorkflowRun => "FAILED_WORKFLOW_RUN",
+            Self::IssueOpened => "ISSUE_OPENED",
+            Self::PullRequestOpened => "PULL_REQUEST_OPENED",
         }
     }
 }

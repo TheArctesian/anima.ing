@@ -31,6 +31,27 @@ async fn thr_262_bot_make_sends_the_definition_with_no_askers_and_no_workers_by_
 }
 
 #[tokio::test]
+async fn thr_294_bot_make_takes_the_opened_issue_and_pull_request_events() {
+    let hub = hub().await;
+    hub.answer("BotMake", data(json!({ "makeBot": bot("WAITING", 1) })));
+    let mut session = writing(&hub, &Desk::new()).await;
+    session
+        .call(
+            "anima_bot_make",
+            json!({ "name": "triage", "program": "codex", "projectId": PROJECT,
+                    "repositoryId": REPOSITORY, "instructions": "Triage it.",
+                    "events": ["ISSUE_OPENED", "PULL_REQUEST_OPENED"] }),
+        )
+        .await;
+    let input = &sent(&hub, "BotMake")[0]["input"];
+    assert_eq!(
+        input["events"],
+        json!(["ISSUE_OPENED", "PULL_REQUEST_OPENED"])
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn thr_262_bot_make_refuses_an_unknown_field_before_the_hub() {
     let hub = hub().await;
     let mut session = writing(&hub, &Desk::new()).await;

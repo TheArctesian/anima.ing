@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs inside the base VM, one time, from build-image (task B8y). It installs what the job
+# `macos` of the workflow `gates` needs and does not install itself.
+#
+# Usage: prepare-vm RUNNER_VERSION RUNNER_SHA256 RUST_TOOLCHAIN GROW_DISK(yes|no)
+set -eu
+[ "$#" -eq 4 ] || { echo 'Usage: prepare-vm RUNNER_VERSION RUNNER_SHA256 RUST_TOOLCHAIN GROW_DISK' >&2; exit 2; }
+version=$1
+sha256=$2
+toolchain=$3
+grow=$4
+
+if [ "$grow" = yes ]; then
+  # The image keeps its old partition after `tart set --disk-size`; this gives the APFS container
+  # the new space. The user `admin` of the image uses sudo with no password.
+  yes | sudo diskutil repairDisk disk0 >/dev/null
+  sudo diskutil apfs resizeContainer disk0s2 0 >/dev/null
+fi
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+brew install postgresql@17 rustup
+rustup=/opt/homebrew/opt/rustup/bin/rustup
+"$rustup" set profile minimal
+[ -z "$toolchain" ] || "$rustup" toolchain install "$toolchain"
+
+runner="$HOME/actions-runner"
+mkdir -p "$runner"
+cd "$runner"
+curl -fsSL -o runner.tar.gz \
+  "https://github.com/actions/runner/releases/download/v$version/actions-runner-osx-arm64-$version.tar.gz"
+echo "$sha256  runner.tar.gz" | shasum -a 256 -c -
+tar xzf runner.tar.gz
+rm runner.tar.gz
+# run.sh reads these two files: the PATH and the environment of each step of a job.
+printf '%s\n' "$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" > .path
+printf '%s\n' LANG=en_US.UTF-8 HOMEBREW_NO_AUTO_UPDATE=1 > .env
+# The job fails at once with no Rust when these are missing; check them before the image is kept.
+test -s .path && test -s .env && ! test -e runner.tar.gz
+echo "prepare-vm: done"
