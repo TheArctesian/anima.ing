@@ -4,6 +4,7 @@ pub mod applications;
 mod apply;
 mod back;
 mod container;
+mod dispatch;
 mod pairing;
 pub(crate) mod public;
 mod removal;
@@ -163,55 +164,6 @@ impl HostingControl<'_> {
                 })
             },
         )
-    }
-
-    /// The answer to a probe or to the request for the adopted list: the list, paired, or whether
-    /// an apply can start now.
-    fn probe(&self, list: bool, apply: bool) -> Reply {
-        if list {
-            adopted::list(self.ready.settings())
-        } else if !apply {
-            Reply::Paired
-        } else if hosting::available(self.ready.paths()) {
-            Reply::ApplyAvailable
-        } else {
-            refused(Refusal::Busy)
-        }
-    }
-
-    /// The types that change one application that Anima installed, each on its own socket.
-    fn application(
-        &self,
-        (item, deadline): (&request::Request, Instant),
-        stream: &mut UnixStream,
-        authorized: &impl Fn() -> bool,
-    ) -> Option<Reply> {
-        if let Some(work) = adopted::Adopted::of(&item.work) {
-            let reply = adopted::run((self.ready, &work), stream, deadline, authorized);
-            eprintln!("adopted_apply item={} result={reply:?}", item.id);
-            return Some(reply);
-        }
-        let (name, reply) = match &item.work {
-            Work::Apply(version) => {
-                eprintln!(
-                    "application_apply item={} application={} received",
-                    item.id, version.application
-                );
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
-                ("application_apply", reply)
-            }
-            Work::Back { application } => {
-                let reply = back::run((self.ready, application), stream, deadline, authorized);
-                ("application_back", reply)
-            }
-            Work::Remove(removal) => {
-                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
-                ("application_remove", reply)
-            }
-            _ => return None,
-        };
-        eprintln!("{name} item={} result={reply:?}", item.id);
-        Some(reply)
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {
