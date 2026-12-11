@@ -10,7 +10,7 @@ use super::{Pusher, read_key};
 use crate::daemon::harness::{Daemons, PVE_01, pushing_now};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_an_api_key_reads_the_accounts_but_not_their_address(pool: PgPool) {
@@ -45,7 +45,7 @@ async fn thr_149_an_api_key_reads_the_accounts_but_not_their_address(pool: PgPoo
 
 /// A builder token reaches only the builder fields (BLD-022), so the accounts are refused whole.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_a_builder_token_gets_no_account_and_no_address(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn thr_149_a_builder_token_gets_no_account_and_no_address(pool: PgPool) {
 
 /// THR-149 point 7.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn thr_149_a_refused_write_logs_no_address(pool: PgPool) {

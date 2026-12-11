@@ -33,7 +33,7 @@ async fn checks_count(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(
         path = "../../../fixtures",
         scripts("devices", "checks", "maintenance")
@@ -67,7 +67,7 @@ async fn d_24_a_build_costs_eight_statements_for_28_or_328_checks(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn d_24_abandoned_scrapes_cost_one_build_and_the_next_scrape_waits_for_it(pool: PgPool) {

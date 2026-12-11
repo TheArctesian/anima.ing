@@ -16,7 +16,7 @@ use super::{
 const OLLAMA: &str = "0190a000-0000-7000-8002-000000000003";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn with_ssh_of_no_devices_is_empty(pool: PgPool) {
@@ -27,7 +27,7 @@ async fn with_ssh_of_no_devices_is_empty(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn with_ssh_names_each_device_with_a_secret_once(pool: PgPool) {
@@ -46,7 +46,7 @@ async fn with_ssh_names_each_device_with_a_secret_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn with_ssh_leaves_out_an_unknown_device(pool: PgPool) {
@@ -58,7 +58,7 @@ async fn with_ssh_leaves_out_an_unknown_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn with_password_of_no_devices_is_empty(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn with_password_of_no_devices_is_empty(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn with_password_names_only_devices_with_that_kind(pool: PgPool) {

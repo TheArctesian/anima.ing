@@ -25,7 +25,7 @@ async fn insert_raw(pool: &PgPool, id: anima_hub::ids::DeviceId, kind: &str) -> 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn second_row_of_one_kind_fails_on_the_unique_constraint(pool: PgPool) {
@@ -36,7 +36,7 @@ async fn second_row_of_one_kind_fails_on_the_unique_constraint(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_015_deleting_the_device_deletes_its_secrets(pool: PgPool) {
@@ -53,7 +53,7 @@ async fn dev_015_deleting_the_device_deletes_its_secrets(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn unknown_or_near_miss_kind_fails_on_the_kind_check(pool: PgPool) {
@@ -70,7 +70,7 @@ async fn unknown_or_near_miss_kind_fails_on_the_kind_check(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_015_clear_ssh_then_device_delete_removes_its_passwords(pool: PgPool) {

@@ -1,5 +1,8 @@
 #include "Review.h"
+#include <QFile>
 #include <QFormLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QFrame>
 #include <QJsonObject>
 #include <QLabel>
@@ -55,6 +58,20 @@ static QWidget* diskCard(const QJsonObject& disk, const QString& role, QWidget* 
     identity->setObjectName("animaMuted"); box->addWidget(identity);
     return card;
 }
+// The GPU profiles that the installer found (anima-os-install profiles, AOS-050).
+static QString graphics() {
+    QFile file("/run/anima-installer-profiles.json");
+    if (!file.open(QIODevice::ReadOnly)) return "Not detected";
+    const auto report = QJsonDocument::fromJson(file.readAll()).object();
+    QStringList names;
+    for (const auto& value : report["profiles"].toArray()) {
+        const auto name = value.toString();
+        names << (name == "amd" ? "AMD" : name == "intel" ? "Intel" : name == "nvidia" ? "NVIDIA" : name);
+    }
+    auto line = names.isEmpty() ? QString("No GPU drivers needed") : names.join(" and ") + " drivers only";
+    if (!report["unsupported"].toArray().isEmpty()) line += " · another GPU has no drivers";
+    return line;
+}
 static QWidget* summary(const QString& keyboard, QWidget* parent) {
     auto* widget = new QWidget(parent); auto* form = new QFormLayout(widget);
     form->setContentsMargins(0,8,0,8); form->setHorizontalSpacing(28); form->setVerticalSpacing(8);
@@ -64,6 +81,7 @@ static QWidget* summary(const QString& keyboard, QWidget* parent) {
     form->addRow("Local account", text("admin", widget));
     form->addRow("Keyboard", text(keyboard.isEmpty() ? "Default layout" : keyboard, widget));
     form->addRow("Disk encryption", text("Off · Not available", widget));
+    form->addRow("Graphics", text(graphics(), widget));
     return widget;
 }
 static QWidget* untouched(const QJsonArray& disks, const QVariantList& selected, QWidget* parent) {

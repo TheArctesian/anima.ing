@@ -23,7 +23,8 @@
 </script>
 
 <!-- One card for each account (AIS-022 as THR-149 changed it): its limit windows, which its devices share, and the share
-     of each device, grouped by the key. An interim part: the Usage page of Code replaces it (THR-149). -->
+     of each device, grouped by the key, with the handle of its account profile when it has one (OD-E37). An interim
+     part: the Usage page of Code replaces it (THR-149). -->
 <div class="block">
   <div class="over">
     <span class="label">By account</span>
@@ -37,7 +38,7 @@
       <li class="card" aria-label={`${sourceName(account.source)} account ${account.shortKey}`}>
         <div class="head">
           <span class="title"><Icon name={programIcon(account.source)} size="sm" /><b>{sourceName(account.source)}</b>{#if account.plan !== null}<span class="quiet">{account.plan}</span>{/if}</span>
-          <span class="small quiet">account <span class="mono">{account.shortKey}</span> · reported {lastUseText(account.reportedAt, now).toLowerCase()}</span>
+          <span class="small quiet">{#if account.profile !== null}profile <span class="profile">{account.profile}</span>&nbsp;·&nbsp;{/if}account <span class="mono">{account.shortKey}</span> · reported {lastUseText(account.reportedAt, now).toLowerCase()}</span>
         </div>
         {#if account.limits.length === 0}
           <p class="quiet">The program reports no limit yet.</p>
@@ -156,6 +157,10 @@
   .mono,
   .percent {
     font-variant-numeric: tabular-nums;
+  }
+
+  .profile {
+    color: var(--text);
   }
 
   .limit {

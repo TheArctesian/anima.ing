@@ -19,7 +19,7 @@ async fn rows(pool: &PgPool, table: &str) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_create_update_and_delete_each_write_one_entry_without_a_secret(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;
@@ -69,7 +69,7 @@ async fn log_005_create_update_and_delete_each_write_one_entry_without_a_secret(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_refused_channel_leaves_no_entry(pool: PgPool) {
     let schema = schema_for(&pool);
     let input = json!({ "name": "Ops", "settings": { "webhook": { "url": "http://x.test/" } } });

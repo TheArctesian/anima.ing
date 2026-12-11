@@ -5,13 +5,14 @@
 mod accounts;
 mod browse;
 mod builds;
-mod forge;
+pub mod forge;
 mod github;
 mod groups;
 mod guard;
 mod import;
 mod leave_out;
 mod oversize;
+mod preview;
 mod resources;
 
 use std::sync::Arc;
@@ -46,6 +47,15 @@ pub struct Kit {
 }
 
 impl Kit {
+    /// The parts of a live read of the loopback GitHub, with `clock`.
+    pub fn scheduling(&self, clock: Arc<dyn Clock>) -> Scheduling {
+        Scheduling::new(
+            (self.pool.clone(), self.hub.bus.clone(), clock),
+            test_vault(),
+            self.reach.clone(),
+        )
+    }
+
     pub async fn run(&self, id: SourceAccountId) -> Option<Outcome> {
         let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
         let scheduling = Scheduling::new(
@@ -117,12 +127,14 @@ pub async fn kit(pool: &PgPool) -> Kit {
 
 /// As [`kit`], with the hub reading `clock`; a sync the test runs still reads `start()`.
 pub async fn kit_at(pool: &PgPool, clock: Arc<dyn Clock>) -> Kit {
+    kit_with(pool, clock, AddressPolicy::default().allowing_loopback()).await
+}
+
+/// As [`kit_at`], with the address policy of the hub `policy`. The stub of the API is an
+/// address, so the policy decides only where an asset may go.
+pub async fn kit_with(pool: &PgPool, clock: Arc<dyn Clock>, policy: AddressPolicy) -> Kit {
     let stub = Stub::start(pool).await;
-    let transport = Transport::to_stub(
-        stub.base.clone(),
-        AddressPolicy::default().allowing_loopback(),
-    )
-    .unwrap();
+    let transport = Transport::to_stub(stub.base.clone(), policy).unwrap();
     set_operator(pool).await;
     let registry = Registry::new(vec![provider_github::DECLARATION], vec![projects::intake()]);
     let reach = Reach::new(registry, transport);

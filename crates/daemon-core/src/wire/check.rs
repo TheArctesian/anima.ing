@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::{
     Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate, GpuVendor,
-    KeyVersion, RefusalCode, ThreadSummaries, versions_fit,
+    KeyVersion, RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -51,6 +51,10 @@ pub struct Accepted {
     /// (R-135).
     pub agent_usage: Option<AgentUsage>,
     pub agent_threads: Option<ThreadSummaries>,
+    /// The references to the node's agent sessions, when the batch had them (K8 Section 13.1).
+    pub session_references: Option<SessionReferences>,
+    /// The sign-in state of each agent program, when the batch had it (K8 Section 14.2).
+    pub sign_ins: Option<SignIns>,
     /// The versions the daemon's key cache holds, when the batch had a `keys` member (R-147).
     pub keys: Option<Vec<KeyVersion>>,
     /// What the daemon says about its update, when the batch had an `update` member (R-139).
@@ -77,19 +81,7 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.daemon_version.as_deref().is_none_or(is_version)
-            && self
-                .agent_threads
-                .as_ref()
-                .is_none_or(ThreadSummaries::fits)
-            && self
-                .keys
-                .as_ref()
-                .is_none_or(|keys| versions_fit(&keys.held))
-            && self
-                .update
-                .as_ref()
-                .is_none_or(|update| update.fits(is_version));
+            && self.reports_fit();
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -124,9 +116,35 @@ impl Batch {
             distribution: self.distribution,
             agent_usage,
             agent_threads: self.agent_threads,
+            session_references: self.session_references,
+            sign_ins: self.sign_ins,
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
         })
+    }
+
+    /// The daemon's own reports in the batch keep K8 Sections 4.1, 12, 13.1 and 14.2: its
+    /// version, its thread summaries, session references and sign-ins, the keys it holds and its
+    /// update.
+    fn reports_fit(&self) -> bool {
+        self.daemon_version.as_deref().is_none_or(is_version)
+            && self
+                .agent_threads
+                .as_ref()
+                .is_none_or(ThreadSummaries::fits)
+            && self
+                .session_references
+                .as_ref()
+                .is_none_or(SessionReferences::fits)
+            && self.sign_ins.as_ref().is_none_or(SignIns::fits)
+            && self
+                .keys
+                .as_ref()
+                .is_none_or(|keys| versions_fit(&keys.held))
+            && self
+                .update
+                .as_ref()
+                .is_none_or(|update| update.fits(is_version))
     }
 }
 

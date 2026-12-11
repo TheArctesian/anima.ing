@@ -18,7 +18,7 @@ async fn sync_rows(pool: &PgPool) -> (Vec<String>, Vec<String>) {
     (accounts, runs)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_a_live_read_a_live_401_and_a_change_write_nothing_of_the_sync(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     set_projects(&pool, true).await;

@@ -31,7 +31,7 @@ fn gpu_batch(at: chrono::DateTime<chrono::Utc>, indexes: &[u8], gpus: Option<Val
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_098_b_gpus_present_replace_the_set_absent_keep_it_and_empty_clears_it(pool: PgPool) {
@@ -67,7 +67,7 @@ async fn r_098_b_gpus_present_replace_the_set_absent_keep_it_and_empty_clears_it
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_098_b_the_wire_vendor_and_vram_reach_the_stored_gpu(pool: PgPool) {
@@ -107,7 +107,7 @@ async fn r_098_b_the_wire_vendor_and_vram_reach_the_stored_gpu(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_099_a_gpu_series_with_a_daemon_chosen_label_is_refused_malformed(pool: PgPool) {
@@ -132,7 +132,7 @@ async fn r_099_a_gpu_series_with_a_daemon_chosen_label_is_refused_malformed(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_17_gpu_temperature_and_power_at_their_ceiling_are_stored_and_past_it_malformed(
@@ -184,7 +184,7 @@ async fn cr_17_gpu_temperature_and_power_at_their_ceiling_are_stored_and_past_it
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_002_the_largest_finite_values_fold_into_the_aggregates_without_overflow(pool: PgPool) {

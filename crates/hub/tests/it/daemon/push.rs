@@ -1,5 +1,7 @@
 //! K8 Sections 4 and 6, MET-015, MET-017: a push refusal is logged without the token.
 
+mod session_references;
+mod sign_ins;
 mod thread_summaries;
 
 use axum::http::StatusCode;
@@ -18,7 +20,7 @@ fn refused(device: Option<&str>, address: &str, code: &str) -> (Option<String>, 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k8_6_each_push_refusal_has_its_status_code_and_event_and_never_the_token(pool: PgPool) {
@@ -109,7 +111,7 @@ async fn k8_6_each_push_refusal_has_its_status_code_and_event_and_never_the_toke
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_017_one_devices_token_cannot_push_another_devices_batch(pool: PgPool) {
@@ -124,7 +126,7 @@ async fn met_017_one_devices_token_cannot_push_another_devices_batch(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn cr_15_push_refusals_without_a_valid_token_are_written_once_a_minute_per_address(
@@ -158,7 +160,7 @@ async fn cr_15_push_refusals_without_a_valid_token_are_written_once_a_minute_per
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_015_each_mean_is_a_10_second_sample_and_a_repeated_batch_adds_nothing(pool: PgPool) {
@@ -209,7 +211,7 @@ async fn met_015_each_mean_is_a_10_second_sample_and_a_repeated_batch_adds_nothi
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_015_the_max_lands_in_the_minute_hour_and_day_rows_and_the_mean_in_the_avg(
@@ -246,7 +248,7 @@ async fn met_015_the_max_lands_in_the_minute_hour_and_day_rows_and_the_mean_in_t
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_011_a_push_after_the_operator_switched_the_source_away_is_token_refused(pool: PgPool) {

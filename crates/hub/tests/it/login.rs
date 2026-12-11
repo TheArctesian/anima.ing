@@ -21,7 +21,7 @@ async fn five_failures(hub: &Hub) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_wrong_password_unknown_user_and_throttled_user_get_the_same_error(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -44,7 +44,7 @@ async fn sec_002_wrong_password_unknown_user_and_throttled_user_get_the_same_err
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_throttle_starts_after_five_failures_and_ends_after_15_minutes(pool: PgPool) {
     set_operator(&pool).await;
     five_failures(&Hub::new(&pool, start())).await;
@@ -66,7 +66,7 @@ async fn sec_002_throttle_starts_after_five_failures_and_ends_after_15_minutes(p
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_four_failures_do_not_throttle(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -76,7 +76,7 @@ async fn sec_002_four_failures_do_not_throttle(pool: PgPool) {
     assert!(hub.login(USERNAME, PASSWORD).await["data"]["login"]["token"].is_string());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_throttle_counts_failures_per_client_address(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -89,7 +89,7 @@ async fn sec_002_throttle_counts_failures_per_client_address(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_every_attempt_is_recorded(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -113,7 +113,7 @@ async fn sec_002_every_attempt_is_recorded(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_an_operator_with_totp_cannot_sign_in_until_totp_is_checked(pool: PgPool) {
     set_operator(&pool).await;
     sqlx::query("update access.operators set totp_secret_enc = '\\x01'")
@@ -124,7 +124,7 @@ async fn sec_002_an_operator_with_totp_cannot_sign_in_until_totp_is_checked(pool
     assert_eq!(error(&response), wrong_credentials());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_login_and_logout_are_audited_with_name_and_client_address(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -156,7 +156,7 @@ async fn log_005_login_and_logout_are_audited_with_name_and_client_address(pool:
     assert_eq!(rows, [entry("login"), entry("logout")]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_sign_in_events_name_the_operator_and_never_the_password(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -186,7 +186,7 @@ async fn log_005_sign_in_events_name_the_operator_and_never_the_password(pool: P
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_8_failures_from_another_address_do_not_lock_the_operator_out(pool: PgPool) {
     set_operator(&pool).await;
     let attacker = Hub::from_client(&pool, start(), "100.64.0.99");
@@ -200,7 +200,7 @@ async fn sec_002_d_8_failures_from_another_address_do_not_lock_the_operator_out(
     assert!(operator["data"]["login"]["token"].is_string(), "{operator}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_8_failures_spread_over_12_minutes_still_lock(pool: PgPool) {
     set_operator(&pool).await;
     for minute in [0, 3, 6, 9, 12] {
@@ -214,7 +214,7 @@ async fn sec_002_d_8_failures_spread_over_12_minutes_still_lock(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_operator_set_clears_the_attempts_so_the_operator_gets_back_in(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

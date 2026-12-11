@@ -37,7 +37,7 @@ fn at_start() -> Arc<dyn Clock> {
     Arc::new(FixedClock(start()))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_log_010_a_bearer_connection_init_gets_events_at_or_above_min_severity(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;
@@ -52,7 +52,7 @@ async fn r_020_log_010_a_bearer_connection_init_gets_events_at_or_above_min_seve
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_a_missing_or_invalid_token_closes_with_4403(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;
@@ -78,7 +78,7 @@ async fn r_020_a_missing_or_invalid_token_closes_with_4403(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_an_expired_token_closes_with_4403(pool: PgPool) {
     let token = signed_up(&pool).await;
     let expired: Arc<dyn Clock> = Arc::new(FixedClock(start() + TimeDelta::days(30)));
@@ -87,7 +87,7 @@ async fn r_020_an_expired_token_closes_with_4403(pool: PgPool) {
     assert_eq!(init(&mut socket, bearer(&token)).await, FORBIDDEN);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_a_token_in_the_url_is_never_read(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;
@@ -102,7 +102,7 @@ async fn r_020_a_token_in_the_url_is_never_read(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_002_only_the_graphql_transport_ws_subprotocol_is_served(pool: PgPool) {
     let served = serve_router(&pool, at_start()).await;
     for offered in ["graphql-ws", "chat"] {
@@ -115,7 +115,7 @@ async fn api_002_only_the_graphql_transport_ws_subprotocol_is_served(pool: PgPoo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_subscribe_before_sign_in_and_a_second_init_are_refused(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;
@@ -137,7 +137,7 @@ async fn r_020_subscribe_before_sign_in_and_a_second_init_are_refused(pool: PgPo
     assert_eq!(receive(&mut garbled).await, Received::Closed(Some(4400)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_mutation_over_the_socket_is_audited_with_the_peer_address(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;
@@ -171,7 +171,7 @@ fn refused_unread(answer: &Received) -> bool {
     matches!(answer, Received::Closed(None | Some(1008 | 1009)))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_a_message_over_64_kib_closes_the_socket_before_sign_in(pool: PgPool) {
     assert_eq!(MESSAGE_LIMIT, LIMIT);
     let token = signed_up(&pool).await;
@@ -186,7 +186,7 @@ async fn h_6_a_message_over_64_kib_closes_the_socket_before_sign_in(pool: PgPool
     assert!(refused_unread(&answer), "{answer:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h_6_a_message_over_64_kib_in_small_frames_is_refused_too(pool: PgPool) {
     let token = signed_up(&pool).await;
     let served = serve_router(&pool, at_start()).await;

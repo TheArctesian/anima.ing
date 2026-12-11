@@ -31,7 +31,7 @@ async fn drop_refusal(
     Some(code.map_or_else(|| error.to_string(), Into::into))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_006_drop_function_refuses_a_cutoff_inside_retention_even_with_a_later_now(
     pool: PgPool,
 ) {
@@ -64,7 +64,7 @@ async fn log_006_drop_function_refuses_a_cutoff_inside_retention_even_with_a_lat
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_005_drop_expired_partitions_removes_old_partitions_and_keeps_newer(pool: PgPool) {
     let now = database_now(&pool).await;
     let ago = |days: i64| now - TimeDelta::days(days);
@@ -100,7 +100,7 @@ async fn db_005_drop_expired_partitions_removes_old_partitions_and_keeps_newer(p
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn hub_005_the_event_log_period_is_honoured_while_the_audit_log_stays_one_year(pool: PgPool) {
     let now = database_now(&pool).await;
     let ago = |days: i64| now - TimeDelta::days(days);

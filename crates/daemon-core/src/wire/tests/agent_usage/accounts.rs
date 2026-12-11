@@ -2,14 +2,15 @@ use super::*;
 use crate::agent_usage::account::{Address, account_key};
 use crate::wire::{BatchAccount, BatchLimit};
 
-const KEY: &str = "3f9a0c55e1d24b7aa0b1c2d3e4f5061728394a5b6c7d8e9f00112233445566ff";
+pub(super) const KEY: &str = "3f9a0c55e1d24b7aa0b1c2d3e4f5061728394a5b6c7d8e9f00112233445566ff";
 const ADDRESS: &str = "person-5d1e@example.com";
 
-fn account(source: &str) -> BatchAccount {
+pub(super) fn account(source: &str) -> BatchAccount {
     BatchAccount {
         source: source.to_owned(),
         key: KEY.to_owned(),
         address: Address::parse(ADDRESS),
+        profile: None,
         plan: Some("Pro".to_owned()),
         limits: vec![BatchLimit {
             window: "five_hour".to_owned(),
@@ -20,7 +21,7 @@ fn account(source: &str) -> BatchAccount {
     }
 }
 
-fn with_accounts(accounts: Vec<BatchAccount>) -> impl FnOnce(&mut Batch) {
+pub(super) fn with_accounts(accounts: Vec<BatchAccount>) -> impl FnOnce(&mut Batch) {
     with(move |usage| usage.accounts = Some(accounts))
 }
 

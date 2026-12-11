@@ -51,7 +51,7 @@ assembled, it checks that the commit contains the Docker migration module and
 Workloads asset. Before writing the receipt, it checks the installed cutover
 marker, packaged source revision and the exact Workloads bytes. Use the ISO
 named `anima-os-x86_64.iso` in the output directory for installed cutover, reboot
-and rollback checks. [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+and rollback checks. [HT-371](../docs/need-human-testing.md)
 
 In **OS source and controller checks**, enable **fresh_install** for the graphical
 install, Storage, Podman cutover, Hosting terminal and private-protocol checks. Enable
@@ -99,7 +99,7 @@ loopback and workspace app authentication checks in the run.
 For first-run Hosting recovery, run the serial installation harness from the
 candidate revision with that ISO. Keep its `first-run-hosting-settings-and-service`
 result and confirm the recorded ISO checksum matches `candidate.json`.
-[HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+[HT-369](../docs/need-human-testing.md)
 
 ## Console runtime packaging
 
@@ -178,12 +178,12 @@ absent filesystem must show an unmounted row with no capacity while
 `installed-storage-capacity`, with the measured `filesystem_bytes` and a
 `console-storage-capacity.ppm` screenshot.
 
-The same guest exercises HT-192 with a rootful Podman named volume, an
+The same guest exercises HT-371 with a rootful Podman named volume, an
 independent backup, and a real Hosting apply over the installed local socket.
 After the regular persistence reboot, Docker must read the new value while
 the stopped Podman source and backup retain the old value. The report
 records `installed-podman-to-docker-cutover-and-reboot`.
-[HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+[HT-371](../docs/need-human-testing.md)
 
 The workspace smoke stops only `anima-hosting-pressure.service` and waits
 for the current sample to expire. The node must stop offering new capacity
@@ -225,7 +225,7 @@ The top-right battery indicator in both interfaces reads present system batterie
 
 **Your own hub** accepts a reachable private HTTPS hub and an enrollment code supplied by its owner. Certificates must validate, the supported port is 443, and the machine must already have a network route to that hub. Existing ownership is never silently replaced. The code travels over standard input to the daemon rather than appearing in process arguments. Hosted sign-in uses a separate private browser profile with a compact header and no native command bridge on the remote page.
 
-**Settings → Updates** checks `https://releases.anima.ing/os/preview/x86_64-linux/latest.json`. It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
+**Settings → Updates** checks the signed feed of the set of hardware profiles of the device, `https://releases.anima.ing/os/preview/x86_64-linux/sets/<set>/latest.json`. A device installed before the profiles checks `https://releases.anima.ing/os/preview/x86_64-linux/latest.json` (see [One feed for each set](#one-feed-for-each-set)). It verifies the signed manifest with the public key embedded in the image, verifies the complete compressed system archive before import, and stages a separately bootable candidate while retaining the previous system. Downloading leaves the current system running. Restart requires explicit approval and clear workload checks. Persistent workload data survives an OS rollback.
 
 **Schedule restart** approves a one-time window for the selected staged
 release. Pick start and end times in UTC. The window can start within the
@@ -261,6 +261,19 @@ Updaters before OS3-R15 refuse unknown fields, so the transition has three steps
 2. When every node runs an updater from step 1 or later, the release workflow passes `--expires-in-days`. From then on the channel must be signed again before `expiresAt`, or nodes refuse it and show that the feed has expired. A node that still runs an updater from before step 1 then refuses each feed and needs a reinstall or a manual update.
 3. A later release refuses a feed without the fields. Only then does a replayed feed without a lifetime stop being accepted.
 
+### One feed for each set
+
+Each set of GPU hardware profiles has its own signed feed (OS3-R21, OD-AOS14 A). The names of the sets are `base`, `amd`, `intel`, `nvidia`, `amd-intel`, `amd-nvidia`, `intel-nvidia` and `amd-intel-nvidia` (`os/profiles/default.nix`).
+
+- An installed system names its set in `/etc/anima-hardware-profiles` (`os/modules/hardware.nix`). The updater reads that file and follows `…/x86_64-linux/sets/<set>/latest.json`. It accepts only a signed release whose `profiles` field names the same set and whose `url` is `…/sets/<set>/<version>/system.nar.xz`. A file that names no set stops the update; the updater does not fall back to a different feed.
+- A system installed before the profiles has no such file. Its updater follows the legacy feed `…/x86_64-linux/latest.json`, with the same rules as before: the release names no set and its `url` is `…/x86_64-linux/<version>/system.nar.xz`. An updater from before the sets refuses each unknown field, so the legacy release never has the `profiles` field.
+- The legacy feed carries the system with every profile (`amd-intel-nvidia`). After its update, the device has the file with `amd-intel-nvidia` and follows the feed of that set, which carries the same system. A change to a smaller set is the change that the start check offers (AOS-048); this feed does not do it.
+- `crates/anima-os-update/tests/feed-cases.json` holds the set cases. The updater and `os/updates/feed.py` decide each case the same way.
+
+`os/release/assemble.sh` builds `appliance-<set>` for each set into `systems/<set>`. The ISO holds each of these systems, so they share most store paths and build once. For a signed release, `os/updates/package.py --profiles <set>` signs each system under `package/sets/<set>/`. For `amd-intel-nvidia` it also takes `--legacy` and signs the same archive for the legacy feed, under `package/<version>/`. `receipt.py` records the system of each set in `release.json` and refuses a signed release without the release of each set. The release build with the sets was not run; its time, the size of the archives and the size of the candidate artifact are not measured.
+
+The installer in a VM of the release workflow takes `base`, because the display of the VM needs no GPU profile. The fresh-install and Railpack lanes therefore expect the `base` system. `channel.py baseline` reads the public feed of `base`. When it exists, the upgrade lane installs the public ISO, which installs `base`, and updates from the feed of `base`. When it does not exist (an ISO from before the sets), the upgrade lane updates from the legacy feed.
+
 To package a closure for local signed-update testing, supply a signing key
 outside the repository whose public key is trusted by the test installation.
 
@@ -268,6 +281,8 @@ outside the repository whose public key is trusted by the test installation.
 python3 os/updates/package.py /nix/store/SYSTEM /disk-backed/release \
   --key /private/path/test-signing.pem
 ```
+
+With no `--profiles`, the package has only the legacy feed. Add `--profiles <set>` for a device that has a set.
 
 For a disposable key and matching test installation, use the
 [pre-move upgrade rehearsal](#rehearse-an-upgrade-from-before-the-os-move).
@@ -374,7 +389,8 @@ the matching ISO, signed update and VM reports to `os/release/channel.py`.
 The publisher verifies the reports for the exact candidate and upgrade
 baseline. It uploads the immutable artifacts under
 `os/preview/x86_64-linux/<version>/` and verifies their public bytes before
-advancing the two feed pointers.
+advancing the feed pointers. The archive of each set goes under
+`os/preview/x86_64-linux/sets/<set>/<version>/`.
 
 The permanent website address `https://anima.ing/download/os` reads
 `latest-iso.json` for the version, size and checksum. Confirm that
@@ -414,11 +430,13 @@ transcripts stay on the runner.
 
 Publication requires all three passing VM reports for the exact candidate and tested
 baseline. It checks the existing channel against that baseline, then verifies
-the uploaded artifact bytes before advancing either pointer. Conditional
-writes reject a concurrent publisher and older release versions. The
-two object pointers cannot be changed as one transaction: a failure between writes
-is visible as a failed release, and a rerun of the same qualified publication job
-can complete the second pointer. Do not rebuild/re-sign a version to repair it.
+the uploaded artifact bytes before advancing any pointer. Conditional
+writes reject a concurrent publisher and older release versions. It writes the
+feed of each set first, then the legacy feed, then `latest-iso.json`, so that a
+published ISO always finds the feed of each set. The object pointers cannot be
+changed as one transaction: a failure between writes is visible as a failed
+release, and a rerun of the same qualified publication job can complete the
+other pointers. Do not rebuild/re-sign a version to repair it.
 The pipeline fails closed if the baseline ISO and update feed disagree.
 Installed machines still require the owner's explicit activation/restart.
 

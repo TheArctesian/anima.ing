@@ -18,7 +18,7 @@ const CREATE: &str = "mutation($input: CreateDeviceInput!) { createDevice(input:
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body
@@ -209,7 +209,7 @@ fixture_test! {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {

@@ -11,7 +11,7 @@ use crate::hub::{Hub, PASSWORD, USERNAME, error, set_operator, start, unauthenti
 
 const ME: &str = "{ me { id username totpEnabled } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_me_answers_with_a_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -23,7 +23,7 @@ async fn api_003_me_answers_with_a_token(pool: PgPool) {
     assert_eq!(response["data"]["me"]["totpEnabled"], false);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_7_token_is_stored_only_as_its_hash(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -56,7 +56,7 @@ async fn sec_002_d_7_token_is_stored_only_as_its_hash(pool: PgPool) {
     assert_eq!(scope, "write");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_an_expired_token_is_refused(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -70,7 +70,7 @@ async fn sec_002_an_expired_token_is_refused(pool: PgPool) {
     assert!(matches!(tunnel, Err(access::Error::Unauthenticated)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_logout_revokes_the_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -92,7 +92,7 @@ async fn sec_002_logout_revokes_the_token(pool: PgPool) {
     assert!(hub.post(Some(&other), ME, json!({})).await["data"]["me"].is_object());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_operator_for_token_resolves_and_touches_once_a_minute(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -128,7 +128,7 @@ async fn root_fields(hub: &Hub, token: &str) -> Vec<(&'static str, String)> {
     fields
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_every_root_field_except_login_is_refused_without_a_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -149,7 +149,7 @@ async fn api_003_every_root_field_except_login_is_refused_without_a_token(pool: 
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_token_never_appears_in_a_response_error(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -161,7 +161,7 @@ async fn log_007_a_token_never_appears_in_a_response_error(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_operator_set_replaces_the_one_operator_and_revokes_tokens(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -198,7 +198,7 @@ async fn sec_002_d_9_operator_set_replaces_the_one_operator_and_revokes_tokens(p
     assert_eq!(response["data"]["login"]["operator"]["id"], id.to_string());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_9_the_database_refuses_a_second_operator(pool: PgPool) {
     set_operator(&pool).await;
     let second = sqlx::query(
@@ -214,7 +214,7 @@ async fn sec_002_d_9_the_database_refuses_a_second_operator(pool: PgPool) {
     assert_eq!(constraint.as_deref(), Some("operators_single"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_prune_deletes_old_attempts_and_expired_tokens(pool: PgPool) {
     set_operator(&pool).await;
     let old = Hub::new(&pool, start());

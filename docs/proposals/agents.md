@@ -1,13 +1,15 @@
 ---
 kind: Proposal, with a task table
-state: Draft
-evidence: Version 1 (2026-11-20). The direction is R-682 (operator, first-hand, relayed by the orchestrating session). The requirements HAG-001 to HAG-042 are not approved and no code that installs or starts Hermes exists. A separate security read of this version is done (Section 9.3).
+state: Withdrawn. Bots of Code take its place (R-766)
+evidence: Version 2 (2026-12-08). R-766 (operator, first-hand: "Get rid of Hermes we have bots it can be an extenstion later") withdraws this proposal: bots of Code, Section 4.22 of agent-threads.md, take the place of the named assistants on Hermes Agent, and Hermes Agent may come back later only as an extension. The file stays as a record; nothing of it is built. Version 1 (2026-11-20). The direction is R-682 (operator, first-hand, relayed by the orchestrating session). The requirements HAG-001 to HAG-042 are not approved and no code that installs or starts Hermes exists. A separate security read of this version is done (Section 9.3).
 ---
 
 # Proposal: Agents (named assistants on Hermes Agent, each with routines, each on a computer that the operator chooses)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
-Version: 1. Date: 2026-11-20.
+
+**Withdrawn (R-766, operator, 2026-12-08, first-hand).** Bots of Code take the place of the named assistants on Hermes Agent. Section 4.22 of [agent-threads.md](agent-threads.md) owns each standing agent: its record, its triggers, its runs, its workers and the node where it runs (OD-THR128). Hermes Agent may come back later only as an extension of [agent-tools-as-extensions.md](agent-tools-as-extensions.md) ([deferred.md](../deferred.md)). The text below is a record. Build nothing from it (PLN-007). HAG-001 to HAG-042 and OD-HAG1 to OD-HAG17 are withdrawn, and tasks HG1 to HG16 are cancelled.
+Version: 2. Date: 2026-12-08.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), categories Use and Reach. Row 4.25 (new, this document; it was 4.24 before it met `dev`). It stands on row 4.21 (agent tools as extensions, R-196) and on row 4.7 (the work route).
 From: R-682.
@@ -310,22 +312,22 @@ Each stage is useful alone. Stage 1 is small.
 | Task | Stage | What | Depends on | Check | State |
 | --- | --- | --- | --- | --- | --- |
 | HG0 | 0 | This proposal, its security read, the register and priority rows, the mockups | — | `bun run quality:documents` | Done on the branch `docs/agents` |
-| HG1 | 0 | The operator decides OD-HAG1 to OD-HAG17 and approves HAG-001 to HAG-042 | HG0 | A ruling | Not started |
-| HG2 | 1 | The catalogue entry text and the review screen text (no install) | HG1 | Gates | Not started |
-| HG3 | 1 | Hub: the record of an agent, `agents`, `agent(id)`, read-only | HG1 | Gates | Not started |
-| HG4 | 1 | `anima agents list`, `show`; MCP `agents_list`, `agents_show` | HG3 | Gates | Not started |
-| HG5 | 1 | Client: the Agents tab and one agent's page, read-only | HG4 | Gates; mockup comparison | Not started |
-| HG6 | 1 | Daemon: the install job of a pinned Hermes into an agent home, its configuration (platforms off, imports off, approvals on, 127.0.0.1), the supervised unit, the health report | HG1, W4, W7, its security review | A human check on the Mac (HT-303) | Not started, held |
-| HG7 | 1 | The chat in a pane (AXT task for the Hermes pane) | HG6 | A human check | Not started |
-| HG8 | 2 | Routines through the Hermes cron; runs recorded | HG6 | Gates; a human check of one night | Not started |
-| HG9 | 2 | Budgets and Stop now, counted by the daemon | HG8 | Gates; a human check | Not started |
-| HG10 | 2 | Skills pinned for routines; a diff to accept | HG8 | Gates | Not started |
-| HG11 | 3 | The `hermes` adapter of the thread runner | agent-threads TH tasks | Gates | Not started |
-| HG12 | 3 | The phone entry (mobile stream) | HG11 | The mobile stream's checks | Not started |
-| HG13 | 4 | More agents on one device; agents on Linux | HG6 | A human check on `pop-os` | Not started |
-| HG14 | 5 | Move | HG13, W7 | A human check | Not started |
-| HG15 | 6 | The eval set for the MCP tools | — | Runs in the CLI crate | Not started |
-| HG16 | 6 | The route field of a routine; cost by route in Agent usage | HG8 | Gates | Not started |
+| HG1 | 0 | The operator decides OD-HAG1 to OD-HAG17 and approves HAG-001 to HAG-042 | HG0 | A ruling | Cancelled (R-766) |
+| HG2 | 1 | The catalogue entry text and the review screen text (no install) | HG1 | Gates | Cancelled (R-766) |
+| HG3 | 1 | Hub: the record of an agent, `agents`, `agent(id)`, read-only | HG1 | Gates | Cancelled (R-766) |
+| HG4 | 1 | `anima agents list`, `show`; MCP `agents_list`, `agents_show` | HG3 | Gates | Cancelled (R-766) |
+| HG5 | 1 | Client: the Agents tab and one agent's page, read-only | HG4 | Gates; mockup comparison | Cancelled (R-766) |
+| HG6 | 1 | Daemon: the install job of a pinned Hermes into an agent home, its configuration (platforms off, imports off, approvals on, 127.0.0.1), the supervised unit, the health report | HG1, W4, W7, its security review | A human check on the Mac (HT-303) | Cancelled (R-766) |
+| HG7 | 1 | The chat in a pane (AXT task for the Hermes pane) | HG6 | A human check | Cancelled (R-766) |
+| HG8 | 2 | Routines through the Hermes cron; runs recorded | HG6 | Gates; a human check of one night | Cancelled (R-766) |
+| HG9 | 2 | Budgets and Stop now, counted by the daemon | HG8 | Gates; a human check | Cancelled (R-766) |
+| HG10 | 2 | Skills pinned for routines; a diff to accept | HG8 | Gates | Cancelled (R-766) |
+| HG11 | 3 | The `hermes` adapter of the thread runner | agent-threads TH tasks | Gates | Cancelled (R-766) |
+| HG12 | 3 | The phone entry (mobile stream) | HG11 | The mobile stream's checks | Cancelled (R-766) |
+| HG13 | 4 | More agents on one device; agents on Linux | HG6 | A human check on `pop-os` | Cancelled (R-766) |
+| HG14 | 5 | Move | HG13, W7 | A human check | Cancelled (R-766) |
+| HG15 | 6 | The eval set for the MCP tools | — | Runs in the CLI crate | Cancelled (R-766) |
+| HG16 | 6 | The route field of a routine; cost by route in Agent usage | HG8 | Gates | Cancelled (R-766) |
 
 Human checks (to add to [need-human-testing.md](../need-human-testing.md) when the task is built, not before): the install on a Mac by a click; a routine at night that stops at an approval; the budget stop; Stop now with the hub unreachable; a move from the Mac to `pop-os`.
 
@@ -333,23 +335,23 @@ Human checks (to add to [need-human-testing.md](../need-human-testing.md) when t
 
 | No. | Question | Options | Recommendation |
 | --- | --- | --- | --- |
-| OD-HAG1 | Own document and row? | (a) This document, new row 4.25, tier 3 beside 4.21. Pro: one owner for the runtime. Con: one more document. (b) A Section of agent-tools-as-extensions.md. Pro: one place for Hermes. Con: that document then owns a runtime, against its rule | (a) |
-| OD-HAG2 | Default month budget of a new agent? | (a) $10. (b) $25. (c) No default; he must type one. Pro of (c): no surprise. Con: one more step | (a), shown on the review screen |
-| OD-HAG4 | Messaging platforms? | (a) None in version 1; the Anima chat and phone only. (b) Telegram with an allow-list. Pro of (b): works now from his phone. Con: a way in that Anima does not see | (a) |
-| OD-HAG5 | The sandbox of a routine on a Mac? | (a) Docker Desktop or Colima container. Pro: real isolation. Con: one more install, memory. (b) Hermes local backend with approvals. Pro: no install. Con: the user's whole home | (a), (b) only for chat |
-| OD-HAG6 | A user account for each agent? | (a) No, one user, containers for routines. (b) Yes. Pro: real isolation. Con: root to make users, harder install | (a) in version 1 |
-| OD-HAG7 | May an agent hold a forge token? | (a) No. (b) Yes, a fine-grained token per agent, pushes wait for him. Pro of (b): it can do what Grok Bot does today | (b) from stage 2 |
-| OD-HAG8 | May the chat change a skill at once? | (a) Yes in chat, diff for routines. (b) Always a diff | (a) |
-| OD-HAG9 | Agents in the pool? | (a) Later, after stage 4. (b) Now. Con: the hub container cannot; it needs a new container type and billing | (a) |
-| OD-HAG3 | What may a routine do with no person present? | (a) The list of HAG-023 and nothing more. (b) The list plus acts that he names for each routine. Pro of (b): useful routines like a nightly push of a report. Con: each name is a door | (b), with no name allowed by default |
-| OD-HAG10 | May an MCP tool or API key send a message to, or start, an agent? | (a) No, version 1. (b) Send only. Con: T3 | (a) |
-| OD-HAG11 | The bar: "Agents" with tabs Agents, Threads, Usage? | (a) Yes. (b) Agents as a separate bar entry beside Agent usage | (a); it needs the agreement of the Threads session |
-| OD-HAG12 | Which model provider by default? | (a) The model address of Level 1 where it runs, else the key he types. (b) Always a key | (a) |
-| OD-HAG13 | The first routines? | Ask: a morning summary of the hub (checks, builds, agent usage), a nightly read of the security findings list, a weekly cost report | Those three |
-| OD-HAG14 | The harness work: when? | (a) Stage 6. (b) The eval set now as a document | (b) for the eval tasks only |
-| OD-HAG15 | Does stage 1's held install branch wait for W4? | (a) Yes. (b) A one-off install by the daemon outside the work route. Con: a second path that the review of W1 did not see | (a) |
-| OD-HAG16 | Name of the requirement prefix and the page | "Agents" and HAG | Keep |
-| OD-HAG17 | Hermes on a Mac can read the Keychain item of the Claude Code login, with the person's user. What to do? | (a) Run agents on a Mac only after a change of Hermes upstream that adds a switch to turn the fallback off (a pull request to Nous Research). (b) Run each Mac agent as a separate macOS user with its own Keychain (OD-HAG6 (b)). (c) Accept it, with the warning of AXT-022. Pro of (c): stage 1 now. Con: against C1 | (a), and stage 1 on `pop-os` first if the upstream change is slow |
+| OD-HAG1 | Own document and row? | (a) This document, new row 4.25, tier 3 beside 4.21. Pro: one owner for the runtime. Con: one more document. (b) A Section of agent-tools-as-extensions.md. Pro: one place for Hermes. Con: that document then owns a runtime, against its rule | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG2 | Default month budget of a new agent? | (a) $10. (b) $25. (c) No default; he must type one. Pro of (c): no surprise. Con: one more step | Withdrawn (R-766). The recommendation was: (a), shown on the review screen |
+| OD-HAG4 | Messaging platforms? | (a) None in version 1; the Anima chat and phone only. (b) Telegram with an allow-list. Pro of (b): works now from his phone. Con: a way in that Anima does not see | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG5 | The sandbox of a routine on a Mac? | (a) Docker Desktop or Colima container. Pro: real isolation. Con: one more install, memory. (b) Hermes local backend with approvals. Pro: no install. Con: the user's whole home | Withdrawn (R-766). The recommendation was: (a), (b) only for chat |
+| OD-HAG6 | A user account for each agent? | (a) No, one user, containers for routines. (b) Yes. Pro: real isolation. Con: root to make users, harder install | Withdrawn (R-766). The recommendation was: (a) in version 1 |
+| OD-HAG7 | May an agent hold a forge token? | (a) No. (b) Yes, a fine-grained token per agent, pushes wait for him. Pro of (b): it can do what Grok Bot does today | Withdrawn (R-766). The recommendation was: (b) from stage 2 |
+| OD-HAG8 | May the chat change a skill at once? | (a) Yes in chat, diff for routines. (b) Always a diff | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG9 | Agents in the pool? | (a) Later, after stage 4. (b) Now. Con: the hub container cannot; it needs a new container type and billing | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG3 | What may a routine do with no person present? | (a) The list of HAG-023 and nothing more. (b) The list plus acts that he names for each routine. Pro of (b): useful routines like a nightly push of a report. Con: each name is a door | Withdrawn (R-766). The recommendation was: (b), with no name allowed by default |
+| OD-HAG10 | May an MCP tool or API key send a message to, or start, an agent? | (a) No, version 1. (b) Send only. Con: T3 | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG11 | The bar: "Agents" with tabs Agents, Threads, Usage? | (a) Yes. (b) Agents as a separate bar entry beside Agent usage | Withdrawn (R-766). The recommendation was: (a); it needs the agreement of the Threads session |
+| OD-HAG12 | Which model provider by default? | (a) The model address of Level 1 where it runs, else the key he types. (b) Always a key | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG13 | The first routines? | Ask: a morning summary of the hub (checks, builds, agent usage), a nightly read of the security findings list, a weekly cost report | Withdrawn (R-766). The recommendation was: Those three |
+| OD-HAG14 | The harness work: when? | (a) Stage 6. (b) The eval set now as a document | Withdrawn (R-766). The recommendation was: (b) for the eval tasks only |
+| OD-HAG15 | Does stage 1's held install branch wait for W4? | (a) Yes. (b) A one-off install by the daemon outside the work route. Con: a second path that the review of W1 did not see | Withdrawn (R-766). The recommendation was: (a) |
+| OD-HAG16 | Name of the requirement prefix and the page | "Agents" and HAG | Withdrawn (R-766). The recommendation was: Keep |
+| OD-HAG17 | Hermes on a Mac can read the Keychain item of the Claude Code login, with the person's user. What to do? | (a) Run agents on a Mac only after a change of Hermes upstream that adds a switch to turn the fallback off (a pull request to Nous Research). (b) Run each Mac agent as a separate macOS user with its own Keychain (OD-HAG6 (b)). (c) Accept it, with the warning of AXT-022. Pro of (c): stage 1 now. Con: against C1 | Withdrawn (R-766). The recommendation was: (a), and stage 1 on `pop-os` first if the upstream change is slow |
 
 ## 12. Questions for the operator that this document cannot answer
 

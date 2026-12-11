@@ -35,7 +35,7 @@ fn shortest(runs: [Duration; 3]) -> Duration {
     runs.into_iter().min().expect("three runs")
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_d_8_an_unknown_username_still_runs_one_password_check(pool: PgPool) {
     let typed = Password::new("correct horse battery staple".to_owned());
     let mut checks = [Duration::ZERO; 3];

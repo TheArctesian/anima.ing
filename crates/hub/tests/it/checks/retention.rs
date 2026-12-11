@@ -26,7 +26,7 @@ async fn drop_before(
         .map_err(|error| code_of(&error))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_005_drop_refuses_a_cutoff_inside_the_one_day_floor_as_runtime(pool: PgPool) {
     let now = database_now(&pool).await;
     let today = now.date_naive();
@@ -63,7 +63,7 @@ async fn db_005_drop_refuses_a_cutoff_inside_the_one_day_floor_as_runtime(pool: 
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_005_drop_removes_only_heartbeat_days_before_the_cutoff(pool: PgPool) {
     let now = database_now(&pool).await;
     let ago = |days: i64| (now - TimeDelta::days(days)).date_naive();

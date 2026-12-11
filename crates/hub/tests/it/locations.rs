@@ -143,7 +143,7 @@ async fn logs(pool: &PgPool) -> String {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_145_samples_of_a_phone_app_are_safe_to_send_again_and_keep_a_missing_number(
     pool: PgPool,
 ) {
@@ -192,7 +192,7 @@ async fn r_145_samples_of_a_phone_app_are_safe_to_send_again_and_keep_a_missing_
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_145_a_read_of_samples_checks_its_span_and_needs_the_sealing_keys(pool: PgPool) {
     let hub = LocationHub::new(&pool).await;
     let query = "query($f: DateTime!, $t: DateTime!, $n: Int) \

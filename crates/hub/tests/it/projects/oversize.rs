@@ -49,7 +49,7 @@ async fn kinds(kit: &Kit, slug: &str) -> Vec<String> {
     kinds
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_an_oversize_tree_is_skipped_until_its_next_push(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -97,7 +97,7 @@ async fn src_007_an_oversize_tree_is_skipped_until_its_next_push(pool: PgPool) {
     assert_eq!(tree_reads(&kit.stub, "me/b"), 2, "read again after a push");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_003_a_truncated_tree_keeps_its_signs_and_is_read_until_its_next_push(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;
@@ -125,7 +125,7 @@ async fn pro_003_a_truncated_tree_keeps_its_signs_and_is_read_until_its_next_pus
     assert_eq!(tree_reads(&kit.stub, "me/big"), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_007_an_oversize_listing_still_fails_the_run(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = kit.connect().await;

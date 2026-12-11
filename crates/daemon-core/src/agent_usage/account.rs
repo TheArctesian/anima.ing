@@ -10,13 +10,20 @@ use sha2::Sha256;
 
 use super::Source;
 
-/// The most accounts one batch may hold: one for each source, with room for newer sources.
-pub const MAX_ACCOUNTS: usize = 4;
+/// The most accounts one batch may hold: one for each account profile of a program
+/// (R-784).
+pub const MAX_ACCOUNTS: usize = 8;
+/// The most accounts, one for each source, that a hub older than R-784 takes.
+pub const MAX_ACCOUNTS_OF_OLDER_HUB: usize = 4;
 pub const MAX_LIMITS: usize = 8;
 pub const SALT_BYTES: usize = 32;
 pub const KEY_DIGITS: usize = 64;
 /// The most bytes of an address (RFC 5321 Section 4.5.3.1.3).
 pub const MAX_ADDRESS: usize = 254;
+/// The most bytes of the handle of an account profile.
+pub const MAX_PROFILE: usize = 32;
+/// The handle of the profile of the usual folder of a program, which K8 never carries.
+const USUAL_PROFILE: &str = "usual";
 const MAX_PLAN: usize = 32;
 const MAX_WINDOW: usize = 32;
 
@@ -26,6 +33,8 @@ pub struct Account {
     /// [`account_key`] of the vendor's identifier.
     pub key: String,
     pub address: Option<Address>,
+    /// The account profile whose folder the program read; `None` for its usual folder.
+    pub profile: Option<ProfileHandle>,
     pub plan: Option<String>,
     pub limits: Vec<Limit>,
 }
@@ -65,6 +74,44 @@ impl<'de> Deserialize<'de> for Address {
 impl fmt::Debug for Address {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("Address(..)")
+    }
+}
+
+/// The handle that the person gave an account profile (R-784, OD-E37): its `Debug` shows no text,
+/// so that a log line or an error made from an account cannot hold it (LOG-007).
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ProfileHandle(String);
+
+impl ProfileHandle {
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        is_profile(text).then(|| Self(text.to_owned()))
+    }
+
+    /// The text, for the store of the hub and for the clients only.
+    #[must_use]
+    pub fn reveal(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Serialize for ProfileHandle {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+/// A text that is not a handle is an error that does not repeat the text.
+impl<'de> Deserialize<'de> for ProfileHandle {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Self::parse(&text).ok_or_else(|| serde::de::Error::custom("not a profile handle"))
+    }
+}
+
+impl fmt::Debug for ProfileHandle {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ProfileHandle(..)")
     }
 }
 
@@ -117,6 +164,21 @@ pub fn is_address(text: &str) -> bool {
         && !text
             .chars()
             .any(|each| each.is_whitespace() || each.is_control() || matches!(each, '<' | '>'))
+}
+
+/// 1 to [`MAX_PROFILE`] bytes of `[a-z0-9-]`, a letter or a digit first, and not `usual` (K8
+/// Section 4 `profile`).
+#[must_use]
+pub fn is_profile(text: &str) -> bool {
+    text.len() <= MAX_PROFILE
+        && text != USUAL_PROFILE
+        && text
+            .bytes()
+            .next()
+            .is_some_and(|first| first.is_ascii_lowercase() || first.is_ascii_digit())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 #[must_use]

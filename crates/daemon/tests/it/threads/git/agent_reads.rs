@@ -126,6 +126,7 @@ async fn start(kit: &Kit, person: &mut super::Client, repository: &str) -> Uuid 
             attachments: Vec::new(),
             worktree: true,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, folder } = person.done(id).await else {

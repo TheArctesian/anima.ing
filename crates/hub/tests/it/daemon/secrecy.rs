@@ -35,7 +35,7 @@ async fn stored_text(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_012_met_013_only_the_hashes_of_codes_and_tokens_are_stored(pool: PgPool) {
@@ -89,7 +89,7 @@ impl io::Write for Capture {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_the_process_log_of_the_whole_flow_holds_no_code_or_token(pool: PgPool) {
@@ -178,7 +178,7 @@ async fn runtime_pool(pool: &PgPool) -> PgPool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k2_roles_the_runtime_role_runs_the_whole_daemon_flow(pool: PgPool) {

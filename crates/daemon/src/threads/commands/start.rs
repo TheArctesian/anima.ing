@@ -51,6 +51,10 @@ async fn start_thread(
     if !start.fits() {
         return refused(Refusal::BadStart);
     }
+    // A one-click hub on this computer: the run starts behind its wall, or not at all (R-782).
+    let Ok(wall) = program::wall_of(shared) else {
+        return refused(Refusal::StartFailed);
+    };
     let lease = if let Some(program) = relay {
         if let Err(why) = program::relay::permitted(program, start).await {
             return refused(why);
@@ -64,8 +68,8 @@ async fn start_thread(
         None
     };
     let spawned = match (&lease, relay) {
-        (Some(lease), Some(program)) => lease.launch(program, start),
-        _ => start.spawn(),
+        (Some(lease), Some(program)) => lease.launch(program, start, wall.as_ref()),
+        _ => start.spawn(wall.as_ref()),
     };
     let Ok(child) = spawned else {
         return refused(Refusal::StartFailed);
@@ -82,7 +86,14 @@ pub(in crate::threads) async fn attach(
         Option<crate::remote_code::launch::ProcessIdentity>,
     ),
 ) -> Outcome {
-    let pid = child.id().expect("a spawned child has its pid before wait");
+    let outer = child.id().expect("a spawned child has its pid before wait");
+    // Behind a wall of Linux the program is below it; each stop and look takes the program.
+    // While the holder knows a one-click hub, each start of Linux is behind `bwrap` or refused.
+    let walled = cfg!(target_os = "linux") && locked(shared).hub.is_some();
+    let Some(pid) = program::program_of(outer, walled).await else {
+        let _ = child.start_kill();
+        return refused(Refusal::StartFailed);
+    };
     let started = tree::started(pid).await;
     let input = child.stdin.take().map(program::input);
     let (Some(out), Some(err)) = (child.stdout.take(), child.stderr.take()) else {

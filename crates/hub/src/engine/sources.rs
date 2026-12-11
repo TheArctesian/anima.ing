@@ -50,7 +50,7 @@ pub use key_connection::{KeyConnection, connect_with_key};
 pub(crate) use live::lock_checkout_account;
 pub use live::{
     Keep, LiveFailure, Reply, Reserve, Standing, ask, change, forget, mint_repository_checkout,
-    revoke_repository_checkout, standing,
+    mint_repository_push, revoke_repository_checkout, standing,
 };
 pub use model::{Account, ErrorKind, Health, Outcome, PauseReason, Trigger};
 pub use registration::{

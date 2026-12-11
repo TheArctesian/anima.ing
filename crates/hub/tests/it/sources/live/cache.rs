@@ -14,7 +14,7 @@ fn secs(n: i64) -> TimeDelta {
 
 const KEEP: Keep = Keep::for_seconds(30);
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_second_read_inside_the_window_sends_nothing(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     kit.stub.reply(PULLS, ok("[1]"));
@@ -30,7 +30,7 @@ async fn prj_032_a_second_read_inside_the_window_sends_nothing(pool: PgPool) {
     assert_eq!(first.at(), start());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_fresh_and_an_expired_answer_read_again(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     kit.stub.reply(PULLS, ok("[1]"));
@@ -66,7 +66,7 @@ async fn prj_032_fresh_and_an_expired_answer_read_again(pool: PgPool) {
     assert_eq!(kit.stub.gets().len(), 3);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_failed_refresh_serves_the_held_answer_stale_for_an_hour(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     kit.stub.reply(PULLS, ok("[1]"));
@@ -96,7 +96,7 @@ async fn prj_032_a_failed_refresh_serves_the_held_answer_stale_for_an_hour(pool:
     assert_eq!(never_held.unwrap_err(), LiveFailure::Unusable);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_reply_that_is_not_2xx_is_returned_and_not_held(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     kit.stub.reply(PULLS, reply(404, &[], "{}"));
@@ -108,7 +108,7 @@ async fn prj_032_a_reply_that_is_not_2xx_is_returned_and_not_held(pool: PgPool) 
     assert_eq!(kit.stub.gets().len(), 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_file_content_is_never_kept(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let file = "/repos/octo/widgets/contents/README.md";
@@ -127,7 +127,7 @@ async fn prj_032_file_content_is_never_kept(pool: PgPool) {
     assert_eq!(failed.unwrap_err(), LiveFailure::Unusable, "nothing stale");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_028_forget_drops_exactly_that_repositorys_answers(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let paths = [
@@ -150,7 +150,7 @@ async fn prj_028_forget_drops_exactly_that_repositorys_answers(pool: PgPool) {
     assert_eq!(gets[3..], [PULLS, "/repos/octo/widgets/pulls/12"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_paused_account_serves_nothing_held(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     kit.stub.reply(PULLS, ok("[1]"));

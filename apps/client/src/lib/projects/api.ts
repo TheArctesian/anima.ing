@@ -36,6 +36,16 @@ void graphql(`
       description
       leftOut
       gone
+      primaryLanguage
+      stars
+      sizeKib
+      lastCommitAt
+      commitCount
+      createdAt
+      preview {
+        mediaType
+        byteSize
+      }
     }
     resources {
       ...ResourceFields
@@ -64,6 +74,22 @@ const PROJECT = graphql(`
   query Project($slug: String!) {
     project(slug: $slug) {
       ...ProjectFields
+    }
+  }
+`);
+
+// The image only for one project at a time: the list asks only whether a repository has one (PRO-074).
+const PREVIEW = graphql(`
+  query ProjectPreview($slug: String!) {
+    project(slug: $slug) {
+      id
+      repositories {
+        id
+        preview {
+          mediaType
+          data
+        }
+      }
     }
   }
 `);
@@ -109,6 +135,15 @@ export interface ProjectRepository {
   readonly leftOut: boolean;
   /** The connection no longer lists it; the record is kept. */
   readonly gone: boolean;
+  /** The facts that the hub stores from GitHub (PRO-071); null when it does not know them. */
+  readonly primaryLanguage?: string | null;
+  readonly stars?: number | null;
+  readonly sizeKib?: number | null;
+  readonly lastCommitAt?: string | null;
+  readonly commitCount?: number | null;
+  readonly createdAt?: string | null;
+  /** The hub's copy of a custom social preview (PRO-074); null when the repository has none. */
+  readonly preview?: { readonly mediaType: string; readonly byteSize: number } | null;
 }
 
 export interface ResourceEvidence {
@@ -145,12 +180,22 @@ export interface ProjectsApi {
   list(leftOut: boolean, after: string | null, browse?: ProjectBrowse): Promise<HubResult<ProjectsPage>>;
   /** Null when no project has the slug. */
   find(slug: string): Promise<HubResult<Project | null>>;
+  /** The custom social preview of the project's first repository, as a `data:` address; null when it has none. */
+  preview(slug: string): Promise<HubResult<string | null>>;
   leaveOut(repositoryId: string): Promise<HubResult<Project>>;
   restore(repositoryId: string): Promise<HubResult<Project>>;
   confirm(resourceId: string): Promise<HubResult<ProjectResource>>;
 }
 
 const PAGE_SIZE = 50;
+/** The types that the hub keeps (R-794); a different type is not shown. */
+const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+function previewAddress(preview: { mediaType: string; data: string } | null | undefined): string | null {
+  if (preview == null || !IMAGE_TYPES.has(preview.mediaType) || !BASE64.test(preview.data)) return null;
+  return `data:${preview.mediaType};base64,${preview.data}`;
+}
 
 function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<U> {
   return result.ok ? { ok: true, value: pick(result.value) } : result;
@@ -165,6 +210,7 @@ export function projectsApi(hub: Pick<Hub, 'request'>): ProjectsApi {
         next: projects.pageInfo.hasNextPage ? projects.pageInfo.endCursor : null,
       })),
     find: async (slug) => mapValue(await hub.request(PROJECT, { slug }), (value) => value.project ?? null),
+    preview: async (slug) => mapValue(await hub.request(PREVIEW, { slug }), (value) => previewAddress(value.project?.repositories[0]?.preview)),
     leaveOut: async (id) => mapValue(await hub.request(LEAVE_OUT, { id }), (value) => value.leaveOutRepository),
     restore: async (id) => mapValue(await hub.request(RESTORE, { id }), (value) => value.restoreRepository),
     confirm: async (id) => mapValue(await hub.request(CONFIRM, { id }), (value) => value.confirmProjectResource),

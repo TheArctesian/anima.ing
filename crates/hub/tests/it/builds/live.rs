@@ -41,7 +41,7 @@ fn update(response: Option<Response>) -> Value {
     response.data.into_json().unwrap()["buildJobUpdated"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_081_a_subscriber_gets_the_changes_and_lines_of_its_job_only(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

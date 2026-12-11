@@ -46,7 +46,7 @@ async fn sealed(pool: &PgPool) -> (uuid::Uuid, Vec<u8>) {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_r_010_the_secret_is_stored_sealed_for_its_operator(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);
@@ -75,7 +75,7 @@ fn shown(error: Error) -> (String, Option<async_graphql::ErrorExtensionValues>) 
     (shown.message, shown.extensions)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_r_010_a_secret_from_another_key_is_answered_like_a_wrong_password(pool: PgPool) {
     operator(&pool).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
@@ -120,7 +120,7 @@ async fn sec_002_r_010_a_secret_from_another_key_is_answered_like_a_wrong_passwo
     assert_eq!(events, expected);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_a_malformed_code_is_refused_before_the_secret_is_opened(pool: PgPool) {
     operator(&pool).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
@@ -137,7 +137,7 @@ async fn sec_002_a_malformed_code_is_refused_before_the_secret_is_opened(pool: P
     assert_eq!(unchecked, 0, "the vault was never asked");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_a_used_step_needs_a_secret(pool: PgPool) {
     operator(&pool).await;
     let error = sqlx::query("update access.operators set totp_last_step = 5")
@@ -148,7 +148,7 @@ async fn sec_002_a_used_step_needs_a_secret(pool: PgPool) {
     assert_eq!(constraint, Some("operators_totp_step_needs_secret"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_r_010_a_secret_moved_to_another_operator_does_not_open(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);
@@ -162,7 +162,7 @@ async fn sec_002_r_010_a_secret_moved_to_another_operator_does_not_open(pool: Pg
     assert!(matches!(result, Err(Error::TotpSecret(_))));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_a_missing_code_is_refused_before_the_secret_is_opened(pool: PgPool) {
     operator(&pool).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
@@ -170,7 +170,7 @@ async fn sec_002_a_missing_code_is_refused_before_the_secret_is_opened(pool: PgP
     assert!(matches!(result, Err(Error::WrongCredentials)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn frn_007_sec_002_when_totp_is_required_a_password_alone_is_refused(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);
@@ -190,7 +190,7 @@ async fn frn_007_sec_002_when_totp_is_required_a_password_alone_is_refused(pool:
     assert!(allowed.is_ok());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_disabling_removes_the_secret_and_the_password_signs_in(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);
@@ -207,7 +207,7 @@ async fn sec_002_disabling_removes_the_secret_and_the_password_signs_in(pool: Pg
     assert!(result.is_ok());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_enrolment_needs_an_existing_operator(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);
@@ -234,7 +234,7 @@ async fn sec_002_enrolment_needs_an_existing_operator(pool: PgPool) {
     assert_eq!(stored, None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_a_step_is_claimed_only_for_the_secret_that_was_checked(pool: PgPool) {
     operator(&pool).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();

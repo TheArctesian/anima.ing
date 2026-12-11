@@ -76,7 +76,7 @@ pub(super) async fn finish(work: &Work, token: &str, work_type: &str, last: &Val
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_012_a_found_model_is_listed_and_used_where_it_is(pool: sqlx::PgPool) {
@@ -150,7 +150,7 @@ async fn pull_012_a_found_model_is_listed_and_used_where_it_is(pool: sqlx::PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_009_the_removal_of_a_found_copy_deletes_its_record_on_its_machine(
@@ -202,7 +202,7 @@ async fn pull_009_the_removal_of_a_found_copy_deletes_its_record_on_its_machine(
 /// the load of a copy from the last model report of its machine; a load of a copy of a different machine, or in a
 /// state that the contract does not name, is left out.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn fit_023_a_pin_goes_to_the_machine_of_the_copy_and_its_load_comes_from_the_report(

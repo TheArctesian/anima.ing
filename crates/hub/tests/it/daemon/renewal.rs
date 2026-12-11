@@ -42,7 +42,7 @@ async fn daemon_rows(pool: &PgPool) -> (String, i64) {
 
 /// T8 S3.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_token_never_issued_is_refused_while_the_device_is_enrolled(pool: PgPool) {
@@ -62,7 +62,7 @@ async fn met_013_a_token_never_issued_is_refused_while_the_device_is_enrolled(po
 
 /// T8 S3.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_token_neither_current_nor_renewed_is_refused_while_a_renewal_waits(
@@ -96,7 +96,7 @@ async fn met_013_a_token_neither_current_nor_renewed_is_refused_while_a_renewal_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_the_old_token_works_until_the_new_one_is_first_used(pool: PgPool) {
@@ -113,7 +113,7 @@ async fn met_013_the_old_token_works_until_the_new_one_is_first_used(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_a_token_works_for_365_days(pool: PgPool) {
@@ -140,7 +140,7 @@ async fn met_013_a_token_works_for_365_days(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k8_renewal_checks_the_bearer_then_the_body(pool: PgPool) {
@@ -173,7 +173,7 @@ async fn k8_renewal_checks_the_bearer_then_the_body(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_two_first_uses_of_a_renewed_token_at_once_are_neither_refused(pool: PgPool) {
@@ -197,7 +197,7 @@ async fn met_013_two_first_uses_of_a_renewed_token_at_once_are_neither_refused(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_013_enrolling_again_ends_a_renewed_token_never_used(pool: PgPool) {

@@ -47,7 +47,7 @@ async fn create_archive(hub: &FileHub) -> String {
         .to_owned()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_004_deleting_an_archive_deletes_its_files_its_records_and_unused_pieces(pool: PgPool) {
     let notes = Arc::new(Notes::default());
     let hub = FileHub::deriving(&pool, vec![notes.clone()]).await;
@@ -102,7 +102,7 @@ async fn fil_004_deleting_an_archive_deletes_its_files_its_records_and_unused_pi
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn fil_001_deleting_an_attachment_removes_its_piece_only_when_no_other_uses_it(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let query = format!("owner={BOOK}&name=a.txt&key=engine");
