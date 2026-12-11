@@ -49,7 +49,7 @@ async fn entries(pool: &PgPool) -> Vec<(String, Option<String>, Value)> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_the_app_token_gets_a_command_line_token_that_acts_as_the_person(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let response = hub
@@ -95,7 +95,7 @@ async fn sgn_linked_the_app_token_gets_a_command_line_token_that_acts_as_the_per
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_a_command_line_token_is_recorded_as_its_own_kind(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let token = issued(&hub, &app, "studio").await;
@@ -112,7 +112,7 @@ async fn sgn_linked_a_command_line_token_is_recorded_as_its_own_kind(pool: PgPoo
     assert_eq!(rows.last().unwrap().1.as_deref(), Some("command_line"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_the_sign_out_of_the_app_ends_its_command_line_token(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let token = issued(&hub, &app, "studio").await;
@@ -136,7 +136,7 @@ async fn sgn_linked_the_sign_out_of_the_app_ends_its_command_line_token(pool: Pg
     assert_eq!(rows[2].2, json!({ "commandLine": "studio", "with": "app" }));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_the_sign_out_of_the_command_line_ends_only_its_own_token(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let token = issued(&hub, &app, "studio").await;
@@ -154,7 +154,7 @@ async fn sgn_linked_the_sign_out_of_the_command_line_ends_only_its_own_token(poo
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_a_new_command_line_token_ends_the_one_before(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let first = issued(&hub, &app, "studio").await;
@@ -169,7 +169,7 @@ async fn sgn_linked_a_new_command_line_token_ends_the_one_before(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_linked_only_the_app_token_of_a_person_asks_for_one(pool: PgPool) {
     let (hub, app) = signed_in(&pool).await;
     let token = issued(&hub, &app, "studio").await;

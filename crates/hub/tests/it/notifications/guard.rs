@@ -18,7 +18,7 @@ async fn stored(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_channel_fields_without_an_operator_are_unauthenticated(pool: PgPool) {
     let schema = schema_for(&pool);
     let id = "0190a000-0000-7000-8fff-000000000001";
@@ -61,7 +61,7 @@ pub async fn api_key(pool: &PgPool, byte: u8, scope: &str) -> String {
 }
 
 /// Through the hub as `main.rs` builds it: the channel roots and the loader are wired.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_a_read_token_lists_channels_but_cannot_change_one(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

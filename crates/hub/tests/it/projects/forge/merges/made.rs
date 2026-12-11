@@ -9,7 +9,7 @@ use crate::projects::forge::{
     forge, pull, sha,
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_a_clean_merge_puts_the_method_and_the_head_seen_and_returns_it_merged(
     pool: PgPool,
 ) {
@@ -62,7 +62,7 @@ async fn prj_033_a_clean_merge_puts_the_method_and_the_head_seen_and_returns_it_
     assert_eq!(forge.heard("/pulls").len(), 2, "the held list was dropped");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_the_pull_request_and_the_methods_are_read_fresh_before_the_merge(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -87,7 +87,7 @@ async fn prj_033_the_pull_request_and_the_methods_are_read_fresh_before_the_merg
     assert_eq!(body(&sent(&forge, 12)[0])["merge_method"], "merge");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_an_unstable_one_merges_alone_with_allow_failing_checks(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -103,7 +103,7 @@ async fn prj_033_an_unstable_one_merges_alone_with_allow_failing_checks(pool: Pg
     assert_eq!(sent(&forge, 7).len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_one_already_merged_comes_back_unchanged_and_nothing_is_sent(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);

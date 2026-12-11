@@ -20,6 +20,8 @@ export const REFUSAL_WORDS = {
   too_large: 'That file is too large to send with the prompt.',
   cannot_create_project: 'The project could not be created. Check the location and try again.',
   cannot_attach: 'That file cannot go with the prompt.',
+  unknown_profile: 'That program has no account profile with that handle.',
+  profile: 'The runner refused that account profile.',
 } as const;
 
 type Refusal = keyof typeof REFUSAL_WORDS;

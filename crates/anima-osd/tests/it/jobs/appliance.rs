@@ -77,7 +77,8 @@ impl Appliance {
     pub(super) fn start(&mut self) {
         let mut child = self.command().spawn().unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
-        while !self.socket.exists() {
+        // The service is ready when it accepts a connection, not when its socket file exists.
+        while UnixStream::connect(&self.socket).is_err() {
             assert!(
                 child.try_wait().unwrap().is_none(),
                 "service exited before listening"

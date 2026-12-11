@@ -87,7 +87,7 @@ fn assert_cost(row: &Value, expected: f64) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_ais_021_the_last_30_days_sum_with_an_estimate_and_each_daemon_state(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn ais_020_ais_021_the_last_30_days_sum_with_an_estimate_and_each_daemon_s
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_rows_group_by_device_source_day_and_model_in_a_fixed_order(pool: PgPool) {
@@ -197,7 +197,7 @@ async fn ais_020_rows_group_by_device_source_day_and_model_in_a_fixed_order(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_the_filter_narrows_by_device_source_repository_and_days(pool: PgPool) {
@@ -225,7 +225,7 @@ async fn ais_020_the_filter_narrows_by_device_source_repository_and_days(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_a_bad_filter_is_validation_with_its_fields(pool: PgPool) {
@@ -271,7 +271,7 @@ async fn ais_020_a_bad_filter_is_validation_with_its_fields(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ais_020_a_read_key_reads_the_usage_and_no_token_reads_nothing(pool: PgPool) {

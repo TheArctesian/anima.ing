@@ -66,7 +66,7 @@ pub async fn at_github(served: &Served) -> (Browser, String) {
     (browser, s1)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_three_presses_end_with_one_account_one_sealed_key_and_a_first_run(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     set_projects(&pool, true).await;
@@ -119,7 +119,7 @@ async fn prj_039_three_presses_end_with_one_account_one_sealed_key_and_a_first_r
     assert_eq!(stored(&pool).await, (1, 1, 1), "stored once");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_the_poll_finds_the_installation_when_the_browser_never_comes_back(pool: PgPool) {
     let served = served(&pool, Duration::from_millis(50)).await;
     served
@@ -151,7 +151,7 @@ async fn prj_039_the_poll_finds_the_installation_when_the_browser_never_comes_ba
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_replayed_return_from_github_converts_once(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     let (mut browser, s1) = at_github(&served).await;
@@ -166,7 +166,7 @@ async fn prj_039_a_replayed_return_from_github_converts_once(pool: PgPool) {
     assert_eq!(conversions(&served.kit), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_forged_installation_is_ignored(pool: PgPool) {
     let served = served(&pool, SLOW).await;
     // Installation 4399: this App, but in another account.

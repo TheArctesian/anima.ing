@@ -9,7 +9,7 @@ use super::{
     mutations::{APPROVE, ROUTER_KEY, answering, asked, code, hub_over, new_key},
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_009_a_site_on_the_tailnet_range_has_no_router_key_or_route_approval(pool: PgPool) {
     let fake = answering(|_| new_key());
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;
@@ -33,7 +33,7 @@ async fn vpn_009_a_site_on_the_tailnet_range_has_no_router_key_or_route_approval
     assert_eq!(asked(&fake), Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vp_13_a_site_over_the_hub_networks_has_no_router_key_or_route_approval(pool: PgPool) {
     let fake = answering(|_| new_key());
     let (hub, token, _, reader) = hub_over(&pool, &fake).await;

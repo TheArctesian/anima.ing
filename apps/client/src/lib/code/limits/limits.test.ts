@@ -7,7 +7,7 @@ function limit(window: string, usedPercent: number | null, reached = false): Acc
 }
 
 function account(key: string, limits: readonly AccountLimit[]): AgentAccount {
-  return { key, shortKey: key.slice(0, 8), source: 'CLAUDE_CODE', plan: null, reportedAt: '2026-12-07T10:00:00Z', devices: [], limits };
+  return { key, shortKey: key.slice(0, 8), source: 'CLAUDE_CODE', profile: null, plan: null, reportedAt: '2026-12-07T10:00:00Z', devices: [], limits };
 }
 
 describe('the nearest limit of the tool row (TH180)', () => {

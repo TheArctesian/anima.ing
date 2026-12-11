@@ -42,7 +42,7 @@ async fn events_reach(pool: &PgPool, severity: &str, count: usize) -> Vec<String
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_018_the_spawned_watch_marks_a_silent_daemon_stale_and_a_batch_clears_it(pool: PgPool) {
@@ -83,7 +83,7 @@ async fn met_018_the_spawned_watch_marks_a_silent_daemon_stale_and_a_batch_clear
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_018_the_time_of_the_last_batch_never_moves_back(pool: PgPool) {
@@ -122,7 +122,7 @@ fn signed(at: chrono::DateTime<chrono::Utc>, version: Option<&str>) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_122_the_version_of_the_newest_batch_is_served_and_an_older_daemon_has_none(
@@ -158,7 +158,7 @@ async fn r_122_the_version_of_the_newest_batch_is_served_and_an_older_daemon_has
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_122_a_new_token_forgets_the_version_and_a_bad_one_stores_nothing(pool: PgPool) {
@@ -194,7 +194,7 @@ async fn r_122_a_new_token_forgets_the_version_and_a_bad_one_stores_nothing(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_122_a_device_that_leaves_the_daemon_or_is_revoked_shows_no_version(pool: PgPool) {
@@ -251,7 +251,7 @@ async fn said(pool: &PgPool, text: &str) -> usize {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_new_daemonneed_the_app_sets_the_need_and_the_next_batch_clears_it(pool: PgPool) {
@@ -299,7 +299,7 @@ async fn r_new_daemonneed_the_app_sets_the_need_and_the_next_batch_clears_it(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_new_daemonneed_a_device_with_no_daemon_token_has_no_need(pool: PgPool) {
@@ -318,7 +318,7 @@ async fn r_new_daemonneed_a_device_with_no_daemon_token_has_no_need(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_new_daemonneed_a_device_whose_source_is_not_the_daemon_shows_no_need(pool: PgPool) {

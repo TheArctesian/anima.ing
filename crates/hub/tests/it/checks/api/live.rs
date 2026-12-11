@@ -76,7 +76,7 @@ fn subscribe(
     schema.execute_stream(signed_in(query))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_010_device_status_changed_filters_by_device_and_carries_the_signals_time(
     pool: sqlx::PgPool,
 ) {
@@ -101,7 +101,7 @@ async fn log_010_device_status_changed_filters_by_device_and_carries_the_signals
     assert_eq!(item["deviceStatusChanged"]["deviceId"], DOCKER_HOST);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_010_heartbeat_added_filters_by_check_and_by_device(pool: sqlx::PgPool) {
     let (schema, bus) = schema_with_bus(&pool);
     let noise = [
@@ -129,7 +129,7 @@ async fn log_010_heartbeat_added_filters_by_check_and_by_device(pool: sqlx::PgPo
     assert_eq!(item["heartbeatAdded"]["checkId"], PVE_01_PING);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_010_a_subscriber_that_falls_behind_skips_and_keeps_going(pool: sqlx::PgPool) {
     let (schema, bus) = schema_with_bus(&pool);
     let query = "subscription { deviceStatusChanged { status } }";

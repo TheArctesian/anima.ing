@@ -61,7 +61,7 @@ async fn signed_in_with_code(pool: &PgPool, secret: &[u8]) -> (Hub, String) {
     (hub, token)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_005_a_reveal_takes_the_code_of_the_sign_in_for_5_minutes_then_a_new_one(pool: PgPool) {
     let secret = enrol(&pool).await;
     let (hub, token) = signed_in_with_code(&pool, &secret).await;
@@ -92,7 +92,7 @@ async fn vlt_005_a_reveal_takes_the_code_of_the_sign_in_for_5_minutes_then_a_new
     assert!(!written.contains(&fresh), "{written}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_005_five_wrong_codes_sign_the_login_out(pool: PgPool) {
     let secret = enrol(&pool).await;
     let (hub, token) = signed_in_with_code(&pool, &secret).await;
@@ -119,7 +119,7 @@ async fn vlt_005_five_wrong_codes_sign_the_login_out(pool: PgPool) {
     assert_eq!(warned, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vlt_005_a_reveal_is_refused_with_no_totp_with_an_api_key_and_on_a_hosted_hub(
     pool: PgPool,
 ) {

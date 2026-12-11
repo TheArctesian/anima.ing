@@ -60,7 +60,7 @@ fn urls(list: &Value) -> Vec<&str> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn web_001_and_002_a_device_reads_its_interfaces_in_creation_order_and_its_suggestions(
@@ -84,7 +84,7 @@ async fn web_001_and_002_a_device_reads_its_interfaces_in_creation_order_and_its
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn web_001_and_002_a_device_with_none_gets_empty_lists(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn web_001_and_002_a_device_with_none_gets_empty_lists(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn api_005_interfaces_and_suggestions_cost_a_constant_few_statements_for_13_or_163_devices(

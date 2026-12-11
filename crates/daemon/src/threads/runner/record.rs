@@ -7,7 +7,9 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use agent_threads::control::terminal::scripts::Script;
-use agent_threads::control::{Change, Limits, Listing, Project, Queued, RunState, Workspace};
+use agent_threads::control::{
+    Change, Limits, Listing, ProfileRow, Project, Queued, RunState, Workspace,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -35,6 +37,9 @@ pub struct Record {
     pub project_scripts: BTreeMap<PathBuf, Vec<Script>>,
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     pub(super) script_receipts: VecDeque<ScriptReceipt>,
+    /// The named account profiles of the programs (R-784); a record of before has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileRow>,
 }
 
 impl Default for Record {
@@ -46,6 +51,7 @@ impl Default for Record {
             projects: Vec::new(),
             project_scripts: BTreeMap::new(),
             script_receipts: VecDeque::new(),
+            profiles: Vec::new(),
         }
     }
 }
@@ -262,6 +268,7 @@ impl Runner {
             projects: self.projects.clone(),
             project_scripts: self.project_scripts.clone(),
             script_receipts: self.project_runs.receipts(),
+            profiles: self.profiles.named().to_vec(),
         };
         write_record(&self.dir, &record)
     }

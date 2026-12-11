@@ -11,6 +11,7 @@ use std::time::Duration;
 use agent_threads::control::{self, Action, Call, Outcome, Reply};
 use agent_threads::drive::Program;
 use daemon_core::agent_usage::Source;
+use daemon_core::agent_usage::account::ProfileHandle;
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::UnixStream;
 
@@ -36,6 +37,7 @@ pub(super) async fn accounts(env: impl Fn(&str) -> Option<String>) -> Option<Vec
                 Some(ProgramAccount {
                     source: source_of(row.program)?,
                     facts: row.facts,
+                    profile: row.profile.as_deref().and_then(ProfileHandle::parse),
                 })
             })
             .collect(),

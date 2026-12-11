@@ -18,6 +18,8 @@ fn only_the_current_publishable_project_program_pair_can_start() {
         program: Program::ClaudeCode,
         folder: a.clone(),
         access: Mode::FullAccess,
+        session: None,
+        unattended: false,
     };
     let candidates = candidates(&launch, b, project);
     assert!(!Policy::read(&home, user.clone()).starts_enabled());
@@ -107,3 +109,5 @@ fn candidates(launch: &LaunchParameters, b: PathBuf, project: Uuid) -> [Target; 
         },
     ]
 }
+
+mod sessions;

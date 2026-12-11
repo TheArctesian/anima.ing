@@ -61,6 +61,7 @@ describe('TH183: the threads of the other nodes, mixed into the inbox', () => {
 
   it('a node that the hub does not list keeps its threads under a plain name', () => {
     expect(tagOf('gone', NODES)).toEqual({ id: 'gone', name: 'Another computer', here: false });
+    expect(tagOf(null, NODES)).toEqual({ id: 'hub', name: 'On the hub', here: false });
   });
 
 });

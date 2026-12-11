@@ -18,7 +18,7 @@ async fn refusal(hub: &Router, headers: &[(&str, &str)], digest: Value) -> Value
     answer["data"]["installCatalogueEntry"]["refusal"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sf_revlsform_a_person_in_the_browser_passes_the_shell_gate_and_names_the_digest(
     pool: PgPool,
 ) {

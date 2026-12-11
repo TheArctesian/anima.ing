@@ -33,7 +33,7 @@ async fn refusal(hub: &Router, headers: &[(&str, &str)], access: &str) -> (Strin
 
 // A hub that is not on Unix refuses every route before it asks who adds it (R-366).
 #[cfg(unix)]
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sf_revroutestepup_each_signed_in_caller_passes_to_the_second_factor(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -69,7 +69,7 @@ async fn sf_revroutestepup_each_signed_in_caller_passes_to_the_second_factor(poo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sf_revroutestepup_an_api_key_adds_no_route(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -133,7 +133,7 @@ async fn removals(pool: &PgPool) -> Vec<Value> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sf_revroutestepup_a_signed_in_token_removes_a_route_with_no_second_factor(pool: PgPool) {

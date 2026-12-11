@@ -91,7 +91,7 @@ async fn take(work: &Work, token: &str, claim: &Value, id: Uuid) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn mixed_local_work_off_allows_only_advertised_reductions_on_the_right_device(pool: PgPool) {
@@ -143,7 +143,7 @@ async fn mixed_local_work_off_allows_only_advertised_reductions_on_the_right_dev
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn device_policy_checks_power_and_shares_but_keeps_reducing_work_available(pool: PgPool) {
@@ -220,7 +220,7 @@ fn host_offer(mut claim: Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn container_priority_and_model_leases_are_independent_of_job_slots(pool: PgPool) {
@@ -269,7 +269,7 @@ async fn container_priority_and_model_leases_are_independent_of_job_slots(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn manual_and_cooldown_work_off_block_new_model_claims(pool: PgPool) {

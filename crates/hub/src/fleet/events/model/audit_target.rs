@@ -1,7 +1,7 @@
 //! What an audit entry is about (LOG-005).
 
 use crate::ids::{
-    ApiKeyId, ArchiveId, AttachmentId, BuildJobId, BuilderId, ChannelId, CheckId, DeviceId,
+    ApiKeyId, ArchiveId, AttachmentId, BotId, BuildJobId, BuilderId, ChannelId, CheckId, DeviceId,
     IngestTokenId, JobId, KeyOfferId, OperationalKeyId, OperatorId, PlaceId, ProjectGroupId,
     ProjectId, ProposalId, RecordLinkId, ReleaseId, ReminderRuleId, RepositoryId, SealedRecordId,
     SessionId, SiteId, SourceAccountId, WindowId,
@@ -65,6 +65,8 @@ pub enum AuditTarget {
     VaultKeyOffer(KeyOfferId),
     /// A job of the work route (K10 Section 10).
     Job(JobId),
+    /// A bot of Code; the change never holds its instructions (THR-280).
+    Bot(BotId),
 }
 
 impl AuditTarget {
@@ -105,6 +107,7 @@ impl AuditTarget {
             Self::SealedRecord(_) => "sealed_record",
             Self::VaultKeyOffer(_) => "vault_key_offer",
             Self::Job(_) => "job",
+            Self::Bot(_) => "bot",
         }
     }
 
@@ -144,6 +147,7 @@ impl AuditTarget {
             Self::SealedRecord(id) => id.to_string(),
             Self::VaultKeyOffer(id) => id.to_string(),
             Self::Job(id) => id.to_string(),
+            Self::Bot(id) => id.to_string(),
         }
     }
 }

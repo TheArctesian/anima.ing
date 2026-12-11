@@ -5,7 +5,7 @@ use sqlx::PgPool;
 
 use super::harness::{data, now, only_error, schema_with_bus, validation_fields};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_045_the_hub_device_refuses_each_way_in(pool: PgPool) {
     let (schema, bus) = schema_with_bus(&pool);
     let mut conn = pool.acquire().await.unwrap();

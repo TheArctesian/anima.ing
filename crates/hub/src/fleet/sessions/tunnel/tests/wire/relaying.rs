@@ -22,7 +22,7 @@ const OPCODES: [&str; 7] = [
 ];
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_010_gw_011_gw_014_ra_008_one_full_rdp_session(pool: PgPool) {
@@ -101,7 +101,7 @@ async fn gw_010_gw_011_gw_014_ra_008_one_full_rdp_session(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_010_vnc_args_get_one_value_each(pool: PgPool) {
@@ -121,7 +121,7 @@ async fn gw_010_vnc_args_get_one_value_each(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_4_the_client_gets_one_nop_per_gateway_silence(pool: PgPool) {
@@ -137,7 +137,7 @@ async fn k4_4_the_client_gets_one_nop_per_gateway_silence(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_4_guacd_traffic_holds_the_nop_back(pool: PgPool) {
@@ -153,7 +153,7 @@ async fn k4_4_guacd_traffic_holds_the_nop_back(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_011_r_018_an_out_of_bounds_size_is_dropped_not_forwarded(pool: PgPool) {
@@ -180,7 +180,7 @@ async fn gw_011_r_018_an_out_of_bounds_size_is_dropped_not_forwarded(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn h_3_r_039_a_message_over_64_kib_is_1002_protocol_error_and_never_reaches_guacd(
@@ -201,7 +201,7 @@ async fn h_3_r_039_a_message_over_64_kib_is_1002_protocol_error_and_never_reache
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_039_a_text_message_that_is_not_utf_8_is_1002_protocol_error(pool: PgPool) {
@@ -214,7 +214,7 @@ async fn r_039_a_text_message_that_is_not_utf_8_is_1002_protocol_error(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_the_clients_disconnect_reaches_guacd_once(pool: PgPool) {
@@ -226,7 +226,7 @@ async fn k4_5_the_clients_disconnect_reaches_guacd_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_046_gw_014_r_035_a_non_bmp_title_cannot_forge_client_instructions(pool: PgPool) {

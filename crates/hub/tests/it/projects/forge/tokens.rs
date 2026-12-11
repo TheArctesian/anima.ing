@@ -71,7 +71,7 @@ fn script(forge: &Forge) {
     forge.ok("/actions/runs/3", &run(3));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_every_live_read_answers_a_login_token_and_both_key_scopes(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);
@@ -98,7 +98,7 @@ async fn d_23_every_live_read_answers_a_login_token_and_both_key_scopes(pool: Pg
 
 /// No document shape reaches a root closed to an API key: an alias, a fragment, a second
 /// operation or a root `__typename` beside it (K-E1 Section 13.5).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_an_api_key_reaches_no_closed_root_by_any_document_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     let write = key(&forge, "WRITE").await;

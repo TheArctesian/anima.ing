@@ -15,7 +15,7 @@ fn mobile() -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn mobile_inventory_replaces_failures_and_clears_on_daemon_downgrade(pool: PgPool) {

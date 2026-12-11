@@ -1,0 +1,4 @@
+# `anima code bot run`: one run now, as a trigger of the kind MANUAL (TH193).
+mutation BotRun($input: RunBotInput!) {
+  runBot(input: $input) { id kind reference repositoryId author authorLogin at outcome reason thread }
+}

@@ -40,7 +40,7 @@ async fn warnings(publishing: &Publishing) -> Vec<String> {
 }
 
 /// On the last try the feed write lands, but its answer and the read-back are both lost.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_job_that_fails_after_its_feed_was_sent_keeps_its_files(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -65,7 +65,7 @@ async fn d_25_a_job_that_fails_after_its_feed_was_sent_keeps_its_files(pool: PgP
     assert!(publishing.fake.with(|store| store.deletes.is_empty()));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_later_try_publishes_a_sent_feed_that_landed(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -86,7 +86,7 @@ async fn d_25_a_later_try_publishes_a_sent_feed_that_landed(pool: PgPool) {
     assert_eq!(feeds, 1, "the feed is confirmed, not written again");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_feed_in_flight_past_a_takeover_names_files_that_stay(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -117,7 +117,7 @@ async fn d_25_a_feed_in_flight_past_a_takeover_names_files_that_stay(pool: PgPoo
 }
 
 /// With a minute of hold left after its reads, the try copies nothing.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_try_writes_only_while_its_hold_outlasts_the_write(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -155,7 +155,7 @@ async fn sweep_apart(publishing: &Publishing, hub: DateTime<Utc>, r2: DateTime<U
 }
 
 /// The hub's clock runs ahead of R2's, so a builder's URL still works while the hub publishes.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_28_a_file_changed_after_its_check_is_reported(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     publishing.release("0.1.12", "LINUX_X86_64").await;
@@ -196,7 +196,7 @@ async fn d_28_a_file_changed_after_its_check_is_reported(pool: PgPool) {
     assert!(!warned[0].contains("SHA256SUMS"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_28_an_unchanged_publish_warns_of_nothing(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;

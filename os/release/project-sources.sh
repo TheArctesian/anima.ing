@@ -6,7 +6,7 @@ mkdir -p "$destination/crates"
 cp "$root"/{Cargo.toml,Cargo.lock,rust-toolchain.toml} "$destination/"
 crates=(
   anima-applications anima-osd anima-os-session anima-os-update anima-os-install
-  anima-os-maintenance anima-os-execution anima-os-storage
+  anima-os-maintenance anima-os-execution anima-os-storage anima-os-hardware
   agent-threads anima-applications-wire compose-rules daemon-core oci-artifact
   power redaction remote-login
 )

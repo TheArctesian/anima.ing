@@ -11,7 +11,7 @@ fn refusal(code: &str) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_11_the_token_is_the_credential_and_names_the_one_device_that_can_claim(pool: PgPool) {
@@ -34,7 +34,7 @@ async fn k10_11_the_token_is_the_credential_and_names_the_one_device_that_can_cl
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_4_a_machine_whose_switch_is_off_or_that_is_not_clean_gets_no_job(pool: PgPool) {
@@ -52,7 +52,7 @@ async fn k10_4_a_machine_whose_switch_is_off_or_that_is_not_clean_gets_no_job(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_7_a_report_of_a_machine_that_does_not_hold_the_job_is_not_holder(pool: PgPool) {
@@ -78,7 +78,7 @@ async fn k10_7_a_report_of_a_machine_that_does_not_hold_the_job_is_not_holder(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_11_a_machine_that_refuses_five_jobs_in_one_hour_gets_no_work_for_one_hour(
@@ -106,7 +106,7 @@ async fn k10_11_a_machine_that_refuses_five_jobs_in_one_hour_gets_no_work_for_on
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn k10_8_no_secret_is_given_and_the_refusal_does_not_say_why(pool: PgPool) {

@@ -1,0 +1,15 @@
+# `anima code bot list`, and the lookup of a bot by its ID or name.
+query BotList {
+  bots {
+    id
+    name
+    handle
+    program
+    state
+    reason
+    revision
+    workers
+    activeRun
+    skippedWhilePaused
+  }
+}

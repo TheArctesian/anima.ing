@@ -37,7 +37,7 @@ fn names_only_the_check(log: &str, check: &str, fault: &str, hidden: &[&str]) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_104_an_unreadable_notification_state_keeps_the_beat_and_logs_only_the_check_id(
@@ -78,7 +78,7 @@ async fn fail_outbox_inserts(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn r_104_a_statement_that_fails_inside_observe_keeps_the_beat_and_its_state(pool: PgPool) {

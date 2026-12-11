@@ -50,7 +50,7 @@ fn forbidden(response: &Value, what: &str) {
     assert!(response["data"].is_null(), "{what}: {response}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_102_a_write_api_key_may_not_enrol_revoke_publish_or_cancel(pool: PgPool) {
     let operator = operator(&pool).await;
     let key = write_key(&pool).await;
@@ -85,7 +85,7 @@ async fn r_102_a_write_api_key_may_not_enrol_revoke_publish_or_cancel(pool: PgPo
     assert_eq!(state, "queued");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_write_api_key_may_not_claim_a_job(pool: PgPool) {
     let operator = operator(&pool).await;
     let key = write_key(&pool).await;
@@ -94,7 +94,7 @@ async fn bld_022_a_write_api_key_may_not_claim_a_job(pool: PgPool) {
     forbidden(&claim(&hub, &key).await, "claimBuildJob");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_108_only_a_builder_token_may_get_upload_urls(pool: PgPool) {
     let operator = operator(&pool).await;
     let key = write_key(&pool).await;
@@ -112,7 +112,7 @@ async fn r_108_only_a_builder_token_may_get_upload_urls(pool: PgPool) {
     assert_eq!(count(&pool, "builds.job_files").await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_reaches_no_root_by_fragment_or_introspection(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -132,7 +132,7 @@ async fn bld_022_a_builder_token_reaches_no_root_by_fragment_or_introspection(po
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_reaches_nothing_over_the_socket(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

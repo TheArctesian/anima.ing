@@ -61,7 +61,7 @@ async fn after_resize(pool: &PgPool, text: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_text_that_is_not_json_is_protocol_error(pool: PgPool) {
@@ -69,7 +69,7 @@ async fn k4_8_4_text_that_is_not_json_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_an_unknown_type_is_protocol_error(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn k4_8_4_an_unknown_type_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_gw_013_an_extra_field_is_protocol_error(pool: PgPool) {
@@ -89,7 +89,7 @@ async fn k4_8_4_gw_013_an_extra_field_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_a_size_out_of_range_is_protocol_error(pool: PgPool) {
@@ -97,7 +97,7 @@ async fn k4_8_4_a_size_out_of_range_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_text_over_256_bytes_is_protocol_error(pool: PgPool) {
@@ -106,7 +106,7 @@ async fn k4_8_5_text_over_256_bytes_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_binary_message_over_64_kib_is_protocol_error(pool: PgPool) {
@@ -116,7 +116,7 @@ async fn k4_8_5_a_binary_message_over_64_kib_is_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_message_over_64_kib_across_fragments_is_protocol_error(pool: PgPool) {
@@ -126,7 +126,7 @@ async fn k4_8_5_a_message_over_64_kib_across_fragments_is_protocol_error(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_a_message_of_64_kib_across_fragments_reaches_the_device_whole(pool: PgPool) {
@@ -145,7 +145,7 @@ async fn k4_8_5_a_message_of_64_kib_across_fragments_reaches_the_device_whole(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_text_that_is_not_utf_8_is_protocol_error(pool: PgPool) {
@@ -168,7 +168,7 @@ async fn before_resize(pool: &PgPool, binary: bool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_bytes_before_the_first_resize_are_protocol_error(pool: PgPool) {
@@ -176,7 +176,7 @@ async fn k4_8_4_bytes_before_the_first_resize_are_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_4_a_ping_before_the_first_resize_is_protocol_error(pool: PgPool) {

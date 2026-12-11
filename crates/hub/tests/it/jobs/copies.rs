@@ -94,7 +94,7 @@ async fn run(work: &Work, token: &str, states: &[&str], last: Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: sqlx::PgPool) {
@@ -162,7 +162,7 @@ async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn pull_009_a_removal_deletes_the_copy_on_its_machine(pool: sqlx::PgPool) {

@@ -59,7 +59,7 @@ async fn enrolled(pool: &PgPool) -> bool {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_operator_totp_refuses_to_print_the_uri_into_a_pipe(pool: PgPool) {
     set_operator(&pool).await;
     let (ok, stdout, stderr) = hub_command(&pool, &["operator", "totp", USERNAME]);
@@ -72,7 +72,7 @@ async fn log_007_operator_totp_refuses_to_print_the_uri_into_a_pipe(pool: PgPool
     assert!(!enrolled(&pool).await, "nothing was enrolled");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_operator_totp_disable_turns_the_second_factor_off(pool: PgPool) {
     enrol(&pool).await;
     let (ok, stdout, stderr) = hub_command(&pool, &["operator", "totp", USERNAME, "--disable"]);
@@ -87,7 +87,7 @@ async fn sec_002_operator_totp_disable_turns_the_second_factor_off(pool: PgPool)
     assert_eq!(stderr.trim(), "anima-hub: No operator has this username.");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_operator_totp_without_a_username_is_a_usage_error(pool: PgPool) {
     set_operator(&pool).await;
     for args in [
@@ -105,7 +105,7 @@ async fn sec_002_operator_totp_without_a_username_is_a_usage_error(pool: PgPool)
     assert!(!enrolled(&pool).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_003_operator_show_prints_the_operator_and_its_second_factor(pool: PgPool) {
     let show = |pool: &PgPool| {
         let (ok, stdout, stderr) = hub_command(pool, &["operator", "show"]);
@@ -136,7 +136,7 @@ async fn operators(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_totp_new_prints_a_secret_and_saves_nothing(pool: PgPool) {
     let (secret, uri) = new_totp(&pool, "ada");
     assert_eq!(secret.len(), 32);
@@ -155,7 +155,7 @@ fn create(pool: &PgPool, password: &str, secret: &str, typed: &str) -> (bool, St
     hub_command_with(pool, &["operator", "create", USERNAME], input.as_bytes())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_log_007_operator_create_with_a_wrong_code_saves_nothing_and_echoes_nothing(
     pool: PgPool,
 ) {
@@ -181,7 +181,7 @@ async fn frn_004_log_007_operator_create_with_a_wrong_code_saves_nothing_and_ech
     assert_eq!(operators(&pool).await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_operator_create_saves_both_factors_and_the_password_signs_in(pool: PgPool) {
     let (secret, uri) = new_totp(&pool, USERNAME);
     let secret_bytes = secret_of(&uri);
@@ -217,7 +217,7 @@ fn pseudo_terminal() -> (std::os::fd::OwnedFd, std::fs::File) {
 }
 
 #[cfg(unix)]
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_operator_create_refuses_a_terminal_that_would_echo_the_secrets(pool: PgPool) {
     let (_controller, terminal) = pseudo_terminal();
     let (ok, stdout, stderr) = run_hub(
@@ -232,7 +232,7 @@ async fn log_007_operator_create_refuses_a_terminal_that_would_echo_the_secrets(
     assert_eq!(operators(&pool).await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_9_operator_totp_disable_signs_every_client_out(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, Utc::now());

@@ -3,7 +3,8 @@
 use std::fs;
 use std::time::Instant;
 
-use daemon_core::inventory::{Reason, Tool, ToolName, Verdict};
+use daemon_core::agents;
+use daemon_core::inventory::{PROBES, Reason, Tool, ToolName, Verdict};
 use rustix::process::{Pid, test_kill_process};
 
 use super::*;
@@ -220,4 +221,36 @@ async fn cap_020_the_probes_of_a_system_make_its_inventory() {
         inventory.build_targets,
         ["wasm32-unknown-unknown", "x86_64-unknown-linux-gnu"]
     );
+}
+
+/// `BI2a`, `BI2b`: the probe of each catalog recipe finds a fake program of its name and reads
+/// its version, with an empty home of its own (BOT-022, BOT-070, CAP-025). The fake prints the
+/// real output only when its home is empty, so a probe that leaked a login would fail.
+#[tokio::test]
+async fn bot_070_the_probe_of_each_recipe_reads_a_fake_program_with_an_empty_home() {
+    let folder = tempfile::tempdir().expect("a folder");
+    let found = search(&[folder.path()]);
+    for (recipe, output, version) in [
+        (&agents::CLAUDE_CODE, "2.1.311 (Claude Code)", "2.1.311"),
+        (&agents::CODEX, "codex-cli 0.169.0", "0.169.0"),
+    ] {
+        let probe = PROBES
+            .iter()
+            .find(|probe| probe.tool == recipe.tool)
+            .expect("a probe");
+        script(
+            folder.path(),
+            probe.program.name,
+            &format!(
+                "if [ -z \"$(ls -A \"$HOME\")\" ]; then echo \"{output}\"; else echo home; fi"
+            ),
+        );
+        let outcome = run(probe.program, probe.own_home, &found).await;
+        let tool = probe.tool(&outcome).expect("found");
+        assert_eq!(
+            tool.verdict,
+            Verdict::Usable(version.to_owned()),
+            "{output}"
+        );
+    }
 }

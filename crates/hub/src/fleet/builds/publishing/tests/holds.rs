@@ -116,21 +116,21 @@ async fn finish(pool: &PgPool, outcome: Outcome) {
         .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_25_a_taken_over_try_leaves_the_job_unlocked(pool: PgPool) {
     publishing_job(&pool, 1).await;
     finish(&pool, Outcome::TakenOver).await;
     assert!(!row_locked((*pool.connect_options()).clone(), JOB));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_25_a_try_a_later_one_replaced_leaves_the_job_unlocked(pool: PgPool) {
     publishing_job(&pool, 2).await;
     finish(&pool, Outcome::Unavailable("bucket read")).await;
     assert!(!row_locked((*pool.connect_options()).clone(), JOB));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_43_a_refused_request_for_upload_urls_leaves_the_job_unlocked(pool: PgPool) {
     queued_job(&pool, JOB).await;
     let tokens = tempfile::tempdir().unwrap();
