@@ -1,0 +1,80 @@
+# The Mac runner of the gates
+
+This folder runs the job `macos` of the workflow `gates` (`.github/workflows/gates.yml`) on a Mac of the
+operator, in a new throwaway virtual machine (VM) for each job. It is task B8y of
+[projects-and-builds-plan.md](../../docs/plans/projects-and-builds-plan.md), under ruling R-805 of
+[rulings.md](../../docs/rulings.md).
+
+| File | What it does |
+| --- | --- |
+| `build-image` | Makes the base VM `anima-gate-base` one time from a pinned Cirrus Labs image, and runs `prepare-vm` in it. |
+| `prepare-vm` | Runs in the base VM: PostgreSQL 17, rustup with the Rust version of `rust-toolchain.toml`, and the runner of GitHub Actions (pinned version and SHA-256). |
+| `run-jobs` | The loop: clone the base VM, start it, get a just-in-time runner configuration, run one job, stop and delete the VM. |
+| `ing.anima.gate-runner.plist` | The LaunchAgent that keeps `run-jobs` running. |
+
+## The switch
+
+The repository variable `ANIMA_MAC_RUNNER` selects the machine of the job `macos`:
+
+- `on`: the labels `self-hosted`, `macOS`, `ARM64` and `anima-vm`, that is this Mac.
+- each other value, or no variable: `macos-15` of GitHub.
+
+While the switch is `on` and this Mac is off line, the job waits in the queue of GitHub. It does not go back to
+`macos-15` by itself. Set the variable to `off` when the Mac will be off line:
+`gh variable set ANIMA_MAC_RUNNER --body off --repo TheArctesian/anima.ing`.
+
+### The nightly Mac build
+
+A second variable, `ANIMA_MAC_NIGHTLY_RUNNER`, moves only the Mac build of the nightly (the job `build` of
+`.github/workflows/nightly.yml`, target `darwin-universal`) to the same labels (R-805, point 5). The Linux
+build, the signing of the updater files and the publish stay on GitHub. This job gets the Apple signing certificate and
+the Apple notary account: `deploy/bin/nightly-macos` puts them in a temporary keychain of the VM, and the VM is deleted
+after the job. As with the gates, the job waits in the queue while the switch is `on` and the Mac is off line:
+`gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing`. The staging qualification calls
+the nightly from `main`, so the switch acts only after this change is on `main`.
+
+The switch applies to each run of the workflow `gates`, also when the train, the staging qualification, the release or
+the Android release calls it. None of these workflows has a `pull_request` trigger (a test of
+`deploy/test/gates-workflow.test.ts` holds this), so no job of a fork reaches the Mac (PRO-070).
+
+## Install
+
+You need a Mac with Apple silicon, macOS 13 or later, about 150 GB of free disk, and the `gh` login of an account that
+can administer the repository.
+
+1. Install the tools: `brew tap openai/tools`, `brew trust --formula openai/tools/tart openai/tools/softnet`, then `brew install openai/tools/tart gh` (Cirrus Labs moved tart from `cirruslabs/cli` to `openai/tools`; Homebrew asks to trust a new tap).
+2. Sign in: `gh auth login`. Check: `gh api repos/TheArctesian/anima.ing/actions/runners --jq .total_count`
+   prints a number. The loop uses this login to ask for each runner configuration.
+3. In a checkout of the repository on `dev`, make the base VM: `sh deploy/gate-runner/build-image`. The first run
+   downloads the image (about 60 GB). It ends with `build-image: anima-gate-base is ready`. To give the VM a larger
+   disk, set `ANIMA_GATE_DISK_GB` (for example `ANIMA_GATE_DISK_GB=200`) for this command.
+4. Try one job by hand: `sh deploy/gate-runner/run-jobs --once`, then in a second terminal
+   `gh workflow run gates.yml --ref dev --repo TheArctesian/anima.ing` with the switch `on` (step 6). The log
+   says `runner ... waits for a job`, then `ended with status 0`, then `deleted ...`.
+5. Install the LaunchAgent, from the root of the checkout:
+
+   ```sh
+   sed -e "s|@CHECKOUT@|$PWD|g" -e "s|@HOME@|$HOME|g" deploy/gate-runner/ing.anima.gate-runner.plist \
+     > ~/Library/LaunchAgents/ing.anima.gate-runner.plist
+   launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/ing.anima.gate-runner.plist
+   ```
+
+   The log is `~/Library/Logs/anima-gate-runner.log`. The agent runs only while you are signed in to the Mac.
+6. Turn the switch on: `gh variable set ANIMA_MAC_RUNNER --body on --repo TheArctesian/anima.ing`.
+
+## Change or remove
+
+- After a change of `rust-toolchain.toml`, of the image or of the runner pin: stop the agent
+  (`launchctl bootout "gui/$(id -u)/ing.anima.gate-runner"`), run `tart delete anima-gate-base` and `build-image`
+  again, and start the agent again (step 5). A job also works with an old base VM: rustup then installs the
+  new Rust version in the job, which takes longer.
+- To remove: set the switch to `off`, run `launchctl bootout "gui/$(id -u)/ing.anima.gate-runner"`, delete
+  `~/Library/LaunchAgents/ing.anima.gate-runner.plist`, and run `tart delete anima-gate-base`.
+
+## What each job gets
+
+- A new clone of the base VM. Nothing of an earlier job stays: no build cache, no checkout, no credential.
+- One just-in-time configuration of an ephemeral runner. It is given to the VM on standard input and is never in a
+  file, an argument of a process of the host or a log (LOG-007). The runner ends after one job.
+- The workflow `gates` gives the job no secret and only a read token (PRO-044). The nightly Mac build gets the Apple
+  signing secrets of the environment `release`; they live only in that VM.
