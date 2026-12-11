@@ -5,6 +5,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
 A2 amendment: **accepted**, R-809 (operator, 2026-12-06, CON-001), the paragraph "The recipe `desktop_release` (A2 amendment)" of Section 6.1 and the change of the default of `buildRecipes` in the source-build placement amendment. The text is Sections A2.2 and A2.3 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), after two reads by reviewers separate from the writer (its Section A2.8).
+Version 0.9: **accepted**, R-NEW-h16adopt (operator, 2026-12-10, CON-001): the list of adopted projects that a machine reports in a claim (task H16, HOST-031, R-211), in Section 7, "The adopted list", and in one sentence of Sections 2 and 4. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read it (R-251).
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -49,7 +50,7 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 | Route | Body limit | Success |
 | --- | --- | --- |
-| `POST /work/v1/claim` | 8 KiB | 204, empty; or 200, `Item` |
+| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.9, Section 7) | 204, empty; or 200, `Item` |
 | `POST /work/v1/report` | 96 KiB | 200, `Reported` |
 | `POST /work/v1/secret` | 4 KiB | 200, `Secret` |
 
@@ -188,6 +189,9 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - An item of a container type has no member `repository`, `project` is null, and `secrets` names
   only the two purposes of Section 8. The machine refuses one that breaks this
   (`member_unknown`).
+
+**The adopted list (version 0.9).** A claim whose `applications` is `on` can have the member
+`adopted`. Section 7, "The adopted list", gives its form and its rules.
 
 ## 5. What the daemon does with an item
 
@@ -1055,6 +1059,53 @@ holds no output of the Docker program and no text of a file."
   the hub sends 0 for each, and the machine ignores them. The placement does not compare
   `free.memoryBytes` and `free.diskBytes` with them for the kind `host`.
 
+**The adopted list (version 0.9).** The machine reports which Compose projects the owner adopted
+at the machine (Section 6.4.7), so that the screen of the hub can mark them and show their recorded
+paths before an `adopted_apply` (R-NEW-h16adopt). The report goes in the claim (Section 4), because a
+claim is the one message that a machine sends when it holds no item.
+
+- `Claim` gains the optional member `adopted`:
+
+  ```json
+  "adopted": { "complete": true, "projects": [ { "name": "tracks", "folder": "/srv/tracks", "files": ["/srv/tracks/compose.yaml"] } ] }
+  ```
+
+- The applications program gives the list to the daemon on its socket, from its settings (Section
+  6.4.2). It gives each adopted project that passes each check of the hub in this list, with its
+  recorded folder and its recorded files, in the order of the names. It leaves out each other
+  project, and each project that does not fit in 64 KiB of the member as UTF-8 JSON as sent; it
+  then sets `complete` to false. The list holds no other value of the settings, no text of a file
+  and no value of a variable (SF-NEW-h16stall, SF-NEW-h16size).
+- The daemon asks the applications program for the list at most once in each minute, and compares
+  it with the list that it last sent (SF-NEW-h16cadence). It sends `adopted` only in a claim whose
+  `applications` is `on`: in the first such claim after the daemon starts, in the first claim after
+  the list changed, and at least once in each hour. It sends it again in each next claim until the
+  hub answered 200 or 204 to a claim with it. When the hub answers 400 or 413 to a claim with
+  `adopted`, the daemon sends its next claims without the member, and sends it again only after
+  the list changed or an hour passed (SF-NEW-h16stall). The other claims have no member `adopted`.
+- The hub checks the member: `complete` is a truth value; at most 256 projects; each `name` has the
+  form of a Compose project name (1 to 63 characters of `a` to `z`, `0` to `9`, `-` and `_`, the
+  first a letter or a digit) and does not start with `anima-`; no name is there two times;
+  `folder` and each of 1 to 16 `files` start with `/`, are at most 1,024 bytes of UTF-8, and have
+  no character of the Unicode classes Cc, Cf, Zl or Zp; no other member. Else the hub answers
+  `400 MALFORMED`, keeps the list that it had, and gives no item to that claim.
+- The hub replaces the list of the device with the list of each claim that it accepts with the
+  member, and writes it only when it is different from the stored list (SF-NEW-h16load). It
+  deletes the list of the device at a claim whose `applications` is `off`, and when the device is
+  removed.
+- The list is text from the machine. Each reader gives it as data in named fields, never as an
+  instruction (MCP-008). An MCP tool gives a path only with the mark of text that is not trusted
+  (SF-010, SF-NEW-h16inject). A path can show the name of an account of the machine to each reader
+  of K1; the screen gives the paths only on the page of the project. The hub uses the list only to mark a project on the screen and to show its
+  recorded paths. It does not use the list to decide whether it makes an `adopted_apply` item, and
+  it never sends the list back to a machine: the applications program decides from its own
+  settings (Section 6.4.7) and refuses a project that is not adopted (`not_adopted`). A program
+  that has the daemon token can send a false list (R-236); that changes only what the screen
+  shows.
+- A project is "adopted" on the screen when it is in the list; "not adopted" when it is not in the
+  list and `complete` is true; "not known" when it is not in the list and `complete` is false, or
+  when the device sent no list (SF-NEW-h16state).
+
 ## 8. A secret for one job
 
 A secret reaches a machine only through this route, for one item, to its holder (JOB-010, PRO-012).
@@ -1177,6 +1228,8 @@ Version 0.4 (2026-11-19) is the second part of the same ruling, R-209, with the 
 Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections of the fourth read (SF-070 to SF-089) and the two changes that the owner of this file asked for. The reviewer was a separate agent of the session that wrote Section 6.4; the owner of this file (the session of the runner path) agreed to the nine points outside Section 6.4 and did not review the security of Section 6.4.
 
 Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
+
+Version 0.9 (2026-12-04, renumbered from 0.6 on 2026-12-10 after versions 0.6 and 0.7 of R-689 and R-750, and 0.8 of the public ports of task H21) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) for task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md). It is R-NEW-h16adopt (operator, 2026-12-10). It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-NEW-h16stall, SF-NEW-h16size, SF-NEW-h16number, SF-NEW-h16state, SF-NEW-h16cadence, SF-NEW-h16inject and SF-NEW-h16load of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
 
 ## 15. The key of a device (version 0.7, task W7)
 

@@ -1,4 +1,5 @@
 //! Run a managed Compose apply on the authenticated owner socket.
+pub mod adoption;
 #[cfg(target_os = "linux")]
 mod cutover;
 pub(in crate::control) mod health;

@@ -3,6 +3,7 @@
 //! can hold a secret (D-23, MCP-004).
 
 mod actions;
+mod adopted;
 mod apply;
 mod back;
 mod compose_file;
@@ -78,6 +79,17 @@ impl Query {
         if ctx.look_ahead().field("managedApplicationId").exists() {
             managed::mark(reach.db, device, &mut containers).await?;
         }
+        let look = ctx.look_ahead();
+        if [
+            "composeAdopted",
+            "composeAdoptedWorkingDir",
+            "composeAdoptedFiles",
+        ]
+        .iter()
+        .any(|field| look.field(field).exists())
+        {
+            adopted::mark(reach.db, device, &mut containers).await?;
+        }
         Ok(containers)
     }
 
@@ -109,6 +121,16 @@ impl Query {
         id: ID,
     ) -> Result<Option<back::ApplicationBackRequest>> {
         back::status(ctx, id).await
+    }
+
+    /// The status of one `adopted_apply`. Null for an unknown ID. Open to each read credential.
+    #[graphql(guard = "Authenticated")]
+    async fn adopted_apply(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<adopted::AdoptedApplyRequest>> {
+        adopted::status(ctx, id).await
     }
 
     /// The status of one application removal. Null for an unknown removal ID.

@@ -48,5 +48,6 @@ pub(super) fn claim(device: uuid::Uuid, free: bool) -> Claim {
         },
         holds: Vec::new(),
         unclean: false,
+        adopted: None,
     }
 }

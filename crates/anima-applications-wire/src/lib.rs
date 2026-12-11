@@ -6,6 +6,12 @@
 //! if the item names it, one length-prefixed environment file. Those two
 //! frames contain the original bytes, including an optional empty file.
 
+mod adopted;
+
+pub use adopted::{
+    AdoptedList, AdoptedProject, MAX_ADOPTED_BYTES, MAX_ADOPTED_FILES, MAX_ADOPTED_PATH_BYTES,
+    MAX_ADOPTED_PROJECTS,
+};
 use serde::{Deserialize, Serialize};
 
 pub const SOCKET: &str = "/run/anima-applications/control.sock";
@@ -14,6 +20,8 @@ pub const MAX_REQUEST_BYTES: usize = 6 * MAX_ITEM_BYTES + 1024;
 pub const MAX_COMPOSE_BYTES: usize = 256 * 1024;
 pub const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
 pub const MAX_REPLY_BYTES: usize = 512;
+/// The reply to [`Command::Adopted`] carries the list (K10 Section 7, "The adopted list").
+pub const MAX_ADOPTED_REPLY_BYTES: usize = MAX_ADOPTED_BYTES + 512;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -28,7 +36,11 @@ pub struct Message {
 pub enum Command {
     Probe,
     ProbeApply,
-    Item { json: String },
+    /// The list of adopted projects, from the settings at the machine.
+    Adopted,
+    Item {
+        json: String,
+    },
 }
 
 #[derive(Deserialize, Serialize)]
@@ -42,6 +54,9 @@ pub enum Decision {
 pub enum Reply {
     Paired,
     ApplyAvailable,
+    Adopted {
+        list: AdoptedList,
+    },
     NeedsFiles,
     Ready,
     Succeeded,

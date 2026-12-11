@@ -152,6 +152,12 @@ pub struct Container {
     pub compose_files: Vec<String>,
     /// The one state of the container's Compose project (HOST-019); `None` with no project.
     pub project_state: Option<ProjectState>,
+    /// Whether the machine reports the project as adopted (K10 Section 7, "The adopted list");
+    /// `None` when it is not known.
+    pub compose_adopted: Option<bool>,
+    /// The folder and the files recorded at the adoption; empty when not adopted.
+    pub adopted_working_dir: Option<String>,
+    pub adopted_files: Vec<String>,
 }
 
 /// One line of a container's log: what the container wrote to either output stream.

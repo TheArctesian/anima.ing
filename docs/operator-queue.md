@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (357)
+## 4. Checks that only the operator can do (358)
 
 | Check | What |
 | --- | --- |
@@ -370,6 +370,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-applicationback | Bring a managed Compose application back to its earlier images |
 | HT-305 | The history of an application in Hosting and the notice of a failed update |
 | HT-264 | Remove of an application in Hosting |
+| HT-NEW-adoptedproject | Start, stop and update of a Compose project adopted at the machine |
 | HT-304 | One toolbar for each list of Hosting |
 | HT-285 | The relay that a real link uses, in the command and in the client |
 | HT-256 | A device that missed a move takes the new address of its hub |

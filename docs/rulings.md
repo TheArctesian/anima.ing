@@ -8148,6 +8148,36 @@ It decides:
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
 
+## R-NEW-h16adopt — Adopted Compose projects: the K1 queue and status and the adopted list of K10
+
+The operator, 2026-12-10, first-hand in the coordinating session, relayed to the session that records it.
+OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md); task H16; HOST-031, R-211, R-232,
+R-235, R-236; CON-001, CMD-030. The row asked whether to approve the change of K1 and K10 of task H16 as written on the
+branch `hosted/h16-adopted` (A, option B of 2026-12-04), the K1 queue and status only (B), or not yet (C). The operator
+answered "A: approve as written".
+
+It decides:
+
+1. OD-NEW-h16adopt is decided as A. The change of K1 is approved under CON-001: the enum `AdoptedAction` (`UP`, `STOP`,
+   `RESTART`), the input `AdoptedApplyInput {deviceId, project, action, pull}`, the type `AdoptedApplyRequest`,
+   `Mutation.queueAdoptedApply` and `Query.adoptedApply(id)`, and the fields `Container.composeAdopted`,
+   `composeAdoptedWorkingDir` and `composeAdoptedFiles`, in `contracts/schema.graphql` and its copy
+   `crates/anima-cli/schema.graphql`.
+2. Only a login, a browser session or the token of the `anima` command queues an `adopted_apply`; never an API key, and
+   no MCP tool. Each read credential can read `adoptedApply`. The hub refuses `pull` without `UP` and each project whose
+   name starts with `anima-`.
+3. The change of K10 is approved as version 0.9 (written as version 0.6 on 2026-12-04 and renumbered after the versions
+   that reached `dev` first): the machine reports its list of adopted projects (the name, the folder and the files) in
+   a claim (Section 7, "The adopted list", and one sentence of Sections 2 and 4). The list is only for the screen: the
+   hub never decides from it, and the machine refuses a project that it did not adopt (`not_adopted`). The findings of
+   the separate reviewer are SF-NEW-h16stall to SF-NEW-h16load of [security-findings.md](security-findings.md).
+4. The adoption is a step at the machine (K10 Section 6.4.7): the command `anima-applications adopt` shows the
+   sentences of Section 6.4.7 and the record, and writes the record only with `--record`. Anima never changes a file of
+   an adopted project (R-211), and an update always gets the newest images (R-232).
+
+It does not decide: the adoption from the hub (option C of 2026-12-04, which R-211 excludes), or a comparison field by
+field for a container that has no configuration hash; the command refuses such a project for now.
+
 ## R-793 — Deterministic checks keep the planning documents from drift
 
 The operator, 2026-12-10, first-hand in chat. The coordinating session showed the summary of the review of the

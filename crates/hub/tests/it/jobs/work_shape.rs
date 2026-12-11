@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Each known work type, in the order of [`position`].
-const EACH: [WorkType; 19] = [
+const EACH: [WorkType; 20] = [
     WorkType::Build,
     WorkType::Runner,
     WorkType::ContainerAction,
@@ -18,6 +18,7 @@ const EACH: [WorkType; 19] = [
     WorkType::ApplicationBack,
     WorkType::ApplicationRemove,
     WorkType::DockerPrune,
+    WorkType::AdoptedApply,
     WorkType::ModelReport,
     WorkType::RuntimeInstall,
     WorkType::ModelPull,
@@ -42,18 +43,19 @@ fn position(work_type: WorkType) -> Option<usize> {
         WorkType::ApplicationBack => 4,
         WorkType::ApplicationRemove => 5,
         WorkType::DockerPrune => 6,
-        WorkType::ModelReport => 7,
-        WorkType::RuntimeInstall => 8,
-        WorkType::ModelPull => 9,
-        WorkType::CopyDelete => 10,
-        WorkType::CopyAdopt => 11,
-        WorkType::ServerStart => 12,
-        WorkType::ServerStop => 13,
-        WorkType::ModelLoad => 14,
-        WorkType::ModelUnload => 15,
-        WorkType::ModelMeasure => 16,
-        WorkType::ModelKeep => 17,
-        WorkType::ModelDrain => 18,
+        WorkType::AdoptedApply => 7,
+        WorkType::ModelReport => 8,
+        WorkType::RuntimeInstall => 9,
+        WorkType::ModelPull => 10,
+        WorkType::CopyDelete => 11,
+        WorkType::CopyAdopt => 12,
+        WorkType::ServerStart => 13,
+        WorkType::ServerStop => 14,
+        WorkType::ModelLoad => 15,
+        WorkType::ModelUnload => 16,
+        WorkType::ModelMeasure => 17,
+        WorkType::ModelKeep => 18,
+        WorkType::ModelDrain => 19,
         WorkType::Unknown => return None,
     })
 }
@@ -88,6 +90,7 @@ fn shape(work_type: WorkType) -> Shape {
         WorkType::ApplicationBack | WorkType::ApplicationRemove | WorkType::DockerPrune => {
             host(&[], 600)
         }
+        WorkType::AdoptedApply => host(&[], 1800),
         _ => Shape {
             kind: "model",
             forge: None,

@@ -26,6 +26,7 @@ const DEVICE_READ_TOOLS: [&str; 26] = [
     "anima_application_remove_status",
     "anima_application_source",
     "anima_application_back_status",
+    "anima_adopted_apply_status",
     "anima_compose_check",
     "anima_compose_from_run",
     "anima_catalogue_list",

@@ -1,9 +1,11 @@
 //! Enrolled daemon side of the local hosting control protocol.
+mod adopted;
 mod apply;
+mod causes;
 mod frames;
 mod pairing;
 
-pub(crate) use apply::{ApplyFiles, StagedApply, reason as apply_failure};
+pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
 pub(crate) use frames::read;
 use frames::{frame, send};
 use std::{path::Path, time::Duration};
@@ -18,6 +20,7 @@ use tokio::{net::UnixStream, time};
 use uuid::Uuid;
 
 use crate::config::origin::Origin;
+use causes::{container_refusal, failure};
 
 const CONNECT: Duration = Duration::from_secs(3);
 const PREPARATION: Duration = Duration::from_secs(24);
@@ -198,7 +201,8 @@ pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
                 | "application_apply"
                 | "application_back"
                 | "application_remove"
-                | "docker_prune",
+                | "docker_prune"
+                | "adopted_apply",
         )
     ) || item["kind"] != "host"
         || item["attempt"] != 1
@@ -221,32 +225,6 @@ async fn root_peer(path: &Path) -> Result<UnixStream, Error> {
         return Err(Error::Owner);
     }
     Ok(stream)
-}
-
-fn container_refusal(cause: &str) -> &'static str {
-    match cause {
-        "applications_off" => "applications_off",
-        "busy" => "busy",
-        "no_container" => "no_container",
-        "not_adopted" => "not_adopted",
-        "migration_held" => "migration_held",
-        "protected" => "protected",
-        "start_not_permitted" => "start_not_permitted",
-        "type_unknown" => "type_unknown",
-        "kind_not_permitted" => "kind_not_permitted",
-        "secret_unknown" => "secret_unknown",
-        _ => "member_unknown",
-    }
-}
-
-fn failure(cause: &str) -> &'static str {
-    match cause {
-        "busy" => "busy",
-        "orphan" => "orphan",
-        "limit_seconds" => "limit_seconds",
-        "migration_held" => "migration_held",
-        _ => "step_failed",
-    }
 }
 
 #[cfg(test)]

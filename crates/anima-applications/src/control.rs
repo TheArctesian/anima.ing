@@ -1,4 +1,5 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
+mod adopted;
 pub mod applications;
 mod apply;
 mod back;
@@ -11,6 +12,7 @@ mod socket;
 pub mod terminal;
 mod wire;
 
+pub use apply::adoption;
 #[cfg(target_os = "linux")]
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
@@ -119,8 +121,9 @@ impl HostingControl<'_> {
             return refused(Refusal::MemberUnknown);
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
+        let list = matches!(message.command, Command::Adopted);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
+            Command::Probe | Command::ProbeApply | Command::Adopted => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -132,15 +135,7 @@ impl HostingControl<'_> {
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
         }
-        let probe = if apply_probe {
-            if hosting::available(self.ready.paths()) {
-                Reply::ApplyAvailable
-            } else {
-                refused(Refusal::Busy)
-            }
-        } else {
-            Reply::Paired
-        };
+        let probe = self.probe(list, apply_probe);
         item.map_or(probe, |item| {
             let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
             let deadline = start + Duration::from_secs(item.seconds);
@@ -178,6 +173,11 @@ impl HostingControl<'_> {
                 let reply = back::run((self.ready, application), stream, deadline, authorized);
                 ("application_back", reply)
             }
+            Work::Adopted { .. } => {
+                let work = adopted::Adopted::of(&item.work)?;
+                let reply = adopted::run((self.ready, &work), stream, deadline, authorized);
+                ("adopted_apply", reply)
+            }
             Work::Remove(removal) => {
                 let reply = removal::run((self.ready, removal), stream, deadline, authorized);
                 ("application_remove", reply)
@@ -186,6 +186,19 @@ impl HostingControl<'_> {
         };
         eprintln!("{name} item={} result={reply:?}", item.id);
         Some(reply)
+    }
+
+    /// The answer to a probe or to the request for the adopted list.
+    fn probe(&self, list: bool, apply_probe: bool) -> Reply {
+        if list {
+            adopted::list(self.ready.settings())
+        } else if !apply_probe {
+            Reply::Paired
+        } else if hosting::available(self.ready.paths()) {
+            Reply::ApplyAvailable
+        } else {
+            refused(Refusal::Busy)
+        }
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

@@ -65,9 +65,14 @@ export const WORK: readonly WorkEntry[] = [
 
 const history: HostingCalls['history'] = { work: () => Promise.resolve(ok(WORK)) };
 
+const adopted: HostingCalls['adopted'] = {
+  queue: (input) => Promise.resolve(ok({ id: 'adopted-1', deviceId: input.deviceId, project: input.project, action: input.action, pull: input.pull ?? false, state: 'queued', reason: null, health: null })),
+  status: () => Promise.resolve(ok({ id: 'adopted-1', deviceId: 'm-pop', project: 'immich', action: 'RESTART', pull: false, state: 'done', reason: null, health: 'healthy' })),
+};
+
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { actions, apply, removal, history, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, history, adopted, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -89,6 +94,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
     apply,
     removal,
     history,
+    adopted,
     containersAsked: [],
     updatesAsked: [],
     storageAsked: [],

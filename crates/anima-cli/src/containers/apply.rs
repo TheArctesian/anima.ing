@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod adopted;
 pub mod back;
 pub mod prune;
 pub mod removal;
@@ -55,6 +56,10 @@ pub enum Command {
     Prune(prune::Prune),
     /// Show the state of a clean-up and what it took away.
     PruneStatus(prune::Status),
+    /// Start, stop, restart or update in place a Compose project adopted at the machine.
+    Adopted(adopted::Adopted),
+    /// Show the state, result and health of an action on an adopted project.
+    AdoptedStatus(adopted::Status),
 }
 
 impl Command {
@@ -72,6 +77,8 @@ impl Command {
             Self::ApplyPending(args) => args.run(invocation).await,
             Self::Prune(args) => args.run(invocation).await,
             Self::PruneStatus(args) => args.run(invocation).await,
+            Self::Adopted(args) => args.run(invocation).await,
+            Self::AdoptedStatus(args) => args.run(invocation).await,
         }
     }
 }

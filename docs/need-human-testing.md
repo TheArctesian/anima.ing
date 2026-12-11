@@ -96,6 +96,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-NEW-applicationback | Bring a managed Compose application back to its earlier images (H19, HOST-032, HOST-033) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and two pinned versions of a test image | Open |
 | HT-371 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
+| HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-NEW-adoptedproject | Start, stop, restart and update of a Compose project adopted at the machine (H16, HOST-031, R-211) | The client, hub, daemon and applications program from a build of `hosted/h16-adopted`, a disposable machine with Docker and two Compose projects that Anima did not install | Open |
+| HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
+| HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-262 and one application that Anima did not install | Open |
 | HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-262 with one application that Anima installed, and a notification channel that is on by default | Open |
 | HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
@@ -5178,6 +5182,74 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-NEW-adoptedproject — Start, stop and update of a Compose project adopted at the machine
+
+**State.** Open.
+
+**What was built.** Task H16 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-031, R-211),
+branch `hosted/h16-adopted`: the client (`apps/client/src/lib/hosting/adopted/`), the hub (the mutation
+`queueAdoptedApply`, the query `adoptedApply` and the fields `composeAdopted`, `composeAdoptedWorkingDir` and
+`composeAdoptedFiles` of a container), the commands `anima containers adopted` and `adopted-status`, the read tool `anima_adopted_apply_status`, the daemon (the adopted list in a claim, and the run of `adopted_apply` with the wait for health) and the applications program (the work
+`adopted_apply`, K10 Section 6.4.7). In Hosting, Applications, an open Compose project that Anima did not install shows
+"Adopted at the machine" with the recorded folder and files and the actions Start, Stop, Restart and Update, or
+"Adopt it at the machine" with no action. Start and Update first show the two sentences of K10 Section 6.4.7. Mockup
+Frames 20 and 21 of hosting/index.html.
+
+**The step at the machine.** The administrator of the machine adopts a project with the command
+`anima-applications adopt <settings> <docker-config-directory> <application-root> <project> [--record]`
+(`crates/anima-applications/src/control/apply/adoption.rs`). Without `--record` it only shows the two sentences of K10
+Section 6.4.7 and the record that it would write (the folder and the files from the labels of the containers). With
+`--record` it adds the record to `adoptedProjects` of the settings file. It refuses a project whose configuration hash
+changed since its containers were created, a project with no such hash, a project from two folders, and a name that
+starts with `anima-`.
+
+**What the tests did not cover.** The tests give fake answers of the hub to the client. The tests of the adoption command use fake
+containers and a temporary settings file. No test used a real machine with Docker and an adopted project, the adopted list reaching the hub in a claim, a real up, stop, restart or update, the wait
+for the health of the stack, or the refusal `not_adopted` from a real machine.
+
+**Steps.**
+
+1. On a disposable machine with "Manage applications" on, start two Compose projects by hand, `paper` and `other`, each
+   with a service that has a health check. As root, run `/usr/local/libexec/anima/anima-applications adopt
+   /var/lib/anima-applications/settings.json /etc/anima/docker-client /var/lib/anima-applications paper`. Then run the
+   same command with `--record` at the end. Restart the applications program (`systemctl restart anima-applications`)
+   and the daemon.
+2. In the desktop application, open Hosting, Applications, and open the row of `paper`.
+3. Select Stop.
+4. Select Start. Read the dialog, then select Start paper.
+5. Select Restart.
+6. Select Update, then Update paper.
+7. Open the row of `other`.
+8. On the machine, remove the record of `paper` from `adoptedProjects` and restart the daemon. Before the list reads
+   again, select Restart on `paper`.
+9. Turn "Manage applications" off on the machine. Select Restart on `paper`.
+10. Turn "Manage applications" on again and add the record of `paper` again. On a computer with the `anima` command and
+    a login, run `anima containers projects <machine>`, then `anima containers adopted <machine> paper restart`, then
+    `anima containers adopted-status <the request ID>`. Then run `anima containers adopted <machine> paper stop --pull`. Then run
+    `anima containers adopted <machine> paper up --pull` and answer `n`.
+
+**Expected.**
+
+1. The first command shows the two sentences of K10 Section 6.4.7, the folder and the compose file of `paper`, and
+   "Nothing is recorded."; the settings file does not change. The command with `--record` says "Adopted.", and
+   `adoptedProjects` of the settings file holds the record of `paper`. The applications program and the daemon start
+   with no error about the settings file.
+2. The row has "Adopted at the machine", the folder and the file that step 1 recorded, and Start, Stop, Restart and
+   Update. The row has no label Managed.
+3. The line says Queued, then "Stopped." The containers of `paper` stop on the machine.
+4. The dialog shows the two sentences of K10 Section 6.4.7. Nothing is queued before Start paper. The line then says
+   "Started." and the health of the stack. The containers run.
+5. The line says "Restarted. The stack is healthy." after the health check passes.
+6. The machine gets the newest images of the stack and starts them. The line says "Updated." and the health.
+7. The row says "Adopt it at the machine" with one line, and has no action.
+8. The line says that the machine did not adopt the project, and "Adopt it at the machine" shows. Nothing changes on the
+   machine.
+9. The line says that "Manage applications" is off on this machine. Nothing changes on the machine.
+10. The column ADOPTED says `yes` for `paper` and `no` for `other`. The restart is queued, and the status shows the
+    state `done` and the health. The command with `--pull` and `stop` stops with "--pull is permitted only with up." and
+    queues nothing. The command with `up --pull` shows the two sentences of K10 Section 6.4.7 and asks first; after
+    `n` it queues nothing.
+
 ## HT-304 — One toolbar for each list of Hosting
 
 **State.** Open.

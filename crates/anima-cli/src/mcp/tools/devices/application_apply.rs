@@ -7,7 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, back, removal, source},
+    containers::apply::{self, adopted, back, removal, source},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -33,7 +33,7 @@ struct Targets {}
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Removal {
-    /// The removal ID returned to the operator.
+    /// The removal or request ID returned to the operator.
     id: String,
 }
 
@@ -52,7 +52,14 @@ struct Application {
 }
 
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
-    if tool == DeviceTool::ApplicationSource {
+    if tool == DeviceTool::AdoptedApplyStatus {
+        Definition::new::<Removal>(
+            "anima_adopted_apply_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine, by its request ID.",
+        ).returns(&[("request", "object", "The request ID, device ID, project name, action, whether it gets the newest images, state, reason and health.")])
+    } else if tool == DeviceTool::ApplicationSource {
         Definition::new::<Source>(
             "anima_application_source",
             Access::Read,
@@ -103,7 +110,10 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::ApplicationSource {
+    if tool == DeviceTool::AdoptedApplyStatus {
+        let requested: Removal = parse(arguments)?;
+        Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
+    } else if tool == DeviceTool::ApplicationSource {
         let requested: Source = parse(arguments)?;
         Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
     } else if tool == DeviceTool::ApplicationBack {

@@ -53,15 +53,15 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
-    if !supported.is_empty() {
-        claim.applications = Switch::On;
-        claim.types.extend(&supported);
-        claim.kinds.push(WorkKind::Host);
-    }
+    offer_hosting(hosting.as_deref_mut(), &mut claim, &supported).await;
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
+    let answer = hub.claim_work(&token, &claim).await;
+    if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
+        hosting.adopted_answered(list, &answer);
+    }
+    let Answer::Accepted(Some(item)) = answer else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -75,6 +75,21 @@ pub(super) async fn poll(
         select(owner, &hub, (&token, &item), &offer).await;
     }
     Ok(())
+}
+
+/// Offer host work, with the adopted list when it is due (K10 Sections 4 and 7).
+async fn offer_hosting(hosting: Option<&mut Hosting>, claim: &mut Claim, supported: &[WorkType]) {
+    if !supported.is_empty() {
+        claim.applications = Switch::On;
+        claim.types.extend(supported);
+        claim.kinds.push(WorkKind::Host);
+    }
+    let Some(hosting) = hosting else { return };
+    if supported.is_empty() {
+        hosting.adopted_off();
+    } else {
+        claim.adopted = hosting.adopted_due().await;
+    }
 }
 
 async fn source_offer(source: Option<&Coordinator>) -> Option<SourceOffer> {
@@ -113,6 +128,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        adopted: None,
     })
 }
 

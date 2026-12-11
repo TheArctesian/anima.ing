@@ -22,6 +22,12 @@ impl ApplyFiles {
     }
 }
 
+/// Why the owner did not hold an adopted item: a refusal changed nothing.
+pub(crate) enum NotStaged {
+    Refused(&'static str),
+    Failed(&'static str),
+}
+
 pub(crate) struct StagedApply {
     stream: UnixStream,
     hub: pairing::Hub,
@@ -67,6 +73,25 @@ impl Client {
                 hub: self.hub.clone(),
             }),
             other => Err(reason(other)),
+        }
+    }
+}
+
+impl Client {
+    /// Ask the owner to check an `adopted_apply` and hold it until the start (K10 Section 6.4.7).
+    pub(crate) async fn stage_adopted(&self, item: &Value) -> Result<StagedApply, NotStaged> {
+        super::identity(item).map_err(|_| NotStaged::Refused("member_unknown"))?;
+        let (stream, reply) = self
+            .offer(item)
+            .await
+            .map_err(|_| NotStaged::Refused("applications_off"))?;
+        match reply {
+            Reply::Ready => Ok(StagedApply {
+                stream,
+                hub: self.hub.clone(),
+            }),
+            Reply::Refused { cause } => Err(NotStaged::Refused(super::container_refusal(&cause))),
+            other => Err(NotStaged::Failed(reason(other))),
         }
     }
 }
