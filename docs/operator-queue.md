@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (354)
+## 4. Checks that only the operator can do (355)
 
 | Check | What |
 | --- | --- |
@@ -542,6 +542,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
 | HT-370 | The model address on one computer (L1-11) |
+| HT-382 | A real certificate for a route through DNS-01 at Cloudflare (HOST-038) |
 | HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
 | HT-375 | Import the bots of other apps, and export an Anima bot (TH222) |
 | HT-374 | The bot sheet, the import and the start of a session on real computers (TH223) |

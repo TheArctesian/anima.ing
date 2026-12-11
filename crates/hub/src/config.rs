@@ -23,7 +23,7 @@ use runner::this_computer;
 pub use link::{LINK_DEVICES, dial_socket};
 pub use own_daemon::OwnDaemon;
 pub use releases::Releases;
-pub use routes::Routes;
+pub use routes::{Certificates, Routes};
 pub use runner::Runner;
 
 const LISTEN: &str = "ANIMA_LISTEN";
@@ -39,6 +39,7 @@ const LOG: &str = "ANIMA_LOG";
 const TLS_CERT_FILE: &str = "ANIMA_TLS_CERT_FILE";
 const TLS_KEY_FILE: &str = "ANIMA_TLS_KEY_FILE";
 const PUBLIC_ORIGIN: &str = "ANIMA_PUBLIC_ORIGIN";
+const PUBLIC_ORIGIN_DEFAULT: &str = "https://hub.anima.ing";
 const WEB_ROOT: &str = "ANIMA_WEB_ROOT";
 const DATA_KEY_DIR: &str = "ANIMA_DATA_KEY_DIR";
 const FILES_DIR: &str = "ANIMA_FILES_DIR";
@@ -187,6 +188,14 @@ pub enum Error {
     HostedWithoutProbeDeny,
     #[error("{variable} is not valid")]
     Routes { variable: &'static str },
+    /// The zone that the hub writes the challenges in holds the name of the hub (SF-465).
+    #[error(
+        "the zone in {variable} holds the public name of the hub; give the hub a zone of its own for the challenges, or set {override_variable}=true"
+    )]
+    ZoneHoldsHub {
+        variable: &'static str,
+        override_variable: &'static str,
+    },
     #[error("{variable} is missing or not valid; the runner socket needs it")]
     Runner { variable: &'static str },
     #[error("{} {}", own_daemon::OWN_DAEMON_SOCKET, own_daemon::OWN_DAEMON_RULE)]
@@ -248,49 +257,6 @@ fn host_port(variable: &'static str, text: &str) -> Result<String, Error> {
     Ok(text.to_owned())
 }
 
-/// The permitted networks: the link mode's own, or `ANIMA_PERMITTED_NETWORKS`.
-fn permitted_networks(
-    env: &BTreeMap<String, String>,
-    link_mode: bool,
-) -> Result<Vec<ipnet::IpNet>, Error> {
-    if link_mode {
-        return Ok(link::permitted_networks());
-    }
-    networks(
-        PERMITTED_NETWORKS,
-        value(env, PERMITTED_NETWORKS, "100.64.0.0/10")?,
-    )
-}
-
-/// Comma-separated CIDR networks from `variable`.
-/// The networks that the hub never reaches; empty by default, but never on a hosted hub.
-fn probe_deny(env: &BTreeMap<String, String>, hosted: bool) -> Result<Vec<ipnet::IpNet>, Error> {
-    let denied = match env.get(PROBE_DENY).map(String::as_str) {
-        None | Some("") => Vec::new(),
-        Some(text) => networks(PROBE_DENY, text)?,
-    };
-    if hosted && denied.is_empty() {
-        return Err(Error::HostedWithoutProbeDeny);
-    }
-    Ok(denied)
-}
-
-fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Error> {
-    text.split(',')
-        .map(|entry| {
-            let entry = entry.trim();
-            if entry.is_empty() {
-                return Err(Error::NetworkEmpty { variable });
-            }
-            entry.parse().map_err(|source| Error::Network {
-                variable,
-                entry: entry.to_owned(),
-                source,
-            })
-        })
-        .collect()
-}
-
 /// The release settings alone, for the `anima-hub release` commands, which need no other
 /// setting of the hub (R-179); `None` when `ANIMA_RELEASES_ENDPOINT` is unset or empty.
 ///
@@ -316,7 +282,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
     let link_socket = link::socket(env, listen)?;
     let link_control = link::control(env, link_socket.is_some())?;
     let hosted_cloud_key_file = link::hosted(env, link_control.is_some())?;
-    let probe_deny = probe_deny(env, hosted_cloud_key_file.is_some())?;
+    let probe_deny = link::probe_deny(env, hosted_cloud_key_file.is_some())?;
     Ok(Config {
         listen,
         database_url_file: value(env, DATABASE_URL_FILE, "/run/secrets/database_url")?.into(),
@@ -331,7 +297,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
             Some(text) => Some(host_port(TAILSCALE_LOCALAPI, text)?),
         },
         vpn_broker: optional_socket(env, VPN_BROKER)?,
-        permitted_networks: permitted_networks(env, link_socket.is_some())?,
+        permitted_networks: link::permitted_networks_of(env, link_socket.is_some())?,
         link_control,
         own_daemon: own_daemon::own_daemon(env, hosted_cloud_key_file.is_some())?,
         hosted_cloud_key_file,
@@ -342,13 +308,13 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         tls_key_file,
         public_origin: origin::canonical(
             PUBLIC_ORIGIN,
-            value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
+            value(env, PUBLIC_ORIGIN, PUBLIC_ORIGIN_DEFAULT)?,
         )?,
         preview_origins: match value(env, "ANIMA_PREVIEW_ORIGIN", "")? {
             "" => None,
             text => Some(PreviewOrigins::parse(
                 text,
-                value(env, PUBLIC_ORIGIN, "https://hub.anima.ing")?,
+                value(env, PUBLIC_ORIGIN, PUBLIC_ORIGIN_DEFAULT)?,
             )?),
         },
         public_origin_given: env.contains_key(PUBLIC_ORIGIN),

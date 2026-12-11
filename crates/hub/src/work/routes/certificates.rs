@@ -1,12 +1,24 @@
 //! The certificates of the routes (Section 12.5, SF-228): the interface of an ACME
 //! issuer, the rules of when the hub asks, and the context that binds a sealed key to its route.
 //!
-//! The hub holds the ACME account and asks; the proxy only answers the challenge and gets the
-//! certificate from the hub. No real ACME request is made in this version: [`NotConfigured`] is
-//! the one issuer of the hub until OD-HOST-44 is decided, and the tests give a double. The ACME
-//! flow itself is [`acme::Acme`], behind an authority that only the tests give (task H22).
+//! The hub holds the ACME account and asks; the proxy only gets the certificate from the hub. The
+//! challenge is `DNS-01` through the API of Cloudflare (R-798): [`acme::Acme`] runs the
+//! flow, [`authority::HttpAuthority`] is the real authority with the account of the hub
+//! ([`account`]) and [`cloudflare::Cloudflare`] the real zone. The zone is the zone of the names,
+//! or a zone of the challenges that only this hub writes (R-808). A hub with no zone
+//! configured keeps [`NotConfigured`], which refuses each order.
 
+pub mod account;
 pub mod acme;
+pub mod authority;
+pub mod cloudflare;
+pub mod dns01;
+mod egress;
+mod jws;
+pub mod removals;
+#[cfg(test)]
+pub(crate) mod tests;
+mod wire;
 
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
@@ -39,6 +51,20 @@ pub enum IssueError {
     Refused,
     #[error("the authority did not answer")]
     Unavailable,
+    #[error("the name is not in the DNS zone of this hub")]
+    OutsideZone,
+    #[error("the DNS zone refused the record of the challenge")]
+    ZoneRefused,
+    #[error("DNS did not show the record of the challenge in time")]
+    NotPropagated,
+    #[error("the ACME account of this hub waits before a new registration")]
+    AccountWaits,
+    #[error("the ACME account of this hub cannot be read or kept")]
+    Account,
+    #[error("the challenge record of the name is not a CNAME into the challenge zone of this hub")]
+    NotDelegated,
+    #[error("the records of the challenges of this hub cannot be read or kept")]
+    Records,
 }
 
 /// An ACME issuer: asks the authority for a certificate of one name.

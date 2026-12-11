@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
+| HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
 | HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
@@ -10972,6 +10973,74 @@ second user account on that computer; a shell with `psql` on the database of the
 11. Stop the listener (Ctrl+C). Run `anima model address revoke --device <identifier>`, then
     `anima model address run`. Expected: it ends with "Register the model address for this hub first.", and the item
     of step 1 is gone from the key store.
+
+## HT-382 — A real certificate for a route through DNS-01 at Cloudflare (HOST-038)
+
+Status: Open. Plan: task H22 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-038, R-302,
+OD-HOST-44 as R-798 decides it; Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)).
+
+Built on the branch `hosted/h22-dns01-cloudflare`: the issuer of the hub is the ACME flow with the challenge `DNS-01`
+when `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` is set (`crates/hub/src/work/routes/certificates/`). The hub writes the `TXT`
+record `_acme-challenge.<name>` through the API of Cloudflare, waits until DNS shows it, tells the authority, and
+removes the record after the order, also when the order fails. It makes its ACME account at the first order, keeps the
+key sealed in the table `routes.acme_account`, and registers at most once in each hour. The tests use doubles of the
+authority, the zone and DNS, and a scripted ACME server and a scripted API of Cloudflare on `127.0.0.1`. No test
+reached Let's Encrypt, Cloudflare or a real DNS resolver, and no test used a real token.
+
+After the review of 2026-12-10 the branch also has: the records to remove in the table `routes.acme_challenge_record`;
+the refusal of a zone that holds the public name of the hub unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true`; the checks
+of the folder `deploy/secrets/routes` in `make-secrets` and `preflight`; and the challenge zone of R-808
+(`ANIMA_ROUTES_ACME_CHALLENGE_ZONE`, `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`). Steps 8 to 10 check these.
+
+Needs: a hub of this branch with a public address; a domain whose DNS is at Cloudflare; in Cloudflare, an API token
+with only `Zone` > `DNS` > `Edit` on that one zone; a route whose name is in that zone and is proven (HT-310 step 3); a
+shell on the host of the hub with `docker compose` and `psql` on the database of the hub.
+
+1. Make the token and the settings as `deploy/README.md`, "Route proxy", "Certificates of the routes", steps 1 to 3
+   say, with `ANIMA_ROUTES_ACME_DIRECTORY=https://acme-staging-v02.api.letsencrypt.org/directory`. Run
+   `docker compose up -d hub`.
+   Expected: `docker compose logs hub` has a line with `issuer="acme dns-01"` and no line with `certificates token file`
+   or `certificates zone`.
+2. Run `docker compose logs hub | grep -c '<the first 8 characters of the token>'`.
+   Expected: `0`. Do the same search in the output of `docker compose config` and `docker inspect` of the hub.
+   Expected: `0`; only the path `/run/secrets/routes/cloudflare_token` shows.
+3. Wait for the next round of the routes (at most 10 minutes). While it runs, look at the DNS records of the zone in
+   Cloudflare.
+   Expected: a `TXT` record `_acme-challenge.<name>` shows for less than a few minutes and then goes. No other record
+   of the zone changes.
+4. Open the page of the route in Hosting > Routes.
+   Expected: the certificate has an end date about 90 days ahead. Its issuer is the staging authority of Let's Encrypt
+   (a name with "STAGING"). `psql -c "SELECT directory_url, account_url IS NOT NULL FROM routes.acme_account"` shows one
+   row for the staging directory, with `t`.
+5. Make a route with a name outside `ANIMA_ROUTES_DNS_ZONE`, prove it, and wait for a round.
+   Expected: it gets no certificate, and no record is written in the zone of Cloudflare.
+6. In Cloudflare, roll the token (the old value stops), and do not change the file. Wait for a round with a route that
+   needs a certificate.
+   Expected: no certificate, the hub logs no token, and the next try waits longer (the failure count of the route grows).
+   Put the new value in the file and run `docker compose up -d hub`.
+7. Remove `ANIMA_ROUTES_ACME_DIRECTORY` from `deploy/.env` (production), run `docker compose up -d hub`, and remove the
+   staging certificate of the route (remove and add the route again, or wait until it is due).
+   Expected: a second row in `routes.acme_account` for the production directory, and a certificate whose issuer is
+   Let's Encrypt (R10 or a later intermediate), trusted by a browser.
+8. Run `deploy/bin/preflight`.
+   Expected: no failure for the folder `routes` (owner `root:10001`, mode `750`) and the file `cloudflare_token`
+   (owner `root:10001`, mode `440`). Run `chmod 644 deploy/secrets/routes/cloudflare_token` and run it again.
+   Expected: a failure that names the mode of the token file and does not show its content. Run `deploy/bin/make-secrets`.
+   Expected: the mode is `440` again.
+9. Set `ANIMA_ROUTES_DNS_ZONE` to the zone that holds the public name of the hub (the host of `ANIMA_PUBLIC_ORIGIN`),
+   with no `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`, and run `docker compose up -d hub`.
+   Expected: the hub does not start, and its log names `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`
+   and no token. Put the setting back as before.
+10. Make a second zone in Cloudflare for the challenges (for example `acme.<your domain>`), a token with only
+    `Zone` > `DNS` > `Edit` on that zone, and in the zone of the route a `CNAME` from `_acme-challenge.<name>` to
+    `<name>.acme.<your domain>`. Set `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID` to
+    that zone, remove `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID`, put the new token in the file,
+    run `docker compose up -d hub`, and remove the certificate of the route.
+    Expected: during the next round a `TXT` record shows in the challenge zone and none in the zone of the route; the
+    route gets a new certificate. Remove the `CNAME` and remove the certificate again.
+    Expected: no certificate, and no record is written in either zone.
+
+Result: Open.
 
 ## HT-373 — A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221)
 
