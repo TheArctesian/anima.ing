@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (358)
+## 4. Checks that only the operator can do (359)
 
 | Check | What |
 | --- | --- |
@@ -549,6 +549,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
 | HT-375 | Import the bots of other apps, and export an Anima bot (TH222) |
 | HT-374 | The bot sheet, the import and the start of a session on real computers (TH223) |
+| HT-388 | Sheets, the keyboard and a failed join on a real iPhone (M2-9) |
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

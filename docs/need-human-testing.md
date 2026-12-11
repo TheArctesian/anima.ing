@@ -11253,6 +11253,28 @@ button of the thread list names no key chord on the phone.
 
 Result: Open.
 
+## HT-388 — Sheets, the keyboard and a failed join on a real iPhone (M2-9)
+
+Status: Open. Related: M2-9 of [mobile-plan.md](plans/mobile-plan.md), MOB-011, MOB-012, MOB-014, MOB-031.
+
+Built on the branch `mobile/simulator-walk-faults` (commit `262f04c18`): `apps/client/src/lib/forms/modal/` (a dialog on a
+touch screen takes the focus itself), `apps/client/src/lib/nav/phone/` (the phone bar steps aside while the keyboard is open,
+and the page goes back to its scroll after), and `apps/client/src/lib/hosted/join.ts` (a join that fails on the phone is
+named a problem of the device). It was pictured in the iOS simulator (iPhone 18 Pro, iOS 27.0) signed in to a real hub. The
+simulator did not prove: a real iPhone, its keyboard and its scroll, an Android phone, and a real failure of the key store.
+
+Do these steps on a real iPhone with the TestFlight build, signed in to a hub.
+
+1. In Code, press the compose button, then "Computer". Expected: the sheet "Project & agent" opens, and no menu or keyboard
+   opens until you tap a field.
+2. Tap "Describe a task or ask a question". Expected: the keyboard opens, the bar at the bottom (Devices to Settings) is
+   hidden, and the composer stays in view above the keyboard.
+3. Close the keyboard. Expected: the bar comes back, and the head with its two round buttons is in place under the status bar.
+4. In Devices, scroll down, tap Search, then close the keyboard. Expected: the list is where it was before the tap.
+5. Repeat steps 2 and 3 on an Android phone. Expected: the same.
+
+Result: Open.
+
 ## HT-376 — The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225)
 
 Status: Open. Related: TH225 of [agent-threads.md](proposals/agent-threads.md), THR-294, ruling R-804 of
