@@ -1,0 +1,29 @@
+{
+  "readable": { "id": "0190a000-0000-7000-8002-000000000091", "name": "atlas" },
+  "denied": { "id": "0190a000-0000-7000-8002-000000000092", "name": "birch" },
+  "refusal": {
+    "code": "CONFLICT",
+    "message": "Docker was not read: the device has no SSH credential in Anima. Anima reads the containers of a device through SSH."
+  },
+  "container": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "managedApplicationId": "0190a000-0000-7000-8002-000000000093",
+    "name": "synthetic-web",
+    "image": "example.invalid/web:1",
+    "state": "RUNNING",
+    "status": "Up",
+    "health": "HEALTHY",
+    "ports": [],
+    "createdAt": null,
+    "composeProject": null,
+    "composeService": null,
+    "composeProjectState": null,
+    "composeWorkingDir": null,
+    "composeFiles": [],
+    "composeAdopted": false,
+    "composeAdoptedWorkingDir": null,
+    "composeAdoptedFiles": [],
+    "actionsAvailable": true
+  },
+  "canary": "synthetic-hosting-private-value"
+}
