@@ -4800,6 +4800,10 @@ enum BotEventKind {
   LABEL
   "A workflow run that failed on a branch of the repository, not of a fork."
   FAILED_WORKFLOW_RUN
+  "NEW (R-804). An issue opened in the repository by an account of 'Who may ask' (THR-294)."
+  ISSUE_OPENED
+  "NEW (R-804). A pull request opened in the repository by an account of 'Who may ask', not from a fork (THR-294)."
+  PULL_REQUEST_OPENED
 }
 
 "One account of 'Who may ask'."
@@ -4949,7 +4953,8 @@ type BotTrigger {
   thread: ID
 }
 
-enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN MANUAL }
+"ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294)."
+enum BotTriggerKind { SCHEDULE MENTION LABEL FAILED_WORKFLOW_RUN ISSUE_OPENED PULL_REQUEST_OPENED MANUAL }
 
 enum BotTriggerOutcome { STARTED WAITING SKIPPED REFUSED }
 

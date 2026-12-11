@@ -103,15 +103,7 @@ fn trigger(name: &str, value: &Node, found: &mut Found) {
             found.events.push(EventKind::Mention);
         }
         "workflow_run" => found.events.push(EventKind::FailedWorkflowRun),
-        "issues" | "pull_request" | "pull_request_target" if types.contains(&"labeled") => {
-            found.events.push(EventKind::Label);
-            if types
-                .iter()
-                .any(|kind| !matches!(*kind, "labeled" | "unlabeled"))
-            {
-                found.left_out.push(format!("on.{name}"));
-            }
-        }
+        "issues" | "pull_request" | "pull_request_target" => activity(name, &types, found),
         "schedule" => {
             let crons = value
                 .items()
@@ -125,6 +117,33 @@ fn trigger(name: &str, value: &Node, found: &mut Found) {
             }
         }
         other => found.left_out.push(format!("on.{}", names::field(other))),
+    }
+}
+
+/// The types of an issue or a pull request: `labeled` is the label of the bot, and `opened` its
+/// opening (THR-294). With no types, or with a different type, the trigger stays behind.
+fn activity(name: &str, types: &[&str], found: &mut Found) {
+    let opened = if name == "issues" {
+        EventKind::IssueOpened
+    } else {
+        EventKind::PullRequestOpened
+    };
+    let mut held = false;
+    let mut other = types.is_empty();
+    for kind in types {
+        match *kind {
+            "labeled" => found.events.push(EventKind::Label),
+            "opened" => found.events.push(opened),
+            "unlabeled" => continue,
+            _ => {
+                other = true;
+                continue;
+            }
+        }
+        held = true;
+    }
+    if other || !held {
+        found.left_out.push(format!("on.{name}"));
     }
 }
 

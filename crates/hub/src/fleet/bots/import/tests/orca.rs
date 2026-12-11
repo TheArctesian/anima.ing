@@ -23,7 +23,8 @@ fn package() -> String {
   "eventSuggestions": [
     {{"id": "e1", "name": "On mention", "prompt": "Answer the mention.", "source": "github", "event": "mentioned", "results": "comment"}},
     {{"id": "e2", "name": "On CI", "prompt": "Fix CI.", "source": "github", "event": "ci_failed", "results": "pr"}},
-    {{"id": "e3", "name": "On issue", "prompt": "Label it.", "source": "github", "event": "issue_opened", "results": "comment"}}
+    {{"id": "e3", "name": "On issue", "prompt": "Label it.", "source": "github", "event": "issue_opened", "results": "comment"}},
+    {{"id": "e4", "name": "On push", "prompt": "Build.", "source": "github", "event": "pushed"}}
   ]}}"#
     )
 }
@@ -69,13 +70,17 @@ fn thr_292_an_orca_package_gives_a_draft_for_each_schedule_and_one_for_its_event
     let events = &preview.drafts[3];
     assert_eq!(
         events.events,
-        [EventKind::Mention, EventKind::FailedWorkflowRun]
+        [
+            EventKind::Mention,
+            EventKind::FailedWorkflowRun,
+            EventKind::IssueOpened
+        ]
     );
     assert_eq!(
         events.instructions,
-        "You are the gardener.\n\nAnswer the mention.\n\nFix CI."
+        "You are the gardener.\n\nAnswer the mention.\n\nFix CI.\n\nLabel it."
     );
-    assert!(events.left_out.contains(&"event issue_opened".to_owned()));
+    assert!(events.left_out.contains(&"event pushed".to_owned()));
 }
 
 #[test]
