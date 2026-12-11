@@ -25,8 +25,9 @@ it('THR-284: a waiting or broken bot draws the eye and gives its reason', () => 
   expect(broken.line).toBe('The program is not signed in on studio-mac');
 });
 
-it('THR-279: a paused bot counts the triggers that it skipped', () => {
-  expect(botRow(aBot({ state: 'PAUSED', skippedWhilePaused: 3 }), FACTS).line).toBe('Paused · 3 skipped');
+it('THR-279: a paused bot counts the triggers that it skipped; with none, its line says what it starts on, not Paused again', () => {
+  expect(botRow(aBot({ state: 'PAUSED', skippedWhilePaused: 3 }), FACTS)).toMatchObject({ end: { text: 'Paused' }, line: '3 skipped while paused' });
+  expect(botRow(aBot({ state: 'PAUSED' }), FACTS).line).toBe('Mon, Tue, Wed, Thu, Fri at 09:00 (UTC)');
 });
 
 it('a bot on the hub names the hub, and a node that is not known is "its node"', () => {

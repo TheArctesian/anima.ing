@@ -189,6 +189,8 @@
     display: grid;
     /* One row of the window's height, not of the surface's content, so `100%` below is the window. */
     grid-template-rows: minmax(0, 1fr);
+    /* One column of the window's width: a wide content never makes the surface wider than the window. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-items: start;
     --dialog-gutter: var(--space-4);

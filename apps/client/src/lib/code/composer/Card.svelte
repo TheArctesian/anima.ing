@@ -321,16 +321,20 @@
     font-size: var(--code-text-body);
   }
 
+  /* The choices of a start (Runs on, the repository) can be wider than a phone: the actions then take a line of their own. */
   .footer {
     display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
     align-items: center;
     min-inline-size: 0;
     padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
   }
 
+  /* The model and the send keep their width: with no room left they go to a line of their own, never under the choices. */
   .actions {
     display: flex;
-    flex: 1;
+    flex: 1 0 auto;
     gap: var(--code-composer-actions-gap);
     align-items: center;
     justify-content: flex-end;
