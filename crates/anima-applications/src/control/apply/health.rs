@@ -5,45 +5,27 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::Paths;
 use anima_applications_wire::{Health, Reply};
-use compose_rules::Node;
-
-use crate::{Paths, work::apply::Prepared};
 
 use super::{
     observe::{self, ProjectContainer},
     wire,
 };
 
-pub(super) fn report(
+/// Tell the daemon that the wait began, then wait for the health of `services` (HOST-033).
+pub(in crate::control) fn waited(
     (paths, stream): (&Paths, &mut UnixStream),
-    (prepared, project, folder): (Prepared, &str, &str),
+    (services, project, folder): (&[String], &str, &str),
     deadline: Instant,
     authorized: impl Fn() -> bool,
-) -> Reply {
+) -> Health {
     if wire::send(stream, &Reply::CheckingHealth).is_err() {
-        return Reply::Applied {
-            health: Health::NotWaited,
-        };
+        return Health::NotWaited;
     }
-    let services = services(&prepared);
-    drop(prepared);
-    let health = wait(paths, (project, folder, &services), deadline, || {
+    wait(paths, (project, folder, services), deadline, || {
         authorized() && wire::connected(stream)
-    });
-    Reply::Applied { health }
-}
-
-fn services(prepared: &Prepared) -> Vec<String> {
-    prepared
-        .checked
-        .document
-        .get("services")
-        .and_then(Node::entries)
-        .unwrap_or_default()
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect()
+    })
 }
 
 fn wait(

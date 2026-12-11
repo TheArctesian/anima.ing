@@ -64,9 +64,9 @@ pub(in crate::work::jobs) async fn next(
         "{SELECT_JOB}queued WHERE kind = 'host' AND state = 'queued' AND machine_id = $1
          AND created_at > $2 AND ($3 OR (parameters->>'action' = 'stop') IS TRUE)
          AND work_type = ANY($4)
-         AND (work_type NOT IN ('application_apply', 'application_remove') OR NOT EXISTS (
+         AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
-               AND active.work_type IN ('application_apply', 'application_remove')
+               AND active.work_type IN ('application_apply', 'application_back', 'application_remove')
                AND active.parameters->>'application' = queued.parameters->>'application'
                AND active.state IN ('claimed', 'preparing', 'running', 'finishing')
          ))

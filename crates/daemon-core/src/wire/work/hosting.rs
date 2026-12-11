@@ -46,6 +46,17 @@ pub struct ApplicationApply {
     pub keep: u8,
 }
 
+/// K10 Section 6.4.9: bring one application that Anima installed back to its kept version.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApplicationBack {
+    pub application: Uuid,
+    /// Also copy the data of the kept version back (version 0.6, task H61); a missing `data` is
+    /// false. No daemon of this version says that it can, so the hub never sets it.
+    #[serde(default)]
+    pub data: bool,
+}
+
 /// K10 Section 6.4.8: remove one application that Anima installed.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

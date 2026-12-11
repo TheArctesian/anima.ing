@@ -5755,6 +5755,36 @@ it. The operator named no option; B, C and D are not taken.
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
 application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+
+## R-NEW-applicationback — The K1 addition of the way back of H19 is approved as built
+
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19 (CON-001). The coordinating session asked about the additions to K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on
+the branch `hosted/h19-rollback`: `queueApplicationBack` and `applicationBack` are open to each write credential, also
+an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and `applicationRemove` are for a login or a
+browser session only. The operator confirmed it. This replaces the record of 2026-12-04, which no session had
+first-hand.
+
+It decides: the K1 addition of H19 (`ApplicationBackRequest`, `Query.applicationBack`,
+`Mutation.queueApplicationBack`) is approved as built, so CON-001 is met for it.
+
+It does not decide: the human check of H19; the order of the merge of the migrations that replace `jobs_work_shape`
+(SF-NEW-h19shape).
+
+## R-NEW-h19history — History lists each way back, later
+
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19. The question was OD-NEW-h19history of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): should History of an application (task H20,
+`applicationWork`) list each way back of task H19? The operator answered: "Yes, add it later".
+
+It decides: History lists each way back (`application_back`). This needs a change of K1 (a member of
+`ApplicationWorkKind`), then the read of History and the client. Task H63 of the plan holds the work. Nothing is
+built now.
+
+It does not decide: the name of the new member of K1, and its text on the screen; the K1 change still needs its own
+approval (CON-001).
+
 ## R-673 — Reconcile daemon installation and managed provider sign-in
 
 The operator approved these contract corrections in chat on 2026-12-04 (CON-001).

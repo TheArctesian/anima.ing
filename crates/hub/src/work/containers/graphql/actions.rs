@@ -86,6 +86,17 @@ impl Mutation {
         super::apply::queue(ctx, input).await
     }
 
+    /// Queue the way back of a managed application to the images of its kept version (HOST-032).
+    /// It does not bring back data. Requires a write credential.
+    #[graphql(guard = "Authenticated")]
+    async fn queue_application_back(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+    ) -> Result<super::back::ApplicationBackRequest> {
+        super::back::queue(ctx, application_id).await
+    }
+
     /// Queue the removal of a managed application on the machine it is bound to. Requires an
     /// operator login or browser session.
     #[graphql(guard = "Authenticated")]

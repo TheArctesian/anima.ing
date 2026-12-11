@@ -1,12 +1,13 @@
-//! Read Compose apply and removal metadata, and where an application's file comes from. Submitting
-//! files, removing an application and changing its source belong to the signed-in operator.
+//! Read Compose apply and removal metadata and where an application's file comes from, and bring
+//! an application back to its kept images (K10 Section 6.4.12 lets a tool ask). Submitting files,
+//! removing an application and changing its source belong to the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, removal, source},
+    containers::apply::{self, back, removal, source},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -43,6 +44,13 @@ struct Source {
     application_id: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Application {
+    /// The application ID of a managed application.
+    application: String,
+}
+
 pub(super) fn definition_of(tool: DeviceTool) -> Definition {
     if tool == DeviceTool::ApplicationSource {
         Definition::new::<Source>(
@@ -51,6 +59,20 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Effect::Reads,
             "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. No file text is returned. Changing the source belongs to the signed-in operator.",
         ).returns(&[("source", "object", "The source, or null when the application was not installed from a repository.")])
+    } else if tool == DeviceTool::ApplicationBack {
+        Definition::new::<Application>(
+            "anima_application_back",
+            Access::Write,
+            Effect::Acts,
+            "Queue the way back of a managed application to the images of its kept version, with no pull. It does not bring back data: a volume keeps the data of the newer version. A queued request is not completion. Use anima_application_back_status with the returned ID; it gives the health after the wait.",
+        ).returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
+    } else if tool == DeviceTool::ApplicationBackStatus {
+        Definition::new::<Status>(
+            "anima_application_back_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state of a way back of a managed application by its ID, its health after the wait, and whether data was not brought back.",
+        ).returns(&[("back", "object", "The ID, application ID, device ID, state, reason, health and dataNotRestored.")])
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
             "anima_application_remove_status",
@@ -84,6 +106,12 @@ pub(super) async fn call(
     if tool == DeviceTool::ApplicationSource {
         let requested: Source = parse(arguments)?;
         Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
+    } else if tool == DeviceTool::ApplicationBack {
+        let requested: Application = parse(arguments)?;
+        Ok(json!({ "back": back::queue(hub, requested.application).await? }))
+    } else if tool == DeviceTool::ApplicationBackStatus {
+        let requested: Status = parse(arguments)?;
+        Ok(json!({ "back": back::status(hub, requested.id).await? }))
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))

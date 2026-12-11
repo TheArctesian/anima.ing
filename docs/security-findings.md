@@ -6068,6 +6068,124 @@ Needs before real use: no. Correction: keep the identifiers in the database, and
 `_acme-challenge.<name>` `TXT` record of this name (list by name and type).
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the list of records to remove is in the table `routes.acme_challenge_record` (migration 1064), and when the answer to a write does not arrive, the hub finds the record by its name and value and removes it.
+## Review of task H19 (R-445)
+
+A separate reviewer agent read the branch `hosted/h19-rollback` (the diff `9054bcd2c..590f9d560`; the code at
+`696332595`) on 2026-12-10. H19 is install code: it can merge only when no finding of severity High is open (R-445).
+The reviewer did not build H19 and did not change its code.
+
+The reviewer examined these risks and found no weakness in them:
+
+- Path traversal and symbolic links in the kept files. The application is a UUID at each layer. The program opens
+  each kept file with `openat2` below the root of the application, refuses a symbolic link and a file that is not
+  private, and reads at most the limit of an apply.
+- A change between the check and `docker compose up`. The program checks the kept files again after the start, and
+  writes the bytes that it checked. The final form pins the kept digests, and the command has `--pull never` and
+  `--no-build`.
+- `data` true. The hub always sets false and its check refuses true. The daemon (`deny_unknown_fields`) and the
+  program also refuse true.
+- A replay, and a way back while an apply runs. The way back deletes the kept version, so a second way back gets
+  `nothing_kept`. The claim of the hub locks the machine and does not give an apply, a way back or a removal of an
+  application while one of the three is active for it. The program lock answers `busy`.
+- A reply of a hostile machine. The hub takes a cause only from its fixed lists, a health only from its enum and
+  `dataNotRestored` only for a done `application_back`. A done way back with no health or no `dataNotRestored` is
+  refused.
+- Who can queue. A write credential is necessary; a read key gets `FORBIDDEN`. An API key and an MCP tool can ask
+  (K10 Section 6.4.12, the accepted risk). The throttle of each API key applies. The actor `Hub` cannot queue a way
+  back.
+- Logs. The program writes the type, the item, the application, the SHA-256 of the final form and the reply (a code
+  or a health). It writes no file text and no variable.
+- The time limit. 600 seconds at the hub, the daemon and the program. The wait for health stops at that limit.
+
+The approval of the K1 addition (`R-NEW-applicationback`) is recorded second hand: its text says that the recording
+session read the answer of the operator in a message of a different session. The reviewer cannot confirm it. This
+is not a finding of the code.
+
+### SF-NEW-h19shape: The migration 0998 and the migration 0997 of TH133 remove the clauses of each other. Medium
+
+Requirements: K2 (migrations 0997 and 0998); R-445.
+
+What it is: `0998_jobs_application_back.sql` (H19) and `0997_jobs_device_work.sql` (TH133, for example on the
+branch `code/device-workspace-screen-cleanup`, not on `dev`) each drop `jobs_work_shape` and add it again from 0996.
+0998 has no clause for `device_prepare` and `device_reclaim`; 0997 has no clause for `application_back`. 0997 sorts
+before 0998. sqlx applies a missing migration also when its number is lower than one that is applied. The comment of
+0998 ("this one keeps its clauses when it lands first") is not true: the order on the database is not the order of
+the merge.
+
+Where: `crates/hub/migrations/0998_jobs_application_back.sql:14-42`.
+
+Effect, and who can cause it: no attacker; the merge of the two branches. Proof (PostgreSQL 17, all migrations of the
+H19 branch with the 0997 of TH133, applied in order with `psql -1`):
+
+1. A new database (the test databases, a new installation): 0997 runs, then 0998. The constraint at the end has
+   `application_back` but no `device_prepare`, so each insert of device work fails.
+2. A hub that runs H19 before TH133 lands: 0998 is applied. With one queued `application_back` row, 0997 then fails
+   with `check constraint "jobs_work_shape" of relation "jobs" is violated by some row`. The migration stops, so
+   the hub does not start. A done row cannot pass either. The tests of the train use a new database, so they do not
+   see this case.
+
+Needs before merge: the two branches agree on one order. The branch that lands second puts its migration after the
+migration of the other branch (a number above 0998 if H19 lands first), and its constraint is the union of the two.
+Correct the comment of 0998. Add a test of the hub that inserts one row of each host work type and each device work
+type, so that a constraint that loses a clause fails on the train.
+
+State: Open (corrected on the branch `hosted/h19-rollback`: the comment of 0998 is true; the hub test `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each work type and fails when a later migration loses the clause of `application_back` (measured with the 0997 of TH133 as a later migration); the rule of the order of H16, H19 and TH133 is in the row of task H19).
+
+### SF-NEW-h19stale: After a way back, the hub still shows the newer version. Low
+
+Requirements: HOST-032, HOST-008.
+
+What it is: a done `application_back` changes nothing on the hub. `projects.application_sources.commit_sha` still
+names the commit of the newer version. The checks and the web interface entries that the newer apply added stay.
+History (task H20) does not list the way back (`OD-NEW-h19history`).
+
+Where: `crates/hub/src/work/jobs/reporting.rs:81` (only `application_apply` adds its watch), and
+`crates/hub/src/work/jobs/store.rs:237`.
+
+Effect, and who can cause it: each person who reads the application. Effect: the screen and `anima` show a version
+and a commit that the machine does not run, and a web interface entry can open a port that the earlier version does
+not publish. An operator who goes back from a bad commit can think that the bad commit is not running.
+
+Needs before merge: nothing. Record the gap in the plan, or show the last done way back with the application.
+
+State: Open (recorded in the row of task H19; task H63 shows each way back in History; the hub does not record the commit of the kept version, so it cannot mark the source commit back now).
+
+### SF-NEW-h19readback: Each signed-in identity can read each way back. Low
+
+Requirements: API-003; K10 Section 6.4.12.
+
+What it is: `Query.applicationBack(id)` has only the guard `Authenticated`. A read API key reads the device ID, the
+application ID, the state, the reason and the health of each way back whose ID it knows. There is no limit to a
+device. `applicationApply` and `applicationRemove` have the same guard, so this is the pattern of the area. The
+builder named it.
+
+Where: `crates/hub/src/work/containers/graphql.rs:104-112`, `crates/hub/src/work/containers/graphql/back.rs`
+(`status`).
+
+Effect, and who can cause it: a holder of a read key. Effect: it learns which applications went back, and whether
+they are healthy. It cannot change anything. The ID is a UUID v7, so it is difficult to guess.
+
+Needs before merge: nothing. Correct it with the other status reads of hosting, or the operator accepts it.
+
+State: Open.
+
+### SF-NEW-h19healthwait: A container action can run during the wait for health. Info
+
+Requirements: HOST-033.
+
+What it is: the program releases its lock before the wait for health. The hub does not count an item in the state
+`finishing` as a change of the machine (`occupies_mutation`), and its rule of one item for each application covers
+only apply, way back and removal. A `container_action` (`restart`, `stop`) on a container of the same application
+can thus run during the wait.
+
+Where: `crates/anima-applications/src/control/back.rs:77-87`, `crates/hub/src/work/jobs/hosting.rs:239`.
+
+Effect, and who can cause it: a write credential, also an API key. Effect: the health in the result is not the
+health of the version that went back. No secret and no data is affected. An apply has the same behaviour.
+
+Needs before merge: nothing.
+
+State: Open.
 
 ## The security review of the port of an application through the link (task H35, 2026-12-10)
 
