@@ -8185,3 +8185,15 @@ It decides:
 
 Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
 Open until the build closes them.
+
+## R-800 — Bots of Code: a cleaner form, any device, project groups and import
+
+The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
+
+It decides:
+
+1. THR-291, THR-292 and THR-293 of [agent-threads.md](proposals/agent-threads.md) (Section 4.24) are approved, with tasks TH221 to TH224 (Section 6.17).
+2. The change of K1 marked NEW (R-800) in [schema.graphql](../contracts/schema.graphql) is approved under CON-001: `anyDevice` of `BotPlace`, `BotInput` and `AgentSessionStartInput`, the reason NO_MACHINE, `botImportPreview`, `botExport` and their types.
+3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
+
+It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.

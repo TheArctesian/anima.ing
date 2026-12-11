@@ -16,10 +16,11 @@ fn text(value: &Value) -> String {
     }
 }
 
-/// `hub` or `<device> <folder>`.
+/// `hub`, `any device` or `<device> <folder>`.
 fn place(place: &Value) -> String {
     match (&place["deviceId"], &place["folder"]) {
         (Value::String(device), Value::String(folder)) => format!("{device} {folder}"),
+        _ if place["anyDevice"] == Value::Bool(true) => "any device".to_owned(),
         _ => "hub".to_owned(),
     }
 }

@@ -94,6 +94,28 @@ const fn program_of(program: remote::Program) -> Program {
     }
 }
 
+/// The active runs of the runner when it passes the gates of a session of `program` but the warning
+/// of THR-290, which the start checks: the load of the hub in the pick of "any device" (THR-291).
+pub(super) async fn load(sessions: &HubSessions, program: remote::Program) -> Option<u32> {
+    let running = &sessions.running;
+    let program = program_of(program);
+    let view = running.link.view();
+    if choice::runner_lacks(program, &view).is_some() {
+        return None;
+    }
+    let copied = match running.pool.acquire().await {
+        Ok(mut conn) => store::sign_ins::current(&mut conn, program).await,
+        Err(error) => Err(error.into()),
+    };
+    match copied {
+        Ok(copy) => copy.map(|_| view.active_runs),
+        Err(error) => {
+            tracing::warn!(job = "bot_runs", %error, "the copy of a sign-in on the hub was not read");
+            None
+        }
+    }
+}
+
 /// The gates of a run of a bot on the hub (R-780 item 2), in the order of K12: the
 /// runner, the program, the copy of the sign-in, the warning of THR-290.
 async fn gates(sessions: &HubSessions, program: Program, hub_load: bool) -> Result<(), HubRefusal> {

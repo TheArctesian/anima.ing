@@ -132,3 +132,22 @@ pub struct AgentSignInCopy;
     variables_derives = "Debug"
 )]
 pub struct AgentSignInSourcesRead;
+
+/// The variables carry the text of local files, so they derive no `Debug`: no log or panic can
+/// print them (LOG-007, THR-292).
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/import.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct BotImportPreview;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/bots/export.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct BotExport;
