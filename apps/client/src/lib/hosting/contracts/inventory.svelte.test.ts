@@ -34,8 +34,22 @@ function assertInventorySelection(query: string) {
   for (const sensitive of ['containerDetail', 'containerLog', 'command', 'credential', 'environmentValues', 'labels']) expect(names.has(sensitive)).toBe(false);
 }
 
+function assertApplySelection(query: string) {
+  const document = parse(query);
+  const names = new Set<string>();
+  visit(document, { Field({ name }) { names.add(name.value); } });
+  expect([...names].toSorted()).toEqual([
+    'applicationApplies', 'applicationId', 'deviceId', 'health', 'id', 'reason', 'state',
+  ]);
+}
+
 function fixtureHub() {
   const schema = buildSchema(schemaText);
+  const startup = [['devices'], ['containers'], ['containers']];
+  if (schema.getQueryType()?.getFields()['applicationApplies'] !== undefined) {
+    // H58 reads recent apply metadata only for machines whose inventory answered.
+    startup.push(['applicationApplies']);
+  }
   const operations: string[][] = [];
   const inventories: string[] = [];
   const details: { deviceId: string; containerId: string }[] = [];
@@ -60,6 +74,11 @@ function fixtureHub() {
         expect(deviceId).toBe(scenario.readable.id);
         return [scenario.container];
       },
+      applicationApplies: ({ deviceId }: { deviceId: string }) => {
+        expect(deviceId).toBe(scenario.readable.id);
+        assertApplySelection(wire.query);
+        return [];
+      },
       containerDetail: ({ deviceId, containerId }: { deviceId: string; containerId: string }) => {
         expect(token).toBe(`Bearer ${operator}`);
         details.push({ deviceId, containerId });
@@ -69,19 +88,19 @@ function fixtureHub() {
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
   const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(operator), fetch });
-  return { hub, operations, inventories, details };
+  return { hub, startup, operations, inventories, details };
 }
 
 it('H63 inventory preserves the machine refusal and reads protected detail only for the selected target', async () => {
   installAnimations();
-  const { hub, operations, inventories, details } = fixtureHub();
+  const { hub, startup, operations, inventories, details } = fixtureHub();
   const store = new HostingStore(hostingApi(hub));
   store.view = 'containers';
   const list = mount(HostingList, { target: document.body, props: { store } });
   try {
     await store.load();
     flushSync();
-    expect(operations).toEqual([['devices'], ['containers'], ['containers']]);
+    expect(operations).toEqual(startup);
     expect(inventories.toSorted()).toEqual([scenario.readable.id, scenario.denied.id].toSorted());
     expect(document.body.textContent).toContain(scenario.refusal.message);
     expect(document.body.textContent).toContain(scenario.container.name);
@@ -99,7 +118,7 @@ it('H63 inventory preserves the machine refusal and reads protected detail only 
     inspect.click();
     await vi.waitFor(() => {
       flushSync();
-      expect(operations).toEqual([['devices'], ['containers'], ['containers'], ['containerDetail']]);
+      expect(operations).toEqual([...startup, ['containerDetail']]);
       expect(details).toEqual([{ deviceId: scenario.readable.id, containerId: scenario.container.id }]);
       expect(document.body.textContent).toContain(scenario.canary);
     });
