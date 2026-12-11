@@ -239,6 +239,8 @@ impl MakeArgs {
         let base = Map::from_iter([
             ("workers".to_owned(), json!(0)),
             ("events".to_owned(), json!([])),
+            // THR-291 (TH221) gives the flag of "any device"; until then a bot keeps its place.
+            ("anyDevice".to_owned(), json!(false)),
         ]);
         let input = typed(self.flags.apply(base, instructions), help)?;
         let hub = invocation.hub()?;
@@ -316,5 +318,7 @@ pub fn base(bot: &super::read::Full) -> Map<String, Value> {
         }
     }
     base.insert("schedule".to_owned(), schedule);
+    // THR-291 (TH221) reads and keeps "any device"; until then a change keeps the place.
+    base.insert("anyDevice".to_owned(), json!(false));
     base
 }

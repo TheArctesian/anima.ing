@@ -132,7 +132,7 @@ fn thr_292_a_workflow_with_no_agent_or_no_prompt_gives_no_draft() {
             file("README.md", "x"),
         ],
     );
-    assert!(preview.drafts.is_empty());
+    assert_eq!(preview.drafts.len(), 0);
     let reasons: Vec<&str> = preview.skipped.iter().map(|s| s.reason.as_str()).collect();
     assert_eq!(
         reasons,

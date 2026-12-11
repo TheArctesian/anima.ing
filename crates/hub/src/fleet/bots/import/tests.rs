@@ -43,6 +43,10 @@ pub(super) fn sorted(names: &[String]) -> Vec<&str> {
     names
 }
 
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "a reader gives an optional schedule, and the tests compare with it"
+)]
 pub(super) fn at(time: &str, days: &[Weekday], zone: &str) -> Option<Schedule> {
     Some(Schedule {
         when: When::At {
@@ -53,6 +57,10 @@ pub(super) fn at(time: &str, days: &[Weekday], zone: &str) -> Option<Schedule> {
     })
 }
 
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "a reader gives an optional schedule, and the tests compare with it"
+)]
 pub(super) fn every(hours: i32, zone: &str) -> Option<Schedule> {
     Some(Schedule {
         when: When::Every { hours },
@@ -79,7 +87,7 @@ fn thr_292_a_file_that_may_hold_a_secret_is_never_parsed() {
     .map(|path| file(path, &secret));
     for source in [Source::ClaudeCodeAgent, Source::Hermes, Source::Anima] {
         let preview = read(source, &files);
-        assert!(preview.drafts.is_empty());
+        assert_eq!(preview.drafts.len(), 0);
         assert_eq!(preview.skipped.len(), files.len());
         for skip in &preview.skipped {
             assert_eq!(skip.reason, "not read: may hold a secret");
@@ -161,7 +169,7 @@ fn thr_292_instructions_lose_control_characters_and_a_long_text_is_skipped() {
     );
     let long = format!("---\nname: y\n---\n{}", "é".repeat(20_001));
     let preview = read(Source::ClaudeCodeAgent, &[file("y.md", &long)]);
-    assert!(preview.drafts.is_empty());
+    assert_eq!(preview.drafts.len(), 0);
     assert_eq!(
         preview.skipped[0].reason,
         "instructions longer than 20,000 characters"

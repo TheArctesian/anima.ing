@@ -85,7 +85,7 @@ fn thr_292_an_orca_package_of_another_version_is_skipped() {
         Source::Orca,
         &[file("dev.orca.bot-sharing/bot.json", &text)],
     );
-    assert!(preview.drafts.is_empty());
+    assert_eq!(preview.drafts.len(), 0);
     assert_eq!(
         preview.skipped[0].reason,
         "not a bot package of schema version 1"

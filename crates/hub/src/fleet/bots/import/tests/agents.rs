@@ -1,4 +1,4 @@
-//! The agent files of Claude Code, Grok, GitHub Copilot, OpenCode and Codex (THR-292).
+//! The agent files of Claude Code, Grok, GitHub Copilot, `OpenCode` and Codex (THR-292).
 
 use super::{SECRET, file, read};
 use crate::fleet::bots::import::Source;
@@ -32,7 +32,7 @@ fn thr_292_a_claude_code_agent_brings_its_name_description_and_body_only() {
         "Reviews pull requests\n\nYou review the pull request."
     );
     assert_eq!(draft.schedule, None);
-    assert!(draft.events.is_empty());
+    assert_eq!(draft.events.len(), 0);
     assert_eq!(
         draft.left_out,
         [
@@ -118,7 +118,7 @@ fn thr_292_a_file_of_another_kind_or_broken_text_is_skipped_with_a_reason() {
             file("bad.md", &format!("---\nname: [{SECRET}\n---\nbody")),
         ],
     );
-    assert!(preview.drafts.is_empty());
+    assert_eq!(preview.drafts.len(), 0);
     let reasons: Vec<&str> = preview.skipped.iter().map(|s| s.reason.as_str()).collect();
     assert_eq!(
         reasons,

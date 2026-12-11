@@ -64,7 +64,7 @@ fn thr_292_a_cron_line_fits_when_it_is_one_time_on_days_or_every_n_hours() {
 }
 
 #[test]
-fn thr_292_an_rrule_and_a_phrase_fit_the_same_way() {
+fn thr_292_an_rrule_fits_when_a_bot_can_keep_it() {
     let tokyo = |text: &str| schedule(text, "Asia/Tokyo");
     assert_eq!(
         tokyo("FREQ=DAILY;BYHOUR=6;BYMINUTE=45"),
@@ -87,6 +87,11 @@ fn thr_292_an_rrule_and_a_phrase_fit_the_same_way() {
     ] {
         assert_eq!(tokyo(text), None, "{text}");
     }
+}
+
+#[test]
+fn thr_292_a_phrase_of_hours_or_a_weekday_fits() {
+    let tokyo = |text: &str| schedule(text, "Asia/Tokyo");
     assert_eq!(tokyo("every 2h"), every(2, "Asia/Tokyo"));
     assert_eq!(tokyo("Every 3 hours"), every(3, "Asia/Tokyo"));
     assert_eq!(tokyo("every hour"), every(1, "Asia/Tokyo"));

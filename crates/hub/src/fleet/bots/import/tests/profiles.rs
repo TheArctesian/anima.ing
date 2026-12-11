@@ -1,4 +1,4 @@
-//! A profile of Hermes Agent and an OpenClaw workspace (THR-292).
+//! A profile of Hermes Agent and an `OpenClaw` workspace (THR-292).
 
 use super::{SECRET, at, every, file, read, sorted};
 use crate::fleet::bots::import::Source;
@@ -82,7 +82,7 @@ fn thr_292_a_profile_with_no_job_gives_one_draft_from_its_soul() {
             file("cron/jobs.json", &format!("{{{SECRET}")),
         ],
     );
-    assert!(broken.drafts.is_empty());
+    assert_eq!(broken.drafts.len(), 0);
     assert_eq!(
         broken.skipped[0].reason,
         "the file is not valid JSON of jobs"

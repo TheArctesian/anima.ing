@@ -1,6 +1,8 @@
 //! Hostile files: any text goes in, no panic comes out, a YAML alias is never expanded, deep
 //! nesting stops at a fixed depth, and no field name that looks like a value is shown.
 
+use std::fmt::Write as _;
+
 use proptest::prelude::*;
 
 use super::{file, read};
@@ -26,7 +28,7 @@ fn thr_292_a_yaml_alias_bomb_stays_small() {
         let previous = char::from(b'a' + level - 1);
         let this = char::from(b'a' + level);
         let row = vec![format!("*{previous}"); 10].join(", ");
-        bomb.push_str(&format!("{this}: &{this} [{row}]\n"));
+        writeln!(bomb, "{this}: &{this} [{row}]").expect("a String takes each write");
     }
     bomb.push_str("---\nDo it.\n");
     let preview = read(Source::ClaudeCodeAgent, &[file("bomb.md", &bomb)]);
@@ -35,7 +37,7 @@ fn thr_292_a_yaml_alias_bomb_stays_small() {
         .replace("---\n", "")
         .replace("Do it.\n", "on: *j\njobs: *j\n");
     let preview = read(Source::GithubWorkflow, &[file("bomb.yml", &workflow)]);
-    assert!(preview.drafts.is_empty());
+    assert_eq!(preview.drafts.len(), 0);
 }
 
 #[test]

@@ -56,6 +56,9 @@ async fn th222_the_preview_tool_takes_no_file_text_and_one_place_only() {
             .await;
         assert_eq!(answer["isError"], true, "{arguments}: {answer}");
     }
-    assert_eq!(sent(&hub, "BotImportPreview"), Vec::<serde_json::Value>::new());
+    assert_eq!(
+        sent(&hub, "BotImportPreview"),
+        Vec::<serde_json::Value>::new()
+    );
     session.finish().await;
 }

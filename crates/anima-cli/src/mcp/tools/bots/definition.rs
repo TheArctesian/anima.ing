@@ -125,6 +125,8 @@ pub struct ChangeInput {
 pub fn make_variables(input: &MakeInput) -> Result<bot_make::Variables, ToolError> {
     let mut fields = present(input);
     fields.insert("workers".to_owned(), json!(input.workers.unwrap_or(0)));
+    // THR-291 (TH221) gives the tool "any device"; until then a bot keeps its place.
+    fields.insert("anyDevice".to_owned(), json!(false));
     k1_input(fields, "bot").map(|input| bot_make::Variables { input })
 }
 

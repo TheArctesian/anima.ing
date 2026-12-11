@@ -222,15 +222,13 @@ async fn th222_a_repository_and_a_link_are_read_through_the_github_app(pool: PgP
             { "origin": ".claude/agents/linked.md", "reason": "a link, which the hub does not follow" },
         ])
     );
-    assert!(
-        forge
-            .heard("/contents/.claude/agents/github_token.md")
-            .is_empty()
+    assert_eq!(
+        forge.heard("/contents/.claude/agents/github_token.md"),
+        Vec::<String>::new()
     );
-    assert!(
-        forge
-            .heard("/contents/.claude/agents/README.txt")
-            .is_empty()
+    assert_eq!(
+        forge.heard("/contents/.claude/agents/README.txt"),
+        Vec::<String>::new()
     );
     let link = "https://github.com/OCTO/widgets/blob/main/.claude/agents/review.md";
     let input = json!({ "input": { "source": "CLAUDE_CODE_AGENT", "link": link } });
