@@ -1,4 +1,4 @@
-use super::{Inspection, plain_volume};
+use super::{Inspection, permitted_network, plain_volume};
 
 /// The part of `FORMAT` that `isolated()` reads, as Docker 29.9.2 printed it for
 /// `docker create postgres:17` with no option.
@@ -11,7 +11,7 @@ const DEFAULT: &str = r#"{"id":"a","name":"/demo-db-1","running":true,"workspace
         "/proc/timer_stats","/sys/devices/virtual/powercap","/sys/firmware"],
     "read_only":["/proc/bus","/proc/fs","/proc/irq","/proc/sys","/proc/sysrq-trigger"],
     "annotations":null,"cgroup":"","cgroupns":"private","cgroup_parent":"","runtime":"runc",
-        "sysctls":null,"ulimits":null,"oom_score_adj":0,"mounts":[{"Type":"tmpfs","Destination":"/tmp"}]}"#;
+        "sysctls":null,"ulimits":null,"oom_score_adj":0,"networks":{"bridge":{}},"mounts":[{"Type":"tmpfs","Destination":"/tmp"}]}"#;
 
 fn inspection(changes: &[(&str, serde_json::Value)]) -> Inspection {
     let mut value: serde_json::Value = serde_json::from_str(DEFAULT).expect("fixture");
@@ -147,4 +147,42 @@ fn def_systempaths_a_local_volume_with_options_or_of_a_different_owner_is_refuse
     assert!(!plain_volume(br#"{"driver":"local","labels":null}"#, true));
     assert!(!plain_volume(br#"{"driver":"local","options":null}"#, true));
     assert!(!plain_volume(b"not json", true));
+}
+
+#[test]
+fn def_systempaths_a_network_is_none_its_own_project_or_bridge_with_no_project() {
+    // The reads of `NETWORK_FORMAT` that Docker 29.9.2 gave.
+    let bridge = br#"{"name":"bridge","driver":"bridge","options":{"com.docker.network.bridge.default_bridge":"true","com.docker.network.bridge.name":"docker0"},"project":""}"#;
+    let none = br#"{"name":"none","driver":"null","options":{},"project":""}"#;
+    let own = br#"{"name":"demo_default","driver":"bridge","options":{},"project":"demo"}"#;
+    // The default `bridge` of `DEFAULT`: permitted only with no Compose project.
+    assert!(permitted_network(bridge, "bridge", None));
+    assert!(!permitted_network(bridge, "bridge", Some("demo")));
+    assert!(permitted_network(none, "none", Some("demo")));
+    assert!(permitted_network(own, "demo_default", Some("demo")));
+    assert!(!permitted_network(own, "demo_default", Some("other")));
+    assert!(!permitted_network(own, "demo_default", None));
+    assert!(!permitted_network(own, "other_default", Some("demo")));
+}
+
+#[test]
+fn def_systempaths_a_network_with_options_or_another_driver_is_refused() {
+    let routed = br#"{"name":"demo_routed","driver":"bridge","options":{"com.docker.network.bridge.gateway_mode_ipv4":"routed"},"project":"demo"}"#;
+    assert!(!permitted_network(routed, "demo_routed", Some("demo")));
+    for driver in ["macvlan", "ipvlan", "host", "overlay", "null"] {
+        let read =
+            format!(r#"{{"name":"demo_lan","driver":"{driver}","options":null,"project":"demo"}}"#);
+        assert!(
+            !permitted_network(read.as_bytes(), "demo_lan", Some("demo")),
+            "{driver}"
+        );
+    }
+    let host = br#"{"name":"host","driver":"host","options":{},"project":""}"#;
+    assert!(!permitted_network(host, "host", None));
+    assert!(!permitted_network(
+        br#"{"name":"demo_default","driver":"bridge","project":"demo"}"#,
+        "demo_default",
+        Some("demo")
+    ));
+    assert!(!permitted_network(b"[]", "demo_default", Some("demo")));
 }

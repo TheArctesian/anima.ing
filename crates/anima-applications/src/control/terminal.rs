@@ -133,6 +133,7 @@ fn inspect(files: &Files<'_>, ready: &Ready, store: &Store<'_>, id: &str) -> Res
         return Err(Error::Changed);
     }
     seen.check_mounts(store, paths, (&folders.binds(), deadline))?;
+    seen.check_networks(paths, deadline)?;
     if !startup::settings_current(files.settings, ready.settings()) {
         return Err(Error::Changed);
     }
