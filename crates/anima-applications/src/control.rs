@@ -1,4 +1,5 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
+mod adopted;
 pub mod applications;
 mod apply;
 mod back;
@@ -12,6 +13,7 @@ mod socket;
 pub mod terminal;
 mod wire;
 
+pub use apply::adoption;
 #[cfg(target_os = "linux")]
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
@@ -121,8 +123,9 @@ impl HostingControl<'_> {
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
         let public_ask = matches!(message.command, Command::PublicPorts);
+        let list = matches!(message.command, Command::Adopted);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply | Command::PublicPorts => None,
+            Command::Probe | Command::ProbeApply | Command::PublicPorts | Command::Adopted => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -141,7 +144,7 @@ impl HostingControl<'_> {
             };
         }
         item.map_or_else(
-            || self.probe(apply_probe),
+            || self.probe(list, apply_probe),
             |item| {
                 let authorized =
                     || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
@@ -162,9 +165,12 @@ impl HostingControl<'_> {
         )
     }
 
-    /// The answer to a probe: paired, or whether an apply can start now.
-    fn probe(&self, apply: bool) -> Reply {
-        if !apply {
+    /// The answer to a probe or to the request for the adopted list: the list, paired, or whether
+    /// an apply can start now.
+    fn probe(&self, list: bool, apply: bool) -> Reply {
+        if list {
+            adopted::list(self.ready.settings())
+        } else if !apply {
             Reply::Paired
         } else if hosting::available(self.ready.paths()) {
             Reply::ApplyAvailable
@@ -180,6 +186,11 @@ impl HostingControl<'_> {
         stream: &mut UnixStream,
         authorized: &impl Fn() -> bool,
     ) -> Option<Reply> {
+        if let Some(work) = adopted::Adopted::of(&item.work) {
+            let reply = adopted::run((self.ready, &work), stream, deadline, authorized);
+            eprintln!("adopted_apply item={} result={reply:?}", item.id);
+            return Some(reply);
+        }
         let (name, reply) = match &item.work {
             Work::Apply(version) => {
                 eprintln!(

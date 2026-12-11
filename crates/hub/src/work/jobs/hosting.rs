@@ -1,9 +1,13 @@
 //! K10 admission and dispatch for an exact container action on one enrolled machine.
+mod adopted;
 mod back;
 mod prune;
+mod shape;
 
+pub use adopted::enqueue_adopted_apply;
 pub use back::enqueue_application_back;
 pub use prune::enqueue_docker_prune;
+pub(super) use shape::validate;
 
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{
@@ -117,56 +121,6 @@ fn removal_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
     }
 }
 
-pub(super) fn validate(job: &NewJob) -> Result<(), Error> {
-    if job.work_type == WorkType::ApplicationRemove {
-        return validate_removal(job);
-    }
-    if job.work_type == WorkType::DockerPrune {
-        return prune::validate(job);
-    }
-    if job.work_type == WorkType::ApplicationBack {
-        return back::validate(job);
-    }
-    let action = serde_json::from_value::<ContainerAction>(job.parameters.clone())
-        .ok()
-        .filter(ContainerAction::full_id);
-    if job.work_type != WorkType::ContainerAction
-        || job.machine.is_none()
-        || job.project.is_some()
-        || job.os.is_some_and(|os| os != WorkOs::Linux)
-        || job.architecture.is_some()
-        || job.target != Target::Host
-        || !job.secrets.is_empty()
-        || job.limits.seconds > 120
-        || action.is_none()
-    {
-        return Err(Error::Invalid(
-            "the container action must name one machine and a full container ID",
-        ));
-    }
-    Ok(())
-}
-
-fn validate_removal(job: &NewJob) -> Result<(), Error> {
-    let removal = serde_json::from_value::<ApplicationRemove>(job.parameters.clone())
-        .ok()
-        .filter(|removal| !removal.application.is_nil());
-    if job.machine.is_none()
-        || job.project.is_some()
-        || job.os.is_some_and(|os| os != WorkOs::Linux)
-        || job.architecture.is_some()
-        || job.target != Target::Host
-        || !job.secrets.is_empty()
-        || job.limits.seconds > REMOVE_SECONDS
-        || removal.is_none()
-    {
-        return Err(Error::Invalid(
-            "the removal must name one machine and one application",
-        ));
-    }
-    Ok(())
-}
-
 pub(super) async fn admit<'a>(
     conn: &mut PgConnection,
     job: &Job,
@@ -182,6 +136,8 @@ pub(super) async fn admit<'a>(
         {
             None
         }
+        // The `anima` command may ask for an adopted project (R-NEW-h16adopt).
+        Some(TokenKind::CommandLine) if job.asked.work_type == WorkType::AdoptedApply => None,
         Some(TokenKind::ApiKey) => Some(
             operator
                 .actor
@@ -231,6 +187,7 @@ pub(super) fn can_take(claim: &Claim) -> bool {
                     | WorkType::ApplicationBack
                     | WorkType::ApplicationRemove
                     | WorkType::DockerPrune
+                    | WorkType::AdoptedApply
             )
         })
         && claim.kinds.contains(&WorkKind::Host)
@@ -240,7 +197,13 @@ pub(super) fn occupies_mutation(job: &Job) -> bool {
     matches!(
         job.state,
         State::Claimed | State::Preparing | State::Running
-    ) && job.asked.parameters["action"] != "stop"
+    ) && !is_stop(job)
+}
+
+/// Only `container_action` with `stop` is not counted and goes first (K10 Section 4); an
+/// `adopted_apply` with `stop` changes Docker as each other item.
+fn is_stop(job: &Job) -> bool {
+    job.asked.work_type == WorkType::ContainerAction && job.asked.parameters["action"] == "stop"
 }
 
 pub(super) async fn claim_next(

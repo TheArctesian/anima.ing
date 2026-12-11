@@ -1,0 +1,12 @@
+query AdoptedApplyStatus($id: ID!) {
+  adoptedApply(id: $id) {
+    id
+    deviceId
+    project
+    action
+    pull
+    state
+    reason
+    health
+  }
+}

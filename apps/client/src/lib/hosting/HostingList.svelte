@@ -10,6 +10,8 @@
   import ComposeApply from './compose/ComposeApply.svelte';
   import { installRows } from './installs/installs';
   import InstallRows from './installs/InstallRows.svelte';
+  import AdoptedProject from './adopted/AdoptedProject.svelte';
+  import { adoption } from './adopted/adopted';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
   import HostingToolbar from './toolbar/HostingToolbar.svelte';
@@ -105,6 +107,10 @@
               <tr class="inner history">
                 <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
               </tr>
+            {/if}
+            {@const adopted = row.what === 'Compose project' ? adoption(row) : null}
+            {#if adopted !== null}
+              <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
             {/if}
             {#each row.containers as container (container.id)}
               <tr class="inner">

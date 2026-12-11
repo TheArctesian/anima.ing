@@ -20,8 +20,9 @@ use super::{
     },
 };
 
-pub mod progress;
+pub mod adopted;
 pub mod back;
+pub mod progress;
 pub mod prune;
 pub mod removal;
 pub mod source;
@@ -45,21 +46,32 @@ pub enum Command {
     Back(back::Back),
     /// Show the state and health of a way back of an application.
     BackStatus(back::Status),
-    /// Remove an application that Anima installed, as the signed-in operator (needs a login).
-    Remove(removal::Remove),
-    /// Show the state of an application removal and what it took away.
-    RemoveStatus(removal::Status),
     /// Show the repository, branch and commit an application's Compose file comes from.
     ApplySource(source::Show),
     /// Choose how an application follows its branch: pinned, review or auto (needs a login).
     ApplyFollow(source::SetFollow),
     /// Apply the commit that waits for you (needs a login).
     ApplyPending(source::Pending),
+    #[command(flatten)]
+    Upkeep(Upkeep),
+}
+
+/// The removal of an application, the clean-up of a machine, and the projects adopted at it.
+#[derive(Debug, clap::Subcommand)]
+pub enum Upkeep {
+    /// Remove an application that Anima installed, as the signed-in operator (needs a login).
+    Remove(removal::Remove),
+    /// Show the state of an application removal and what it took away.
+    RemoveStatus(removal::Status),
     /// Remove the stopped containers, unused networks and unused images of a device, as the
     /// signed-in operator (needs a login). Asks first; `--yes` answers for you.
     Prune(prune::Prune),
     /// Show the state of a clean-up and what it took away.
     PruneStatus(prune::Status),
+    /// Start, stop, restart or update in place a Compose project adopted at the machine.
+    Adopted(adopted::Adopted),
+    /// Show the state, result and health of an action on an adopted project.
+    AdoptedStatus(adopted::Status),
 }
 
 impl Command {
@@ -72,13 +84,23 @@ impl Command {
             Self::ApplyLog(args) => args.run(invocation).await,
             Self::Back(args) => args.run(invocation).await,
             Self::BackStatus(args) => args.run(invocation).await,
-            Self::Remove(args) => args.run(invocation).await,
-            Self::RemoveStatus(args) => args.run(invocation).await,
             Self::ApplySource(args) => args.run(invocation).await,
             Self::ApplyFollow(args) => args.run(invocation).await,
             Self::ApplyPending(args) => args.run(invocation).await,
+            Self::Upkeep(command) => command.run(invocation).await,
+        }
+    }
+}
+
+impl Upkeep {
+    async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Remove(args) => args.run(invocation).await,
+            Self::RemoveStatus(args) => args.run(invocation).await,
             Self::Prune(args) => args.run(invocation).await,
             Self::PruneStatus(args) => args.run(invocation).await,
+            Self::Adopted(args) => args.run(invocation).await,
+            Self::AdoptedStatus(args) => args.run(invocation).await,
         }
     }
 }

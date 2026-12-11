@@ -33,6 +33,9 @@ pub(super) async fn run(
     if item["type"] == "application_back" {
         return apply::back::run(state, &client, &authority, (held, &item)).await;
     }
+    if item["type"] == "adopted_apply" {
+        return apply::adopted::run(state, &client, &authority, (held, &item)).await;
+    }
     let prepared = match client.prepare(&item).await {
         Ok(Offer::Ready(prepared)) => prepared,
         Ok(Offer::Refused(cause) | Offer::Failed(cause)) => {

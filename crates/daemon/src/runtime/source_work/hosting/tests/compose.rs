@@ -178,6 +178,10 @@ async fn one(
         Command::PublicPorts => {
             write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
+        Command::Adopted => {
+            let list = anima_applications_wire::AdoptedList::default();
+            write_reply(&mut stream, &Reply::Adopted { list }).await;
+        }
         Command::Item { json } => {
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");

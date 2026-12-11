@@ -131,6 +131,7 @@ impl Node {
             holds: Vec::new(),
             unclean: false,
             public_ports: None,
+            adopted: None,
         }
     }
 

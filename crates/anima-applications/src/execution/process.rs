@@ -3,7 +3,9 @@ mod capture;
 mod tail;
 #[cfg(target_os = "linux")]
 pub(crate) use capture::program as capture_program;
-pub(crate) use capture::{bounded as capture_bounded, bounded_kept as capture_kept, read as capture};
+pub(crate) use capture::{
+    bounded as capture_bounded, bounded_kept as capture_kept, read as capture,
+};
 pub(crate) use tail::{TAIL_BYTES, Tail};
 
 use std::{

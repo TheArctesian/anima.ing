@@ -15,14 +15,21 @@ use crate::{
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
 
-/// Adds what the applications program offers and its public ports to the claim.
-fn add_hosting(claim: &mut Claim, supported: &[WorkType], public: Option<Vec<PublicPort>>) {
+/// Adds what the applications program offers, its public ports and, when it is due, the
+/// adopted list to the claim (K10 Sections 4 and 7).
+async fn add_hosting(
+    hosting: Option<&mut Hosting>,
+    claim: &mut Claim,
+    supported: &[WorkType],
+    public: Option<Vec<PublicPort>>,
+) {
     claim.public_ports = public;
     if !supported.is_empty() {
         claim.applications = Switch::On;
         claim.types.extend(supported);
         claim.kinds.push(WorkKind::Host);
     }
+    add_adopted(hosting, claim, supported).await;
 }
 
 pub(super) async fn poll(
@@ -68,11 +75,15 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
-    add_hosting(&mut claim, &supported, public);
+    add_hosting(hosting.as_deref_mut(), &mut claim, &supported, public).await;
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
+    let answer = hub.claim_work(&token, &claim).await;
+    if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
+        hosting.adopted_answered(list, &answer);
+    }
+    let Answer::Accepted(Some(item)) = answer else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -86,6 +97,16 @@ pub(super) async fn poll(
         select(owner, &hub, (&token, &item), &offer).await;
     }
     Ok(())
+}
+
+/// Add the adopted list to the claim when it is due (K10 Sections 4 and 7).
+async fn add_adopted(hosting: Option<&mut Hosting>, claim: &mut Claim, supported: &[WorkType]) {
+    let Some(hosting) = hosting else { return };
+    if supported.is_empty() {
+        hosting.adopted_off();
+    } else {
+        claim.adopted = hosting.adopted_due().await;
+    }
 }
 
 async fn source_offer(source: Option<&Coordinator>) -> Option<SourceOffer> {
@@ -131,6 +152,7 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         holds: Vec::new(),
         unclean: false,
         public_ports: None,
+        adopted: None,
     })
 }
 

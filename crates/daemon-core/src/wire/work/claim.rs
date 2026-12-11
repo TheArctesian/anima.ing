@@ -110,4 +110,7 @@ pub struct Claim {
         skip_serializing_if = "Option::is_none"
     )]
     pub public_ports: Option<Vec<PublicPort>>,
+    /// The adopted projects of the machine (K10 version 0.9, Section 7, "The adopted list").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted: Option<anima_applications_wire::AdoptedList>,
 }

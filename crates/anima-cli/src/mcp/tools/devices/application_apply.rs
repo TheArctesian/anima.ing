@@ -1,13 +1,14 @@
-//! Read Compose apply and removal metadata and where an application's file comes from, and bring
-//! an application back to its kept images (K10 Section 6.4.12 lets a tool ask). Submitting files,
-//! removing an application and changing its source belong to the signed-in operator.
+//! Read Compose apply, removal and adopted project metadata and where an application's file comes
+//! from, and bring an application back to its kept images (K10 Section 6.4.12 lets a tool ask).
+//! Submitting files, removing an application, changing its source and acting on an adopted project
+//! belong to the signed-in operator.
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, back, removal, source},
+    containers::apply::{self, adopted, back, removal, source},
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -40,7 +41,7 @@ struct Applies {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Removal {
-    /// The removal ID returned to the operator.
+    /// The removal or request ID returned to the operator.
     id: String,
 }
 
@@ -80,6 +81,13 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             Effect::Reads,
             "Read the state of a way back of a managed application by its ID, its health after the wait, and whether data was not brought back.",
         ).returns(&[("back", "object", "The ID, application ID, device ID, state, reason, health and dataNotRestored.")])
+    } else if tool == DeviceTool::AdoptedApplyStatus {
+        Definition::new::<Removal>(
+            "anima_adopted_apply_status",
+            Access::Read,
+            Effect::Reads,
+            "Read the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine, by its request ID.",
+        ).returns(&[("request", "object", "The request ID, device ID, project name, action, whether it gets the newest images, state, reason and health.")])
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
             "anima_application_remove_status",
@@ -126,7 +134,21 @@ pub(super) async fn call(
     } else if tool == DeviceTool::ApplicationBackStatus {
         let requested: Status = parse(arguments)?;
         Ok(json!({ "back": back::status(hub, requested.id).await? }))
-    } else if tool == DeviceTool::ApplicationRemoveStatus {
+    } else if tool == DeviceTool::AdoptedApplyStatus {
+        let requested: Removal = parse(arguments)?;
+        Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
+    } else {
+        call_apply(tool, hub, arguments).await
+    }
+}
+
+/// The tools that read applies and removals, and the devices that take an apply.
+async fn call_apply(
+    tool: DeviceTool,
+    hub: &Hub,
+    arguments: Option<JsonObject>,
+) -> Result<Value, ToolError> {
+    if tool == DeviceTool::ApplicationRemoveStatus {
         let requested: Removal = parse(arguments)?;
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
     } else if tool == DeviceTool::ApplicationApplies {

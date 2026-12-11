@@ -8,6 +8,12 @@
 //! A failed apply can send one `Output` with the redacted end of the Docker output before its
 //! `Failed` (contract K10 Section 7, container types).
 
+mod adopted;
+
+pub use adopted::{
+    AdoptedList, AdoptedProject, MAX_ADOPTED_BYTES, MAX_ADOPTED_FILES, MAX_ADOPTED_PATH_BYTES,
+    MAX_ADOPTED_PROJECTS,
+};
 use serde::{Deserialize, Serialize};
 
 pub const SOCKET: &str = "/run/anima-applications/control.sock";
@@ -22,6 +28,8 @@ pub const MAX_REPLY_BYTES: usize = 2 * MAX_OUTPUT_BYTES + 512;
 pub const MAX_OUTPUT_BYTES: usize = 4 * 1024;
 /// The most public ports one answer names (contract K10 Section 6.4.2); more are not reported.
 pub const MAX_PUBLIC_PORTS: usize = 32;
+/// The reply to [`Command::Adopted`] carries the list (K10 Section 7, "The adopted list").
+pub const MAX_ADOPTED_REPLY_BYTES: usize = MAX_ADOPTED_BYTES + 512;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -39,6 +47,8 @@ pub enum Command {
     /// The ports that the administrator made public, as the program reports them (K10
     /// Section 6.4.2, "Public ports").
     PublicPorts,
+    /// The list of adopted projects, from the settings at the machine.
+    Adopted,
     Item {
         json: String,
     },
@@ -57,6 +67,9 @@ pub enum Reply {
     ApplyAvailable,
     PublicPorts {
         ports: Vec<PublicPort>,
+    },
+    Adopted {
+        list: AdoptedList,
     },
     NeedsFiles,
     Ready,

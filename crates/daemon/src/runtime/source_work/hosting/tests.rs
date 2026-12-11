@@ -271,7 +271,7 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         Command::PublicPorts => {
             return write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
-        Command::ProbeApply => {
+        Command::ProbeApply | Command::Adopted => {
             return write_reply(
                 &mut stream,
                 &Reply::Refused {
