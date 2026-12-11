@@ -1,0 +1,30 @@
+.thread-dock {
+    margin-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .thread-dock .shelf {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--text-md);
+    cursor: pointer;
+  }
+  .mobile-code-inbox > .more {
+    inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    margin-block-start: var(--space-3);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--space-3);
+    background: var(--surface-base);
+    color: var(--text);
+  }
+
+  .mobile-code-inbox > .more:disabled { opacity: var(--opacity-disabled); }

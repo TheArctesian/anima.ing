@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
 import MobileCode from '../MobileCode.svelte';
-import { button, select, fill, resumeStart } from './write.fixture';
+import { button, selectSupervised, fill, resumeStart } from './write.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 beforeEach(installAnimations);
 
@@ -61,10 +61,8 @@ it('retries the same start and only offers to open the thread after the hub bind
   const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
-  select(0, 1);
-  select(1, 1);
-  button('Done').click();
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  selectSupervised();
   fill('Run the checkout tests');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -122,21 +120,30 @@ it('keeps an authorized desk thread read-only when the server offers no control'
 it('binds each answer and stop to the live offer while keeping a follow-up pending', async () => {
   const offer = { process: PROCESS, revision: 5, actions: ['prompt', 'answer', 'stop'], requests: [REQUEST, QUESTION], stopTargets: [STOP] };
   const recorded = { state: 'recorded', cause: null };
-  const requests = open({
-    ...conversation(offer),
+  const replies = {
+    ...conversation({ ...offer, requests: [] }),
     MobileRemotePrompt: { sendAgentThreadPrompt: { state: 'waiting', cause: null } },
     MobileRemoteAnswer: { answerAgentThreadRequest: recorded },
     MobileRemoteStop: { stopAgentThread: recorded },
-  }, `?thread=${THREAD}`);
+  };
+  const requests = open(replies, `?thread=${THREAD}`);
   await vi.waitFor(() => { expect(document.querySelector('textarea')).not.toBeNull(); });
-  const followUp = document.querySelectorAll('textarea')[1];
+  const followUp = document.querySelectorAll('textarea')[0];
   if (followUp === undefined) throw new Error('Missing follow-up field');
   followUp.value = 'Compare the fixtures';
   followUp.dispatchEvent(new Event('input', { bubbles: true }));
   await vi.waitFor(() => { expect(button('Send follow-up').disabled).toBe(false); });
   button('Send follow-up').click();
+  await vi.waitFor(() => { expect(inputs(requests, 'MobileRemotePrompt')).toHaveLength(1); });
+  Object.assign(replies, conversation(offer));
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => { button('Decline'); });
+  expect(document.querySelector('textarea')).toBeNull();
+  expect(document.body.textContent).toContain('1 more');
+  const panel = document.querySelector('.requests');
   button('Decline').click();
-  await vi.waitFor(() => { expect(button('Decline').disabled).toBe(true); });
+  await vi.waitFor(() => { button('Send answer'); });
+  expect(document.querySelector('.requests')).not.toBe(panel);
   const quickChecks = [...document.querySelectorAll('label')].find((label) => label.textContent?.trim() === 'Quick checks');
   quickChecks?.querySelector('input')?.click();
   button('Send answer').click();
@@ -169,10 +176,8 @@ it('retains an ambiguous start through later auth refusal and restores only its 
   const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
-  select(0, 1);
-  select(1, 1);
-  button('Done').click();
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  selectSupervised();
   fill('Sensitive synthetic prompt');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -260,10 +265,8 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   const original = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
-  select(0, 1);
-  select(1, 1);
-  button('Done').click();
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  selectSupervised();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -277,14 +280,12 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   const restored = open(answers, '?new');
   await resumeStart();
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
   expect(restored).toContainEqual({ operation: 'MobileRemoteLaunch', variables: { launch } });
   expect(inputs(restored, 'MobileRemoteStart')).toEqual([]);
   expect(button('Resubmit start').disabled).toBe(true);
   expect(document.querySelector('textarea')?.value).toBe('');
-  select(0, 1);
-  select(1, 1);
-  button('Done').click();
+  selectSupervised();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Resubmit start').disabled).toBe(false); });
   button('Resubmit start').click();

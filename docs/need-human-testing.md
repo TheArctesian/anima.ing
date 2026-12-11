@@ -11310,3 +11310,17 @@ Do these steps with a hub that can read a test repository through its GitHub App
    warning mark, "A session on the hub can make the hub slow." and the check box "I understand"; no box with a border.
    Hover the line. Expected: the whole text of the warning shows. Send with the box not checked. Expected: the send is
    refused with words.
+
+## HT-389 — Mobile Code projects, drafts and requests (M2-10)
+
+Status: Open. Related: M2-10 of [mobile-plan.md](plans/mobile-plan.md), MOB-073 and HT-201.
+
+Use a real iPhone and Android phone with two computers that offer projects to a test account.
+
+1. Open Code and start a thread. Search by computer, folder and agent. Choose access, then change computers. Check that access clears and the full path fits. Disconnect both computers and refresh. Check the setup instructions.
+2. Enter a draft, open History from the left edge and switch conversations. Return to the first conversation. Check the draft. Switch accounts and check that no draft crosses accounts.
+3. With a draft in the composer, receive two requests. Check the first request and the count. Answer both. Check that the draft returns. Try a suggested follow-up with an empty composer. Check that it waits for Send.
+4. Read earlier messages while new messages arrive. Check the count and jump to the latest message. Expand a patch and compare its files with the original. Search older conversations. Repeat with large text and a screen reader.
+5. Swipe left on a thread to show Pin. Pin and unpin it. Check the Code count against the threads that need attention.
+6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
+7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.

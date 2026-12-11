@@ -170,7 +170,9 @@ pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .track i.high { background: var(--warning); }
 .pop .lnk { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; font-size: 13px; color: var(--accent); }
 
-/* Phone: 430 × 932, the status bar and home indicator of the system, the hub's tab bar */
+.phone .sec + .grp { border-radius: 18px; background: var(--surface-base); overflow: hidden; }
+.phone .grp .row .lead { border-radius: 10px; background: var(--surface-raised); }
+ /* Phone: 430 × 932, the status bar and home indicator of the system, the hub's tab bar */
 .phone { width: 430px; height: 932px; display: flex; flex-direction: column; }
 .sbar { height: 54px; flex: none; display: flex; align-items: center; padding: 0 32px; font-weight: 500; font-size: 16px; }
 .home { height: 34px; flex: none; display: grid; place-items: center; background: var(--surface-sunken); }
@@ -617,7 +619,7 @@ Repository beside the paperclip and puts the model and the send on the line unde
 <div class="grp"><div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Push fix/812-login?</span><span class="st need"><span class="dot"></span>1m</span><span class="d">Triage · the tests pass on framework</span><div class="act"><span class="btn">Push only</span><span class="btn p">Push and mark ready</span></div></div>
 <div class="row "><span class="lead"><svg class="prog claude"><use href="#p-claude"/></svg></span><span class="t">Group the devices by site</span><span class="st need"><span class="dot"></span>4m</span><span class="d">framework · anima.ing</span></div>
 <div class="row "><span class="lead"><svg class="prog codex"><use href="#p-codex"/></svg></span><span class="t">Release notes 0.9</span><span class="st need"><span class="dot"></span>1h</span><span class="d">MacBook Pro · anima-site</span></div>
-</div><div class="sec">Bots</div>
+</div><div class="sec">Bots 2<span class="end"><svg class="i"><use href="#plus"/></svg></span></div>
 <div class="grp"><div class="row "><span class="lead"><svg class="i glyph"><use href="#bot"/></svg></span><span class="t">Triage</span><span class="st work"><svg class="i spin"><use href="#loader"/></svg>2</span><span class="d">Two workers on the login fix</span></div>
 <div class="row dim"><span class="lead"><svg class="i glyph"><use href="#tag"/></svg></span><span class="t">Releases</span><span class="st ">9:00</span><span class="d">Next: the nightly notes</span></div>
 </div><div style="flex:1"></div>
@@ -646,7 +648,9 @@ Repository beside the paperclip and puts the model and the send on the line unde
 </div>
 
 <div style="max-width:440px"><figcaption style="margin-top:0"><b>Phone.</b> The Code tab of the hub's tab bar, with the same order as
-the desktop. A question opens in its row: two buttons 32 px high with a 44 px touch target. Dividers start at the text. A thread
+the desktop. On the phone the + opens New bot, including Template. Each bot has its initial in a square with rounded corners.
+Home opens at the bottom with Edit bot and Pause or Resume below the activity. The editor stacks Program, Runs on and Repository,
+puts triggers in two columns and keeps Cancel and Save together at the foot. A question opens in its row: two buttons 32 px high with a 44 px touch target. Dividers start at the text. A thread
 opens over the tab bar, with a back button; the right panel opens as a sheet. A push carries only opaque ids (MOB-070).</figcaption>
 <table class="tbl">
 <tr><th>Part</th><th>From</th><th>Code today</th><th>Change</th></tr>

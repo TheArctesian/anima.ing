@@ -26,6 +26,20 @@
   const composing = $derived(page.url.searchParams.has('new'));
   let machines = $state.raw<ReadonlyMap<string, string>>(new Map());
 
+  let edge: Touch | undefined;
+  function begin(event: TouchEvent): void {
+    const touch = event.touches[0];
+    edge = event.touches.length === 1 && touch && touch.clientX < 24 ? touch : undefined;
+  }
+  function finish(event: TouchEvent): void {
+    const start = edge;
+    edge = undefined;
+    const end = event.changedTouches[0];
+    if (!start || !end || start.identifier !== end.identifier || event.touches.length > 0) return;
+    if ((composing || id !== null) && !document.querySelector('[role="dialog"], dialog[open]')
+      && end.clientX - start.clientX > 72 && Math.abs(end.clientY - start.clientY) < 40) openHistory();
+  }
+
   function openHistory(): void { history = true; }
   function openStart(): void {
     history = false;
@@ -53,7 +67,10 @@
       if (scope?.active === true && account === scope.account) return;
       if (!result.ok && result.error.code !== 'UNAUTHENTICATED' && result.error.code !== 'FORBIDDEN') return;
       scope?.close();
-      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote);
+      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote, () => {
+        history = false;
+        scope = null;
+      });
     }
     untrack(() => { void refreshOperator(); });
     const stop = onReturn(() => { void refreshOperator(); });
@@ -65,7 +82,7 @@
   });
 </script>
 
-<div class="mobile-code">
+<div class="mobile-code" role="group" aria-label="Code workspace" ontouchstart={begin} ontouchend={finish} ontouchcancel={() => { edge = undefined; }}>
   {#if id === null}
     {#if scope !== null && composing}
       {#key scope}

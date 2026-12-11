@@ -10,9 +10,14 @@
   import { followReceipt, watchRemote } from './receipt.svelte';
   import { commandMessage, commandWaiting, confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import ConnectProject from '../setup/ConnectProject.svelte';
+  import Computers from '../setup/Computers.svelte';
+  import TargetPicker from '../setup/TargetPicker.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import './controls.css';
+
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
   interface Props {
     api: RemoteCodeApi;
@@ -31,7 +36,8 @@
   let targets = $state.raw<readonly StartTarget[]>([]);
   let selected = $state.raw<StartTarget | null>(null);
   let access = $state<Mode | ''>('');
-  let prompt = $state('');
+  let prompt = $state(untrack(() => scope.draft('')));
+  $effect(() => { scope.saveDraft('', thread === null ? prompt : ''); });
   const accessLabel = $derived(access === 'ask' ? 'Supervised' : access === 'accept_edits' ? 'Accept edits' : access === 'plan' ? 'Plan' : access === 'full_access' ? 'Full access' : 'Choose access');
   let fetching = $state(false);
   let failure = $state('');
@@ -40,7 +46,9 @@
   let first = $state.raw<CommandReceipt | null>(null);
   const thread = $derived(launch.receipt === null ? null : confirmedThread(launch.receipt));
   const locked = $derived(launch.blocked);
-  const ready = $derived(connection === 'connected' && !locked && !fetching
+  const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
+    && !offline && failure === '' && targets.length === 0);
+  const ready = $derived(!offline && connection === 'connected' && !locked && !fetching
     && selected !== null && access !== '' && prompt.trim() !== '');
 
   function targetKey({ device, project, folder, program }: StartTarget): string {
@@ -57,12 +65,14 @@
     if (!result.ok) {
       targets = [];
       selected = null;
+      access = '';
       failure = remoteError(result.error);
       return;
     }
-    const last = selected === null ? null : targetKey(selected);
+    const last = selected === null ? scope.target : targetKey(selected);
     targets = result.value;
     selected = targets.find((target) => targetKey(target) === last) ?? null;
+    if (selected === null) access = '';
   }
 
   function start(event: SubmitEvent): void {
@@ -125,9 +135,11 @@
   });
 </script>
 
+<svelte:window ononline={() => { offline = false; }} onoffline={() => { offline = true; }} />
+
 <section class="new-conversation" aria-labelledby="remote-launch-title">
   <header class="chat-header">
-    <button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
+    <button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
     <h1 id="remote-launch-title">Anima <span>Code</span></h1>
     <button type="button" class="icon-button" aria-label="New thread" disabled={locked || launch.pending} onclick={differentThread}><CodeIcon name="square-pen" size="lg" /></button>
   </header>
@@ -140,6 +152,9 @@
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>
   {:else}
+    {#if setup}
+      <ConnectProject computers={() => { choosing = true; }} refresh={() => { void loadTargets(); }} />
+    {:else}
     <div class="welcome">
       <h2>What can I help with?</h2>
     </div>
@@ -151,29 +166,30 @@
         <CodeIcon name="folder" size="md" /><span>{selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
       </button>
     </div>
+    {/if}
     <PromptComposer expanded placeholder="Describe a task or ask a question" bind:value={prompt} label="First prompt" action={launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+      {#if setup}
+        <span class="access-label">Draft a message while you connect</span>
+      {:else}
       <button class="agent-chip" type="button" aria-label="Choose agent and access" onclick={() => { choosing = true; }}>
         {selected === null ? 'Choose agent' : programName(selected.program)}<CodeIcon name="chevron-down" />
       </button>
       {#if access !== ''}<span class="access-label">{accessLabel}</span>{/if}
+      {/if}
     </PromptComposer>
-    <Modal open={choosing} title="Project & agent" onClose={() => { choosing = false; }} dismissible solid>
+    <Modal open={choosing} title={setup ? 'Computers' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
-      <label>
-        Computer, project folder and program
-        <select bind:value={selected} disabled={locked || fetching || targets.length === 0} onchange={() => {
-          if (selected?.program !== 'claude_code' && access === 'plan') access = '';
-        }}>
-          <option value={null}>Choose a target</option>
-          {#each targets as target (targetKey(target))}
-            <option value={target}>{machines.get(target.device) ?? target.device} · {target.folder} · {programName(target.program)}</option>
-          {/each}
-        </select>
-      </label>
+      {#if !fetching}<Computers {targets} expanded={setup} />{/if}
+      {#if targets.length > 0}
+        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching} choose={(target) => {
+          if (selected !== target) access = '';
+          selected = target;
+          scope.rememberTarget(targetKey(target));
+        }} />
       <label>
         Requested access
-        <select bind:value={access} disabled={locked}>
+        <select bind:value={access} disabled={locked || selected === null || fetching}>
           <option value="">Choose access</option>
           <option value="ask">Supervised</option>
           <option value="accept_edits">Accept edits</option>
@@ -184,21 +200,26 @@
       {#if access === 'full_access'}
         <p class="remote-note">The agent can run commands without asking. Anima does not stop what it does with the computer’s tools.</p>
       {/if}
+      {:else if fetching}
+        <p role="status">Looking for shared projects…</p>
+      {:else}
+        <p role="status">{failure || 'On your computer, connect Anima to this hub and allow remote starts for a project. Then refresh here.'}</p>
+      {/if}
       <div class="remote-actions">
-        <FormButton size="lg" disabled={selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>
+        {#if !setup}<FormButton size="lg" disabled={fetching || selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
         <FormButton size="lg" tone="ghost" disabled={locked || fetching} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
       </div>
     </Modal>
 
-    {#if failure !== ''}
+    {#if offline}
+      <p role="status">This phone is offline. Check Wi-Fi or mobile data.</p>
+    {:else if failure !== ''}
       <p role="status">{failure}</p>
     {:else if fetching}
       <p role="status">Loading targets…</p>
     {:else if connection !== 'connected'}
       <p role="status">Waiting for the hub…</p>
-    {:else if loaded && targets.length === 0}
-      <p role="status">No connected computers are offering a permitted project for remote starts.</p>
     {/if}
 
     {#if launch.receipt !== null}

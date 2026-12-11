@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import './requests/swipe.css';
+  import './inbox/dock.css';
+  import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
@@ -10,7 +12,7 @@
   import { SHELF_TITLES, type ShelfKey } from '../inbox/inbox';
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
-  import { dockShelves, phoneParts } from './order';
+  import { dockShelves, phoneParts, sessionGroups } from './order';
   import { threadPlace } from '../inbox/nodes/place';
   import type { RecoveryScope } from './remote/recovery';
   import MobileBots from './bots/MobileBots.svelte';
@@ -36,13 +38,16 @@
   let query = $state('');
   let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
-  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const found = $derived(threads.filter((thread) => `${threadTitle(thread)} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
   let loaded = $state(false);
   let updated = $state(new Date());
-  const parts = $derived(phoneParts(threads, updated));
+  const pins = $derived(scope?.pins);
+  const pinned = $derived(threads.filter((thread) => pins?.has(thread.id) && thread.state !== 'needs_you'));
+  const parts = $derived(phoneParts(threads.filter((thread) => !pins?.has(thread.id) || thread.state === 'needs_you'), updated));
+
   const shelves = new SvelteSet<ShelfKey>();
 
   async function load(after: string | null): Promise<void> {
@@ -67,6 +72,19 @@
     more = pageInfo.hasNextPage ? pageInfo.endCursor ?? null : null;
   }
 
+  let closed = false;
+  onDestroy(() => { closed = true; });
+
+  async function searchOlder(): Promise<void> {
+    const term = query.trim();
+    const visited = new SvelteSet<string>();
+    while (!closed && term !== '' && term === query.trim() && more !== null && !busy && !visited.has(more)) {
+      visited.add(more);
+      await load(more);
+      if (error !== '') break;
+    }
+  }
+
   function toggle(key: ShelfKey): void {
     if (shelves.has(key)) shelves.delete(key);
     else shelves.add(key);
@@ -78,30 +96,37 @@
   });
 </script>
 
-{#snippet row(thread: ThreadSummary)}
+{#snippet row(thread: ThreadSummary, position = 0)}
   {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
   <li>
+    <div class="thread-swipe">
     <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
       <span class="mark">{#if program !== null}<ProgramMark {program} />{/if}</span>
       <span class="labels">
-        <strong>{threadTitle(thread.title)}</strong>
+        <strong>{position ? 'Session ' + position : threadTitle(thread)}</strong>
         <span class="meta">
           {threadPlace(thread, machines)}{thread.repository ? ` · ${thread.repository}` : ''}
           {program === null ? '' : ` · ${programName(program)}`}
         </span>
       </span>
       <span class="activity">
-        <ThreadState state={thread.state} />
+        {#if thread.state !== 'needs_you' || query.trim()}<ThreadState state={thread.state} />{/if}
         <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
       </span>
     </a>
+    {#if scope}
+      <button type="button" class="pin" aria-label={`${pins?.has(thread.id) ? 'Unpin' : 'Pin'} ${threadTitle(thread)}`} onclick={() => scope?.togglePin(thread.id)}>
+        <CodeIcon name={pins?.has(thread.id) ? 'pin-off' : 'pin'} />
+      </button>
+    {/if}
+    </div>
     {#if thread.question}
       <RowQuestion thread={thread.id} question={thread.question} {remote} {scope} {connection} onanswered={() => { void load(null); }} />
     {/if}
   </li>
 {/snippet}
 
-<section aria-labelledby="mobile-code-title" class="inbox">
+<section aria-labelledby="mobile-code-title" class="mobile-code-inbox">
   <header>
     <h1 id="mobile-code-title">Code</h1>
     <div class="utilities">
@@ -112,11 +137,11 @@
       <button type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
         <CodeIcon name="refresh-cw" size="md" />
       </button>
-      {#if compose}<button type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="md" /></button>{/if}
+      {#if compose}<button class="compose" type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="lg" /></button>{/if}
     </div>
   </header>
   {#if searching}
-    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search loaded conversations" /></label>
+    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}
   {#if error !== ''}
     <p class="notice" role="status">{error}</p>
@@ -125,10 +150,15 @@
     <p class="notice" role="status">Loading threads…</p>
   {:else if loaded && threads.length === 0}
     <MobileBots />
-    <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
+    <EmptyState title="No threads yet" line="Start a thread or share a project from your computer." />
   {:else if query.trim() !== ''}
     <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
-    {#if found.length === 0}<p class="notice">No matches in the conversations loaded here.</p>{/if}
+    {#if found.length === 0}<p class="notice">{more === null ? 'No matching conversations.' : 'No matches yet.'}</p>{/if}
+    {#if more !== null}
+      <button class="more" type="button" disabled={busy} onclick={() => { void searchOlder(); }}>
+        {busy ? 'Searching…' : 'Search all older conversations'}
+      </button>
+    {/if}
   {:else if threads.length > 0}
     {#if parts.needing.length > 0}
       <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>
@@ -136,10 +166,33 @@
     {/if}
     <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
     <MobileBots />
-    {#if parts.active.length > 0}
-      <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {#if pinned.length > 0}
+      <h2 class="section">Pinned</h2>
+      <ul aria-label="Pinned">{#each pinned as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
-    <div class="dock">
+    {#if parts.active.length > 0}
+      <ul aria-label="Threads">
+        {#each sessionGroups(parts.active) as group (group.first.id)}
+          {#if group.items.length === 1}
+            {@render row(group.first)}
+          {:else}
+            <li>
+              <details>
+                <summary>
+                  <span class="mark"><CodeIcon name="history" size="md" /></span>
+                  <span class="labels"><strong>{group.items.length} stopped sessions</strong>
+                    <span class="meta">{threadTitle(group.first)} · {threadPlace(group.first, machines)}</span>
+                  </span>
+                  <span class="disclose"><CodeIcon name="chevron-right" size="md" /></span>
+                </summary>
+                <ul>{#each group.items as thread, i (thread.id)}{@render row(thread, group.items.length - i)}{/each}</ul>
+              </details>
+            </li>
+          {/if}
+        {/each}
+      </ul>
+    {/if}
+    <div class="thread-dock">
       {#each dockShelves(parts) as key (key)}
         <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={() => { toggle(key); }}>
           {SHELF_TITLES[key]}<span class="count">{parts[key].length}</span>
@@ -157,7 +210,7 @@
 </section>
 
 <style>
-  .inbox { inline-size: 100%; }
+  .mobile-code-inbox { inline-size: 100%; }
 
   header {
     display: flex;
@@ -169,8 +222,9 @@
 
   h1 {
     margin: 0 auto 0 0;
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-regular);
+    font-size: var(--text-display);
+    letter-spacing: var(--tracking-tight);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 
@@ -188,6 +242,7 @@
     cursor: pointer;
   }
 
+  .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
   .utilities button[aria-pressed='true'] { color: var(--text); }
 
   ul {
@@ -198,7 +253,10 @@
 
   li { border-block-end: var(--border-thin) solid var(--border-subtle); }
 
-  a {
+  summary::-webkit-details-marker { display: none; }
+  details[open] .disclose { transform: rotate(90deg); }
+  summary { cursor: pointer; list-style: none; }
+  a, summary {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -227,6 +285,7 @@
   .activity { justify-items: end; }
 
   strong {
+    font-size: var(--text-lg);
     overflow: hidden;
     font-weight: var(--weight-medium);
     text-overflow: ellipsis;
@@ -239,6 +298,7 @@
   }
 
   .meta {
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -249,9 +309,8 @@
   .section {
     display: flex;
     align-items: center;
-    margin: var(--space-4) 0 var(--space-1);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    margin: var(--space-5) 0 var(--space-1);
+    font-size: var(--text-lg);
     font-weight: var(--weight-medium);
   }
 
@@ -261,38 +320,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .dock {
-    margin-block-start: var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-
-  .shelf {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    inline-size: 100%;
-    min-block-size: var(--target-min-touch);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: var(--text-md);
-    cursor: pointer;
-  }
-
-  .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); }
+  .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-3); background: var(--surface-base); }
   input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
 
-  .more {
-    inline-size: 100%;
-    min-block-size: var(--target-min-touch);
-    margin-block-start: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-base);
-    color: var(--text);
-  }
-
-  .more:disabled { opacity: var(--opacity-disabled); }
 </style>

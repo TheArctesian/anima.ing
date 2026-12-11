@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import type { Bot } from '../api';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { isMac } from '$lib/platform/mac';
@@ -18,11 +20,12 @@
 
   interface Props {
     bots: BotsState;
+    solid?: boolean;
   }
 
-  const { bots }: Props = $props();
+  const { bots, solid = false }: Props = $props();
   const id = $props.id();
-  const editing = $derived(bots.editing === null || bots.editing === 'new' ? undefined : bots.list.find((bot) => bot.id === bots.editing));
+  let editing = $state.raw<Bot | undefined>();
   // svelte-ignore state_referenced_locally
   const read = new BotChoicesRead(bots.api);
   const mac = isMac(globalThis.navigator?.userAgent ?? '');
@@ -35,7 +38,10 @@
   // Each opening starts from the bot that it changes, or from an empty form, and reads the choices again.
   $effect(() => {
     if (bots.editing === null) return;
-    const bot = bots.list.find((each) => each.id === bots.editing);
+    // Keep the draft and original revision together across polling updates.
+    const key = bots.editing;
+    const bot = untrack(() => bots.list.find((each) => each.id === key));
+    editing = bot;
     draft = bot === undefined ? emptyDraft(bots.zone) : draftOf(bot, bots.zone);
     errors = {};
     refusal = null;
@@ -53,6 +59,7 @@
 
   async function save(event?: SubmitEvent): Promise<void> {
     event?.preventDefault();
+    if (busy || (bots.editing !== 'new' && editing === undefined)) return;
     const checked = inputOf(draft);
     if (!checked.ok) {
       errors = checked.errors;
@@ -99,16 +106,16 @@
 <svelte:window {onkeydown} />
 
 <!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
-<Modal open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
-  <form id="{id}-bot" class="sheet" onsubmit={save} novalidate>
+<Modal {solid} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
+  <form id="{id}-bot" class="sheet" class:phone-bot-editor={solid} onsubmit={save} novalidate>
     <div class="identity">
       <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
       <div class="naming">
-        <input class="name" aria-label="Name" placeholder="name" autocomplete="off" spellcheck="false" maxlength="32" bind:value={draft.name} aria-invalid={errors.name !== undefined || undefined} aria-describedby="{id}-handle" />
+        <input class="name" aria-label="Name" placeholder={solid ? 'Bot name' : 'name'} autocomplete="off" spellcheck="false" maxlength="32" bind:value={draft.name} aria-invalid={errors.name !== undefined || undefined} aria-describedby="{id}-handle" />
         <p class="handle" id="{id}-handle">{#if errors.name !== undefined}<span class="error">{errors.name}</span>{:else}@anima-{draft.name === '' ? 'name' : draft.name} on GitHub{/if}</p>
       </div>
     </div>
-    <textarea class="what" aria-label="What it does" rows="4" placeholder="What it does at each run. It reads this together with whatever started the run." bind:value={draft.instructions} aria-invalid={errors.instructions !== undefined || undefined}></textarea>
+    <textarea class="what" aria-label="What it does" rows="4" placeholder={solid ? 'What should this bot do?' : 'What it does at each run. It reads this together with whatever started the run.'} bind:value={draft.instructions} aria-invalid={errors.instructions !== undefined || undefined}></textarea>
     {#if errors.instructions !== undefined}<p class="error" role="alert">{errors.instructions}</p>{/if}
     <div class="chips" role="group" aria-label="Program, place and repository">
       <ProgramPicker value={draft.program} onChoose={(program) => ((draft.program = program), (draft.folder = ''))} />

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PendingRequest } from './transcript.svelte';
+  import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { programName } from '$lib/agent-threads/thread';
@@ -14,6 +15,8 @@
   import type { RecoveryScope } from './remote/recovery';
   import { createConversation, threadTitle } from './transcript.svelte';
   import { threadPlace } from '../inbox/nodes/place';
+
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
   interface Props {
     api: MobileCodeApi;
@@ -38,6 +41,19 @@
   let refreshSummary: (() => void) | undefined;
   let live = $state.raw<ReturnType<typeof followThread> | null>(null);
   let latest: HTMLDivElement | undefined = $state();
+  let seen = $state<number | null>(null);
+  const unread = $derived(seen === null ? 0 : Math.max(0, conversation.messages.length - seen));
+
+  $effect(() => {
+    if (!latest || typeof IntersectionObserver === 'undefined') return;
+    const end = latest;
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = entry?.isIntersecting ? null : seen ?? conversation.messages.length;
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  });
+
   const displayProgram = $derived(summary?.program === 'codex' || summary?.program === 'claude_code'
     ? programName(summary.program)
     : 'Agent');
@@ -104,14 +120,17 @@
   });
 </script>
 
+<svelte:window ononline={() => { offline = false; }} onoffline={() => { offline = true; }} />
+
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
-    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
-    <a href={resolve('/code')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
+    <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
     {#if conversation.messages.length > 0}
-      <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label="Jump to latest message">
+      <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label={unread ? `Jump to latest message, ${String(unread)} unread` : 'Jump to latest message'}>
+        {#if unread}<span>{unread > 99 ? '99+' : unread}</span>{/if}
         <CodeIcon name="arrow-down" size="md" />
       </button>
     {/if}
@@ -127,7 +146,7 @@
     {/if}
   {:else}
     <header class="conversation-heading">
-      <h1 id="mobile-thread-title">{threadTitle(summary.title)}</h1>
+      <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
       <details class="context"><summary>
         <span>{displayProgram}</span>
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
@@ -147,7 +166,7 @@
         <button type="button" onclick={() => live?.resume()}>Reconnect</button>
       </div>
     {:else if connection !== 'connected'}
-      <p class="notice" role="status">Reconnecting to the hub…</p>
+      <p class="notice" role="status">{offline ? 'This phone is offline. Check Wi-Fi or mobile data.' : 'Reconnecting to the hub…'}</p>
     {/if}
 
     {#snippet attention()}
@@ -155,14 +174,8 @@
         <section class="pending" aria-labelledby="mobile-pending-title">
           <h2 id="mobile-pending-title"><CodeIcon name="shield-question" /> Needs you</h2>
           {#each conversation.pending as request (request.id)}
-            <div class="request">
-              <h3>{request.title}</h3>
-              {#if request.subject !== ''}<pre>{request.subject}</pre>{/if}
-              {#if request.diff !== ''}
-                <details><summary>View changes</summary><pre>{request.diff}</pre></details>
-              {/if}
-              {#if respond}{@render respond(request)}{/if}
-            </div>
+            <PendingChange {request} />
+            {#if respond}{@render respond(request)}{/if}
           {/each}
           {#if !respond}<p>Open the thread on its computer to respond.</p>{/if}
         </section>
@@ -274,24 +287,10 @@
     color: var(--status-degraded-text);
   }
 
-  h2, h3 {
+  h2 {
     margin: 0 0 var(--space-2);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
-  }
-
-  .request {
-    margin-block-start: var(--space-3);
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-
-  pre {
-    margin: var(--space-2) 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
 
   .pending p { margin: var(--space-2) 0 0; }
@@ -312,7 +311,7 @@
     overflow-wrap: anywhere;
   }
 
-  .latest { scroll-margin-block-end: var(--space-3); }
+  .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
 
   .prompt {
     box-sizing: border-box;

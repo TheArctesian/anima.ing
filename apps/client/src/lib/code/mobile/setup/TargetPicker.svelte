@@ -1,0 +1,94 @@
+<script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import { SvelteMap } from 'svelte/reactivity';
+  import { programName } from '$lib/agent-threads/thread';
+  import { playHaptic } from '$lib/desktop/haptics/haptics';
+  import type { StartTarget } from '../api';
+
+  const { targets, machines, selected, choose, disabled }: {
+    targets: readonly StartTarget[];
+    machines: ReadonlyMap<string, string>;
+    selected: StartTarget | null;
+    choose: (target: StartTarget) => void;
+    disabled: boolean;
+  } = $props();
+  let query = $state('');
+  const groups = $derived.by(() => {
+    const result = new SvelteMap<string, StartTarget[]>();
+    const terms = query.toLocaleLowerCase().trim().split(/\s+/);
+    for (const target of targets) {
+      const name = machines.get(target.device) ?? target.device;
+      const label = [name, target.folder, programName(target.program)].join(' ').toLocaleLowerCase();
+      if (!terms.every((term) => label.includes(term))) continue;
+      const rows = result.get(target.device) ?? [];
+      rows.push(target);
+      result.set(target.device, rows);
+    }
+    return result;
+  });
+</script>
+
+<div class="search">
+  <CodeIcon name="search" size="md" />
+  <input aria-label="Find a project" type="search" bind:value={query} placeholder="Computer, folder or agent" />
+</div>
+<div class="targets">
+  {#each groups as [device, rows] (device)}
+    <div class="machine" role="group" aria-label={machines.get(device) ?? device}>
+      <div class="name"><CodeIcon name="laptop" size="md" />{machines.get(device) ?? device}</div>
+      {#each rows as target (target)}
+        <button type="button" {disabled} aria-pressed={selected === target} onclick={() => {
+          choose(target);
+          playHaptic('selection');
+        }}>
+          <span>{target.folder}</span>
+          <small>{programName(target.program)}</small>
+          {#if selected === target}<CodeIcon name="circle-check" size="lg" />{/if}
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <p role="status">No matches. Try another computer, folder or agent.</p>
+  {/each}
+</div>
+{#if selected && !groups.get(selected.device)?.includes(selected)}
+  <p role="status">Selected · {machines.get(selected.device) ?? selected.device} · {selected.folder} · {programName(selected.program)}</p>
+{/if}
+
+<style>
+  .search, .name { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
+  .search { padding-inline: var(--space-3); border-radius: var(--space-3); background: var(--surface-sunken); }
+  input {
+    min-inline-size: 0;
+    flex: 1;
+    min-block-size: var(--target-min-touch);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-lg);
+    border: 0;
+  }
+  .targets { max-block-size: 34dvh; overflow-y: auto; }
+  .name { padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .machine button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--space-3);
+    text-align: start;
+    background: var(--surface-base);
+    border: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    font: inherit;
+    font-size: var(--text-lg);
+  }
+  small { grid-column: 1; color: var(--text-secondary); font-size: var(--text-sm); }
+  .machine button + button { margin-block-start: var(--space-1); }
+  .machine button[aria-pressed="true"] { background: var(--accent-tint); }
+  button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
+</style>
