@@ -45,6 +45,7 @@
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
   import UpdateBanner from '$lib/updates/UpdateBanner.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
+  import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
   const { children }: { children: Snippet } = $props();
 
@@ -237,6 +238,8 @@
     </main>
     <UpdateBanner />
     <InstalledLine />
+    <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
+    <AgentUsageModal />
   </div>
 {:else if start.kind === 'refused'}
   <p class="refused" role="alert">{start.message}</p>

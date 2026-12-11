@@ -61,7 +61,7 @@ async fn answer(served: &Served) -> String {
         .await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_prj_041_no_value_of_the_flow_is_logged_stored_or_answered(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

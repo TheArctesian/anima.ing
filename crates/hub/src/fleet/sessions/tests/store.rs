@@ -65,7 +65,7 @@ async fn add_operator(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_008_a_session_ends_once_and_the_first_end_wins(pool: PgPool) {
@@ -90,7 +90,7 @@ async fn ra_008_a_session_ends_once_and_the_first_end_wins(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_an_end_before_the_start_is_written_at_the_start(pool: PgPool) {
@@ -111,7 +111,7 @@ async fn mv_003_an_end_before_the_start_is_written_at_the_start(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_006_r_016_runtime_role_reads_and_writes_session_tables(pool: PgPool) {

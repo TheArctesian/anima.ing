@@ -17,7 +17,7 @@ use crate::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_live_ssh_session_gets_a_files_ticket(pool: PgPool) {
@@ -40,7 +40,7 @@ fn not_found(result: Result<crate::fleet::sessions::Ticket, Error>, session: Ses
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_another_operator_or_address_gets_no_ticket(pool: PgPool) {
@@ -66,7 +66,7 @@ async fn ra_032_another_operator_or_address_gets_no_ticket(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_session_whose_tunnel_ended_gets_no_ticket(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn ra_032_a_session_whose_tunnel_ended_gets_no_ticket(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_no_ticket_while_the_hub_shuts_down(pool: PgPool) {

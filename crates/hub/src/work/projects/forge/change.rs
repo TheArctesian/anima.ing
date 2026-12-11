@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     api_errors::{internal, schema_dependency},
-    engine::sources::{self, Scheduling},
+    engine::sources::{self, Reserve, Scheduling},
     fleet::events::{ClientAddr, Operator, Trail},
     work::projects::store::choices,
 };
@@ -53,6 +53,21 @@ pub(in crate::work::projects) async fn send(
         schema_dependency::<Operator>(ctx)?.clone(),
         *schema_dependency::<ClientAddr>(ctx)?,
     );
+    send_as((s, reserve), who, target, change).await
+}
+
+/// Sends `change` to `target` once for `who` and records it, as [`send`] does, for a caller with
+/// no request: the reply of a run of a bot (THR-270). `reserve` says whether the change may spend
+/// the sync's reserve.
+///
+/// # Errors
+/// As [`send`], but for the pace of a key.
+pub(in crate::work::projects) async fn send_as(
+    (s, reserve): (Scheduling, Reserve),
+    who: Who,
+    target: &Target,
+    change: &Change,
+) -> Result<Settled> {
     let (target, change) = (target.clone(), change.clone());
     let sent_and_recorded = tokio::spawn(
         async move {

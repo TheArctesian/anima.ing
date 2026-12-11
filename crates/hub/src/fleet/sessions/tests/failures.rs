@@ -110,7 +110,7 @@ fn later() -> DateTime<Utc> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_009_a_start_whose_commit_fails_keeps_a_spent_ticket_for_the_sweep(pool: PgPool) {
@@ -127,7 +127,7 @@ async fn api_009_a_start_whose_commit_fails_keeps_a_spent_ticket_for_the_sweep(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_008_an_end_session_whose_write_fails_puts_the_ticket_back(pool: PgPool) {
@@ -152,7 +152,7 @@ async fn ra_008_an_end_session_whose_write_fails_puts_the_ticket_back(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_009_a_sweep_whose_write_fails_puts_the_tickets_back(pool: PgPool) {

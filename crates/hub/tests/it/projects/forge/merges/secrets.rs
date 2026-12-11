@@ -24,7 +24,7 @@ fn marked(mut one: Value) -> Value {
     one
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_pull_requests_text_and_githubs_answer_are_never_kept(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

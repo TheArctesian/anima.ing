@@ -24,7 +24,7 @@ fn forbidden(response: &Value, words: &str) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_013_a_fork_merges_only_with_its_head_repository_typed(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -53,7 +53,7 @@ async fn pro_013_a_fork_merges_only_with_its_head_repository_typed(pool: PgPool)
     assert_eq!(audits(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_013_a_fork_whose_head_repository_is_gone_never_merges(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -67,7 +67,7 @@ async fn pro_013_a_fork_whose_head_repository_is_gone_never_merges(pool: PgPool)
     assert_eq!(changes_sent(&forge), 0, "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_013_a_request_that_declares_an_agent_never_merges_a_fork(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -84,7 +84,7 @@ async fn pro_013_a_request_that_declares_an_agent_never_merges_a_fork(pool: PgPo
     assert!(audits(&pool).await.is_empty(), "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_request_that_declares_an_agent_merges_one_of_the_repository_and_says_so(
     pool: PgPool,
 ) {

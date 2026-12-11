@@ -45,7 +45,7 @@ async fn audited(pool: &PgPool) -> Vec<String> {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_dropped_request_still_audits_the_key_the_broker_made(pool: PgPool) {
     // The broker takes 1 s, as Headscale does under load, then makes the key.
     let fake = start(Duration::from_secs(1), |line| {

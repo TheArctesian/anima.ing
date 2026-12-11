@@ -2,10 +2,13 @@
 
 use std::path::PathBuf;
 
-use agent_threads::drive::{Mode, Program};
+use agent_threads::drive::{Mode, Program, SessionStart};
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Limits};
-use serde::{Deserialize, Serialize};
+use daemon_core::{
+    agent_usage::is_session_id,
+    wire::{Lease, Limits},
+};
+use serde::{Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
 
 #[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -16,6 +19,53 @@ pub struct LaunchParameters {
     pub program: Program,
     pub folder: PathBuf,
     pub access: Mode,
+    /// The session of the program that this start continues (K10 Section 6.5, R-770).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<SessionId>,
+    /// A start by an API key or a declared agent: it also needs the switch "takes work"
+    /// (OD-THR150 B).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unattended: bool,
+}
+
+impl LaunchParameters {
+    /// How the program starts its session: a new one named by the runner, or the session that
+    /// this start continues. Claude Code resumes by `--resume <id>` (TH10 Section 2.4), so its
+    /// session must be a UUID; `None` refuses any other. A Codex thread is named on the pipe
+    /// (`thread/resume`), so its process starts as for a new thread.
+    #[must_use]
+    pub fn session_start(&self, runner: Uuid) -> Option<SessionStart> {
+        match (&self.session, self.program) {
+            (None, _) | (Some(_), Program::Codex) => Some(SessionStart::New(runner)),
+            (Some(session), Program::ClaudeCode) => Uuid::try_parse(session.as_str())
+                .ok()
+                .map(SessionStart::Resume),
+            (Some(_), Program::Grok) => None,
+        }
+    }
+}
+
+/// The identifier of a session in its program: 1 to 64 bytes of `[0-9A-Za-z_-]` (K8 Section
+/// 13.1). A value that breaks the rule does not read, so the item is refused as a whole.
+#[derive(Clone, PartialEq, Eq, Serialize)]
+pub struct SessionId(String);
+
+impl SessionId {
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for SessionId {
+    fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(decoder)?;
+        if is_session_id(&text) {
+            Ok(Self(text))
+        } else {
+            Err(serde::de::Error::custom("not a session identifier"))
+        }
+    }
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]

@@ -17,11 +17,14 @@ mod paths;
 use paths::{optional_path, optional_root, optional_socket, remote_drive_path};
 mod releases;
 mod routes;
+mod runner;
+use runner::this_computer;
 
 pub use link::{LINK_DEVICES, dial_socket};
 pub use own_daemon::OwnDaemon;
 pub use releases::Releases;
 pub use routes::Routes;
+pub use runner::Runner;
 
 const LISTEN: &str = "ANIMA_LISTEN";
 const DATABASE_URL_FILE: &str = "ANIMA_DATABASE_URL_FILE";
@@ -98,6 +101,11 @@ pub struct Config {
     pub artifact_storage: Option<ArtifactStorage>,
     /// The public names of applications (task H21); off by default.
     pub routes: Routes,
+    /// The runner of the hub (K12); `None` when `ANIMA_RUNNER_SOCKET` is unset or empty.
+    pub runner: Option<Runner>,
+    /// The daemon folder of this computer on the one-click hub, whose node serves the place "the
+    /// hub" (R-782); `None` when `ANIMA_THIS_COMPUTER_DAEMON` is unset or empty.
+    pub this_computer_daemon: Option<PathBuf>,
 }
 
 impl Config {
@@ -179,10 +187,18 @@ pub enum Error {
     HostedWithoutProbeDeny,
     #[error("{variable} is not valid")]
     Routes { variable: &'static str },
+    #[error("{variable} is missing or not valid; the runner socket needs it")]
+    Runner { variable: &'static str },
     #[error("{} {}", own_daemon::OWN_DAEMON_SOCKET, own_daemon::OWN_DAEMON_RULE)]
     OwnDaemonNotHosted,
     #[error("{} {}", own_daemon::OWN_DAEMON_CODE_FILE, own_daemon::CODE_FILE_RULE)]
     OwnDaemonCodeAlone,
+    #[error(
+        "{} {}",
+        this_computer::THIS_COMPUTER_DAEMON,
+        this_computer::THIS_COMPUTER_RULE
+    )]
+    ThisComputerNotOneClick,
     #[error("{present} is set but {missing} is not")]
     TlsIncomplete {
         present: &'static str,
@@ -342,13 +358,13 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         files_dir: optional_root(env, FILES_DIR)?,
         artifact_storage: artifacts::from_env(env)?,
         routes: routes::from_env(env)?,
+        runner: runner::from_env(env)?,
+        this_computer_daemon: this_computer::daemon_folder(env)?,
     })
 }
 
 #[cfg(test)]
 mod roots_tests;
-#[cfg(test)]
-mod routes_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

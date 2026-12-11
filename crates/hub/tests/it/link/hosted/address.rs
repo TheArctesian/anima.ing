@@ -34,7 +34,7 @@ fn logging() -> (Capture, tracing::subscriber::DefaultGuard) {
     (capture, guard)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_082_the_cloud_key_gets_the_address_of_the_hub_and_nothing_records_it(pool: PgPool) {
     let (capture, _guard) = logging();
     let link = FakeLink::start(|_| ok(&json!(ADDRESS)));
@@ -55,7 +55,7 @@ async fn hmd_082_the_cloud_key_gets_the_address_of_the_hub_and_nothing_records_i
     assert!(!log.contains(ADDRESS) && !log.contains(CLOUD_KEY), "{log}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_082_no_address_without_the_cloud_key_of_a_hosted_hub(pool: PgPool) {
     let link = FakeLink::start(|_| ok(&json!(ADDRESS)));
     let folder = tempfile::tempdir().unwrap();
@@ -68,7 +68,7 @@ async fn hmd_082_no_address_without_the_cloud_key_of_a_hosted_hub(pool: PgPool) 
     assert!(link.requests().is_empty(), "the link was asked");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_082_a_reply_that_the_hub_cannot_read_is_never_repeated(pool: PgPool) {
     let (capture, _guard) = logging();
     let link = FakeLink::start(|_| format!("{ADDRESS}\n"));

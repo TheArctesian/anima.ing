@@ -16,7 +16,7 @@
   import AddProject from '../add-project/AddProject.svelte';
   import { startFolder, type ProjectFormSource } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
-  import type { ThreadDraft } from './thread-draft.svelte';
+  import { accountWords, type ThreadDraft } from './thread-draft.svelte';
 
   interface Props {
     draft: ThreadDraft;
@@ -70,6 +70,16 @@
   $effect(() => {
     untrack(loadModels);
     if (draft.handoff === undefined) untrack(loadProjects);
+  });
+
+  // The account profiles (R-784): a draft whose runner cannot list them offers no choice, and its start uses the default.
+  $effect(() => {
+    const target = draft;
+    untrack(() => {
+      void live.call({ call: 'profiles' }).then((answer) => {
+        if (answer.ok && answer.outcome.outcome === 'profiles') target.profiles = answer.outcome.profiles;
+      });
+    });
   });
 
   async function loadProjects(): Promise<void> {
@@ -138,6 +148,17 @@
           <button type="button" class="quiet" onclick={() => draft.withoutProject()}>or start without a project</button>
         {/if}
       </p>
+      {#if draft.accounts.length > 0}
+        <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
+        <p class="sub">
+          <label class="account">
+            <span>Account</span>
+            <select value={draft.accountHandle} onchange={(event) => { draft.chooseAccount(event.currentTarget.value); }}>
+              {#each draft.accounts as profile (profile.handle)}<option value={profile.handle}>{accountWords(profile)}</option>{/each}
+            </select>
+          </label>
+        </p>
+      {/if}
     </div>
     {/if}
     {#if projectProblem !== null}
@@ -246,6 +267,23 @@
     border-radius: var(--radius-sm);
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
+  }
+
+  .account {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--text-quiet);
+  }
+
+  .account select {
+    max-inline-size: 20rem;
+    padding: 0 var(--space-1);
+    border: var(--border-thin) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
   }
 
   .project {

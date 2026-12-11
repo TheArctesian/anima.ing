@@ -37,7 +37,7 @@ async fn old_partition(pool: &PgPool, days_ago: i64) -> String {
     name
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_the_runtime_role_creates_today_and_seven_days_ahead(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
 
@@ -51,7 +51,7 @@ async fn db_004_the_runtime_role_creates_today_and_seven_days_ahead(pool: PgPool
     assert_eq!(partitions(&pool).await.len(), 8);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_005_the_drop_removes_only_partitions_before_the_cutoff_day(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     let oldest = old_partition(&pool, 40).await;
@@ -72,7 +72,7 @@ async fn db_005_the_drop_removes_only_partitions_before_the_cutoff_day(pool: PgP
     assert_eq!(left.len(), 2 + 8);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_005_the_database_refuses_to_drop_inside_seven_days_whatever_the_caller_says(
     pool: PgPool,
 ) {

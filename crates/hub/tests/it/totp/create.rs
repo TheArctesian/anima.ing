@@ -58,7 +58,7 @@ async fn audit_entries(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_a_failure_after_the_account_is_written_leaves_nothing(pool: PgPool) {
     refuse_totp_writes(&pool).await;
     let (text, secret) = new_secret();
@@ -96,7 +96,7 @@ async fn operators(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_frn_004_the_code_that_created_the_account_is_used_and_the_next_one_works(
     pool: PgPool,
 ) {
@@ -115,7 +115,7 @@ async fn sec_002_frn_004_the_code_that_created_the_account_is_used_and_the_next_
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_a_wrong_code_a_bad_secret_or_a_short_password_saves_nothing(pool: PgPool) {
     let (text, secret) = new_secret();
     let right = code(&secret, start());
@@ -141,7 +141,7 @@ async fn frn_004_a_wrong_code_a_bad_secret_or_a_short_password_saves_nothing(poo
     assert_eq!(operators(&pool).await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_a_lowercase_secret_is_the_same_secret(pool: PgPool) {
     let (text, secret) = new_secret();
     let typed = code(&secret, start());
@@ -156,7 +156,7 @@ async fn frn_004_a_lowercase_secret_is_the_same_secret(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_004_d_9_create_replaces_the_operator_and_signs_every_client_out(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

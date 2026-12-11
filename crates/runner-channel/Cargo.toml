@@ -1,0 +1,28 @@
+[package]
+name = "anima-runner-channel"
+description = "The channel between the hub and its runner: frames, messages and proofs (K12, TH215, TH216)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+chrono.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+proptest = "1.12"
+tokio = { workspace = true, features = ["io-util", "macros", "rt"] }

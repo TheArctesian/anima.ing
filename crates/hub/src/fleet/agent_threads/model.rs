@@ -6,7 +6,8 @@ use crate::ids::DeviceId;
 #[derive(sqlx::FromRow)]
 pub(super) struct Summary {
     pub id: Uuid,
-    pub device_id: DeviceId,
+    /// The node of the thread; `None` for a thread on the hub (R-778).
+    pub device_id: Option<DeviceId>,
     pub program: String,
     pub state: String,
     pub title: String,

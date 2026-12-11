@@ -59,7 +59,7 @@ fn saved() -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_accept_without_a_test_or_with_another_fingerprint_is_conflict(pool: PgPool) {
@@ -105,7 +105,7 @@ async fn sec_007_accept_without_a_test_or_with_another_fingerprint_is_conflict(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_log_005_accepting_the_seen_certificate_stores_it_with_an_audit_entry(
@@ -159,7 +159,7 @@ async fn sec_007_log_005_accepting_the_seen_certificate_stores_it_with_an_audit_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_server_that_sends_its_issuer_too_is_reported_and_accepted_by_its_leaf(
@@ -187,7 +187,7 @@ async fn sec_007_a_server_that_sends_its_issuer_too_is_reported_and_accepted_by_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn q2_10_the_fingerprint_may_be_typed_as_64_digits_and_is_stored_as_colon_pairs(

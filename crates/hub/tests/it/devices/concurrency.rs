@@ -37,7 +37,7 @@ fn codes(response: &async_graphql::Response) -> Vec<Value> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn dev_015_a_set_credential_racing_a_device_delete_is_not_found_not_a_deadlock(pool: PgPool) {

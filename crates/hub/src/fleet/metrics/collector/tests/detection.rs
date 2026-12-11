@@ -90,7 +90,7 @@ async fn set_os(pool: &PgPool, os: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_025_a_device_at_other_is_detected_then_collected_next_round(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn dev_025_a_device_at_other_is_detected_then_collected_next_round(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_025_an_unknown_answer_leaves_other_and_raises_no_event(pool: PgPool) {
@@ -138,7 +138,7 @@ async fn dev_025_an_unknown_answer_leaves_other_and_raises_no_event(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_025_a_failed_read_leaves_other_and_raises_no_event(pool: PgPool) {
@@ -155,7 +155,7 @@ async fn dev_025_a_failed_read_leaves_other_and_raises_no_event(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_025_an_operating_system_the_operator_chose_is_never_asked(pool: PgPool) {

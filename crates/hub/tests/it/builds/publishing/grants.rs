@@ -9,7 +9,7 @@ use crate::{
     hub::error,
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_061_only_the_release_files_of_the_target_are_granted(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "LINUX_X86_64").await;
@@ -58,7 +58,7 @@ async fn bld_061_only_the_release_files_of_the_target_are_granted(pool: PgPool) 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_070_a_job_that_fails_leaves_none_of_its_files_in_the_bucket(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -80,7 +80,7 @@ async fn bld_070_a_job_that_fails_leaves_none_of_its_files_in_the_bucket(pool: P
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_063_a_macos_job_is_granted_only_its_release_files(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "DARWIN_UNIVERSAL").await;
@@ -104,7 +104,7 @@ async fn bld_063_a_macos_job_is_granted_only_its_release_files(pool: PgPool) {
     assert_eq!(granted["buildUploadUrls"].as_array().unwrap().len(), 3);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_061_the_bucket_keeps_the_signed_content_type(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (_, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -113,7 +113,7 @@ async fn bld_061_the_bucket_keeps_the_signed_content_type(pool: PgPool) {
     assert_eq!(stored.as_deref(), Some("application/vnd.appimage"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_108_only_the_lease_holder_gets_upload_urls(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "LINUX_X86_64").await;

@@ -15,7 +15,7 @@ async fn json_of(anima: &Anima, line: &[&str]) -> Value {
     serde_json::from_str(&outcome.stdout).unwrap_or_else(|_| panic!("not JSON: {outcome:?}"))
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn tml_007_an_event_of_the_hub_shows_in_anima_timeline_list(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let token = hub.login_token().await;
@@ -47,7 +47,7 @@ async fn tml_007_an_event_of_the_hub_shows_in_anima_timeline_list(pool: PgPool) 
     assert_eq!(none["edges"].as_array().map(Vec::len), Some(0));
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rlk_002_a_link_made_from_the_command_line_keeps_its_label_until_it_is_removed(
     pool: PgPool,
 ) {

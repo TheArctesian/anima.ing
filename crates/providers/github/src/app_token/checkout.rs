@@ -4,22 +4,44 @@ use std::num::NonZeroU64;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+/// One repository, and the access to its contents: `read` for a checkout, `write` for the run of a
+/// bot of Code, which pushes its branch (OD-THR158: `contents: write` and `metadata: read` only).
 #[derive(Clone, Copy)]
-pub struct CheckoutScope(NonZeroU64);
+pub struct CheckoutScope {
+    repository: NonZeroU64,
+    contents: &'static str,
+}
 
 impl CheckoutScope {
     pub const REVOCATION_PATH: &str = "/installation/token";
 
+    /// Read access to the contents of one repository.
     #[must_use]
     pub const fn new(repository_id: NonZeroU64) -> Self {
-        Self(repository_id)
+        Self {
+            repository: repository_id,
+            contents: "read",
+        }
+    }
+
+    /// Write access to the contents of one repository, and read access to its metadata.
+    #[must_use]
+    pub const fn writing(repository_id: NonZeroU64) -> Self {
+        Self {
+            repository: repository_id,
+            contents: "write",
+        }
     }
 
     #[must_use]
     pub fn request(self) -> impl Serialize {
+        let metadata = (self.contents == "write").then_some("read");
         Request {
-            repository_ids: [self.0],
-            permissions: RequestedPermissions { contents: "read" },
+            repository_ids: [self.repository],
+            permissions: RequestedPermissions {
+                contents: self.contents,
+                metadata,
+            },
         }
     }
 
@@ -38,8 +60,8 @@ impl CheckoutScope {
         let expires_at = scope
             .filter(|reply| {
                 reply.repository_selection == "selected"
-                    && reply.repositories[0].id == self.0
-                    && reply.permissions.contents == "read"
+                    && reply.repositories[0].id == self.repository
+                    && reply.permissions.contents == self.contents
                     && reply
                         .permissions
                         .metadata
@@ -65,6 +87,8 @@ struct Request {
 #[derive(Serialize)]
 struct RequestedPermissions {
     contents: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metadata: Option<&'static str>,
 }
 
 #[derive(Deserialize)]

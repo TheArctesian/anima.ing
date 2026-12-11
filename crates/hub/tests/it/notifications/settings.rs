@@ -28,7 +28,7 @@ async fn stored(pool: &PgPool) -> (Vec<i32>, String, String) {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_006_the_defaults_read_back_and_save_again_unchanged(pool: PgPool) {
     let schema = schema_for(&pool);
     let read = data(&schema, READ, json!({})).await["notificationSettings"].clone();
@@ -51,7 +51,7 @@ async fn not_006_the_defaults_read_back_and_save_again_unchanged(pool: PgPool) {
     assert_eq!(saved["setNotificationSettings"], read);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_006_days_are_kept_largest_first_without_repeats(pool: PgPool) {
     let schema = schema_for(&pool);
     let saved = data(
@@ -78,7 +78,7 @@ async fn not_006_days_are_kept_largest_first_without_repeats(pool: PgPool) {
     assert_eq!(read["notificationSettings"], *saved);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_006_days_outside_the_bounds_are_refused_and_nothing_changes(pool: PgPool) {
     let schema = schema_for(&pool);
     let before = stored(&pool).await;
@@ -107,7 +107,7 @@ async fn not_006_days_outside_the_bounds_are_refused_and_nothing_changes(pool: P
     assert_ne!(stored(&pool).await, before);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_007_an_unknown_placeholder_or_stray_brace_names_the_field(pool: PgPool) {
     let schema = schema_for(&pool);
     let before = stored(&pool).await;
@@ -143,7 +143,7 @@ async fn not_007_an_unknown_placeholder_or_stray_brace_names_the_field(pool: PgP
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_21_a_channel_template_is_checked_for_placeholders_too(pool: PgPool) {
     let schema = schema_for(&pool);
     let mut channel = webhook("Ops");
@@ -164,7 +164,7 @@ async fn d_21_a_channel_template_is_checked_for_placeholders_too(pool: PgPool) {
     data(&schema, &create_query(), json!({ "input": channel })).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_change_writes_one_audit_entry_on_the_setting_and_one_event(pool: PgPool) {
     let schema = schema_for(&pool);
     data(
@@ -197,7 +197,7 @@ async fn log_005_a_change_writes_one_audit_entry_on_the_setting_and_one_event(po
     assert_eq!(events[0]["source"], Source::Notifications.as_str());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_a_read_key_reads_the_settings_but_cannot_change_them(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

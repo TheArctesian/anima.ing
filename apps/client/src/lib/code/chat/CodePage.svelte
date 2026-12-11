@@ -4,7 +4,7 @@
   import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
-  import { moved, type KeyAction } from '$lib/agent-threads/keys';
+  import type { KeyAction } from '$lib/agent-threads/keys';
   import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { shownTitle, UNTITLED } from '$lib/agent-threads/thread';
@@ -31,6 +31,10 @@
   import { applyReader, storedReader } from '../settings/reader';
   import LocalPreview from '../panel/browser/LocalPreview.svelte';
   import CodeWorkspace from './workspace/CodeWorkspace.svelte';
+  import BotWorkspace from '../bots/page/BotWorkspace.svelte';
+  import { botsState } from '../bots/context';
+  import { sessionsState } from '../sessions/context';
+  import SessionStart from '../sessions/start/SessionStart.svelte';
   import type { PanelTab } from './workspace/panel-tabs';
   import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
@@ -45,7 +49,7 @@
   import DraftSlot from './notice/DraftSlot.svelte';
   import { HandoffState } from './handoff/state.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusOpener, focusThreadRow, pageKey } from './page-keys';
+  import { focusOpener, focusThreadRow, listKey, pageKey } from './page-keys';
   import { paletteHost } from './palette-host';
   import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
@@ -82,6 +86,12 @@
   let page = $state<HTMLElement>();
   let foot = $state<ChatFoot>();
   let workspace = $state<CodeWorkspace>();
+  const bots = botsState();
+  /** The composer of a new session that the hub places shows in place of a thread (THR-293). */
+  const sessions = sessionsState();
+  $effect(() => {
+    if (sessions?.composing === true && narrow) sheetOpen = false;
+  });
   let sideFoot = $state<SideChatPane>();
   let inbox = $state<ReturnType<typeof InboxColumn>>();
   /** The thread the keys opened, said to a screen reader when focus stays where it was (09 finding 13). */
@@ -176,12 +186,16 @@
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {
     if (newOff !== null) return;
+    bots?.close();
+    if (sessions !== undefined) sessions.composing = false;
     if (narrow) sheetOpen = false;
     drafts.start(() => new ThreadDraft(draftProjectFolder(open?.folder ?? null)));
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
   async function choose(id: string, started = false, sent: { text: string; at: Date } | null = null): Promise<void> {
+    bots?.close();
+    if (sessions !== undefined) sessions.composing = false;
     if (view.reach(id)) { if (narrow) sheetOpen = false; drafts.current = null; handoff.selection = undefined; return; }
     if (started) startedHere = id; else if (!view.engine.started.has(id)) return;
     if (narrow) sheetOpen = false;
@@ -218,29 +232,8 @@
 
   /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
   function run(action: KeyAction, target: EventTarget | null): boolean {
-    const order = view.order.map((item) => item.row.id);
-    switch (action.kind) {
-      case 'move':
-      case 'jump': {
-        const next = order[action.kind === 'jump' ? action.place : moved(order.indexOf(store.chosen ?? ''), action.by, order.length)];
-        if (next !== undefined && next !== store.chosen) void follow(next, target);
-        return true;
-      }
-      case 'search':
-        field?.focus();
-        return true;
-      case 'leave':
-        if (target instanceof HTMLElement) target.blur();
-        return true;
-      case 'find':
-        if (lineageId === null) return false;
-        void find.open(lineageId, target);
-        return true;
-      // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
-      case 'tools':
-      case 'help':
-        return false;
-    }
+    const open = lineageId === null ? undefined : (from: EventTarget | null) => void find.open(lineageId, from);
+    return listKey(action, target, { order: view.order.map((item) => item.row.id), chosen: store.chosen, follow: (id, from) => void follow(id, from), search: () => field?.focus(), find: open });
   }
 
   /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
@@ -304,12 +297,13 @@
     {/if}
   </aside>
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
+  {#if bots?.bot !== undefined}<BotWorkspace {bots} inset={!shown || narrow} />{:else}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
     sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
     onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader
-        thread={draft === null ? open : undefined}
+        thread={draft === null && sessions?.composing !== true ? open : undefined}
         {ancestors}
         onancestor={(id) => void choose(id)}
         end={toggles}
@@ -322,10 +316,12 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    <DraftSlot drafts={drafts.available} current={draft} {live} projects={drafts.available.length === 0 ? [] : projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} onCancelHandoff={() => { drafts.current = null; }} notificationWaiting={store.notificationThread !== null && !drafts.canPark} {handoff} showHandoff={active} onPrepareHandoff={() => { if (drafts.startHandoff(handoff) && narrow) sheetOpen = false; }} />
-    {#if draft === null}{#if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} onHandoff={(selection) => handoff.offer(selection)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}{/if}
-    {#snippet composer(sources)}{#if draft === null && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
+    {#if sessions?.composing === true}<SessionStart {sessions} onHere={newOff === null ? newThread : undefined} />{/if}
+    <DraftSlot drafts={drafts.available} current={sessions?.composing === true ? null : draft} {live} projects={drafts.available.length === 0 ? [] : projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} onCancelHandoff={() => { drafts.current = null; }} notificationWaiting={store.notificationThread !== null && !drafts.canPark} {handoff} showHandoff={active} onPrepareHandoff={() => { if (drafts.startHandoff(handoff) && narrow) sheetOpen = false; }} />
+    {#if draft === null && sessions?.composing !== true}{#if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} onHandoff={(selection) => handoff.offer(selection)} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}{/if}
+    {#snippet composer(sources)}{#if draft === null && sessions?.composing !== true && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
+  {/if}
   {#snippet previewPane()}{#key preview}<LocalPreview terminalPort={preview?.port} />{/key}{/snippet}
   {#snippet sidePane(sources: ContextSources)}
     {#if live !== null && sideOpen !== null}

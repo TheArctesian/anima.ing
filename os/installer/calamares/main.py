@@ -35,7 +35,8 @@ def run():
                                  '-variant', gs.value('keyboardVariant') or ''],
                                 check=True, capture_output=True, text=True).stdout
         libcalamares.job.setprogress(0.05)
-        request = {'system': '@installedSystem@', 'selected': selected[0],
+        system = json.loads(Path('/run/anima-installer-profiles.json').read_text())['system']
+        request = {'system': system, 'selected': selected[0],
                    'data': selected[1:], 'hashed_password': hashed, 'keymap': keymap,
                    'confirmed': [{key: disk.get(key) for key in
                                   ('path', 'maj:min', 'size', 'model', 'serial')}
@@ -73,7 +74,7 @@ def native_install(request):
 
 
 def run_native(request, diagnostics):
-    with subprocess.Popen(['@installerProgram@', 'install', '--system', '@installedSystem@'],
+    with subprocess.Popen(['@installerProgram@', 'install', '--systems', '@installedSystems@'],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=diagnostics, text=True) as process:
         process.stdin.write(json.dumps(request))

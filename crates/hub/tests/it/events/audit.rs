@@ -31,7 +31,7 @@ fn audit_entry(change: Value) -> NewAudit {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_audit_pages_show_who_changed_what_newest_first(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -81,7 +81,7 @@ async fn log_005_audit_pages_show_who_changed_what_newest_first(pool: PgPool) {
     assert_eq!(ids[0], page["edges"][0]["node"]["id"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_audit_pages_keep_entries_that_share_an_instant(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

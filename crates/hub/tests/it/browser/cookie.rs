@@ -15,7 +15,7 @@ fn signed_out() -> Result<String, String> {
     Err("UNAUTHENTICATED".to_owned())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_3_the_cookie_signs_in_only_with_the_public_origin(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -40,7 +40,7 @@ async fn d_3_the_cookie_signs_in_only_with_the_public_origin(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_an_authorization_header_hides_the_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -55,7 +55,7 @@ async fn a_3_an_authorization_header_hides_the_cookie(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_two_cookies_of_the_name_sign_nobody_in(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -70,7 +70,7 @@ async fn a_3_two_cookies_of_the_name_sign_nobody_in(pool: PgPool) {
     assert_eq!(answer.as_deref(), Ok(USERNAME));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_a_browser_token_is_no_bearer(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -83,7 +83,7 @@ async fn a_3_a_browser_token_is_no_bearer(pool: PgPool) {
     assert!(matches!(tunnel, Err(access::Error::Unauthenticated)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_operator_for_token_takes_only_a_login_token(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -118,7 +118,7 @@ async fn sec_002_operator_for_token_takes_only_a_login_token(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_3_a_login_token_is_no_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -140,7 +140,7 @@ async fn a_3_a_login_token_is_no_cookie(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_8_logout_deletes_the_browser_token_and_clears_the_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());
@@ -167,7 +167,7 @@ async fn a_8_logout_deletes_the_browser_token_and_clears_the_cookie(pool: PgPool
     assert_eq!(me(&hub, &headers).await, signed_out());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_8_a_desktop_logout_sets_no_cookie(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -185,7 +185,7 @@ async fn a_8_a_desktop_logout_sets_no_cookie(pool: PgPool) {
 }
 
 /// Even from the public origin (R-108).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_108_a_browser_token_gets_no_upload_urls(pool: PgPool) {
     set_operator(&pool).await;
     let hub = browser_hub(&pool, start());

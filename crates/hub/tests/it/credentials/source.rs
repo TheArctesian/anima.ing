@@ -36,14 +36,14 @@ async fn load(pool: &PgPool, id: SourceSecretId, by: SourceAccountId) -> Result<
     load_source_secret(pool, &vault(1), (id, by)).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_secret_opens_for_its_account(pool: PgPool) {
     let id = store(&pool, account(ACCOUNT), &pem()).await;
     let opened = load(&pool, id, account(ACCOUNT)).await.unwrap();
     assert_eq!(opened.expose(), pem().as_bytes());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_secret_does_not_open_for_another_account(pool: PgPool) {
     let id = store(&pool, account(ACCOUNT), &pem()).await;
     assert!(matches!(
@@ -52,7 +52,7 @@ async fn src_008_secret_does_not_open_for_another_account(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_row_moved_to_another_account_fails_to_open(pool: PgPool) {
     let id = store(&pool, account(ACCOUNT), &pem()).await;
     sqlx::query("UPDATE credentials.source_secrets SET account_id = $2 WHERE id = $1")
@@ -67,7 +67,7 @@ async fn src_008_row_moved_to_another_account_fails_to_open(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_row_copied_to_another_account_fails_to_open(pool: PgPool) {
     let id = store(&pool, account(ACCOUNT), &pem()).await;
     let copy: SourceSecretId = sqlx::query_scalar(
@@ -87,7 +87,7 @@ async fn src_008_row_copied_to_another_account_fails_to_open(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_003_table_holds_no_plaintext(pool: PgPool) {
     store(&pool, account(ACCOUNT), &pem()).await;
     let (nonce, ciphertext, key_id, text): (Vec<u8>, Vec<u8>, String, String) = sqlx::query_as(
@@ -113,7 +113,7 @@ async fn sec_003_table_holds_no_plaintext(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_clear_removes_the_secret(pool: PgPool) {
     let id = store(&pool, account(ACCOUNT), &pem()).await;
     let mut conn = pool.acquire().await.unwrap();
@@ -140,7 +140,7 @@ async fn src_008_clear_removes_the_secret(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_storing_again_replaces_the_value_and_keeps_the_id(pool: PgPool) {
     let first = store(&pool, account(ACCOUNT), "old token").await;
     let second = store(&pool, account(ACCOUNT), "new token").await;

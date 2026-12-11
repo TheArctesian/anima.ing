@@ -34,7 +34,7 @@ async fn battery_states(pool: &PgPool) -> Vec<(String, String)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_032_pushed_batteries_replace_the_stored_ones_and_a_batch_without_them_keeps_them(
@@ -77,7 +77,7 @@ async fn met_032_pushed_batteries_replace_the_stored_ones_and_a_batch_without_th
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_032_a_battery_list_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
@@ -94,7 +94,7 @@ async fn met_032_a_battery_list_that_breaks_k8_is_malformed_and_stores_nothing(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn met_032_the_device_gives_its_batteries_and_the_charge_series(pool: PgPool) {

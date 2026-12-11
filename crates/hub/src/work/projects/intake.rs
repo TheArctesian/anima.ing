@@ -4,8 +4,9 @@ use std::collections::BTreeSet;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use provider_github::{Origin, Record, Repository};
+use provider_github::{Image, Origin, Record, Repository};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use source_exchange::{Problem, Request};
 use sqlx::PgConnection;
 
@@ -13,7 +14,7 @@ use super::{
     import::{self, Step},
     model::{Canonical, Sign, origin_text},
     restate, slug,
-    store::{self, signs::Found},
+    store::{self, previews, signs::Found},
 };
 use crate::{
     engine::{
@@ -98,6 +99,27 @@ async fn take_signs(
     Ok(true)
 }
 
+/// Sets or deletes the copy of a social preview; an unknown or left-out repository keeps none
+/// (PRO-002, PRO-074). Returns whether anything changed.
+async fn take_preview(
+    conn: &mut PgConnection,
+    external_id: &str,
+    image: Option<Image>,
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    let Some(known) = store::known(conn, external_id).await? else {
+        return Ok(false);
+    };
+    match image {
+        Some(image) if !known.left_out => {
+            let sha256 = Sha256::digest(&image.bytes);
+            let copy = (image.media_type, image.bytes.as_slice(), sha256.as_slice());
+            previews::put(conn, known.id, copy, now).await
+        }
+        _ => previews::remove(conn, known.id).await,
+    }
+}
+
 fn unusable(repository: &Repository) -> Problem {
     Problem {
         code: "repository_unusable",
@@ -149,6 +171,13 @@ async fn take_record(
             signs,
         } => {
             if take_signs(conn, (&external_id, origin), signs, page.now).await? {
+                counts.changed += 1;
+            } else {
+                counts.unchanged += 1;
+            }
+        }
+        Record::Preview { external_id, image } => {
+            if take_preview(conn, &external_id, image, page.now).await? {
                 counts.changed += 1;
             } else {
                 counts.unchanged += 1;

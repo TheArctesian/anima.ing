@@ -5,7 +5,7 @@ use sqlx::PgPool;
 
 use super::{LIST, signed_in};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_001_a_new_database_lists_fifteen_and_only_the_fixed_one_is_on(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let response = hub.post(Some(&token), LIST, Value::Null).await;

@@ -21,7 +21,7 @@ use crate::fleet::sessions::{Actor, EndReason, SessionEnd, end::end_session, sto
 const LOOPBACK: &str = "127.0.0.1";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_client_that_drops_mid_stream_ends_the_session_once(pool: PgPool) {
@@ -41,7 +41,7 @@ async fn mv_003_a_client_that_drops_mid_stream_ends_the_session_once(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_guacd_dropping_mid_handshake_is_503_and_ends_once(pool: PgPool) {
@@ -60,7 +60,7 @@ async fn mv_003_guacd_dropping_mid_handshake_is_503_and_ends_once(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_end_session_racing_a_client_close_ends_once(pool: PgPool) {
@@ -88,7 +88,7 @@ async fn mv_003_end_session_racing_a_client_close_ends_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_a_row_already_ended_elsewhere_gets_no_second_end_or_event(pool: PgPool) {
@@ -125,7 +125,7 @@ fn within_end_wait(took: Duration) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_end_session_wins_over_a_client_that_stopped_reading(pool: PgPool) {
@@ -154,7 +154,7 @@ async fn d_9_end_session_wins_over_a_client_that_stopped_reading(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_end_session_wins_over_a_guacd_that_stopped_reading(pool: PgPool) {
@@ -184,7 +184,7 @@ async fn d_9_end_session_wins_over_a_guacd_that_stopped_reading(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_a_client_write_stalled_past_the_idle_wait_is_4002_timeout(pool: PgPool) {

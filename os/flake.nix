@@ -6,6 +6,17 @@
     pkgs = import nixpkgs { inherit system; };
     workspaceRoot = ./payload/source;
     daemonPackage = import ./packages/daemon-package.nix { inherit pkgs; };
+    profiles = import ./profiles { inherit (nixpkgs) lib; };
+    # The installed system of one set of hardware profiles (AOS-050, OD-AOS14 A).
+    applianceOf = set: nixpkgs.lib.nixosSystem {
+      inherit system;
+      specialArgs = { inherit daemonPackage workspaceRoot; };
+      modules = [ ./images/appliance.nix ] ++ map (name: profiles.modules.${name}) set;
+    };
+    appliances = builtins.listToAttrs (map (set: {
+      name = profiles.setName set;
+      value = applianceOf set;
+    }) profiles.sets);
   in {
     packages.${system} = rec {
       console-python = import ./packages/console-python.nix { inherit pkgs; };
@@ -19,24 +30,24 @@
       };
       iso = self.nixosConfigurations.installer.config.system.build.isoImage;
     };
-    nixosConfigurations.appliance = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs = { inherit daemonPackage workspaceRoot; };
-      modules = [ ./images/appliance.nix ];
-    };
-    nixosConfigurations.installer = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs.workspaceRoot = workspaceRoot;
-      specialArgs.installedSystem = self.nixosConfigurations.appliance.config.system.build.toplevel;
-      modules = [ ./images/iso.nix ];
-    };
-    nixosConfigurations.candidate = nixpkgs.lib.nixosSystem {
-      inherit system;
-      modules = [ ./tests/nixos/machine.nix { anima.revision = "B"; } ];
-    };
-    nixosConfigurations.prototype = nixpkgs.lib.nixosSystem {
-      inherit system;
-      modules = [ ./tests/nixos/machine.nix ];
+    # `appliance` has every profile: the signed feed of today, which each device installed before
+    # the profiles follows. `appliance-<set>` is the system of one set of hardware profiles.
+    nixosConfigurations = nixpkgs.lib.mapAttrs' (name: value: { name = "appliance-${name}"; inherit value; }) appliances // {
+      appliance = appliances.${profiles.setName profiles.names};
+      installer = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs.workspaceRoot = workspaceRoot;
+        specialArgs.installedSystems = builtins.mapAttrs (_: appliance: appliance.config.system.build.toplevel) appliances;
+        modules = [ ./images/iso.nix ];
+      };
+      candidate = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [ ./tests/nixos/machine.nix { anima.revision = "B"; } ];
+      };
+      prototype = nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [ ./tests/nixos/machine.nix ];
+      };
     };
   };
 }

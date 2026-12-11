@@ -15,7 +15,7 @@ fn reset() -> DateTime<Utc> {
     start() + TimeDelta::minutes(20)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_reads_stop_at_500_left_until_the_reset_and_a_change_still_goes(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let at = reset().timestamp().to_string();
@@ -80,7 +80,7 @@ async fn prj_032_reads_stop_at_500_left_until_the_reset_and_a_change_still_goes(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_429_or_a_403_without_requests_left_is_a_limit_and_another_403_is_not(
     pool: PgPool,
 ) {

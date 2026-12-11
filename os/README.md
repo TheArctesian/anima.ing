@@ -6,6 +6,7 @@ instructions and requirements are in [ISO.md](ISO.md).
 
 - [images](images) composes the appliance, installer, and container images.
 - [modules](modules) defines installed services, access and resource policy.
+- [profiles](profiles) holds one hardware profile for each GPU vendor; the flake builds one installed system for each set.
 - [packages](packages) builds the Rust controllers, private link and console runtime.
 - [console](console) and [installer](installer) own the local user interfaces.
 - [release](release) prepares runtime inputs, builds candidates and records provenance.
@@ -24,6 +25,7 @@ controller. Calamares passes the reviewed disk selection to the separate
 | [`anima-osd`](../crates/anima-osd) | Local observations and diagnostic jobs over a Unix socket. |
 | [`anima-os-update`](../crates/anima-os-update) | Signed update verification, staging, activation and rollback. |
 | [`anima-os-storage`](../crates/anima-os-storage) | Mount recorded data filesystems by UUID at boot. |
+| [`anima-os-hardware`](../crates/anima-os-hardware) | The GPU hardware profiles: the set that the PCI devices need, and the check at each start. |
 | [`anima-os-maintenance`](../crates/anima-os-maintenance) | Shared maintenance leases, hosting pressure and admission reservations. |
 | [`anima-os-execution`](../crates/anima-os-execution) | Isolated workspaces, agent runs, previews and source builds. |
 | [`anima-applications`](../crates/anima-applications) | Managed Docker deployments, application terminals and Podman cutover. |
@@ -310,7 +312,7 @@ advertises the service through the work route. Hosting and
 `anima containers apply` submit Compose updates with verified image digests
 and a health result. The service reconciles private version records before
 the next apply. An indeterminate result asks the operator to check the
-application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+application before submitting again. [Work route settings](../contracts/work-route.md#642-the-settings-at-the-machine) [Installed acceptance HT-369](../docs/need-human-testing.md)
 
 For private image pulls, add the registry authority to `registriesWithLogin` in the local settings. Place a root-owned `config.json` with mode 0600 in `/persist/anima-applications/docker-client` with only the Docker `auths` member. Scope its credential to pulling the intended repository. Run the startup check with that configuration directory and restart the applications service after changing the settings or credentials. When the persistent config is absent the service uses `/etc/anima/docker-client`.
 
@@ -573,4 +575,4 @@ anima-applications confirm-cutover \
 
 Confirmation checks the saved version against the configuration hashes of the running Compose containers. It also checks pinned images, transferred mounts and Docker health. It checks the original Podman source again before committing Docker authority to the same private cutover record. The receipt records the OS generation, Docker socket, data directory, candidate digest, health and the operator's write verification. Repeating the same confirmation returns the saved receipt. A different digest requires local review. Subsequent managed starts check the recorded Docker socket and continued Podman quiescence.
 
-The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting).
+The optional confirmation preserves existing pending authorizations. A generation that understands confirmed records can use either phase. An applications binary that only understands pending records holds starts if it encounters a confirmed record. Keep the original copy and recovery backup. Persistent fencing of external launchers and installed rollback qualification are tracked in [HT-371](../docs/need-human-testing.md).

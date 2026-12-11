@@ -74,7 +74,7 @@ async fn race<F: Future<Output = ()>>(pool: &PgPool, delay_ms: u64, change: F) -
     tokens(pool).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_an_enrolment_during_a_sign_in_leaves_no_password_only_token(pool: PgPool) {
     operator(&pool, PASSWORD).await;
     let vault = test_vault(7);
@@ -91,7 +91,7 @@ async fn sec_002_an_enrolment_during_a_sign_in_leaves_no_password_only_token(poo
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_d_9_operator_set_during_a_sign_in_leaves_no_token_for_the_old_password(
     pool: PgPool,
 ) {
@@ -105,7 +105,7 @@ async fn sec_002_d_9_operator_set_during_a_sign_in_leaves_no_token_for_the_old_p
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_an_account_changed_since_its_check_is_not_locked_as_checked(pool: PgPool) {
     operator(&pool, PASSWORD).await;
     let checked = account(&pool).await;
@@ -137,7 +137,7 @@ async fn sec_002_an_account_changed_since_its_check_is_not_locked_as_checked(poo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_of_many_concurrent_claims_of_one_step_one_wins(pool: PgPool) {
     operator(&pool, PASSWORD).await;
     enrol_totp(&pool, &test_vault(7), USERNAME).await.unwrap();
@@ -161,7 +161,7 @@ async fn sec_002_of_many_concurrent_claims_of_one_step_one_wins(pool: PgPool) {
     assert_eq!(wins, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_the_checked_account_stays_locked_until_the_token_is_issued(pool: PgPool) {
     operator(&pool, PASSWORD).await;
     let checked = account(&pool).await;

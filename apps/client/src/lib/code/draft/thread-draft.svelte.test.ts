@@ -167,3 +167,33 @@ describe('the notice of a folder', () => {
     ]);
   });
 });
+
+describe('the account profile of a start (R-784)', () => {
+  const PROFILES = [
+    { program: 'claude_code', handle: 'usual', description: null, folder: null, default: false },
+    { program: 'claude_code', handle: 'work', description: 'Work account', folder: '/home/me/.claude-work', default: true },
+    { program: 'codex', handle: 'usual', description: null, folder: null, default: true },
+  ] as const;
+
+  it('au16_r784 offers only the profiles of the chosen program, and none when it has only its usual folder', () => {
+    const draft = new ThreadDraft('/work/anima');
+    draft.profiles = PROFILES;
+    expect(draft.accounts.map((profile) => profile.handle)).toEqual(['usual', 'work']);
+    expect(draft.accountHandle).toBe('work');
+    draft.choice = { ...draft.choice, program: 'codex' };
+    expect(draft.accounts).toEqual([]);
+  });
+
+  it('au16_r784 sends the chosen profile of the program and none for a different program', async () => {
+    const draft = new ThreadDraft('/work/anima');
+    draft.profiles = PROFILES;
+    draft.chooseAccount('usual');
+    const { calls, call } = runner(NOTHING, STARTED, STARTED);
+    await draft.engine(call, () => undefined, MODELS_WAITING).send(MESSAGE);
+    expect(calls.at(-1)).toMatchObject({ call: 'start', program: 'claude_code', profile: 'usual' });
+    draft.choice = { ...draft.choice, program: 'codex' };
+    await draft.engine(call, () => undefined, MODELS_WAITING).send(MESSAGE);
+    expect(calls.at(-1)).toMatchObject({ call: 'start', program: 'codex' });
+    expect(calls.at(-1)).not.toHaveProperty('profile');
+  });
+});

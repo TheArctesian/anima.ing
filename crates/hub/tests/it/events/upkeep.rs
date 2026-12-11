@@ -43,7 +43,7 @@ async fn upkeep_done(pool: &PgPool) -> bool {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_the_serving_hub_runs_the_upkeep_at_start(pool: PgPool) {
     let login = format!("anima_test_{}_hub", Uuid::now_v7().simple());
     sqlx::query(&format!(

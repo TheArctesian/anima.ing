@@ -60,7 +60,7 @@ async fn fetch(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_a_granted_daemon_fetches_the_active_version_and_no_older_one(pool: PgPool) {
@@ -95,7 +95,7 @@ async fn r_147_a_granted_daemon_fetches_the_active_version_and_no_older_one(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_no_grant_no_key_and_no_active_version_get_the_same_answer(pool: PgPool) {
@@ -121,7 +121,7 @@ async fn r_147_no_grant_no_key_and_no_active_version_get_the_same_answer(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn l1_9_the_daemon_wire_cannot_read_a_managed_model_key(pool: PgPool) {
@@ -178,7 +178,7 @@ async fn l1_9_the_daemon_wire_cannot_read_a_managed_model_key(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_a_removed_device_is_refused_and_its_grants_are_gone(pool: PgPool) {
@@ -225,7 +225,7 @@ async fn r_147_a_removed_device_is_refused_and_its_grants_are_gone(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_147_a_push_that_says_what_it_holds_hears_the_current_versions(pool: PgPool) {

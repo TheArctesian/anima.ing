@@ -14,7 +14,7 @@ use crate::fleet::sessions::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_the_files_tunnel_ends_with_its_ssh_session(pool: PgPool) {
@@ -40,7 +40,7 @@ async fn ra_032_the_files_tunnel_ends_with_its_ssh_session(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_end_session_ends_the_files_tunnel(pool: PgPool) {
@@ -56,7 +56,7 @@ async fn ra_032_end_session_ends_the_files_tunnel(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_shutdown_ends_the_files_tunnel_with_1001(pool: PgPool) {
@@ -67,7 +67,7 @@ async fn ra_032_shutdown_ends_the_files_tunnel_with_1001(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_005_shutdown_returns_only_once_a_transfer_in_flight_is_audited(pool: PgPool) {
@@ -96,7 +96,7 @@ async fn log_005_shutdown_returns_only_once_a_transfer_in_flight_is_audited(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_message_outside_section_9_closes_1002(pool: PgPool) {
@@ -138,7 +138,7 @@ async fn ra_032_a_message_outside_section_9_closes_1002(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_client_silence_closes_4002_after_hub_pings(pool: PgPool) {
@@ -153,7 +153,7 @@ async fn ra_032_client_silence_closes_4002_after_hub_pings(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_device_that_stops_answering_closes_1011(pool: PgPool) {
@@ -179,7 +179,7 @@ async fn ra_032_a_device_that_stops_answering_closes_1011(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_idle_tunnel_keeps_its_link_alive(pool: PgPool) {
@@ -195,7 +195,7 @@ async fn ra_032_an_idle_tunnel_keeps_its_link_alive(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_an_upload_still_opening_when_the_tunnel_ends_is_removed(pool: PgPool) {
@@ -219,7 +219,7 @@ async fn ra_032_an_upload_still_opening_when_the_tunnel_ends_is_removed(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_005_a_transfer_whose_audit_cannot_be_written_closes_1011(pool: PgPool) {
