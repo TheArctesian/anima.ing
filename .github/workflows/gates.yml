@@ -10,8 +10,11 @@
 # into its checkout, and the artifact `tested-base` keeps it. A run for `dev`, and a run that a
 # workflow calls with `ref`, tests that commit as it is.
 #
-# Safety (PRO-044, OD-W18): each job runs on a machine of GitHub, never on a self-hosted
-# runner. No pull request starts it, so a fork gets nothing; a person with the right to push
+# Safety (PRO-044, OD-W18, R-805): each job runs on a machine of GitHub, with one
+# exception. While the repository variable ANIMA_MAC_RUNNER is `on`, the job `macos` runs on a
+# Mac of the operator, in a new throwaway virtual machine for each job (deploy/gate-runner/,
+# task B8y); with each other value it runs on `macos-15`. No pull request starts this workflow or
+# a workflow that calls it, so a fork gets nothing (PRO-070); a person with the right to push
 # puts the branch of a fork in this repository to check it. No `run` script holds an
 # expression: each value comes in through `env`. Each action is pinned to a commit.
 #
@@ -184,10 +187,12 @@ jobs:
           echo "required=$required" >> "$GITHUB_OUTPUT"
 
   # The tests that only a Mac runs (deploy/bin/macos-tests, also used by gates-macos of the release).
+  # ANIMA_MAC_RUNNER `on`: a VM of the operator's Mac (R-805). While the switch is on
+  # and that Mac is off line, the job waits in the queue; set the variable to `off` to use GitHub.
   macos:
     needs: base
     if: needs.base.outputs.macos_required == 'true'
-    runs-on: macos-15
+    runs-on: ${{ vars.ANIMA_MAC_RUNNER == 'on' && fromJSON('["self-hosted","macOS","ARM64","anima-vm"]') || 'macos-15' }}
     timeout-minutes: 90
     permissions:
       contents: read

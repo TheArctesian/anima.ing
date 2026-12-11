@@ -7991,6 +7991,40 @@ It decides:
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
 
+## R-805 — The job `macos` of the gates may run on a Mac of the operator, one VM for each job
+
+The operator, 2026-12-10, in chat with the session that coordinates the work; relayed to the session that builds task
+B8y of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) and records the ruling. The job `macos` of the
+workflow `gates` takes about 35 minutes on the `macos-15` machines of GitHub, and waits there for capacity. The
+operator chose "New ruling, one VM per job".
+
+It decides:
+
+1. The machines of the operator may run jobs of the workflow `gates` of this repository
+   (`.github/workflows/gates.yml`), also when a train or another workflow of this repository calls it, only while no
+   workflow that starts it has a `pull_request` or `pull_request_target` trigger. A test holds this.
+2. Each such job runs in a new throwaway virtual machine with a new ephemeral just-in-time runner, and the virtual
+   machine is deleted after the one job. Thus PRO-070 still holds: no job of a pull request from a fork runs on a
+   machine of the operator.
+3. A repository variable is the switch. While it is off, or not set, the job runs on the machines of GitHub, as before.
+   While it is on and the machine of the operator is off line, the job waits in the queue; the operator then turns the
+   switch off.
+4. This narrows R-757, question b, option A ("no runner for a public repository") for the workflow `gates` of
+   `TheArctesian/anima.ing` only. The comment of PRO-044 and OD-W18 in `gates.yml` changes to match.
+5. The operator, 2026-12-10, in the same chat, after the Mac build of the nightly waited twice for a `macos-15` machine
+   of GitHub that GitHub did not give ("yes" to the change that lets the nightly Mac build use the Mac): the job
+   `build` of the workflow `nightly` (`.github/workflows/nightly.yml`) for the target `darwin-universal` may also run
+   on the machines of the operator, under points 1 to 3, behind its own repository variable. That job holds the Apple
+   signing certificate and the Apple notary account. They are in the new VM of the one job only, in the temporary
+   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. The Linux build, the signing of the updater
+   files and the publish stay on the machines of GitHub.
+
+The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
+`deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
+
+It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
+workflow on a machine of the operator (the release and TestFlight builds included); a cache that two jobs share.
+
 ## R-792 — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
 
 The operator, 2026-12-09, first-hand in the chat of the session that made the mockup. PRO-072, PRO-073, PRO-074; tasks
@@ -8265,3 +8299,58 @@ It decides:
 4. The warning about the load of the hub over the composer of a session (THR-290) is one quiet line: a small warning mark, the short words and the confirmation "I understand". Its whole text stays available to a screen reader and as the title of the line.
 
 It does not decide: other events of GitHub (for example a pull request that is reopened or that gets new commits); the state of agent-threads.md, which stays Direction decided.
+## R-806 — On a Mac the applications program is a launch daemon of the administrator that runs as the user
+
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question: the design of task H30
+([applications-program.md](research/applications-program/applications-program.md), version 2, approved by R-799) made
+the applications program on a Mac a unit beside the daemon, which is a LaunchAgent of the user. The build of task H32
+installs a launch daemon of the administrator instead. The operator accepted the launch daemon.
+
+It decides:
+
+1. On a Mac the applications program runs from `/Library/LaunchDaemons/ing.anima.applications.plist`, which the
+   administrator installs, with `UserName` set to the user who owns the engine. It is not a LaunchAgent.
+2. The reason: Section 6.4.1 of contract K10 asks for a unit that the administrator installs, and each program of the
+   user can change a file in `~/Library/LaunchAgents`, and so the program that the settings name.
+3. This changes the Mac part of the design of R-799; version 2.1 of the design says so. The program still runs as the
+   user, and the rest of R-799 stands.
+
+## R-807 — Anima does not change the share list of Docker Desktop (OD-HOST-67)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question was OD-HOST-67 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): Docker Desktop shares `/Users` and `/private` by
+default, and root in a container has there the rights of the user of the Mac. Does Anima change the share list? The
+operator chose the recommendation: A.
+
+It decides:
+
+1. Anima does not change the list of folders that Docker Desktop shares, and the screen of "Manage applications" adds
+   no step for it.
+2. The rule of Section 6.4.5 of contract K10 (a bind mount names only `binds/<name>` of the application) is the limit.
+   The files of the applications stay below the home folder of the user.
+## R-808 — A hosted hub proves its names through a zone of the challenges of its own
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. The card asked how a hosted hub of the pool gets a certificate without a token
+for a zone that several hubs share (SF-463 of [security-findings.md](security-findings.md), High). It
+refines R-798 for the pool. Section 12.5 of
+[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); task H22 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); SF-228, AC-D45, LOG-007, SEC-004. The operator chose
+"CNAME to per-hub challenge zone".
+
+It decides:
+
+1. A hosted hub of the pool proves each name with the record `_acme-challenge.<name>` as a `CNAME` into a small zone
+   that only the token of that hub can write, for example `<hub>.acme.<domain of Anima>`, its own zone at Cloudflare.
+   The hub never holds a token for the shared zone of the names that Anima gives, or for a zone of a different hub.
+2. The hub follows the `CNAME` and writes the `TXT` record of the challenge at its target in its zone of the
+   challenges. It refuses a name whose `CNAME` is missing or points outside that zone, before it asks the authority.
+   The settings are the domain of the zone of the challenges and its zone identifier; the token is scoped to that zone.
+3. The cloud service makes the zone of each hub, its token and the `CNAME` of each name that Anima gives, and removes
+   the zone and revokes the token when the hub is deleted. That work belongs to the plan of the cloud service
+   (Section 12.9, item 9 of the proposal). A person who owns a name makes its `CNAME` once.
+4. A hub that a person hosts may keep the zone of its names (R-798), or use a zone of the challenges in the
+   same way.
+
+It does not decide: the domain of the zones of the challenges, the limit of zones at Cloudflare for each account, or
+how the cloud service gives the token to the hub.

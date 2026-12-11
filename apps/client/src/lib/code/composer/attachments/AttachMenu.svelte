@@ -8,6 +8,8 @@
   import ComposerTools from '../mentions/tools/ComposerTools.svelte';
   import type { ToolEntry } from '../mentions/tools/menu';
   import type { ContextSource, ContextSources } from '../context/sources';
+  import PromptStash from '../stash/PromptStash.svelte';
+  import { promptStash } from '../stash/store';
 
   interface Props {
     can: Can;
@@ -16,10 +18,14 @@
     onTool: (entry: ToolEntry) => void;
     sources?: ContextSources | undefined;
     workspace?: (() => void) | undefined;
+    draft?: string;
+    onInsertSaved?: (text: string) => boolean;
   }
 
-  const { can, onFiles, tools, onTool, workspace, sources }: Props = $props();
-  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || (sources?.offered.length ?? 0) > 0);
+  const { can, onFiles, tools, onTool, workspace, sources, draft, onInsertSaved }: Props = $props();
+  const stash = promptStash();
+  const saved = $derived(stash !== undefined && onInsertSaved !== undefined);
+  const offered = $derived(can.can || tools.length > 0 || workspace !== undefined || saved || (sources?.offered.length ?? 0) > 0);
   const label = $derived(!offered && !can.can ? `Add to message. ${can.reason}` : 'Add to message');
   const presentations = {
     files: { label: 'File lines', icon: 'file-text' },
@@ -43,7 +49,7 @@
     if (open) { close(true); return; }
     open = true;
     await tick();
-    panel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    panel?.querySelector<HTMLElement>('button:not(:disabled), summary')?.focus();
   }
 
   function choose(input: HTMLInputElement | undefined): void {
@@ -84,7 +90,7 @@
       close(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const children = [...(panel?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+      const children = [...(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), summary') ?? [])];
       const at = children.findIndex((button) => button === document.activeElement);
       children[(at + (event.key === 'ArrowDown' ? 1 : -1) + children.length) % children.length]?.focus();
     }
@@ -114,6 +120,7 @@
         </button>
       {/each}
       <ComposerTools entries={tools} choose={tool} />
+      {#if stash !== undefined && onInsertSaved !== undefined}<PromptStash scope={stash} draft={draft ?? ''} onInsert={onInsertSaved} />{/if}
     </div>
   {/if}
 </div>

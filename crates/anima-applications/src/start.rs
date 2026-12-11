@@ -191,3 +191,18 @@ pub(crate) fn versions(engine: Version, compose: Version) -> Result<(), StartRef
 pub const fn socket_owner_is_the_same(at_the_start: u32, now: u32) -> bool {
     at_the_start == now
 }
+
+/// True when the access list in the text of `ls -led` on a Mac has an entry that allows a right.
+/// The first line is the entry itself; each line of the list is `<n>: <who> allow|deny <rights>`.
+/// An entry that only denies gives no right, as the one that macOS puts on a home folder.
+#[must_use]
+pub fn access_list_allows(listing: &str) -> bool {
+    listing.lines().skip(1).any(|line| {
+        let Some((number, rule)) = line.trim_start().split_once(": ") else {
+            return false;
+        };
+        number.bytes().all(|byte| byte.is_ascii_digit())
+            && !number.is_empty()
+            && rule.split_whitespace().nth(1) == Some("allow")
+    })
+}

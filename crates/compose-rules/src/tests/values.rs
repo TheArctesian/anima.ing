@@ -109,6 +109,16 @@ fn host_028_the_single_values_of_a_service_have_their_forms() {
             "restart: unless-stopped",
             "security_opt: [\"no-new-privileges:false\"]",
         ),
+        // DEF-020: the option that empties the masked and read-only paths.
+        (
+            "restart: unless-stopped",
+            "security_opt: [systempaths=unconfined]",
+        ),
+        (
+            "restart: unless-stopped",
+            "security_opt: [\"no-new-privileges:true\", systempaths=unconfined]",
+        ),
+        ("restart: unless-stopped", "security_opt: [label=disable]"),
         ("restart: unless-stopped", "logging: {driver: syslog}"),
         ("restart: unless-stopped", "hostname: Bad_Host.Name"),
         ("restart: unless-stopped", "expose: [\"0\"]"),
