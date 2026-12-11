@@ -14,6 +14,14 @@ use super::record::RecordSave;
 /// The most listings the record keeps: a list of threads, not a store of text.
 const MAX_LISTINGS: usize = 10_000;
 
+/// The saved listings, each under its thread.
+pub(super) fn by_thread(listings: Vec<Listing>) -> std::collections::BTreeMap<Uuid, Listing> {
+    listings
+        .into_iter()
+        .map(|listing| (listing.thread, listing))
+        .collect()
+}
+
 impl Runner {
     pub(super) fn projects(&self) -> Outcome {
         Outcome::Projects {

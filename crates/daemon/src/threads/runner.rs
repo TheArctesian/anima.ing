@@ -213,11 +213,7 @@ pub async fn run(
         opening_side_chats: BTreeMap::new(),
         terminals: super::local_terminal::Terminals::default(),
         limits: saved.limits,
-        listings: saved
-            .listings
-            .into_iter()
-            .map(|listing| (listing.thread, listing))
-            .collect(),
+        listings: listings::by_thread(saved.listings),
         projects: saved.projects,
         project_scripts: saved.project_scripts,
         project_runs: project_runs::ProjectRuns::with_receipts(saved.script_receipts),
