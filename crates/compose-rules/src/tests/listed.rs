@@ -17,6 +17,7 @@ fn host_028_each_key_that_gives_the_rights_of_the_machine_is_refused_because_it_
         "volumes_from: ['container:traefik']",
         "runtime: nvidia",
         "sysctls: {net.ipv4.ip_forward: 1}",
+        "annotations: {run.oci.keep_original_groups: '1'}",
         "oom_score_adj: -1000",
         "use_api_socket: true",
         "env_file: /etc/environment",
