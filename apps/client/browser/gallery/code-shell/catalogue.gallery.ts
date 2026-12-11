@@ -42,6 +42,9 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280].includ
       expect(await detail.getByRole('region', { name: 'About jellyfin' }).evaluate(
         (card) => card.scrollWidth - card.clientWidth,
       )).toBe(0);
+      expect(await detail.getByRole('button', { name: 'Install on gpu-box' }).evaluate(
+        (button) => button.scrollWidth - button.clientWidth,
+      )).toBe(0);
       const [listBox, detailBox] = await Promise.all([entries.boundingBox(), detail.boundingBox()]);
       if (listBox === null || detailBox === null) throw new Error('Catalogue list and recipe are visible');
       if (chosen.width === 800) expect(detailBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
@@ -61,7 +64,12 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280].includ
       const search = entries.getByRole('searchbox');
       await search.press('ArrowDown');
       await expect(shell).toBeFocused();
-      await expect(page.getByRole('region', { name: 'About code-server' })).toBeVisible();
+      const shellDetail = page.getByRole('group', { name: 'code-server recipe' });
+      await expect(shellDetail).toBeVisible();
+      await shell.press('Enter');
+      await expect(shellDetail).toBeFocused();
+      await shellDetail.getByRole('button', { name: 'Close the description' }).press('Enter');
+      await expect(shell).toBeFocused();
     });
   });
 }

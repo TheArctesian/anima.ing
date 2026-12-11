@@ -16,7 +16,18 @@
    * head stays at the top while its rows pass. The arrow keys move the selection from row to row, also from the search.
    */
   /** `refresh` adds the time of the last read and Refresh to the toolbar (HSE-021); the picker has neither. */
-  const { store, machines = [], refresh = false }: { store: CatalogueStore; machines?: readonly CatalogueMachine[]; refresh?: boolean } = $props();
+  const { store, machines = [], refresh = false, onopen }: {
+    store: CatalogueStore;
+    machines?: readonly CatalogueMachine[];
+    refresh?: boolean;
+    onopen?: (id: string, button: HTMLButtonElement) => void;
+  } = $props();
+
+  function activate(id: string, button: HTMLButtonElement): void {
+    if (onopen === undefined) store.select(id === store.selected ? null : id);
+    else onopen(id, button);
+  }
+
   function facts(entry: (typeof store.entries)[number]): string {
     const where = runsOn(entry, machines);
     return where.length === 0 ? rowLine(entry) : `${rowLine(entry)} · Runs on ${where.join(', ')}`;
@@ -73,7 +84,7 @@
           <ul class="entries">
             {#each group.entries as entry (entry.id)}
               <li>
-                <button type="button" class="entry" aria-pressed={entry.id === store.selected} onkeydown={(event) => void arrow(event)} onclick={() => { store.select(entry.id === store.selected ? null : entry.id); }}>
+                <button type="button" class="entry" aria-pressed={entry.id === store.selected} onkeydown={(event) => void arrow(event)} onclick={(event) => { activate(entry.id, event.currentTarget); }}>
                   <BrandMark mark={entryMark(entry)} />
                   <span class="name">{entry.name}{#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}{#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}</span>
                   <span class="mark">{TIER_LABELS[entry.tier]}</span>
