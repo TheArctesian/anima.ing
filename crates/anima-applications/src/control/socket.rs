@@ -10,9 +10,10 @@ use std::{
 };
 
 use nix::unistd::{Uid, User};
+#[cfg(target_os = "linux")]
+use rustix::net::sockopt::socket_peercred;
 use rustix::{
     fs::{FlockOperation, Mode, OFlags},
-    net::sockopt::socket_peercred,
     process::geteuid,
 };
 
@@ -49,9 +50,23 @@ impl Listener {
 
     pub(super) fn accept(&self, daemon: u32) -> io::Result<Option<UnixStream>> {
         let (stream, _) = self.socket.accept()?;
-        let accepted = socket_peercred(&stream).is_ok_and(|peer| peer.uid.as_raw() == daemon);
+        let accepted = peer_user(&stream) == Some(daemon);
         Ok(accepted.then_some(stream))
     }
+}
+
+/// The user of the peer, as the operating system gives it.
+#[cfg(target_os = "linux")]
+fn peer_user(stream: &UnixStream) -> Option<u32> {
+    socket_peercred(stream).ok().map(|peer| peer.uid.as_raw())
+}
+
+/// The user of the peer, as the operating system gives it.
+#[cfg(not(target_os = "linux"))]
+fn peer_user(stream: &UnixStream) -> Option<u32> {
+    nix::unistd::getpeereid(stream)
+        .ok()
+        .map(|(user, _)| user.as_raw())
 }
 
 fn remove_stale(path: &Path, owner: u32) -> io::Result<()> {

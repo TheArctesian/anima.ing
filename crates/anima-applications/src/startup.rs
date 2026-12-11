@@ -5,8 +5,7 @@ mod versions;
 
 use std::{io, path::Path};
 
-use nix::unistd::{Uid, User, getgrouplist};
-use std::{ffi::CString, os::unix::fs::MetadataExt as _};
+use std::os::unix::fs::MetadataExt as _;
 
 use crate::{
     EngineKind, Paths,
@@ -100,6 +99,7 @@ pub fn check(files: &Files<'_>) -> Result<Ready, Error> {
     let settings = configuration::settings(files.settings)?;
     let managed = settings.managed.as_ref().ok_or(StartRefusal::Off)?;
     let (paths, facts) = observed(files, managed, owner)?;
+    #[cfg(target_os = "linux")]
     if paths.root == anima_os_maintenance::cutover::APPLICATION_ROOT
         && paths.socket != anima_os_maintenance::hosting::SYSTEM_SOCKET
     {
@@ -162,11 +162,7 @@ fn observed(
 }
 
 fn daemon_can_connect(socket: &paths::Resolved, uid: u32) -> Result<bool, Error> {
-    let user = User::from_uid(Uid::from_raw(uid))
-        .map_err(|_| Error::DaemonUser)?
-        .ok_or(Error::DaemonUser)?;
-    let name = CString::new(user.name).map_err(|_| Error::DaemonUser)?;
-    let groups = getgrouplist(&name, user.gid).map_err(|_| Error::DaemonUser)?;
+    let groups = groups_of(uid)?;
     let metadata = &socket.metadata;
     if uid == 0 || metadata.mode() & 0o002 != 0 {
         return Ok(true);
@@ -176,10 +172,31 @@ fn daemon_can_connect(socket: &paths::Resolved, uid: u32) -> Result<bool, Error>
     }
     // Linux exposes the ACL mask as the group bits. When it permits write, treat an
     // extended ACL as a possible grant rather than assuming the daemon cannot connect.
-    Ok(
-        groups.iter().any(|group| group.as_raw() == metadata.gid())
-            || paths::has_acl(&socket.real)?,
-    )
+    Ok(groups.is_none_or(|groups| groups.contains(&metadata.gid()))
+        || paths::has_acl(&socket.real)?)
+}
+
+/// Each group of the user `uid`.
+#[cfg(target_os = "linux")]
+fn groups_of(uid: u32) -> Result<Option<Vec<u32>>, Error> {
+    use nix::unistd::{Gid, Uid, User, getgrouplist};
+    let user = User::from_uid(Uid::from_raw(uid))
+        .map_err(|_| Error::DaemonUser)?
+        .ok_or(Error::DaemonUser)?;
+    let name = std::ffi::CString::new(user.name).map_err(|_| Error::DaemonUser)?;
+    let groups = getgrouplist(&name, user.gid).map_err(|_| Error::DaemonUser)?;
+    Ok(Some(groups.into_iter().map(Gid::as_raw).collect()))
+}
+
+/// `None`: a Mac gives the groups of a user from its directory service, which this program does
+/// not read, so a group that can write the socket of a system engine counts as one of the daemon.
+#[cfg(not(target_os = "linux"))]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the same signature as on Linux, where the user can be unknown"
+)]
+const fn groups_of(_uid: u32) -> Result<Option<Vec<u32>>, Error> {
+    Ok(None)
 }
 
 pub(crate) fn socket_directory(path: &Path) -> Result<(), Error> {
@@ -195,6 +212,7 @@ pub(crate) fn settings_current(path: &Path, expected: &Settings) -> bool {
     configuration::settings(path).is_ok_and(|current| current == *expected)
 }
 
+#[cfg(target_os = "linux")]
 pub(crate) fn protected_program(path: &Path) -> Result<std::path::PathBuf, Error> {
     Ok(paths::resolve(path, 0, paths::Kind::Program)?.real)
 }

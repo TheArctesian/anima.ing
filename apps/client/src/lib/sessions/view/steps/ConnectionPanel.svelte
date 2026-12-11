@@ -8,13 +8,15 @@
     deviceName: string;
     /** The ended panel, when the session ended; its argument is true while the steps stand over it (5.7.3). */
     end?: Snippet<[boolean]>;
+    /** The last picture of the display lies under it (RA-088), so it has no ground of its own. */
+    see?: boolean;
   }
 
-  const { progress, deviceName, end }: Props = $props();
+  const { progress, deviceName, end, see = false }: Props = $props();
 </script>
 
 <!-- Top-aligned, steps first: the ended text appears below the steps, so nothing above it moves (MV-004). -->
-<div class="panel">
+<div class="panel" class:see>
   {#if !progress.connected}<ConnectionSteps {progress} {deviceName} />{/if}
   {@render end?.(!progress.connected)}
 </div>
@@ -34,5 +36,9 @@
     background: var(--surface-base);
     /* The connection steps measure it, to stand in its middle (5.7.3). */
     container-type: size;
+  }
+
+  .see {
+    background: transparent;
   }
 </style>

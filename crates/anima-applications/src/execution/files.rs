@@ -1,4 +1,5 @@
 //! File operations addressed through an exclusively owned application-store descriptor.
+#[cfg(target_os = "linux")]
 mod imports;
 mod removal;
 mod write;
@@ -11,8 +12,10 @@ use std::{
     path::{Component, Path},
 };
 
+#[cfg(target_os = "linux")]
+use rustix::fs::ResolveFlags;
 use rustix::{
-    fs::{self, AtFlags, FileType, FlockOperation, Mode, OFlags, ResolveFlags, Stat},
+    fs::{self, AtFlags, FileType, FlockOperation, Mode, OFlags, Stat},
     io::Errno,
     process::geteuid,
 };
@@ -23,9 +26,34 @@ const DIRECTORY: OFlags = OFlags::RDONLY
     .union(OFlags::DIRECTORY)
     .union(OFlags::NOFOLLOW)
     .union(OFlags::CLOEXEC);
+#[cfg(target_os = "linux")]
 const RESOLVE: ResolveFlags = ResolveFlags::BENEATH
     .union(ResolveFlags::NO_SYMLINKS)
     .union(ResolveFlags::NO_XDEV);
+
+/// Opens the one entry `name` of `dir`: never a link, never a path of more than one entry, never
+/// on a different file system. Linux has `openat2` for it; a Mac checks each rule itself.
+#[cfg(target_os = "linux")]
+fn beneath(dir: &OwnedFd, name: &OsStr, flags: OFlags) -> Result<OwnedFd, Errno> {
+    fs::openat2(dir, name, flags, Mode::empty(), RESOLVE)
+}
+
+/// Opens the one entry `name` of `dir`, or `dir` again for `.`: never a link, never a parent,
+/// never a path of more than one entry, never on a different file system. Linux has `openat2`
+/// for it; a Mac checks each rule itself.
+#[cfg(not(target_os = "linux"))]
+fn beneath(dir: &OwnedFd, name: &OsStr, flags: OFlags) -> Result<OwnedFd, Errno> {
+    use std::os::unix::ffi::OsStrExt as _;
+    let bytes = name.as_bytes();
+    if bytes.is_empty() || bytes == b".." || bytes.contains(&b'/') {
+        return Err(Errno::INVAL);
+    }
+    let opened = fs::openat(dir, name, flags | OFlags::NOFOLLOW, Mode::empty())?;
+    if fs::fstat(&opened)?.st_dev != fs::fstat(dir)?.st_dev {
+        return Err(Errno::XDEV);
+    }
+    Ok(opened)
+}
 
 pub(crate) struct Store<'a> {
     root: &'a Path,
@@ -109,6 +137,7 @@ impl<'a> Store<'a> {
         private(&directory(&target.dir, target.name)?)
     }
 
+    #[cfg(target_os = "linux")]
     pub(crate) fn existing_bind(&self, path: &str) -> Result<(), Fault> {
         let target = self.target(path)?;
         directory(&target.dir, target.name)?;
@@ -127,6 +156,7 @@ impl<'a> Store<'a> {
         write::replace(&self.target(path)?, bytes)
     }
 
+    #[cfg(target_os = "linux")]
     pub(crate) fn create(&self, path: &str, bytes: &[u8]) -> Result<(), Fault> {
         write::create(&self.target(path)?, bytes)
     }
@@ -156,12 +186,10 @@ impl<'a> Store<'a> {
 
     fn open_private_file(&self, path: &str) -> Result<File, Fault> {
         let target = self.target(path)?;
-        let file = fs::openat2(
+        let file = beneath(
             &target.dir,
             target.name,
             OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK,
-            Mode::empty(),
-            RESOLVE,
         )?;
         private_file(&fs::fstat(&file)?)?;
         Ok(File::from(file))
@@ -224,7 +252,7 @@ fn mkdir(target: &Target<'_>) -> Result<(), Fault> {
 }
 
 fn directory(dir: &OwnedFd, name: &OsStr) -> Result<OwnedFd, Fault> {
-    Ok(fs::openat2(dir, name, DIRECTORY, Mode::empty(), RESOLVE)?)
+    Ok(beneath(dir, name, DIRECTORY)?)
 }
 
 fn private(dir: &OwnedFd) -> Result<(), Fault> {

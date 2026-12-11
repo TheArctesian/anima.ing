@@ -7,7 +7,8 @@ set -eu
 
 APP=${1:?give the path of the application}
 TEAM=${2:?give the Team ID}
-PROGRAMS="anima anima-daemon anima-database anima-desktop anima-gateway anima-hub anima-link anima-local-hub"
+# No program has an entitlement; the two of Manage applications run as root or as the user (H33).
+PROGRAMS="anima anima-applications anima-daemon anima-database anima-desktop anima-gateway anima-hosting-settings anima-hub anima-link anima-local-hub"
 
 fail() { echo "check-mach-o: $1" >&2; exit 1; }
 
@@ -61,5 +62,5 @@ while IFS= read -r file; do
         count=$((count + 1))
     fi
 done <"$list"
-[ "$count" -ge 8 ] || fail "only $count Mach-O files were found"
+[ "$count" -ge 10 ] || fail "only $count Mach-O files were found"
 echo "check-mach-o: $count Mach-O files of $APP pass"
