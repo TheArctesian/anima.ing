@@ -22,6 +22,9 @@ export interface FakeHub extends Pick<Hub, 'request'> {
   refuse: HubError | null;
 }
 
+/** The image data that the fake hub gives for each custom preview: the first bytes of a PNG file. */
+export const PREVIEW_DATA = 'iVBORw0KGgo=';
+
 const ok = <T>(value: unknown): Promise<HubResult<T>> => Promise.resolve({ ok: true, value } as HubResult<T>);
 
 /** Applies the changes as the hub does (PRO-002, PRO-004). */
@@ -46,6 +49,12 @@ export function fakeHub(start: readonly Project[] = FIXTURE_PROJECTS): FakeHub {
         return ok({ projects: { edges, pageInfo: { hasNextPage: false, endCursor: null } } });
       }
       if (name === 'Project') return ok({ project: all.find((project) => project.slug === id) ?? null });
+      if (name === 'ProjectPreview') {
+        hub.sent.push(`${name}:${id}`);
+        const found = all.find((project) => project.slug === id);
+        const repositories = found?.repositories.map((each) => ({ id: each.id, preview: each.preview == null ? null : { mediaType: each.preview.mediaType, data: PREVIEW_DATA } }));
+        return ok({ project: found === undefined ? null : { id: found.id, repositories } });
+      }
       hub.sent.push(`${name}:${id}`);
       if (hub.refuse !== null) return Promise.resolve({ ok: false, error: hub.refuse } as HubResult<TResult>);
       if (name === 'LeaveOutRepository') return ok({ leaveOutRepository: setLeftOut(id, true) });

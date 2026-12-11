@@ -21,7 +21,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'no-daemon': 'Install the daemon on this computer first, in Monitoring.',
   'old-daemon': 'The daemon on this computer is older than the app. Restart the app to update it, then try again.',
 };
-/** On a Mac the program runs as the user who owns Docker Desktop's engine (R-NEW-odhost66): other causes, other steps. */
+/** On a Mac the program runs as the user who owns Docker Desktop's engine (R-799): other causes, other steps. */
 const MAC_MESSAGES: Readonly<Record<string, string>> = {
   'no-engine': 'Docker Desktop is not running for your user. Start Docker Desktop, then try again.',
   'no-docker': 'The Docker programs were not found. Install Docker Desktop, then try again.',

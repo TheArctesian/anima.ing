@@ -5,6 +5,7 @@
   import { lookReason } from '../tile';
   import { chipFacts } from './chip';
   import type { ProjectDrag } from './drag.svelte';
+  import type { ProjectPreviews } from './previews.svelte';
 
   interface Props {
     project: Project;
@@ -12,10 +13,15 @@
     group: string | null;
     drag: ProjectDrag;
     now: Date;
+    previews: ProjectPreviews;
   }
 
-  const { project, group, drag, now }: Props = $props();
+  const { project, group, drag, now, previews }: Props = $props();
   const facts = $derived(chipFacts(project, now));
+  const image = $derived(previews.of(project));
+  $effect(() => {
+    void previews.want(project);
+  });
   const look = $derived(lookReason(project) !== null);
   const target = $derived(drag.over?.kind === 'project' && drag.over.id === project.id && drag.dragging !== project.id);
 </script>
@@ -33,8 +39,8 @@
   data-group={group ?? undefined}
   {@attach drag.handle(project.id, group)}
 >
-  <span class="mark" class:look>
-    <Icon name={facts.mark} size="lg" />
+  <span class="mark" class:look class:image={image !== null}>
+    {#if image === null}<Icon name={facts.mark} size="lg" />{:else}<img src={image} alt="" draggable="false" />{/if}
     {#if facts.deployed}<span class="deployed" title="A place it deploys to is confirmed"></span>{/if}
   </span>
   <span class="name">{project.name}</span>
@@ -82,6 +88,17 @@
   .mark :global(svg) {
     inline-size: 60%;
     block-size: 60%;
+  }
+
+  /* The custom social preview fills the box; its usual 2:1 shape is cut to the middle. */
+  .mark.image {
+    overflow: clip;
+  }
+
+  .mark img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   .mark.look {

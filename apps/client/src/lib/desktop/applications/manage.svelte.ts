@@ -8,7 +8,7 @@ export interface ApplicationsCalls {
 
 const SHELL_CALLS: ApplicationsCalls = { read: readManageApplications, turn: turnManageApplications };
 
-/** The systems where the applications program runs: Linux, and a Mac with Docker Desktop (task H32, R-NEW-odhost66). */
+/** The systems where the applications program runs: Linux, and a Mac with Docker Desktop (task H32, R-799). */
 const SYSTEMS: ReadonlySet<string> = new Set(['LINUX', 'MACOS']);
 
 /** The switch of the device's Settings, shown only for this computer on a system where the applications program runs (task H32). */

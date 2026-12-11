@@ -24,7 +24,7 @@ case "$IDENTITY" in *\"* | *\\*) echo "trial-bundle: SIGN_IDENTITY holds a quote
 echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' || { echo "trial-bundle: the version is not like 0.1.0" >&2; exit 1; }
 TARGET_FOLDER=${CARGO_TARGET_DIR:-$ROOT/target}
 STAGE=$HERE/binaries
-# The programs of Manage applications are in the Linux and the macOS bundle (H33, R-NEW-odhost66).
+# The programs of Manage applications are in the Linux and the macOS bundle (H33, R-799).
 RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon anima-applications anima-hosting-settings"
 EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-applications","binaries/anima-hosting-settings","binaries/anima-link"'
 CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"}"

@@ -1,9 +1,9 @@
 //! The admin step of "Manage applications" on a Mac (task H32; contract K10 Sections 6.4.1 and
-//! 6.4.2; R-246, `R-NEW-odhost66`). Docker Desktop is an engine of a user: the applications program
+//! 6.4.2; R-246, `R-799`). Docker Desktop is an engine of a user: the applications program
 //! runs as that user, as a launch daemon with the user's name. The administrator installs the two
 //! programs, the settings file and the launch daemon, so that the user cannot write them; the
 //! folders of the applications stay below the home folder, which Docker Desktop shares
-//! (OD-HOST-67). Fixed commands only: no argument comes from outside this program but the paths
+//! (`R-NEW-odhost67`); the unit is a launch daemon (`R-NEW-maclaunchdaemon`). Fixed commands only: no argument comes from outside this program but the paths
 //! it found, the user id and the user name that the operating system gives.
 
 use std::fmt::Write as _;

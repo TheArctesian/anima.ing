@@ -1,6 +1,6 @@
 # Record: the applications program on a Mac and with a rootless Docker (task H30)
 
-Version: 2. Date: 2026-12-03.
+Version: 2.1. Date: 2026-12-10. Version 2.1 records R-NEW-maclaunchdaemon (the unit on a Mac is a launch daemon of the administrator that runs as the user) and R-NEW-odhost67 (Anima does not change the share list of Docker Desktop).
 Status: Measured on one Mac with Docker Desktop (version 1 read-only, version 2 with probe containers), and on a system engine and a rootless engine that run in containers on that Mac (Section 3.2). Not measured: a Linux computer of the operator, and a Mac with Colima, OrbStack or Rancher Desktop. The operator selected option A of Section 5 (R-246). The design waits for his approval (OD-HOST-66 of [hosted-applications-plan.md](../../plans/hosted-applications-plan.md)); version 0.4 of contract K10 waits for that approval (OD-HOST-25).
 
 This document is a record (work plan, Section 9; PLN-010). It adds no requirement. It is the input of task H30 for the owner of the requirements, [hosted-applications-plan.md](../../plans/hosted-applications-plan.md), and for the text of the container work types of contract K10 ([hosted-applications-stage-2.md](../../proposals/hosted-applications-stage-2.md), Section 4).
@@ -80,7 +80,9 @@ The question for the operator: what is the applications program on a machine who
 ### Option A: the applications program runs as the owner of the engine
 
 - With a system engine it runs as the administrator, as R-226 says. It refuses to start when the `docker` program, the Compose plug-in or a folder above them can be written by a user other than the administrator.
-- With an engine of a user it runs as that user, as a second unit beside the daemon. It never runs as the administrator there. It still is the only program of Anima that talks to Docker, and it applies each rule of the contract to each request.
+- With an engine of a user it runs as that user, as a second unit beside the daemon. It never runs as the administrator there.
+- On a Mac that unit is a launch daemon of the administrator, `/Library/LaunchDaemons/ing.anima.applications.plist`, with `UserName` set to the user who owns the engine (R-NEW-maclaunchdaemon). It is not a LaunchAgent: a file in `~/Library/LaunchAgents` can be changed by each program of the user, and Section 6.4.1 of contract K10 asks for a unit that the administrator installs. The administrator installs the unit, the two programs and the settings; the program then runs as the user.
+- Anima does not change the list of folders that Docker Desktop shares (R-NEW-odhost67). The rule of K10 Section 6.4.5 (a bind mount names only `binds/<name>` of the application) is the limit, and the files of the applications stay below the home folder. It still is the only program of Anima that talks to Docker, and it applies each rule of the contract to each request.
 - The settings of the machine ("Manage applications" and the others) stay in a file that only the administrator can write, on each kind of machine. To set one, the owner is asked for the administrator one time. The applications program only reads the file.
 - What the rules then protect, on an engine of a user: the path from the hub. A person who controls the hub, an API key and an AI agent get what the rules permit and no more, because their requests reach Docker only through the applications program. What the rules do not protect there: a program of the same user, which can use the engine with no Anima at all. Anima adds no right to such a program; it had the engine before.
 - The contract says this in plain words, and the screen that sets "Manage applications" on says which kind of engine the machine has.

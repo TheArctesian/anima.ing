@@ -18,7 +18,7 @@ pub const PROGRAMS: [(&str, &str); 6] = [
     ("anima-daemon", "anima-daemon"),
 ];
 /// The programs of Manage applications run on Linux and on a Mac, not on Windows (H33, HOST-028,
-/// R-NEW-odhost66).
+/// R-799).
 pub const MANAGE_APPLICATIONS: [(&str, &str); 2] = [
     ("anima-applications", "anima-applications"),
     ("anima-applications", "anima-hosting-settings"),

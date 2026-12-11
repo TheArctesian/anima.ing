@@ -88,8 +88,8 @@ describe('Manage applications of this computer (task H32)', () => {
   });
 });
 
-describe('Manage applications of a Mac (task H32, R-NEW-odhost66)', () => {
-  it('gives a Mac the steps of Docker Desktop (R-NEW-odhost66)', async () => {
+describe('Manage applications of a Mac (task H32, R-799)', () => {
+  it('gives a Mac the steps of Docker Desktop (R-799)', async () => {
     const { refusal } = await import('./applications');
     expect(refusal('no-engine', 'MACOS')).toContain('Docker Desktop');
     expect(refusal('no-engine', 'LINUX')).toContain('Docker Engine');

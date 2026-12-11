@@ -11,7 +11,7 @@ use anima_hub::{
 };
 use async_trait::async_trait;
 use serde_json::{Value, json};
-use source_exchange::{Body, Method, Problem, Request};
+use source_exchange::{Body, Method, Problem, Request, Target};
 use sqlx::{PgConnection, PgPool};
 
 /// `writes` counts every insert or update of a row.
@@ -107,6 +107,7 @@ impl Intake for StubIntake {
             method: Method::Get,
             path: format!("/pages/{}", page_of(slice)),
             query: Vec::new(),
+            target: Target::Path,
         })
     }
 

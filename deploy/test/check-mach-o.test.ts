@@ -31,7 +31,7 @@ function machOCheck(app: string): { exitCode: number; errors: string } {
   return { exitCode: result.exitCode, errors: result.stderr.toString() };
 }
 
-/** The programs of Manage applications are carried on a Mac too (H33, R-NEW-odhost66). */
+/** The programs of Manage applications are carried on a Mac too (H33, R-799). */
 const MANAGE_APPLICATIONS = ["anima-applications", "anima-hosting-settings"];
 const PROGRAMS = [
   "anima",

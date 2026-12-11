@@ -672,7 +672,7 @@ builds `anima-daemon`, the daemon that the application installs on the computer 
 | File | macOS | Linux AppImage |
 | --- | --- | --- |
 | `anima`, `anima-local-hub`, `anima-hub`, `anima-database`, `anima-gateway`, `anima-daemon`, `anima-link` | `Anima.ing.app/Contents/MacOS/` | `usr/bin/` |
-| `anima-applications`, `anima-hosting-settings` (task H33 of the [hosted applications plan](../plans/hosted-applications-plan.md)) | `Anima.ing.app/Contents/MacOS/` (R-NEW-odhost66) | `usr/bin/` |
+| `anima-applications`, `anima-hosting-settings` (task H33 of the [hosted applications plan](../plans/hosted-applications-plan.md)) | `Anima.ing.app/Contents/MacOS/` (R-799) | `usr/bin/` |
 | The PostgreSQL tree | `Anima.ing.app/Contents/Resources/database/` | `usr/lib/Anima.ing/database/` |
 
 - The application puts `anima-applications` and `anima-hosting-settings` beside its copy of

@@ -1,7 +1,7 @@
 //! The switch "Manage applications" of this computer (task H32, HOST-027): the app asks the
 //! daemon's copy in `~/.local/bin`, which runs its fixed commands as root after the password in the
 //! window of the system (`anima-daemon applications on --dialog`). Linux and macOS: the applications
-//! program runs there, on a Mac as the user who owns the engine (R-NEW-odhost66). The page gets one fixed word, never a path or the daemon's own text (LOG-007).
+//! program runs there, on a Mac as the user who owns the engine (R-799). The page gets one fixed word, never a path or the daemon's own text (LOG-007).
 
 use std::{path::Path, time::Duration};
 
