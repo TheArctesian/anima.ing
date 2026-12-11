@@ -225,7 +225,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (348)
+## 4. Checks that only the operator can do (349)
 
 | Check | What |
 | --- | --- |
@@ -519,6 +519,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-332 | Anima OS console locks itself after a remote unlock |
 | HT-338 | Anima OS console over a real VNC or RDP link |
 | HT-330 | Anima OS fresh install has the update floor of its release |
+| HT-NEW-devicescreen | a leased simulator or emulator shows its screen in Code (TH140, TH142, TH143, TH144, TH145) |
 | HT-345 | The host firewall rule of the runner, and its report in preflight (TH214) |
 | HT-346 | The users and capabilities of the runner container (TH214) |
 | HT-356 | A bot runs on the runner of the hub and on a node (TH193) |
