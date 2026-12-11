@@ -293,23 +293,47 @@ repository installs it yet, and this change makes no change to the VPS: the oper
 runs, as for Apprise.
 
 **Certificates of the routes (task H22).** The hub asks Let's Encrypt for the certificate of each proven name
-with the challenge `DNS-01`: it writes the record `_acme-challenge.<name>` through the API of Cloudflare and removes
-it after the order. It is off until the token file is set. To turn it on:
+with the challenge `DNS-01`: it writes a `TXT` record through the API of Cloudflare and removes it after the order.
+It is off until the token file is set. The token can change each record of its zone, so give the hub a zone that
+holds nothing else when you can (the second way below).
 
-1. In Cloudflare, make an API token with only the permission `Zone` > `DNS` > `Edit`, on one zone only (Zone
-   Resources: Include, Specific zone). Do not give it a different permission or a second zone.
-2. Put the token in `deploy/secrets/routes/cloudflare_token`, one line, `root:10001` and mode `0440`. Never put it
-   in `deploy/.env`, a command line or a log.
-3. In `deploy/.env`, set `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE=/run/secrets/routes/cloudflare_token`,
-   `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID` (the zone identifier of the overview page of the zone in Cloudflare) and
-   `ANIMA_ROUTES_DNS_ZONE` (the domain of that zone). For a first test, set `ANIMA_ROUTES_ACME_DIRECTORY` to the
-   staging directory of Let's Encrypt; unset, it is the production directory.
+The hub writes the record in one of two places:
+
+- **In the zone of the names**: at `_acme-challenge.<name>`, in the zone `ANIMA_ROUTES_DNS_ZONE`. Only names at or
+  below that zone get a certificate. The hub refuses to start when that zone holds the public name of the hub
+  (`ANIMA_PUBLIC_ORIGIN`), because then a stolen token can move the hub itself; set
+  `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true` only if you accept that.
+- **In a zone of the challenges** (better): a small zone that holds nothing else, for example
+  `acme.example.net`, set as `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` with its zone identifier in
+  `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`. For each name, make once, in the zone of that name, the record
+  `_acme-challenge.<name>` `CNAME` to a name below the zone of the challenges (for example
+  `_acme-challenge.photos.example.com` `CNAME` `photos-example-com.acme.example.net`). The hub follows the
+  `CNAME` and writes the record at its target; a name with no such `CNAME`, or with one that points elsewhere,
+  gets no order. The token then reaches only the zone of the challenges.
+
+To turn it on:
+
+1. In Cloudflare, make a new API token for the hub with only the permission `Zone` > `DNS` > `Edit`, on the one
+   zone that the hub writes (Zone Resources: Include, Specific zone). Do not give it a different permission or a
+   second zone. Never use the token of the certificate of the hub (`deploy/secrets/cloudflare_dns_token`, the
+   service `certs`) here, and never use this token there.
+2. Run `sudo bin/make-secrets`: it makes the folder `deploy/secrets/routes` (`root:10001`, mode `0750`). Put the
+   token in `deploy/secrets/routes/cloudflare_token`, one line, and run `sudo bin/make-secrets` again: it sets the
+   file to `root:10001` and mode `0440`. `sudo bin/preflight secrets` refuses another owner or mode, an empty
+   file or a symbolic link. Never put the token in `deploy/.env`, a command line or a log.
+3. In `deploy/.env`, set `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE=/run/secrets/routes/cloudflare_token` and either
+   `ANIMA_ROUTES_DNS_ZONE` with `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID`, or `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` with
+   `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID` (the zone identifier is on the overview page of the zone in Cloudflare);
+   the hub refuses both. For a first test, set `ANIMA_ROUTES_ACME_DIRECTORY` to the staging directory of Let's
+   Encrypt; unset, it is the production directory.
 4. Run `docker compose up -d hub`. The log of the hub says `issuer="acme dns-01"`. A fault word such as
    `certificates token file` means that the hub kept "not configured".
 
-Only names at or below `ANIMA_ROUTES_DNS_ZONE` get a certificate, and only after the proof of the name. The hub
-makes its ACME account at the first order, keeps its key sealed in the database, and registers it at most once in
-each hour.
+When the hub, its secrets folder or a backup of it is lost or may be read by another person, revoke the token in
+Cloudflare at once (My Profile > API Tokens > Roll or Delete), make a new one and put it in the file again. Each
+name gets a certificate only after the proof of the name. The hub makes its ACME account at the first order,
+keeps its key sealed in the database, and registers it at most once in each hour. A record that the hub could
+not remove waits in its database and is removed before the next order, also after a restart.
 
 Build it only with BuildKit (`docker compose build` or `docker buildx build`): the classic builder ignores
 `deploy/route-proxy/Dockerfile.dockerignore` and would send the whole repository as the context.

@@ -212,11 +212,18 @@ services:
       ANIMA_ROUTES_PROXY_UID: "10002"
       # The certificates of the routes (task H22): the challenge DNS-01 through the API of
       # Cloudflare. Off while the token file is empty, the default. The token (Zone.DNS edit on
-      # one zone only) is a file the operator makes in ./secrets/routes, root:10001 0440 (README,
-      # Route proxy); set the file to /run/secrets/routes/cloudflare_token.
+      # the one zone the hub writes, never cloudflare_dns_token) is a file the operator makes in
+      # ./secrets/routes, root:10001 0440 (README, Route proxy); set the file to
+      # /run/secrets/routes/cloudflare_token. The zone is either the zone of the names
+      # (ANIMA_ROUTES_DNS_ZONE and ANIMA_ROUTES_CLOUDFLARE_ZONE_ID) or a zone of the challenges that
+      # holds nothing else (ANIMA_ROUTES_ACME_CHALLENGE_ZONE and its zone id), never both. A zone
+      # that holds the name of the hub needs ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true.
       ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE: ${ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE:-}
       ANIMA_ROUTES_CLOUDFLARE_ZONE_ID: ${ANIMA_ROUTES_CLOUDFLARE_ZONE_ID:-}
       ANIMA_ROUTES_DNS_ZONE: ${ANIMA_ROUTES_DNS_ZONE:-}
+      ANIMA_ROUTES_ACME_CHALLENGE_ZONE: ${ANIMA_ROUTES_ACME_CHALLENGE_ZONE:-}
+      ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID: ${ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID:-}
+      ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB: ${ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB:-}
       ANIMA_ROUTES_ACME_DIRECTORY: ${ANIMA_ROUTES_ACME_DIRECTORY:-}
       # The socket of the runner (K12, TH214): the hub serves it in the volume `runner_socket` and
       # answers only the user ID of the supervisor, 10003, that proves the token (TH215). Empty means
