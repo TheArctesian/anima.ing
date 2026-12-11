@@ -7,8 +7,9 @@
 /// move or delete a device: moving a device and accepting the new host key would send its
 /// stored password to another host (R-100). Enrolling or revoking a builder, and publishing or
 /// cancelling a release, are supply-chain actions only a login or browser token may take: a
-/// builder token outlives the key that enrolled it (D-23, R-107). A VPN key, a registration or a
-/// renewal admits a computer to the network: login or browser token only (VP-7, VP-10). Switching an
+/// builder token outlives the key that enrolled it (D-23, R-107). Queuing a desktop build of a
+/// project is the first part of a release: login or browser token only (R-809). A VPN
+/// key, a registration or a renewal admits a computer to the network: login or browser token only (VP-7, VP-10). Switching an
 /// extension on starts requests to outside services: login or browser token only (EXT-011).
 /// Connecting a source takes its private key, and removing one can delete what it imported:
 /// login or browser token only (PRJ-018, ITG-004). Connecting GitHub from the hub makes and keeps
@@ -42,7 +43,7 @@
 /// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 103] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 104] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -91,6 +92,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 103] = [
     "dispatchWorkflow",
     "setCommitStatus",
     "queueSourceBuild",
+    "queueProjectBuild",
     "sourceBuild",
     "projectBuildPlacement",
     "setProjectBuildPin",

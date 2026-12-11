@@ -38,7 +38,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (144)
+## 2. Open decisions (143)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -80,7 +80,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-52 | How often does Anima pin a new digest of an image of LinuxServer.io (Section 15.5)? A: on a new version of the application, on an advisory, else each month. B:… | A. B is about 200 changes and many machine tests each week. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-53 | Where do the machine tests of the catalogue run (Section 15.5, task H37)? A: a test machine of yours, each night, a fixed number of entries. B: a machine of the… | A first. It needs a machine that you name; it is your step. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-54 | Entries that are a shell (desktops in a browser, code editors, SSH, pages with no sign-in; Section 15.7, SF-247): a credential that the machine makes is require… | A first: "private" is each node of the network of Anima, the containers of each machine included. Made overnight on this recommendation (R-324). Confirmed (R-80… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-67 | Docker Desktop shares `/Users` and `/private` by default, and root in a container has there the rights of the user of the Mac (H30, Section 3.1). Does Anima cha… | A. C changes a setting of Docker Desktop that other programs of the user use, and B adds a step that gives no limit while the rule of K10 holds. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
 | OD-AGL1 | Where is the list? | A. One place for agents; the mockup of v2 already asks this question. It changes AXT-046 | [proposals/agent-layer.md](proposals/agent-layer.md) |
@@ -225,13 +224,15 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (352)
+## 4. Checks that only the operator can do (358)
 
 | Check | What |
 | --- | --- |
 | HT-231 | Linux MCP startup and connection health |
 | HT-228 | Settings navigation and editable file |
 | HT-229 | Bundled WayVNC in an existing Hyprland session |
+| HT-378 | The last picture under the end panel (SES-END, RA-088) |
+| HT-381 | Screen sharing from the command line (LVS-W4) |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
@@ -245,7 +246,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
+| HT-380 | The macOS bundle carries the programs of Manage applications (H33) |
 | HT-260 | The AppImage carries the programs of Manage applications (H33) |
+| HT-379 | Manage applications on and off on a Mac (H32) |
 | HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
 | HT-176 | on Linux the installed daemon tells the person from an agent (DEF-015, R-315) |
@@ -488,6 +491,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-307 | Retry a disconnected runner on the same train |
 | HT-NEW-w7tpm | The device key in the TPM of a real Linux machine |
 | HT-NEW-w7flow | Give, rotate, lose and remove the key of a real daemon |
+| HT-383 | Queue a desktop build of a project on a real hub |
 | HT-317 | Takes work on the device page |
 | HT-318 | Linux distribution marks on the device list |
 | HT-314 | RDP to the Anima OS shared console |
@@ -541,6 +545,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
 | HT-370 | The model address on one computer (L1-11) |
+| HT-382 | A real certificate for a route through DNS-01 at Cloudflare (HOST-038) |
 | HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
 | HT-375 | Import the bots of other apps, and export an Anima bot (TH222) |
 | HT-374 | The bot sheet, the import and the start of a session on real computers (TH223) |

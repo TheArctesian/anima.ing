@@ -9,10 +9,10 @@ use std::{
     },
 };
 
-use rustix::fs::{self, AtFlags, Dir, FileType, Mode, OFlags};
+use rustix::fs::{self, AtFlags, Dir, FileType, OFlags};
 
 use super::{Fault, binds};
-use crate::execution::files::{RESOLVE, directory};
+use crate::execution::files::{beneath, directory};
 
 type Links = HashMap<(u64, u64), (u64, u64)>;
 
@@ -89,7 +89,7 @@ fn sync_tree(
 
 fn sync_file(folder: &OwnedFd, name: &OsStr, links: &mut Links) -> Result<(), Fault> {
     let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK | OFlags::NOFOLLOW;
-    let file = File::from(fs::openat2(folder, name, flags, Mode::empty(), RESOLVE)?);
+    let file = File::from(beneath(folder, name, flags)?);
     let metadata = file.metadata()?;
     if !metadata.is_file() {
         return Err(Fault::UnsafePlan);

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { commitThenCheck } from "../../src/merge/commit.ts";
 import { members, stack } from "../../src/merge/stack.ts";
 import { firstFault } from "../../src/merge/finish.ts";
-import { batch, firstHalf, MOST, queue, standing, trainName, verdict, type GatesRun, type Tip, type TrainNotes } from "../../src/merge/train.ts";
+import { batch, firstHalf, firstReadyBatch, MOST, queue, standing, trainName, verdict, type GatesRun, type Tip, type TrainNotes } from "../../src/merge/train.ts";
 
 function gatesRun(headBranch: string, headSha: string, conclusion: string | null, updatedAt = "2026-11-20T04:00:00Z"): GatesRun {
   const event = headBranch.startsWith("train/") ? "workflow_dispatch" : "push";
@@ -83,6 +83,19 @@ describe("R-252 how many branches the next train holds", () => {
 
   test("one train holds a limited number of branches", () => {
     expect(batch(waiting, () => []).taken).toHaveLength(MOST);
+  });
+
+  test("preflight advances past an empty group and stops at the first group that can publish", () => {
+    const candidates = [...waiting, ...many.map((tip) => ({ branch: `later/${tip.branch}`, sha: `later-${tip.sha}` }))];
+    const rejected = candidates[0];
+    const admitted = candidates[MOST + 1];
+    const attempted: Tip[][] = [];
+
+    expect(firstReadyBatch(candidates, (tip) => tip === rejected ? ["shared.txt"] : [], (chosen) => {
+      attempted.push(chosen.taken);
+      return chosen.taken.some((tip) => tip === admitted);
+    })).toBe(true);
+    expect(attempted).toEqual([candidates.slice(1, MOST + 1), candidates.slice(MOST + 1, 2 * MOST + 1)]);
   });
 
   test("a branch that conflicts with dev takes no place: the train is filled with the next branches that merge", () => {

@@ -7,7 +7,9 @@ use async_graphql::{Enum, ID, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
-use super::super::{Job, State, reasons, store, trail};
+use daemon_core::wire::WorkType;
+
+use super::super::{Job, NewJob, State, reasons, store, trail};
 use crate::{api_errors::internal, ids::JobId, paging::PageEnd};
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
@@ -53,7 +55,7 @@ impl From<State> for WorkJobState {
 }
 
 #[derive(SimpleObject)]
-struct WorkJob {
+pub(crate) struct WorkJob {
     id: ID,
     #[graphql(name = "type")]
     work_type: String,
@@ -69,6 +71,38 @@ struct WorkJob {
     ended_at: Option<DateTime<Utc>>,
     /// Untrusted text. Machine names may come from the operator.
     placement: Option<String>,
+    /// The parameters of a build that the hub checked at the entry into the queue.
+    build: Option<WorkBuild>,
+    /// The fixed cause of the end (K10 Section 7).
+    reason: Option<String>,
+}
+
+/// The parameters of a build as K10 Section 6.1 writes them (R-809).
+#[derive(SimpleObject)]
+struct WorkBuild {
+    recipe: String,
+    commit: String,
+    target: String,
+    version: Option<String>,
+    strategy: Option<String>,
+    trigger: String,
+    origin: String,
+}
+
+fn build_of(asked: &NewJob) -> Option<WorkBuild> {
+    if asked.work_type != WorkType::Build {
+        return None;
+    }
+    let text = |member: &str| asked.parameters[member].as_str().map(str::to_owned);
+    Some(WorkBuild {
+        recipe: text("recipe")?,
+        commit: text("commit")?,
+        target: text("target")?,
+        version: text("version"),
+        strategy: text("strategy"),
+        trigger: text("trigger")?,
+        origin: text("origin")?,
+    })
 }
 
 #[derive(SimpleObject)]
@@ -130,7 +164,7 @@ pub(super) async fn detail(conn: &mut PgConnection, id: JobId) -> Result<Option<
     }))
 }
 
-async fn work(conn: &mut PgConnection, row: Job) -> Result<WorkJob> {
+pub(super) async fn work(conn: &mut PgConnection, row: Job) -> Result<WorkJob> {
     let decisions = store::decisions_of(conn, row.id).await.map_err(internal)?;
     let mut placement = reasons::line(&row, &decisions).replace(['\r', '\n'], " ");
     placement.truncate(placement.floor_char_boundary(2048));
@@ -152,5 +186,7 @@ async fn work(conn: &mut PgConnection, row: Job) -> Result<WorkJob> {
         changed_at: row.changed_at,
         ended_at: row.ended_at,
         placement: Some(placement),
+        build: build_of(&row.asked),
+        reason: row.reason,
     })
 }

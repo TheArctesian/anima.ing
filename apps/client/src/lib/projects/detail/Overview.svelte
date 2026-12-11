@@ -4,7 +4,7 @@
   import Section from '$lib/page/Section.svelte';
   import type { Project } from '../api';
   import type { SourceBuildApi } from '../builds/api';
-  import SourceBuildPanel from '../builds/SourceBuildPanel.svelte';
+  import BuildsPanel from '../builds/BuildsPanel.svelte';
   import RepositoryRow from '../RepositoryRow.svelte';
   import ResourceRow from '../ResourceRow.svelte';
   import { primaryRepository } from '../words';
@@ -55,7 +55,7 @@
       </ul>
     </Section>
     {#if builds !== undefined}
-      {#key project.id}<SourceBuildPanel api={builds} {project} />{/key}
+      {#key project.id}<BuildsPanel api={builds} {project} />{/key}
     {/if}
   </div>
   {#if about.length > 0}

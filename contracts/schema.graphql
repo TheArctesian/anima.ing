@@ -5270,8 +5270,8 @@ type ProjectBuildPlacement {
 }
 
 type Query {
-  "List work in descending creation order. First is from 1 to 100."
-  jobs(first: Int = 50, after: String, state: WorkJobState): WorkJobPage!
+  "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
+  jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
@@ -5785,6 +5785,8 @@ type Mutation {
   restoreRepository(id: ID!): Project!
   "Queue an immutable project revision. Login or browser token only (D-23, R-100)."
   queueSourceBuild(input: SourceBuildInput!): SourceBuild!
+  "Person login only, never an API key (R-809). Queue one build of a project at one commit of its public repository. The hub asks GitHub that the commit is an ancestor of the default branch and writes the origin. The same request returns the same job."
+  queueProjectBuild(input: ProjectRecipeBuildInput!): WorkJob!
   "Select a node for this project's builds, or clear the pin with a null device. Login or browser token only (D-23, R-100)."
   setProjectBuildPin(project: ID!, device: ID): ProjectBuildPlacement!
   "Queue a start, stop or restart by full Docker ID on one named device."
@@ -6309,6 +6311,45 @@ type WorkJob {
   endedAt: DateTime
   "Untrusted text. The hub's placement reason is one line of up to 2048 UTF-8 bytes."
   placement: String
+  "The parameters of a build that the hub checked at the entry into the queue. Null for each type that is not build."
+  build: WorkBuild
+  "The fixed cause of the end (K10 Section 7). Null before the end."
+  reason: String
+}
+
+"A recipe that queueProjectBuild can queue (R-809)."
+enum BuildRecipe {
+  "The steps of the release builder (PRO-032), with the repository as a parameter (PRO-034). It gives back no file and is not a release."
+  DESKTOP_RELEASE
+}
+
+input ProjectRecipeBuildInput {
+  "A UUID that the client makes once for each request."
+  request: ID!
+  "ProjectRepository.id."
+  repository: ID!
+  recipe: BuildRecipe!
+  "40 hexadecimal digits."
+  commit: String!
+  "LINUX_X86_64 or DARWIN_UNIVERSAL. The hub refuses WINDOWS_X86_64."
+  target: BuildTarget!
+  "A semantic version for the program that the build makes. The hub checks its form only."
+  version: String!
+  "Optional. Only this device gets the job (OD-W53)."
+  deviceId: ID
+}
+
+"The parameters of a build as K10 Section 6.1 writes them (for example desktop_release, linux-x86_64). Values that the hub checked; not text of GitHub or of a machine."
+type WorkBuild {
+  recipe: String!
+  commit: String!
+  target: String!
+  "Null for a recipe that has no version."
+  version: String
+  "Null for a recipe that has no strategy."
+  strategy: String
+  trigger: String!
+  origin: String!
 }
 
 type WorkJobPage {

@@ -126,7 +126,8 @@
       "access",
       "jobs",
       "credentials",
-      "containers"
+      "containers",
+      "builds"
     ],
     "timeline": [
       "events"

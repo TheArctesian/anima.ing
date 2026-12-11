@@ -303,3 +303,14 @@ fn k10_6_4_1_an_engine_or_a_compose_program_older_than_the_lowest_version_refuse
     };
     assert_eq!(decided(&world.settings, &newer), Ok(EngineKind::System));
 }
+
+#[test]
+fn k10_6_4_1_an_access_list_counts_on_a_mac_only_when_it_allows() {
+    let deny =
+        "drwxr-x---+ 40 ada  staff  1280 Dec 10 09:00 /Users/ada\n 0: group:everyone deny delete\n";
+    let allow = "drwxr-xr-x+ 3 ada  staff  96 Dec 10 /Users/ada/run\n 0: user:bob allow add_file\n";
+    let plain = "-rwxr-xr-x  1 ada  admin  1024 Dec 10 09:00 /usr/local/bin/docker\n";
+    let forged_name = "drwxr-xr-x  2 ada  staff  64 Dec 10 09:00 /Users/ada/allow\n";
+    let allows = [deny, allow, plain, forged_name].map(crate::start::access_list_allows);
+    assert_eq!(allows, [false, true, false, false]);
+}

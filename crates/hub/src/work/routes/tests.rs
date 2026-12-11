@@ -26,5 +26,5 @@ mod serving;
 mod socket;
 mod store;
 mod streams;
-mod support;
+pub(super) mod support;
 mod target;

@@ -1,13 +1,16 @@
 //! Collect only the engine and filesystem facts used by a managed Compose apply.
-use std::{collections::BTreeMap, io, time::Instant};
+#[cfg(target_os = "linux")]
+use std::collections::BTreeMap;
+use std::{io, time::Instant};
 
 use serde::Deserialize;
 
+#[cfg(target_os = "linux")]
+use crate::plan::Project;
 use crate::{
     Container, Inventory, Paths,
     execution::{Fault, check_socket, process},
     forms::{is_engine_name, is_lower_hex, is_path},
-    plan::Project,
     settings::Machine,
 };
 
@@ -19,6 +22,7 @@ const INSPECT_FIELDS: &str = concat!(
     r#""service":{{json (index .Config.Labels "com.docker.compose.service")}},"#,
     r#""health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}"#,
 );
+#[cfg(target_os = "linux")]
 const CUTOVER_FIELDS: &str = concat!(
     r#","final_form":{{json (index .Config.Labels "com.docker.compose.project.config_files")}},"#,
     r#""config_hash":{{json (index .Config.Labels "com.docker.compose.config-hash")}},"#,
@@ -47,14 +51,34 @@ pub(super) struct ProjectContainer {
     pub folder: String,
     pub service: String,
     pub health: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     pub final_form: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     pub config_hash: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     pub image: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     #[serde(default)]
     pub mounts: Vec<Mount>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+)]
 pub(super) struct Mount {
     #[serde(rename = "Type")]
     pub kind: String,
@@ -117,6 +141,7 @@ pub(super) fn containers(
     project_containers(paths, project, ("", 8192), deadline)
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn cutover_containers(
     paths: &Paths,
     project: &str,
@@ -197,6 +222,7 @@ fn inspect(
         .collect()
 }
 
+#[cfg(target_os = "linux")]
 pub(in crate::control) fn service_hashes(
     paths: &Paths,
     project: &Project<'_>,

@@ -68,3 +68,4 @@ async fn connected_public_project_submits_a_pinned_source_job(pool: PgPool) {
 }
 #[cfg(unix)]
 mod checkout;
+mod desktop;

@@ -7299,6 +7299,37 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-809 — A project build with the desktop release as its first recipe: option A for each question of OD-W58
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session ("Level 1 model service"), through its
+question cards; the session of task A2 read the answers in that transcript before it wrote this record. The
+questions were a to i of OD-W58 in [decisions.md](plan/decisions.md), as Section A2.4 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes them. The operator selected, for each, the
+option marked "(Recommended)": a "A: queueProjectBuild"; b "A: log + SHA256SUMS"; c "A: no file, not a release";
+d "A: run bun run gates"; e "A: check form only"; f "A: second image, our workflow"; g "A: public only";
+h "A: jobs(projectId:)"; i "A: approve as written".
+
+It decides:
+
+1. The text of Sections A2.2 and A2.3 of the plan is approved as an amendment of K1 (`contracts/schema.graphql`:
+   `queueProjectBuild`, `BuildRecipe`, `ProjectRecipeBuildInput`, `WorkBuild`, the argument `projectId` of `jobs`, the
+   fields `build` and `reason` of `WorkJob`) and of K10 (the paragraph "The recipe `desktop_release` (A2 amendment)"
+   of Section 6.1, and a claim with no `buildRecipes` can do no recipe).
+2. `queueProjectBuild` is for a person login only; an API key and an agent with an API key cannot start a build.
+3. A `desktop_release` build of A2 gives back no file: its log ends with the lines of `SHA256SUMS`. The route of the
+   files goes to task A3. Such a build is not a release, so PRO-037 and OD-W20 do not stop it, and each hub runs it.
+4. The recipe runs `bun run gates` (BLD-042 stays).
+5. The hub checks only the form of the version; an A2 build reserves no version (BLD-002 applies when A3 or A4
+   publishes).
+6. On Linux a build runs in a second image that the daemon program names by digest, built and pushed by a workflow
+   of the Anima repository, as Section 6.1 of K10 now says.
+7. A2 builds public repositories only.
+8. BLD-041 names the default branch of the repository in place of `origin/main`. The text of task W3 that said "in
+   task A2" says "in task A4".
+9. PRO-031, PRO-034 and PRO-035 are approved as written, with Section A2 as their form for task A2.
+
+It does not decide: the route of the files and the keys (A3), the removal of the old path (A4), a build from a push
+(A5), a private repository, or the security read of the final diff of the code. It starts the code of task A2.
 ## R-756 — K1 reads the work state of a device (OD-W57)
 
 The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that
@@ -8347,3 +8378,76 @@ It decides:
 4. The warning about the load of the hub over the composer of a session (THR-290) is one quiet line: a small warning mark, the short words and the confirmation "I understand". Its whole text stays available to a screen reader and as the title of the line.
 
 It does not decide: other events of GitHub (for example a pull request that is reopened or that gets new commits); the state of agent-threads.md, which stays Direction decided.
+## R-806 — On a Mac the applications program is a launch daemon of the administrator that runs as the user
+
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question: the design of task H30
+([applications-program.md](research/applications-program/applications-program.md), version 2, approved by R-799) made
+the applications program on a Mac a unit beside the daemon, which is a LaunchAgent of the user. The build of task H32
+installs a launch daemon of the administrator instead. The operator accepted the launch daemon.
+
+It decides:
+
+1. On a Mac the applications program runs from `/Library/LaunchDaemons/ing.anima.applications.plist`, which the
+   administrator installs, with `UserName` set to the user who owns the engine. It is not a LaunchAgent.
+2. The reason: Section 6.4.1 of contract K10 asks for a unit that the administrator installs, and each program of the
+   user can change a file in `~/Library/LaunchAgents`, and so the program that the settings name.
+3. This changes the Mac part of the design of R-799; version 2.1 of the design says so. The program still runs as the
+   user, and the rest of R-799 stands.
+
+## R-807 — Anima does not change the share list of Docker Desktop (OD-HOST-67)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question was OD-HOST-67 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): Docker Desktop shares `/Users` and `/private` by
+default, and root in a container has there the rights of the user of the Mac. Does Anima change the share list? The
+operator chose the recommendation: A.
+
+It decides:
+
+1. Anima does not change the list of folders that Docker Desktop shares, and the screen of "Manage applications" adds
+   no step for it.
+2. The rule of Section 6.4.5 of contract K10 (a bind mount names only `binds/<name>` of the application) is the limit.
+   The files of the applications stay below the home folder of the user.
+## R-808 — A hosted hub proves its names through a zone of the challenges of its own
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. The card asked how a hosted hub of the pool gets a certificate without a token
+for a zone that several hubs share (SF-463 of [security-findings.md](security-findings.md), High). It
+refines R-798 for the pool. Section 12.5 of
+[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); task H22 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); SF-228, AC-D45, LOG-007, SEC-004. The operator chose
+"CNAME to per-hub challenge zone".
+
+It decides:
+
+1. A hosted hub of the pool proves each name with the record `_acme-challenge.<name>` as a `CNAME` into a small zone
+   that only the token of that hub can write, for example `<hub>.acme.<domain of Anima>`, its own zone at Cloudflare.
+   The hub never holds a token for the shared zone of the names that Anima gives, or for a zone of a different hub.
+2. The hub follows the `CNAME` and writes the `TXT` record of the challenge at its target in its zone of the
+   challenges. It refuses a name whose `CNAME` is missing or points outside that zone, before it asks the authority.
+   The settings are the domain of the zone of the challenges and its zone identifier; the token is scoped to that zone.
+3. The cloud service makes the zone of each hub, its token and the `CNAME` of each name that Anima gives, and removes
+   the zone and revokes the token when the hub is deleted. That work belongs to the plan of the cloud service
+   (Section 12.9, item 9 of the proposal). A person who owns a name makes its `CNAME` once.
+4. A hub that a person hosts may keep the zone of its names (R-798), or use a zone of the challenges in the
+   same way.
+
+It does not decide: the domain of the zones of the challenges, the limit of zones at Cloudflare for each account, or
+how the cloud service gives the token to the hub.
+
+## R-810 — Contract K3 names the ACME issuer of the routes (OD-NEW-h22issuercontract)
+
+The operator, 2026-12-10, first-hand in a question card of the coordinating session, relayed to the session that
+builds task H22: "A: approve". The question was OD-NEW-h22issuercontract of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): the text of the folder `work/routes/` in contract K3
+([hub-domains.md](../contracts/hub-domains.md)) said that `NotConfigured` is the only issuer of the hub, and task H22
+adds the issuer `Acme`.
+
+It decides:
+
+1. The change of one sentence of K3 is approved under CON-001: the `Issuer` interface has `NotConfigured` by default
+   and the ACME issuer `Acme` when `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` names a token. `Acme` proves a name with the
+   challenge `DNS-01` through Cloudflare, in the zone of the name (R-798) or in a zone of the challenges of the hub
+   through a CNAME (R-808).
+2. No GraphQL field, no wire form and no function between domains changes.
+
+It does not decide: when the pool turns the issuer on; that waits for SF-463.

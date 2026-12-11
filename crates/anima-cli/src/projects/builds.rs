@@ -1,11 +1,13 @@
-//! Source image builds for signed-in project operators.
+//! Builds of a project for signed-in project operators: a source image, or a desktop build
+//! (R-809).
 use graphql_client::GraphQLQuery;
 
+mod desktop;
 mod download;
 mod image;
 mod placement;
 
-use crate::{failure::Failure, invocation::Invocation, output::Table};
+use crate::{failure::Failure, invocation::Invocation, jobs::State, output::Table};
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -27,7 +29,20 @@ struct SourceBuildStatus;
 #[derive(Debug, clap::Subcommand)]
 pub enum BuildCommand {
     /// Queue a project's exact commit.
+    // `--version` names the version of the desktop build here, not of `anima`.
+    #[command(disable_version_flag = true)]
     Queue(QueueArgs),
+    /// List the work of one project, newest first, with the parameters of each build.
+    List {
+        /// A project ID from `anima project list --json`.
+        project: String,
+        #[arg(long)]
+        state: Option<State>,
+        #[arg(long, default_value_t = 50)]
+        first: i64,
+        #[arg(long)]
+        after: Option<String>,
+    },
     /// Read a previously queued source build.
     Status { id: String },
     /// Show the project's build pin and candidate node IDs.
@@ -50,21 +65,42 @@ pub struct QueueArgs {
     repository: String,
     /// The full 40-digit Git commit.
     commit: String,
+    /// What to build. A desktop build of a public repository gives back its log and the lines of
+    /// `SHA256SUMS`, no file, and is not a release.
+    #[arg(long, value_enum, default_value = "source-image")]
+    recipe: Recipe,
+    /// A source image: linux-x86_64 or linux-aarch64. A desktop build: linux-x86_64 or
+    /// darwin-universal.
     #[arg(long, value_enum)]
     target: Target,
-    #[arg(long, value_enum, default_value = "auto")]
-    strategy: Strategy,
-    /// Build memory, from 512 to 2048 MiB. The hub defaults to 2048.
+    /// Source image only. The hub defaults to auto.
+    #[arg(long, value_enum)]
+    strategy: Option<Strategy>,
+    /// Source image only: build memory, from 512 to 2048 MiB. The hub defaults to 2048.
     #[arg(long, value_parser = clap::value_parser!(u32).range(512..=2048))]
     memory_mib: Option<u32>,
+    /// Desktop build only: the version of the program that the build makes, as 1.4.0.
+    #[arg(long)]
+    version: Option<String>,
+    /// Desktop build only: a device ID; only that device gets the build.
+    #[arg(long)]
+    device: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum Recipe {
+    SourceImage,
+    DesktopRelease,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 enum Target {
     #[value(name = "linux-x86_64")]
     X86_64,
     #[value(name = "linux-aarch64")]
     Aarch64,
+    #[value(name = "darwin-universal")]
+    DarwinUniversal,
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -84,7 +120,19 @@ impl BuildCommand {
             Self::Download(args) => args.run(invocation).await,
             Self::InspectImage(args) => args.run(invocation).await,
             Self::PublishImage(args) => args.run(invocation).await,
+            Self::Queue(args) if args.recipe == Recipe::DesktopRelease => {
+                desktop::queue(invocation, args.into_desktop()?).await
+            }
             Self::Queue(args) => args.run(invocation).await,
+            Self::List {
+                project,
+                state,
+                first,
+                after,
+            } => {
+                let hub = invocation.hub()?;
+                crate::jobs::list(invocation, &hub, (first, after, state), Some(project)).await
+            }
             Self::Placement { project } => placement::show(invocation, project).await,
             Self::Pin { project, device } => {
                 placement::set(invocation, project, Some(device)).await
@@ -113,15 +161,60 @@ impl BuildCommand {
 }
 
 impl QueueArgs {
+    fn into_desktop(self) -> Result<desktop::Wanted, Failure> {
+        let usage = |message: &str| Failure::Usage {
+            message: message.to_owned(),
+            hint: None,
+        };
+        if self.strategy.is_some() || self.memory_mib.is_some() {
+            return Err(usage(
+                "--strategy and --memory-mib are for a source image only.",
+            ));
+        }
+        let target = match self.target {
+            Target::X86_64 => desktop::Target::LinuxX86_64,
+            Target::DarwinUniversal => desktop::Target::DarwinUniversal,
+            Target::Aarch64 => {
+                return Err(usage(
+                    "A desktop build is for linux-x86_64 or darwin-universal.",
+                ));
+            }
+        };
+        let version = self
+            .version
+            .ok_or_else(|| usage("A desktop build needs --version, as 1.4.0."))?;
+        Ok(desktop::Wanted {
+            repository: self.repository,
+            commit: self.commit,
+            target,
+            version,
+            device: self.device,
+        })
+    }
+
     async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         use source_build_queue::{
             SourceBuildInput, SourceBuildStrategy, SourceBuildTarget, Variables,
         };
+        let usage = |message: &str| Failure::Usage {
+            message: message.to_owned(),
+            hint: None,
+        };
+        if self.version.is_some() || self.device.is_some() {
+            return Err(usage(
+                "--version and --device are for a desktop build only.",
+            ));
+        }
         let target = match self.target {
             Target::X86_64 => SourceBuildTarget::LINUX_X86_64,
             Target::Aarch64 => SourceBuildTarget::LINUX_AARCH64,
+            Target::DarwinUniversal => {
+                return Err(usage(
+                    "A source image is for linux-x86_64 or linux-aarch64.",
+                ));
+            }
         };
-        let strategy = match self.strategy {
+        let strategy = match self.strategy.unwrap_or(Strategy::Auto) {
             Strategy::Auto => SourceBuildStrategy::AUTO,
             Strategy::Dockerfile => SourceBuildStrategy::DOCKERFILE,
             Strategy::Railpack => SourceBuildStrategy::RAILPACK,

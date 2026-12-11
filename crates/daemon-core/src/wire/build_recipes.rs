@@ -1,4 +1,4 @@
-//! Bounded recipe capabilities; absence in an old claim means desktop release only.
+//! Bounded recipe capabilities; a claim with no list can do no recipe (K10, R-809).
 use serde::{Deserialize, Serialize};
 
 pub const SOURCE_IMAGE_PRIVATE_CHECKOUT: &str = "source_image_private_checkout_v1";

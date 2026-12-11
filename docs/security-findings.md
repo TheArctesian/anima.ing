@@ -363,6 +363,12 @@ that owns the area.
 | SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
 | SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 | SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
+| SF-463 | A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-465 | The token of the zone can change each record of the zone, also the name of the hub. Medium | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-461 | The hub keeps a certificate whose key is not the key of its request. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-460 | The requests to Cloudflare and to the authority permit private and VPN addresses. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-464 | Nothing checks the owner, the mode or a link of the token file of the zone. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-462 | A record of a challenge can stay in the zone with no try to remove it. Low | Routes, the DNS-01 issuer (task H22) | Open |
 | SF-454 | The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 of the proposal is corrected, the path is decided by R-801 (B) |
 | SF-459 | The request of the link names a port, so each hub function that dials reaches the port of an application. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 3 is the correction |
 | SF-458 | On an engine of a user the record of the applications program is written by the user of the daemon, so the daemon can point a consent at a different port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 1 is the correction |
@@ -2393,9 +2399,11 @@ Where: Section 12 of [hosted-applications-stage-2.md](proposals/hosted-applicati
 
 Effect, and who can cause it: Many new hubs at one time, or one customer with many names. Effect: no certificate for a time, for each customer.
 
-Mitigation now: Section 12.5: the hub holds the account and its key; no wildcard certificate; no name that Anima gives before its domain is on the Public Suffix List; the door routes the ACME challenges by its table only; the old hub deletes the key when a name moves. OD-HOST-44 asks him for one account for the pool or one for each hub.
+Mitigation now: Section 12.5: the hub holds the account and its key; no wildcard certificate; no name that Anima gives before its domain is on the Public Suffix List; the old hub deletes the key when a name moves. R-798 decides OD-HOST-44: one account for each hub, held by that hub, with a limit of new hubs each hour, and the challenge `DNS-01` through the API of Cloudflare. The door then routes no ACME challenge (item 7 of Section 12.4), so the sentence "the door routes the ACME challenges by its table only" no longer applies.
 
-State: Open. The text is corrected on the branch `hosted/stage3-rulings`; the code of task H21 is not merged. Found by a separate reviewer on 2026-11-20.
+The review of the DNS-01 issuer (2026-12-10, branch `hosted/h22-dns01-cloudflare`, commit 2c8f8b6e9) reads the built part: the key of the account is made at the first order and kept sealed in the data of the hub, bound to its directory; the hub registers at most once each hour with one atomic `UPDATE`, also after a failure, and keeps the same key, so a second registration finds the same account and adds none. Two parts of this entry are not built. The limit of new hubs each hour is a rule of the cloud service, and its plan must set it below the limit of new accounts for each address of Let's Encrypt (read its current page). And the new credential, a token that can change the DNS of a whole zone, brings SF-463 (High, the pool) and SF-465 (Medium).
+
+State: Open. The text is corrected on the branch `hosted/stage3-rulings`; the code of task H21 is not merged. The account of each hub is built on the branch `hosted/h22-dns01-cloudflare` (commit 2c8f8b6e9) and is not merged; the limit of new hubs each hour is not built. Found by a separate reviewer on 2026-11-20.
 
 ### SF-230: Public traffic can slow the sessions on the same link. Medium
 
@@ -5865,6 +5873,201 @@ start. Test: `r782_a_folder_of_the_hub_that_a_run_moved_refuses_the_start`. A ru
 before the holder first reads the file, or a new holder after that rename, is not covered.
 
 State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
+
+## Review of the DNS-01 issuer of task H22 (R-798)
+
+A separate reviewer read the branch `hosted/h22-dns01-cloudflare` at commit 2c8f8b6e9 on 2026-12-10, against its merge
+base with `dev`: `crates/hub/src/work/routes/certificates/` (`acme.rs`, `account.rs`, `authority.rs`, `cloudflare.rs`,
+`dns01.rs`, `egress.rs`, `jws.rs`, `wire.rs` and the tests), `crates/hub/src/work/routes/store/account.rs`, the migration
+`1063_routes_acme_account.sql`, `crates/hub/src/config/routes/certificates.rs`, `crates/hub/src/upkeep/routes.rs`,
+`deploy/compose.yaml`, `deploy/README.md` and Section 12.5 of
+[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md). R-798 (item 4) asks for this read
+before the real `Authority` is built; the branch already holds it, so this read comes after the build. The reviewer
+proved the findings with tests in a detached worktree and did not commit them. Each entry is Open; only the operator
+closes one.
+
+The read confirms these claims of the builder. The token is read once from `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE`, kept in
+a `Secret` (zeroized on drop), goes only into a sensitive `Authorization` header, and is in no `Debug`, no error and no
+log line. Each request is `https` only, with no redirect, no proxy, one lookup that is checked and then pinned (so a
+second answer of DNS cannot move the connection), a body limit of 64 KiB and one deadline of 30 seconds. Each address
+that the authority gives must be `https` on the host and port of the directory. An order must have exactly one
+authorization. The leaf of the chain must name the name. The record name is made from the route name, never from an
+answer of the authority, and a route name cannot start with `_`, so a person cannot aim a record at `_acme-challenge`
+or `_anima` of a different name. A name outside the zone is refused before an order, and the round orders only for a
+proven name after its `CAA` check. The record is removed after each order, a failed removal is tried again before the
+next order, and a full list of 8 stops new orders. The registration takes one atomic `UPDATE`, at most one each hour,
+and the key stays the same, so a second registration finds the same account. The JWS is correct: `jwk` only for
+`newAccount`, `kid` after it, ES256 as `r || s` of 64 bytes, a thumbprint of the members in the order of RFC 7638, a
+nonce used once and one new try on `badNonce`. The account key is sealed with a context that names the directory, so a
+reader of the database cannot use it.
+
+The read also found points that are not security entries:
+
+- **The request of a certificate names a second subject.** `finalise` in `authority.rs` makes the request with
+  `rcgen::CertificateParams::new`, whose default subject is `CN=rcgen self signed cert`. A real authority reads the
+  common name as one more identifier, which is not a DNS name and not in the order, and refuses the request. Thus no
+  real order can end. Test (not committed): the request that the scripted authority receives at `/finalize/1` has the
+  subject `CN=rcgen self signed cert`. Correction: clear the distinguished name, or set the common name to the route
+  name, before `serialize_request`. Needs before real use: yes.
+- **Two branches take the migration 1063.** `hosted/routes-machine-consent` adds `1063_routes_machine_consent.sql` and
+  this branch adds `1063_routes_acme_account.sql`. The file names differ, so git merges them with no conflict, but the
+  two have the same version. The branch that lands second must take 1064 before either reaches a hub.
+- **The contract is old.** `contracts/hub-domains.md` still says that `NotConfigured` is the only issuer of the hub.
+- **The builder's open points stay.** The hub reads the record with the resolver of the system, not the servers of
+  the zone. A record that Cloudflare makes, when its answer does not arrive, is not in the list (SF-462).
+
+### SF-463: A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High
+
+Requirements: R-798, Section 12.4 and 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-228, AC-D45.
+
+What it is: A Cloudflare API token can have the permission `Zone.DNS` edit on one zone, but not on one name or one
+record. The issuer gets a certificate only for a name inside its configured zone (`in_zone` in `dns01.rs`). On the pool,
+the names that Anima gives are below one domain of Anima (Section 12.3, OD-HOST-30). For these names, each hosted hub
+needs a token for that one zone, and that token can write each record of the zone: the `A` and `CNAME` records and the
+`_anima` proof records of each other hub, and `_acme-challenge` of each name. The names of a customer are in the zone of
+the customer, so the issuer refuses them (`OutsideZone`); a hosted hub then has no path to a certificate for them, unless
+the customer gives a token for his zone to the hub. The code has no rule that stops one zone in more than one hub.
+
+Where: `crates/hub/src/work/routes/certificates/dns01.rs` (`in_zone`), `cloudflare.rs`, `crates/hub/src/upkeep/routes.rs`
+(`acme`); the plan of the cloud service, which gives the settings of a hosted hub.
+
+Effect, and who can cause it: A person who gets control of one hosted hub process (a fault of the hub, the proxy or a
+dependency), or who reads its secrets folder. Effect: he points the name of a different customer at himself, writes its
+`_anima` proof and gets a certificate for it from any authority. That is a takeover across customers. Section 12.5 says
+that the cloud service holds no key that asks for a certificate of the name of a customer; a shared zone token is
+such a key in each hub.
+
+Mitigation now: The ruling and the README name one hub with its own zone. Nothing in the code or in the plan of the
+pool says that the zone is not shared.
+
+Needs before real use: on the pool, yes. Do not give a hosted hub a token for a zone that a different hub or the cloud
+service uses. Use a zone for each hub, or delegation: the name `_acme-challenge.<name>` is a `CNAME` into a zone that
+only this hub writes (Let's Encrypt follows the `CNAME`), and the issuer writes into that zone, not into the zone of
+the name. Decide in the plan how a hosted hub gets a certificate for a name of a customer. For a hub that a person
+hosts with his own zone, this entry does not apply; SF-465 does.
+
+State: Open. Found by a separate reviewer on 2026-12-10. Decided by R-808 (operator, 2026-12-10: a CNAME to a challenge zone of each hub). The hub side is built on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the settings `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`, the hub follows the CNAME of `_acme-challenge.<name>` and writes the TXT record only in its challenge zone, and it refuses a missing CNAME or one that points outside that zone. The entry stays open until the cloud service makes the zone of each hub, its token and the CNAMEs (Section 12.9 of the proposal of stage 2).
+
+### SF-465: The token of the zone can change each record of the zone, also the name of the hub. Medium
+
+Requirements: R-798, SEC-004, LOG-007, DNS-003, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+What it is: The hub needs to write one `TXT` record for each name, but the token can write each record of the zone.
+The usual zone of a hub that a person hosts is the zone of its own name, which the service `certs` (lego) already
+proves with the token `cloudflare_dns_token` (DNS-003, `deploy/compose.yaml`). The README does not tell the operator
+to use a token different from that one, and the hub does not refuse a zone that holds its own name. Before this
+change only `certs`, as root with a file of mode 0400, held a DNS token. Now the hub process, which reads requests of
+the network, holds one in memory for its whole life.
+
+Where: `crates/hub/src/config/routes/certificates.rs`, `crates/hub/src/upkeep/routes.rs` (`acme`), `deploy/README.md`
+(the steps of "Certificates of the routes").
+
+Effect, and who can cause it: A person who gets control of the hub process, or a reader of `deploy/secrets/routes/`.
+Effect: he changes the address of the name of the hub and of each other name in the zone (mail, other services), and
+gets a certificate for each one. With the same token he can keep this after the hub is repaired, until the operator
+revokes the token at Cloudflare.
+
+Mitigation now: The token is read from a file, sent only to `api.cloudflare.com` over TLS, and is not in a log, an
+error or the database. The README asks for a token with one permission on one zone.
+
+Needs before real use: Before the first order against the real authority: the README tells the operator to make a new
+token for the hub, never to use `cloudflare_dns_token` again, and to revoke it when the hub is lost. Better: delegate
+`_acme-challenge` of the names of the routes with a `CNAME` into a zone that holds nothing else, and give the hub a
+token for that zone only (the issuer then needs a challenge zone apart from the zone of the names). Also refuse, or
+warn of, a zone that holds the public name of the hub.
+
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare`: the hub refuses a zone that holds its own public name unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true` (commit 720269d0b), and deploy/README.md says to make a separate token, never the token of the certificates of the hub, and to revoke it when it is lost (commit d443e284e).
+
+### SF-461: The hub keeps a certificate whose key is not the key of its request. Low
+
+Requirements: Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), task H22.
+
+What it is: `download` in `authority.rs` and `not_after` in `wire.rs` check only that the first certificate names the
+name. They do not check that its public key is the key that `finalise` made, that it is not a certificate authority,
+that it is valid now, or that the chain goes to a root. The test
+`host_038_the_flow_issues_through_the_real_authority_with_one_fresh_nonce_each` already passes with a self-signed leaf
+of a different key. Test (not committed): an issue against the scripted authority, whose leaf has a key of its own,
+returns `Ok`.
+
+Where: `crates/hub/src/work/routes/certificates/authority.rs` (`download`), `wire.rs` (`not_after`).
+
+Effect, and who can cause it: An authority that the operator configured and that is hostile or faulty. Effect: the hub
+stores a pair that cannot serve, marks the name as served until the date in that leaf, and orders no new certificate
+before then. No secret leaves the hub.
+
+Mitigation now: The directory comes only from the configuration of the operator, over TLS.
+
+Needs before real use: no. Correction: compare the public key of the leaf with the key of the request, and refuse a
+leaf with `CA:TRUE` or with a time of validity that does not include now.
+
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the hub refuses a leaf whose key is not the key of its request, a leaf that is a CA, and a leaf that is not valid now; the request has no subject.
+
+### SF-460: The requests to Cloudflare and to the authority permit private and VPN addresses. Low
+
+Requirements: R-030, R-032, Section 12.3 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+What it is: `egress.rs` says that the host is checked with the address policy of the hub, and the builder calls that a
+check of private addresses. The policy is the one of the checks of devices (`fleet/targets.rs`): it refuses loopback,
+link-local, metadata and `100.100.100.0/24`, but it permits `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+`100.64.0.0/10` and `fd00::/8`. Test (not committed): `AddressPolicy::default().permits` is true for `10.0.0.1`,
+`172.16.0.1`, `192.168.1.1`, `100.64.0.1` and `fd00::1`.
+
+Where: `crates/hub/src/work/routes/certificates/egress.rs` (`exchange`), `crates/hub/src/upkeep/routes.rs` (`acme`, which
+gives `dependencies.policy`).
+
+Effect, and who can cause it: A person who controls the answer of the resolver of the hub for `api.cloudflare.com`.
+Effect: the hub opens TLS to a host on the VPN or the local network. TLS with the public roots then fails, so the token
+does not leave; the risk is only that the second wall is not there.
+
+Mitigation now: TLS with the roots of `webpki-roots`, the name in SNI, one lookup that is pinned, no redirect.
+
+Needs before real use: no. Correction: give the egress of the certificates a policy that permits only global unicast
+addresses, as Cloudflare and Let's Encrypt are on the public internet, and change the comment.
+
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): each address of Cloudflare and of the authority must be a public unicast address.
+
+### SF-464: Nothing checks the owner, the mode or a link of the token file of the zone. Low
+
+Requirements: SEC-004, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+What it is: The README asks for `deploy/secrets/routes/cloudflare_token` with `root:10001` and mode `0440`. `bin/preflight`
+checks the folder `updater/` (no link, folder `root:10001 0750`, files `0440` in group 10001, a warning for each other
+file), but it does not check `secrets/routes/`. `bin/make-secrets` does not make the folder. The hub reads the file
+that `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` names and follows a symbolic link.
+
+Where: `deploy/bin/preflight`, `deploy/compose.yaml` (the bind of `./secrets/routes`), `crates/hub/src/upkeep/routes.rs`
+(`std::fs::read`).
+
+Effect, and who can cause it: An operator who makes the file with the default mode of his shell (often `0644`). Effect:
+each local user and each container that can read the folder reads a token that can change the whole zone.
+
+Mitigation now: The folder is mounted read-only into the hub only.
+
+Needs before real use: yes, a small one. Add `secrets/routes/` to `bin/preflight` with the rules of `updater/`.
+
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit d443e284e): `make-secrets` makes the folder `routes` (root:10001, 0750), and `preflight` checks the owner, the mode and links of the folder and of the token file (root:10001, 0440).
+
+### SF-462: A record of a challenge can stay in the zone with no try to remove it. Low
+
+Requirements: Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+What it is: The list of records that wait for removal is only in memory (`left` in `acme.rs`). A restart or a stop of the
+hub during the wait for DNS (up to three minutes) loses it. When Cloudflare makes the record but its answer does not
+arrive in 30 seconds, the hub has no identifier and never removes it. Nothing reads the zone for old
+`_acme-challenge` records of this hub.
+
+Where: `crates/hub/src/work/routes/certificates/acme.rs` (`issue`, `remove_left`), `cloudflare.rs` (`put_txt`).
+
+Effect, and who can cause it: A slow network or a restart. Effect: old `TXT` records stay in the zone. They hold a digest
+of a used token, not a secret, and an authority accepts a challenge only for its own new token. The section says that
+a record that the hub could not remove is removed before the next order, which is not true after a restart.
+
+Mitigation now: The list holds up to 8 records, and new orders stop when it is full.
+
+Needs before real use: no. Correction: keep the identifiers in the database, and before an order remove each
+`_acme-challenge.<name>` `TXT` record of this name (list by name and type).
+
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the list of records to remove is in the table `routes.acme_challenge_record` (migration 1064), and when the answer to a write does not arrive, the hub finds the record by its name and value and removes it.
 
 ## The security review of the port of an application through the link (task H35, 2026-12-10)
 
