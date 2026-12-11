@@ -5758,12 +5758,12 @@ allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
 
 ## R-NEW-applicationback — The K1 addition of the way back of H19 is approved as built
 
-Operator, 2026-12-10, first-hand (CON-001). The coordinating session asked the operator in its own session, in a
-card, about the additions to K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19 (CON-001). The coordinating session asked about the additions to K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on
 the branch `hosted/h19-rollback`: `queueApplicationBack` and `applicationBack` are open to each write credential, also
 an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and `applicationRemove` are for a login or a
-browser session only. The operator confirmed it. This replaces the record of 2026-12-04, which a session read second
-hand in the message of a different session.
+browser session only. The operator confirmed it. This replaces the record of 2026-12-04, which no session had
+first-hand.
 
 It decides: the K1 addition of H19 (`ApplicationBackRequest`, `Query.applicationBack`,
 `Mutation.queueApplicationBack`) is approved as built, so CON-001 is met for it.
@@ -5773,7 +5773,8 @@ It does not decide: the human check of H19; the order of the merge of the migrat
 
 ## R-NEW-h19history — History lists each way back, later
 
-Operator, 2026-12-10, first-hand in the coordinating session, in a card. The question was OD-NEW-h19history of
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19. The question was OD-NEW-h19history of
 [hosted-applications-plan.md](plans/hosted-applications-plan.md): should History of an application (task H20,
 `applicationWork`) list each way back of task H19? The operator answered: "Yes, add it later".
 
