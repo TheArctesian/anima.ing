@@ -223,6 +223,8 @@
   }
 
   const mac = isMac(navigator.userAgent);
+  /** A touch screen has no key to press: the list toggle names no chord there. */
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
   /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
   function run(action: KeyAction, target: EventTarget | null): boolean {
@@ -274,7 +276,7 @@
 <!-- The page Code as T3 Code lays it out (02 section 4): the inbox column beside the chat column, each under its band. -->
 <div class="code" class:folded={!inboxOpen} class:narrow class:sheet={narrow && sheetOpen} style:--inbox-width="{sizes.held}px" data-code-page bind:this={page} {@attach fillRoom()} {@attach sizes.measure}>
   <!-- T3's toggle stands in the corner, 13 px in, whether the list shows or not (08 band 18). -->
-  <span class="corner"><InboxToggle open={shown} key={mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
+  <span class="corner"><InboxToggle open={shown} key={touch ? undefined : mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
     <InboxHeader {narrow} {mac} {visits} {step} {onnodes} {view}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
@@ -298,6 +300,7 @@
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null && sessions?.composing !== true ? open : undefined}
+        none={sessions?.composing === true ? 'New session' : draft !== null ? 'New thread' : undefined}
         {ancestors}
         onancestor={(id) => void choose(id)}
         end={toggles}
