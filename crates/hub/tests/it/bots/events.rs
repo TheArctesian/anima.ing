@@ -2,6 +2,8 @@
 //! project only through "Who may ask", one time each, and no text of GitHub leaves the reader
 //! (THR-267 to THR-269, THR-280; OD-THR129, OD-THR130).
 
+mod making;
+mod opened;
 mod terms;
 
 use std::{fmt::Write as _, sync::Arc};
@@ -14,6 +16,7 @@ use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
+use self::making::bot_of;
 use crate::{
     hub::start,
     logs::Capture,
@@ -28,35 +31,10 @@ const LOGIN_MARKER: &str = "octo-login-5521";
 const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { nodes { \
     kind reference author authorLogin outcome reason } } }";
 
-/// A bot of the project of `octo/widgets` that listens to each event, with `ASKER` on its list.
+/// A bot of the project of `octo/widgets` that listens to a mention, a label and a failed run,
+/// with `ASKER` on its list.
 async fn bot(forge: &Forge, name: &str) -> String {
-    let project = forge.kit.project("widgets").await;
-    let input = json!({
-        "name": name, "program": "codex", "projectId": project["id"],
-        "repositoryId": forge.repository, "instructions": "Fix what the event names.",
-        "events": ["MENTION", "LABEL", "FAILED_WORKFLOW_RUN"], "workers": 1,
-    });
-    let made = forge
-        .kit
-        .post(
-            "mutation($input: BotInput!) { makeBot(input: $input) { id revision } }",
-            json!({ "input": input }),
-        )
-        .await;
-    let id = made["data"]["makeBot"]["id"]
-        .as_str()
-        .unwrap_or_else(|| panic!("no bot: {made}"))
-        .to_owned();
-    let askers = forge
-        .kit
-        .post(
-            "mutation($id: ID!, $accounts: [ID!]!) { \
-             setBotAskers(id: $id, revision: 1, accounts: $accounts) { id } }",
-            json!({ "id": id, "accounts": [ASKER.to_string()] }),
-        )
-        .await;
-    assert!(askers["errors"].is_null(), "{askers}");
-    id
+    bot_of(forge, name, &["MENTION", "LABEL", "FAILED_WORKFLOW_RUN"]).await
 }
 
 fn stamp(minutes: i64) -> String {

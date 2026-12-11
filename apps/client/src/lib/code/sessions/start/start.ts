@@ -13,6 +13,8 @@ export const HUB = THE_HUB;
 export const ANY = ANY_DEVICE;
 
 /** The warning of THR-290 that the person accepts before a session starts on the hub, or on any device, which can be the hub. */
+/** The one quiet line over the composer (THR-290, THR-294); {@link HUB_LOAD_COPY} is its whole text. */
+export const HUB_LOAD_LINE = 'A session on the hub can make the hub slow.';
 export const HUB_LOAD_COPY = 'A session on the hub uses the processor and the memory of the hub, which also runs the database and the hub program. On this hub, a session can make the hub slow.';
 
 export interface StartDraft {

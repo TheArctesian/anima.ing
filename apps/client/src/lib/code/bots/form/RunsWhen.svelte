@@ -11,7 +11,7 @@
   }
 
   let { draft = $bindable(), error }: Props = $props();
-  const EVENTS: readonly BotEventKind[] = ['MENTION', 'LABEL', 'FAILED_WORKFLOW_RUN'];
+  const EVENTS: readonly BotEventKind[] = ['MENTION', 'LABEL', 'FAILED_WORKFLOW_RUN', 'ISSUE_OPENED', 'PULL_REQUEST_OPENED'];
   const handle = $derived(`@anima-${draft.name === '' ? 'name' : draft.name}`);
   const scheduled = $derived(draft.mode !== 'none');
 
@@ -20,7 +20,7 @@
   }
 </script>
 
-<!-- "Runs when" (THR-266, THR-267, THR-293): the events of GitHub and the schedule as toggles; the schedule opens its fields under them. -->
+<!-- "Runs when" (THR-266, THR-267, THR-293, THR-294): the events of GitHub and the schedule as toggles; the schedule opens its fields under them. -->
 <div class="when" role="group" aria-label="Runs when">
   <p class="label">Runs when</p>
   <div class="toggles">
@@ -34,7 +34,7 @@
     </button>
   </div>
   {#if scheduled}<ScheduleFields bind:draft error={error} />{:else if error !== undefined}<p class="error" role="alert">{error}</p>{/if}
-  <p class="quiet">A mention or a label starts a run only for an account of "Who may ask".</p>
+  <p class="quiet">A mention, a label or an opened issue or pull request starts a run only for an account of "Who may ask"; a pull request from a fork starts none.</p>
 </div>
 
 <style>
