@@ -10,7 +10,7 @@ function pane() {
   const element = document.createElement('div');
   element.setPointerCapture = vi.fn();
   const sendMouseState = vi.fn();
-  const getDisplay = () => ({ getWidth: () => 1000, getHeight: () => 500, getScale: () => 0.5, getElement: () => document.createElement('div'), scale: vi.fn(), onresize: null, flush: (done: () => void) => done() });
+  const getDisplay = () => ({ getWidth: () => 1000, getHeight: () => 500, getScale: () => 0.5, getElement: () => document.createElement('div'), scale: vi.fn(), onresize: null, flush: (done: () => void) => done(), flatten: () => document.createElement('canvas') });
   const rolled = vi.fn();
   const ticked = vi.fn();
   const stop = touchRemote(element, { sendMouseState, getDisplay }, { read: () => FIT_VIEWPORT, show: vi.fn(), pointer: vi.fn(), wheel: () => WHEEL, rolled, ticked });

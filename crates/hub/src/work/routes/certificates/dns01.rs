@@ -65,7 +65,7 @@ pub enum Placement {
     /// At `_acme-challenge.<name>`, in the zone of the names: only names in that zone.
     InZone,
     /// At the target of the `CNAME` `_acme-challenge.<name>`, which must be below the zone of the
-    /// hub, a zone that holds nothing else (R-NEW-h22poolzone). Any proven name can use it.
+    /// hub, a zone that holds nothing else (R-808). Any proven name can use it.
     Delegated,
 }
 

@@ -5,8 +5,8 @@
 //!
 //! The zone is either the zone of the names (`ANIMA_ROUTES_DNS_ZONE`) or a zone of the challenges
 //! that holds nothing else (`ANIMA_ROUTES_ACME_CHALLENGE_ZONE`), into which the `CNAME` of
-//! `_acme-challenge.<name>` points (R-NEW-h22poolzone): never both. A zone that holds the public
-//! name of the hub is refused unless the operator says so (SF-NEW-h22zonetoken).
+//! `_acme-challenge.<name>` points (R-808): never both. A zone that holds the public
+//! name of the hub is refused unless the operator says so (SF-465).
 
 use std::{collections::BTreeMap, path::PathBuf};
 

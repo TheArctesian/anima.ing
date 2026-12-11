@@ -1,5 +1,9 @@
 //! Execute checked application plans on a Linux Docker host.
 pub(crate) mod files;
+#[cfg(target_os = "linux")]
+pub(crate) mod hosting;
+#[cfg(not(target_os = "linux"))]
+#[path = "execution/hosting_elsewhere.rs"]
 pub(crate) mod hosting;
 pub(crate) mod process;
 #[cfg(test)]
@@ -14,8 +18,11 @@ use std::{
 };
 
 use crate::{Action, Paths, Plan, Step};
+#[cfg(target_os = "linux")]
 use anima_os_maintenance::hosting::Operation;
 use files::Store;
+#[cfg(not(target_os = "linux"))]
+use hosting::Operation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Fault {

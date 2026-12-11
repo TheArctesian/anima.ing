@@ -10,6 +10,7 @@ pub mod install;
 pub mod jobs;
 #[cfg(target_os = "linux")]
 pub mod launcher;
+pub mod mac_applications;
 pub mod native_jobs;
 pub mod plan;
 pub mod ready;
@@ -30,7 +31,7 @@ pub const SYSTEMD_SYSTEM: &str = include_str!("../units/anima-daemon.system.unit
 
 pub const LAUNCH_AGENT: &str = include_str!("../units/ing.anima.daemon.plist");
 
-/// `anima-daemon applications` (task H32): Linux only, where the applications program runs.
+/// `anima-daemon applications` (task H32): Linux and macOS, where the applications program runs.
 /// In the terminal the result or the error is on standard error; for the desktop application,
 /// one word is on standard output.
 pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCode {
@@ -50,10 +51,26 @@ pub fn turn_applications(ask: crate::cli::Applications) -> std::process::ExitCod
             }
         }
     };
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    let result = {
+        use crate::cli::Applications;
+        use mac_applications::offer;
+        match ask {
+            Applications::Turn { on, dialog: false } => offer::turn_and_say(on),
+            Applications::Turn { on, dialog: true } => {
+                println!("{}", offer::turn_and_answer(on));
+                Ok(())
+            }
+            Applications::State => {
+                println!("{}", if offer::is_on() { "on" } else { "off" });
+                Ok(())
+            }
+        }
+    };
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let result: Result<(), &str> = {
         let _ = ask;
-        Err("`anima-daemon applications` is built for Linux only")
+        Err("`anima-daemon applications` is built for Linux and macOS only")
     };
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,

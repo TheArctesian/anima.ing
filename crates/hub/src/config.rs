@@ -188,7 +188,7 @@ pub enum Error {
     HostedWithoutProbeDeny,
     #[error("{variable} is not valid")]
     Routes { variable: &'static str },
-    /// The zone that the hub writes the challenges in holds the name of the hub (SF-NEW-h22zonetoken).
+    /// The zone that the hub writes the challenges in holds the name of the hub (SF-465).
     #[error(
         "the zone in {variable} holds the public name of the hub; give the hub a zone of its own for the challenges, or set {override_variable}=true"
     )]

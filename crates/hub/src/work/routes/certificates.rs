@@ -5,7 +5,7 @@
 //! challenge is `DNS-01` through the API of Cloudflare (R-798): [`acme::Acme`] runs the
 //! flow, [`authority::HttpAuthority`] is the real authority with the account of the hub
 //! ([`account`]) and [`cloudflare::Cloudflare`] the real zone. The zone is the zone of the names,
-//! or a zone of the challenges that only this hub writes (R-NEW-h22poolzone). A hub with no zone
+//! or a zone of the challenges that only this hub writes (R-808). A hub with no zone
 //! configured keeps [`NotConfigured`], which refuses each order.
 
 pub mod account;

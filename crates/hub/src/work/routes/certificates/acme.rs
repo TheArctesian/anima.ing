@@ -3,7 +3,7 @@
 //!
 //! [`Acme`] is the [`Issuer`] of a hub with an ACME account and a DNS zone. It finds where the
 //! `TXT` record of the challenge goes ([`Placement`]: in the zone of the names, or at the target
-//! of the `CNAME` of the challenge in a zone that only this hub writes, R-NEW-h22poolzone), writes
+//! of the `CNAME` of the challenge in a zone that only this hub writes, R-808), writes
 //! it through [`DnsZone`], waits until DNS shows it, tells the authority, and removes the record
 //! after the order, also when the order fails. Each record that the hub wrote is kept in
 //! [`PendingRemovals`] until the zone removed it, so a record that a restart or a failed removal

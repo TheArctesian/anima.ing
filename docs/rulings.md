@@ -8299,12 +8299,40 @@ It decides:
 4. The warning about the load of the hub over the composer of a session (THR-290) is one quiet line: a small warning mark, the short words and the confirmation "I understand". Its whole text stays available to a screen reader and as the title of the line.
 
 It does not decide: other events of GitHub (for example a pull request that is reopened or that gets new commits); the state of agent-threads.md, which stays Direction decided.
+## R-806 — On a Mac the applications program is a launch daemon of the administrator that runs as the user
 
-## R-NEW-h22poolzone — A hosted hub proves its names through a zone of the challenges of its own
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question: the design of task H30
+([applications-program.md](research/applications-program/applications-program.md), version 2, approved by R-799) made
+the applications program on a Mac a unit beside the daemon, which is a LaunchAgent of the user. The build of task H32
+installs a launch daemon of the administrator instead. The operator accepted the launch daemon.
+
+It decides:
+
+1. On a Mac the applications program runs from `/Library/LaunchDaemons/ing.anima.applications.plist`, which the
+   administrator installs, with `UserName` set to the user who owns the engine. It is not a LaunchAgent.
+2. The reason: Section 6.4.1 of contract K10 asks for a unit that the administrator installs, and each program of the
+   user can change a file in `~/Library/LaunchAgents`, and so the program that the settings name.
+3. This changes the Mac part of the design of R-799; version 2.1 of the design says so. The program still runs as the
+   user, and the rest of R-799 stands.
+
+## R-807 — Anima does not change the share list of Docker Desktop (OD-HOST-67)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, on a card). The question was OD-HOST-67 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): Docker Desktop shares `/Users` and `/private` by
+default, and root in a container has there the rights of the user of the Mac. Does Anima change the share list? The
+operator chose the recommendation: A.
+
+It decides:
+
+1. Anima does not change the list of folders that Docker Desktop shares, and the screen of "Manage applications" adds
+   no step for it.
+2. The rule of Section 6.4.5 of contract K10 (a bind mount names only `binds/<name>` of the application) is the limit.
+   The files of the applications stay below the home folder of the user.
+## R-808 — A hosted hub proves its names through a zone of the challenges of its own
 
 The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
 relayed to the session that records it. The card asked how a hosted hub of the pool gets a certificate without a token
-for a zone that several hubs share (SF-NEW-h22poolzone of [security-findings.md](security-findings.md), High). It
+for a zone that several hubs share (SF-463 of [security-findings.md](security-findings.md), High). It
 refines R-798 for the pool. Section 12.5 of
 [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); task H22 of
 [hosted-applications-plan.md](plans/hosted-applications-plan.md); SF-228, AC-D45, LOG-007, SEC-004. The operator chose
@@ -8340,7 +8368,7 @@ It decides:
 1. The change of one sentence of K3 is approved under CON-001: the `Issuer` interface has `NotConfigured` by default
    and the ACME issuer `Acme` when `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` names a token. `Acme` proves a name with the
    challenge `DNS-01` through Cloudflare, in the zone of the name (R-798) or in a zone of the challenges of the hub
-   through a CNAME (R-NEW-h22poolzone).
+   through a CNAME (R-808).
 2. No GraphQL field, no wire form and no function between domains changes.
 
-It does not decide: when the pool turns the issuer on; that waits for SF-NEW-h22poolzone.
+It does not decide: when the pool turns the issuer on; that waits for SF-463.

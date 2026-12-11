@@ -363,12 +363,12 @@ that owns the area.
 | SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
 | SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 | SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
-| SF-NEW-h22poolzone | A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High | Routes, the DNS-01 issuer (task H22) | Open |
-| SF-NEW-h22zonetoken | The token of the zone can change each record of the zone, also the name of the hub. Medium | Routes, the DNS-01 issuer (task H22) | Open |
-| SF-NEW-h22leafkey | The hub keeps a certificate whose key is not the key of its request. Low | Routes, the DNS-01 issuer (task H22) | Open |
-| SF-NEW-h22egresspolicy | The requests to Cloudflare and to the authority permit private and VPN addresses. Low | Routes, the DNS-01 issuer (task H22) | Open |
-| SF-NEW-h22tokenpreflight | Nothing checks the owner, the mode or a link of the token file of the zone. Low | Routes, the DNS-01 issuer (task H22) | Open |
-| SF-NEW-h22orphanrecord | A record of a challenge can stay in the zone with no try to remove it. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-463 | A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-465 | The token of the zone can change each record of the zone, also the name of the hub. Medium | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-461 | The hub keeps a certificate whose key is not the key of its request. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-460 | The requests to Cloudflare and to the authority permit private and VPN addresses. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-464 | Nothing checks the owner, the mode or a link of the token file of the zone. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-462 | A record of a challenge can stay in the zone with no try to remove it. Low | Routes, the DNS-01 issuer (task H22) | Open |
 | SF-454 | The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 of the proposal is corrected, the path is decided by R-801 (B) |
 | SF-459 | The request of the link names a port, so each hub function that dials reaches the port of an application. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 3 is the correction |
 | SF-458 | On an engine of a user the record of the applications program is written by the user of the daemon, so the daemon can point a consent at a different port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 1 is the correction |
@@ -2401,7 +2401,7 @@ Effect, and who can cause it: Many new hubs at one time, or one customer with ma
 
 Mitigation now: Section 12.5: the hub holds the account and its key; no wildcard certificate; no name that Anima gives before its domain is on the Public Suffix List; the old hub deletes the key when a name moves. R-798 decides OD-HOST-44: one account for each hub, held by that hub, with a limit of new hubs each hour, and the challenge `DNS-01` through the API of Cloudflare. The door then routes no ACME challenge (item 7 of Section 12.4), so the sentence "the door routes the ACME challenges by its table only" no longer applies.
 
-The review of the DNS-01 issuer (2026-12-10, branch `hosted/h22-dns01-cloudflare`, commit 2c8f8b6e9) reads the built part: the key of the account is made at the first order and kept sealed in the data of the hub, bound to its directory; the hub registers at most once each hour with one atomic `UPDATE`, also after a failure, and keeps the same key, so a second registration finds the same account and adds none. Two parts of this entry are not built. The limit of new hubs each hour is a rule of the cloud service, and its plan must set it below the limit of new accounts for each address of Let's Encrypt (read its current page). And the new credential, a token that can change the DNS of a whole zone, brings SF-NEW-h22poolzone (High, the pool) and SF-NEW-h22zonetoken (Medium).
+The review of the DNS-01 issuer (2026-12-10, branch `hosted/h22-dns01-cloudflare`, commit 2c8f8b6e9) reads the built part: the key of the account is made at the first order and kept sealed in the data of the hub, bound to its directory; the hub registers at most once each hour with one atomic `UPDATE`, also after a failure, and keeps the same key, so a second registration finds the same account and adds none. Two parts of this entry are not built. The limit of new hubs each hour is a rule of the cloud service, and its plan must set it below the limit of new accounts for each address of Let's Encrypt (read its current page). And the new credential, a token that can change the DNS of a whole zone, brings SF-463 (High, the pool) and SF-465 (Medium).
 
 State: Open. The text is corrected on the branch `hosted/stage3-rulings`; the code of task H21 is not merged. The account of each hub is built on the branch `hosted/h22-dns01-cloudflare` (commit 2c8f8b6e9) and is not merged; the limit of new hubs each hour is not built. Found by a separate reviewer on 2026-11-20.
 
@@ -5914,9 +5914,9 @@ The read also found points that are not security entries:
   two have the same version. The branch that lands second must take 1064 before either reaches a hub.
 - **The contract is old.** `contracts/hub-domains.md` still says that `NotConfigured` is the only issuer of the hub.
 - **The builder's open points stay.** The hub reads the record with the resolver of the system, not the servers of
-  the zone. A record that Cloudflare makes, when its answer does not arrive, is not in the list (SF-NEW-h22orphanrecord).
+  the zone. A record that Cloudflare makes, when its answer does not arrive, is not in the list (SF-462).
 
-### SF-NEW-h22poolzone: A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High
+### SF-463: A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High
 
 Requirements: R-798, Section 12.4 and 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-228, AC-D45.
 
@@ -5944,11 +5944,11 @@ Needs before real use: on the pool, yes. Do not give a hosted hub a token for a 
 service uses. Use a zone for each hub, or delegation: the name `_acme-challenge.<name>` is a `CNAME` into a zone that
 only this hub writes (Let's Encrypt follows the `CNAME`), and the issuer writes into that zone, not into the zone of
 the name. Decide in the plan how a hosted hub gets a certificate for a name of a customer. For a hub that a person
-hosts with his own zone, this entry does not apply; SF-NEW-h22zonetoken does.
+hosts with his own zone, this entry does not apply; SF-465 does.
 
-State: Open. Found by a separate reviewer on 2026-12-10. Decided by R-NEW-h22poolzone (operator, 2026-12-10: a CNAME to a challenge zone of each hub). The hub side is built on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the settings `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`, the hub follows the CNAME of `_acme-challenge.<name>` and writes the TXT record only in its challenge zone, and it refuses a missing CNAME or one that points outside that zone. The entry stays open until the cloud service makes the zone of each hub, its token and the CNAMEs (Section 12.9 of the proposal of stage 2).
+State: Open. Found by a separate reviewer on 2026-12-10. Decided by R-808 (operator, 2026-12-10: a CNAME to a challenge zone of each hub). The hub side is built on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the settings `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`, the hub follows the CNAME of `_acme-challenge.<name>` and writes the TXT record only in its challenge zone, and it refuses a missing CNAME or one that points outside that zone. The entry stays open until the cloud service makes the zone of each hub, its token and the CNAMEs (Section 12.9 of the proposal of stage 2).
 
-### SF-NEW-h22zonetoken: The token of the zone can change each record of the zone, also the name of the hub. Medium
+### SF-465: The token of the zone can change each record of the zone, also the name of the hub. Medium
 
 Requirements: R-798, SEC-004, LOG-007, DNS-003, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
 
@@ -5978,7 +5978,7 @@ warn of, a zone that holds the public name of the hub.
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare`: the hub refuses a zone that holds its own public name unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true` (commit 720269d0b), and deploy/README.md says to make a separate token, never the token of the certificates of the hub, and to revoke it when it is lost (commit d443e284e).
 
-### SF-NEW-h22leafkey: The hub keeps a certificate whose key is not the key of its request. Low
+### SF-461: The hub keeps a certificate whose key is not the key of its request. Low
 
 Requirements: Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), task H22.
 
@@ -6002,7 +6002,7 @@ leaf with `CA:TRUE` or with a time of validity that does not include now.
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the hub refuses a leaf whose key is not the key of its request, a leaf that is a CA, and a leaf that is not valid now; the request has no subject.
 
-### SF-NEW-h22egresspolicy: The requests to Cloudflare and to the authority permit private and VPN addresses. Low
+### SF-460: The requests to Cloudflare and to the authority permit private and VPN addresses. Low
 
 Requirements: R-030, R-032, Section 12.3 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
 
@@ -6026,7 +6026,7 @@ addresses, as Cloudflare and Let's Encrypt are on the public internet, and chang
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): each address of Cloudflare and of the authority must be a public unicast address.
 
-### SF-NEW-h22tokenpreflight: Nothing checks the owner, the mode or a link of the token file of the zone. Low
+### SF-464: Nothing checks the owner, the mode or a link of the token file of the zone. Low
 
 Requirements: SEC-004, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
 
@@ -6047,7 +6047,7 @@ Needs before real use: yes, a small one. Add `secrets/routes/` to `bin/preflight
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit d443e284e): `make-secrets` makes the folder `routes` (root:10001, 0750), and `preflight` checks the owner, the mode and links of the folder and of the token file (root:10001, 0440).
 
-### SF-NEW-h22orphanrecord: A record of a challenge can stay in the zone with no try to remove it. Low
+### SF-462: A record of a challenge can stay in the zone with no try to remove it. Low
 
 Requirements: Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
 

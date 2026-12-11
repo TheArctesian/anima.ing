@@ -1,4 +1,4 @@
-//! The egress of the certificates reaches only public addresses (SF-NEW-h22egresspolicy): the
+//! The egress of the certificates reaches only public addresses (SF-460): the
 //! authority and Cloudflare are on the public internet, so a private, shared, VPN, loopback or
 //! reserved address is refused before a connection, also when the policy of the hub permits it.
 

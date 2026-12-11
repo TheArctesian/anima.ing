@@ -1,7 +1,7 @@
 //! One HTTPS request of the certificates (Section 12.5): to the ACME authority or to the API of
 //! the DNS zone, which are on the public internet. The host is resolved once; each address must
 //! pass the address policy of the hub and be a public address ([`public`]: no private, shared,
-//! VPN, loopback, link-local or reserved range, SF-NEW-h22egresspolicy). The client is pinned to
+//! VPN, loopback, link-local or reserved range, SF-460). The client is pinned to
 //! those addresses, resolves nothing else, follows no redirect, uses no proxy and reads at most
 //! [`BODY_CAP`] bytes, all within one deadline. I/O edge; nothing here logs, and no error holds a
 //! header, a body or the address (LOG-007).

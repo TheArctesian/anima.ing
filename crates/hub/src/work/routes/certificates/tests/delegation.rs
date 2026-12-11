@@ -1,4 +1,4 @@
-//! The challenge through a zone of the challenges (R-NEW-h22poolzone): the hub follows the
+//! The challenge through a zone of the challenges (R-808): the hub follows the
 //! `CNAME` of `_acme-challenge.<name>` and writes the record at its target, only below the zone
 //! that it holds a token for; a missing `CNAME` or one that points elsewhere stops the order
 //! before the authority is asked.
