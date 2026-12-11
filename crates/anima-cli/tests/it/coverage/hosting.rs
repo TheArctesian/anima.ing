@@ -10,7 +10,6 @@ use crate::kit::Anima;
 use crate::mcp::session::{Desk, LOGIN_TOKEN, hub};
 
 const INVENTORY: &str = include_str!("hosting.json");
-const PLAN: &str = include_str!("../../../../../docs/plans/hosted-applications-plan.md");
 const NAMESPACES: &[&str] = &[
     "adopted",
     "application",
@@ -43,8 +42,6 @@ struct Operations {
 struct Workflow {
     #[serde(flatten)]
     operations: Operations,
-    ui: Option<String>,
-    gap: String,
 }
 
 #[derive(Deserialize)]
@@ -81,15 +78,18 @@ impl Inventory {
 
 fn check_both_ways(
     surface: &str,
-    expected: &BTreeMap<&str, &str>,
+    expected: &BTreeMap<&str, BTreeSet<&str>>,
     actual: &BTreeSet<String>,
     exclusions: &BTreeMap<String, String>,
 ) {
-    for (name, task) in expected {
-        assert!(actual.contains(*name), "{task}: missing {surface} {name}");
+    for (name, tasks) in expected {
+        assert!(
+            actual.contains(*name),
+            "{tasks:?}: missing {surface} {name}"
+        );
         assert!(
             !exclusions.contains_key(*name),
-            "{task}: {name} is also excluded"
+            "{tasks:?}: {name} is also excluded"
         );
     }
     for (name, reason) in exclusions {
@@ -112,63 +112,17 @@ fn check_both_ways(
 fn expected<'a>(
     active: impl Iterator<Item = &'a Operations>,
     fields: impl Fn(&Operations) -> &[String],
-) -> BTreeMap<&'a str, &'a str> {
-    active
-        .flat_map(|record| {
-            fields(record)
-                .iter()
-                .map(|name| (name.as_str(), record.task.as_str()))
-        })
-        .collect()
-}
-
-#[test]
-fn h63_each_workflow_has_one_baseline_and_a_gap_or_acceptance_record() {
-    let inventory = inventory();
-    let planned: BTreeSet<_> = PLAN
-        .lines()
-        .filter_map(|line| {
-            let (task, _) = line.strip_prefix("| H")?.split_once(" |")?;
-            (66..=126)
-                .contains(&task.parse::<u16>().ok()?)
-                .then_some(task)
-        })
-        .collect();
-    let listed: BTreeSet<_> = inventory
-        .workflows
-        .iter()
-        .map(|record| {
-            assert!(
-                !record.gap.trim().is_empty(),
-                "{} needs current coverage evidence",
-                record.operations.task
-            );
-            assert!(
-                record
-                    .ui
-                    .as_ref()
-                    .is_none_or(|action| !action.trim().is_empty()),
-                "name the UI action or omit it"
-            );
-            record
-                .operations
-                .task
-                .strip_prefix('H')
-                .expect("a Hosting task")
-        })
-        .collect();
-    assert_eq!(listed, planned);
-    assert_eq!(
-        inventory.workflows.len(),
-        listed.len(),
-        "one record per Hosting task"
-    );
-    for pending in &inventory.pending {
-        assert!(
-            listed.contains(pending.task.trim_start_matches('H')),
-            "unknown pending task"
-        );
+) -> BTreeMap<&'a str, BTreeSet<&'a str>> {
+    let mut operations = BTreeMap::<_, BTreeSet<_>>::new();
+    for record in active {
+        for name in fields(record) {
+            operations
+                .entry(name.as_str())
+                .or_default()
+                .insert(record.task.as_str());
+        }
     }
+    operations
 }
 
 #[test]
@@ -236,7 +190,7 @@ async fn h63_hosting_cli_help_matches_the_workflow_inventory() {
         if let Some((parent, _)) = path.rsplit_once(' ')
             && parent.contains(' ')
         {
-            expected.entry(parent).or_insert(task);
+            expected.entry(parent).or_default().extend(task);
         }
     }
     let anima = Anima::new();

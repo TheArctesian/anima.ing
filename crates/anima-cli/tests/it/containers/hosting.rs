@@ -1,9 +1,9 @@
 //! H63 and H78, the same inventory and host refusal through the CLI and MCP.
 
-use graphql_parser::query::{Definition, OperationDefinition, Selection};
+use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::{FakeHub, Seen, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data, refusal};
 use crate::kit::{Anima, Outcome};
 use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub};
 
@@ -61,17 +61,32 @@ fn assert_refusal(answer: &Value, reason: &str) {
     assert!(message.contains(reason), "{message}");
 }
 
-fn assert_inventory_requests(hub: &FakeHub, targets: &[&str]) {
-    let seen: Vec<Seen> = hub
-        .seen()
-        .into_iter()
-        .filter(|seen| seen.operation == "ContainerList")
-        .collect();
-    assert_eq!(seen.len(), targets.len());
-    for (request, target) in seen.iter().zip(targets) {
-        assert_eq!(request.variables, json!({ "deviceId": target }));
-        assert_inventory_selection(&request.query);
+fn assert_inventory_requests(hub: &FakeHub, requests: &[Option<&str>]) {
+    let seen = hub.seen();
+    assert_eq!(seen.len(), requests.len(), "{seen:?}");
+    for (request, target) in seen.iter().zip(requests) {
+        if let Some(target) = target {
+            assert_eq!(request.operation, "ContainerList");
+            assert_eq!(request.variables, json!({ "deviceId": target }));
+            assert_inventory_selection(&request.query);
+        } else {
+            assert_eq!(request.operation, "Me");
+            assert_eq!(query_root(&request.query), "me");
+        }
     }
+}
+
+fn query_root(source: &str) -> String {
+    let document = graphql_parser::parse_query::<String>(source).expect("a GraphQL document");
+    let [Definition::Operation(OperationDefinition::Query(query))] =
+        document.definitions.as_slice()
+    else {
+        panic!("one startup query expected");
+    };
+    let [Selection::Field(root)] = query.selection_set.items.as_slice() else {
+        panic!("one startup selection expected");
+    };
+    root.name.clone()
 }
 
 fn assert_inventory_selection(source: &str) {
@@ -85,6 +100,13 @@ fn assert_inventory_selection(source: &str) {
         panic!("one inventory root expected");
     };
     assert_eq!(root.name, "containers");
+    assert_eq!(
+        root.arguments,
+        [(
+            "deviceId".to_owned(),
+            GraphqlValue::Variable("deviceId".to_owned())
+        )]
+    );
     let names: Vec<_> = root
         .selection_set
         .items
@@ -156,7 +178,16 @@ async fn h63_inventory_ids_and_hub_refusal_survive_cli_and_mcp() {
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, LOGIN_TOKEN);
     assert_protocol_only(&printed, &stderr, text(&case, "canary"));
-    assert_inventory_requests(&hub, &[readable, denied, readable, denied]);
+    assert_inventory_requests(
+        &hub,
+        &[
+            Some(readable),
+            Some(denied),
+            None,
+            Some(readable),
+            Some(denied),
+        ],
+    );
 }
 
 #[tokio::test]
@@ -190,7 +221,7 @@ async fn h63_inventory_ask_and_off_gate_the_actual_hub_query() {
         }
         session.finish().await;
     }
-    assert_inventory_requests(&hub, &[denied]);
+    assert_inventory_requests(&hub, &[None, Some(denied), None]);
 }
 
 #[tokio::test]

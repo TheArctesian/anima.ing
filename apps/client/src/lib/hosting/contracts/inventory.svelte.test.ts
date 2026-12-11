@@ -36,6 +36,7 @@ function assertInventorySelection(query: string) {
 
 function fixtureHub() {
   const schema = buildSchema(schemaText);
+  const operations: string[][] = [];
   const inventories: string[] = [];
   const details: { deviceId: string; containerId: string }[] = [];
   const fetch: typeof globalThis.fetch = (_request, init) => {
@@ -43,6 +44,8 @@ function fixtureHub() {
     if (typeof body !== 'string') throw new Error('expected a GraphQL request');
     const wire = JSON.parse(body) as { query: string; variables: Record<string, unknown> };
     const token = new Headers(init?.headers).get('Authorization');
+    const fields = getOperationAST(parse(wire.query))?.selectionSet.selections ?? [];
+    operations.push(fields.map((field) => field.kind === Kind.FIELD ? field.name.value : field.kind));
     const rootValue = {
       devices: () => ({
         pageInfo: { hasNextPage: false, endCursor: null },
@@ -66,18 +69,19 @@ function fixtureHub() {
     return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
   };
   const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(operator), fetch });
-  return { hub, inventories, details };
+  return { hub, operations, inventories, details };
 }
 
 it('H63 inventory preserves the machine refusal and reads protected detail only for the selected target', async () => {
   installAnimations();
-  const { hub, inventories, details } = fixtureHub();
+  const { hub, operations, inventories, details } = fixtureHub();
   const store = new HostingStore(hostingApi(hub));
   store.view = 'containers';
   const list = mount(HostingList, { target: document.body, props: { store } });
   try {
     await store.load();
     flushSync();
+    expect(operations).toEqual([['devices'], ['containers'], ['containers']]);
     expect(inventories.toSorted()).toEqual([scenario.readable.id, scenario.denied.id].toSorted());
     expect(document.body.textContent).toContain(scenario.refusal.message);
     expect(document.body.textContent).toContain(scenario.container.name);
@@ -95,6 +99,7 @@ it('H63 inventory preserves the machine refusal and reads protected detail only 
     inspect.click();
     await vi.waitFor(() => {
       flushSync();
+      expect(operations).toEqual([['devices'], ['containers'], ['containers'], ['containerDetail']]);
       expect(details).toEqual([{ deviceId: scenario.readable.id, containerId: scenario.container.id }]);
       expect(document.body.textContent).toContain(scenario.canary);
     });

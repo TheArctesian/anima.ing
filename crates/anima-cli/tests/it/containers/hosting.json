@@ -21,6 +21,8 @@
     "composeWorkingDir": null,
     "composeFiles": [],
     "composeAdopted": false,
+    "composeAdoptedWorkingDir": null,
+    "composeAdoptedFiles": [],
     "actionsAvailable": true
   },
   "canary": "synthetic-hosting-private-value"
