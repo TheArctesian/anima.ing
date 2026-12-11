@@ -1,5 +1,6 @@
 pub(super) mod choices;
 pub(super) mod metadata;
+pub(super) mod previews;
 pub(in crate::work) mod reads;
 pub(super) mod signs;
 
@@ -145,16 +146,19 @@ pub(super) async fn listed(
     external_ids: &[String],
     now: DateTime<Utc>,
 ) -> Result<u64, sqlx::Error> {
-    let gone = sqlx::query(
+    let gone: Vec<RepositoryId> = sqlx::query_scalar(
         "UPDATE projects.repositories SET gone_at = $3, updated_at = $3 \
-         WHERE account_id = $1 AND forge = $4 AND gone_at IS NULL AND NOT (external_id = ANY($2))",
+         WHERE account_id = $1 AND forge = $4 AND gone_at IS NULL AND NOT (external_id = ANY($2)) \
+         RETURNING id",
     )
     .bind(account)
     .bind(external_ids)
     .bind(now)
     .bind(FORGE)
-    .execute(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
+    // A repository that GitHub no longer lists keeps no copy of its preview (PRO-074).
+    previews::remove_each(&mut *conn, &gone).await?;
     sqlx::query(
         "UPDATE projects.repositories SET listed_at = $2 WHERE forge = $3 AND external_id = ANY($1)",
     )
@@ -163,7 +167,7 @@ pub(super) async fn listed(
     .bind(FORGE)
     .execute(conn)
     .await?;
-    Ok(gone.rows_affected())
+    Ok(u64::try_from(gone.len()).unwrap_or(u64::MAX))
 }
 
 /// The GitHub ids of every left-out repository (PRO-002).
@@ -178,10 +182,18 @@ pub(super) async fn left_out_ids(conn: &mut PgConnection) -> Result<Vec<String>,
 
 /// The operator's decisions outlive the account (PRO-002, PRO-004): a left-out repository, or
 /// one whose project holds a confirmed resource, stays with no account for the next to adopt.
+/// No copy of a social preview stays: it came through the account (PRO-074).
 pub(super) async fn forget(
     conn: &mut PgConnection,
     account: SourceAccountId,
 ) -> Result<u64, sqlx::Error> {
+    sqlx::query(
+        "DELETE FROM projects.repository_previews p USING projects.repositories r \
+         WHERE p.repository_id = r.id AND r.account_id = $1",
+    )
+    .bind(account)
+    .execute(&mut *conn)
+    .await?;
     sqlx::query(
         "UPDATE projects.repositories r SET account_id = NULL \
          WHERE r.account_id = $1 AND (r.left_out_at IS NOT NULL OR EXISTS ( \
