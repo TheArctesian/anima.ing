@@ -59,7 +59,7 @@ pub async fn mobile_metrics_enrol(
         .ok_or("no signed-in device link")?;
     let enrolled: Enrolled = post(&account, &origin, "enrol")
         .ok_or("device link changed")?
-        .json(&EnrolRequest { code })
+        .json(&EnrolRequest { code, key: None })
         .send()
         .await
         .and_then(reqwest::Response::error_for_status)
