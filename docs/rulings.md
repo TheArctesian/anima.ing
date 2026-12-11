@@ -8429,6 +8429,75 @@ It decides:
 Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
 Open until the build closes them.
 
+## R-NEW-h12contract — The contract text of the terminal in a running container is approved (OD-NEW-h12contract, K4 and K10)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, relayed by it to the session that wrote the text; CON-001;
+task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795). The question
+was OD-NEW-h12contract: approve Section 20 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
+as the change of K4 and K10. The operator answered: "A: approve as written".
+
+It decides:
+
+1. Section 20 is the change of K4 ([tunnel.md](../contracts/tunnel.md)): a new Section 14, the container terminal
+   tunnel, with its rows in Section 1.
+2. Section 20 is the change of K10 ([work-route.md](../contracts/work-route.md)), as version 0.10: Sections 2, 3,
+   6.4.2, 6.4.13, a new Section 6.4.14, 11, 12 and 15.9. The version number may change at the merge, because other
+   branches take 0.8 and 0.9.
+3. The additions to K1 of Section 20.10 are approved. K1 takes their exact text in the commit of the hub code that
+   serves them (CON-002), as for the key of the device (K10 Section 15.10).
+4. This ruling reverses the answer of 2026-12-05 that K10 Section 15.9 recorded, which said that the terminal does not
+   wait for task W7 and that the applications program accepts a terminal request with no signature. Each opening of a
+   container terminal now needs the signature of the key of the hub, and no container terminal opens before steps 1
+   and 3 of K10 Section 15.11 are built (R-795, D2).
+5. The five points of Section 20.12 are approved with the text: no terminal on an engine in a virtual machine in this
+   version; the list "Terminal with more rights"; the end of the session with the end of its token on each hub; the
+   limits; the K1 additions.
+6. Option B (the signature of the key of the operator at each open) is not taken.
+
+It does not decide: the build. A reviewer separate from the writer reads the text in K4 and K10 before the build; the
+build waits for steps 1 and 3 of task W7. SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.
+
+Addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a reviewer
+separate from the writer read the text in K4 and K10 ("Read of the contract text (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-NEW-h12rights to SF-NEW-h12stray). The corrections are within the
+intent that this ruling approved (CON-001), and change no decision of R-795: the check of the rights of K10 Section
+6.4.14 is a list of what is permitted, as Section 6.4.4 is, and as strict as the local terminal of the administrator;
+the checks of the hub, the limits, the record and the check of the token at least each 15 seconds are in K4 Section
+14.0 and 14.5; the frame on the socket is defined in K10 Section 6.4.14; the causes of an end are a closed set with
+their `endReason`; `IDLE`, `SIGNED_OUT` and `REFUSED_BY_MACHINE` have close codes of their own (4004, 4005, 4006) and
+the client does not connect again after them; the daemon opens the leg before it gives the opening to the
+applications program; `notAfter` has a tolerance of 120 seconds; the residuals of a program of the user of the daemon
+(K10 Section 3) and of a process that leaves the session of the exec are stated; a container terminal keeps 60
+minutes of idle limit when the device has it off. The change of K-E5 that D5 needs is R-NEW-h12approval.
+
+Second addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a
+reviewer separate from the writer re-read the corrections ("Re-read of the corrections (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-NEW-h12systempaths to SF-NEW-h12approvalorder). The corrections of
+that re-read only make the text stricter, within the intent of D3 of R-795 and of this ruling (CON-001), and change no
+decision: the list of the rights of K10 Section 6.4.14 requires `ReadonlyPaths` and `MaskedPaths` that hold at least
+the default paths of the engine that guard `/proc` and `/sys` (a container made with `systempaths=unconfined` is
+refused; the same lists as the defect branch `fix/terminal-systempaths` gives `inspection.rs`), `Annotations` absent or empty and `Cgroup` empty; a field of `HostConfig` that the list does not name is not checked, so
+the program accepts only the engine API versions for which the list was read; a bind is only of the application of the
+container, and a named network only of its own Compose project with the driver `bridge`, as K10 Section 6.4.4, which
+adds one read-only call, the inspect of a network; K10 Section 3 states the window of 30 seconds and the tolerance of
+120 seconds; on a hosted hub the client does not connect a container terminal again by itself and shows the Reconnect
+button of RA-007; the hub checks the device approval after each other check, so a refusal of a different check does
+not use it; a user name other than `root` is shown with the note that the shell can run as root. The scope of
+R-NEW-h12approval over each kind of approval, also `sealed_record.reveal`, is stated in K-E5 Section 3a and in task
+E0-6 T6 of extensions-plan.md.
+
+Third addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a second
+re-read ("Second re-read (2026-12-10)" in [security-findings.md](security-findings.md)) found no High finding and
+closed SF-NEW-h12systempaths. Its corrections only make K10 Section 6.4.14 stricter, within the intent of D3 of R-795
+and of this ruling (CON-001): the program reads each volume with one more read-only call, the inspect of a volume, and
+refuses a volume with a driver other than `local` or with any option; it permits an anonymous volume that the engine
+made, with the driver `local` and no option; it refuses a non-empty `Ulimits`, an `OomScoreAdj` below 0 and a
+non-empty `CgroupParent`; it permits the default `bridge` network only for a container with no Compose project, and a
+project network only with empty driver options; no limit of processes or of memory, and `NET_RAW`, are residuals that
+the screen of the setting shows, not refusals; only a user of digits with no sign and a value other than 0 is shown
+with no note that the shell can run as root. The runtime must be `runc`, as `inspection.rs` requires, because the
+program does not ask the engine for its default runtime.
+
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 
 The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
@@ -8440,6 +8509,31 @@ It decides:
 3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
 
 It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-NEW-h12approval — A device approval can be used by the browser session that asked (K-E5 Section 3a, task H12)
+
+Operator, 2026-12-10 (first-hand, in a card of the coordinating session; CON-001; task H12 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795 D5; SF-NEW-h12approval of
+[security-findings.md](security-findings.md)). The question: K-E5 Section 3a lets only the login token that asked use
+a device approval, so a browser on a hosted hub could not open a container terminal. The operator chose "Widen to the
+browser session".
+
+It decides:
+
+1. In K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md), owned by task E0-6 of
+   [extensions-plan.md](plans/extensions-plan.md)), an approval is bound to the exact token that asked: the login
+   token, or the token of the browser session, presented with the `__Host-anima` cookie of that same browser session.
+   It is used one time and ends with that token. No other token of the operator, no other browser session, no token of
+   the command line and no API key can use it.
+2. The kind `container_terminal.open` is added: on a hosted hub, at each open of a terminal in a container (K4 Section
+   14.0).
+3. The known residual is stated, not corrected: a stolen session of an account with no approval key can enrol the
+   first approval key of the account from a signed-in application (APR-NEW-enrol) and approve its own open. The
+   enrolment shows on each other device and in the audit log.
+
+It does not decide: the build of Section 3a (task E0-6 T6). Until it is built, `startContainerTerminal` answers
+`UNAVAILABLE` on a hosted hub.
 
 ## R-801 — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
 

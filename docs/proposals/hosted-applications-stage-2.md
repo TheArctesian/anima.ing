@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 16. Date: 2026-12-11. Version 16 adds Section 18, the text of the changes of K8, of K10 Section 6.4.13 and of K1 for task H10 (HOST-016, HOST-018; written 2026-12-05 as version 13 on its branch), and records R-NEW-h10k8, which decides OD-NEW-h10k8. Version 15 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic; written 2026-12-05 as version 14 on its branch). Version 14.1 records R-798 (OD-HOST-44) and R-808 in Section 12.5: one ACME account for each hub, the challenge `DNS-01` through the API of Cloudflare (so the challenge `TLS-ALPN-01` and its answer in the proxy are removed, task H22), and a zone of the challenges for each hub on the pool; it asks the plan of the cloud service for that zone (Section 12.9, item 9). Version 14 writes Section 11 again after the decisions of OD-HOST-29 (A) and OD-HOST-30 (B first, then A) and the separate review of task H35 (SF-454 to SF-453), and adds OD-NEW-h35linkpath and OD-NEW-h35localtrust. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 18. Date: 2026-12-11. Version 18 records R-NEW-h12contract: the operator approved Section 20 as written, and its text is in K4 and K10 (written 2026-12-10 as version 16 on its branch). Version 17 adds Section 20, the proposed text of K4, K10 and K1 for the terminal in a running container (HOST-024, task H12; R-795; OD-NEW-h12contract; written as version 15 on its branch). Version 16 adds Section 18, the text of the changes of K8, of K10 Section 6.4.13 and of K1 for task H10 (HOST-016, HOST-018; written 2026-12-05 as version 13 on its branch), and records R-NEW-h10k8, which decides OD-NEW-h10k8. Version 15 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic; written 2026-12-05 as version 14 on its branch). Version 14.1 records R-798 (OD-HOST-44) and R-808 in Section 12.5: one ACME account for each hub, the challenge `DNS-01` through the API of Cloudflare (so the challenge `TLS-ALPN-01` and its answer in the proxy are removed, task H22), and a zone of the challenges for each hub on the pool; it asks the plan of the cloud service for that zone (Section 12.9, item 9). Version 14 writes Section 11 again after the decisions of OD-HOST-29 (A) and OD-HOST-30 (B first, then A) and the separate review of task H35 (SF-454 to SF-453), and adds OD-NEW-h35linkpath and OD-NEW-h35localtrust. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2837,3 +2837,496 @@ refused ports were vague and checked only by the writer, and the socket of the e
 entry was written (19.2); the audit action needed a name (19.3); consent for later names and the
 limit of the same user were understated (19.4, 19.5); a claim could touch routes of a different
 device (19.3).
+
+## 20. The terminal in a running container: the proposed text for contracts K4, K10 and K1 (HOST-024, task H12)
+
+R-795 (operator, 2026-12-10) decides D1 to D5 of the review of task H12 (SF-402 to SF-414 of
+[security-findings.md](../security-findings.md)) as the review recommended. It says that the text goes into K4 and
+K10 under CON-001. This section is that text. The operator approved it as written (R-NEW-h12contract, 2026-12-10,
+"A: approve as written"), the decision OD-NEW-h12contract of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). The text is in K4 as Section 14 and in K10 as
+version 0.10 (Section 6.4.14 and the sentences of Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9). K1 takes the
+additions of Section 20.10 with the hub code that serves them (CON-002). Next: a read by a reviewer separate from the
+writer, then the build. Nothing of it is built. A separate read of the contract text (2026-12-10, SF-NEW-h12rights to
+SF-NEW-h12stray of [security-findings.md](../security-findings.md)) and a re-read of its corrections (SF-NEW-h12systempaths
+to SF-NEW-h12approvalorder) and a second re-read (SF-NEW-h12volumecall to SF-NEW-h12anonvolume) led to corrections that are only in K4 Section 14, K10 Sections 3 and 6.4.14 and K-E5
+Section 3a (R-NEW-h12approval and the three addenda to R-NEW-h12contract); where this section differs from them, the contracts hold.
+
+The text keeps the decisions:
+
+| Decision | What the text does | Where |
+| --- | --- | --- |
+| D1 (SF-402) | A new stream: client → hub (K4) → daemon (K10, a long request and a WebSocket that the daemon opens) → applications program (K10, its socket) → the engine. Never SSH with `docker exec` | 20.3 to 20.7 |
+| D2 (SF-407) | The setting "Container terminal" at the machine, off after the install; each opening signed by the key of the hub (K10 Section 15.9); no terminal before steps 1 and 3 of K10 Section 15.11 are built | 20.5, 20.6 |
+| D3 (SF-409) | The shell runs as the user of the container. The request holds no user, no command, no folder and no variable | 20.7 |
+| D4 (SF-412) | Only a login token or a browser token; never the token of the command line, an API key, a builder token or an actor Agent; no `anima` command and no MCP tool | 20.4, 20.10 |
+| D5 (SF-405) | On a hosted hub, a device approval at each open; the session ends when the token that opened it ends | 20.4, 20.8 |
+
+### 20.1 What can go wrong (the threat model of this text)
+
+| Who or what | What it can try | The control in this text |
+| --- | --- | --- |
+| A program of the user of the daemon on the machine, an agent thread included | Open a shell with no hub on the socket of the applications program (SF-407) | The signature of the key of the hub on each opening (20.6). Residual: such a program can take the long request of the daemon and sit between the hub and the applications program for a terminal that the operator opened (K10 Section 15.1: the key of the device does not protect a machine from a program on it) |
+| A person who controls the hub | Sign an opening for each container that the setting reaches | Not stopped (K10 Section 3). The setting at the machine is the limit. Option B of OD-NEW-h12contract would stop it |
+| The client, or a person with a stolen ticket | Send a user, a command, a folder, a variable, or an oversized or malformed message (SF-409, SF-404) | The request holds only the container and the size. Closed sets of messages, size caps on each leg, a single-use ticket of 30 seconds, bound to the browser session |
+| An AI agent with the token of the command line | Open a shell and read the secrets of the application (SF-412, SF-411) | The hub refuses each token but a login or a browser token, and each actor Agent. No command, no tool |
+| A stolen browser session of a hosted account | Open shells on each machine of the account (SF-405) | A device approval at each open; the session ends with the token |
+| The image of the container | A privileged container, a namespace of the host, the socket of the engine (SF-408); escape sequences (SF-406) | The check of the container at each open (20.7); the guards of the screen (20.9) |
+| A flood of opens, or a slow peer | Fill the process table, the memory of the daemon or of the hub (SF-403, SF-404) | Limits at the hub and at the machine; bounded queues and back-pressure (20.8) |
+| The end of a session | Leave the shell and its children in the container (SF-410) | The applications program ends the session of the exec process; at its start it ends each exec that it recorded (20.7) |
+| A log | Keep a secret of the application (SF-411, LOG-007) | No byte of the stream, no text of an engine error and no ticket goes to a log, an event, an audit entry or a work item (20.9) |
+
+Never in a log, an event, an audit entry, an error text, a span or a `Debug` output of the client, the hub, the daemon or
+the applications program: the ticket, the bytes of the stream in either direction, the environment of the container,
+the text of an error of the engine, the signature, and the daemon token (LOG-007, RA-008).
+
+### 20.2 What a session is, from end to end
+
+1. The person asks for a terminal in one container (`startContainerTerminal`, K1, Section 20.10). The hub checks the
+   token, the approval on a hosted hub, the device, the container and the limits. It writes the session row and the
+   audit entry `session.start`, and gives a ticket for `/container-terminal`.
+2. The client opens the WebSocket of K4 Section 14 (20.3) with the ticket and sends its first `resize`.
+3. The hub makes an opening, signs it with the key of the hub, and gives it to the daemon in the answer to the long
+   request `POST /work/v1/terminals` (20.5).
+4. The daemon opens the WebSocket `GET /work/v1/terminals/<terminal>` to the hub, and sends the opening and its
+   signature to the applications program on its socket (20.6).
+5. The applications program checks the opening, the setting and the container, finds a shell and starts the exec with
+   the interface of the engine (20.7). It answers `ready` with the user in the container and the shell, or `refused`
+   with a cause.
+6. Bytes go both ways through the three legs. Each leg has the size caps and the back-pressure of 20.8.
+7. The first cause of an end wins (20.8). Each program closes its legs, and the applications program ends the processes
+   of the exec.
+
+### 20.3 K4: a new Section 14, the container terminal tunnel
+
+Add to the status line of K4: "R-795 and the ruling of OD-NEW-h12contract add Section 14 (HOST-024)."
+
+Section 1, the row `tunnelPath`: add "`/container-terminal` for a terminal in a container (Section 14)". Add after the
+paragraph of `startSession`: "`startContainerTerminal` (Section 14) does its own checks; it gives a ticket with the
+same token, storage, lifetime and single use."
+
+The text of Section 14:
+
+> **14. Container terminal tunnel (HOST-024)**
+>
+> The hub does not connect to the machine. The daemon of the machine opens the leg to the hub (K10 Section 6.4.14),
+> and the applications program of the machine starts the shell (K10 Section 6.4.14). No SSH connection and no `guacd`
+> is used. The hub never runs `docker` and never sends a command to a device for this tunnel.
+>
+> **14.1 Request.** `GET /container-terminal?token=<token>`, subprotocol `anima-terminal`. The rules of Section 8.1
+> apply, with these changes to the refusals before the upgrade:
+>
+> | Case | Status |
+> | --- | --- |
+> | No token, unknown, used or expired token; a ticket whose `tunnelPath` is not this path | 403 |
+> | A ticket of a login token: the client address differs from the ticket | 403 |
+> | A ticket of a browser token: the request has no `__Host-anima` cookie of the same browser session, or the address differs | 403 |
+> | Subprotocol `anima-terminal` missing | 400 (the session ends `PROTOCOL_ERROR`) |
+>
+> The hub compares the browser session by the identity of its token, never by a value in a log (SF-404).
+>
+> **14.2 Messages.** The messages from the client and from the hub are those of Section 8.4, with the same first
+> `resize`, the same `ping` and `end`, and the same rules. The hub adds two messages:
+>
+> | Direction | Message | Meaning |
+> | --- | --- | --- |
+> | Hub → client | `{"type":"ready","user":"<text>"}` | The shell runs. `user` is the user in the container, as the machine reports it: 1 to 64 characters of `A-Za-z0-9._-` and `:`; the hub refuses another value from the machine and ends the session `GATEWAY_ERROR` |
+> | Hub → client | `{"type":"idle","seconds":60}` | The idle limit ends the session in 60 seconds (Section 14.6) |
+>
+> The client sends no byte before `ready`; the hub drops binary messages from the client before `ready`. The first
+> `resize` gives the size of the opening (K10 Section 6.4.14). A later `resize` goes to the machine as a `resize` of
+> the daemon leg.
+>
+> **14.3 Opening.** After the first `resize`, the hub makes the opening and waits at most 10 seconds for the daemon
+> to take it and open its leg, and at most 10 seconds more for `ready` or `refused`. A longer wait ends the session
+> `GATEWAY_ERROR`. `endSession`, a hub shutdown or the client leaving during the opening ends the session and
+> withdraws the opening.
+>
+> **14.4 Limits.** Those of Section 8.5 for the client leg, with these changes: the row "SSH channel buffer" is
+> "Queue to the daemon leg: 4 messages; queue to the client: 4 messages". The hub reads the next message of one leg
+> only after the previous one went to the other leg. A slow client stops the hub reading the daemon leg, so the
+> applications program stops reading the exec, and the exec waits; no buffer grows in a program.
+>
+> **14.5 End of session.** The reasons, events and audit are those of Section 5, with these rows:
+>
+> | Cause | Close code | `endReason` |
+> | --- | --- | --- |
+> | Client closes, or `endSession` or `deleteDevice` mutation | 1000 | `OPERATOR` |
+> | The shell exits, or the container stops | 1000 | `REMOTE_CLOSED` |
+> | The machine refuses the opening, or ends the session for a setting (K10 Section 6.4.14) | 1000 | `REFUSED_BY_MACHINE` |
+> | The daemon leg fails, is silent for 15 seconds, sends a message that is not in K10 Section 6.4.14, or the opening waits too long | 1011 | `GATEWAY_ERROR` |
+> | No input from the operator for the idle limit of the device (RA-037; Section 14.6) | 4002 | `IDLE` |
+> | The token that opened the session ends (sign-out, expiry, removal, the end of the browser session) | 1000 | `SIGNED_OUT` |
+> | Client message not in Section 14.2, over a limit, or not UTF-8 | 1002 | `PROTOCOL_ERROR` |
+> | Client silence, no first `resize`, a send that stalls | 4002 | `TIMEOUT` |
+> | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
+>
+> On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
+> entry (Section 5). The event messages are fixed sentences, with no text of the machine.
+>
+> **14.6 Idle limit.** RA-037 applies with no exception of R-432: a container terminal is never held. Only binary
+> messages from the client count as input; `resize` and `ping` do not. One minute before the end the hub sends
+> `{"type":"idle","seconds":60}`, and the client shows the notice with "Stay connected", which sends a binary message
+> of zero bytes. The hub writes nothing to the machine for a message of zero bytes.
+>
+> **14.7 What the client terminal may do.** Section 8.7 applies, with one change: the window title (OSC 0 and 2) is
+> not shown. The tab names the container as the hub holds it, with the name of the machine. The client uses the same
+> screen and the same guards as the SSH terminal, and adds no addon that reads a different escape sequence. Before
+> the first open of each container terminal, the screen says that the terminal shows the secrets of the application,
+> such as its environment file (SF-411).
+>
+> **14.8 Tests the owners must have.** A fake daemon leg and a fake client run one full session: bytes both ways,
+> `resize` reaching the daemon leg, `ping` both ways, `ready`, and each end cause of Section 14.5. A ticket of a
+> browser token with a different browser session gets 403. A binary message before `ready` reaches no leg. An idle
+> session ends with a fixed clock (the hub takes the time as a parameter). A token that ends ends the session. The
+> parser of the client messages and of the daemon messages is property-tested: no input panics, and only the
+> messages of this section and of K10 Section 6.4.14 are accepted. No token and no byte of the stream is in a log.
+
+### 20.4 Who may open it, and the checks of the hub
+
+`startContainerTerminal` (K1, Section 20.10) does these checks in this order. The first that fails gives its error,
+and the hub makes no session row, no ticket and no opening.
+
+1. The token is a login token or a browser token. Each other kind (the token of the command line, an API key, a
+   builder token, a daemon token) and each request whose actor is Agent (a key made for an agent, or a declared agent)
+   get `FORBIDDEN` (D4, D-23). The guard refuses it before the resolver, as for the other roots of
+   `API_KEY_REFUSED_ROOTS`, and it also refuses the token of the command line for this root.
+2. On a hosted hub: the request carries `approval`, the identifier of an approved device approval of the kind
+   `container_terminal.open` (K-E5 Section 3a), for this device and this container. With no `approval` the hub makes
+   the request and answers `FORBIDDEN` with `reason` `APPROVAL_REQUIRED` (D5). The subject that the approving device
+   shows names the machine and the container as the hub holds them. An approval is used one time, so each open needs
+   a new one. Until Section 3a is built, `startContainerTerminal` answers `UNAVAILABLE` on a hosted hub. A hub that a
+   person hosts asks for no approval in this version.
+3. The device exists, has an enrolled daemon, and has a `confirmed` key (K10 Section 15.8). Else `CONFLICT` with
+   `reason` `NEEDS_DEVICE_KEY`.
+4. The daemon of the device is up for terminals: it holds the long request of K10 Section 6.4.14, or held one in the
+   last 35 seconds. Else `UNAVAILABLE` with `reason` `TERMINAL_OFF_AT_MACHINE`. The hub cannot set the setting on.
+5. The container is in the last list of containers of the device (stage 1) and its state is running. `containerId`
+   is 64 lower-case hexadecimal characters. Else `VALIDATION` on `containerId`, or `CONFLICT` with `reason`
+   `NOT_RUNNING`. This check is for the screen; the check of the machine is the control.
+6. The limits (20.8): the session limit of the device (RA-036), 2 live container terminals for each container, 4 for
+   each machine, 6 starts in each minute for each operator and for each machine. Else `CONFLICT` with `reason`
+   `TERMINAL_LIMIT` or `TOO_MANY_STARTS`. The hub counts under the transaction advisory lock of the device, as for
+   K4 Section 1.
+
+The hub then writes the session row (protocol `CONTAINER`) and the audit entry `session.start` with: the device and
+its name, the container identifier and name, its Compose project when it has one, the token kind, the actor kind, the
+operator, the client address, and on a hosted hub the device that approved. It holds no content (RA-008, SF-414).
+
+The SSH settings, the host key and the stored credential of the device are not used. The copy and paste flags of the
+device (RA-033) apply as for an SSH session.
+
+### 20.5 K10: the leg between the hub and the daemon
+
+Add to the table of K10 Section 2:
+
+| Route | Body limit | Success |
+| --- | --- | --- |
+| `POST /work/v1/terminals` | 8 KiB | 200, `TerminalOpenings`; or 204, empty |
+| `GET /work/v1/terminals/<terminal>` | — | 101, the WebSocket of the daemon leg |
+
+Both routes carry the daemon token and the signature of the key of the device (K10 Section 15.5); the signature of the
+WebSocket request is on the method `GET`, the path with the terminal, and the hash of an empty body. A device with
+no `confirmed` key gets `401 SIGNATURE_REFUSED` (K10 Section 15.8).
+
+**The long request.** The body is `{ "device": "<device>" }`. The daemon holds it open only while the applications
+program answers its probe that "Container terminal" is on. The hub holds it at most 25 seconds and answers `204` when
+no opening waits, or `200` with exactly one opening:
+
+```json
+{ "terminals": [ {
+  "terminal": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e",
+  "container": "4f5c1d2e3a4b…64 hexadecimal characters",
+  "cols": 120, "rows": 32,
+  "operator": "d9dd5386-7be1-484f-bf03-5b253ae3bdd9",
+  "tokenKind": "browser",
+  "notAfter": "2026-12-10T21:04:30Z",
+  "signature": "<base64url of r and s, 64 bytes>"
+} ] }
+```
+
+- `terminal` is a random UUID that names this opening. `cols` and `rows` are 1 to 1000 (K4 Section 8.4).
+  `tokenKind` is `login` or `browser`. `notAfter` is 30 seconds after the hub made the opening. The answer carries
+  `Cache-Control: no-store`.
+- The daemon asks again at once after an answer, and after 5 seconds after a failure. At most one such request of a
+  device is open at once; a second gets `503 UNAVAILABLE`. It has its own request slot and holds no database turn while
+  it waits, as `POST /work/v1/commands` (K10 Section 6.5).
+- The hub counts a device as up for terminals while it holds this request, and for 35 seconds after the start of the
+  last one.
+
+**The WebSocket of the daemon leg.** The daemon opens it at most 10 seconds after it got the opening, with the
+subprotocol `anima-container-terminal-v1`. The hub accepts it only from the device of the opening, only one time for
+each `terminal`, and only while the session waits for it. Else it answers `403` with `{ "error": "TERMINAL_REFUSED" }`
+and nothing more, before the upgrade. The daemon makes no connection to a different address for this leg (MET-020),
+and listens on no port.
+
+Messages of the daemon leg. Binary messages are the bytes of the terminal, at most 64 KiB each. Text messages are one
+JSON object from a closed set, at most 256 bytes, with the rules of K4 Section 8.4:
+
+| Direction | Message | Meaning |
+| --- | --- | --- |
+| Daemon → hub | `{"type":"ready","user":"<text>"}` | The shell runs (K4 Section 14.2 gives the form of `user`) |
+| Daemon → hub | `{"type":"refused","cause":"<cause>"}` | The machine refused the opening; the causes are in Section 6.4.14 |
+| Daemon → hub | `{"type":"end","cause":"<cause>"}` | The machine ended the session |
+| Hub → daemon | `{"type":"resize","cols":C,"rows":R}` | A new size |
+| Hub → daemon | `{"type":"end"}` | The hub ended the session |
+| Both | `{"type":"ping"}` | Alive; sent after 5 seconds with nothing sent. 15 seconds of silence ends the session |
+
+The first text message of the daemon is `ready` or `refused`. No binary message comes before `ready`. A message that
+is not in the table, over its size, or before its time ends the session with `GATEWAY_ERROR`. Each side keeps a queue
+of at most 4 messages in each direction and reads the next message only after the previous one went on.
+
+Add to K10 Section 11: `403 TERMINAL_REFUSED`, "The terminal is unknown, used, of a different device, or no longer
+waits", the daemon ends the exec of that terminal (Section 6.4.14) and sends nothing more.
+
+Add to K10 Section 12: "An update of the daemon ends each live terminal of the machine (the daemon leg closes:
+`GATEWAY_ERROR`). The hub gives no opening to a machine during the step of a rollout that includes it. A live
+terminal does not make the machine busy."
+
+### 20.6 K10: the setting at the machine and the signature
+
+Add to the table of K10 Section 6.4.2:
+
+| Setting | After the install | Meaning |
+| --- | --- | --- |
+| Container terminal | Off | A person who signed in to the hub can open a shell in a container (HOST-024). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
+| Terminal with more rights | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
+
+- The screen that sets "Container terminal" on says: "A person who controls the hub can open a shell in these
+  containers, as the user of each container. The shell shows the secrets of the application." On an engine of a
+  user, it also shows the sentence of Section 6.4.1 (R-246).
+- The setting cannot be set on for an engine whose processes the applications program cannot signal (an engine in a
+  virtual machine: Docker Desktop on a Mac, in this version). The program that writes the settings says why.
+- When the administrator sets the setting off, or takes a container out of its list, the applications program ends
+  each terminal that the setting no longer permits within 15 seconds (cause `terminal_off`).
+
+Change K10 Section 15.9. Replace the paragraph "**The terminal of a container is not in this list.** …" with:
+
+> **The terminal of a container (R-795, D2).** The hub signs each opening of Section 6.4.14 with the key of
+> the hub. The signed text is these lines, joined with a line feed, in UTF-8: `anima-terminal-signature-v1`, the
+> identity of the hub, the device, `terminal`, `container`, `operator`, `tokenKind`, `notAfter`. The applications
+> program checks the signature with the key of the hub that it recorded, checks that `notAfter` is not past by its
+> clock, and refuses a `terminal` that it saw before; it keeps each `terminal` until its `notAfter` has passed, across
+> a restart. With no recorded key of the hub, it refuses each opening (`signature_refused`). The size is not signed:
+> it changes nothing that the machine permits.
+
+and change the list "Requests on the socket that stay with no signature" to: "the read of the settings and of the
+state, which changes nothing (Section 6.4.1)". Thus no container terminal opens before steps 1 and 3 of Section 15.11
+are built.
+
+Add to the paragraph "What the fixed list does and does not give" of K10 Section 3: "With 'Container terminal' on, a
+person who controls the hub can open a shell, as the user of the container, in each container that the setting
+permits, and read the secrets of its application." Change the last sentence there: "Each program of the user of the
+daemon can ask for the same with no hub (R-236), apart from a container terminal, which needs the signature of the
+hub."
+
+### 20.7 K10: a new Section 6.4.14, the terminal at the machine
+
+Change the entry of K10 Section 6.4.13 to: "**The terminal in a container (HOST-024).** Not a work type and not an
+item: a session of the hub on the stream of Section 6.4.14." Add Section 6.4.14:
+
+**The daemon.** It gives each opening from the long request, with its signature, to the applications program on a new
+connection of the socket, in the frame of Section 6.4.1, as the command
+`{ "type": "terminal", "opening": "<the opening as JSON>" }`. It never changes the opening. It then opens the daemon
+leg and passes bytes and messages between the leg and the socket. It reads no byte and keeps none.
+
+**The applications program checks, in this order.** The first check that fails answers
+`{ "outcome": "refused", "cause": "<cause>" }`, and the program starts nothing.
+
+| Check | Cause |
+| --- | --- |
+| The signature, `notAfter` and the `terminal` that it did not see (Section 15.9) | `signature_refused` |
+| "Manage applications" is on and the pair of the hub is the recorded one (Section 6.4.2) | `applications_off` |
+| "Container terminal" is on and permits this container | `terminal_off` |
+| The engine is one whose processes the program can signal | `terminal_not_possible` |
+| `container` is 64 lower-case hexadecimal characters, and Section 6.4.3 reaches it | `not_adopted` |
+| The container and its project are not in "Protected" | `protected` |
+| The container runs | `not_running` |
+| The rights of the container (below), unless its name is in "Terminal with more rights" | `more_rights` |
+| A shell from the fixed list is in the container (below) | `no_shell` |
+| The limits of the machine: 2 live terminals for each container, 4 in all, 6 starts in each minute | `terminal_limit` |
+
+**The rights of the container (SF-408).** From the inspection of the container, the program refuses it as
+`more_rights` when one of these is true: it is privileged; it shares the namespace of processes, of the network, of
+IPC, of UTS, of users or of cgroups of the host; it adds a capability; it has a device; it has a security option other
+than `no-new-privileges:true`; a mount has the socket of the engine as its source; it has a bind mount that can be
+written and whose source is not `binds/<name>` of an application that Anima installed (Section 6.4.5). These are the
+things that a file from the hub may not give under `contained` (Section 6.4.4).
+
+**The exec (SF-409, D3).** The program talks to the engine with its own code, through the real socket that it
+resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; ask the state of a path of
+the container; create an exec; start an exec; resize an exec; inspect an exec. It does not start the `docker` program
+for a terminal.
+
+- The shell is the first of `/bin/bash`, `/bin/ash` and `/bin/sh` that the container has. The program asks the state
+  of each path with the call of the engine for it; it starts nothing to find a shell.
+- The exec is created with: the command `[<shell>]` and no argument; a TTY; standard input, output and error
+  attached; the environment entry `TERM=xterm-256color` and no other; no user, so the shell runs as the user of the
+  container; no working folder; not privileged. No value of the opening other than the container and the size reaches
+  the engine.
+- The detach keys of the exec are eight bytes `0x1E` (`ctrl-^` eight times). Before the program writes input to the
+  exec, it ends each run of `0x1E` bytes at seven, across messages, so the engine never sees the sequence. (The build
+  checks this against the engine version that the program accepts at its start.)
+- `user` of `ready` is the user of the container as the inspection gives it, or `root` when it gives none. A value
+  that is not of the form of K4 Section 14.2 is sent as `unknown`. The screen says when the user is `root` or `0`.
+
+**The stream on the socket.** After `ready`, each frame on the connection is a 32-bit big-endian length, then one
+byte of kind, then the content. The length counts the byte of kind and the content, and is 1 to 65,537. Kind `0` is
+bytes of the terminal (at most 64 KiB). Kind `1` is one JSON object of the daemon leg (at most 256 bytes): `resize`
+from the daemon, `end` both ways. A length out of range, an unknown kind, or JSON that is not in the set ends the
+session with `protocol_error`; the reader reads exactly the length, never more, and trusts no length beyond the cap.
+Each side reads the next frame only after the previous one went on, so a slow peer stops the exec.
+
+**The end (SF-410, SF-413).** The session ends at the first of: the shell exits; the container stops; `end` from the
+daemon; the connection of the socket closes; the setting no longer permits it (`terminal_off`); 12 hours after the
+start (`limit_seconds`). The program then inspects the exec. When it still runs, it sends the hang-up signal to each
+process of the session of the exec process, waits 5 seconds, and sends the kill signal to each that is left. It
+identifies the processes by a handle of each process, not by a number that can be used again. It records each exec
+in its state file at the start, and at its own start it ends each exec that the file names. It answers
+`{"type":"end","cause":"<cause>"}` with `exited`, `container_stopped`, `terminal_off`, `limit_seconds` or
+`protocol_error`.
+
+**The log of the machine (SF-414).** The applications program writes one line to its own log for each opening that it
+refuses, each `ready` and each end: the time, `terminal`, the container identifier and name, its project, the user in
+the container, the shell, the `operator` and `tokenKind` of the opening (as the hub says them), and the cause. No
+byte of the stream, no value of the environment and no text of an error of the engine.
+
+**What it is not.** A container terminal is not a work item and not a log of Section 7. The hub keeps no byte of it.
+The holder never holds it, no read of a screen applies to it (THR-160), and no kept scroll-back applies to it. No
+setting of the machine for logs applies to it.
+
+### 20.8 Limits and the end of a session, in one place
+
+| Limit | Value | Where |
+| --- | --- | --- |
+| Live container terminals | 2 for each container, 4 for each machine, and the session limit of the device (RA-036) | Hub and machine |
+| Starts | 6 in each minute for each operator and for each machine | Hub and machine |
+| Ticket | 30 seconds, single use, bound to the browser session or the client address | Hub (K4 Section 14.1) |
+| Opening | `notAfter` 30 seconds; 10 seconds for the daemon leg, 10 seconds more for `ready` | Hub and machine |
+| Message | 64 KiB binary, 256 bytes text, on each leg; frames on the socket of at most 65,537 bytes | Each program |
+| Queues | 4 messages in each direction on each leg; no read before the previous message went on | Each program |
+| Silence | 15 seconds on each leg | Hub and daemon |
+| Idle | RA-037 of the device (60 minutes by default), with no exception of R-432 | Hub |
+| Longest session | 12 hours | Machine |
+| The token that opened it | The session ends when the token ends (D5). On a hosted hub, a browser session ends after 30 minutes with no request or 12 hours after the sign-in (HMD-062); an open socket counts as a request | Hub, checked at least each 15 seconds |
+
+The hub and the machine each count with a clock that they take as a parameter, so the tests use a fixed clock.
+
+### 20.9 What the operator sees, and what is never kept
+
+- The screen is the screen of the SSH terminal with its guards (K4 Section 8.7, as Section 14.7 changes it). The tab
+  names the container and the machine. Copy off and paste off of the device apply (RA-033).
+- The list of live sessions (RA-034, NAV-008) shows each container terminal with the container, and "End session".
+- The notice of 20.3 (K4 Section 14.7) about the secrets of the application.
+- A test sends a known value through the terminal in both directions and finds it in no log of the hub, the daemon or
+  the applications program, in no event, no audit entry and no work item (SF-411).
+
+### 20.10 K1: what the schema adds
+
+```graphql
+enum Protocol {
+  # … the values of today
+  "A terminal in a running container (HOST-024; K4 Section 14). Not for startSession."
+  CONTAINER
+}
+
+enum SessionEndReason {
+  # … the values of today
+  "No input for the idle limit of the device (RA-037)."
+  IDLE
+  "The machine refused the opening of a container terminal, or ended it for a setting (K10 Section 6.4.14)."
+  REFUSED_BY_MACHINE
+  "The token that opened a container terminal ended (R-795, D5)."
+  SIGNED_OUT
+}
+
+"Why the machine refused or ended a container terminal (K10 Section 6.4.14)."
+enum ContainerTerminalRefusal {
+  SIGNATURE_REFUSED
+  APPLICATIONS_OFF
+  TERMINAL_OFF
+  TERMINAL_NOT_POSSIBLE
+  NOT_ADOPTED
+  PROTECTED
+  NOT_RUNNING
+  MORE_RIGHTS
+  NO_SHELL
+  TERMINAL_LIMIT
+}
+
+"The container of a container terminal. The hub holds no content of the session (RA-008)."
+type SessionContainer {
+  "The identifier of the container: 64 lower-case hexadecimal characters."
+  id: String!
+  name: String!
+  "The Compose project, when the container has one."
+  project: String
+  "The user in the container, as the machine reported it at `ready`."
+  user: String
+}
+
+type Session {
+  # … the fields of today
+  "Set for a session whose protocol is CONTAINER."
+  container: SessionContainer
+  "Set when the session ended with REFUSED_BY_MACHINE."
+  machineRefusal: ContainerTerminalRefusal
+}
+
+input StartContainerTerminalInput {
+  deviceId: ID!
+  "64 lower-case hexadecimal characters."
+  containerId: String!
+  "On a hosted hub: an approved device approval of the kind container_terminal.open (K-E5 Section 3a)."
+  approval: ID
+}
+
+type Mutation {
+  "A ticket for the container terminal tunnel (K4 Section 14, HOST-024). Login or browser token only: the token of the command line, an API key and an actor Agent get FORBIDDEN (D-23, R-795). On a hosted hub each open needs a device approval (FORBIDDEN with reason APPROVAL_REQUIRED). CONFLICT with reason NEEDS_DEVICE_KEY, NOT_RUNNING, TERMINAL_LIMIT or TOO_MANY_STARTS; UNAVAILABLE with reason TERMINAL_OFF_AT_MACHINE. No anima command and no MCP tool (cli-mcp-plan.md Section 7)."
+  startContainerTerminal(input: StartContainerTerminalInput!): SessionTicket!
+}
+```
+
+- `startSession` with the protocol `CONTAINER` gets `VALIDATION`. `endSession` ends a container terminal as it ends
+  each session.
+- The root `startContainerTerminal` goes into `API_KEY_REFUSED_ROOTS`, and the guard also refuses the token of the
+  command line and each actor Agent for it.
+- K1 takes the exact text in the commit of the hub code that serves it (CON-002), as K10 Section 15.10 says for the
+  key of the device.
+- The device approval adds the kind `container_terminal.open` to the table of APR-NEW-kinds of K-E5 Section 3a, with
+  the policy: "On a hosted hub, at each open. The application that asked may approve its own request with its local
+  check; a browser tab cannot approve."
+- CMD-030: Section 7 of [cli-mcp-plan.md](../plans/cli-mcp-plan.md) gets a row for `startContainerTerminal`: no
+  `anima` command (D4) and no MCP tool, because it opens a session. The coverage test of CMD-031 names this reason.
+
+### 20.11 The order of the build
+
+1. Task W7, steps 1 and 3 of K10 Section 15.11 (the key of the device, the key of the hub at the machine).
+2. The hub: `startContainerTerminal`, the tunnel of K4 Section 14 and the daemon routes, with fakes for the daemon leg.
+3. The applications program: the setting, the checks, the calls to the engine and the end; the daemon: the long
+   request and the leg. A test on a system engine and on a rootless engine shows that no process of the session stays
+   after each end.
+4. The client: the screen of the SSH terminal with the changes of K4 Section 14.7 and the notice.
+5. A security read of the final diff (R-445), and a check by a person on a real machine (PLN-014).
+
+### 20.12 What this text adds that D1 to D5 do not name
+
+OD-NEW-h12contract asks the operator to approve these points with the text:
+
+1. No terminal on an engine in a virtual machine (Docker Desktop on a Mac) in this version: the program cannot end
+   the processes of an exec there (SF-410).
+2. A container with more rights is refused unless the administrator names it in "Terminal with more rights" (SF-408).
+3. The session ends when the token that opened it ends on each hub, not only on a hosted hub.
+4. The numbers: 2 terminals for each container, 4 for each machine, 6 starts in each minute, 12 hours at most, and
+   RA-037 with no exception.
+5. K1 adds `startContainerTerminal`, `Protocol.CONTAINER`, three end reasons (`IDLE`, `REFUSED_BY_MACHINE`,
+   `SIGNED_OUT`), `ContainerTerminalRefusal` and `SessionContainer`. `IDLE` is also the reason of RA-037 for an SSH
+   session when that is built.
+
+### 20.13 What this text does not decide
+
+- A second factor on a hub that a person hosts: not in this version. The login of such a hub can have TOTP.
+- A choice of root or of a different user in the container: not in this version (D3).
+- A signature of the key of the operator at each open (option B of OD-NEW-h12contract).
+- The files of a container (an upload or a download): not proposed.
+- The findings SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.
