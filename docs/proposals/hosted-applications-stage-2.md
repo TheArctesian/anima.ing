@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 13.1. Date: 2026-12-10. Version 13.1 records R-NEW-odhost44 (OD-HOST-44) in Section 12.5: one ACME account for each hub and the challenge `DNS-01` through the API of Cloudflare, so the challenge `TLS-ALPN-01` and its answer in the proxy are removed (task H22). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 13.2. Date: 2026-12-10. Version 13.2 records R-NEW-h22poolzone in Section 12.5 and asks the plan of the cloud service for a zone of the challenges for each hub (Section 12.9, item 9). Version 13.1 records R-NEW-odhost44 (OD-HOST-44) in Section 12.5: one ACME account for each hub and the challenge `DNS-01` through the API of Cloudflare, so the challenge `TLS-ALPN-01` and its answer in the proxy are removed (task H22). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -1337,8 +1337,20 @@ token: it is the only hub at that address.
   Encrypt at first. The challenge is `DNS-01` (R-NEW-odhost44, operator, 2026-12-10): the hub writes the
   `TXT` record `_acme-challenge.<name>` with the value base64url(SHA-256(key authorization))
   through the API of Cloudflare, waits until DNS shows the record (a limited number of reads), tells
-  the authority, and removes the record after the order, also when the order fails. A record that
-  the hub could not remove is removed again before the next order.
+  the authority, and removes the record after the order, also when the order fails. The hub keeps
+  each record that it wrote in its database until the zone removed it, so a record that it could not
+  remove, also one left by a restart, is removed again before the next order.
+  - **Where the record goes (R-NEW-h22poolzone, operator, 2026-12-10).** The token of the hub can
+    write only one zone. That zone is the zone of the names, or, better, a zone of the challenges
+    that holds nothing else and that only this hub writes. With a zone of the challenges, the record
+    `_acme-challenge.<name>` is a `CNAME` into that zone; the hub follows the `CNAME` and writes the
+    `TXT` record at its target. It refuses a name whose `CNAME` is missing or points outside its zone
+    of the challenges, before it asks the authority. A hosted hub of the pool always uses a zone of
+    the challenges of its own (for example `<hub>.acme.<domain of Anima>`, its own zone at
+    Cloudflare, made by the cloud service), and never holds a token for a zone that a different hub
+    or the cloud service uses. The cloud service makes the zone, the token of the hub and the
+    `CNAME` of each name that Anima gives (Section 12.9, item 9); a person makes the `CNAME` of a
+    name of his own domain once.
   - **What this removes.** The challenges `TLS-ALPN-01` and `HTTP-01` are not used. The proxy shows
     no answer of a challenge, the answer does not wait in the memory of the hub, and the door does
     not route a challenge (item 7 of Section 12.4 applies only to the traffic of a route).
@@ -1347,8 +1359,11 @@ token: it is the only hub at that address.
     (a Docker secret, SEC-004) at start, keeps it only in memory, never puts it in a log, an error,
     the database or an answer of the API (LOG-007), and sends it only to `api.cloudflare.com` over
     TLS. No `anima` command and no MCP tool takes or returns it (CMD-030, Section 7 of the plan of
-    the command line). A hub gets a certificate only for a name inside that zone; a different name
-    is refused before an order.
+    the command line). With the zone of the names, a hub gets a certificate only for a name inside
+    that zone, and the hub refuses a zone that holds its own public name unless the operator sets
+    `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true`. With a zone of the challenges, a token that is stolen
+    can change only the records of the challenges of this hub. Each request of the issuer goes only
+    to a public address.
   - **The proof first.** A name gets a certificate only after the proof of Section 12.4: control of
     the zone is not the proof that the name belongs to this hub.
 - **When.** Only after the proof of Section 12.4, and only after the name points at the door
@@ -1448,6 +1463,13 @@ note for the orchestrating session; it did not change that plan.
 7. Which domain apart from `anima.ing` holds the names that Anima gives, and who enters it on the
    Public Suffix List?
 8. Does AC-D45 have a correction for the door that also covers the names of applications?
+9. (R-NEW-h22poolzone, a request, not a question.) For each hosted hub, the cloud service makes a
+   zone of the challenges at Cloudflare that holds nothing else (for example
+   `<hub>.acme.<domain of Anima>`), a token with `Zone.DNS` edit on that zone only, which it gives
+   to the hub as a secret file, and, for each name that Anima gives, the record
+   `_acme-challenge.<name>` `CNAME` into that zone. It gives no hub a token for the shared zone, and
+   it removes the zone and revokes the token when the hub is deleted. The hub side is built (task
+   H22); the pool uses it only after this is built.
 
 ### 12.10 Options for the operator
 

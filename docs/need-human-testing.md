@@ -10801,6 +10801,11 @@ key sealed in the table `routes.acme_account`, and registers at most once in eac
 authority, the zone and DNS, and a scripted ACME server and a scripted API of Cloudflare on `127.0.0.1`. No test
 reached Let's Encrypt, Cloudflare or a real DNS resolver, and no test used a real token.
 
+After the review of 2026-12-10 the branch also has: the records to remove in the table `routes.acme_challenge_record`;
+the refusal of a zone that holds the public name of the hub unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true`; the checks
+of the folder `deploy/secrets/routes` in `make-secrets` and `preflight`; and the challenge zone of R-NEW-h22poolzone
+(`ANIMA_ROUTES_ACME_CHALLENGE_ZONE`, `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`). Steps 8 to 10 check these.
+
 Needs: a hub of this branch with a public address; a domain whose DNS is at Cloudflare; in Cloudflare, an API token
 with only `Zone` > `DNS` > `Edit` on that one zone; a route whose name is in that zone and is proven (HT-310 step 3); a
 shell on the host of the hub with `docker compose` and `psql` on the database of the hub.
@@ -10831,5 +10836,22 @@ shell on the host of the hub with `docker compose` and `psql` on the database of
    staging certificate of the route (remove and add the route again, or wait until it is due).
    Expected: a second row in `routes.acme_account` for the production directory, and a certificate whose issuer is
    Let's Encrypt (R10 or a later intermediate), trusted by a browser.
+8. Run `deploy/bin/preflight`.
+   Expected: no failure for the folder `routes` (owner `root:10001`, mode `750`) and the file `cloudflare_token`
+   (owner `root:10001`, mode `440`). Run `chmod 644 deploy/secrets/routes/cloudflare_token` and run it again.
+   Expected: a failure that names the mode of the token file and does not show its content. Run `deploy/bin/make-secrets`.
+   Expected: the mode is `440` again.
+9. Set `ANIMA_ROUTES_DNS_ZONE` to the zone that holds the public name of the hub (the host of `ANIMA_PUBLIC_ORIGIN`),
+   with no `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`, and run `docker compose up -d hub`.
+   Expected: the hub does not start, and its log names `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`
+   and no token. Put the setting back as before.
+10. Make a second zone in Cloudflare for the challenges (for example `acme.<your domain>`), a token with only
+    `Zone` > `DNS` > `Edit` on that zone, and in the zone of the route a `CNAME` from `_acme-challenge.<name>` to
+    `<name>.acme.<your domain>`. Set `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID` to
+    that zone, remove `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID`, put the new token in the file,
+    run `docker compose up -d hub`, and remove the certificate of the route.
+    Expected: during the next round a `TXT` record shows in the challenge zone and none in the zone of the route; the
+    route gets a new certificate. Remove the `CNAME` and remove the certificate again.
+    Expected: no certificate, and no record is written in either zone.
 
 Result: Open.

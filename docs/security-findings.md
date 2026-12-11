@@ -5939,7 +5939,7 @@ only this hub writes (Let's Encrypt follows the `CNAME`), and the issuer writes 
 the name. Decide in the plan how a hosted hub gets a certificate for a name of a customer. For a hub that a person
 hosts with his own zone, this entry does not apply; SF-NEW-h22zonetoken does.
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Decided by R-NEW-h22poolzone (operator, 2026-12-10: a CNAME to a challenge zone of each hub). The hub side is built on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the settings `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`, the hub follows the CNAME of `_acme-challenge.<name>` and writes the TXT record only in its challenge zone, and it refuses a missing CNAME or one that points outside that zone. The entry stays open until the cloud service makes the zone of each hub, its token and the CNAMEs (Section 12.9 of the proposal of stage 2).
 
 ### SF-NEW-h22zonetoken: The token of the zone can change each record of the zone, also the name of the hub. Medium
 
@@ -5969,7 +5969,7 @@ token for the hub, never to use `cloudflare_dns_token` again, and to revoke it w
 token for that zone only (the issuer then needs a challenge zone apart from the zone of the names). Also refuse, or
 warn of, a zone that holds the public name of the hub.
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare`: the hub refuses a zone that holds its own public name unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true` (commit 720269d0b), and deploy/README.md says to make a separate token, never the token of the certificates of the hub, and to revoke it when it is lost (commit d443e284e).
 
 ### SF-NEW-h22leafkey: The hub keeps a certificate whose key is not the key of its request. Low
 
@@ -5993,7 +5993,7 @@ Mitigation now: The directory comes only from the configuration of the operator,
 Needs before real use: no. Correction: compare the public key of the leaf with the key of the request, and refuse a
 leaf with `CA:TRUE` or with a time of validity that does not include now.
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the hub refuses a leaf whose key is not the key of its request, a leaf that is a CA, and a leaf that is not valid now; the request has no subject.
 
 ### SF-NEW-h22egresspolicy: The requests to Cloudflare and to the authority permit private and VPN addresses. Low
 
@@ -6017,7 +6017,7 @@ Mitigation now: TLS with the roots of `webpki-roots`, the name in SNI, one looku
 Needs before real use: no. Correction: give the egress of the certificates a policy that permits only global unicast
 addresses, as Cloudflare and Let's Encrypt are on the public internet, and change the comment.
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): each address of Cloudflare and of the authority must be a public unicast address.
 
 ### SF-NEW-h22tokenpreflight: Nothing checks the owner, the mode or a link of the token file of the zone. Low
 
@@ -6038,7 +6038,7 @@ Mitigation now: The folder is mounted read-only into the hub only.
 
 Needs before real use: yes, a small one. Add `secrets/routes/` to `bin/preflight` with the rules of `updater/`.
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit d443e284e): `make-secrets` makes the folder `routes` (root:10001, 0750), and `preflight` checks the owner, the mode and links of the folder and of the token file (root:10001, 0440).
 
 ### SF-NEW-h22orphanrecord: A record of a challenge can stay in the zone with no try to remove it. Low
 
@@ -6060,7 +6060,7 @@ Mitigation now: The list holds up to 8 records, and new orders stop when it is f
 Needs before real use: no. Correction: keep the identifiers in the database, and before an order remove each
 `_acme-challenge.<name>` `TXT` record of this name (list by name and type).
 
-State: Open. Found by a separate reviewer on 2026-12-10.
+State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the list of records to remove is in the table `routes.acme_challenge_record` (migration 1064), and when the answer to a write does not arrive, the hub finds the record by its name and value and removes it.
 
 ## Closed
 

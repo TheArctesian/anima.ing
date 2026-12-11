@@ -8052,3 +8052,30 @@ It decides:
    AU-18.
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
+
+## R-NEW-h22poolzone — A hosted hub proves its names through a zone of the challenges of its own
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. The card asked how a hosted hub of the pool gets a certificate without a token
+for a zone that several hubs share (SF-NEW-h22poolzone of [security-findings.md](security-findings.md), High). It
+refines R-NEW-odhost44 for the pool. Section 12.5 of
+[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); task H22 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); SF-228, AC-D45, LOG-007, SEC-004. The operator chose
+"CNAME to per-hub challenge zone".
+
+It decides:
+
+1. A hosted hub of the pool proves each name with the record `_acme-challenge.<name>` as a `CNAME` into a small zone
+   that only the token of that hub can write, for example `<hub>.acme.<domain of Anima>`, its own zone at Cloudflare.
+   The hub never holds a token for the shared zone of the names that Anima gives, or for a zone of a different hub.
+2. The hub follows the `CNAME` and writes the `TXT` record of the challenge at its target in its zone of the
+   challenges. It refuses a name whose `CNAME` is missing or points outside that zone, before it asks the authority.
+   The settings are the domain of the zone of the challenges and its zone identifier; the token is scoped to that zone.
+3. The cloud service makes the zone of each hub, its token and the `CNAME` of each name that Anima gives, and removes
+   the zone and revokes the token when the hub is deleted. That work belongs to the plan of the cloud service
+   (Section 12.9, item 9 of the proposal). A person who owns a name makes its `CNAME` once.
+4. A hub that a person hosts may keep the zone of its names (R-NEW-odhost44), or use a zone of the challenges in the
+   same way.
+
+It does not decide: the domain of the zones of the challenges, the limit of zones at Cloudflare for each account, or
+how the cloud service gives the token to the hub.
