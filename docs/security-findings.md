@@ -363,11 +363,11 @@ that owns the area.
 | SF-450 | A run could start a program outside the wall through the session bus of systemd or through launchd. High | Agent threads, the one-click hub (task TH220) | Open (Linux built in commit 589d25299; macOS launchd not denied) |
 | SF-451 | The wall took its folders from the environment of the run, which a start file of the shell can change. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
 | SF-452 | A renamed hub folder was read as no hub, so the next run started with no wall. Medium | Agent threads, the one-click hub (task TH220) | Open (built in commit 589d25299) |
-| SF-454 | The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 of the proposal is corrected, the path waits for OD-NEW-h35linkpath |
+| SF-454 | The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 of the proposal is corrected, the path is decided by R-801 (B) |
 | SF-459 | The request of the link names a port, so each hub function that dials reaches the port of an application. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 3 is the correction |
 | SF-458 | On an engine of a user the record of the applications program is written by the user of the daemon, so the daemon can point a consent at a different port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 1 is the correction |
 | SF-456 | An entry that leaves the list by a different writer does not end its live streams. Medium | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 6 is the correction |
-| SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: waits for OD-NEW-h35localtrust |
+| SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
 
@@ -6039,17 +6039,13 @@ nginx`; `docker stop app`; as a different user, `python3 -m http.server 18080 --
 
 Mitigation now: Nothing is built. The link permits only 22, 5900 and 3389 today.
 
-Needs before the build: the link must reach only the container of the application. The recommended path
-(OD-NEW-h35linkpath, A): the link asks the applications program, on a socket whose owner it checks, for a stream to
-the application, as it asks the owner of the execution for a workspace preview (`link/workspacepreview/connect.go`);
-the applications program checks the entry of the settings, checks that the container of that application runs,
-and connects to the container. On an engine of a user, where the network of a container is not reachable from the
-computer (Docker Desktop on a Mac), option B applies: before each connection the link checks that the listener of the
+Needs before the build: the link must reach only the container of the application. The operator chose
+(R-801, B on every kind of engine): before each connection the link checks that the listener of the
 port belongs to the engine and to that container, and refuses each other listener. A test shows that a listener of a
 different program on the port is refused.
 
-State: Open. Section 11.2 point 2 is corrected on the branch `hosted/h35-security-review`; the path waits for
-OD-NEW-h35linkpath. Found by a separate reviewer on 2026-12-10.
+State: Open. Section 11.2 point 2 is corrected on the branch `hosted/h35-security-review`; the path is decided by
+R-801. Found by a separate reviewer on 2026-12-10.
 
 ### SF-459: The request of the link names a port, so each hub function that dials reaches the port of an application. High
 
@@ -6184,7 +6180,7 @@ computer (as the link does): the page and the API key of the page come with no s
 
 Mitigation now: a public route needs the consent at the machine (OD-HOST-43, R-390), and no route reaches the link yet.
 
-Needs before the build: OD-NEW-h35localtrust. The recommended answer: the catalogue gets a mark for an entry whose
+Needs before the build: R-802 (A, chosen by the operator on 2026-12-10): the catalogue gets a mark for an entry whose
 sign-in can be turned off for local or private addresses; its recipe sets the sign-in for each address; the test of
 a machine (Section 13.5) shows that a request from the address of the gateway gets the sign-in; the hub refuses a
 public route to an entry with the mark that has no such test, and the consent screen says why.
