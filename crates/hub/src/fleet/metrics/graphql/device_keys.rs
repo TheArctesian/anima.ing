@@ -7,7 +7,7 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
-use async_graphql::{Context, Enum, ID, Object, Result, SimpleObject};
+use async_graphql::{Context, Enum, ID, MergedObject, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use serde_json::json;
 
@@ -97,6 +97,12 @@ pub async fn device_keys(
 
 #[derive(Default)]
 pub struct Mutation;
+
+/// The mutations of the daemon token and of its device key, as one member of the schema's
+/// `Mutation`: each member of a merged object resolves one level deeper than the member after
+/// it, and a debug build runs each test on a stack of 2 MiB.
+#[derive(MergedObject, Default)]
+pub struct DaemonCredentialMutation(super::Mutation, Mutation);
 
 #[Object(name = "DeviceKeyMutation")]
 impl Mutation {

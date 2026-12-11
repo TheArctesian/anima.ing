@@ -32,7 +32,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt as _;
 
-use super::signer::{self, Signer, Signers};
+use super::signer::{self, Signers};
 use crate::hub::{dependencies, set_operator, start};
 use daemon_core::device_key::Proof;
 
@@ -161,7 +161,9 @@ impl Daemons {
         let mut request = self.signers.sign(request, self.clock.now()).await;
         let peer: SocketAddr = format!("{from}:50000").parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        self.router.clone().oneshot(request).await.unwrap()
+        Box::pin(self.router.clone().oneshot(request))
+            .await
+            .unwrap()
     }
 
     /// Sends `request` from `from` as [`Self::answer`] does; the status and the body text.
@@ -231,15 +233,7 @@ impl Daemons {
         let body = json!({ "code": code, "key": offer }).to_string();
         let (status, text) = self.enrol_body(body, PERMITTED).await;
         if status == StatusCode::OK {
-            let enrolled: Value = serde_json::from_str(&text).unwrap();
-            let id = |name: &str| enrolled[name].as_str().unwrap().parse().unwrap();
-            let signer = Signer {
-                key,
-                device: id("device"),
-                hub: id("hub"),
-            };
-            self.signers
-                .keep(enrolled["token"].as_str().unwrap(), signer);
+            self.signers.keep_enrolled(&text, key);
         }
         (status, text)
     }
@@ -281,12 +275,7 @@ impl Daemons {
         let answer = self
             .renew_raw(Some(&format!("Bearer {token}")), "{}", PERMITTED)
             .await;
-        let next = serde_json::from_str::<Value>(&answer.1)
-            .ok()
-            .and_then(|renewed| renewed["token"].as_str().map(str::to_owned));
-        if let (Some(next), Some(signer)) = (next, self.signers.of(token)) {
-            self.signers.keep(&next, signer);
-        }
+        self.signers.keep_renewed(token, &answer.1);
         answer
     }
 

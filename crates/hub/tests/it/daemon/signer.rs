@@ -98,6 +98,28 @@ impl Signers {
         self.0.lock().unwrap().get(token).cloned()
     }
 
+    /// Keeps `key` for the token of the `Enrolled` answer `text`.
+    pub fn keep_enrolled(&self, text: &str, key: Arc<FileKey>) {
+        let enrolled: serde_json::Value = serde_json::from_str(text).unwrap();
+        let id = |name: &str| enrolled[name].as_str().unwrap().parse().unwrap();
+        let signer = Signer {
+            key,
+            device: id("device"),
+            hub: id("hub"),
+        };
+        self.keep(enrolled["token"].as_str().unwrap(), signer);
+    }
+
+    /// Keeps the signer of `token` for the next token of the renewal answer `text`, if any.
+    pub fn keep_renewed(&self, token: &str, text: &str) {
+        let next = serde_json::from_str::<serde_json::Value>(text)
+            .ok()
+            .and_then(|renewed| renewed["token"].as_str().map(str::to_owned));
+        if let (Some(next), Some(signer)) = (next, self.of(token)) {
+            self.keep(&next, signer);
+        }
+    }
+
     /// `app` with each request signed by [`Self::sign`] at the time of `clock`, as the daemon
     /// signs it.
     pub fn signing(&self, app: Router, clock: Arc<dyn Clock>) -> Router {

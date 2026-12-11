@@ -3,13 +3,17 @@
 //! 12; K10 Section 15.6).
 
 use bytes::Bytes;
-use daemon_core::device_key::{HEADER, Subject};
+use daemon_core::device_key::HEADER;
 use daemon_core::wire::RefusalCode;
+
+mod signature;
 
 use super::answer::{Answer, Cause, answer};
 use super::body::Body;
 use super::{Call, HubClient, cause, turns};
-use crate::device_key::{CLOCK, SIGNER};
+use crate::device_key::SIGNER;
+pub(crate) use signature::observe_date;
+use signature::signature;
 
 impl HubClient {
     /// Sends `call` once, and once more with a new time and nonce when the hub refuses its
@@ -111,35 +115,5 @@ impl HubClient {
         }
         // Not a success status, so the reader of a success is never called.
         answer(status, bytes.bytes(), call.ok[0], |_| None)
-    }
-}
-
-/// The header `Anima-Signature` of a call with a bearer, when the process has a signing key
-/// (K8 Section 12): the enrolment and a daemon with no key send none. A key of the TPM signs
-/// off the async threads.
-async fn signature(call: &Call<'_>) -> Result<Option<String>, Cause> {
-    let (Some(_), Some(signing)) = (call.bearer, SIGNER.current()) else {
-        return Ok(None);
-    };
-    let path = format!("/{}", call.route);
-    let body = call.body.clone();
-    let signed = tokio::task::spawn_blocking(move || {
-        signing.header(&path, Subject::Body(&body), CLOCK.now())
-    })
-    .await;
-    match signed {
-        Ok(Ok(header)) => Ok(Some(header)),
-        _ => Err(Cause::Unsigned),
-    }
-}
-
-/// Takes the `Date` of an answer of the hub, so the next signed time is the hub's (K10
-/// Section 15.6).
-pub(crate) fn observe_date(headers: &reqwest::header::HeaderMap) {
-    if let Some(date) = headers
-        .get(reqwest::header::DATE)
-        .and_then(|date| date.to_str().ok())
-    {
-        CLOCK.observe(date, chrono::Utc::now());
     }
 }
