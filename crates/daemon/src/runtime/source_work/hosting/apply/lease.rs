@@ -26,7 +26,7 @@ pub(super) struct Lease<'a> {
     /// K10 Section 7, container types: the lines that the hub has not taken yet, and the end of its log.
     lines: String,
     log_end: u64,
-    pub(super) kind: WorkType,
+    kind: WorkType,
 }
 
 impl<'a> Lease<'a> {
@@ -227,51 +227,7 @@ mod work_types {
             }
         }
     }
-
-    #[tokio::test]
-    async fn an_adopted_stop_can_finish_without_a_health_wait() {
-        use super::super::{End, result_of};
-        use anima_applications_wire::{Health, Reply};
-        use tokio::{io::AsyncWriteExt as _, net::UnixStream};
-        let authority = Authority {
-            hub: Arc::new(
-                HubClient::new(
-                    "http://127.0.0.1:9/".parse().unwrap(),
-                    Duration::from_secs(1),
-                )
-                .unwrap(),
-            ),
-            token: Arc::new(DaemonToken::from_random([44; 32])),
-        };
-        for kind in [
-            WorkType::ApplicationApply,
-            WorkType::ApplicationBack,
-            WorkType::AdoptedApply,
-        ] {
-            let item = Held {
-                id: Uuid::now_v7(),
-                attempt: 1,
-            };
-            let initial = daemon_core::wire::Lease {
-                until: Utc::now() + TimeDelta::seconds(90),
-            };
-            let mut lease = Lease::new((&authority, item), initial, Duration::from_secs(60), kind);
-            let (mut reader, mut writer) = UnixStream::pair().unwrap();
-            let bytes = serde_json::to_vec(&Reply::Applied {
-                health: Health::NotWaited,
-            })
-            .unwrap();
-            writer
-                .write_u32(u32::try_from(bytes.len()).unwrap())
-                .await
-                .unwrap();
-            writer.write_all(&bytes).await.unwrap();
-            let result = result_of(&mut reader, &mut lease).await;
-            if kind == WorkType::AdoptedApply {
-                assert!(matches!(result, Ok(End::Applied(Health::NotWaited))));
-            } else {
-                assert!(matches!(result, Err(End::Failed("orphan"))));
-            }
-        }
-    }
 }
+
+#[cfg(test)]
+mod stop;

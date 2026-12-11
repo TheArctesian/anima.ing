@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use anima_applications_wire::Health;
 use chrono::Utc;
-use daemon_core::wire::{AdoptedApply, Held, WorkState};
+use daemon_core::wire::{AdoptedApply, AdoptedVerb, Held, WorkState};
 use serde_json::Value;
 use tokio::time::{self, Instant};
 
@@ -23,12 +23,10 @@ pub(in crate::runtime::source_work::hosting) async fn run(
 ) {
     let started = Instant::now();
     let end = match read(item) {
-        Some((lease, lifetime)) => {
-            match adopted(&state, (client, authority), (held, item), (lease, lifetime)).await {
-                Ok(health) => End::Applied(health),
-                Err(end) => end,
-            }
-        }
+        Some(work) => match adopted(&state, (client, authority), (held, item), work).await {
+            Ok(health) => End::Applied(health),
+            Err(end) => end,
+        },
         None => End::Refused("member_unknown"),
     };
     if let Some(report) = end.report(held, started.elapsed().as_secs()) {
@@ -38,7 +36,7 @@ pub(in crate::runtime::source_work::hosting) async fn run(
     }
 }
 
-fn read(item: &Value) -> Option<(daemon_core::wire::Lease, Duration)> {
+fn read(item: &Value) -> Option<(daemon_core::wire::Lease, Duration, AdoptedVerb)> {
     let parameters: AdoptedApply = serde_json::from_value(item["parameters"].clone()).ok()?;
     let seconds = item["limits"]["seconds"]
         .as_u64()
@@ -53,14 +51,14 @@ fn read(item: &Value) -> Option<(daemon_core::wire::Lease, Duration)> {
         return None;
     }
     let lease = serde_json::from_value(item["lease"].clone()).ok()?;
-    Some((lease, Duration::from_secs(seconds)))
+    Some((lease, Duration::from_secs(seconds), parameters.action))
 }
 
 async fn adopted(
     state: &State,
     (client, authority): (&Client, &Authority),
     (held, item): (Held, &Value),
-    (initial, lifetime): (daemon_core::wire::Lease, Duration),
+    (initial, lifetime, action): (daemon_core::wire::Lease, Duration, AdoptedVerb),
 ) -> Result<Health, End> {
     let mut lease = Lease::new(
         (authority, held),
@@ -91,7 +89,7 @@ async fn adopted(
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
     // An adopted project never goes back to kept images (K10 Section 6.4.7).
-    match observe(stream, &mut lease, owner_deadline).await? {
+    match observe(stream, &mut lease, owner_deadline, Some(action)).await? {
         End::Applied(health) => Ok(health),
         _ => Err(End::Failed("orphan")),
     }

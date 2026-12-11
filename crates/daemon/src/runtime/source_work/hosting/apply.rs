@@ -8,7 +8,8 @@ use std::time::Duration;
 use anima_applications_wire::{Health, Reply};
 use chrono::Utc;
 use daemon_core::wire::{
-    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkReport, WorkState,
+    AdoptedVerb, ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkReport,
+    WorkState,
 };
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -156,7 +157,7 @@ async fn started(
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    match observe(stream, lease, owner_deadline).await? {
+    match observe(stream, lease, owner_deadline, None).await? {
         End::Applied(_) if back => Err(End::Failed("orphan")),
         End::WentBack(..) if !back => Err(End::Failed("orphan")),
         end => Ok(end),
@@ -217,8 +218,9 @@ async fn observe(
     mut stream: UnixStream,
     lease: &mut Lease<'_>,
     drain_by: Instant,
+    adopted_action: Option<AdoptedVerb>,
 ) -> Result<End, End> {
-    let result = result_of(&mut stream, lease).await;
+    let result = result_of(&mut stream, lease, adopted_action).await;
     if let Err(end) = result {
         let _ = stream.shutdown().await;
         let drained = time::timeout_at(
@@ -234,7 +236,11 @@ async fn observe(
     result
 }
 
-async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End, End> {
+async fn result_of(
+    stream: &mut UnixStream,
+    lease: &mut Lease<'_>,
+    adopted_action: Option<AdoptedVerb>,
+) -> Result<End, End> {
     let mut phase = WorkState::Running;
     loop {
         let reply = lease
@@ -253,9 +259,9 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End
             }
             Reply::Applied {
                 health: Health::NotWaited,
-            } if phase == WorkState::Running
-                && lease.kind == daemon_core::wire::WorkType::AdoptedApply =>
-            {
+            } if phase == WorkState::Running && adopted_action == Some(AdoptedVerb::Stop) => {
+                // A Stop has no health wait, but the hub requires Finishing before Done.
+                lease.confirm(WorkState::Finishing).await?;
                 return Ok(End::Applied(Health::NotWaited));
             }
             Reply::Applied { health } if phase == WorkState::Finishing => {
