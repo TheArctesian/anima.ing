@@ -5,11 +5,10 @@ use chrono::TimeDelta;
 use daemon_core::wire::{DaemonToken, EnrolmentCode};
 use sqlx::PgPool;
 
-use super::{database_now, enrolled_pve, pve, token_hashes};
+use super::{database_now, enrolled_pve, pve, renewed, token_hashes};
 use crate::fleet::metrics::ingest::{
     TOKEN_LIFETIME,
     credential::{authenticate, bearer},
-    renewal::renew,
 };
 
 fn token() -> DaemonToken {
@@ -84,10 +83,7 @@ async fn met_013_an_unused_renewed_token_at_its_expiry_is_refused_and_never_prom
     let renewed_at = now + TimeDelta::days(30);
     let next = DaemonToken::from_random([8; 32]);
     let presented = DaemonToken::parse(next.expose()).unwrap();
-    renew(&pool, &current, next, renewed_at)
-        .await
-        .unwrap()
-        .unwrap();
+    renewed(&pool, (&current, next), renewed_at).await.unwrap();
     let stored = token_hashes(&pool).await;
     let expiry = renewed_at + TOKEN_LIFETIME;
 

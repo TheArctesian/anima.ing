@@ -123,7 +123,7 @@ pub struct Mutation(
     link::graphql::ComputerMutation,
     links::graphql::Mutation,
     maintenance::graphql::Mutation,
-    metrics::graphql::Mutation,
+    metrics::graphql::device_keys::DaemonCredentialMutation,
     TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,

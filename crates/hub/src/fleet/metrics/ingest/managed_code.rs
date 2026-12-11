@@ -1,8 +1,10 @@
-//! Managed Code and workspace polling share enrolled-device admission and revocation.
+//! Managed Code and workspace polling share enrolled-device admission and revocation. Each poll
+//! is signed by the `confirmed` key of the device (R-811, K10 Section 15.5): a device with
+//! none gets `SIGNATURE_REFUSED`, so no command (K10 Section 15.8).
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     store,
@@ -25,6 +27,7 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::RefusalCode;
 use std::net::IpAddr;
 
@@ -43,6 +46,21 @@ impl Kind {
             Self::Workspace | Self::WorkspaceCapacity { .. } => {
                 (Route::Workspaces, workspace::MAX_POLL_BYTES)
             }
+        }
+    }
+
+    /// The path of the route, as the signature names it.
+    const fn path(self) -> &'static str {
+        match self {
+            Self::Code => "/daemon/v1/code/poll",
+            Self::CodeServers => "/daemon/v2/code/poll",
+            Self::Workspace => "/daemon/v1/workspaces/poll",
+            Self::WorkspaceCapacity {
+                private_checkout: false,
+            } => "/daemon/v2/workspaces/poll",
+            Self::WorkspaceCapacity {
+                private_checkout: true,
+            } => "/daemon/v3/workspaces/poll",
         }
     }
 
@@ -107,8 +125,8 @@ enum Delivery {
 
 pub(super) fn code_routes() -> Router<DaemonState> {
     Router::new()
-        .route("/daemon/v1/code/poll", post(code))
-        .route("/daemon/v2/code/poll", post(code_servers))
+        .route(Kind::Code.path(), post(code))
+        .route(Kind::CodeServers.path(), post(code_servers))
 }
 
 async fn code(State(state): State<DaemonState>, request: Request) -> Response {
@@ -125,10 +143,19 @@ async fn code_servers(State(state): State<DaemonState>, request: Request) -> Res
 
 pub(super) fn workspace_routes() -> Router<DaemonState> {
     let lifecycle = Router::new()
-        .route("/daemon/v1/workspaces/poll", post(workspaces))
-        .route("/daemon/v2/workspaces/poll", post(workspace_capacity))
+        .route(Kind::Workspace.path(), post(workspaces))
         .route(
-            "/daemon/v3/workspaces/poll",
+            Kind::WorkspaceCapacity {
+                private_checkout: false,
+            }
+            .path(),
+            post(workspace_capacity),
+        )
+        .route(
+            Kind::WorkspaceCapacity {
+                private_checkout: true,
+            }
+            .path(),
             post(workspace_checkout_capacity),
         );
     #[cfg(unix)]
@@ -207,6 +234,8 @@ async fn poll(
     let bytes = read_body(state, headers, body, kind.settings().1)
         .await
         .map_err(refused)?;
+    let subject = Subject::Body(&bytes);
+    device_key::required(state, (headers, subject), (device, kind.path()), now).await?;
     let request = kind.decode(&bytes, device)?;
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     let mut tx = state.db.begin().await.map_err(failed)?;

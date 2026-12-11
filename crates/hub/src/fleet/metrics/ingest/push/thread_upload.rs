@@ -9,13 +9,14 @@ use axum::{
     response::Response,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{MAX_THREAD_UPLOAD, RefusalCode, ThreadUpload, ThreadUploadReceipt};
 use uuid::Uuid;
 
 use super::super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     store,
@@ -25,6 +26,8 @@ use crate::fleet::{
     agent_threads,
     devices::{self, MetricsSource},
 };
+
+pub(in crate::fleet::metrics::ingest) const PATH: &str = "/daemon/v1/threads/entries";
 
 pub(in crate::fleet::metrics::ingest) async fn serve(
     State(state): State<DaemonState>,
@@ -69,6 +72,7 @@ async fn upload(
     let body = read_body(state, headers, body, MAX_THREAD_UPLOAD)
         .await
         .map_err(refused)?;
+    device_key::required(state, (headers, Subject::Body(&body)), (device, PATH), now).await?;
     let request: ThreadUpload =
         serde_json::from_slice(&body).map_err(|_| refused(RefusalCode::Malformed))?;
     if request.device != Uuid::from(device) {

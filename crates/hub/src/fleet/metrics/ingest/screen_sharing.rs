@@ -17,12 +17,13 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{RefusalCode, ScreenSharingAsk, VncReport};
 
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     refusals::Route,
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
@@ -37,8 +38,10 @@ use crate::{
 
 const BODY_LIMIT: usize = 4 * 1024;
 
+const PATH: &str = "/daemon/v1/screen-sharing/vnc";
+
 pub(super) fn routes() -> Router<DaemonState> {
-    Router::new().route("/daemon/v1/screen-sharing/vnc", post(report))
+    Router::new().route(PATH, post(report))
 }
 
 async fn report(State(state): State<DaemonState>, request: Request) -> Response {
@@ -83,6 +86,7 @@ async fn reported(
         let body = read_body(state, headers, body, BODY_LIMIT)
             .await
             .map_err(refused)?;
+        device_key::required(state, (headers, Subject::Body(&body)), (device, PATH), now).await?;
         serde_json::from_slice::<VncReport>(&body).map_err(|_| refused(RefusalCode::Malformed))?
     };
     if DeviceId::from(report.device) != device {

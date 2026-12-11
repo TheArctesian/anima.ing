@@ -4,6 +4,7 @@
 
 mod admission;
 mod credential;
+pub(super) mod device_key;
 mod enrolment;
 #[cfg(unix)]
 mod handoffs;

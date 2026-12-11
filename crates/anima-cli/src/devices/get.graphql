@@ -16,6 +16,12 @@ query DeviceGet($id: ID!) {
     metricsStale
     daemonVersion
     daemonNeed
+    deviceKeys {
+      keyId
+      kind
+      state
+      lastSignedAt
+    }
     work {
       onAtMachine
       onInHub

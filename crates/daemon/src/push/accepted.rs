@@ -20,6 +20,7 @@ impl Pusher {
         // Only the thread summaries of Unix read what the batch held.
         #[cfg(not(unix))]
         let _ = batch;
+        self.follow_key((accepted.rotate_key, accepted.hub));
         self.usage.take_salt(accepted.account_salt.as_deref());
         if accepted.account_salt.is_some() {
             // Absent beside the salt means an older hub (K8 Section 8.2).

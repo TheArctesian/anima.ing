@@ -313,6 +313,37 @@ enum DaemonNeed {
   KEYCHAIN
 }
 
+"Where the machine says it keeps its device key; the hub cannot prove it (K10 Section 15.3, R-750)."
+enum DeviceKeyKind {
+  HARDWARE
+  FILE
+}
+
+"The state of a device key that a person sees (K10 Section 15.4)."
+enum DeviceKeyState {
+  "Signs the requests of the device."
+  CONFIRMED
+  "Waits for a person to compare its identifier and confirm it."
+  WAITING
+}
+
+"A key of a device (K10 Section 15.10, R-750). Not secret: only the public part is at the hub."
+type DeviceKey {
+  "The base64url of the SHA-256 of the public part, as `anima-daemon device-key show` prints it at the machine."
+  keyId: String!
+  "What the machine says, which the hub cannot prove."
+  kind: DeviceKeyKind!
+  state: DeviceKeyState!
+  "The first key of a device enrolled before task W7, taken with no person in the first 7 days."
+  acceptedOnFirstUse: Boolean!
+  addedAt: DateTime!
+  "The address that sent the key."
+  address: String
+  confirmedAt: DateTime
+  "The last request that the key signed, to the minute."
+  lastSignedAt: DateTime
+}
+
 "RA-020. TELNET joins when Telnet exists."
 enum AccessWarning {
   IGNORED_CERTIFICATE
@@ -425,6 +456,8 @@ type Device {
   daemonVersion: String
   "What the device's daemon waits for from a person at the device; null unless the source is DAEMON and the desktop app of that computer reported a need. The next accepted batch clears it (R-364)."
   daemonNeed: DaemonNeed
+  "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."
+  deviceKeys: [DeviceKey!]!
   # work/jobs (USE-004, ROU-006; R-756)
   "The work state of the device's daemon for this hub. Null when the hub holds none: the machine never asked this hub for work and the operator never set its switch in the hub. Open to a read key."
   work: DeviceWork
@@ -5663,6 +5696,12 @@ type Mutation {
   revokeDaemonToken(deviceId: ID!): Device!
   "Login or browser token only (D-23, R-364). Sets what the device's daemon waits for, or clears it with a null need. NOT_FOUND for a device with no daemon token; changes nothing when the need is already that, or when the need is not null and the last batch of that daemon came less than 5 s before the call (the answer then shows the need the hub keeps)."
   setDaemonNeed(deviceId: ID!, need: DaemonNeed): Device!
+  "Login or browser token only (K10 Section 15.10, R-750). Confirms the waiting device key after the person compared keyId with the one that `anima-daemon device-key show` prints at the machine; the key that was confirmed before is retired. CONFLICT when the waiting key is a different one."
+  confirmDeviceKey(deviceId: ID!, keyId: String!): Device!
+  "Login or browser token only (K10 Section 15.7). The daemon renews its token with a new key at once. NOT_FOUND when the device has no confirmed key."
+  rotateDeviceKey(deviceId: ID!): Device!
+  "Login or browser token only (K10 Section 15.7). The device gets nothing that needs a key until a new key is confirmed or it enrols again."
+  removeDeviceKey(deviceId: ID!): Device!
 
   setCheckDefaults(input: CheckDefaultsInput!): CheckDefaults!
 

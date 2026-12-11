@@ -39,9 +39,11 @@
 /// decision of the person: login, browser or command-line token only (THR-268, MCP-005). The
 /// copies of sign-ins that the hub keeps for its bots name the place of a secret, and their
 /// removal stops each bot on the hub: login, browser or command-line token only (THR-264, TH204).
+/// Confirming, rotating or removing the key of a device is a trust decision: login or browser
+/// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 101] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 104] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -64,6 +66,9 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 101] = [
     "acceptWebCertificate",
     "updateDevice",
     "deleteDevice",
+    "confirmDeviceKey",
+    "rotateDeviceKey",
+    "removeDeviceKey",
     "setRetention",
     "enrolBuilder",
     "revokeBuilder",

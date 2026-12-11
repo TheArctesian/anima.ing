@@ -37,6 +37,9 @@ pub enum RefusalCode {
     /// A screen-sharing report names a request that is not the device's open one (K8
     /// Section 11).
     Stale,
+    /// The `Anima-Signature` of the request is missing or not accepted; the answer does not say
+    /// which test failed (K8 Section 12; K10 Section 15.6).
+    SignatureRefused,
 }
 
 /// A refusal body, `{ "error": "<CODE>" }`, and nothing else: it never echoes the request.
@@ -51,7 +54,7 @@ impl RefusalCode {
     pub const fn status(self) -> u16 {
         match self {
             Self::Malformed => 400,
-            Self::TokenRefused | Self::EnrolmentRefused => 401,
+            Self::TokenRefused | Self::EnrolmentRefused | Self::SignatureRefused => 401,
             Self::WrongDevice | Self::WorkOff => 403,
             Self::NotHolder | Self::SecretRefused | Self::Stale => 409,
             Self::TooLarge => 413,
@@ -77,6 +80,7 @@ impl RefusalCode {
             Self::SecretRefused => "SECRET_REFUSED",
             Self::NoRelease => "NO_RELEASE",
             Self::Stale => "STALE",
+            Self::SignatureRefused => "SIGNATURE_REFUSED",
         }
     }
 }

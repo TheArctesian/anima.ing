@@ -22,10 +22,11 @@ use axum::{
     body::Body,
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{DaemonToken, RefusalCode, WorkReport};
 use serde::{Deserialize, de::DeserializeOwned};
 
@@ -34,7 +35,9 @@ use self::workspace_secret::serve as workspace_credential;
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential, refusals,
+    credential,
+    device_key::{self, Signed},
+    refusals,
     refusals::Route,
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
@@ -55,22 +58,32 @@ const CLAIM_LIMIT: usize = 8 * 1024;
 const REPORT_LIMIT: usize = 96 * 1024;
 const SECRET_LIMIT: usize = 4 * 1024;
 
+/// The paths of the routes, as each signature names them (K10 Section 15.5).
+const CLAIM: &str = "/work/v1/claim";
+const REPORT: &str = "/work/v1/report";
+const SECRET: &str = "/work/v1/secret";
+/// A route of `contracts/managed-code.md`, signed as K10 says (R-811).
+const CHECKOUT: &str = "/daemon/v3/workspaces/checkout";
+
 /// A request of a daemon whose token is usable, with its body read by the form `T`.
 struct Asked<T> {
     device: DeviceId,
     name: String,
     body: T,
     token: DaemonToken,
+    /// What the `Anima-Signature` of the request says (K10 Section 15.8).
+    signed: Signed,
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
 
-/// The bearer before the body, the size, then the JSON (as a renewal).
+/// The bearer before the body, the size, the signature of the route `path`, then the JSON (as
+/// a renewal).
 async fn asked<T: DeserializeOwned>(
     state: &DaemonState,
     (headers, body): (&HeaderMap, Body),
     address: Turn<IpAddr>,
-    (limit, now): (usize, DateTime<Utc>),
+    (path, limit, now): (&str, usize, DateTime<Utc>),
 ) -> Result<Asked<T>, Stop> {
     let token =
         credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
@@ -79,12 +92,15 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
+    let signed =
+        device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?;
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
         name,
         body,
         token,
+        signed,
         _turn: turn,
     })
 }
@@ -110,11 +126,11 @@ macro_rules! served {
 /// The three routes of K10, each answering within the deadline of a daemon route.
 pub(super) fn routes() -> Router<DaemonState> {
     let routes = Router::new()
-        .route("/work/v1/claim", post(claim))
-        .route("/work/v1/report", post(report))
-        .route("/work/v1/secret", post(secret_of_job))
+        .route(CLAIM, post(claim))
+        .route(REPORT, post(report))
+        .route(SECRET, post(secret_of_job))
         .merge(remote_threads::routes())
-        .route("/daemon/v3/workspaces/checkout", post(secret_of_workspace));
+        .route(CHECKOUT, post(secret_of_workspace));
     #[cfg(unix)]
     let routes = routes.route(daemon_core::artifact::ROUTE, post(artifact_upload::serve));
     routes
@@ -205,7 +221,10 @@ async fn claimed(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (CLAIM_LIMIT, now)).await?;
+        asked(state, request, address, (CLAIM, CLAIM_LIMIT, now)).await?;
+    if asked.signed == Signed::NoKey {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     let holder = remote_threads::Holder {
         device: asked.device,
@@ -232,9 +251,12 @@ async fn reported(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (REPORT_LIMIT, now)).await?;
+        asked(state, request, address, (REPORT, REPORT_LIMIT, now)).await?;
     let device = asked.device;
     let refused = |code| Stop::Refused(code, Some(device));
+    if asked.signed == Signed::NoKey {
+        return Err(refused(RefusalCode::NotHolder));
+    }
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     let holder = remote_threads::Holder {
         device,

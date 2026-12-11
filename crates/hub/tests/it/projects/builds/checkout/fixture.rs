@@ -62,6 +62,7 @@ impl Fixture {
         let primary = daemons.token_for(PVE_01).await;
         let secondary = daemons.token_for(DOCKER_HOST).await;
         let kit = kit_at(pool, daemons.clock.clone()).await;
+        let signers = daemons.signers.clone();
         let account = kit.connect().await;
         let mut repo = Repo::new(31, "me/private");
         repo.private = true;
@@ -80,6 +81,7 @@ impl Fixture {
         let directory = tempfile::tempdir().unwrap();
         let store = Store::open(&directory.path().join("artifacts"), 6, 1).unwrap();
         let app = all_routes_with_artifacts(dependencies, edge, Some(store));
+        let app = signers.signing(app, clock.clone());
         Self {
             app,
             clock,

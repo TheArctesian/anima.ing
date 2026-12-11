@@ -1,4 +1,5 @@
-//! The device turn covers reservation and release, leaving GitHub I/O outside both.
+//! The device turn covers reservation and release, leaving GitHub I/O outside both. A device
+//! with no `confirmed` key gets no repository token (R-811, K10 Section 15.8).
 use std::net::IpAddr;
 
 use agent_threads::managed::workspace::CheckoutRequest;
@@ -9,7 +10,7 @@ use sqlx::PgConnection;
 
 use super::super::{Error, admission::Stop, credential, routes::DaemonState, store, turns::Turn};
 use super::{
-    Asked, SECRET_LIMIT, asked, failed, secret_response,
+    Asked, CHECKOUT, SECRET_LIMIT, Signed, asked, failed, secret_response,
     secret_route::{readmit, refused},
 };
 use crate::{
@@ -30,8 +31,17 @@ pub(super) async fn serve(
     (address, client, issuer): (Turn<IpAddr>, ClientAddr, Option<Issuer>),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
-    let asked: Asked<CheckoutRequest> =
-        asked(state, (headers, body), address, (SECRET_LIMIT, now)).await?;
+    let asked: Asked<CheckoutRequest> = asked(
+        state,
+        (headers, body),
+        address,
+        (CHECKOUT, SECRET_LIMIT, now),
+    )
+    .await?;
+    // A repository token is a secret of K10 Section 15.8 (R-811).
+    if asked.signed == Signed::NoKey {
+        return Err(refused(asked.device));
+    }
     let issuer = issuer.ok_or_else(|| refused(asked.device))?;
     let credential = credential::bearer(headers).ok_or_else(|| refused(asked.device))?;
     let ticket = {

@@ -14,13 +14,14 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{FetchedKey, KeyFetch, KeyVersion, KeysCurrent, RefusalCode};
 use zeroize::Zeroizing;
 
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     refusals::Route,
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
@@ -32,8 +33,10 @@ use crate::{
 
 const BODY_LIMIT: usize = 4 * 1024;
 
+const PATH: &str = "/daemon/v1/keys/fetch";
+
 pub(super) fn routes() -> Router<DaemonState> {
-    Router::new().route("/daemon/v1/keys/fetch", post(fetch_key))
+    Router::new().route(PATH, post(fetch_key))
 }
 
 async fn fetch_key(State(state): State<DaemonState>, request: Request) -> Response {
@@ -75,6 +78,7 @@ async fn fetched(
         let body = read_body(state, headers, body, BODY_LIMIT)
             .await
             .map_err(refused)?;
+        device_key::required(state, (headers, Subject::Body(&body)), (device, PATH), now).await?;
         serde_json::from_slice::<KeyFetch>(&body).map_err(|_| refused(RefusalCode::Malformed))?
     };
     if DeviceId::from(asked.device) != device {

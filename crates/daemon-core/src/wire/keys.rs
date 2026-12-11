@@ -108,6 +108,18 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub screen_sharing: Option<super::ScreenSharingAsk>,
+    /// The operator asked for a rotation of the device key: the daemon renews at once with a new
+    /// key (K8 Section 12).
+    #[serde(
+        rename = "rotateKey",
+        default,
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub rotate_key: bool,
+    /// The identity of the hub, for a device with no `confirmed` key: a daemon that enrolled
+    /// before task W7 keeps it and then gives its key (K8 Section 12, R-812).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub: Option<Uuid>,
 }
 
 /// `POST /daemon/v1/keys/fetch`: the device of the bearer token and the name of one key.
