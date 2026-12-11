@@ -315,7 +315,7 @@ that owns the area.
 | SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12residual |
-| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text again (SF-NEW-h12systempaths, 2026-12-10), waiting for a re-read of that correction |
+| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
 | SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12session |
 | SF-411 | A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
@@ -326,7 +326,7 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: the text does not close it (SF-NEW-h12approval, SF-NEW-h12hubchecks) |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
-| SF-NEW-h12rights | The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) with SF-NEW-h12systempaths and SF-NEW-h12lateral, waiting for a re-read of that correction |
+| SF-NEW-h12rights | The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
 | SF-NEW-h12hubchecks | The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approval | The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12socketframe | The protocol on the socket before `ready` is not defined: K10 Section 6.4.1 has no frame, and the form of `ready` on the socket is not given. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
@@ -336,12 +336,17 @@ that owns the area.
 | SF-NEW-h12scope | Which rows of K4 Sections 1, 6 and 8 apply to the container terminal, and RA-037 set off, can be read two ways. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12session | The end ends only the processes of the session of the exec; a process that leaves that session stays. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12stray | A stray word in K10 Section 15.9, and the status line of K10 that says that no separate reviewer read the text. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12systempaths | The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10), waiting for a re-read of this correction |
+| SF-NEW-h12systempaths | The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10); code still to prove |
 | SF-NEW-h12lateral | Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
 | SF-NEW-h12reconnect | On a hosted hub, the automatic reconnect of RA-054 after `TIMEOUT` or `GATEWAY_ERROR` needs a new device approval for each try. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
 | SF-NEW-h12window | K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approvalscope | The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approvalorder | K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-NEW-h12volumecall | K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
+| SF-NEW-h12limits | The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
+| SF-NEW-h12netraw | A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
+| SF-NEW-h12rootforms | The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
+| SF-NEW-h12anonvolume | An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
 | SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
 | SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
 | SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
@@ -4987,7 +4992,7 @@ Needs before the build: the applications program never gives `--privileged`, `--
 `contained`, unless the administrator named that container in the setting of SF-407. The screen says why it
 refused.
 
-State: Open: closed by text again (2026-12-10). The re-read of the corrections (2026-12-10) found that the list of K10 Section 6.4.14 let a container with `systempaths=unconfined` pass (SF-NEW-h12systempaths); the list now requires the masked and read-only paths, and a re-read of that one correction comes before the build. Code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (second re-read, 2026-12-10): K10 Section 6.4.14 now requires the masked and read-only paths, and the lists are the same as `inspection.rs` at `54a5298c5`. The volume row can be checked only with a call that the text does not list (SF-NEW-h12volumecall, Medium). Code still to prove. The re-read of the corrections (2026-12-10) found that the list of K10 Section 6.4.14 let a container with `systempaths=unconfined` pass (SF-NEW-h12systempaths); the list now requires the masked and read-only paths, and a re-read of that one correction comes before the build. Code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-409: The text does not say which user, which command and which values of the request reach `docker exec`. Medium
 
@@ -5314,7 +5319,7 @@ source is exactly `binds/<name>` of an application that Anima installed; no `Vol
 runtime; `SecurityOpt` only `no-new-privileges:true`. The program refuses each field of the inspection that it does
 not know. A test inspects a container with `/run:/run:ro` and gets `more_rights`. This is a change of K10 (CON-001).
 
-State: Open: closed by text (2026-12-10) with the corrections of SF-NEW-h12systempaths and SF-NEW-h12lateral, waiting for a re-read of the first. The re-read of the corrections (2026-12-10) found the list not closed. The writer wrote: closed by text (2026-12-10): K10 Section 6.4.14, "The rights of the container", is now a list of what is permitted (tmpfs, own `local` volumes with no options, `binds/<name>` only; no `VolumesFrom`, no `host` or `container:` namespace, no added capability, device, device request, device rule or sysctl; the default runtime). Code still to prove, with the test of `/run:/run:ro`. Found by the read of the contract text (2026-12-10).
+State: Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall. Code still to prove. Before: Open: closed by text (2026-12-10) with the corrections of SF-NEW-h12systempaths and SF-NEW-h12lateral, waiting for a re-read of the first. The re-read of the corrections (2026-12-10) found the list not closed. The writer wrote: closed by text (2026-12-10): K10 Section 6.4.14, "The rights of the container", is now a list of what is permitted (tmpfs, own `local` volumes with no options, `binds/<name>` only; no `VolumesFrom`, no `host` or `container:` namespace, no added capability, device, device request, device rule or sysctl; the default runtime). Code still to prove, with the test of `/run:/run:ro`. Found by the read of the contract text (2026-12-10).
 
 #### SF-NEW-h12hubchecks: The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium
 
@@ -5572,7 +5577,7 @@ while it is changed. A test inspects a container with `systempaths=unconfined` a
 and in `inspection.rs`. This is a change of K10 (CON-001), within the intent of R-NEW-h12contract as the addendum
 reads it.
 
-State: Open: closed by text (2026-12-10), waiting for a re-read of this one correction: K10 Section 6.4.14, "The rights of the container", requires `ReadonlyPaths` with at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`, and `MaskedPaths` with at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (an empty list is refused), `Annotations` absent or empty and `Cgroup` empty, the same lists as the defect branch `fix/terminal-systempaths` (commit `54a5298c5`); a field that the list does not name is not checked, so the program accepts only the engine API versions for which the list was read (`terminal_not_possible`); the same lists for `inspection.rs`, with the test of `systempaths=unconfined`. Code still to prove; the defect branch `fix/terminal-systempaths` corrects `inspection.rs` today. Found by the re-read of the corrections (2026-12-10).
+State: Open: closed by text (second re-read, 2026-12-10): the two lists of K10 Section 6.4.14 are the same as `MASKED` and `READ_ONLY` of `inspection.rs` at `54a5298c5`, an empty or absent list is refused, and a container made with `systempaths=unconfined` fails the row. Code still to prove. Before: Open: closed by text (2026-12-10), waiting for a re-read of this one correction: K10 Section 6.4.14, "The rights of the container", requires `ReadonlyPaths` with at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`, and `MaskedPaths` with at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (an empty list is refused), `Annotations` absent or empty and `Cgroup` empty, the same lists as the defect branch `fix/terminal-systempaths` (commit `54a5298c5`); a field that the list does not name is not checked, so the program accepts only the engine API versions for which the list was read (`terminal_not_possible`); the same lists for `inspection.rs`, with the test of `systempaths=unconfined`. Code still to prove; the defect branch `fix/terminal-systempaths` corrects `inspection.rs` today. Found by the re-read of the corrections (2026-12-10).
 
 #### SF-NEW-h12lateral: Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low
 
@@ -5655,6 +5660,201 @@ The fix: do steps 3 to 6 before step 2 when no `approval` is given, and do them 
 after step 2 does not use the approval.
 
 State: Open: closed by text (2026-12-10): K4 Section 14.0 checks the approval last (step 6), asks for it only when steps 1 to 5 pass, does them again when it is given, and uses it in the transaction that writes the session row, so a refusal of steps 1 to 5 does not use it; K-E5 Section 3a says the same. K10 Section 6.4.14 shows a user name other than `root` with the note that the shell can run as root (the program cannot map a name to its number with its calls). Code still to prove. Found by the re-read of the corrections (2026-12-10).
+
+### Second re-read (2026-12-10)
+
+Scope: the correction of SF-NEW-h12systempaths and of the other findings of the re-read above, as it is at `7def391fb`
+of the branch `hosted/h12-contract-text`, compared with `7886fdf22`: K10 Section 6.4.14
+([work-route.md](../contracts/work-route.md), "The rights of the container", "The exec"), K4 Section 14.0 and 14.5
+([tunnel.md](../contracts/tunnel.md)) and K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md)). The lists
+of paths were compared with `crates/anima-applications/src/control/terminal/inspection.rs` at `54a5298c5` of the
+branch `fix/terminal-systempaths`. Read by a reviewer agent that did not write the text and did not do the two reads
+above. Docker Engine 29.9.2 (API 1.56, `runc`) of the build computer was used for the proofs below: each container,
+volume and network was made with the prefix `h12r2` or the project `demo`, and removed after; no Anima machine was
+read or changed. Nothing of HOST-024 is built.
+
+Result: 0 High, 2 Medium, 2 Low, 1 Note. SF-NEW-h12systempaths is closed by the text. No container configuration
+that was tried gives the shell the root user of the host and passes the list. Two Medium findings remain: the text
+asks for a check of volume options that its list of engine calls cannot make, and it reads no limit of resources.
+Neither blocks the start of the build, but SF-NEW-h12volumecall is one phrase of text and should be corrected first.
+
+| Finding | State after this re-read |
+| --- | --- |
+| SF-NEW-h12systempaths | Closed by text. The `MaskedPaths` list (10 paths) and the `ReadonlyPaths` list (5 paths) are the same as `MASKED` and `READ_ONLY` of `inspection.rs` at `54a5298c5`, path for path. An absent, null or empty list is refused in both. `Annotations` and `Cgroup` are in both |
+| SF-NEW-h12rights | Closed by text, with the volume row subject to SF-NEW-h12volumecall |
+| SF-408 | Closed by text, with the same condition. Code still to prove |
+| SF-NEW-h12lateral | Closed by text: a bind only of the application of the container, and a network only of its own project with the driver `bridge`. See SF-NEW-h12netraw for the driver options and the default `bridge` |
+| SF-NEW-h12approvalorder | Closed by text: K4 Section 14.0 step 6 and K-E5 Section 3a, APR-NEW-consume, agree that the approval is checked last and that a refusal of steps 1 to 5 does not use it. See SF-NEW-h12rootforms for the forms of root |
+| SF-NEW-h12window, SF-NEW-h12reconnect, SF-NEW-h12approvalscope | Closed by text; not read again in depth |
+
+What the list of what is permitted covers, tried against the text (each "covered" was checked against the row that
+refuses it):
+
+| Configuration | Covered by |
+| --- | --- |
+| `--privileged`, also with the default lists of paths present | `Privileged` is false |
+| `--cap-add` (one or `ALL`) | `CapAdd` is empty |
+| `--device`, `--gpus`, `--device-cgroup-rule` | `Devices`, `DeviceRequests`, `DeviceCgroupRules` |
+| `--security-opt` `apparmor=unconfined`, `seccomp=unconfined` or a profile, `label=disable`, `no-new-privileges=false`, `writable-cgroups=true` | `SecurityOpt` holds only the three forms of `no-new-privileges` |
+| `--security-opt systempaths=unconfined` | `MaskedPaths` and `ReadonlyPaths` (SF-NEW-h12systempaths) |
+| `--pid`, `--ipc`, `--uts`, `--userns`, `--cgroupns` `host`; `--network host`; `container:<x>` for each | The namespace rows; `IpcMode` permits `shareable` and `none`, which give nothing |
+| `--cgroup container:<x>`, OCI annotations | `Cgroup`, `Annotations` |
+| `--runtime` | The default runtime |
+| `--sysctl` | `Sysctls` is empty (the engine permits only namespaced sysctls; the row refuses them all) |
+| `--volumes-from` | `VolumesFrom` is empty |
+| A bind, read-only or not, of each path but `binds/<name>` of the application; `--mount type=image` | The mount row (each type but `tmpfs`, `volume` and that bind is refused) |
+| A `local` volume with `o=bind,device=/` | The mount row says so, but the program cannot read it (SF-NEW-h12volumecall) |
+| A `tmpfs` with `exec` or `suid`; `ShmSize` | Not checked, and not needed: only root in the container can make a set-user file, and both count to the memory of the container |
+| `--ulimit`, `--oom-score-adj`, `--cgroup-parent`, no `--pids-limit` or `--memory` | Not covered (SF-NEW-h12limits) |
+| `NET_RAW` of the default set; the default `bridge`; network driver options | Not covered (SF-NEW-h12netraw) |
+| `ExtraHosts`, `Dns`, `Links`, `PortBindings`, `LogConfig`, `ReadonlyRootfs`, `GroupAdd`, `Init` | Not checked, and not a right over the machine or another application |
+
+The three choices of the writer:
+
+- A seventh engine call, "inspect a network of the container". Accepted. R-795 names no number of calls; Section 20.7
+  of the proposal lists six, and the proposal says that the contract holds where they differ. The call is read-only
+  and is needed for the network row. The same reasoning needs one more call for volumes (SF-NEW-h12volumecall).
+- A user name other than `root` is shown with the note that the shell can run as root. Accepted: it fails safe, and
+  the program has no call that reads `/etc/passwd` of the container without starting a process. The number forms are
+  not yet safe (SF-NEW-h12rootforms).
+- The contract names the branch `fix/terminal-systempaths`, not `DEF-NEW-` with `systempaths`. Accepted: that
+  placeholder is defined on the defect branch only, and two merges number a placeholder each on its own, so the
+  contract and the defect could get two numbers. When the defect branch lands on `dev`, the next change of K10 should
+  replace the name of the branch with the number of the defect.
+
+New contradictions from the corrections of SF-NEW-h12lateral and SF-NEW-h12approvalorder: none in the contracts.
+Section 20.4 of the proposal still has the approval at step 2; the proposal says that the contracts hold, so this is
+not a contradiction. K-E5 keeps one open request of each kind for each account, so a second open in a second tab ends
+the request of the first; this is a limit, not a fault.
+
+#### SF-NEW-h12volumecall: K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium
+
+The sentences (K10 Section 6.4.14): "a named volume of the same Compose project, with the driver `local` and no driver
+options"; "makes only these calls: inspect the container; inspect a network of the container (for the rights above);
+ask the state of a path of the container; create an exec; start an exec; resize an exec; inspect an exec".
+
+What it is: the options of a volume are in the inspect of the volume only. The inspect of the container gives the
+name, the driver and the path of the data of a volume, not its options. Thus the program cannot do the row with the
+calls that the text permits. A builder who keeps to the list of calls and checks only what the inspect of the
+container shows accepts a `local` volume with `type=none,o=bind,device=/`: a mount of the root of the host that can
+be written. That is SF-408 again. The sentence "The program refuses the container when it cannot read one of the
+fields that the list names" gives a reading that fails safe, but it names fields of `HostConfig`, and the options are
+not one. The local terminal reads the options with `docker volume inspect` (`inspection.rs`, `check_mounts`), which is
+a call outside the list.
+
+Proof (Docker Engine 29.9.2): `docker volume create --label com.docker.compose.project=demo -o type=none -o o=bind -o
+device=<a scratch folder> demo_data`; `docker create --label com.docker.compose.project=demo -v
+demo_data:/var/lib/postgresql/data postgres:17`. The inspect of the container gives `Mounts=[{"Type":"volume",
+"Name":"demo_data","Source":"/var/lib/docker/volumes/demo_data/_data","Driver":"local",…}]`,
+`HostConfig.Mounts=null` and `HostConfig.Binds=["demo_data:/var/lib/postgresql/data"]`: no option. Only `docker volume
+inspect demo_data` gives `{"device":"…","o":"bind","type":"none"}`. The container, the volume and the folder were
+removed.
+
+Effect, and who can cause it: a person who controls the hub, or a stolen session that passes D4 and D5, in a
+permitted container that a program or a person made with such a volume, if the build reads the text one way.
+
+The fix: add "inspect a volume of the container (for the rights above)" to the list of calls of "The exec", and to the
+volume row: "the program reads the driver and the options with the inspect of that volume". A test makes a `local`
+volume with `o=bind` and gets `more_rights`.
+
+State: Open. Found by the second re-read (2026-12-10).
+
+#### SF-NEW-h12limits: The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium
+
+The sentence (K10 Section 6.4.14): "A field of `HostConfig` that the list does not name is not checked."
+
+What it is: K10 Section 6.4.4 ("What the program adds, and the limits") gives each contained service a limit of
+memory, of processes and of processors, and permits no `ulimits`, `oom_score_adj` or `cgroup_parent`. The list of
+Section 6.4.14 reads none of `Ulimits`, `OomScoreAdj`, `CgroupParent`, `PidsLimit`, `Memory`, `NanoCpus` or
+`CpuQuota`. The shell runs in the cgroup of the container and with its limits, so a container with no limit, or with a
+wider one, gives the shell rights over the machine that a contained application does not have: a real-time priority
+that takes the processors of the host, a fork bomb with no limit of processes, and a score that makes the kernel stop
+the processes of the host first when memory is low.
+
+Proof (Docker Engine 29.9.2): `docker create --label com.docker.compose.project=demo --mount
+type=tmpfs,destination=/var/lib/postgresql/data --ulimit rtprio=99 --oom-score-adj=-1000 postgres:17`. The inspect
+gives `Privileged=false`, `CapAdd=null`, `Devices=[]`, `SecurityOpt=null`, `NetworkMode=bridge`, `PidMode=""`,
+`IpcMode=private`, `UTSMode=""`, `UsernsMode=""`, `CgroupnsMode=private`, `Runtime=runc`, `Sysctls=null`, 12 masked
+and 5 read-only paths, one `tmpfs`: each row passes. It also gives `PidsLimit=null`, `Memory=0`, `OomScoreAdj=-1000`
+and `Ulimits=[{"Name":"rtprio","Hard":99,"Soft":99}]`. In a container with the same `--ulimit rtprio=99`, `chrt -f 99
+true` succeeds as uid 0. In a container with no such option it fails with "Operation not permitted". The containers
+were removed.
+
+Effect, and who can cause it: a person who controls the hub, or a stolen session that passes D4 and D5. The effect is
+the availability of the machine (the daemon, SSH and each other application), not its root user.
+
+The fix: add to the list: `Ulimits` is empty; `OomScoreAdj` is 0 or more; `CgroupParent` is empty. For a container
+with no limit of processes or of memory (most adopted containers), either refuse it, or state the residual in K10
+Section 6.4.14 and let the screen of the setting show "no limit of processes" for it. A test inspects a container
+with `--ulimit rtprio=99` and gets `more_rights`.
+
+State: Open. Found by the second re-read (2026-12-10).
+
+#### SF-NEW-h12netraw: A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low
+
+The sentences (K10 Section 6.4.14): "`CapAdd` … each empty"; "`NetworkMode` is the default, `bridge`, `none` or a
+network of the same Compose project"; "the program reads the label and the driver with the inspect of that network".
+
+What it is: K10 Section 6.4.4 adds `cap_drop: [NET_RAW]` to each contained service, puts it only on networks of its
+file, and permits only `driver` and `internal` on a network. The list checks that no capability is added, but not that
+`NET_RAW` of the default set is dropped. It permits the default `bridge`, which each container that `docker run` makes
+with no network shares. It reads the driver of a project network, not its options. Thus a root shell in a permitted
+container can send raw packets and answer ARP for the address of a different container on the same network, and a
+project network with `com.docker.network.bridge.gateway_mode_ipv4=routed` makes the address of the container
+reachable from the network of the host with no published port.
+
+Proof (Docker Engine 29.9.2): in `docker run --label com.docker.compose.project=demo postgres:17`, `CapEff` is
+`00000000a80425fb`, which has bit 13 (`CAP_NET_RAW`); the inspect gives `CapAdd=null`, `CapDrop=null`,
+`NetworkMode=bridge`. `docker network create --label com.docker.compose.project=demo -o
+com.docker.network.bridge.gateway_mode_ipv4=routed h12r2demo_routed` gives `driver=bridge`, the label of the project,
+and `options={"com.docker.network.bridge.gateway_mode_ipv4":"routed"}`: the network row passes. The container and the
+network were removed.
+
+Effect, and who can cause it: a person who controls the hub, or a stolen session that passes D4 and D5. The effect is
+reach to the traffic and the services of other containers, as SF-NEW-h12lateral, not the root user of the machine.
+
+The fix: require `CapDrop` to hold `NET_RAW` or `ALL`, or state `NET_RAW` as a residual in K10 Section 6.4.14 (most
+adopted containers keep it); permit the default `bridge` only for a container with no Compose project; and require
+the options of a project network to be empty.
+
+State: Open. Found by the second re-read (2026-12-10).
+
+#### SF-NEW-h12rootforms: The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low
+
+The sentences: K10 Section 6.4.14: "The user is root when it is empty or when its part before `:` is `root` or `0` …
+only a number other than `0` is shown with no such note." K4 Section 14.2: `user` is "1 to 64 characters of
+`A-Za-z0-9._-` and `:`".
+
+What it is: the engine reads a number of the user as a number, so `00`, `-0` and `0000` are uid 0. Each has the form
+of K4 Section 14.2. A builder who compares the text with `0` shows them with no note.
+
+Proof (Docker Engine 29.9.2): `docker run --rm --user <u> --entrypoint id postgres:17 -u` prints `0` for `00`, `-0` and
+`0000:0`.
+
+Effect: the screen does not say that the shell runs as root. The check of the rights is the control; this is the
+honesty of the screen.
+
+The fix: "Only a part before `:` that is one or more digits, with no sign, and whose value is not 0 is shown with no
+note; each other form shows the note." A test has `00`, `-0` and `0000:0`.
+
+State: Open. Found by the second re-read (2026-12-10).
+
+#### SF-NEW-h12anonvolume: An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note
+
+The sentence (K10 Section 6.4.14): "a named volume of the same Compose project".
+
+What it is: when an image declares `VOLUME` and nothing is mounted at that path, the engine makes a volume with a name
+of 64 hexadecimal characters, not of the project. The row refuses it. Many images do this (for example `postgres:17`
+at `/var/lib/postgresql/data`). The administrator then puts the container in "Terminal with more rights", which skips
+each row, also the rows that keep the root user of the host.
+
+Proof (Docker Engine 29.9.2): `docker create --label com.docker.compose.project=demo postgres:17` gives one mount
+`{"Type":"volume","Name":"341a5326…","Driver":"local",…}`. The container and its volume were removed.
+
+The fix: also permit a volume that the engine made for the container (the label `com.docker.volume.anonymous`), with
+the driver `local` and no options; or let "Terminal with more rights" skip only the rule that the screen shows.
+
+State: Open. Found by the second re-read (2026-12-10).
 
 ## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
 
