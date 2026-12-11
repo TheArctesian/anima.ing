@@ -36,24 +36,10 @@ pub(super) fn run(
     deadline: Instant,
     authorized: impl Fn() -> bool,
 ) -> Reply {
-    if !hosting::available(ready.paths()) {
-        return refused(Refusal::Busy);
-    }
-    let mut executor = match ready.executor() {
+    let mut executor = match admitted(ready, &apply.application, deadline) {
         Ok(executor) => executor,
-        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return refused(Refusal::Busy),
-        Err(fault) => return failed(fault),
+        Err(reply) => return reply,
     };
-    let folders = ready.paths().application(&apply.application);
-    if crate::migration::check_start(
-        executor.store(),
-        (&folders, &ready.paths().socket),
-        deadline,
-    )
-    .is_err()
-    {
-        return refused(Refusal::MigrationHeld);
-    }
     let project = project_of(&apply.application);
     let inputs = match Inputs::read(ready, &executor, (apply, &project), deadline) {
         Ok(inputs) => inputs,
@@ -98,6 +84,33 @@ pub(super) fn run(
         authorized,
     );
     Reply::Applied { health }
+}
+
+/// Admit a managed apply only while the owner and migration fence permit its commands.
+fn admitted<'a>(
+    ready: &'a Ready,
+    application: &str,
+    deadline: Instant,
+) -> Result<Executor<'a>, Reply> {
+    if !hosting::available(ready.paths()) {
+        return Err(refused(Refusal::Busy));
+    }
+    let executor = match ready.executor() {
+        Ok(executor) => executor,
+        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return Err(refused(Refusal::Busy)),
+        Err(fault) => return Err(failed(fault)),
+    };
+    let folders = ready.paths().application(application);
+    if crate::migration::check_start(
+        executor.store(),
+        (&folders, &ready.paths().socket),
+        deadline,
+    )
+    .is_err()
+    {
+        return Err(refused(Refusal::MigrationHeld));
+    }
+    Ok(executor)
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.
