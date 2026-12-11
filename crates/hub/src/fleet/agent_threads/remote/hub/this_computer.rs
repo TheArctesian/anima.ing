@@ -158,12 +158,12 @@ mod tests {
         std::os::unix::fs::symlink(&real, &link).unwrap();
         assert_eq!(read_enrolment(&link).await, None);
         let pipe = folder.path().join("pipe.json");
-        rustix::fs::mkfifoat(
-            rustix::fs::CWD,
-            &pipe,
-            rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR,
-        )
-        .unwrap();
+        // `mkfifoat` is not in rustix on macOS; the program `mkfifo` is on each Unix.
+        let made = std::process::Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap();
+        assert!(made.success());
         // A pipe with no writer would hang a plain open; the bound fails the test rather than hang.
         let pipe_read =
             tokio::time::timeout(std::time::Duration::from_secs(5), read_enrolment(&pipe));

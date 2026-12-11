@@ -120,7 +120,7 @@ in
     serviceConfig.RestartMode = "direct";
   };
   # The migration to Docker reads each Podman store with the Podman of the same configuration
-  # (crates/anima-applications/src/migration/legacy.rs, HT-192). Keep that engine until the
+  # (crates/anima-applications/src/migration/legacy.rs, HT-371). Keep that engine until the
   # migration is retired; Podman 5 uses netavark, so no CNI plugins.
   virtualisation.podman = { enable = true; dockerCompat = false; };
   virtualisation.containers.containersConf.cniPlugins = lib.mkForce [ ];
@@ -156,7 +156,7 @@ in
       StartLimitIntervalSec = "2min";
       StartLimitBurst = 5;
     };
-    # The Podman migration (HT-192) runs rootless Podman of each user from this service, so it
+    # The Podman migration (HT-371) runs rootless Podman of each user from this service, so it
     # keeps the set-user-ID newuidmap, the home folders, the root capabilities and the cgroup
     # tree, where Podman moves its pause process.
     serviceConfig = confine {

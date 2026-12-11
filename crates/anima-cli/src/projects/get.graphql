@@ -16,6 +16,12 @@ query ProjectGet($slug: String!) {
       pushedAt
       leftOut
       gone
+      primaryLanguage
+      stars
+      sizeKib
+      lastCommitAt
+      commitCount
+      createdAt
     }
     resources {
       id

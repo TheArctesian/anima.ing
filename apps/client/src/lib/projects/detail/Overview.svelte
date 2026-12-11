@@ -8,6 +8,7 @@
   import RepositoryRow from '../RepositoryRow.svelte';
   import ResourceRow from '../ResourceRow.svelte';
   import { primaryRepository } from '../words';
+  import { repositoryFacts } from './facts';
 
   interface Props {
     project: Project;
@@ -27,6 +28,7 @@
           { label: 'Visibility', value: primary.private ? 'Private' : 'Public', icon: 'carbon:locked' },
           ...(primary.fork ? [{ label: 'Fork', value: 'Yes', icon: 'carbon:branch' } as const] : []),
           ...(primary.description == null || primary.description === '' ? [] : [{ label: 'About', value: primary.description, icon: 'carbon:information' } as const]),
+          ...repositoryFacts(primary),
         ],
   );
 </script>

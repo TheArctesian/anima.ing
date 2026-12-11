@@ -51,6 +51,13 @@ pub(in crate::threads) enum WallError {
         "the wall cannot start on this computer: the system refuses bwrap a user namespace \
          (on Ubuntu, AppArmor restricts them; see the notes of the one-click hub on AppArmor)"
     )]
+    #[cfg_attr(
+        all(not(target_os = "linux"), not(test)),
+        expect(
+            dead_code,
+            reason = "only Linux starts bwrap; the tests of each system build the message"
+        )
+    )]
     NoNamespace,
 }
 
