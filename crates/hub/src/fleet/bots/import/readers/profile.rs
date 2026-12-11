@@ -2,7 +2,7 @@
 //! instructions, `cron/jobs.json` holds the jobs, and `OpenClaw` names itself in `IDENTITY.md`. Each
 //! job gives one draft: its prompt after the soul, its schedule where it fits, in its time zone. A
 //! job that runs a script is skipped; `deliver`, `skills` and each other field stay behind. With
-//! no job, the soul gives one draft with no schedule. `.env`, `auth.json` and `config.yaml` are
+//! no job, the soul gives one draft with no schedule. `.env`, the `auth*` JSON files and `config.yaml` are
 //! never read (`names::may_hold_a_secret`, and they are not files of this source).
 
 use serde_json::Value;

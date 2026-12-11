@@ -74,7 +74,7 @@ fn thr_292_a_file_that_may_hold_a_secret_is_never_parsed() {
     let files = [
         ".env",
         ".env.local",
-        "auth.json",
+        "Auth.JSON",
         "auth-profiles.json",
         "github_token.md",
         "my-credentials.toml",

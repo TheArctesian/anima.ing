@@ -29,7 +29,10 @@ fn thr_292_a_hermes_profile_gives_one_draft_for_each_agent_job() {
         file("SOUL.md", SOUL),
         file("cron/jobs.json", &jobs()),
         file(".env", &format!("ANTHROPIC_API_KEY={SECRET}")),
-        file("auth.json", &format!("{{\"token\": \"{SECRET}\"}}")),
+        file(
+            "auth-profiles.json",
+            &format!("{{\"token\": \"{SECRET}\"}}"),
+        ),
         file("config.yaml", &format!("api_key: {SECRET}")),
         file("sessions/one.json", SECRET),
     ];
@@ -58,7 +61,7 @@ fn thr_292_a_hermes_profile_gives_one_draft_for_each_agent_job() {
         reasons,
         [
             (".env", "not read: may hold a secret"),
-            ("auth.json", "not read: may hold a secret"),
+            ("auth-profiles.json", "not read: may hold a secret"),
             ("sessions/one.json", "not read: may hold a secret"),
             ("config.yaml", "not a file of this source"),
             ("cron/jobs.json", "a job runs a script, not an agent"),

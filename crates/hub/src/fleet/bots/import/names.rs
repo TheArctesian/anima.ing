@@ -48,7 +48,7 @@ pub(super) fn is_relative_path(path: &str) -> bool {
 
 /// Whether a file at `path` may hold a secret, so that it is never parsed: `.env*`, `auth*.json`,
 /// a name with `token` or `credential`, a key (`*.pem`, `*.key`), and each file under a folder
-/// `credentials/`, `sessions/` or `vault/`. Hermes keeps its keys in `.env` and `auth.json`.
+/// `credentials/`, `sessions/` or `vault/`. Hermes keeps its keys in `.env` and in a JSON file named `auth`.
 pub(super) fn may_hold_a_secret(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     let name = file_name(&lower);

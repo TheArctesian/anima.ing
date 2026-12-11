@@ -74,6 +74,16 @@ fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
     ))
 }
 
+/// Each query root of bots, merged once for the schema.
+#[derive(async_graphql::MergedObject, Default)]
+pub struct Queries(
+    Query,
+    import::Query,
+    runner::Query,
+    sign_ins::Query,
+    sign_in_copy::Query,
+);
+
 #[derive(Default)]
 pub struct Query;
 
