@@ -147,7 +147,7 @@ async fn checks_of(pool: &PgPool, device: DeviceId) -> Vec<(String, String)> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_045_a_hosted_hub_is_one_device_of_its_own_list_and_it_is_up(pool: PgPool) {
     let home = Home::new(&pool).await;
     home.hosted_start(&pool).await;
@@ -213,7 +213,7 @@ async fn hmd_045_a_hosted_hub_is_one_device_of_its_own_list_and_it_is_up(pool: P
     assert_eq!(status, Status::Up);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_045_a_device_that_a_person_renamed_stays(pool: PgPool) {
     let home = Home::new(&pool).await;
     home.hosted_start(&pool).await;
@@ -229,7 +229,7 @@ async fn hmd_045_a_device_that_a_person_renamed_stays(pool: PgPool) {
     assert_eq!(names, ["Rack hub"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_045_a_device_that_a_person_deleted_is_added_again_at_the_next_start(pool: PgPool) {
     let home = Home::new(&pool).await;
     home.hosted_start(&pool).await;
@@ -253,7 +253,7 @@ async fn hmd_045_a_device_that_a_person_deleted_is_added_again_at_the_next_start
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn hmd_045_a_taken_name_and_a_site_of_the_link_do_not_stop_the_start(pool: PgPool) {
@@ -287,7 +287,7 @@ async fn hmd_045_a_taken_name_and_a_site_of_the_link_do_not_stop_the_start(pool:
     assert_ne!(other, "localhost");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_045_a_hub_that_is_not_hosted_adds_no_device(pool: PgPool) {
     let home = Home::new(&pool).await;
     // The first upkeep makes this partition, and the upkeep starts after the hub's own device.

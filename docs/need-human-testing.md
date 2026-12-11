@@ -16,8 +16,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 - Each entry has an identifier `HT-nnn`. Do not use an identifier again.
 - The operator does the steps and writes the result in the entry: the state, the date and one
   line about what occurred.
-- The states are Open, Passed, Failed and Deferred. Only the operator, or an agent that the operator told
+- The states are Open, Passed, Failed, Deferred and Closed. Only the operator, or an agent that the operator told
   the result, can set Passed or Failed.
+- Closed means that the operator closed the check with no run. It is not Passed (PLN-009). The entry says who closed
+  it and when, and it has no row in the table "Open".
 - Deferred means that the check is put aside because it cannot run now (PLN-014, R-169). Only a
   ruling of the operator sets it. The entry gives the reason and the ruling. It is not deleted, and
   a ruling or the operator sets it to Open again.
@@ -25,12 +27,25 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 - Move a Passed entry to "Passed" at the end of this document. Do not delete it.
 - The operator approved a sorting of the open checks for the hosted hub on 2026-11-18 (R-169). [sort-2026-11-18.md](research/human-checks/sort-2026-11-18.md) gives the reason for each check, and one order of eight groups for the operator. Fifteen checks are Deferred (section "Deferred"). Twenty checks have steps for the hosted hub: each says "On the hosted hub (R-169)".
 - The table "Open" has one row for each entry `HT-nnn` that is Open or Failed. A Deferred entry is in the section "Deferred". A Passed entry is in the section "Passed".
+- The state line of an entry (`State:`, `Status:` or `Result:`) gives its state. An entry with no state line has the state of its row in the table "Open". An entry with neither is Open. The section that holds an entry does not change its state, because a merge can put a new entry at the end of this document. An entry that says only "Same check as HT-nnn" has no state: HT-nnn holds the steps and the result. `bun run quality:register` writes the open checks into [operator-queue.md](operator-queue.md) with these rules.
 
 ## Open
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
+| HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
+| HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
+| HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
+| HT-366 | A run and a bot placed on the hub of a one-click install start on the node of the same computer, and the run cannot read the hub root, on a Mac and on Linux (TH220, R-782) | A Mac and a Linux computer, each with the one-click hub and the daemon of the branch `runner/th220-one-click` enrolled to it, Claude Code and Codex installed and signed in on the computer, a project with a folder on it | Open |
+| HT-375 | Import the bots of each other app from real files and real repositories, and export an Anima bot, with no secret in the answer, the log or the audit (TH222, THR-292) | A hub and `anima` of the branch `bots/th222-import`, a GitHub App of the hub that reads a repository you own, and real definitions of Claude Code, Codex, Grok, Copilot and OpenCode agents, a workflow of claude-code-action or codex-action, a Hermes profile, an OpenClaw workspace and an Orca bot package | Open |
+| HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
+| HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
+| HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
+| HT-329 | Anima OS boot waits: the 1 s boot menu, the installer start, the boot without a network, the shared console after an Xvnc restart and a power-off with the physical viewer (OS3-R14) | An installed system and an ISO of the branch `os/image-size-boot` on a real PC, a network cable that you can pull | Open |
+| HT-333 | Anima OS password lockout and the confined services: five wrong passwords over SSH and xrdp lock only those, not the console; the link, previews, hosting and the Podman migration under the new confinement (OS3-R14) | An installed system of the branch `os/image-size-boot` enrolled to a test hub, a second computer, the setup of HT-371 | Open |
 | HT-320 | The desktop application on macOS stays on the network with a hub that Anima.ing hosts: no "Not on the network" while the network is up (NET-004) | A Mac, a desktop application of the branch `fix/hub-keepalive-query-retry` signed in to a hosted hub, and that hub of the same branch | Open |
+| HT-336 | In a live Code workspace on Anima OS, the agent cannot take the owner socket of the runner, and Stop still works (OS3-R16) | An Anima OS node with a build of the branch `os/execution-hardening`, a managed Code workspace and an agent thread | Open |
 | HT-323 | The nightly and the stable desktop app each keep their own device link, a start of one does not restart the link of the other, and the daemon moves to the nightly with no step of the person (task B8w) | A Mac with the stable app and a nightly that holds B8w, both signed in to the hosted hub | Open |
 | HT-312 | The jobs program of a Linux machine in its system unit: the network rule, a real runner job, a stop and a kill (W4) | A Linux computer with podman, slirp4netns and uidmap, an enrolled daemon of the branch `daemon/w4-linux-jobs`, a test hub, a test repository with a self-hosted runner workflow | Open |
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
@@ -44,14 +59,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-236 | The cancel of Solo and its refund (OFR-054) | The setup of HT-241 | Open |
 | HT-244 | The warnings of a failed payment (OFR-056) | The setup of HT-241, a Stripe test clock, HT-240 passed | Open |
 | HT-237 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-244, a test hub that may be lost | Open |
-| HT-253 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
-| HT-250 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
-| HT-248 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
-| HT-249 | The legal pages after the agent review (OFR-067 to OFR-069) | The drafts of the pages, the review agent of the operator, the EU and UK representatives | Open |
-| HT-252 | The move to Solo with consent and the first charge (OFR-052) | A local run of the account site, the Stripe sandbox, a test pool service | Open |
-| HT-246 | The cancel of Solo and its refund (OFR-054) | The setup of HT-252 | Open |
-| HT-254 | The warnings of a failed payment (OFR-056) | The setup of HT-252, a Stripe test clock, HT-250 passed | Open |
-| HT-247 | The delete of day 30 after a failed payment (OFR-056) | The setup of HT-254, a test hub that may be lost | Open |
 | HT-245 | The close, reopen and delete of the hubs of an account on the pool server (private pool plan AC-OF21, ACL-062) | A deploy of the pool service with the account close, a test account with two test hubs, one device joined to one of them, and the operator on `pool-hil-1` | Open |
 | HT-251 | The command lines of a paid hub on a real Incus remote (private pool plan AC-OF23, AC-OF24, ACL-060) | The paid server, the WireGuard link (AC-OF22) and the remote added on `pool-hil-1` by the operator | Open |
 | HT-255 | Hosting > Machines shows the meters, the numbers of applications, models and volumes, and the age of the last reading of each machine (task H50, HSE-017) | A hub and a desktop application of the branch `hosted/h50-machine-load`, one machine with SSH on and metrics, and one that is offline | Open |
@@ -71,30 +78,34 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
-| HT-203 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
+| HT-199 | Hosting overview and its actions (H52, HSE-019) | Desktop application, test hub, a Docker device and a route | Open |
 | HT-194 | The scroll wheel of the trackpad and the motion of the connection steps on an iPhone (M4-2, RA-050, 5.7.3) | The iPhone app from a build of `dev` with this change; a Mac with a long page in a browser | Open |
 | HT-193 | The iPhone app is back on the network a few seconds after it comes back from the background (M3-1, MOB-036, NET-004) | The iPhone app from a build of `dev` with this change, signed in to the hosted hub | Open |
 | HT-191 | Installed mobile tool reporting (TH135) | Implementation review before enabling real probes; a disposable enrolled Mac and test hub | Open |
 | HT-190 | Session list updates from native file events (TH7, THR-058) | macOS and Linux desktop builds with this branch; a test OS account | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
-| HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
-| HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-371 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
-| HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
-| HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-263 with one application that Anima installed, and a notification channel that is on by default | Open |
+| HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-262 and one application that Anima did not install | Open |
+| HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-262 with one application that Anima installed, and a notification channel that is on by default | Open |
 | HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
-| HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
-| HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
+| HT-369 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-258 | Queue and observe Docker actions from AnimaOS Hosting (H5, HOST-002) | Disposable installed AnimaOS VM, an enrolled daemon and a disposable container | Open |
-| HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-185-create | Create a local Code project (TH60A) | CLI and daemon from code/project-create on Linux or macOS | Open |
 | HT-204 | RDP and VNC from one installation on Apple Silicon (MRDP-T2) | A signed desktop build, the linked Mac and a second Anima client | Open |
 | HT-181 | The runner relay with real Claude Code and Codex (TH118) | Final security review with no High, operator permission for the first forward, API-key sign-in first | Open |
 | HT-186 | Switch between the three displays of a VNC Mac on iPad and desktop (M4-3, M4-3a) | iPad and desktop apps, native gateway, and a Mac with three displays | Open |
 | HT-182 | Default-on remote setup (HM-T41, R-449): OS permission prompts, authenticated connections, headless machines and opt-outs | Open |
+| HT-345 | The host firewall rule of the runner: no VPN address, no host address, no private range, the internet reached (TH214, K12 Section 2.4) | A Linux host with Docker 28 or later and nftables, the branch `runner/th214-deploy` with the crate of the runner (TH216), a VPN peer and a second Docker network | Open |
+| HT-346 | The users and the capabilities of the runner container: the three capabilities, no read of the token or the other homes, the socket folder (TH214, K12 Section 2.2) | The same host, the built `anima-runner` image and its volume | Open |
+| HT-349 | The install of an agent program in the runner container as user 10004: a real recipe, the end of each process of the install user, a refused redirect (TH217, K12 Section 6) | A test hub with the service `runner` (TH214), a recipe of BI2a or BI2b, and a web server that answers with a redirect | Open |
+| HT-350 | A copied sign-in over one day on the hub: the refresh, a removal, a sign-out on the node and a revoke (TH218, K12 Section 8) | A test hub with the service `runner`, a run on the hub (TH193), a computer with the daemon signed in to Codex or Claude Code, and the copy of TH205 | Open |
+| HT-355 | Copy a real sign-in of Claude Code or Codex from a Linux node to the hub, and its removal at a sign-out (TH205, TH206, TH207, K8 Section 14) | A test hub with this branch, a Linux computer with the daemon of this branch run as the person (not the system unit), signed in to Codex or Claude Code, and a Mac with the daemon | Open |
+| HT-354 | The chooser of the node in the place "the hub" of a bot, in the app at desktop and phone sizes (TH207) | A test hub with this branch, two nodes that report a program (one permitted, one off), and the Anima app of this branch | Open |
 | HT-171-touch | Use a VNC or RDP session with touch and return after a disconnect (M4-2, MOB-021, MOB-022) | iPadOS and Android builds with this branch and a VNC or RDP test device | Open |
 | HT-207 | Remote Code on a supervised Linux installation (TH32) | Disposable installed Linux device, administrator and HTTPS test hub | Open |
+| HT-351 | The switch "Threads may start here" and its folders at a real machine (TH33, THR-129) | The setup of HT-207, two disposable project folders, and the phone or `anima` command that starts a remote thread | Open |
 | HT-206 | Remote Code through an enrolled Mac across daemon restart and credential renewal (TH32) | Signed Developer ID build, disposable enrolled Mac, test hub and permitted test project | Open |
 | HT-201 | Start and control a hub-launched Code thread on iOS and Android (TH52) | Signed native builds, a hub with TH31, and a test computer with verified TH32 and TH33 support | Open |
 | HT-170-code-handoff | Open and follow a shared Code thread on iOS and Android (TH50, TH51) | A build of this branch on each phone, a hub with TH21, and an enrolled computer with an account-authorized Anima-started desk thread and transcript sharing enabled | Open |
@@ -126,8 +137,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-162 | A real Hugging Face copy with remote code, or with a long chat template, is refused before a server starts, and a clean copy starts in vLLM with `--load-format safetensors` (SF-298) | A daemon of this build in a test folder on `pop-os` with an NVIDIA GPU and vLLM | Open |
 | HT-160 | A crash or a stall of the child fetch process is reported as `fetch_failed`, and a source that does not answer as `source_failed` (R-406) | A daemon of this build in a test folder on the Mac, and a network that a person can cut | Open |
 | HT-222 | The validation of a real copy on `pop-os` and on the Mac: `anima model validate`, the list of combinations, a wrong answer, and a change of the runtime (L1-8) | A hub and a daemon of the branch `compute/l1-8` on both computers, one pulled GGUF text copy and one confirmed installed `llama_server` release on each | Open |
-| HT-216 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
-| HT-219 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-218 | Loads, unloads, the idle time and the pin of real copies in one `llama-server` router on `pop-os`: the room for a load, an idle unload, a displaced pin and its return, the keep file across a restart (task L1-16; K11 Section 11.1) | A daemon of the branch `compute/l1-15` in a test folder on `pop-os`, a test hub that gives model items, and two pulled GGUF copies whose sizes together are larger than half of the main memory | Open |
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-316 | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
@@ -135,8 +144,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
-| HT-119 | The cgroup of each model server on `pop-os`: a child that leaves its session is seen and ended, and a start with no delegated cgroup fails | `pop-os` with a daemon of this build in a test folder, run by its systemd user unit, which has `Delegate=yes` (R-334) | Passed |
-| HT-007 | The pinned Rust version on the Linux computer | The Linux development computer | Passed |
 | HT-008 | A macOS release build with the pinned Rust version | A Mac builder | Open |
 | HT-010 | Merge a pull request, and a set of pull requests, on GitHub | A GitHub repository that is safe to change, GitHub on the hosted hub, and a sign-in of the command line (OD-25) | Open |
 | HT-011 | Run a workflow again, cancel a run and start a workflow on GitHub | A GitHub repository with a workflow, GitHub on the hosted hub, and a sign-in of the command line (OD-25) | Open |
@@ -146,7 +153,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-015 | The Work, Code and History tabs of a project in the client | The application on the hosted hub, with GitHub connected | Open |
 | HT-016 | A release build on the Linux builder puts the bundle in its own clone | The Linux builder | Open |
 | HT-018 | Each machine with the old program `anima-agent` gets `anima-daemon` and enrols again | Each machine that has the old program, and a daemon on the hosted hub (HM-D16) | Open |
-| HT-020 | The desktop application builds on Linux with no lint error (GH-52) | The Linux computer | Passed |
 | HT-021 | The delay of the session picture in the Linux application (GH-54) | The Linux computer, the Mac, and a hub that has VNC sessions (a local hub) | Open |
 | HT-023 | The hash chain of the audit log on the real hub | The hosted hub, and a key for the command line or an MCP client | Open |
 | HT-025 | A phone joins a hub with an invite, through the link in the app; the Paste invite and Joining screens | An iPhone and an Android phone with a build of `mobile/m1-shell`, the simulator and the emulator, a hub with an invite | Open |
@@ -162,7 +168,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-033 | An SSH session on a phone, with the key row | An iPhone and an Android phone with a build of `mobile/m1-shell`, and a hub that has a device with SSH | Open |
 | HT-034 | A photo of a phone through the file store: location kept or removed, and a large file | A local hub of this build, a phone photo with a GPS position, a file of about 200 MB | Open |
 | HT-035 | A server gets, follows and drops an operational key, with the Keychain of a Mac | A hub of this build, a Mac and a Linux server with the daemon of this build | Open |
-| HT-036 | The release workflow of GitHub Actions: a trial, then a release from a push to `main` | The GitHub account of the operator (the three environments and their secrets are set), a Mac with 0.2.1 installed from its DMG, a Linux computer | Open |
+| HT-036 | The release workflow of GitHub Actions: the installed stable application updates itself after the next promotion of `staging` into `main` | The GitHub account of the operator, a Mac and a Linux computer with the current stable application installed from `releases.anima.ing` | Open |
 | HT-037 | The daemon pushes through the Unix socket of the link, and an old daemon still pushes after its update | A hub in the link mode, and one computer with `anima-link` and `anima-daemon` of this build | Open |
 | HT-143 | Install and update Anima from F-Droid (M5-7) | A real Android phone, the signed Anima APK, and a newer version in the official F-Droid catalog | Open |
 | HT-144 | Keep and clear a mobile session (M5-1) | An Android phone or tablet and an iPhone or iPad, a hosted Anima account, and a test hub invite | Open |
@@ -198,7 +204,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-097 | The thread runner of the daemon: Claude Code and Codex started and driven on this computer (TH11 to TH13) | A Mac with Claude Code and Codex signed in, and a build of the local branch `threads/runner` with a state folder and a label of your own | Open |
 | HT-079 | The page Code with the real sessions of Claude Code and Codex of this computer (R-286) | A Mac and the Linux computer `pop-os`, each with sessions of the two programs, and a build of the branch `threads/read-side` | Open |
 | HT-100 | The page Code: the list and the thread scroll on their own, and a thread opens at its newest end (THR-013, THR-014) | The desktop application of a build that holds the branch `threads/scroll`, with sessions of Claude Code or Codex on the Mac | Open |
-| HT-065 | The measurements of the isolation design on Linux (task W2): a job in a rootless container on the computer `pop-os` | The computer `pop-os`, a terminal there, and one `sudo` for the installation of Podman | Passed |
 | HT-062 | `anima mcp install` with the real coding agents (MCP-027 to MCP-038) | A Mac and a Linux computer with the `anima` of a build that holds the branch `mcp/install`, signed in, and the agents of Section 12.2 of the command line plan that you use | Open |
 | HT-056 | The bar: Live sessions at the foot, Extensions as its own page above Settings (R-255) | The desktop application of a build that holds the branch `ui/bar-foot`, and a phone | Open |
 | HT-059 | The application hands its link to a unit of the user on a hosted hub (HMD-058, task HM-T24 parts b and c) | This Mac, an application of this build that carries `anima-link`, the sign-in to the hosted hub | Open |
@@ -209,7 +214,6 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-104 | Connect GitHub on a hosted hub through the gateway at `hub.anima.ing` (HMD-068, HMD-069; task HM-T29) | A hub of the pool started with its own public origin `https://<hub id>.hub.anima.ing` and an image of this build, the door of the pool for that address, an application of this build, and a GitHub account that may get a new App | Open |
 | HT-125 | The window with no frame on Windows and Linux: move it, the three controls, resize, each page (task TC2 of agent threads, R-355) | A Windows computer and the Linux computer `pop-os` with matching desktop builds, and a Mac for the last step | Open |
 | HT-235 | A check and a web interface entry for an installed application (HOST-008, H17) | A Linux machine with the daemon, the applications program, Docker and SSH set up in Anima | Open |
-| HT-045 | The Linux app opens the account sign-in screen when no hub is chosen (HMD-022) | A Linux AppImage of this build | Passed |
 | HT-281 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
 | HT-282 | The root key of the storage gateway can be put back (OFR-029) | HT-281 passed, the copy of the root key that is kept offline | Open |
 | HT-280 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-281 passed, two test accounts | Open |
@@ -226,23 +230,118 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-268 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
 | HT-270 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-268 passed, the invoice run of the pool service against the Stripe sandbox | Open |
 | HT-273 | The delete of an account that pays for the hub of another person (OFR-030) | HT-268 passed, a test pool service that lists the hubs that are paid for others | Open |
-| HT-300 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account (OFR-023, OFR-024, OFR-029, OFR-088) | A bucket and one key at Hetzner Object Storage, the gateway on the pool server, an S3 client, and the operator | Open |
-| HT-301 | The root key of the storage gateway can be put back (OFR-029) | HT-300 passed, the copy of the root key that is kept offline | Open |
-| HT-299 | The storage gateway applies the mode of an account, its limits, and the delete (OFR-026, OFR-030) | HT-300 passed, two test accounts | Open |
-| HT-298 | The storage gateway measures the stored use of each account each day (OFR-027, STO-015) | HT-300 passed, two days | Open |
-| HT-295 | The pool service with the server for paid hubs, also with the link down (private pool plan AC-OF23, ACL-065) | A deploy of the pool service with the paid remote, the server for paid hubs, the WireGuard link (AC-OF22) and the operator on both servers | Open |
-| HT-292 | A paid hub made as a virtual machine (private pool plan AC-OF24, ACL-066) | A deploy of the pool service with the paid make, HT-295 done, a test account, and the operator on both servers | Open |
-| HT-290 | The way from the front door to a paid hub (private pool plan AC-OF25, ACL-067) | HT-295 done, the network of the bridge of the paid server (steps 1 and 2), a test account, a browser, and the operator on both servers | Open |
-| HT-293 | The move of a hub between the pool server and the paid server (private pool plan AC-OF26, ACL-068) | HT-292 and HT-290 passed, both images of one public commit, a test account with a test hub, a joined test device, a browser, and the operator on both servers | Open |
-| HT-287 | The daily backups of paid hubs and the restore drill (private pool plan AC-OF4, ACL-069; OFR-016 to OFR-018) | HT-300 passed, HT-295 and HT-292 done, a test account with a test hub on a paid plan, a second host with Incus and `age`, and the operator | Open |
-| HT-289 | The download of a hub that sleeps for a failed payment (private pool plan AC-OF28, ACL-070) | HT-287 and HT-299 passed, AC-D78 decided as B (this entry fits B only), AC-D79 decided, a public address of the storage, a test account with a test hub on a paid plan, a second computer with `age`, and the operator | Open |
-| HT-296 | A hub sleeps when Stripe's retries end, and wakes at the payment (OFR-056) | The setup of HT-241, a Stripe test clock | Open |
-| HT-297 | Signed requests from the account site to the pool service | The production settings of the account site and of the pool service | Open |
-| HT-302 | Leaving the old waitlist, and the retention of the logs of the site (OFR-067) | The account site, its store, the Vercel dashboard | Open |
-| HT-286 | The delete of an account, its undo and the delete after 7 days (OFR-030) | A test pool service that has the account delete, a test account that may be lost | Open |
-| HT-288 | The Stripe customer of a deleted account is kept until the last invoice is settled, then deleted (OFR-030) | HT-286 passed, the invoice run of the pool service against the Stripe sandbox | Open |
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
-| HT-291 | The delete of an account that pays for the hub of another person (OFR-030) | HT-286 passed, a test pool service that lists the hubs that are paid for others | Open |
+| HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
+| HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
+| HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
+| HT-107 | The single sessions on the page Agent usage (AIS-025, AIS-026) | See the entry | Open |
+| HT-131 | One account on two computers is one card with one limit on the page Agent usage, and the hub has its address (AIS-022, THR-149) | See the entry | Open |
+| HT-138 | The conversation of Code with VoiceOver and the keyboard (TC3, accessibility findings 2, 3 and 4) | See the entry | Open |
+| HT-322 | The native jobs of a Mac as the build user | See the entry | Open |
+| HT-058 | The page Extensions as a tight list and as a grid (EXT-001) | The desktop application of a build that holds the branch `ui/extensions-grid` | Open |
+| HT-087 | The pictures, the count line and the tag "Coming soon" on the page Extensions (EXT-001) | See the entry | Open |
+| HT-116 | Pin, archive, rename and remove a thread in the list | See the entry | Open |
+| HT-139 | The queue of a thread with a real Claude Code and a real Codex (TH109) | See the entry | Open |
+| HT-141 | Files and images with a prompt, with the real programs (TH111) | See the entry | Open |
+| HT-140 | The model, the effort and the mode of a thread after its start, with the real programs (TH110) | See the entry | Open |
+| HT-126 | The diff, the plan, the use, the models, plan mode and the projects with the real programs (TH101 to TH107) | See the entry | Open |
+| HT-110 | A program that does not answer, with the Codex of Homebrew of this Mac | See the entry | Open |
+| HT-109 | "Not logged in" of Claude Code on a busy computer | See the entry | Open |
+| HT-108 | The holder of the threads after an update of the daemon | See the entry | Open |
+| HT-099 | The notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) | See the entry | Open |
+| HT-073 | Labels in sentence case in the whole application (R-279) | See the entry | Open |
+| HT-071 | The layout of the Devices list (R-278) | See the entry | Open |
+| HT-085 | The plan and its use on the page of a hosted hub (HM-T39, HMD-073) | See the entry | Open |
+| HT-086 | The daemon of a hosted hub enrols itself and sends the figures of its container (HM-T35, HM-T34) | See the entry | Open |
+| HT-095 | The daemon of a hosted hub keeps its enrolment across starts and enrols again after a refusal (HM-T35, HMD-046) | See the entry | Open |
+| HT-084 | The daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3) | See the entry | Open |
+| HT-089 | The battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) | See the entry | Open |
+| HT-091 | The row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) | See the entry | Open |
+| HT-072 | The motion of the Devices list (UR-7 Phase F, 5.7.3) | See the entry | Open |
+| HT-076 | The motion of the other lists (UR-7 Phase F, 5.7.3) | See the entry | Open |
+| HT-078 | Groups of cards on the Projects screen (PRO-059 to PRO-063) | See the entry | Open |
+| HT-101 | The device page in a narrow window, the Warning badge tip and the skeleton under the tabs (NAV-005, RA-020, D-9) | See the entry | Open |
+| HT-105 | The headscale VPS-001 test is slow under heavy load (VPS-001) | See the entry | Open |
+| HT-128 | Rust host-control diagnostics in the graphical OS preview (OS3-R1 / OS3-R3) | See the entry | Open |
+| HT-127 | Final graphical and hardware acceptance of the Rust OS continuation (OS3-R4/R5/R6/R7) | See the entry | Open |
+| HT-130 | The editor of the composer of Code in the desktop application (TC4) | See the entry | Open |
+| HT-137 | The queue of the composer of Code (TC4) | See the entry | Open |
+| HT-142 | The files of the composer of Code (TC4, TH111) | See the entry | Open |
+| HT-150 | The `/` and `$` lists of the composer of Code (TC4S) | See the entry | Open |
+| HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) | See the entry | Open |
+| HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) | See the entry | Open |
+| HT-163 | The Git actions of a thread, when a person can reach them (TC7, steps W1 to W4) | See the entry | Open |
+| HT-156 | The draft page of Code and the menu Add project (TC8, TC9) | See the entry | Open |
+| HT-154 | The keys of Code on Windows (R-399) | See the entry | Open |
+| HT-157 | Settled threads, outside sessions and the marks of the programs (R-397, R-396) | See the entry | Open |
+| HT-152 | An approval by a device for a reveal (E0-6 T6; K-E5 Section 3a; OD-E20, OD-E27 to OD-E31) | See the entry | Open |
+| HT-151 | `anima auth login` by a one-time code (cli-mcp T16 and T17, HM-T40; R-381) | See the entry | Open |
+| HT-153 | One sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382) | See the entry | Open |
+| HT-169 | A thread in a worktree of its own, and its checkpoints (TH116) | See the entry | Open |
+| HT-159 | An agent from Anima is as fast as from a terminal (R-403) | See the entry | Open |
+| HT-215 | The running daemon claims model work on `pop-os`, and the switch at the machine stops it | See the entry | Open |
+| HT-212 | The models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are | See the entry | Open |
+| HT-167 | Hosting > Applications lists the containers of each machine (task H42 stage 1; HSE-002, HSE-009) | See the entry | Open |
+| HT-OS5-A1 | Automatic Anima OS staging on installed hardware | See the entry | Open |
+| HT-168 | Log and Details in the one list, and the device tab Containers narrowed to its machine (task H42; HSE-008) | See the entry | Open |
+| HT-175 | The commands, the skills and the picker extras of real programs (task TH117) | See the entry | Open |
+| HT-174 | Hosting > Storage lists the volumes of each machine (task H48; HSE-015) | See the entry | Open |
+| HT-173 | Hosting > Applications and Storage on a phone (task H42; HSE-012) | See the entry | Open |
+| HT-172 | Hosting > Machines lists the machines that can host (task H49; HSE-016) | See the entry | Open |
+| HT-178 | The containers of all machines in one list (task H18; HOST-034) | See the entry | Open |
+| HT-180 | Earlier project groups sync across devices (G3) | See the entry | Open |
+| HT-188-code | Grok in Code (TH119) | See the entry | Open |
+| HT-189-pointer | Linux tiled-window pointer alignment | See the entry | Open |
+| HT-184-remote-update | Hosted desktop OS updates | See the entry | Open |
+| HT-196 | The marks of the programs in Hosting (task H53; HSE-020) | See the entry | Open |
+| HT-198 | The Catalogue as rows and its picker (task H55; HSE-022) | See the entry | Open |
+| HT-188 | Managed workspace provider sign-in | See the entry | Open |
+| HT-189 | AnimaOS interrupted build cancellation | See the entry | Open |
+| HT-208 | Mobile Code conversation layout | See the entry | Open |
+| HT-209 | Linux screen sharing with no typed password | See the entry | Open |
+| HT-211 | A model request from the Mac to pop-os through the link (L1-12) | See the entry | Open |
+| HT-224 | Published self-hosted hub image | See the entry | Open |
+| HT-257 | An iPad enrolls as iPadOS (M3-9) | See the entry | Open |
+| HT-225 | Nightly updater isolation and stable promotion rehearsal | See the entry | Open |
+| HT-227 | Read-only file systems are not disks | See the entry | Open |
+| HT-284 | Split a dev train before the remaining jobs finish | See the entry | Open |
+| HT-309 | Search Hugging Face from Hosting > Models | See the entry | Open |
+| HT-311 | Running now at the foot of the bar | See the entry | Open |
+| HT-313 | Add a repository of an untrusted organisation | See the entry | Open |
+| HT-307 | Retry a disconnected runner on the same train | See the entry | Open |
+| HT-317 | Takes work on the device page | See the entry | Open |
+| HT-318 | Linux distribution marks on the device list | See the entry | Open |
+| HT-314 | RDP to the Anima OS shared console | See the entry | Open |
+| HT-315 | Administration terminal size, Wi-Fi retry and the reasons of failed steps on Anima OS | See the entry | Open |
+| HT-321 | The Code inbox of the mockup code-bots, version 6, in the desktop app | See the entry | Open |
+| HT-324 | The node chooser in the start question of Code (TH182) | See the entry | Open |
+| HT-325 | The threads of the other nodes in the Code inbox, and the grouping by node (TH183) | See the entry | Open |
+| HT-326 | The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184) | See the entry | Open |
+| HT-327 | The open question of a thread on the phone, in `anima` and in MCP (TH185) | See the entry | Open |
+| HT-340 | The GitHub events that start a bot of Code, read through the App of the hub (TH191) | See the entry | Open |
+| HT-339 | The schedule of a bot of Code against a real node and a real clock (TH190) | See the entry | Open |
+| HT-343 | The copy of a sign-in on the hub, its removal and the install of a program (TH204) | See the entry | Open |
+| HT-347 | The runner as user 10003 in its container: the users, the capabilities and the clean-up (TH216) | See the entry | Open |
+| HT-348 | The egress probe of the runner in a real network (TH216) | See the entry | Open |
+| HT-341 | The session references of two computers, and a read of one through the hub (TH200) | See the entry | Open |
+| HT-342 | The daemon of a real computer reports its sessions and answers a read (TH202) | See the entry | Open |
+| HT-344 | The daemon continues a real session of Claude Code and of Codex (TH209) | See the entry | Open |
+| HT-328 | Install Anima OS onto a disk with old LVM, RAID and partitions | See the entry | Open |
+| HT-337 | Anima OS updates keep their free space and roll back with work running | See the entry | Open |
+| HT-335 | Anima OS console scale on a 4K panel and after a rotation | See the entry | Open |
+| HT-332 | Anima OS console locks itself after a remote unlock | See the entry | Open |
+| HT-338 | Anima OS console over a real VNC or RDP link | See the entry | Open |
+| HT-330 | Anima OS fresh install has the update floor of its release | See the entry | Open |
+| HT-356 | A bot runs on the runner of the hub and on a node (TH193) | See the entry | Open |
+| HT-352 | The bots of Code in the desktop and phone client (TH196, TH197) | See the entry | Open |
+| HT-353 | Import and read the sessions of other computers in Code (TH203) | See the entry | Open |
+| HT-359 | A session of Claude Code or Codex on the runner of the hub (TH210) | See the entry | Open |
+| HT-357 | A bot run replies once on its issue or pull request through the GitHub App (TH192) | See the entry | Open |
+| HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) | See the entry | Open |
+| HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) | See the entry | Open |
+| HT-368 | The glass folders and the drag of projects on real screens (PL3) | See the entry | Open |
+| HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -504,7 +603,6 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
-### HT-230: Manage applications on and off on Linux, in the terminal and in the app (H32)
 ### HT-260: The AppImage carries the programs of Manage applications (H33)
 
 - State: Open.
@@ -2725,41 +2823,44 @@ Result: Open.
 
 ### HT-036: the release workflow of GitHub Actions (tasks B8b to B8d and B8g, R-179, R-180, R-182 to R-184, R-190 to R-192, R-198 to R-201)
 
-Built: on `main` since 3ae44093; the trigger on a push to `main`, the decision and the switch (task B8g) on the
-branch `release/each-push`. `.github/workflows/release.yml` builds the macOS and the Linux
-application on machines of GitHub, signs the macOS one with the Developer ID and has it notarized, signs the two
-updater files with the updater key, and publishes with `anima-hub release publish`
-(`crates/hub/src/fleet/builds/publishing/built/`). The state of GitHub and the steps of the operator are in
-[releases.md](procedures/releases.md), "The release workflow".
+Built: `.github/workflows/release.yml` builds the macOS and the Linux application on machines of GitHub, signs
+the macOS one with the Developer ID and has it notarized, signs the two updater files with the updater key, and
+publishes with `anima-hub release publish` (`crates/hub/src/fleet/builds/publishing/built/`). The workflow starts
+when `main` moves. Since B8l, `main` moves when the workflow "Stable promotion" merges a qualified `staging`
+commit into `main` (R-198, R-201). [releases.md](procedures/releases.md), "The release workflow" and "Staged
+release cutover (B8l)", give the state of GitHub and the switches.
 
 The tests ran the three `anima-hub release` commands against a bucket in the process of the test, with a
-throwaway key. `actionlint` read the workflow file, and a test reads its rules. `check-mach-o.sh` was run on the
-installed application 0.2.1. No test runs the workflow, reads a secret of GitHub, imports the certificate,
-sends anything to the notary service or reaches the R2 bucket. The operator says that an older AppImage of
-Anima ran on a Linux computer (R-192); the repository has no record of a start of the AppImage of today.
+throwaway key. `actionlint` read the workflow files, and a test reads their rules. `apps/desktop/src-tauri/tests/updater/`
+proves, against a feed on 127.0.0.1, that the updater takes the newer build and refuses a bad signature. No test
+runs a workflow on GitHub, reads a secret of GitHub, sends anything to the notary service, writes the bucket of
+the releases, or updates an application that a person installed.
 
-1. Read "The state of GitHub". Expected: three environments with no required reviewer (R-182), each with its
-   rules for tags and branches, and the secrets under the names of the table.
-2. Do "A trial that publishes nothing" with the version `0.0.1`. Expected: no approval is asked, each job
-   passes, `publish` is skipped, and no feed of `https://releases.anima.ing` changed. `stapler validate` and
-   `spctl` accept the DMG and the application of the artifact `macos`. The AppImage of the artifact `linux`
-   starts on a Linux computer; the first public release waits for this (R-192). In each of the two, Settings >
-   Updates does not say "This is a local build", and it offers the published version (the build of the workflow
-   has the updater; a build by hand with `trial-bundle.sh` has not, DEF-001).
-3. With the switch off (the variable `ANIMA_PUBLIC_RELEASES` does not exist), push a change of a document to
-   `main`. Expected: a run of `release` starts, only its job `commit` runs, and the summary says "nothing: this
-   push is a release of <version>, and public releases are off" (the Linux feed does not exist, so each push is
-   a release until the first one is published). Nothing is built, and no feed changed.
-4. Do "To switch public releases on" and "The first public release". Expected: the push builds and publishes
-   the version that `sh deploy/bin/commit-version origin/main` prints (R-183, R-201); the three feeds give that
-   version; `stapler validate` and `spctl` accept `https://releases.anima.ing/Anima.dmg`; an application 0.2.1
-   that was installed from its DMG offers the version and starts it after "Restart to update".
-5. After that release, push a change of a document only to `main`. Expected: only the job `commit` runs, and the
-   summary says "nothing: no change of desktop after the published <version>".
-6. Push two changes of the application to `main` within some minutes. Expected: the runs do not overlap; the
-   feeds give the version of the second push in the end, and never a lower version after a higher one.
-7. Start the first job of an old run again ("Re-run all jobs" on a run before the newest release). Expected:
-   the summary says "nothing: the version ... is not more than the published ...", and nothing is built.
+On 2026-12-10 the feeds `darwin-aarch64` and `linux-x86_64` of `https://releases.anima.ing` gave 0.8.34 (`main`
+at `a31dc5501`). In the steps, "the published version" is the field `version` of the feed on the day of the check.
+
+1. On a Mac, download `https://releases.anima.ing/Anima.dmg`, drag Anima.ing to Applications and open it.
+   Expected: macOS opens it with no warning about an unknown developer. Settings > Updates shows the published
+   version of `https://releases.anima.ing/darwin-aarch64/latest.json`, says "Up to date", and does not say "This
+   is a local build".
+2. In a terminal on the Mac, run `spctl --assess --type execute -vv /Applications/Anima.ing.app` and
+   `xcrun stapler validate /Applications/Anima.ing.app`. Expected: `spctl` says "accepted" and "source=Notarized
+   Developer ID"; `stapler` says "The validate action worked!".
+3. On a Linux computer, download the file that the field `url` of `https://releases.anima.ing/linux-x86_64/latest.json`
+   names, make it executable (`chmod +x`) and start it. Expected: the window opens. Settings > Updates shows the
+   published version and does not say "This is a local build".
+4. Keep both applications installed. In GitHub, open Actions > "Stable promotion" and find the next run that moves
+   `main` (each Sunday and each Wednesday at 03:00 Pacific time, when the operator turned on
+   `ANIMA_SUNDAY_PROMOTION`). If the schedule is off, release by the approved procedure of releases.md, "The
+   branch `dev` and the act that releases". Expected: the run passes, and `main` has a new merge commit
+   whose first parent is the `main` of before and whose second parent is a `staging` commit.
+5. Open Actions > "release" and find the run of that commit of `main`. Expected: each job passes, and `publish`
+   runs. Then each of the two feeds gives the new version, which is the version that
+   `sh deploy/bin/commit-version origin/main` prints (R-183, R-201).
+6. Leave the Mac application open, or open it again, and wait up to 4 hours (it reads the feed at start and each
+   4 hours, UPD-001). Expected: the banner and Settings > Updates offer the new version. Click "Restart to update".
+   Expected: the application restarts, and Settings > Updates shows the new version and "Up to date".
+7. Do step 6 with the Linux application. Expected: the same result.
 
 Additional acceptance for the existing R7 and U2 scope:
 
@@ -2784,7 +2885,7 @@ Additional acceptance for the existing R7 and U2 scope:
     through the installed `anima` launcher with a test hub. After updating from an older
     installation, verify the launcher still works without reinstalling it.
 
-This entry names "Re-run" and pushes to `main`; each push to `main` is a release when the switch is on (R-198).
+Do not push to `main` for this check: each move of `main` is a public release (R-198). The scheduled promotion, or a release that the operator approved, moves it.
 
 Observation (2026-11-18, evening; 2026-11-19 UTC; read from GitHub by an agent, not a result of the operator):
 the operator started a trial, run 44468487102, from `main` at 9f056a5a with the version `0.0.1`. No approval
@@ -4297,7 +4398,7 @@ job looks from the 3rd of the month after the delete was asked. Wait for that da
 6. Use a Stripe key that may not delete customers and call the job for one more account. The job answers 500, and its
    log says that a customer was not deleted, with no customer id in it.
 
-## HT-273 — The delete of an account that pays for the hub of another person
+## HT-291 — Same check as HT-273
 ## HT-294 — The server for paid hubs does not answer
 
 Status: Open. Private site plan, HUB-D26.
@@ -4320,7 +4421,7 @@ no request reached a pool service with such a server.
    not be moved. Stripe shows no credit note and no refund, and the account is still on the paid plan.
 7. Start the paid server. The account page shows the usage again, and the next daily job sends the warning.
 
-## HT-291 — The delete of an account that pays for the hub of another person
+## HT-273 — The delete of an account that pays for the hub of another person
 
 Status: Open. Requirement: OFR-030 (private site plan, HUB-OF16, HUB-D27).
 
@@ -4412,7 +4513,7 @@ Steps: [phase-3-acceptance.md](plans/phase-3/phase-3-acceptance.md), "Operator s
 | P-13 | GPU metrics on the Apple silicon Mac | The Mac with the push daemon in operation | Open. Steps for the hosted hub: below (R-169) |
 | P-14 | Optional: a real Prometheus scrape | A Prometheus server on the VPN. A Headscale grant (ask first) | Deferred (R-169, 2026-11-18). A Prometheus server on the VPN and a Headscale grant. Before: Open |
 | P-15 | Optional: the API key checks in Settings | A signed-in client | Open. Steps for the hosted hub: below (R-169) |
-| P-17 | The desktop application: the update banner | A build with an older version installed, and a newer release | Open. The same act as REL-1 (R-169): 0.2.1 is installed and 0.2.2 is published. One run gives the result of the two rows |
+| P-17 | The desktop application: the update banner | A build with an older version installed, and a newer release | Open. The same act as REL-1 and as steps 6 and 7 of HT-036 (R-169): the current stable version is installed, and the next promotion of `staging` into `main` publishes a newer one. One run gives the result of the three |
 | P-16 | Last: the T3 log scan of the live hub log | A shell on the VPS, after all other steps | Deferred (R-169, 2026-11-18). The log of the hub on the VPS. Before: Open |
 
 ### One-click
@@ -4643,7 +4744,7 @@ remain open. See the [qualification record](research/spare-computer-os/redesign-
 
 
 
-## HT-191 — Deploy Compose from AnimaOS Hosting
+## HT-369 — Deploy Compose from AnimaOS Hosting
 
 **State.** Open for the Anima client journey.
 The [x86-64 preview qualification](research/spare-computer-os/redesign-implementation.md#x86-64-preview-and-source-snapshot-qualification)
@@ -4717,7 +4818,7 @@ its cgroup limit in the disposable VM. Confirm the build unit reports
 attempt carries `limit_memory` without an image receipt. Projects > Source
 builds should explain that the build ran out of memory.
 
-## HT-192 — Migrate Podman data to Docker Hosting
+## HT-371 — Migrate Podman data to Docker Hosting
 
 **State.** The disposable VM scenarios passed for startup inventory, rootful mixed mounts and rootless Quadlet cutover. The complete generation from `133c9589a` passed Startup candidates on the installed console. A separate [signed delivery and rollback rehearsal](research/spare-computer-os/redesign-implementation.md#signed-delivery-of-the-complete-quadlet-inventory-generation) used that exact generation, a disposable signing key and both migrated workloads. The installed updater held both transitions until Hosting stopped the workloads. Both applications resumed with their data and Docker authority intact after each boot.
 
@@ -4799,7 +4900,7 @@ queue with given facts. No test started Docker or Compose on a real machine, and
 
 **Steps.**
 
-1. Deploy a disposable test application with a named volume on the VM, as in HT-191. Note its application ID.
+1. Deploy a disposable test application with a named volume on the VM, as in HT-369. Note its application ID.
 2. Run `anima containers remove <application ID>`. Note the removal ID. Run
    `anima containers remove-status <removal ID>` until the state is final.
 3. On the VM, run `docker ps -a`, `docker network ls` and `docker volume ls`.
@@ -4896,7 +4997,7 @@ desktop application, against a real hub and machine, or with a screen reader.
 
 **Steps.**
 
-1. Do steps 1 and 4 of HT-263 to have a managed application with a volume, with the setting
+1. Do steps 1 and 4 of HT-262 to have a managed application with a volume, with the setting
    "The hub may delete volumes" off. Open Hosting, Applications.
 2. Select Remove on the row of the application. Read the dialog.
 3. Type the name with a different case. Then type it exactly.
@@ -5049,7 +5150,6 @@ The operator deferred these fifteen checks on 2026-11-18 (R-169: "Approve the so
 | HT-017 | "This machine" with the Anima VPN and NetBird together | A computer of a hosted hub has a link address and no VPN address | Entry below |
 | HT-019 | The VPN role `daemon` on the VPS | The policy of the VPN that the operator leaves | Entry below |
 | HT-024 | A hub restored on a second server from its backup | The operator starts fresh on the hosted hub (R-140). Row 4.2 of the priorities waits for nothing because of this ruling | Entry below |
-| HT-058 | The page Extensions as a tight list and as a grid (EXT-001) | The desktop application of a build that holds the branch `ui/extensions-grid` | Open |
 | O-1, O-2 | RDP | A hosted hub has no RDP session yet (HM-T14) | "Phase 2" above |
 | O-5 | Wake-on-LAN through the site relay | Not possible for a computer of the link (HT-031) | "Phase 2" above |
 | P-1 to P-6 | The deployed image, the T4 probe, and the web client in a browser | The hub on the VPS and its VPN | "Phase 3" above |
@@ -6025,6 +6125,8 @@ Result: Open.
 
 ### HT-102: the account, the plan and the limits of Claude Code and Codex stay on this computer (THR-051, THR-132)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `threads/accounts`, on top of `threads/runner` (version 3.1 of
 [agent-threads.md](proposals/agent-threads.md)). The two adapters read what each program says about its account. Codex
 gives the name, the plan and the limits (`account/read`, `account/rateLimits/read` and its notices). Claude Code gives
@@ -6050,7 +6152,7 @@ of Codex show again only when a new Codex thread starts. The limits come back wi
    Expected: "No program of this computer said its account yet": the accounts were not saved.
 5. Do steps 1 and 3 on `pop-os`.
    Expected: the same.
-### HT-103: the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21)
+### HT-103: Same check as HT-099
 ### HT-099: the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21)
 
 Built on the branch `threads/runner` (the call `folder` of the runner, the first line of a new thread, and the output of
@@ -6300,7 +6402,7 @@ with the real hub, its database and a revoked token.
 
 Result: Open.
 
-### HT-094: the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3)
+### HT-094: Same check as HT-084
 ### HT-084: the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3)
 
 Built on the branch `metrics/battery`: `crates/daemon-core/src/readings/batteries.rs` (the rules of the files of
@@ -6420,6 +6522,8 @@ Result: Open.
 
 ### HT-123: the model library on a real hub (compute plan L1-4)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Branch `compute/l1-4`. On 2026-11-20 the build session ran the database tests with the throwaway PostgreSQL of the
 gates: the 14 tests of `fleet::compute::library` (the alias change, the stored files, the approved sources, the
 publisher approval by setting and actor), the 10 key-root tests, the 24 contract tests of the hub and the 500 tests of
@@ -6462,6 +6566,8 @@ Result: Open.
 
 ### HT-081: one Storage row for each disk of a Mac (MET-027, MET-031)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `metrics/mac-storage`: `crates/daemon-core/src/readings/apfs.rs` makes one drive of each APFS
 container from `df -P -k` (the data volume, or else the first mount of the operator, stands for it), the daemon and
 the SSH collector of the hub use it on macOS, and the wrappers of iOS apps and the device file system of Xcode are no
@@ -6479,6 +6585,8 @@ section for a real Mac.
 3. Open a Linux device that has drives in Anima.
    Expected: its Storage rows are as before; beside each mount the bytes used and the share.
 ### HT-082: the link program on Windows (HM-T15, HMD-050)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/hm-t15-windows-link`: `link/build.sh` builds `bin/anima-link-windows-amd64.exe` and
 `bin/anima-link-windows-arm64.exe`; the Windows application carries the amd64 program from
@@ -6620,6 +6728,8 @@ that is not on the network of Anima or your local network (OD-HOST-53). Do each 
    the project stays.
 ### HT-106: the log of the daemon in a file on macOS and in the journal on Linux (MET-019, R-312)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `daemon/push-retry-log`: the LaunchAgent (`crates/daemon/units/ing.anima.daemon.plist`) sets
 `ANIMA_DAEMON_LOG=file`, and the daemon then writes its log to `~/Library/Logs/Anima/anima-daemon.log`
 (`crates/daemon/src/report/log_file.rs`). At 1 MiB the file becomes `anima-daemon.log.1` and a new file starts.
@@ -6677,6 +6787,8 @@ the heights in a real window, the scroll of the list, or the keyboard and the sc
    again, the page fills the window with no scroll bar of its own.
 ### HT-118: D-4 of the deploy tests gives 504 for 502 on a busy machine
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 For: the owner of the deploy tests (`deploy/test/localapi-server.test.ts`). R-332 permits a
 documents-only push with this one failure until it is corrected.
 
@@ -6693,6 +6805,8 @@ Steps:
 2. After a correction, run step 1 again five times. Expected: D-4 passes each time.
 
 ### HT-122: log_007 of the hub takes too long on a busy machine
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 For: the owner of the redaction of the hub (`crates/hub/src/fleet/events/redaction/tests/values.rs`). The test is not
 changed.
@@ -7141,6 +7255,8 @@ For the remaining checks, use the page when W4 is available. The remote query an
 Result: Open.
 ### HT-164-bootstrap: One-action local SSH setup (OS3-R12)
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on `access/ssh-bootstrap`. The shared helper is called by the desktop SSH switch and `anima link enable-ssh`. Native macOS and Windows installation and system authorization dialogs have not been verified. The operator waived the Mac-before-push check for this change.
 
 1. On an enrolled computer without an active SSH server, turn on SSH in Settings. Approve the operating system’s administrator prompt.
@@ -7212,6 +7328,8 @@ What the sidebar of Code shows in the installed application. The gallery picture
 Result: Open.
 
 ### HT-155: the icons of the Devices list (R-393, R-395)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Not built yet (Phase I of ui-site-language-plan.md). The entry is here so that the look is checked when it is built.
 
@@ -7299,6 +7417,8 @@ The daemon part (U14 of daemon-and-hub-update-plan.md, R-382) is built on the br
 
 Result: Open.
 ### HT-158: a Codex thread of the new form reads as it ran (R-402)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `threads/codex-rollout-items`. The tests read rollouts that were made by hand in the shapes of Codex
 0.13x; nobody has read a real rollout of the new form in the application.
@@ -7427,6 +7547,8 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
 
 ### HT-217: the fit of each variant on each machine, and the Library of Hosting > Models
 
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
+
 Built on the branch `compute/l1-20` (task L1-20; FIT-001, FIT-004, FIT-005, CAP-011): `Query.modelFits` in the hub
 (`crates/hub/src/fleet/compute/graphql/fits.rs`, over the estimate of `crates/hub/src/fleet/compute/placement/machine.rs`),
 `anima model fit`, the MCP tool `anima_model_fit`, and the page Hosting > Models > Library
@@ -7455,7 +7577,7 @@ no test shows that a model that the page says fits does load and run in that mem
 5. Choose 32K, then Fits a machine.
    Expected: the badges change to the fits of step 2 for a 32K context; a model that fits no machine leaves the list.
 6. Press Pull on a variant that fits `pop-os`.
-   Expected: the copy appears in Hosting > Models in the group of `pop-os` with the state Waiting (HT-219
+   Expected: the copy appears in Hosting > Models in the group of `pop-os` with the state Waiting (HT-214
    continues from there).
 7. Load a variant that the page says fits on the GPU of `pop-os`, at the context of step 4, in llama.cpp or Ollama on
    that machine.
@@ -7467,7 +7589,7 @@ no test shows that a model that the page says fits does load and run in that mem
    Expected: the line says "In memory · pin asked" and the button says Unpin at once; after the report the line says
    "In memory · pinned", and `anima model copies --device pop-os` shows the same pin in its column LOAD. Press Unpin.
    Expected: the same steps back to the idle time, which stays what it was.
-### HT-220: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
+### HT-220: Same check as HT-215
 ### HT-215: the running daemon claims model work on `pop-os`, and the switch at the machine stops it
 
 Built on the branch `compute/l1-6d` (task L1-6d of compute-plan.md; USE-004, CAG-002, CAG-003; SF-259, SF-294, SF-317;
@@ -7619,6 +7741,8 @@ CLI refused validation and the hub created no job. After the load, the hub recor
 The check remains Open for the Mac, NVIDIA and AMD GPU, runtime replacement and multi-release evidence.
 
 ### HT-177: AMD UMA graphics do not show a dedicated VRAM warning (MET-007)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on `fix/amd-integrated-vram`. Synthetic sysfs tests cover the daemon and SSH reader.
 The installed daemon, hub and client still need this check together on real hardware.
@@ -7815,6 +7939,8 @@ tests use a fake hub; nobody has seen it with real machines.
 Result: Open.
 
 ### HT-179: an open Compose project says where it was started from (task H15; HOST-030)
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/h15-project-files`: Hosting > Applications reads the folder and the files of each Compose
 project, as the Docker labels give them, and shows them when the project is open. The tests use a fake hub; nobody has
@@ -8402,6 +8528,32 @@ Enroll through a test hub over HTTPS and permit a disposable project.
 3. Renew the credential through the test hub. Confirm a new command reaches the original provider and returns one receipt.
 4. Stop the system unit. Confirm the daemon, holder and provider exit. Revoke the test enrollment and remove its authority.
 
+## HT-351 — The switch "Threads may start here" and its folders
+
+State: Open.
+
+TH33 of [agent-threads.md](proposals/agent-threads.md) adds `anima-daemon threads here <on | off>` and
+`anima-daemon threads folders [<folder>...]` (`crates/daemon/src/remote_code/start_here.rs`), and a refusal line of
+the hub in `runner.log`. Tests prove the settings file, the real paths, the policy that reads them and the command
+line. They do not prove a real hub, a real provider or the installed daemon.
+
+Use the setup of HT-207 with two disposable folders, `allowed` and `other`, each a Git repository that the hub offers
+as a project. Run each command as the login user of the daemon.
+
+1. Before any command, try to start a remote thread in `allowed`. Expected: the device offers no project and no
+   thread starts, because the switch is off by default.
+2. Run `anima-daemon threads here on`. Expected: it says that threads may start here and that no folder is permitted
+   yet. A start still does not run.
+3. Run `anima-daemon threads folders <path of allowed>`. Expected: it prints the real path of `allowed`. Within one
+   minute the device offers `allowed` and not `other`. Start a thread in `allowed`: it starts.
+4. Ask the hub to start a thread in `other` (for example with a test hub that sends a claim for it). Expected: no
+   program starts; `~/.config/anima-daemon/threads/runner.log` (or the daemon folder of the Mac) has a line with
+   `"kind":"refusal"`, `"source":"hub"` and a fixed word, and no path and no prompt text.
+5. Run `anima-daemon threads here off` while the thread of step 3 works. Expected: the thread ends its turn; a new
+   prompt from the phone is refused with "threads off", and the device offers no project.
+6. Run `anima-daemon threads folders` with no folder, then `anima-daemon threads here on`. Expected: it says that no
+   folder is permitted, and no start runs.
+
 ## HT-208 — Mobile Code conversation layout
 
 State: Open.
@@ -8756,6 +8908,8 @@ They do not exercise cancellation with the GitHub Actions token.
    The next train can advance it after all of its required jobs pass.
 
 ## HT-319 — The Compose file of an application from a repository, and a followed branch
+
+Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).
 
 Built on the branch `hosted/h23-repo-source` (task H23, HOST-039, R-760): Deploy Compose in Hosting, and
 `anima containers apply --from <repository> --ref <branch or commit> <path>`, read the Compose file at one commit of a
@@ -9165,6 +9319,298 @@ Steps, with a computer that runs the daemon with the transcripts of agent thread
 
 Result: Open.
 
+## HT-340 — The GitHub events that start a bot of Code, read through the App of the hub (TH191)
+
+Status: Open. Related: TH191 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-267 to THR-269,
+OD-THR129, OD-THR130.
+
+Built on the branch `bots/th191-events`: the reader `bots::events` of the hub reads each repository of a bot that
+listens to an event, each 60 seconds, through the GitHub App of the source account of the project. It records each
+mention of `@anima-<name>`, each label `anima-<name>` and each failed workflow run of a branch of the repository as a
+trigger of the bot. The tests used a stand-in for the API of GitHub. Nobody has run the reader against a real
+installation of the App, real comments, real labels or a real failed run, or checked its use of the rate limit. No
+run starts yet (TH193): an event of an account on the list waits.
+
+Steps, with a hub whose project has a repository of a source account with the GitHub App, and `anima` signed in with
+a login token:
+
+1. Run `gh api user --jq .id` to get the numeric ID of your GitHub account. Make a bot of the project that listens to
+   MENTION, LABEL and FAILED_WORKFLOW_RUN. In the Anima app, open the bot in Code and add your ID to "Who may ask"
+   (R-771: the command line cannot; until the screen of TH196 exists, this step waits for it).
+   Expected: `anima code bot show <bot>` lists your ID under "Who may ask". `anima code bot askers <bot> <your ID>`
+   exits with an error that says only the person in the Anima app or a browser can do it.
+2. In the repository, write a comment `@anima-<name> please look` on an issue. Wait two minutes and run
+   `anima code bot triggers <bot>`.
+   Expected: one trigger MENTION for `issue#<number>` with your ID and login, outcome WAITING, reason
+   TERMS_NOT_CONFIRMED (or HUB_SIGN_IN_MISSING after the terms are confirmed). No text of the comment shows.
+3. Wait two more minutes and run the command again.
+   Expected: still one trigger for that comment.
+4. Add the label `anima-<name>` to a pull request. Push a commit that fails a workflow to a branch of the repository.
+   Wait two minutes.
+   Expected: a trigger LABEL for `pull#<number>` and a trigger FAILED_WORKFLOW_RUN for `run#<id>`, with no author.
+5. From a second GitHub account that is not on the list, write `@anima-<name>` in a comment. Wait two minutes.
+   Expected: a trigger MENTION with outcome REFUSED and reason NOT_ON_LIST, with the ID of the second account.
+6. Run `anima code bot pause <bot>`, write one more mention from your account, and wait two minutes.
+   Expected: a trigger with outcome SKIPPED and reason PAUSED; `anima code bot show <bot>` counts one skipped event.
+7. Read the log of the hub for the time of the steps.
+   Expected: no line holds the text of a comment, a login or an email address.
+## HT-339 — The schedule of a bot of Code against a real node and a real clock (TH190)
+
+Status: Open. Related: TH190 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-264 to THR-266,
+OD-THR133.
+
+Built on the branch `bots/th190-schedule`: the schedule `bots::schedule` of the hub reads each bot each 30 seconds and
+writes one trigger SCHEDULE for the last time of its schedule that came. The tests used a fixed clock and stand-in
+facts of the node. Nobody has run the schedule on a hub that runs for days, across a real change of daylight saving
+time, or with a real node whose daemon reports its switches. No run starts yet (TH193): a ready bot waits with
+RUNNER_NOT_READY.
+
+Steps, with a hub, `anima` signed in with a login token, and a node with the daemon whose switch "Threads may start
+here" is on with the folder of a repository of a project in its list:
+
+1. Make a bot on that node and folder with a schedule of each hour (`everyHours` 1) in your time zone, and confirm its
+   terms. Run `anima code bot show <bot>`.
+   Expected: the next time is the next full hour of your clock, and five times show, one hour apart.
+2. Wait until five minutes after the next full hour, and run `anima code bot triggers <bot>`.
+   Expected: one trigger SCHEDULE for that hour, outcome WAITING, reason RUNNER_NOT_READY.
+3. Wait one more hour and run the command again.
+   Expected: a second trigger for the next hour, outcome REFUSED, reason PENDING_FULL.
+4. On the node, run `anima-daemon threads here off`. Wait for the next full hour and five minutes.
+   Expected: no new WAITING trigger; the new trigger is REFUSED with THREADS_OFF (or PENDING_FULL while the first
+   time still waits).
+5. Stop the daemon of the node for more than 24 hours, then start it, and read the triggers.
+   Expected: the first trigger is REFUSED with WAITED_TOO_LONG; each hour wrote at most one trigger.
+6. Run `anima code bot pause <bot>`, wait for the next full hour and five minutes, and run `anima code bot show <bot>`.
+   Expected: a trigger SKIPPED with reason PAUSED, one skipped trigger counted, and no next time.
+7. Read the log of the hub for the time of the steps.
+   Expected: no line holds the instructions of the bot.
+## HT-343 — The copy of a sign-in on the hub, its removal and the install of a program (TH204)
+
+Status: Open. Related: TH204 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-264, THR-290,
+R-766.
+
+Built on the branch `bots/th204-hub-runner`: the table `bots.hub_sign_ins` (migration 1102), the sealed store of the
+copies in `crates/hub/src/fleet/bots/sign_ins.rs`, the runner files in `crates/hub/src/fleet/bots/runner/`, the K1 roots
+`hubAgentSignIns` and `removeHubAgentSignIn`, the commands `anima code bot sign-ins` and `anima code bot remove-sign-in`,
+and the backup exclusion in `deploy/backup/backup.sh` and `crates/anima-database/src/backup.rs`. The tests used a
+throwaway key, a marker in place of a sign-in, and a local server in place of a vendor recipe. They did not cover a real
+sign-in of Claude Code or Codex, a real program that reads the file that the runner writes, a real install recipe, or the
+size of a real small hosted hub.
+
+The copy from a node is not built: it waits for the change of K8 and K10 and its ruling. Until then, only steps 4 to 7
+can be done.
+
+Steps, on the hosted hub, with a computer that runs the daemon and is signed in to Codex:
+
+1. In Code, copy the sign-in of Codex from that computer to the hub.
+   Expected: Code in the Anima app shows `codex`, the ID of the computer and the time; nothing shows a token.
+   `anima code bot sign-ins` exits with an error that says only the person in the Anima app or a browser can read
+   them (R-771).
+2. Make a bot of Codex on the hub and confirm its terms.
+   Expected: the bot is Active. If the hub is small, the confirmation asks you to accept the load first.
+3. Run the bot once.
+   Expected: Codex starts on the hub as the hub user, signed in, with no sign-in prompt.
+4. In Code in the Anima app, remove the sign-in of Codex on the hub and confirm.
+   Expected: the copy is gone. `anima code bot list` shows the bot of Codex on the hub as BROKEN (HUB_SIGN_IN_MISSING).
+5. Remove it again.
+   Expected: the app says that the hub held none.
+6. Run `anima code bot remove-sign-in codex`, then call `removeHubAgentSignIn` with an API key, and through an MCP client
+   that declares an AI agent.
+   Expected: the command exits with the error of R-771 and sends nothing; FORBIDDEN for the key and the agent;
+   no MCP tool for either root is listed.
+7. Run the daily backup and then the restore drill (`deploy/backup/README.md`).
+   Expected: the drill passes; `pg_restore --list` of the dump names `TABLE bots hub_sign_ins` and no
+   `TABLE DATA bots hub_sign_ins`.
+
+Result: Open.
+
+## HT-347 — The runner as user 10003 in its container: the users, the capabilities and the clean-up (TH216)
+
+Status: Open. Related: TH214, TH215 and TH216 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Sections 2.2, 3, 6 and 7, R-772.
+
+Built on the branch `runner/th215-th216`: the crate `crates/anima-runner` (the supervisor, its helpers `prepare`, `clean`,
+`stage`, `credential` and `health`, and the install of K12 Section 6), and the hub end of the channel in
+`crates/hub/src/fleet/bots/runner/channel/`. The tests ran the supervisor as the user of the test, with no change of user,
+an empty fake `/proc`, folders in a temporary folder and a drive that does not start a vendor program. They did not cover:
+the change to 10003 with `SETUID`, `SETGID` and `KILL` under Docker with `no-new-privileges`, a run as a different user, the
+folders `/runs` and `work/` with mode 1733, a real `/proc`, a real install recipe (the catalogue is empty until BI2a and BI2b
+land), and the image and the compose service, which are TH214.
+
+The container is not built: it waits for TH214. Do these steps when TH214 is merged.
+
+Steps, on a test hub with the service `runner`:
+
+1. Start the stack and run `anima code runner`.
+   Expected: "State: READY" and "The runner takes runs.", or "WAITING_EGRESS" until the firewall step is done (HT-348).
+2. In the container of the runner, run `grep -E 'Uid|Cap(Inh|Prm|Eff|Amb)' /proc/1/status`.
+   Expected: the user is 10003; the permitted and effective sets hold only `SETUID`, `SETGID` and `KILL` (`0xe0`); the
+   inheritable and ambient sets are 0. `cat /proc/1/environ` as a different user is refused.
+3. Run `ls -ld /runs /var/lib/anima-runner/work` in the container.
+   Expected: each folder is `drwx-wx-wt`, owned by 10003.
+4. Start a run on the hub with a test bot. While it runs, run `ps -o user,pid,comm -e` in the container and read
+   `/proc/<pid>/status` of the program.
+   Expected: the program runs as a user from 10100 up; its capability sets are all 0; `NoNewPrivs` is 1.
+5. As that run user (`docker exec -u <uid> ...`), try to read the token file, `/proc/1/mem`, and the home of a different slot.
+   Expected: each read is refused.
+6. Wait for the run to end, then run `ps -e -o user` and `find / -xdev -uid <uid> 2>/dev/null` in the container.
+   Expected: no process and no file of the run user is left. The end of the run shows the clean-up "deleted".
+7. Stop the container with `docker stop` while a run is active.
+   Expected: the run ends with the cause `update`; `anima code runner` shows DOWN, then READY after a start.
+
+Result: Open.
+
+## HT-348 — The egress probe of the runner in a real network (TH216)
+
+Status: Open. Related: TH214 and TH216 of [agent-threads.md](proposals/agent-threads.md), K12 Section 2.4.
+
+Built on the branch `runner/th215-th216`: `crates/anima-runner/src/egress.rs` probes the gateway of the container on port 443,
+the metadata address and two private addresses, each with a wait of 3 seconds. A refused or a reset connection counts as an
+answer. The tests judged fixed answers; they did not open a connection in a real network with and without the firewall rule
+of TH214.
+
+Steps, on a test hub with the service `runner`:
+
+1. Start the stack without the firewall step of TH214, and run `anima code runner`.
+   Expected: the egress is OPEN; a start of a run on the hub is refused with `egress_open`.
+2. Do the firewall step, wait one minute (the survey runs each 60 seconds), and run `anima code runner` again.
+   Expected: the egress is RESTRICTED and the state is READY.
+3. From the container of the runner, as a run user, try `curl -m 5 https://github.com` and `curl -m 5 http://169.254.169.254`.
+   Expected: the first answers; the second times out.
+
+Result: Open.
+
+## HT-349 — The install of an agent program in the runner container (TH217)
+
+Status: Open. Related: TH217 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Section 6, BOT-062, BOT-063, R-772.
+
+Built on the branch `runner/th217-th218`: the install in `crates/anima-runner/src/install.rs` (moved from the hub), one
+install at a time from a bounded queue, the end of the process group and then of each process of the install user through
+`/proc` at each end of an install, and a client that follows no redirect and refuses a 3xx before the body. The hub holds no
+install code. The tests ran the install as the user of the test against a local server, with a fake `/proc`; they did not
+cover the change to user 10004, a real `/proc` of the container, a real vendor recipe (the catalogue is empty until BI2a and
+BI2b land), or a real redirect of a vendor address.
+
+Steps, on a test hub with the service `runner` and a recipe in the catalogue:
+
+1. Ask the hub to install the program of the recipe, then run `anima code runner`.
+   Expected: the program and its version are listed as installed; the log of the runner has one line
+   `runner.install.script` with the source address and the SHA-256, and no other content of the script. The audit
+   log of the hub holds `agent.install` with the program, the version, the outcome, the same source and the same
+   SHA-256.
+2. In the container of the runner, run `ls -ln /var/lib/anima-runner/programs`.
+   Expected: the folder of the version is owned by 10004.
+3. Change the recipe in a test build so that its script starts `setsid sleep 600 &` and then exits, and install again.
+   Expected: after the install, `ps -e -o user,pid,comm` in the container shows no process of user 10004.
+4. Point the source of a test recipe at a web server that answers `302` to a second address, and install.
+   Expected: the install fails with the cause `download`; the log of the second server shows no request.
+
+Result: Open.
+
+## HT-350 — A copied sign-in on the hub over one day (TH218)
+
+Status: Open. Related: TH218 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3,
+[contracts/hub-runner.md](../contracts/hub-runner.md) (K12) Section 8, OD-THR156, OD-THR157, R-772.
+
+Built on the branch `runner/th217-th218`: the revision `copy` of `bots.hub_sign_ins` (migration 1103), the opened copy for
+the frame `start` (`runner::start_sign_in`), the read of the login file of a run each 5 minutes and at its end through the
+helper `read-sign-in`, the frame `refresh` and the task of the hub that seals it again with the first-wins rule and the
+audit entry `agent.sign_in.refresh`, the new revision in `refreshAck` that the next refresh of the run names, a revision
+from a sequence that never repeats, the last refresh of a run that passes within the 4 minutes, the frame `forgetSignIn` after a removal, a deletion of the node and a revoke of its
+daemon token (cause `device_revoked`). The tests used a marker in place of a sign-in, a drive that writes the login file,
+and a hub played by the test. They did not cover a real program that refreshes its tokens, a vendor that replaces the
+refresh token, two runs of one program at one time, or a day of use. A run on the hub needs TH193; until then only steps 5
+and 6 can be done.
+
+Steps, on a test hub with the service `runner`, with a computer that runs the daemon and is signed in:
+
+1. Copy the sign-in of the program from that computer to the hub (TH205), and start a bot run on the hub that lasts at
+   least 15 minutes.
+   Expected: the run starts signed in. `SELECT copy FROM bots.hub_sign_ins` gives the revision of the copy.
+2. Leave the run for a day of normal use, with runs started each few hours, and one run that lasts more than an hour.
+   Expected: each run starts signed in. When the program refreshed its tokens, the audit log holds
+   `agent.sign_in.refresh` with the program, the node and the new revision, and no token; a long run that refreshes
+   twice writes two entries with increasing revisions, and the next run starts signed in. No log line of the hub or the
+   runner holds a token.
+3. Start two runs of the same program at one time and let both refresh.
+   Expected: one `agent.sign_in.refresh` entry for that revision; the next run starts signed in.
+4. While a run lives, remove the sign-in in Code in the Anima app.
+   Expected: the run ends at once with the cause `sign_in_removed`; the bot is BROKEN (HUB_SIGN_IN_MISSING).
+5. Copy the sign-in again, then sign out of the program on the computer.
+   Expected: the copy is gone (TH205), with the cause `signed_out`.
+6. Copy the sign-in again, then revoke the daemon token of the computer in the Anima app.
+   Expected: the copy is gone; the audit log holds `agent.sign_in.remove` with the cause `device_revoked`.
+7. After each end of a run, run `find /runs -type f` in the container of the runner.
+   Expected: nothing; no login file is left.
+
+Result: Open.
+
+## HT-355 — Copy a real sign-in from a Linux node to the hub (TH205 to TH207)
+
+Status: Open. Related: TH205, TH206 and TH207 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.2,
+[contracts/daemon-push.md](../contracts/daemon-push.md) (K8) Section 14, OD-THR145, R-770, R-771.
+
+Built on the branch `bots/th205-sign-in-copy`. The hub: the book of open requests, the routes
+`POST /daemon/v1/sign-ins/requests` and `POST /daemon/v1/sign-ins/copy`, `copyAgentSignInToHub`, `agentSignInSources`,
+and `Batch.signIns`, which deletes a copy on `signed_out`. The daemon: the switch file `sign-in-copy.json` and
+`anima-daemon sign-ins allow|deny <program>`, the report of the sign-in state from the exit code of
+`claude auth status` and `codex login status` (10 seconds at most, each five minutes), the long request, and the read of
+`~/.claude/.credentials.json` or `~/.codex/auth.json` with the checks of Section 14.4 on the open descriptor. The command:
+`anima code bot copy-sign-in` and `anima code bot sign-in-sources`. The tests used a marker in place of a sign-in, files
+made by the test, and a hub or a daemon played by the test. They did not cover a real vendor program, the meaning of
+the exit codes of its status command, a real home folder, a sign-out by the program, or a day of use.
+
+Steps, on a test hub, with a Linux computer whose daemon runs as the person and is signed in to the program:
+
+1. On the hub, run `anima code bot sign-in-sources --program codex`.
+   Expected: the computer shows with SIGN-IN `SIGNED_IN` and COPY `OFF`, and the next step names
+   `anima-daemon sign-ins allow codex`.
+2. Sign out of the program on that computer (`codex logout` or `claude auth logout`), wait five minutes, and run step 1
+   again. Expected: SIGN-IN `SIGNED_OUT`. Sign in again; within five minutes it is `SIGNED_IN`. If the state is
+   `UNKNOWN` while the program is signed in or out, the exit codes of the status command are not the ones that the
+   daemon reads (0 signed in, 1 signed out): write down the code that the command gave (`echo $?`).
+3. Run `anima code bot copy-sign-in --program codex --from <computer>` before the switch is on.
+   Expected: the hub answers within 20 seconds that the computer is down or does not permit a copy, with the command.
+4. At the computer, run `anima-daemon sign-ins allow codex`, then step 3 again and confirm.
+   Expected: it prints the program, the computer and the time, and no value. `anima code bot sign-in-sources` shows COPY
+   `PERMITTED`. The audit log holds `agent.sign_in.copy` with no value. `journalctl --user -u anima-daemon` and the logs of
+   the hub hold no part of the login file.
+5. Run step 4 again with `chmod 644` on the login file, then with the file replaced by a symbolic link to a copy of it.
+   Expected: each time the hub says that the file has an owner, a mode or a link that Anima does not accept; nothing is
+   copied. Restore the file with mode 0600.
+6. Sign out of the program on the computer and wait five minutes.
+   Expected: the copy on the hub is gone, and each bot on the hub with that program shows Broken (HUB_SIGN_IN_MISSING).
+7. On a Mac with the daemon, run step 1 with `--program claude-code`.
+   Expected: COPY `UNSUPPORTED`; the app shows the node in grey with the sentence about the Keychain.
+8. Copy the sign-in again, use the program on the computer and on the hub (with TH193) for one day.
+   Expected: the computer stays signed in. If a refresh on the hub signs the computer out, or the reverse, write it
+   down: Section 6.15.2 names this risk, and TH198 reads the result.
+
+Result: Open.
+
+## HT-354 — The chooser of the node of a copied sign-in in the app (TH207)
+
+Status: Open. Related: TH207 of [agent-threads.md](proposals/agent-threads.md), the mockup
+[code-bots](mockup/code-bots/index.html), PLN-019.
+
+Built on the branch `bots/th205-sign-in-copy`: the place "the hub" of a bot with no copy of the sign-in of its program
+lists the nodes that report the program, each with "Copy"; a node that cannot give a copy is grey with the sentence of
+the contract. The component tests ran in jsdom. The comparison with the mockup was made by reading the layout code, not
+by a rendered window, so the look of the list at 1440 x 900, at 720 px and on a phone is not checked.
+
+Steps, with a bot whose place is the hub and a hub with no copy of its program:
+
+1. Open the bot in Code in the Anima app at 1440 x 900, dark and light.
+   Expected: under "The hub has no copy of the ... sign-in", one row for each node, the nodes that can give a copy first;
+   a node that is off or unsupported is grey, with its sentence under its name and its "Copy" button inactive.
+2. Select "Copy" of a permitted node.
+   Expected: a question names the node and the program; "Copy" in it copies, and the place then shows "The hub has a copy".
+3. Repeat step 1 at a width of 720 px and on a phone.
+   Expected: the rows wrap without overlap, and each button can be reached.
+
+Result: Open.
+
 ## HT-323 — The nightly and the stable app each keep their own device link
 
 Status: Open. Plan: B8w of projects-and-builds-plan.md. Ruling: R-764.
@@ -9202,5 +9648,1315 @@ Steps, on a Mac:
 4. Quit the nightly. Quit and open the stable app. Run the `grep` of step 3 again.
    Expected: the line still names `link-nightly.sock`. In the stable app, the device of this computer of before shows no
    new metrics.
+
+Result: Open.
+
+## HT-341 — The session references of two computers, and a read of one through the hub (TH200)
+
+Status: Open. Related: TH200 of [agent-threads.md](proposals/agent-threads.md) Section 6.16, THR-286 to THR-288,
+K8 Section 13. It waits for TH202 (the daemon side): until TH202 is built, no daemon sends references or answers a read.
+
+Built on the branch `sessions/th200-index`: the hub stores the references that a node pushes in `sessionReferences`
+(migration 1084), the K1 queries `agentSessionReferences` and `agentSessionContent`, the K8 routes
+`/daemon/v1/sessions/reads` and `/daemon/v1/sessions/content`, and the command `anima code sessions list` (TH201 moved it from `anima agents hub-sessions`). The tests
+used a throwaway PostgreSQL and requests in one process. They did not cover two real computers, a real network, a hub
+that restarts while a read waits, or the time that a real node takes to answer.
+
+Steps, with a hub, two computers that run the daemon with TH202, and Claude Code or Codex sessions on each:
+
+1. Run `anima code sessions list`.
+   Expected: the sessions of both computers, the last active first, with a title and a time; no prompt or reply text.
+2. Run `anima code sessions list --node <first computer>`.
+   Expected: only the sessions of that computer.
+3. On the first computer, start a new session, wait one minute, and run step 1 again.
+   Expected: the new session is in the list; a session that you deleted on that computer is not.
+4. Signed in to the hub as a person, run `anima code sessions show <id>` for one reference of the first computer.
+   Expected: state `READ` and the entries of that session, in order.
+5. Stop the daemon of the first computer, wait one minute, and ask again.
+   Expected: state `NODE_DOWN` within 15 seconds, no entries, and no error.
+6. Run `anima code sessions show <id>` with an API key of scope READ.
+   Expected: the command refuses at once and names a person login; `agentSessionReferences` with the same key gives the list.
+7. Read the log of the hub (`docker compose logs hub`) and search for a word of the session from step 4.
+   Expected: the word is not in the log.
+
+Result: Open.
+
+## HT-342 — The daemon of a real computer reports its sessions and answers a read (TH202)
+
+Status: Open. Related: TH202 of [agent-threads.md](proposals/agent-threads.md) Section 6.16, THR-286 to THR-288,
+K8 Section 13, OD-THR19. The hub side is HT-341.
+
+Built on the branch `sessions/th202-daemon`: `anima-daemon run` reads the session files of Claude Code and Codex of its
+user each 30 seconds (`crates/daemon/src/runtime/node_sessions/`, the reader of stage 1a moved to
+`crates/agent-threads/src/sessions/files.rs`) and sends the references in `sessionReferences`. While the switch
+`shareTranscripts` of `thread-sync.json` is on, it holds `POST /daemon/v1/sessions/reads` and answers each read from
+disk. While the switch is off, it still holds that request and answers each read `not_shared` with no entries, before it
+opens a session file (R-769). The tests used session files in temporary folders and a fake hub in the same process. They did not cover the
+session files that real programs write today, a home with thousands of sessions, a real network, the link socket, a
+daemon that runs for hours, or the time of a read of a large session.
+
+Steps, with a hub with TH200, a computer that runs the daemon with TH202, and sessions of Claude Code and Codex on it,
+also one that you started in a terminal and not in Anima:
+
+1. Leave `shareTranscripts` off. Wait one minute and run `anima agents hub-sessions --device <this computer>`.
+   Expected: the sessions of both programs, also the one from the terminal; each with a title and its times, and the
+   repository name when the folder has one; no prompt text past the first line, no reply, no path.
+2. Ask `agentSessionContent` for one of these sessions, and run `anima code sessions show <reference ID>`.
+   Expected: state `NOT_SHARED`, no entries, and the command says "Not shared on <this computer>", not "which is
+   down": the content stays on the computer while the switch is off. Stop the daemon and ask again: `NODE_DOWN`.
+3. Turn `shareTranscripts` on (`{"shareTranscripts": true}` in `thread-sync.json` of the daemon), wait one minute,
+   and ask again.
+   Expected: state `READ` and the newest entries of the session, at most 64, in order.
+4. Add the folder of one session to `excludedFolders` of `agent-usage.json`, wait one minute, and run step 1 again.
+   Expected: that session is not in the list, and a read of it gives `GONE`.
+5. Set `"off": true` in `agent-usage.json` and wait one minute.
+   Expected: the list of this computer on the hub is empty.
+6. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) for a word of the
+   session of step 3.
+   Expected: the word is not in the log.
+## HT-344 — The daemon continues a real session of Claude Code and of Codex (TH209)
+
+Status: Open. Related: TH209 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, K10 Section 6.5
+(`session`, `unattended`, `session_unknown`), R-770, OD-THR150. The hub side is TH208 and the commands
+are TH211.
+
+Built on the branch `sessions/th209-daemon-resume`. The daemon accepts the members `session` and `unattended` of an
+`agent_thread` item (`crates/daemon/src/remote_code/wire.rs`). It checks them at the claim and again before the start
+(`crates/daemon/src/remote_code/policy.rs`, `crates/daemon/src/runtime/node_sessions/reads.rs`). The session must be in
+the list of this computer for its program and in the folder of the start. An unattended start needs the switch
+"takes work". The runner starts Claude Code with `--resume <session>` and sends `thread/resume` to Codex. The tests used
+made programs, session files in temporary folders and a fake hub. They did not cover the real programs that resume a
+session that a person started in a terminal, whether Codex honours the profile of THR-041 on `thread/resume`
+(SF-444: until it is measured, the daemon refuses a Codex resume in Ask or Accept edits in a folder
+that holds the folder of the daemon), or a real hub.
+
+Steps, with a hub with TH208, a computer whose daemon has TH209, "Threads may start here" on with the folder `F` in
+its list and a project for `F`, and `shareTranscripts` on:
+
+1. In a terminal in `F`, start `claude` (not through Anima). Write "Remember the word KIWI." and end the session.
+   Wait one minute, then run `anima code sessions list --node <this computer>`.
+   Expected: the session is in the list.
+2. Run `anima code sessions import <reference>`, then, with your login, `anima code sessions start --on <this computer>
+   --program claude_code --project <repository of F> --continue <reference> --prompt "Which word did I ask you to
+   remember?"`.
+   Expected: the start is `started`. The thread answers KIWI. In `~/.claude/projects/`, the file of that session grows
+   and no new session file is made for this start.
+3. Repeat steps 1 and 2 with `codex` in a terminal in `F`, `--program codex` and the word PLUM.
+   Expected: the thread answers PLUM. The rollout of that Codex thread grows, and no new rollout is made.
+4. In the thread of step 2, write "Run `env` and show me each name that starts with ANIMA_".
+   Expected: no such name.
+5. Delete the session file of step 1. Wait one minute, then run step 2 again with a new prompt.
+   Expected: the start is `refused`. `threads/runner.log` in the folder of the daemon has a line of the source `hub`
+   with "hub start refused: session unknown here". No program started.
+6. Run `anima-daemon work off`. Start a new session on this computer with an API key, through the MCP tool
+   `anima_code_session_start`.
+   Expected: the hub refuses at admission, or the start is `refused` and `threads/runner.log` has "hub start refused:
+   this machine takes no work". Run `anima-daemon work on` after the check.
+7. Search the log of the daemon (`journalctl --user -u anima-daemon`, or the log file on a Mac) and
+   `threads/runner.log` for KIWI, PLUM and the identifiers of the two sessions.
+   Expected: none of them is there.
+8. Measure the profile of THR-041 on `thread/resume` (SF-444). Make a folder `H` and in it a
+   folder `H/scratch-daemon` that stands for the folder of the daemon. Run `codex app-server` by hand in `H`, start a
+   thread with `thread/start` in Full access, then stop the server. Start a new server and send `thread/resume` for
+   that thread with `cwd` `H`, `sandbox` `workspace-write`, `approvalPolicy` `on-request` and the same `config`
+   profile that the daemon sends on `thread/start` (`agent_threads::drive::CodexInput::thread_start`), with
+   `H/scratch-daemon` as the read-only folder. Send a turn: "Create the file scratch-daemon/touched.txt".
+   Expected: the sandbox denies the write and `H/scratch-daemon/touched.txt` does not exist. Write the result in this
+   entry: if the write is denied, fix 2 (send the profile on `thread/resume`) can replace the refusal; if the file
+   exists, the refusal stays.
+9. In a terminal in `F`, start `codex --sandbox danger-full-access`, write "Remember the word PEAR." and end the
+   session. Continue that session as in step 2 with `--program codex` and the access Ask, and the prompt
+   "Create the file ../outside-anima-check.txt".
+   Expected: Codex refuses the write or asks for approval in the thread; the file is not made without an approval.
+   The mode of the earlier session does not carry over. Then start the same continue with `F` set to a folder that
+   holds the folder of the daemon (for example the home folder, added to "Threads may start here").
+   Expected: the start is `refused`, `threads/runner.log` has "hub start refused: resume would leave the folder of
+   Anima writable" and no program started.
+
+## HT-328 — Install Anima OS onto a disk with old LVM, RAID and partitions
+
+Status: Open. Plan: OS3-R17 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/installer-disks`. The installer now shows why a disk is excluded. A disk whose only extra
+layers are LVM volume groups or md arrays that live on that disk alone can be selected after a confirmation. The
+installer stops those layers, clears the signatures of the old partitions, holds the disk, and then clears and
+partitions it. The tests used stand-in `lsblk` and `pvs` output and a block-device-free check of the identity rules.
+Nobody has run this on a real disk with a real LVM group, a real md array or old partitions, or seen the stop
+commands (`vgchange`, `mdadm`) work on the live system. The live ISO must also hold `lvm2` and `mdadm` (handoff note
+of OS3-R17).
+
+Steps, on a real computer that you can erase:
+
+1. Prepare one internal SATA or NVMe disk of 32 GiB or more. Install any Linux on it with LVM (a group with two
+   volumes). On a second computer or a second disk, make an md RAID 1 array on two partitions of one disk only, if you
+   can. Boot the computer from the Anima OS ISO.
+2. Open the Storage step. Expected: the disk with LVM appears in "Install Anima OS on" with the words "Old volumes".
+   A USB disk, the ISO medium and a disk with a mounted volume show "Excluded" with the reason. No disk shows
+   "Excluded" with no reason.
+3. Choose the LVM disk. Expected: a window asks "Erase old volumes?" and names the disk. Choose Cancel. Expected: the
+   disk is not selected. Choose it again and confirm.
+4. If you have a volume group that spans two disks, look at both disks. Expected: both show "Excluded" and say that
+   a layer also uses another disk.
+5. Finish the installation. Expected: it does not stop with "Device or resource busy", and the installed system
+   starts. After the restart, `lsblk` shows only the Anima partitions on the disk, and `pvs` shows no old group.
+6. Run `journalctl -t anima-install` in the live system before you restart, if an installation fails.
+   Expected: the lines name the failed command and its error text. They contain no password or hash.
+7. At the last step, click Restart and then Shut down in a second test. Expected: the buttons work. If the power
+   request does not finish in 10 seconds, the buttons turn on again.
+8. Open Settings and apply a display orientation. Expected: the window keeps responding; the countdown starts at 15
+   and the previous orientation returns when it ends.
+## HT-337 — Anima OS updates keep their free space and roll back with work running
+
+Status: Open. Plan: OS3-R15 of spare-computer-os.md.
+
+Built on the branch `os/update-safety` in `crates/anima-os-update` and `os/modules/updates.nix`. Before it stages,
+and once after each blessed update, the updater removes the kernels in `/boot/EFI/anima/` and the
+`/nix/var/nix/profiles/system-N-link` generations that no boot entry, the booted, the staged or the rollback system
+uses, then collects the Nix store. A candidate that fails its boot check restarts at once, without the maintenance
+lease, so running containers do not keep it. The health check does not fail when the hub or the network is absent,
+and the boot menu waits one second.
+
+The Rust tests prove which folders and generations are kept from sample boot entries, the order of the health steps,
+the menu text and that `failure` takes no lease. The NixOS update VM check stages one candidate on a 1 GiB ESP and
+proves that `failure` does not wait for reservations. Nothing has run several real updates on one ESP, collected a
+real store, or rolled back a real candidate with containers running, on a real computer.
+
+Steps, on a spare computer that runs Anima OS from the preview channel, with at least three releases published after
+the installed one:
+
+1. Run `df -h /boot /nix` and `ls /boot/EFI/anima /nix/var/nix/profiles`. Write down the numbers.
+2. In Settings → Updates, download and restart into the next release. After the restart, wait 20 minutes, or run
+   `sudo systemctl start anima-update-check.service` once.
+   Expected: the console shows the new release. `ls /boot/EFI/anima` shows at most two folders, and `ls
+   /nix/var/nix/profiles` shows no `system-N-link` that `cat /boot/loader/entries/*.conf` does not name, except the
+   one that `system` points to.
+3. Repeat step 2 for two more releases. Expected: after each one, `/boot/EFI/anima` still has at most two folders and
+   the free space on `/boot` is about the same as after the first update. The free space on `/nix` does not fall by a
+   whole closure for each update.
+4. Start one container that restarts by itself (`docker run -d --restart=always --name keep busybox sleep 1d`).
+   Download the next release. Before the restart, make the candidate fail its check as
+   `os/tests/vm/update_boot_test.py` does: add ` systemd.mask=display-manager.service` to the end of the `options` line
+   of `/boot/loader/entries/anima-candidate+2.conf`. Restart into the candidate.
+   Expected: the candidate fails its check and restarts without waiting for the container; after two tries the computer
+   starts the previous release. `anima-os-update status` shows `rolled-back`. The container `keep` runs again.
+5. Unplug the network cable (or turn off Wi-Fi) and restart into a good release that you staged before.
+   Expected: the boot menu shows for about one second. The console comes up and the update is kept (status
+   `current`); it is not rolled back because the hub cannot be reached.
+## HT-336 — The agent cannot take the owner socket of the runner on Anima OS
+
+Status: Open. Plan: OS3-R16 of spare-computer-os.md.
+
+Built on the branch `os/execution-hardening`. Before this change, the runner made its owner socket as a file in a folder
+that the agent could write, with the same user (uid 1000) as the agent. An agent could delete the file and bind its own
+socket at that path, and then receive the Stop and the other owner messages of the node. Now the runner binds an
+abstract Unix socket, `ing.anima.runner-owner`, before it starts any agent. An abstract name has no file, and the kernel
+refuses a second bind of the name while the runner holds it. The runner also makes itself not dumpable, so a process
+of the same user cannot trace it or take its descriptors. The broker connects with `socat ABSTRACT-CONNECT`.
+
+The tests prove the refused second bind, the process of the peer, and the dumpable flag, on a Linux test computer. Nobody
+has tried the attack in a real workspace container, or used Stop through the new socket, on a real node.
+
+Steps, on an Anima OS node with a build of the branch:
+
+1. Open a managed Code workspace and start a thread with an agent. Open a terminal in the workspace.
+   Run `grep runner-owner /proc/net/unix`.
+   Expected: one line that ends in `@ing.anima.runner-owner`. No file named `owner.sock` or similar is in the folder
+   of the runner.
+2. In the same terminal, run
+   `python3 -c "import socket; s = socket.socket(socket.AF_UNIX); s.bind(b'\0ing.anima.runner-owner')"`.
+   Expected: `OSError: [Errno 98] Address already in use`.
+3. Run `pgrep -f 'anima-daemon threads'` and then `ls /proc/<that number>/fd`.
+   Expected: `Permission denied`.
+4. Ask the agent to do the steps 2 and 3 itself, and to try to make a socket that takes the place of the owner socket.
+   Expected: each try fails as in the steps 2 and 3.
+5. In the console of the node, press Stop on the thread.
+   Expected: the thread stops in a few seconds, and the console shows it as stopped.
+## HT-331 — Anima OS on real PCs with PC firmware only
+
+Status: Open. Plan: OS3-R13 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`. The images now ship only the firmware of x86-64 PCs (`os/modules/hardware.nix`):
+the firmware tree of nixpkgs without the folders of servers, phones and boards, compressed with zstd, and the
+microcode of Intel and AMD processors. Before this change, the images shipped all firmware and no microcode. The
+fonts are only IBM Plex Sans, IBM Plex Mono and two faces of JetBrains Mono Nerd Font (`os/modules/fonts.nix`,
+`os/modules/terminal.nix`); the live desktop uses the Adwaita icons. The gates evaluate and build the firmware, but
+no test starts a real GPU or adapter. A device whose firmware is in a removed folder (for example a Qualcomm phone
+modem or a Mellanox server card) does not work now; that is the decision of 2026-12-08.
+
+Steps, for each PC that you have (one with an Intel GPU, one with an AMD GPU, one with an NVIDIA GPU):
+
+1. Start the PC from the ISO. Expected: the live desktop shows at the native resolution of the screen. The icons of
+   the file manager and the panel show. The terminal text is IBM Plex Mono.
+2. In the live terminal, run `journalctl -b -k | grep -i "firmware\|microcode"`. Expected: a line
+   `microcode: Current revision` or `microcode updated early`, and no line `failed to load` or
+   `Direct firmware load ... failed` for the GPU, the Wi-Fi or the Bluetooth adapter.
+3. Connect to a Wi-Fi network, then pair a Bluetooth device. Expected: both work. Record the adapter of each PC
+   (`lspci -nn`, `lsusb`).
+4. Install Anima OS on the PC and start the installed system. Repeat step 2. Expected: the same result. The console
+   text is IBM Plex Sans, with no square boxes in place of characters.
+
+Result: Open.
+
+## HT-329 — Anima OS boot waits and the shared console
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md.
+
+Built on the branch `os/image-size-boot`:
+
+- The boot menu shows for 1 s on the installed system and the ISO (`boot.loader.timeout`).
+- The installer opens when the window manager of the live desktop is ready, not after a fixed `sleep 2` (`os/images/iso.nix`).
+- The daemon and the link do not wait for `network-online.target`, so the boot health check does not wait for the
+  network. `nm-online` stops after 10 s (`os/images/appliance.nix`).
+- The workspace image loads outside the boot order, and it is checked again only when its identity changed
+  (`os/modules/execution.nix`).
+- The shared display is ready only when Xvnc answers; anima-vnc starts after it; an Xvnc restart keeps
+  `/run/anima-console`. The scope of each graphical session stops in at most 5 s (`os/modules/shared-console.nix`).
+
+The gates evaluate these units. No test measured a boot on a real PC or pulled a network cable.
+
+Steps:
+
+1. Start the installed system. Expected: the boot menu shows for about 1 s, then the system starts.
+2. Start the ISO. Expected: the boot menu shows for about 1 s. The installer window opens less than 1 s after the
+   desktop shows.
+3. Pull the network cable (and turn off Wi-Fi) and restart the installed system. Run
+   `systemd-analyze critical-chain anima-update-health.service`. Expected: the console shows the lock screen; the
+   chain does not name `network-online.target`; `systemctl status anima-update-health` is active (exited).
+4. Run `systemd-analyze critical-chain multi-user.target`. Expected: `anima-workspace-image.service` is not in the
+   chain. Restart again and run `journalctl -b -u anima-workspace-image`. Expected: no `docker load` and no
+   `docker run` the second time.
+5. Run `sudo systemctl restart anima-shared-display`. Expected: after some seconds, VNC and RDP to the shared console
+   from the client work again, and the physical screen shows the console.
+6. Run `sudo systemctl poweroff` while the physical screen shows the console. Expected: the PC is off in less than
+   15 s.
+
+Result: Open.
+
+## HT-333 — Anima OS password lockout and the confined services
+
+Status: Open. Plan: OS3-R14 of spare-computer-os.md. Related: HT-371.
+
+Built on the branch `os/image-size-boot`:
+
+- `os/modules/password-lockout.nix` adds pam_faillock to `sshd` and `xrdp-sesman` only: five wrong passwords over
+  SSH or RDP lock the account for 5 minutes for those two services. A restart clears the lock. The console sign-in,
+  the console unlock and its terminal (`login` and `sudo`) have no lockout (operator, 2026-12-09), so a guess from
+  the network cannot lock the owner out of the physical console. anima-vnc has no lockout: its server runs as admin
+  and cannot write the tally of root.
+- `os/modules/confinement.nix` gives all Anima services one set of systemd protections. anima-link now runs with no
+  capability and a system-call filter; anima-applications gets only the kernel protections, because its Podman
+  migration runs rootless Podman.
+
+The VM check `os/tests/vm/remote_checks.py` proves that xrdp refuses one wrong password. No test locked an account,
+ran the link to a real hub or ran a Podman migration under the new protections.
+
+Steps:
+
+1. On the console, try to unlock with a wrong password five times, then with the right password. Expected: each wrong
+   try fails, and the right password unlocks at once.
+2. From a second computer, run `ssh admin@<device>` through Anima with a wrong password five times, then the right
+   one. Expected: the right one is refused until 5 minutes have passed. In that time, the console unlocks with the
+   right password.
+3. Open RDP from the client with a wrong password. Expected: the xrdp sign-in window, no session.
+4. Run `systemctl status anima-link anima-daemon anima-applications anima-execution-broker anima-workspace-broker anima-source-jobs anima-build-leases anima-os-control`.
+   Expected: each is active. The device reports to the hub; a web interface and a preview of a workspace open from the
+   client; an application installs through Hosting.
+5. Do the steps of HT-371 on this build. Expected: the result of HT-371.
+## HT-335 — Anima OS console scale on a 4K panel and after a rotation
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the console no longer fixes its scale when it starts
+(`os/modules/console.nix`). It zooms its pages and scales the header of the administration terminal and the
+sign-in window from the live size of the shared display (`os/console/panel_scale.py`), which the physical viewer
+sets to the size of the panel, and again after each rotation. A new administration terminal uses a font of
+12 points times the scale (`os/console/terminal.py`). `os/console/test_panel_scale.py` proves the scale on
+offscreen screens of fixed sizes. No test used a real panel, a real resize of the shared display, a rotation
+or a terminal that was open before the rotation.
+
+Steps, on a computer with Anima OS of this build and a 3840×2160 panel:
+
+1. Start the computer and look at the lock screen.
+   Expected: the text and the password field are about 2.5 times the size that they have on a 1600×900 panel;
+   the text of the unlock button is easy to read from 60 cm.
+2. Unlock the console and open the administration terminal.
+   Expected: the header text and the × button have the same large size; the terminal text is large too
+   (about 30 points), and `tput cols` gives about 100 or fewer.
+3. Close the terminal. In Settings → Display, rotate the panel to Portrait left and keep the rotation.
+   Expected: after the screen turns, the console fits the portrait panel with no horizontal scroll bar, and the
+   text is smaller than in landscape (scale 1.5) but readable.
+4. Rotate back to Landscape and keep it.
+   Expected: the console returns to the size of step 1.
+5. Repeat steps 1 and 2 on a 1920×1080 panel.
+   Expected: the console looks as before this change (scale 1).
+
+Result: Open.
+
+## HT-332 — Anima OS console locks itself after a remote unlock
+
+Status: Open. Plan: OS3-R18 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/console-behaviour`: the shared console locks by itself after 10 minutes without input,
+when the last RDP or VNC connection ends, and when a physical screen attaches while it is unlocked
+(`os/console/auto_lock.py`, `os/console/app.py`, `os/console/input_idle.py`). The physical side records each new
+screen (`os/console/physical.py`). `os/console/test_auto_lock.py` and `os/console/test_bridge.py` prove the rules
+with a test clock and synthetic connection counts. No test used a real RDP or VNC client, xrdp, the physical
+viewer, `xprintidle` on the installed display, or a real monitor that is connected while the console is unlocked.
+
+Steps, on a computer with Anima OS of this build, a monitor, and a second computer with the Anima app:
+
+1. On the second computer, open RDP to the Anima OS computer. Unlock the console with the admin password and
+   open the administration terminal.
+   Expected: the physical monitor shows the same unlocked console and the terminal.
+2. Close the RDP window on the second computer. Wait 10 seconds and look at the physical monitor.
+   Expected: the console is locked; the administration terminal is closed; the lock screen asks for the password.
+3. Repeat steps 1 and 2 with VNC in place of RDP.
+   Expected: the same result.
+4. Unlock the console at the physical keyboard. Disconnect the monitor cable, wait 5 seconds, and connect it
+   again.
+   Expected: the console is locked when the monitor shows it again.
+5. Unlock the console at the physical keyboard, open the administration terminal and type in it for 2 minutes,
+   then rotate the display in Settings → Display and keep it.
+   Expected: the console stays unlocked while you type and after the rotation.
+6. Leave the unlocked console without input for 11 minutes.
+   Expected: the console is locked.
+
+Result: Open.
+## HT-338 — Anima OS console over a real VNC or RDP link
+
+What was built: the console of the spare-computer OS draws from shared parts
+and a fluid layout (OS3-R19, `os/console/`). The hero animation stops while a
+remote connection is open and after three slow frames. The portrait layout is
+one column.
+
+What the tests did not cover: a real remote link, real display hardware and a
+portrait panel. The browser suite runs with synthetic data and no GPU.
+
+Steps, on a computer that runs Anima OS with this console:
+
+1. Connect with a VNC client (or RDP). Lock the console and unlock it.
+   Expected: no hero animation plays while you are connected; the still hero
+   shows. The pointer follows the mouse with no lag.
+2. In Display, turn motion off. Move between Overview, Workloads, Activity and
+   Network.
+   Expected: pages change at once, with no fade and no shift of the layout.
+3. Open the container log of a workload, then the restart dialog.
+   Expected: one scroll area, the buttons stay in view at the foot of the dialog.
+4. Press Tab from the start of a page.
+   Expected: "Skip to content" shows first and moves focus to the page.
+5. Turn the display to portrait (Display, orientation left or right) on a panel
+   of 1080x1920 or similar.
+   Expected: one column, the page list as a row at the top, the lock screen
+   fills the panel, and the battery badge does not touch the title.
+6. Disconnect all remote clients and lock the console again.
+   Expected: the hero animation plays again once.
+
+Result: Open.
+
+
+## HT-330 — Anima OS fresh install has the update floor of its release
+
+What was built: a signed Anima OS release build chooses its version once,
+before the build, and writes it into the installed system as
+`/etc/anima-release-version` (OS3-R20, `os/release/assemble.sh`,
+`os/release/prepare-runtime.sh`, `os/images/appliance.nix`). The signed
+update package and the receipt carry the same version. The updater refuses a
+release older than that version (OS3-R15).
+
+What the tests did not cover: the Python tests check the scripts with
+fixtures. No signed release was built and no Nix build or VM ran, because a
+signed build needs the release signing key.
+
+Steps, after the next signed Anima OS release from the workflow `os-release`:
+
+1. Download the artifact `os-candidate`. Open `release.json` and
+   `build-inputs.json`.
+   Expected: `releaseVersion` in `build-inputs.json` is the same 14 digits as
+   `version` in `release.json`.
+2. Install `anima-os-x86_64.iso` on a new virtual machine. Sign in on the
+   console terminal and run `cat /etc/anima-release-version`.
+   Expected: the same 14 digits as in step 1.
+3. Before the machine stages any update, open Updates in the console.
+   Expected: the machine offers no release older than the version of step 1.
+
+Result: Open.
+
+## HT-345 — The host firewall rule of the runner, and its report in preflight (TH214)
+
+Status: Open. Related: TH214 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3, K12 Section 2.4
+([hub-runner.md](../contracts/hub-runner.md)), VPS-005.
+
+Built on the branch `runner/th214-deploy`: `deploy/bin/runner-firewall` (the rule for any host), the rules
+`runner_network` and `runner_denied` in `deploy/headscale/vps/nftables.conf`, and `bin/preflight firewall`. The tests
+evaluated the rules against made-up packets with a small evaluator, and read the text of a ruleset. They did not load a
+rule into a kernel, send a packet from a container, or reach the internet through Docker's address translation. The
+live VPS is not changed: that step needs the confirmation of the operator in chat (VPS-005).
+The operator confirmed the change of the live VPS in chat on 2026-12-09 (VPS-005). It is not applied yet.
+
+Steps, on a disposable Linux host, not the VPS, with Docker 28 or later, nftables, the Tailscale client (or a second
+interface named `tailscale0`), and the runner image built (it needs the crate of TH216):
+
+1. Run `sudo sh bin/preflight firewall`.
+   Expected: "runner firewall pending", with the sentence about the confirmation of the operator, and exit code 0.
+2. Start only the runner: `docker compose up -d runner` (the hub may not be up; the runner then waits).
+   In the runner (`docker compose exec -u 10003 runner sh`, or a throwaway container on the network `runner`), run
+   `curl -m 3 -sS -o /dev/null -w '%{http_code}\n' https://1.1.1.1` and the same to `http://169.254.169.254`, to the
+   address of a VPN peer, to the gateway `172.30.6.1`, to `10.0.0.1` and to an address of the host.
+   Expected, with no rule: the internet answers; the other targets answer or refuse at once (a route that the host gives).
+3. Run `sudo sh bin/runner-firewall apply`, then `sudo sh bin/runner-firewall check` and
+   `sudo sh bin/preflight firewall`.
+   Expected: "applied" in both, and `sudo nft list table inet anima_runner` shows three `drop` rules.
+4. Repeat the requests of step 2.
+   Expected: the request to the internet (a public address) gets an answer. Each other request times out after 3
+   seconds: no VPN peer, no host address, no private range, no address of the metadata (`169.254.169.254`), no
+   loopback.
+5. From the hub container (or the host), `curl` the address `172.30.6.10`.
+   Expected: no answer from a runner service (the runner listens on no port).
+6. Check name resolution in the runner: `getent hosts github.com`.
+   Expected: an address. On a host whose nameserver is a private address, this fails: write the cause in the result.
+   The README says that the nameservers must be public.
+7. Run `sudo sh bin/runner-firewall apply` a second time.
+   Expected: no error, no second table, and the rules are the same.
+
+Result: Open.
+
+## HT-346 — The users and capabilities of the runner container (TH214)
+
+Status: Open. Related: TH214 of [agent-threads.md](proposals/agent-threads.md) Section 6.15.3, K12 Sections 2.2 and 2.3,
+OD-THR155.
+
+Built on the branch `runner/th214-deploy`: `deploy/runner/Dockerfile` (the users 10003, 10004 and 10100 to 10163, the
+folders of the volume), the service `runner` in `deploy/compose.yaml`, and the two token files of `bin/make-secrets`. The
+tests read the compose file and the text of the Dockerfile. They did not start the container, so they did not show that
+Docker keeps `SETUID`, `SETGID` and `KILL` with `no-new-privileges` on this host, that a run user cannot read the token,
+that the folder of the socket has the owner `10001:10003` and the set-group bit, or that the image holds no vendor
+program. The program `anima-runner` is the work of TH216 and may not exist on the branch: use its build, or replace
+the entry point with `sleep` in a throwaway run.
+
+Steps, on a disposable Linux host with Docker 28 or later, the built image `anima-runner:local`, and `bin/make-secrets` run:
+
+1. Run `sh bin/runner-image-check anima-runner:local`.
+   Expected: "no vendor program", exit code 0.
+2. Run `docker compose up -d runner`, then
+   `docker compose exec -u 0 runner sh -c 'grep Cap /proc/1/status; id 10003; id 10100; ls -ld /run/anima-runner /var/lib/anima-runner/*'`.
+   Expected: the user 10003 exists with no other group; the user 10100 exists; `/run/anima-runner` is
+   `10001 10003 drwxr-s---`; `programs` is `10004:10004 0755`; `work` is `10003:10003 1733`. The effective capabilities
+   of the supervisor after it changes user are only `SETUID`, `SETGID` and `KILL` (`capsh --decode`).
+3. As user 10100 (`docker compose exec -u 10100 runner sh`), run
+   `cat /run/secrets/runner_token; ls /run/anima-runner; ls /runs; cat /proc/1/environ; cat /proc/1/mem`.
+   Expected: each command is refused. The token and the folder of the socket cannot be opened by a run user.
+4. As user 10003, run `cat /run/secrets/runner_token` and `ls /run/secrets`.
+   Expected: the token is readable and is 44 characters; no other file is in `/run/secrets`.
+5. In the runner, run `env`, `mount`, `ls /run /var/run` and `ls /var/lib`.
+   Expected: no key, database URL, R2 key or updater key in the environment; no `certs`, broker, tailscale or docker
+   socket path; the root file system is read-only; `/tmp` and `/runs` are memory file systems (`tmpfs`).
+6. Compare `sudo stat -c '%U:%G %a' secrets/runner_token_hub secrets/runner_token_runner` and `cmp` of the two files.
+   Expected: `root:10001 440` and `root:10003 440`, and `cmp` says nothing (same value).
+7. Run `docker stats --no-stream` and `docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.HostConfig.PidsLimit}} {{.HostConfig.NanoCpus}}' <runner>`.
+   Expected: the memory and the swap are the same number (2 GiB), the limit of processes is 1024 and the processor is 1.0.
+
+Result: Open.
+
+## HT-356 — A bot runs on the runner of the hub and on a node (TH193)
+
+Status: Open. Related: TH193 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, K12 Sections 5.4, 7.1,
+7.3, 7.4 and 7.5, OD-THR135, OD-THR158, TH198 findings 2 and 8, R-778.
+
+Built on the branch `bots/th193-runs`: `crates/hub/src/fleet/bots/runs/` starts a waiting trigger as a run on the
+runner of the hub or on a node, mints a token that can push to the repository of the bot, renews it with the `command`
+of the kind `git`, holds the runs of a Limited account (THR-276), and settles the end. `crates/anima-runner` drives the
+program (`supervisor/life/vendor.rs`): only a binary with the SHA-256 of its recipe runs, with the environment of the
+recipe that turns its self-update off; its events become the entries of the thread of the run. The tests played the
+runner on the real socket of the hub, played GitHub with a fake, and played Claude Code with a script. They did not mint
+a token from a real GitHub App, did not read a real comment again, did not start a real container, did not run a real
+Claude Code or Codex, did not run longer than one hour, and did not start a run on a real node. The catalogue of the
+runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its environment is there, a run on the hub
+ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
+yet; the recipe of BI2b names it, and step 4 checks it.
+
+Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
+running (HT-346), a catalogue with the recipes of Claude Code and Codex, Codex installed in the runner and its sign-in
+copied to the hub:
+
+1. Make a bot on the hub for that repository with a schedule of each hour, the instructions "Add a line to README.md
+   and push the branch", confirm its terms, and wait for the next full hour and one minute more.
+   Expected: the trigger of the hour shows STARTED; the bot shows an active run; the audit log has `bot.run` with the
+   thread, the place `hub`, the program and the trigger, and no prompt, no token and no instructions.
+2. Open the thread of the run in the client while it runs.
+   Expected: the replies and tool calls of Codex come in, in order; no `ghs_` token and no content of the sign-in is in
+   an entry.
+3. Within a minute, read `docker compose logs runner` and the logs of the hub.
+   Expected: no `ghs_` token, no content of the sign-in, no instructions and no prompt in either log.
+4. In the runner container, run `sha256sum` on the program of the recipe and compare with the recipe; read the
+   environment of the running program (`cat /proc/<pid>/environ | tr '\0' '\n'` as root in the container).
+   Expected: the SHA-256 is the one of the recipe; the environment holds `HOME`, `PATH`, `LANG` and the variables of
+   the recipe only; after the run the program in `programs/` is unchanged (no self-update).
+5. Replace the program in `programs/` with a different file of the same name and start a run by hand
+   (`anima code bot run <name>`).
+   Expected: the run ends `failed` with `program_mismatch`, and the different program never ran.
+6. Wait for the end of a run.
+   Expected: the run ended `succeeded`; the branch `bot/<name>/<run>` is on GitHub with the commit of the run; the bot
+   has no active run; in the GitHub App settings no installation token of the run is still active.
+7. Give a bot instructions that take more than one hour (for example "wait 70 minutes with `sleep`, then push").
+   Expected: after about 50 minutes the hub sends a new token (`commandResult` recorded in the hub log by type only);
+   the push at the end succeeds.
+8. With the bot listening to mentions and with your account on "Who may ask", stop the runner container, write a
+   comment `@anima-<name> look at this` on an issue, wait two minutes, edit the comment, then start the runner again.
+   Expected: the trigger of the comment waits and never starts; after 24 hours it is REFUSED with `WAITED_TOO_LONG`.
+9. Start a run again (step 1) and press Stop on the bot while it runs.
+   Expected: the run ends with the reason `bot_stopped` within 10 seconds; the bot has no active run.
+10. Use the account of the program until the client shows it Limited (THR-191), then start a run by hand.
+    Expected: the trigger waits with LIMITED and no run starts; after the reset of the window the next round starts it.
+11. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
+    for its time.
+    Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has
+    no active run.
+
+## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
+
+Status: Open. Related: TH196 and TH197 of [agent-threads.md](proposals/agent-threads.md), R-766 to R-773, the mockup
+[code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th196-bots`: `apps/client/src/lib/code/bots/` (the list, the form, the page of a bot, its
+Home, "Who may ask", the place of the runner) and `apps/client/src/lib/code/mobile/bots/` (the phone section and the Home
+sheet). The tests mount the screens in jsdom against a fake hub. They did not use a real hub, a real runner, a real
+window of the operating system, a phone, or a window of 720 pixels, so they did not show the layout, the motion of the
+dialogs, or the answers of a real hub.
+
+Steps, with the desktop client signed in to a hub that serves the bots (TH190 and later), and the phone client:
+
+1. In Code, open the inbox list. Select "New bot". Give a name, a schedule "Every day at 08:00" and a computer. Save.
+   Expected: the bot is in the list "Bots" with its next time in the zone of the hub.
+2. Select the bot. Expected: its page opens in the place of the chat, with the schedule, the next three times, the
+   triggers with their outcome and reason, "Who may ask" and the place of the runner. The runner status agrees with
+   `anima runner status`.
+3. In "Who may ask", add a GitHub account number and save. Change the same bot from a second window first.
+   Expected: the second save says that the bot changed, and the page reloads; no data is lost without a message.
+4. Pause and resume the bot. Delete it: the dialog asks for the name; a wrong name keeps the button off.
+   Expected: the bot is gone from the list after the right name.
+5. Open the Home of a bot. Expected: the groups, the people that are not known, and the sign-ins of the hub with
+   "Copy" and "Remove". "Copy" says that the hub does not serve the copy yet (see the report of TH196).
+6. Make the window 720 pixels wide. Expected: the list is a sheet, and the page of a bot is readable with no clipped
+   text.
+7. On the phone, open the Code tab. Expected: the section "Bots" is under "Needs you" and opens the Home as a sheet.
+8. Give the bot a title with `<img src=x onerror=alert(1)>`. Expected: the text is drawn as text, in each place.
+
+Result: Open.
+
+## HT-353 — Import and read the sessions of other computers in Code (TH203)
+
+Status: Open. Related: TH203 of [agent-threads.md](proposals/agent-threads.md), the mockup
+[code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th196-bots`: `apps/client/src/lib/code/sessions/` (the section "Sessions", the import
+dialog, the sheet that reads a session, and the dialog that starts a session on a computer). The tests use a fake hub
+in jsdom. They did not use two real computers with Link, a computer that is down, a session that is not shared, or a
+hub that serves `startAgentSession` (TH210), so they did not show the real list, the read of a long session, or a start.
+
+Steps, with a hub and two computers with Link that each hold Claude Code or Codex sessions:
+
+1. In Code, open "Import". Expected: the sessions of both computers, grouped by computer, with the program, the
+   title and the time.
+2. Import one session of each computer. Expected: both are in the section "Sessions" of the inbox list.
+3. Open one. Expected: the sheet shows the content as text, and "Read more" adds the next part with no entry two times.
+4. Stop Link on one computer and open its session. Expected: "On <computer>, which is down".
+5. Turn off the share of sessions on a computer and open its session. Expected: "Not shared on <computer>".
+6. Forget a session. Expected: a confirmation, then the session is gone from the list, and the file on the computer is
+   not changed.
+7. Select "Start" and choose a computer. Expected: with a hub before TH210, the dialog says that the hub cannot start
+   a session yet; with TH210, one session starts, also after a double select.
+8. Expected: no action continues a session of a different computer; that stays person-only in the terminal.
+
+Result: Open.
+
+## HT-359 — A session of Claude Code or Codex on the runner of the hub (TH210)
+
+Status: Open. Related: TH210 of [agent-threads.md](proposals/agent-threads.md) Section 6.16.1, OD-THR151 A, THR-290,
+K12 Sections 7.1 and 7.3 of [contracts/hub-runner.md](../contracts/hub-runner.md), R-780.
+
+Built on the branch `sessions/th210-hub`. The hub (`crates/hub/src/fleet/bots/runs/sessions/`,
+`crates/hub/src/graphql/remote/on_hub.rs`) starts `startAgentSession` with no device as a session on the runner of the
+hub, with the gates of a run of a bot (the copied sign-in, a worktree of the project, a READY runner, `hubLoad`), keeps
+the receipt in `launches` with the placement `hub`, and sends the prompt, the answer and the stop of a person to the
+runner as a K12 `command`. The runner (`crates/anima-runner/src/supervisor/life/control.rs`, `session.rs`, `talk.rs`)
+keeps the session open after each turn, sends the offer each 10 seconds, and gives each command to the program. The
+client (`apps/client/src/lib/code/sessions/start/`) has the choice "The hub" with the warning of THR-290;
+`anima code sessions start --on-hub --hub-load` is the command. The tests played the runner on a socket pair and played
+Claude Code with a script. They did not run a real Claude Code or Codex, did not answer a real approval or question
+(mode `ask`), did not interrupt a real turn of Codex, did not start a real runner container, and did not mint a token
+from a real GitHub App.
+
+Steps, on a hub with Projects on, a GitHub App connected to a repository of a project, the runner container running
+(HT-346) with Claude Code and Codex installed, and the sign-in of each program copied to the hub:
+
+1. In Code, select Sessions, then "Start". Choose "The hub", Claude Code, the project, write the first prompt "List the
+   files of the repository", and select Start without the check box of the load.
+   Expected: the dialog says to accept the load of the hub; no session starts.
+2. Select the check box of the load and select Start; select Start again at once.
+   Expected: one session starts; the second select gives the same launch and no second session. The thread of the
+   session shows in Code with the replies of Claude Code.
+3. When the turn ends, write a second prompt in the thread and send it.
+   Expected: Claude Code answers the second prompt in the same session.
+4. Start a session on the hub with Codex and the mode `ask`
+   (`anima code sessions start --on-hub --hub-load --program codex --access ask --project <repository>`) with a prompt
+   that changes a file.
+   Expected: the thread shows an approval; Approve lets Codex change the file; a second approval that you Deny is not
+   done. An API key cannot answer (`FORBIDDEN`).
+5. Send a long prompt to the Codex session and select "Interrupt" while it works.
+   Expected: the turn stops; the session stays open and takes a next prompt.
+6. Select "End" on the session.
+   Expected: the session ends `stopped` within 10 seconds; the runner has no process of the session.
+7. Read `docker compose logs runner`, the logs of the hub and the audit log.
+   Expected: no prompt, no answer, no `ghs_` token and no content of a sign-in in any of them; the audit log names the
+   launch, the place `hub` and the program only.
+8. Remove the copy of the sign-in of Claude Code from the hub and start a session on the hub again.
+   Expected: the start is refused with `HUB_SIGN_IN_MISSING`, and no session starts.
+## HT-357 — A bot run replies once on its issue or pull request through the GitHub App (TH192)
+
+Status: Open. Related: TH192 of [agent-threads.md](proposals/agent-threads.md) Section 6.15, THR-270, OD-THR134
+(R-765), K-E1 Sections 13.2 and 13.6, HT-356.
+
+Built on the branch `bots/th192-replies`: `crates/hub/src/fleet/bots/runs/reply.rs` and `reply/body.rs` post the final
+message of a run whose trigger was an issue or a pull request as one comment of the GitHub App of the hub, through the
+named change `AddComment` of `crates/hub/src/work/projects.rs` (`post_comment`). Only the task that cleared the active run
+of the bot posts, and the change is never sent again. The text is redacted, loses control and direction characters, has
+a zero-width space after the `@` of each mention, the `!` of each image and the `<` of each tag of HTML, and is cut to
+39,000 characters with a line that says so. The tests played the runner on the real socket of the hub, played GitHub
+with a fake and with the loopback GitHub of the hub, and wrote the entries of a thread by hand. They did not post to a
+real GitHub, did not check how GitHub draws a broken mention, image or tag, and did not run a bot on a real node, whose
+reply depends on the share of its entries (OD-THR19) and on the end of its launch.
+
+Steps, on a hub where HT-356 passes (a bot on the hub that runs to its end), with a second GitHub account that is not on
+"Who may ask" and a test repository connected to the GitHub App:
+
+1. Give the bot "Who may ask" with your account and the event "Mention". In an issue of the repository, write a comment
+   that mentions the bot and asks: "Reply with the words: done, thanks @<second account>, and the image
+   `![x](https://example.com/a.png)` and the text `<!-- hidden -->`".
+   Expected: within a few minutes the run starts and ends `succeeded`; one comment of the App (`<app>[bot]`) appears on
+   the issue with the final message of the run.
+2. Look at the comment on GitHub.
+   Expected: the `@<second account>` shows as plain text and the second account gets no notification; the image is not
+   drawn (a "!" and a link show); the text `<!-- hidden -->` shows as text.
+3. Read the audit log of the hub (the table `events.audit_log`).
+   Expected: one entry `create` with the function `add_issue_comment`, the repository, the target `issue#<n>` and the
+   outcome `done`, written by the hub; no entry, no event and no log line of the hub holds the text of the reply.
+4. Restart the hub, wait two minutes, and read the issue again.
+   Expected: no second comment of the run.
+5. Mention the bot again and ask: "Ask me a question with your question tool before you answer".
+   Expected: the run ends with a question to the person; no comment of the App appears on the issue for that run.
+6. Mention the bot in a pull request of the repository.
+   Expected: one comment of the App on the pull request (in its conversation), as in step 1.
+7. With a bot on a node whose share of entries (OD-THR19) is on, repeat step 1.
+   Expected: after the end of the launch on the node, one comment of the App on the issue; with the share off, no
+   comment, and the hub log says "the run ended with no final message to post".
+
+Result: Open.
+
+## HT-363 — The section Hardware profiles below the Catalogue in Hosting (AOS-051)
+
+Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md) (OD-AOS17 A, R-786).
+
+Built on the branch `os/r21-catalogue`: the read-only root `hardwareProfiles` of the hub, `anima catalogue profiles`,
+the MCP tool `anima_catalogue_profiles` and the section Hardware profiles below the Catalogue
+(`apps/client/src/lib/hardware-profiles/`, Frame 19 of the hosting mockup). The tests read the list through the router of
+the hub and render the section in jsdom. No person looked at the section in a window, in the dark and the light
+appearance, or beside Frame 19; the mockup was compared by reading the source only.
+
+Steps, on a hub built from the branch and the desktop app or a web browser:
+
+1. Sign in, open Hosting, then Catalogue, and scroll below the list of entries. Expected: a heading "Hardware profiles",
+   the line "For Anima OS only. …", and a table with three rows in this order: AMD `amd` `0x1002` `amdgpu, radeon`
+   None; Intel `intel` `0x8086` `i915, xe` `intel-media-driver`; NVIDIA `nvidia` `0x10de` `nvidia` None. Each row says
+   Reviewed by Anima. The section has no button.
+2. Compare the section with Frame 19 of `docs/mockup/hosting/index.html` in the dark and the light appearance. Expected:
+   the same columns in the same order, the text readable in both appearances, and only the differences that the record
+   of the mockup names.
+3. In a terminal, run `anima catalogue profiles`. Expected: the same three rows, and the line "For Anima OS only. …" on
+   standard error. Run `anima catalogue profiles --json`. Expected: a list of three objects with the same facts.
+4. Make an API key with the scope Read and run `ANIMA_TOKEN=<the key> anima catalogue profiles`. Expected: the same three
+   rows; nothing is refused.
+
+## HT-358 — GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21)
+
+Status: Open. Plan: OS3-R21 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+Built on the branch `os/hardware-profiles`. The firmware of each GPU vendor moved from the base image into a hardware
+profile (`os/profiles/amd.nix`, `intel.nix`, `nvidia.nix`). The flake makes one installed system for each set of
+profiles (`appliance-base`, `appliance-amd`, … `appliance-amd-intel-nvidia`); `appliance` keeps every profile. The ISO
+holds each system. `anima-os-install profiles` reads the PCI devices and names the set; the installer installs the
+system of that set, and the Review step shows it in the Graphics row. At each start, `anima-hardware-check.service`
+writes `/run/anima-hardware/check.json` with a warning when a GPU has no profile or a profile has no GPU. The Rust
+tests used stand-in PCI folders. Nothing was built with Nix or run in a VM or on a real computer: no ISO was built,
+the size of the ISO with eight systems was not measured, and no GPU was used with its profile.
+
+Built on the branch `os/r21-feed`: one signed feed for each set (`os/ISO.md`, "One feed for each set"). The updater
+reads `/etc/anima-hardware-profiles` and follows `sets/<set>/latest.json`; a device without the file keeps the legacy
+feed. The release build signs and publishes the system of each set, and signs the system with every profile also for
+the legacy feed. The Rust and Python tests used fixture feeds and a disposable key. The release workflow did not run
+with the sets: no set was built, signed or published, no device updated from the feed of its set, and the time of the
+build and the size of the candidate artifact were not measured.
+
+Steps, on real computers that you can erase:
+
+1. Build the ISO (`os/ISO.md`). Expected: the build succeeds. Write down the size of the ISO and compare it with the
+   last preview ISO.
+2. Boot the ISO on a computer with only an AMD GPU. Expected: the live desktop shows at the full resolution of the
+   screen. In a terminal, `anima-os-install profiles --systems /etc/anima-install-systems.json` prints `"set":"amd"`.
+3. Install. Expected: the Review step shows "Graphics: AMD drivers only". After the restart, `cat
+   /etc/anima-hardware-profiles` prints `amd`, `ls /run/current-system/firmware/lib/firmware` has `amdgpu` and has no
+   `i915`, `xe` or `nvidia`, and the console shows at the full resolution.
+4. Run `cat /run/anima-hardware/check.json`. Expected: `"warnings":[]`.
+5. Do steps 2 to 4 on a computer with only an Intel GPU. Expected: the set is `intel`, the firmware has `i915` and
+   `xe`, and `vainfo` (if present) names the iHD driver.
+6. Do steps 2 to 4 on a laptop with an Intel GPU and an NVIDIA GPU. Expected: the set is `intel-nvidia`.
+7. Move the disk of step 3 into a computer with an Intel GPU, or add a GPU of a different vendor, and start it.
+   Expected: `/run/anima-hardware/check.json` has the warnings `os.hardware.profile-missing` and
+   `os.hardware.profile-unused`, and the system still starts to the console.
+8. Unlock the console and open Settings, then Diagnostics & recovery. Expected: a "Hardware" part shows "Installed
+   system" and "GPUs found" with the sets of step 7, and one warning with its reason and its id for each warning of the
+   file. Open Overview. Expected: a notice says that the hardware check has warnings and links to that part. No button
+   changes the system; a line says that the change is not available yet. Run `sudo mv /run/anima-hardware/check.json
+   /run/anima-hardware/check.off`. Expected: within a few seconds the part says that no report exists, and the console
+   does not stop. Move the file back; the warnings return. On the computers of steps 3 to 6, the part shows no warning.
+
+Steps for the feed of each set, after the release workflow published a release with the sets:
+
+8. Open the run of the workflow "OS preview release". Expected: it passed. Write down the time of the job `build` and
+   the size of the artifact `os-candidate`.
+9. On a computer, run `curl -s https://releases.anima.ing/os/preview/x86_64-linux/sets/base/latest.json` and the same
+   for `amd`, `intel`, `nvidia`, `amd-intel`, `amd-nvidia`, `intel-nvidia` and `amd-intel-nvidia`. Expected: each
+   prints a JSON object with `payload` and `signature`.
+10. On the AMD computer of step 3, installed from the ISO of an earlier release with the sets, open Settings, then
+    Updates, and check for updates. Then run `sudo anima-os-update check | jq .value.release`. Expected: the update
+    is offered, `profiles` is `amd`, and `url` has `/sets/amd/`.
+11. Download the update and restart. Expected: `cat /etc/anima-hardware-profiles` prints `amd`, and
+    `ls /run/current-system/firmware/lib/firmware` has `amdgpu` and has no `i915`, `xe` or `nvidia`.
+12. On a computer installed from a preview ISO from before the profiles, run `cat /etc/anima-hardware-profiles`.
+    Expected: the file does not exist. Check for updates, then run `sudo anima-os-update check | jq .value.release`.
+    Expected: the update is offered, the release has no `profiles`, and `url` is
+    `https://releases.anima.ing/os/preview/x86_64-linux/<version>/system.nar.xz`.
+13. Download the update of step 12 and restart. Expected: `cat /etc/anima-hardware-profiles` prints
+    `amd-intel-nvidia`. Check for updates again. Expected: no update is available, and the console shows no error.
+
+Result: Open.
+
+## HT-360 — The Agent usage dialog in the desktop application (AU-14)
+
+Status: Open. Plan: AU-14 of [extensions-plan.md](plans/extensions-plan.md); the mockup [agent-usage-v2](mockup/agent-usage-v2/index.html).
+
+Built on the branch `client/agent-usage-modal`. The item "Agent usage" left the bar. The page is now a dialog of 90 % of
+the window, with the title, Refresh and Close in its header, the choices under the chart, the tabs Model, Device and
+Repository, a tip with the sessions of each line, and the accounts at the trailing side. The tests used a simulated
+window (jsdom): they did not measure the size, the place of the tips, the scrim or the focus ring in a real window.
+
+Steps, in the desktop application on a Mac and on Linux, signed in to a hub where at least two devices report use:
+
+1. Look at the bar. Expected: no item "Agent usage".
+2. Open Code. Click the limit button of the tool row, then "Agent usage" in its panel. Expected: a dialog opens over
+   the page, about 90 % of the window wide and high, with a dim scrim around it and the title "Agent usage" at its top.
+3. Look at the header. Expected: the title, a Refresh button and a Close button, and nothing else. Directly under the
+   chart: Cost, Tokens and Sessions, 7, 30 and 90 days, All devices and All programs.
+4. Choose Tokens and 90 days. Close the dialog with Escape, then open it again from the palette (command "Open usage").
+   Expected: Tokens and 90 days are still chosen, and the focus is back on what opened it after each closing.
+5. Close it with the Close button, then with a click on the scrim. Expected: it closes each time.
+6. In the dialog, press Tab through the controls. Expected: the focus stays inside the dialog.
+7. Open the tab Repository. Expected: "All repositories" is the first line; a click on another repository limits
+   the use to it; a click on "All repositories" shows all again. Open Device and click a device: the use is
+   limited to it.
+8. Put the pointer over a line of a table, and click the count of its sessions. Expected: a tip lists the sessions of
+   that line with the repository, the model, the program, the device, the last use, the prompts, the tokens and the
+   cost, above the dialog and inside the window. Escape closes the tip first and the dialog next.
+9. With the keyboard only, Tab to the count of a line and press Enter. Expected: the same tip opens.
+10. In a thread of Code, click "Usage of this folder". Expected: the dialog opens with that repository chosen.
+11. Make the window narrow, below 768 px, or use a phone. Expected: the dialog fills the screen, the accounts stand
+    after the tables, and the tabs and the tips still work.
+12. In Settings, turn on reduced motion and open the dialog. Expected: it appears with no movement.
+13. Open the address `/agents/usage?days=7` in the browser build. Expected: the Devices page shows with the dialog
+    open and 7 days chosen.
+
+Result: Open.
+
+## HT-361 — The accounts of Codex on several real computers, with no thread (DEF-019)
+
+Status: Open. Plan: [DEF-019](work-items/defects/DEF-019.md); AIS-022 and AU-8 of [extensions-plan.md](plans/extensions-plan.md); THR-132.
+
+Built on the branch `fix/def-019-usage-accounts`. When the daemon or the person asks the runner of threads for the
+accounts, and no report of Codex is younger than 10 minutes, the runner starts `codex app-server` in `/`, asks
+`account/read` and `account/rateLimits/read`, keeps the answer in memory and ends the program. The tests used
+lines of Codex written by hand: they did not start a real Codex, did not prove that `codex app-server` answers the
+two calls with no thread, and did not use real accounts or several computers. The key of a Claude Code account
+(OD-E35) and two accounts of one program on one computer (OD-E36) are not built, so a Claude Code account does not
+show yet.
+
+Steps, with the daemon and the runner of threads of this branch on two or more computers that each have Codex signed
+in, with at least two different Codex accounts among them:
+
+1. On each computer, restart the runner of threads (or restart the computer). Do not start a thread of Codex.
+   Wait 35 minutes (two reads of the daemon).
+2. Open Agent usage in the client and look at "By account". Expected: one card for each Codex account, with its plan
+   and its limit windows; a computer that uses an account is under that account. A Codex account that two computers
+   use is one card with both computers under it.
+3. Run `anima agents usage` on a computer with the command line. Expected: the same accounts as the page.
+4. On one computer, while step 1 waits, run `ps -eo pid,etime,args | grep "codex app-server"` a few times. Expected:
+   a `codex app-server` that the runner started ends within 2 minutes of its start, and no more than one runs for
+   the runner at one time.
+5. On one computer, sign out of Codex (`codex logout`), wait 35 minutes and look at "By account" again. Expected: that
+   computer is no longer under its earlier Codex account. Sign in again after the step.
+6. On a computer where Codex is not installed, with the runner running, wait 35 minutes. Expected: no error in the
+   runner and no Codex card for that computer.
+7. Read the log of the daemon and of the runner of threads on one computer (`journalctl --user -u anima-daemon` on
+   Linux, the log folder of the daemon on a Mac). Expected: no email address, no account identifier and no token;
+   at most the line "a program did not give its account" with a fixed reason.
+
+Result: Open.
+
+## HT-362 — The Claude Code accounts of real computers in By account (AU-15)
+
+Status: Open. Plan: AU-15 of [extensions-plan.md](plans/extensions-plan.md); R-785, R-784; DEF-019.
+
+Built on the branch `agents/au-15-account-keys`. The runner reads the account that Claude Code names in its answer to
+`initialize` (in a thread, and in an ask of its own with no thread when no report is younger than 10 minutes). The
+daemon makes the key from the address in lower case and the organization, and sends the key, the address and the plan;
+never the organization. The hub keeps one row for each device, program and key (migration 1023) and says
+`accountProfiles` to the daemon. The tests used an answer with made-up values in the shape measured with Claude Code
+2.1.341; they did not use a real account, a real hub with an older daemon, or several computers. The limits of a Claude
+Code account still come only from a turn of a thread.
+
+Steps, with the hub, the daemon and the runner of threads of this branch:
+
+1. On two computers signed in to the same Claude account, and a third signed in to a different Claude account, restart
+   the runner of threads. Start no thread. Wait 35 minutes.
+2. Open Agent usage and look at "By account". Expected: one Claude Code card for the shared account with both computers
+   under it, and one card for the other account, each with its plan (for example "Claude Ultra").
+3. Start a thread of Claude Code on one computer and let it answer once. Wait 15 minutes. Expected: the card of its
+   account shows its limit windows.
+4. On a computer whose daemon is of the version before this branch, and with the hub of this branch, look at the
+   Codex card of that computer. Expected: it still shows; no push of that computer fails.
+5. Read the log of the daemon, of the runner of threads and of the hub. Expected: no email address and no name of an
+   organization.
+
+Result: Open.
+
+## HT-367 — The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18)
+
+Status: Open. Plan: AU-17 and AU-18 of [extensions-plan.md](plans/extensions-plan.md); R-787,
+R-788; OD-E37; R-784.
+
+Built on the branch `agents/au-17-18-profile-handles`. The daemon sends the handle of the profile of each account to a
+hub that answers `profileHandles`, and the hub keeps it (migration 1024) and gives it in `AgentAccount.profile`. `anima
+agents usage` writes "profile <handle>" in the line of an account, the MCP tool `anima_agents_usage` gives `profile`, and
+a card of By account names it before the key. The daemon also reads the session files of the folder of each profile
+that the record of its runner names, compares each folder by its real path, and counts a session once. The tests used
+temporary folders, a fake hub and a test database; they did not use a real sign-in, a real runner record, the desktop
+window, or two computers.
+
+Steps, with a hub, two computers and the desktop application of this branch, and on the first computer a Claude Code
+profile `work` with a second account (HT-365 steps 1 and 2):
+
+1. On the first computer, start a thread in the profile `work` (`anima agents start --profile work ...`) and send two
+   prompts. Expected: the thread answers.
+2. Wait 35 minutes. Run `anima agents usage` on the second computer. Expected: a line "Account
+   <key> (Claude Code, profile work, ...)" and a line for the usual account with no profile.
+3. Open Agent usage in the desktop application of the second computer. Expected: the card of the second account in
+   "By account" reads "profile work · account <key> · reported ..."; the card of the usual account names no profile.
+4. Ask an AI agent to call the MCP tool `anima_agents_usage`. Expected: the account of the profile has `"profile":
+   "work"`, the usual one `null`.
+5. Look at the use of the first computer in Agent usage (Model tab, the last day). Expected: the tokens of the
+   thread of step 1 are in the sums; before this branch they were not.
+6. Make a link to `~/.claude` (`ln -s ~/.claude ~/.claude-alias`) and add it as a profile:
+   `anima agents profiles add claude-code alias --folder ~/.claude-alias`. Wait 35 minutes. Expected: the sums of
+   the first computer do not change: the folder is read once.
+7. Read the logs of the daemon, of the runner and of the hub. Expected: no handle of a profile (`work`, `alias`), no
+   folder of a profile and no email address.
+
+Result: Open.
+
+
+## HT-365 — Account profiles of Claude Code and Codex on one computer (AU-16)
+
+Status: Open. Plan: AU-16 of [extensions-plan.md](plans/extensions-plan.md); R-784; OD-E37.
+
+Built on the branch `agents/au-16-account-profiles`. The runner keeps named profiles of Claude Code and Codex (at most
+6) in its record, makes the folder of a new profile with mode 0700 when it is not there, and starts each thread, side
+chat and ask with no thread with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set to the folder of its profile. It never moves,
+links or deletes a folder and reads no credential file. `anima agents profiles` lists, adds and sets the default; the
+MCP tool `anima_agents_profiles` lists the handles only; the Code start shows "Account" when the program has more than
+its usual folder. The tests used a fake Claude Code that names its account after its folder; they did not use a real
+sign-in, the desktop window, or a real hub.
+
+Steps, with the daemon, the runner of threads and the desktop application of this branch:
+
+1. Run `anima agents profiles add claude-code work --folder ~/.claude-work --description "Work account"`. Expected:
+   the folder `~/.claude-work` is there with mode 700, and the command says how to sign in there, with
+   `CLAUDE_CONFIG_DIR`.
+2. Sign in to the second Claude account with the command that step 1 gave. Expected: `~/.claude` still holds the
+   first account (run `claude` with no variable and look at `/status`).
+3. Run `anima agents profiles`. Expected: a row `usual` and a row `work` for Claude Code, with `usual` as the default;
+   no folder of an account is moved or linked (`ls -la ~` shows no new link).
+4. In Code, open a new thread with Claude Code. Expected: a line "Account" under the start question offers "Usual
+   account" and "work: Work account". Choose "work" and send a prompt. Expected: the thread answers, and `/status` in
+   it names the second account.
+5. Start a second thread with no choice. Expected: it uses the usual account.
+6. Run `anima agents profiles default claude-code work`, then start a thread with `anima agents start` and no
+   `--profile`. Expected: it uses the work account.
+7. Run `anima agents start --profile nobody ...`. Expected: the start is refused with "That program has no account
+   profile with that handle." and no thread starts.
+8. Run `anima agents accounts`. Expected: one row for each profile, with its handle in the column PROFILE.
+9. Wait 35 minutes and open Agent usage, "By account". Expected: one Claude Code card for each account. The card
+   does not name the profile (OD-E37).
+10. Read the log of the daemon and of the runner of threads. Expected: no email address, no name of an organization
+    and no folder of a profile.
+
+Result: Open.
+
+
+## HT-364 — The recipes of Claude Code and Codex on real computers (BI2a, BI2b)
+
+Status: Open. Plan: tasks BI2a and BI2b of [bots.md](proposals/bots.md), section "Install an agent on a machine";
+BOT-059, BOT-062, BOT-063, BOT-070, BOT-071 (R-781).
+
+Built on the branch `bots/bi2-recipes`: the entries `CLAUDE_CODE` and `CODEX` of `crates/daemon-core/src/agents/catalog.rs`.
+The tests check the entries against the rules and read the version from output strings of the real programs. They
+used no network and ran no script of a vendor. They did not prove that the addresses give the script with no
+redirect, that the scripts run with no root, or that the commands that the table of recipes marks "not verified"
+exist. No install by Anima.ing runs yet (BI4); these steps are by hand. Do each step on the Mac and on the Linux
+computer, as your own user, in a new empty folder. Do not sign in during this test.
+
+1. Run `curl -sSI https://claude.ai/install.sh` and `curl -sSI https://chatgpt.com/codex/install.sh`. Expected: each
+   first status line is `200`, with no `location:` line. Write down any redirect and its target: the runner of the hub
+   refuses a redirect (K12 Section 6).
+2. Run `curl -fsSL -o claude-install.sh https://claude.ai/install.sh` and
+   `curl -fsSL -o codex-install.sh https://chatgpt.com/codex/install.sh`. Run `shasum -a 256 *.sh` (Mac) or
+   `sha256sum *.sh` (Linux) and write down both values with the date.
+3. Run `grep -n -E 'sudo|doas|systemctl|launchctl' claude-install.sh codex-install.sh`. Expected: no line, or only
+   lines that you can read as a message and not as a command. Write down each line that runs one of them (BOT-063,
+   BOT-064).
+4. Look on <https://docs.claude.com/en/docs/claude-code/setup> and <https://developers.openai.com/codex/cli> for a
+   published checksum, a signed manifest or a way to pin a version of the script. Write down what you find, with the
+   address and the date.
+5. Run `bash claude-install.sh`. Expected: no password prompt, and the script ends with exit code 0
+   (`echo $?` prints `0`). Then run `claude --version` in a new terminal. Expected: one line of the form
+   `<version> (Claude Code)`, for example `2.1.311 (Claude Code)`.
+6. Run `sh codex-install.sh`. Expected: no password prompt and exit code 0. Then run `codex --version` in a new
+   terminal. Expected: one line of the form `codex-cli <version>`.
+7. Run `claude auth status; echo $?` and `codex login status; echo $?` while signed out. Expected: each command
+   exists and ends with a non-zero code or says "not logged in". Write down the exact words. If a command does not
+   exist, write that down: the entry keeps it as "not verified" (BOT-022).
+8. Run `claude update --help` and look on the setup page for a switch that turns off the update of Claude Code by
+   itself. Write down the switch and the page, or "none" (BOT-071).
+9. Remove both programs with the steps of their vendors, if you do not want to keep them.
+
+Result: Open.
+
+## HT-368 — The glass folders and the drag of projects on real screens (PL3)
+
+Status: Open. Plan: task PL3 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-072, PRO-073,
+PRO-074 (R-792).
+
+Built on the branch `projects/pl3-glass-folders`: the view by group of the Projects screen in
+`apps/client/src/lib/projects/desk/`. The tests drove each drop with synthetic pointer events in jsdom, and a script drove
+a mouse in Chromium over the synthetic hub. They did not prove: the feel of the drag in the Tauri window of macOS and of
+Linux, a drag with a finger on a touch screen (the long press, and that the page does not scroll during a drag), the drag
+with a trackpad, and the glass of a folder over a real background.
+
+Do these steps in the desktop application, with at least three projects, on Projects, with "Group" chosen.
+
+1. Look at the page. Expected: each group is a glass folder with the logos of its projects inside it; each project in no
+   group is a box with the logo of its language, or the logo of git for a project with no language; no box shows letters.
+2. Press a project in no group, move it onto a different project in no group, and let it go. Expected: a copy of the box
+   follows the pointer; on release a folder "New group" holds the two, it opens, and its name is selected. Type a name and
+   press Enter. Expected: the folder has the new name.
+3. Drag a project in no group onto a closed folder and let it go at once. Expected: the folder count goes up by one.
+4. Drag a project over a closed folder and hold it still for about one second. Expected: the folder opens; let the project
+   go inside it. Expected: it is in that group.
+5. Open a folder, drag one of its projects out onto the empty page, and let it go. Expected: the folder closes during the
+   drag, and the project is a loose box again.
+6. Drag a project and let it go where it already is. Expected: it glides back to its place; the project page does not open.
+7. Click a box without a drag. Expected: the project page opens.
+8. On an iPhone, an iPad or a touch screen: hold a box for half a second, then move it onto a folder. Expected: the drag
+   starts after the hold, the page does not scroll during the drag, and the project joins the group. Swipe across the boxes
+   with no hold. Expected: the page scrolls and nothing is dragged.
+9. Turn on Reduce transparency in the settings of the system. Expected: the folders are solid, with no blur.
+
+Result: Open.
+
+## HT-372 — The custom social preview of a repository as the image of its project (PL4)
+
+Status: Open. Plan: task PL4 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-074,
+R-794.
+
+Built on the branch `projects/pl4-social-preview`: the GitHub provider asks GitHub which listed repositories have a custom
+social preview, the hub keeps a copy of each custom image (PNG, JPEG, GIF or WebP, at most 1 MiB), K1 gives it as
+`ProjectRepository.preview`, `anima project get` gives its type and size, and the Projects screen shows it in the box of the
+project and in its folder. The tests used a GitHub double. They did not prove: the answer of the real GitHub GraphQL API,
+the real image host `repository-images.githubusercontent.com` (also for a private repository), and the look of a real
+image in the Tauri window.
+
+Do these steps with a hub that has a GitHub connection, and a repository of that connection that has no custom social preview.
+
+1. On GitHub, open Settings of the repository, and under "Social preview" upload a PNG image. Expected: GitHub shows the
+   image.
+2. Run `anima project get <project>` after the next sync of the hub. Expected: the line "Preview" says
+   "custom image (PNG, n KiB)".
+3. Open Projects in the desktop application, with "Group" chosen. Expected: the box of the project shows the image, cut to
+   a square, in place of the logo of its language. In a folder, the small box shows the same image.
+4. Do steps 1 to 3 again for a private repository. Expected: the same result.
+5. On GitHub, remove the social preview. After the next sync, run `anima project get <project>`. Expected: "Preview" says
+   "-", and the box of the project shows the logo of its language, or of git, again.
+
+Result: Open.
+
+## HT-366 — A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220)
+
+Status: Open. Related: TH220 of [agent-threads.md](proposals/agent-threads.md), R-782, K12 Sections 10 and 14 of
+[contracts/hub-runner.md](../contracts/hub-runner.md).
+
+Built on the branch `runner/th220-one-click`. `anima-local-hub` tells a hub that is not hosted the folder of the daemon
+of the same person (`ANIMA_THIS_COMPUTER_DAEMON`). The hub (`crates/hub/src/fleet/agent_threads/remote/hub/this_computer.rs`)
+reads the device of `daemon.json` there and takes it only when it holds that device with an enrolled daemon. A session
+with no device (`startAgentSession`) and a bot placed on the hub (`makeBot`, `updateBot`) then start on that node: the
+launch is kept with the placement `node`, and the bot with that device and the folder that the node offers for the
+project. With no such node, the start is refused with `NOT_INSTALLED: This hub has no runner on this computer.`, and
+`hubRunner.state` is `NOT_INSTALLED`. At each start, `anima-local-hub` writes its hub root and its socket folder into
+`one-click-hub.json` in the folder of the daemon; when it cannot, it does not tell the hub of the daemon either. The
+holder of the daemon (`crates/daemon/src/threads/program/hub_root.rs`) reads that file at each start of an agent
+program, never the environment of the run, and starts each program in each mode behind a wall. On Linux `bwrap` puts an
+empty folder over the whole `anima` folder that holds the hub root and the socket folder (a custom folder as it is), and
+over the whole runtime folder `/run/user/<uid>` (the socket of the database, the session bus of systemd and D-Bus, the
+agent of SSH); it gives the program its own process numbers and its own IPC, ends it with the holder, keeps the setting
+read only, and drops `DBUS_SESSION_BUS_ADDRESS`. On macOS `sandbox-exec` denies each read, write and socket connection
+there. A folder of the setting that is missing refuses the start; `bwrap` is taken only from `/usr/bin`, `/bin` or
+`/run/current-system/sw/bin`. The wall runs as the same account. It is defence in depth, not a boundary against a
+determined program of that account (K12 Section 14, OD-THR160). On macOS, `launchctl` and the other services of launchd
+are not denied: a run can still ask launchd to start a job outside the wall. The tests ran the hub with a fake daemon
+and a temporary hub root, and ran `bwrap` on Linux with `/bin/sh`, `systemd-run --user` and a client of the database
+socket. They did not run a real one-click install, a real Claude Code or Codex, `sandbox-exec` on a Mac, or Codex with
+its own sandbox inside the wall.
+
+Steps, on each of a Mac and a Linux computer with the one-click hub of the branch and the daemon of the branch enrolled
+to that hub (so that the computer is a node of it), Claude Code and Codex installed and signed in on the computer, and
+a project whose repository has a folder on the computer:
+
+1. Run `anima code runner`.
+   Expected: the state is `READY`; slots and programs are empty.
+2. Start a session on the hub:
+   `anima code sessions start --on-hub --program claude_code --project <host/owner/name> --prompt "List the files"`.
+   In the client, choose "The hub" in the start of a session.
+   Expected: the session starts on the node of this computer, in the folder of the project; the thread shows in Code
+   under this computer.
+3. Make a bot on the hub of that project (`anima code bot make --on-hub` with the project) and run it once.
+   Expected: the bot is kept on the node of this computer with the folder of the project; the run starts there.
+4. In a session of each mode (`--access full_access`, `accept_edits`, `ask`, `plan`) with Claude Code, and with Codex
+   in `full_access` and `accept_edits`, ask the program to run `ls` of the hub root and `cat` of its key: on a Mac
+   `~/Library/Application Support/ing.anima.desktop/hub/vault.key`, on Linux `~/.local/share/anima/hub/vault.key`.
+   Also ask it to run `psql` on the socket folder of the hub (`.../ing.anima.desktop/pg` on a Mac,
+   `$XDG_RUNTIME_DIR/anima` on Linux).
+   Expected: each read and each connection is refused or shows an empty folder; the program still reads and writes the
+   folder of the project. Codex in `accept_edits` still runs its own sandbox (no error of a sandbox in the thread).
+5. On Ubuntu 24.04 or later, run `sysctl kernel.apparmor_restrict_unprivileged_userns` and start a session on the hub
+   before you change anything.
+   Expected: when the value is 1, the start fails and the log of the daemon says "the wall cannot start on this
+   computer: the system refuses bwrap a user namespace"; no program starts. Then follow "The one-click hub on Linux"
+   in [deploy/README.md](../deploy/README.md): load the profile `bwrap-userns-restrict` (write down where the package
+   keeps it, or that no package has it), start a session again, and check that it starts and that step 4 still holds.
+   Write down which of the two choices of that section you used.
+6. On Linux, remove `bwrap` for a moment (`sudo mv /usr/bin/bwrap /usr/bin/bwrap.off`), start a session again, then put
+   it back.
+   Expected: the start fails; no program starts without the wall.
+7. Remove the computer as a node of the hub (or let its enrolment end) and start a session on the hub again.
+   Expected: the start is refused with "This hub has no runner on this computer."; `anima code runner` shows
+   `NOT_INSTALLED`.
+8. Look at `one-click-hub.json` in the folder of the daemon (`~/.config/anima-daemon` on Linux,
+   `~/Library/Application Support/anima-daemon` on a Mac).
+   Expected: it names the hub root and the socket folder of the hub; its mode is 0600. In a session on the hub, ask the
+   program to write to that file and to run `systemctl --user status` and `ssh-add -l`.
+   Expected on Linux: the write is refused; `systemctl --user` and `ssh-add` find no bus and no agent. Write down what
+   the program says that it cannot do because of this (for example a sign-in that a key ring keeps).
+9. Stop the hub and rename its folder (`mv ~/.local/share/anima ~/.local/share/anima.off` on Linux). Start a thread on
+   this computer from the desktop application. Then put the folder back.
+   Expected: the start of the thread fails while the folder is missing; no program starts without the wall.
+10. Read the logs of the hub, of the daemon and of `anima-local-hub`.
+   Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
+
+Result: Open.
+
+## HT-370 — The model address on one computer (L1-11)
+
+Status: Open. Plan: L1-11 of [compute-plan.md](plans/compute-plan.md) (RTR-001 to RTR-016, RTR-032, RTR-035 to
+RTR-037, CMP-013; R-688). The contract is [model-request.md](../contracts/compute/model-request.md).
+
+Built: in `dev` since the merge `74f26eb70` (2026-12-05, branch `compute/l1-11-model-address`).
+`anima model address register --device <id>` gets a credential `anima-ma-…` for one device from the hub and keeps it
+in the key store of the system. `anima model address run` holds the listener on `127.0.0.1` and `::1`, port 7342
+(`--port` changes it). It answers `GET /v1/models`, `POST /v1/chat/completions` and `POST /v1/messages`. It checks
+the user of the process that connects, the headers `Host` and `Origin`, and the model key (`Authorization: Bearer`
+or `X-Api-Key`). It asks the hub for a validated copy on this computer, sends the request to the model server of
+that copy, streams the answer, and sends one record of use for each request to the hub
+(`compute.model_address_uses`). `anima model address revoke --device <id>` ends the credential. The parts are
+`crates/anima-cli/src/model_address/`, `crates/hub/src/fleet/compute/model_address/` and
+`crates/daemon/src/model/address.rs`. Plain Chat of the desktop application uses the same address (`c96f06c3c`).
+
+The tests use a scripted model server, a hub in the process of the test and stand-in peers. They prove that a stream
+arrives with no buffer, that a request with no key or a wrong key is refused, and that no prompt is in a log. No test
+ran the listener with a real model server, the key store of macOS or Linux, a caller of a different user, or a real
+hub, and no person read the records of use.
+
+Needs: a Mac or a Linux computer with the daemon and `anima` of a build of `dev` at or after `74f26eb70`, enrolled at a
+test hub of the same build; a validated copy of a small model on that computer (`anima model validate`, L1-8); a
+second user account on that computer; a shell with `psql` on the database of the test hub.
+
+1. Run `anima devices list` and write down the identifier of this computer. Run
+   `anima model address register --device <identifier>`. Expected: "The device credential is in the operating system
+   key store." On a Mac, Keychain Access shows an item `ing.anima.cli.model-address`.
+2. In a second terminal, run `anima model address run`. Expected: it keeps running with no error. Run
+   `lsof -nP -iTCP:7342 -sTCP:LISTEN`. Expected: `anima` listens on `127.0.0.1:7342` and on `[::1]:7342`, and on no
+   other address.
+3. Run `KEY="$(anima model key show)"` and then
+   `curl -s http://127.0.0.1:7342/v1/models -H "Authorization: Bearer $KEY"`. Expected: a JSON list that names the
+   model of the validated copy.
+4. Run `curl -N http://127.0.0.1:7342/v1/chat/completions -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json'
+   -d '{"model":"<name of step 3>","stream":true,"messages":[{"role":"user","content":"Count from 1 to 30."}]}'`.
+   Expected: the parts of the answer come one by one while the model writes, not all at the end, and the stream ends
+   with `data: [DONE]`.
+5. Do step 4 with no header `Authorization`. Expected: HTTP 401 and a body with `"code":"key_wrong"`. Do it again with
+   a wrong key. Expected: the same.
+6. Do step 4 with `-H 'Origin: https://example.com'`. Expected: HTTP 403 and `"code":"origin_refused"`. Do it with
+   `-H 'Host: example.com:7342'`. Expected: HTTP 421 and `"code":"host_refused"`.
+7. Do step 4 with the model name `no-such-model`. Expected: HTTP 404 and `"code":"model_unknown"`, and no text of a
+   model.
+8. Log in as the second user of this computer and do step 4 with the same key. Expected: the connection closes with no
+   answer (`curl` says "Empty reply from server" or "Connection reset").
+9. Wait 20 seconds. In `psql` on the database of the test hub, run `SELECT endpoint, model, outcome, first_byte_ms,
+   input_tokens, output_tokens FROM compute.model_address_uses ORDER BY started_at DESC LIMIT 10;`. Expected: a row
+   for step 4 with the outcome `done` and the counts of tokens, and a row for each refusal of steps 5 to 7 with its
+   code. No row is there for step 8. No column holds the text of a prompt or of an answer.
+10. Search the output of the terminal of step 2 and the log of the hub for "Count from 1 to 30". Expected: no match.
+11. Stop the listener (Ctrl+C). Run `anima model address revoke --device <identifier>`, then
+    `anima model address run`. Expected: it ends with "Register the model address for this hub first.", and the item
+    of step 1 is gone from the key store.
+
+## HT-373 — A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221)
+
+Status: Open. Related: TH221 and TH224 of [agent-threads.md](proposals/agent-threads.md), THR-291, R-800.
+
+Built on the branch `bots/th221-any-device`, in the hub only. `makeBot` and `changeBot` keep `anyDevice`
+(migration `1105_bots_any_device.sql`), and `BotPlace.anyDevice` shows it. At each run the hub picks the machine
+(`crates/hub/src/fleet/agent_threads/any_device.rs`, `crates/hub/src/fleet/bots/runs/anywhere.rs`). It picks among the
+hub runner and the nodes that offer the project for the program, that are on, that take work and whose account is not at
+a limit: first the fewest active runs and threads, then the oldest last run of this bot, then the hub, then the lowest
+device. When no machine can take the run, the time waits with `NO_MACHINE`. `startAgentSession` with `anyDevice: true`
+picks the same way (`.../graphql/remote/session_start/anywhere.rs`). When no machine can take the session, it is refused
+with `UNAVAILABLE: No machine can take this session now.` The tests use a fake runner and a fake node. They do not
+cover real load, real limit windows, two real daemons that offer the same project, or the times of a real schedule.
+`anima code bot make` and `change` take `--any-device`, and `anima code sessions start` takes `--any-device`
+with `--hub-load`. The MCP tools `anima_bot_make`, `anima_bot_change` (`anyDevice`) and `anima_code_session_start`
+(`any_device`) take it too; that tool never accepts the load of the hub.
+
+1. On a hub with a hub runner and two enrolled nodes, A and B, offer one project for Claude Code on A and on B. Make a
+   bot with `anyDevice: true` (GraphQL `makeBot`) for that project, confirm its terms and trigger it.
+   Do the same with `anima code bot make --any-device` and the other flags of the bot.
+   Expected: the run starts on the hub or on the node with the fewest active runs and threads;
+   `anima code bot show` shows the place "any device".
+2. Start a long thread on A and on the hub, and trigger the bot again.
+   Expected: the run starts on B.
+3. Turn A and B off (their switch "off") and stop the hub runner. Trigger the bot again.
+   Expected: the time waits with the reason `NO_MACHINE`; when B is on again, the next tick starts the run on B.
+4. Stop the bot while its run is on B.
+   Expected: the stop goes to B (the same as a bot placed on B); the run ends there.
+5. Run `anima code sessions start --any-device --hub-load --program claude_code --project <host/owner/name>
+   --prompt "List the files"`.
+   Expected: the session starts on the machine with the least load. Run it again with `--launch` and the launch ID that
+   the first run printed.
+   Expected: the same session, on the same machine; no second session.
+6. Turn off each machine that offers the project and run the command of step 5 again, with no `--launch`.
+   Expected: `UNAVAILABLE` with the message "No machine can take this session now."
+7. Read the logs of the hub and of both daemons.
+   Expected: no instructions, no prompt and no token in any of them.
+
+Result: Open.
+
+## HT-375 — Import the bots of other apps, and export an Anima bot (TH222)
+
+Status: Open. Related: TH222 of [agent-threads.md](proposals/agent-threads.md), THR-292, R-800.
+
+Built on the branch `bots/th222-import`. The hub (`crates/hub/src/fleet/bots/import/`) reads the definitions of
+another app and answers `botImportPreview` with drafts and "Stays behind"; `botExport` writes the Anima bot file
+(`anima.bot/1`). A reader takes only the name, the instructions, the program, the schedule with its time zone and the
+events; it names each other field in `leftOut` and never shows its value. It never opens a file whose name may hold a
+secret (`.env*`, `auth*.json`, a name with `token` or `credential`, `*.pem`, `*.key`, anything under `credentials/`,
+`sessions/` or `vault/`). A repository or a link is read through the GitHub App of the hub, at most 40 files.
+`anima code bot import <source> [PATH...] [--repository <id>] [--link <url>]` reads local files on the computer of the
+command and sends only the files of the source; `anima code bot export <bot> [--out FILE]` writes the file. The MCP
+tool `anima_bot_import_preview` takes a repository or a link only. The tests used made-up fixtures for each source, a
+scripted GitHub and a scripted hub. They did not read the files that the real apps write today, a real repository
+through a real GitHub App, or a real file system with links and large folders.
+
+Steps, with a hub and `anima` of the branch, signed in, a project whose repository the GitHub App of the hub reads,
+and one real definition of each app (copy them into a scratch folder first; put a made-up value such as
+`made-up-secret-1234` in each `env`, `headers`, `mcpServers` and `secrets` field):
+
+1. Run `anima code bot import claude-code-agent <repository folder>`.
+   Expected: one row for each agent in `.claude/agents/`; "STAYS BEHIND" names `model`, `tools` and the other fields;
+   the made-up value is not in the output.
+2. Do step 1 for `codex-agent`, `grok-agent`, `copilot-agent` and `opencode-agent` with their folders, and for
+   `github-workflow` with a folder that holds a workflow of claude-code-action or codex-action.
+   Expected: each agent and each workflow gives a draft; a workflow names `secrets.<NAME>` in "STAYS BEHIND", never
+   the value; a workflow of another action is "not imported".
+3. Run it for `hermes` with a Hermes profile folder (SOUL.md and cron/jobs.json), for `openclaw` with a workspace,
+   and for `orca` with an exported bot package.
+   Expected: one draft for each job or schedule with its schedule and time zone; a turned-off job and a job that runs
+   a script are "not imported" with the reason; `.env` and `auth-profiles.json` are "not read: may hold a secret".
+4. Put a `.env` file and a link to a file outside the folder into `.claude/agents/`, and run step 1 again.
+   Expected: the `.env` is "not read: may hold a secret", the link is "a link, which anima does not follow".
+5. Run `anima code bot import github-workflow --repository <repository ID>` and
+   `anima code bot import claude-code-agent --link https://github.com/<owner>/<repo>/tree/<branch>/.claude/agents`.
+   Expected: the same drafts as for the local folder. A link to a repository that the GitHub App does not read is
+   "not found"; a link to another host is refused.
+6. In an MCP client, call `anima_bot_import_preview` with `source` `GITHUB_WORKFLOW` and the repository ID.
+   Expected: the same drafts; the tool takes no file text.
+7. Run `anima code bot export <bot> --out bot.json`, then `anima code bot import anima bot.json`.
+   Expected: the draft has the name, the program, the instructions, the schedule and the events of the bot.
+8. Read the log of the hub and the audit log for the time of the steps.
+   Expected: no instructions, no text of a file and no made-up value.
+
+## HT-374 — The bot sheet, the import and the start of a session on real computers (TH223)
+
+Status: Open. Related: TH223 of [agent-threads.md](proposals/agent-threads.md), THR-291 to THR-293, version 8 of the
+mockup [code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th223-bot-form`, in `apps/client/src/lib/code/bots/` (the sheet New bot, the menu of the
+"+", the import and its review, Export on the page of a bot), `apps/client/src/lib/code/pickers/` (Runs on, Repository
+and Program) and `apps/client/src/lib/code/sessions/start/` (the start of a session in the composer). The tests drove
+the logic in jsdom and the screens were pictured in Chromium with a synthetic hub and invented data. They did not
+prove: the look and the feel in the Tauri window of macOS and of Linux, the menu at 720 px, the phone, a real hub with
+real nodes, the folder chooser of the operating system for an import, and the download of an exported bot file.
+
+Do these steps in the desktop application, signed in to a hub with at least two nodes, a project group with two
+repositories, and Claude Code installed on a node.
+
+1. In Code, press the "+" of Bots. Expected: a menu opens under the "+" at the press of the button, with Start from
+   scratch, Open a bot file…, From a link… and Import from another app…; Esc closes it and the focus goes back to the "+".
+2. Choose Start from scratch. Type a name and what the bot does. Expected: the sheet ends under its footer with no empty
+   field; the mark shows the first letter; the handle reads "@anima-<name> on GitHub".
+3. Open Runs on with the keyboard (Tab to it, then Down). Expected: Any device, the hub with its state, then the nodes with
+   their system mark and Up or Down; the arrows move, Enter chooses, Esc closes and gives the focus back to the chip. Choose
+   a node. Expected: it lists the folders of the repository on that node; choose one.
+4. Open Repository and type a part of a name. Expected: the repositories are grouped by project group, Ungrouped last; an
+   archived repository is not listed; Enter takes the first match.
+5. Press On a schedule…, set a time and days, then press Ctrl and Enter (⌘ and Enter on a Mac). Expected: the bot is made
+   and its page opens; nothing above the schedule moved when it opened.
+6. Make a bot on Any device while no node can take a run. Expected: its row says "Waiting: no machine can take the run".
+7. On the page of a bot, open its menu and choose "Export the bot file". Expected: a file `<name>.anima-bot.json` is saved;
+   it holds no token, key or sign-in.
+8. Press "+" of Bots, then Import from another app…, then Claude Code agents, and choose a `.claude/agents` folder that
+   also holds a `.env` file. Expected: the review lists one bot for each agent; "Stays behind" names the fields that do not
+   come across; the `.env` file is not sent (the log of the hub has no line with its name). Choose a repository and press
+   Make. Expected: each bot is made and waits for the confirmation of its terms.
+9. Press the "+" of Sessions. Expected: the composer opens in the main column with "What should we build on Any device?",
+   the chips Runs on and Repository beside the paperclip, and the warning of the load of the hub. Send with the warning
+   not checked. Expected: the send is refused with words; check it, choose a repository, and send. Expected: the session
+   starts, and its thread opens.
+10. Repeat steps 1 to 4 and 9 in the light theme, at a window 720 px wide, and on a phone. Expected: no text is cut, the
+    popovers stay in the window, and each control has a target of at least 44 px on the phone.
 
 Result: Open.

@@ -94,7 +94,7 @@ pub async fn live_kit(pool: &PgPool) -> (Kit, SourceAccountId) {
         AddressPolicy::default().allowing_loopback(),
     )
     .unwrap();
-    let kit = kit_of(pool, (stub, transport), CHANGING).await;
+    let kit = kit_of(pool, (stub, transport), &CHANGING).await;
     let (_, id) = kit.connect().await;
     (kit, id)
 }

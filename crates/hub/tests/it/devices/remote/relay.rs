@@ -20,7 +20,7 @@ use crate::devices::{
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body
@@ -188,7 +188,7 @@ async fn lock_waiter(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_031_a_relay_set_racing_an_uncommitted_ssh_off_sees_it_committed_and_refuses(

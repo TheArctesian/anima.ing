@@ -35,7 +35,7 @@ fn tcp() -> Definition {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn web_002_http_urls_lists_each_devices_http_checks_by_name_then_id(pool: PgPool) {
@@ -70,7 +70,7 @@ async fn web_002_http_urls_lists_each_devices_http_checks_by_name_then_id(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn web_002_http_urls_ignores_devices_not_asked_and_empty_input(pool: PgPool) {
@@ -83,7 +83,7 @@ async fn web_002_http_urls_ignores_devices_not_asked_and_empty_input(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn web_002_http_urls_does_not_read_other_types_configs(pool: PgPool) {

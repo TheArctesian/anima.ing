@@ -10,6 +10,7 @@ const CODE_LIMITS = graphql(`
         key
         shortKey
         source
+        profile
         plan
         reportedAt
         devices {

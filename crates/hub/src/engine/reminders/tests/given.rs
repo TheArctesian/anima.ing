@@ -49,7 +49,7 @@ fn on_events(source: &str, kind: &str, contains: Option<&str>) -> Rule {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_002_a_new_event_of_the_log_fires_a_rule_one_time(pool: PgPool) {
     add(&pool, on_events("check", "error", Some("DOWN"))).await;
     event(
@@ -94,7 +94,7 @@ async fn rem_002_a_new_event_of_the_log_fires_a_rule_one_time(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_002_the_event_of_a_firing_fires_no_rule(pool: PgPool) {
     add(&pool, on_events("hub", "info", None)).await;
     sweep(&pool, &reading(), at("2026-11-19T12:00:00Z"))

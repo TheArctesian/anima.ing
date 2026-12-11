@@ -11,7 +11,7 @@ fn webhook_change(url: &Value, headers: &Value) -> Value {
     json!({ "name": "Ops hook", "settings": { "webhook": { "url": url, "headers": headers } } })
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cr_14_1_null_secrets_keep_the_stored_ones_and_the_settings_change(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;
@@ -29,7 +29,7 @@ async fn cr_14_1_null_secrets_keep_the_stored_ones_and_the_settings_change(pool:
     holds_no_secret("the update answer", &updated.to_string());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cr_14_1_a_new_origin_with_kept_headers_is_refused(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;
@@ -55,7 +55,7 @@ async fn cr_14_1_a_new_origin_with_kept_headers_is_refused(pool: PgPool) {
     assert_eq!(settings["headerNames"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn cr_14_4_a_kind_change_is_refused(pool: PgPool) {
     let schema = schema_for(&pool);
     let created = create(&schema, webhook("Ops hook")).await;
@@ -69,7 +69,7 @@ async fn cr_14_4_a_kind_change_is_refused(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_003_secrets_copied_from_another_channel_do_not_open(pool: PgPool) {
     let schema = schema_for(&pool);
     let first = create(&schema, webhook("First")).await;
@@ -101,7 +101,7 @@ async fn sec_003_secrets_copied_from_another_channel_do_not_open(pool: PgPool) {
     assert!(response.errors.is_empty(), "{:?}", response.errors);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_an_empty_ntfy_token_clears_it_and_a_missing_channel_is_not_found(pool: PgPool) {
     let schema = schema_for(&pool);
     let input = json!({ "name": "Phone",
@@ -117,7 +117,7 @@ async fn not_002_an_empty_ntfy_token_clears_it_and_a_missing_channel_is_not_foun
     assert_eq!(error_json(&response)["extensions"]["code"], "NOT_FOUND");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_002_an_update_to_a_taken_name_is_a_validation_error_on_name(pool: PgPool) {
     let schema = schema_for(&pool);
     create(&schema, webhook("First")).await;

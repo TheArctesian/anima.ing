@@ -10,7 +10,7 @@ use crate::{hub::start, sources::set_projects};
 const PULLS: &str = "query($repository: ID!, $fresh: Boolean) { pullRequests(repository: \
     $repository, fresh: $fresh) { edges { node { number } } read { at stale problem } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_second_read_inside_the_window_sends_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/pulls", &json!([pull(1, "open")]));
@@ -29,7 +29,7 @@ async fn prj_032_a_second_read_inside_the_window_sends_nothing(pool: PgPool) {
     assert_eq!(forge.heard("/pulls").len(), 2, "30 seconds: read again");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_fresh_sends_once_the_held_answer_is_five_seconds_old(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/pulls", &json!([pull(1, "open")]));
@@ -48,7 +48,7 @@ async fn prj_032_fresh_sends_once_the_held_answer_is_five_seconds_old(pool: PgPo
     assert_eq!(fresh["data"]["pullRequests"]["read"]["at"], at.to_rfc3339());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_failed_refresh_serves_the_held_answer_stale(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/pulls", &json!([pull(1, "open")]));
@@ -69,7 +69,7 @@ async fn prj_032_a_failed_refresh_serves_the_held_answer_stale(pool: PgPool) {
     assert!(!stale.to_string().contains("GITHUB-TEXT"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_002_every_live_root_is_conflict_while_projects_is_off(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/issues", &json!([issue(1)]));

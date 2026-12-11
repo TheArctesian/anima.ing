@@ -50,7 +50,7 @@ async fn set_status(pool: &PgPool, check: &str, status: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn d_24_int_001_metrics_without_a_token_answers_401_and_starts_no_build(pool: PgPool) {
@@ -68,7 +68,7 @@ async fn d_24_int_001_metrics_without_a_token_answers_401_and_starts_no_build(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn int_001_a_read_key_a_write_key_and_a_login_token_scrape_prometheus_text(pool: PgPool) {
@@ -94,7 +94,7 @@ async fn me(app: &Router, headers: &[(&str, &str)]) -> Value {
     serde_json::from_str(&answer.body).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_a_9_every_other_bearer_and_the_browser_cookie_get_an_empty_401(pool: PgPool) {
     let now = database_now(&pool).await;
     let key = stored(&pool, READ_KEY, now + TimeDelta::days(1)).await;
@@ -148,7 +148,7 @@ async fn int_003_a_9_every_other_bearer_and_the_browser_cookie_get_an_empty_401(
     assert_eq!(scrape_with(&app, &key).await.status, StatusCode::OK);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_the_bearer_check_covers_metrics_and_nothing_else(pool: PgPool) {
     let now = database_now(&pool).await;
     let key = stored(&pool, READ_KEY, now + TimeDelta::days(1)).await;
@@ -195,7 +195,7 @@ async fn net_002_the_bearer_check_covers_metrics_and_nothing_else(pool: PgPool) 
     assert_refused(&scrape(&last, &[]).await, "merged last");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn int_003_a_read_key_is_refused_where_write_is_asked(pool: PgPool) {
     let now = database_now(&pool).await;
     let until = now + TimeDelta::days(1);
@@ -226,7 +226,7 @@ impl io::Write for Capture {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_a_scrape_is_logged_by_its_route_never_its_token(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

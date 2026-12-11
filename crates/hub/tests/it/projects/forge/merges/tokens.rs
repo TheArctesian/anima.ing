@@ -29,7 +29,7 @@ fn calls(forge: &Forge) -> [(&'static str, Value); 2] {
     [(MERGE, input(forge, 3, &json!({}))), (MERGE_MANY, many)]
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_an_api_key_of_any_scope_is_refused_both_merges_and_a_login_token_is_not(
     pool: PgPool,
 ) {

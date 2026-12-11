@@ -1,5 +1,4 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
+import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import { folderName, shownTitle } from '$lib/agent-threads/thread';
 import type { PaletteChat, PaletteHost } from '../palette/adapter';
@@ -83,7 +82,7 @@ export function paletteHost(page: PageForPalette): PaletteHost {
       'settings.open': settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
       'pullRequests.open': page.pullRequests,
-      'usage.open': () => void goto(resolve('/agents/usage')),
+      'usage.open': () => { usageDialog.show(); },
       'thread.nextNeedsYou': page.nextNeedsYou,
       'thread.doneNextNeedsYou': page.doneNextNeedsYou,
       ...(page.findChat === undefined ? {} : { 'chat.find': page.findChat }),

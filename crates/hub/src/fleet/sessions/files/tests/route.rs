@@ -17,7 +17,7 @@ use crate::fleet::sessions::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_the_device_sees_only_the_sftp_subsystem(pool: PgPool) {
@@ -33,7 +33,7 @@ async fn ra_032_the_device_sees_only_the_sftp_subsystem(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_009_a_files_ticket_opens_once(pool: PgPool) {
@@ -48,7 +48,7 @@ async fn api_009_a_files_ticket_opens_once(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_009_a_ticket_for_another_address_is_refused_and_spent(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn api_009_a_ticket_for_another_address_is_refused_and_spent(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn api_009_a_session_ticket_does_not_open_files(pool: PgPool) {
@@ -89,7 +89,7 @@ async fn api_009_a_session_ticket_does_not_open_files(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_ticket_for_an_ended_session_is_refused(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn ra_032_a_ticket_for_an_ended_session_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_without_the_subprotocol_400_and_the_ticket_is_spent(pool: PgPool) {
@@ -115,7 +115,7 @@ async fn ra_032_without_the_subprotocol_400_and_the_ticket_is_spent(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_004_an_unreachable_device_is_503(pool: PgPool) {
@@ -130,7 +130,7 @@ async fn p2_004_an_unreachable_device_is_503(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn p2_004_the_deny_list_refuses_the_device(pool: PgPool) {
@@ -145,7 +145,7 @@ async fn p2_004_the_deny_list_refuses_the_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_032_a_files_ticket_presented_after_shutdown_is_refused(pool: PgPool) {
@@ -158,7 +158,7 @@ async fn ra_032_a_files_ticket_presented_after_shutdown_is_refused(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_another_host_key_is_503_with_an_error_event(pool: PgPool) {
@@ -190,7 +190,7 @@ async fn accept_another_key(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_013_a_refused_files_tunnel_records_the_kind_of_its_request(pool: PgPool) {

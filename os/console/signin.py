@@ -6,6 +6,9 @@ from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
 import qrcode
 from remote_status import RemoteConnections
+from panel_scale import apply_style_scale
+
+HEADER_HEIGHT = 64
 
 
 class SigninCode(QWidget):
@@ -73,7 +76,8 @@ class SigninWindow(QWidget):
         layout.setSpacing(0)
         header = QWidget(self)
         header.setObjectName('signinHeader')
-        header.setFixedHeight(64)
+        header.setFixedHeight(HEADER_HEIGHT)
+        self.header = header
         chrome = QVBoxLayout(header)
         chrome.setContentsMargins(24, 4, 24, 4)
         chrome.setSpacing(0)
@@ -107,6 +111,12 @@ class SigninWindow(QWidget):
         back.clicked.connect(self.hide)
         self.alternative.clicked.connect(self.toggle_method)
         self.web.urlChanged.connect(self.origin.show_host)
+
+    def set_scale(self, scale):
+        """Zoom the sign-in page and scale the header with the panel."""
+        self.web.setZoomFactor(scale)
+        self.header.setFixedHeight(round(HEADER_HEIGHT * scale))
+        apply_style_scale(self, scale)
 
     def code_page(self):
         scroll = QScrollArea(self)

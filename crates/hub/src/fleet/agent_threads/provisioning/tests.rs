@@ -40,7 +40,7 @@ async fn full_node(pool: &PgPool) -> (DeviceId, Command, DateTime<Utc>) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn confirmed_deletion_reclaims_capacity_without_reusing_identity(pool: PgPool) {
@@ -133,7 +133,7 @@ async fn retained_history(pool: &PgPool, device: DeviceId, delete: &Command, nex
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn workspace_delivery_keeps_cleanup_and_receipt_replay_available_under_pressure(

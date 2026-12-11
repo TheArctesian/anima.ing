@@ -90,7 +90,7 @@ fn error_of(response: &Response) -> (String, String) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn api_003_each_query_refuses_a_caller_who_is_not_signed_in(pool: PgPool) {
@@ -109,7 +109,7 @@ async fn api_003_each_query_refuses_a_caller_who_is_not_signed_in(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn host_001_a_value_the_hub_does_not_accept_is_validation(pool: PgPool) {
@@ -134,7 +134,7 @@ async fn host_001_a_value_the_hub_does_not_accept_is_validation(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn host_001_an_unknown_device_is_not_found(pool: PgPool) {
@@ -148,7 +148,7 @@ async fn host_001_an_unknown_device_is_not_found(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn host_001_a_device_the_hub_holds_no_host_key_for_is_conflict_with_what_to_do(pool: PgPool) {
@@ -172,7 +172,7 @@ async fn host_001_a_device_the_hub_holds_no_host_key_for_is_conflict_with_what_t
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn d_23_an_api_key_reads_the_list_and_never_a_log_or_the_details(pool: PgPool) {

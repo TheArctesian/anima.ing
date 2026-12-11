@@ -6,7 +6,7 @@ use agent_threads::control::{RunState, ThreadRow, Workspace};
 use agent_threads::drive::{ClaudeUsageScope, Effort, Launch, Mode, Model, Program, SessionStart};
 use uuid::Uuid;
 
-use super::super::accounts::STANDARD;
+use super::super::accounts::{STANDARD, profiles};
 use super::super::codex::Codex;
 use super::super::thread::Thread;
 use super::super::{Runner, login};
@@ -60,6 +60,8 @@ pub(in crate::threads::runner) struct NewThread {
     /// "New worktree": the thread runs in a worktree of its own of the repository at `folder`
     /// (TC7, TH116).
     pub worktree: Option<NewWorktree>,
+    /// The handle of the account profile; the default of the program when `None` (R-784).
+    pub profile: Option<String>,
 }
 
 /// The worktree of a new thread.
@@ -90,6 +92,7 @@ impl NewThread {
                 attachments,
                 worktree,
                 base,
+                profile,
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
                 side_chat: None,
@@ -108,6 +111,7 @@ impl NewThread {
                 draft,
                 attachments,
                 worktree: worktree.then_some(NewWorktree { base, repositories }),
+                profile,
             }),
             _ => None,
         }
@@ -178,7 +182,13 @@ impl Runner {
             session: SessionStart::New(id),
         };
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
-        let env = self.start_environment(id, path, new.program)?;
+        let named = new.profile.as_deref();
+        let profile = self.profiles.chosen(new.program, named)?.cloned();
+        // The folder of the profile, by the variable of the program only (R-784).
+        let env = profiles::bound(
+            self.start_environment(id, path, new.program)?,
+            profile.as_ref(),
+        );
         let row = ThreadRow {
             provider_address: new.provider_address,
             preview_files: false,
@@ -205,6 +215,7 @@ impl Runner {
             speed: new.speed.clone().filter(|speed| speed != STANDARD),
             workspace: Some(Workspace::of(&folder)),
             usage: None,
+            profile: profile.map(|profile| profile.handle),
         };
         let action = wire::Action::Start {
             relay: new.provider_address.map(|_| new.program),

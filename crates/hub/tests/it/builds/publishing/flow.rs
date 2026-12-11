@@ -35,7 +35,7 @@ fn parts(object: Option<Object>) -> Option<(String, Option<String>)> {
     object.map(|o| (hex(&Sha256::digest(&o.bytes)), o.cache_control))
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_066_a_linux_job_publishes_its_sig_the_stable_name_then_latest_json_last(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -102,7 +102,7 @@ fn mac_files(publishing: &Publishing) -> (Vec<File>, Value) {
 }
 
 /// R-116, R-117: the hub makes the `.sig` over the checked archive.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_068_a_macos_job_publishes_its_hub_signed_feed_for_both_mac_architectures(
     pool: PgPool,
 ) {
@@ -144,7 +144,7 @@ async fn bld_068_a_macos_job_publishes_its_hub_signed_feed_for_both_mac_architec
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_publisher_stopped_between_copy_and_feed_is_taken_over(pool: PgPool) {
     let publishing = std::sync::Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -173,7 +173,7 @@ async fn d_25_a_publisher_stopped_between_copy_and_feed_is_taken_over(pool: PgPo
     assert!(publishing.fake.object(LINUX_FEED).is_some());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_a_try_that_was_taken_over_does_not_end_the_job(pool: PgPool) {
     let publishing = std::sync::Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -204,7 +204,7 @@ async fn d_25_a_try_that_was_taken_over_does_not_end_the_job(pool: PgPool) {
     assert_eq!(feed, None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_070_an_unreachable_bucket_fails_the_job_after_3_tries(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -226,7 +226,7 @@ async fn bld_070_an_unreachable_bucket_fails_the_job_after_3_tries(pool: PgPool)
     assert_eq!(publishing.fake.object(LINUX_FEED).unwrap().bytes, old.bytes);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_the_builder_is_refused_once_the_hub_publishes(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;

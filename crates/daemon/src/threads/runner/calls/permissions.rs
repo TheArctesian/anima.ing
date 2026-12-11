@@ -22,7 +22,7 @@ pub(super) const fn allowed_socket(action: &Action, managed_owner: bool) -> bool
 }
 
 /// Whether only the person may make this call: an answer to a request, a raise of the limit,
-/// a start, a change of how a thread is listed (TH46), the queue of a thread (TH109) and a change
+/// a start, a change of the account profiles (R-784), a change of how a thread is listed (TH46), the queue of a thread (TH109) and a change
 /// of its model, effort or mode (TH110), and the files of a prompt (TH111). A process of an agent may not, so that an agent never
 /// approves itself, gives itself more rights or hides a thread from the person.
 pub(super) const fn for_the_person(action: &Action) -> bool {
@@ -36,6 +36,8 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::Start { .. }
             | Action::StartWorkspace { .. }
             | Action::StartManaged { .. }
+            | Action::AddProfile { .. }
+            | Action::DefaultProfile { .. }
             | Action::SideChat { .. }
             | Action::LocalTerminal { .. }
             | Action::ChangeListing { .. }
@@ -133,6 +135,7 @@ mod tests {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         }
     }
 

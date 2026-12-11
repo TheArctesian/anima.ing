@@ -4,7 +4,7 @@ use super::*;
 macro_rules! store_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "crate::MIGRATIONS",
             fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
         )]
         async fn $name($pool: sqlx::PgPool) $body

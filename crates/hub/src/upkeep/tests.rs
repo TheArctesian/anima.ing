@@ -59,7 +59,7 @@ async fn set_period(db: &PgPool, subject: &str, days: i32) {
         .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_an_unreadable_period_skips_the_run_and_drops_nothing(db: PgPool) {
     let now = Utc::now();
     make_partitions(&db, now, 10).await;
@@ -78,7 +78,7 @@ async fn hub_005_an_unreadable_period_skips_the_run_and_drops_nothing(db: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_each_domain_drops_by_its_own_period(db: PgPool) {
     let now = Utc::now();
     make_partitions(&db, now, 10).await;
@@ -151,7 +151,7 @@ async fn event_messages(db: &PgPool, like: &str) -> Vec<String> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_a_period_set_through_set_retention_applies_at_the_next_daily_run(db: PgPool) {
     let now = Utc::now();
     for days_ago in [40, 20] {

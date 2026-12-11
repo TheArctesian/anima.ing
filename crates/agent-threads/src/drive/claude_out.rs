@@ -268,9 +268,9 @@ fn questions(list: &Value) -> Vec<Question> {
         .collect()
 }
 
-/// The answer to a control request of the runner. Of the answer to `initialize` only its lists
-/// of models (TH104) and of commands (TH117) are read; the rest names the account and is
-/// dropped (THR-051).
+/// The answer to a control request of the runner. Of the answer to `initialize` its lists of
+/// models (TH104) and of commands (TH117) and its account (R-785) are read;
+/// the account goes only to the runner, as each account report does (THR-051, THR-149).
 fn control_response(response: &Value) -> Vec<DriveEvent> {
     let Some(id) = ProgramRequestId::from_json(&response["request_id"]) else {
         return vec![unknown("a control response with no ID", false)];
@@ -282,7 +282,17 @@ fn control_response(response: &Value) -> Vec<DriveEvent> {
         result: Value::Null,
     };
     let commands = super::claude_commands(&response["response"]);
-    [reply].into_iter().chain(models).chain(commands).collect()
+    let account = account::claude_account(&response["response"]["account"]).map(|facts| {
+        DriveEvent::Account {
+            facts: Box::new(facts),
+        }
+    });
+    [reply]
+        .into_iter()
+        .chain(models)
+        .chain(commands)
+        .chain(account)
+        .collect()
 }
 
 /// The end of a turn: `success` is completed, an abort is an interrupt, each other is a fault.

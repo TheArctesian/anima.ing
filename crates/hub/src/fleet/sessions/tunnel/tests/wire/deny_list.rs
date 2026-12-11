@@ -79,7 +79,7 @@ async fn refused_at(pool: &PgPool, protocol: Protocol, host: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) {
@@ -87,7 +87,7 @@ async fn a_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_vnc_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) {
@@ -95,7 +95,7 @@ async fn a_vnc_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_name_resolving_into_the_deny_list_is_503_and_never_reached(pool: PgPool) {
@@ -103,7 +103,7 @@ async fn a_name_resolving_into_the_deny_list_is_503_and_never_reached(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn the_ipv4_mapped_form_of_a_denied_address_is_503_and_never_reached(pool: PgPool) {
@@ -111,7 +111,7 @@ async fn the_ipv4_mapped_form_of_a_denied_address_is_503_and_never_reached(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn an_rdp_host_outside_the_deny_list_still_opens(pool: PgPool) {
@@ -120,7 +120,7 @@ async fn an_rdp_host_outside_the_deny_list_still_opens(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn a_vnc_host_outside_the_deny_list_still_opens(pool: PgPool) {

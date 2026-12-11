@@ -25,7 +25,7 @@ async fn claim(work: &Work, token: &str, switch: &str, answer: StatusCode) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn use_004_the_work_state_keeps_the_machine_and_the_hub_apart(pool: PgPool) {

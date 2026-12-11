@@ -69,7 +69,7 @@ async fn open_at(app: &Router, path: &str, peer: &str, token: &str) -> (StatusCo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn net_002_a_refused_peer_cannot_open_the_terminal_with_a_valid_ticket(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn net_002_a_refused_peer_cannot_open_the_terminal_with_a_valid_ticket(poo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_a_permitted_peer_reaches_the_terminal_route(pool: PgPool) {
     let app = mounted(&pool, &Live::default(), "10.10.0.0/16").await;
 
@@ -108,7 +108,7 @@ async fn net_002_a_permitted_peer_reaches_the_terminal_route(pool: PgPool) {
     assert_eq!((status, body.as_str()), (StatusCode::FORBIDDEN, ""));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k4_2_the_session_tunnels_serve_the_terminal_guacamole_and_files_tunnels(pool: PgPool) {
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(now()));
     let app = tunnels(&crate::hub::dependencies(&pool, clock, Bus::new(16)));

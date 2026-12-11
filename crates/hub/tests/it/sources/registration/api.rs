@@ -53,7 +53,7 @@ async fn as_agent(kit: &Kit, query: &str, variables: Value) -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_start_shows_an_attempt_that_waits_for_the_browser(pool: PgPool) {
     let kit = kit(&pool).await;
     let response = start_with(&kit, json!({ "label": " Mine ", "organisation": null })).await;
@@ -90,7 +90,7 @@ async fn prj_039_a_start_shows_an_attempt_that_waits_for_the_browser(pool: PgPoo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_start_checks_the_label_and_the_organisation(pool: PgPool) {
     let kit = kit(&pool).await;
     for input in [
@@ -111,7 +111,7 @@ async fn prj_039_a_start_checks_the_label_and_the_organisation(pool: PgPool) {
     assert_eq!(audited(&pool).await, Vec::new(), "nothing audited");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_second_start_replaces_an_attempt_that_made_no_app(pool: PgPool) {
     let kit = kit(&pool).await;
     let first = started(&kit).await;
@@ -131,7 +131,7 @@ async fn prj_039_a_second_start_replaces_an_attempt_that_made_no_app(pool: PgPoo
     assert_eq!(error(&refused).1, "NOT_FOUND");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_the_link_is_one_time_and_a_new_one_differs(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = started(&kit).await;
@@ -159,7 +159,7 @@ async fn prj_041_the_link_is_one_time_and_a_new_one_differs(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_012_prj_041_a_declared_agent_may_start_but_not_open_the_link(pool: PgPool) {
     let kit = kit(&pool).await;
     let start_document = super::START;
@@ -176,7 +176,7 @@ async fn log_012_prj_041_a_declared_agent_may_start_but_not_open_the_link(pool: 
     assert_eq!(entries[0].1.as_deref(), Some("agent"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_a_cancel_ends_the_attempt_and_is_audited(pool: PgPool) {
     let kit = kit(&pool).await;
     let id = started(&kit).await;
@@ -210,7 +210,7 @@ async fn prj_039_a_cancel_ends_the_attempt_and_is_audited(pool: PgPool) {
     assert_eq!(shown["data"]["githubConnect"]["phase"], "CANCELLED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_039_github_connect_changed_sends_each_change(pool: PgPool) {
     let kit = kit(&pool).await;
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));

@@ -47,12 +47,13 @@ impl Endpoint {
             .spawn()
             .unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
-        while !socket.exists() {
+        // A Unix socket file exists after bind and before listen; ready means it accepts.
+        while UnixStream::connect(&socket).is_err() {
             assert!(
                 child.try_wait().unwrap().is_none(),
-                "service exited before binding"
+                "service exited before listening"
             );
-            assert!(Instant::now() < deadline, "service did not bind");
+            assert!(Instant::now() < deadline, "service did not listen");
             thread::sleep(Duration::from_millis(10));
         }
         Self {

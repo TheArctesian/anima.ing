@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use super::{PVE_01, TEST_PROJECT, Work, build, claim_of, runner};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_270_allowlist_replacement_changes_secret_bearing_placement(pool: PgPool) {
@@ -36,7 +36,7 @@ async fn r_270_allowlist_replacement_changes_secret_bearing_placement(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_270_list_cursor_and_stop_preserve_job_identity(pool: PgPool) {

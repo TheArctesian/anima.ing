@@ -2,12 +2,12 @@ import { posix } from "node:path";
 import type { Violation } from "../report.ts";
 import type { Document } from "./documents.ts";
 import { replaceBlock } from "./generated.ts";
+import { CHECKS, humanChecks } from "./human-checks.ts";
 import { header } from "./register.ts";
 
 /** The list of what waits for the operator: generated, in one place (PLN-023). */
 export const QUEUE = "docs/operator-queue.md";
 const PRIORITIES = "docs/plan/priorities.md";
-const CHECKS = "docs/need-human-testing.md";
 const START = "<!-- generated from the planning documents: bun run quality:register -->";
 const END = "<!-- end of the generated queue -->";
 const LINK = /\[([^\]]*)\]\(([^)\s]+)\)/g;
@@ -20,7 +20,6 @@ const SETTLED = /^\W*(?:decided|not a decision|withdrawn|closed|superseded)\b/i;
 const NOT_OWNER = /^docs\/(?:plans\/phase-3\/|work-items\/README\.md$)/;
 const WAITS = /^(?:Draft|Direction decided|Not checked)\b/;
 const LIMIT = 160;
-const OLDER = "Checks that other documents hold";
 
 function cells(row: string): string[] {
   return row.split("|").slice(1, -1).map((cell) => cell.trim());
@@ -102,18 +101,12 @@ function isOpen(row: string[]): boolean {
   return row.length > 1 && /^Open\b/.test(row.at(-1) ?? "");
 }
 
-function humanChecks(documents: Document[]): string[] {
-  const text = documents.find((document) => document.path === CHECKS)?.text ?? "";
-  const rows: string[] = [];
-  let section = "";
-  for (const line of text.split("\n")) {
-    if (line.startsWith("## ")) section = line.slice(3).trim();
-    const entry = /^### (HT-\d+)[:.] (.+)$/.exec(line);
-    if (entry !== null && section === "Open") rows.push(`| ${entry[1] ?? ""} | ${short(entry[2] ?? "")} |`);
-    const row = line.startsWith("|") ? cells(line) : [];
-    if (section === OLDER && isOpen(row)) rows.push(`| ${plain(row[0] ?? "")} | ${short(row[1] ?? "")} |`);
-  }
-  return rows;
+function openChecks(documents: Document[]): string[] {
+  const { entries, older } = humanChecks(documents.find((document) => document.path === CHECKS)?.text ?? "");
+  return [
+    ...entries.filter(({ state, same }) => state === "Open" && same === undefined).map(({ id, title }) => `| ${id} | ${short(title)} |`),
+    ...older.filter(isOpen).map((row) => `| ${plain(row[0] ?? "")} | ${short(row[1] ?? "")} |`),
+  ];
 }
 
 function table(title: string, head: string, rows: string[]): string[] {
@@ -133,7 +126,7 @@ export function queueRows(all: Document[]): string {
     ...table("1. In the order of the priorities", "Row | Work | Waits for", ordered(documents)),
     ...table("2. Open decisions", "Decision | Question | Recommendation or state | Document", decisions(documents)),
     ...table("3. Documents that wait for an approval", "Document | Kind | State", approvals(documents)),
-    ...table("4. Checks that only the operator can do", "Check | What", humanChecks(documents)),
+    ...table("4. Checks that only the operator can do", "Check | What", openChecks(documents)),
     END,
   ].join("\n");
 }

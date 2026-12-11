@@ -95,7 +95,7 @@ fn times(page: &Value) -> Vec<DateTime<Utc>> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_004_the_delivery_log_pages_newest_first(pool: PgPool) {
     let (schema, now) = live_schema(&pool);
     let first = create(&schema, loopback_hook("First")).await;
@@ -131,7 +131,7 @@ async fn not_004_the_delivery_log_pages_newest_first(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_an_empty_log_is_an_empty_page(pool: PgPool) {
     let (schema, _) = live_schema(&pool);
 
@@ -143,7 +143,7 @@ async fn api_006_an_empty_log_is_an_empty_page(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_bad_page_arguments_are_named(pool: PgPool) {
     let (schema, _) = live_schema(&pool);
     for (variables, fields) in [
@@ -161,7 +161,7 @@ async fn api_006_bad_page_arguments_are_named(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn p3_003_a_test_to_a_refused_address_is_logged_unsent_and_audited(pool: PgPool) {
     let (schema, now) = live_schema(&pool);
     let hook = create(&schema, loopback_hook("Ops hook")).await;
@@ -212,7 +212,7 @@ async fn p3_003_a_test_to_a_refused_address_is_logged_unsent_and_audited(pool: P
     holds_no_secret("the events", &events.join("\n"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_004_a_test_through_no_such_channel_is_not_found(pool: PgPool) {
     let (schema, _) = live_schema(&pool);
 
@@ -228,7 +228,7 @@ async fn not_004_a_test_through_no_such_channel_is_not_found(pool: PgPool) {
     assert_eq!(validation_fields(&malformed), ["id"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_the_log_and_the_test_need_an_operator(pool: PgPool) {
     let (schema, _) = live_schema(&pool);
     for (query, variables) in [
@@ -249,7 +249,7 @@ async fn api_003_the_log_and_the_test_need_an_operator(pool: PgPool) {
 }
 
 /// Through the hub as `main.rs` builds it: a read key reads the log but sends no test (R-100).
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_a_read_key_reads_the_log_but_sends_no_test(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

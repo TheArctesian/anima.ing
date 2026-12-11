@@ -13,7 +13,7 @@ use crate::{
 const WRITTEN: &str = "OPERATOR-WROTE-5521";
 const ANSWERED: &str = "GITHUB-ANSWERED-8814";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_the_text_of_a_change_and_githubs_answer_are_never_kept(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

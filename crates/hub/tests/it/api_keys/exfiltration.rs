@@ -108,7 +108,7 @@ async fn identity_of_device(pool: &PgPool) -> Vec<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_100_a_write_key_cannot_send_the_stored_password_to_another_host(pool: PgPool) {

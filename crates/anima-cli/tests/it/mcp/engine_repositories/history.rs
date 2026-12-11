@@ -22,6 +22,12 @@ fn of_file_store(name: &str) -> bool {
     name == "anima_files_list" || name.starts_with("anima_file_")
 }
 
+/// A word of the name is `file` or `files`: `anima_catalogue_profiles` names no file.
+fn names_a_file(name: &str) -> bool {
+    name.split('_')
+        .any(|word| word == "file" || word == "files")
+}
+
 #[tokio::test]
 async fn mcp_002_the_history_tools_are_read_tools_on_by_default_and_none_returns_file_content() {
     let hub = hub().await;
@@ -45,7 +51,7 @@ async fn mcp_002_the_history_tools_are_read_tools_on_by_default_and_none_returns
             .as_str()
             .unwrap_or_default()
             .to_lowercase();
-        assert!(of_file_store(name) || !name.contains("file"), "{name}");
+        assert!(of_file_store(name) || !names_a_file(name), "{name}");
         assert!(!schema.contains("file content"), "{name}: {schema}");
         assert!(
             !description.contains("returns the content of a file")

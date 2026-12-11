@@ -26,7 +26,7 @@ use crate::devices::{
 macro_rules! fixture_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body
@@ -191,7 +191,7 @@ async fn accept_certificate(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_rdp_settings_show_the_accepted_server_certificate_and_null_without_one(

@@ -65,7 +65,7 @@ fn code(response: &async_graphql::Response) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_006_accept_without_a_test_or_with_another_fingerprint_is_conflict(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn sec_006_accept_without_a_test_or_with_another_fingerprint_is_conflict(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_006_log_005_accepting_the_seen_key_stores_it_with_an_audit_entry(pool: PgPool) {
@@ -144,7 +144,7 @@ async fn sec_006_log_005_accepting_the_seen_key_stores_it_with_an_audit_entry(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_007_replacing_a_key_records_both_fingerprints_and_the_same_key_again_writes_nothing(
@@ -179,7 +179,7 @@ async fn sec_007_replacing_a_key_records_both_fingerprints_and_the_same_key_agai
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn dev_013_a_key_seen_for_unsaved_values_is_accepted_once_the_device_has_that_host(
@@ -203,7 +203,7 @@ async fn dev_013_a_key_seen_for_unsaved_values_is_accepted_once_the_device_has_t
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_006_accept_for_an_unknown_device_is_not_found(pool: PgPool) {
@@ -218,7 +218,7 @@ async fn sec_006_accept_for_an_unknown_device_is_not_found(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn d_31_the_hub_schema_accepts_the_key_its_connection_test_saw(pool: PgPool) {
@@ -263,7 +263,7 @@ async fn restore(pool: &PgPool, key: &PrivateKey) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_005_two_accepts_at_once_audit_one_replacement_naming_the_key_it_replaced(

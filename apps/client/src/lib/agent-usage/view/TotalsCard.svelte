@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
   import type { UsageSums } from '../api';
@@ -19,6 +20,8 @@
     count: Count;
     /** The program and model that the lines are limited to, in words; empty for all. */
     only: string;
+    /** The choices that limit the chart; they stand directly under it (AU-14). */
+    controls?: Snippet;
   }
 
   interface Figure {
@@ -29,7 +32,7 @@
     readonly note: string;
   }
 
-  const { total, pricesAsOf, lines, programs, count, only }: Props = $props();
+  const { total, pricesAsOf, lines, programs, count, only, controls }: Props = $props();
   const CHART: Readonly<Record<Count, string>> = { cost: 'Estimated cost', tokens: 'Tokens', sessions: 'Sessions' };
   const chart = $derived(`${CHART[count]} for each day (UTC)${only === '' ? '' : `, ${only} only`}`);
   const kinds = $derived(tokenParts(total).map((part) => `${part.label} ${tokens(part.tokens)}`).join(' · '));
@@ -93,10 +96,20 @@
       {/each}
     </dl>
   </div>
-  <DayChart title={chart} {lines} {axisValue} dayValue={valueText} />
+  <div class="plot">
+    <DayChart title={chart} {lines} {axisValue} dayValue={valueText} />
+    {#if controls}{@render controls()}{/if}
+  </div>
 </section>
 
 <style>
+  .plot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
   /* The figures at the side and the chart beside them; in a narrow window the chart goes under the figures. No panel: one
      line under them closes them off (operator, 2026-12-04). */
   .totals {

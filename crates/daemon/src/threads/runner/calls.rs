@@ -81,6 +81,10 @@ impl Runner {
                     self.models_call(back, !agent);
                     return None;
                 }
+                Action::Accounts => self.accounts_call(!agent, chrono::Utc::now()),
+                profile @ (Action::AddProfile { .. } | Action::DefaultProfile { .. }) => {
+                    self.profile_call(profile)
+                }
                 Action::LocalWorkflow { workflow } => self.local_workflow(workflow),
                 Action::WorkspaceViewed(request) => self.mark_workspace_file(request),
                 Action::WorkspaceRepositoryViewed(request) => self.mark_repository_file(request),
@@ -245,6 +249,17 @@ impl Runner {
     }
 
     pub(super) fn note(&mut self, kind: Kind, thread: Option<Uuid>, what: &str) {
+        self.note_from(SOURCE, (kind, thread), what);
+    }
+
+    /// As [`Self::note`], for a line whose source is `source` (THR-044: the local socket, or
+    /// the hub).
+    pub(super) fn note_from(
+        &mut self,
+        source: &str,
+        (kind, thread): (Kind, Option<Uuid>),
+        what: &str,
+    ) {
         let at = chrono::Utc::now();
         if kind == Kind::Refusal {
             let say = self.refusal_lines.admit(thread, at.timestamp() / 60);
@@ -254,7 +269,7 @@ impl Runner {
             at,
             kind,
             thread,
-            source: SOURCE,
+            source,
             what,
         };
         if let Err(error) = self.log.write(&line) {

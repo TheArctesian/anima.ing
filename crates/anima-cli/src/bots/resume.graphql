@@ -1,0 +1,17 @@
+# `anima code bot resume`.
+mutation BotResume($id: ID!) {
+  resumeBot(id: $id) {
+    id
+    name
+    handle
+    program
+    place { anyDevice deviceId folder }
+    state
+    reason
+    revision
+    activeRun
+    skippedWhilePaused
+    askers { account login }
+    terms { confirmedAt revision }
+  }
+}

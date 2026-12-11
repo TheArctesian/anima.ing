@@ -11,7 +11,9 @@
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
   import { dockShelves, phoneParts } from './order';
+  import { threadPlace } from '../inbox/nodes/place';
   import type { RecoveryScope } from './remote/recovery';
+  import MobileBots from './bots/MobileBots.svelte';
   import RowQuestion from './RowQuestion.svelte';
   import ThreadState from './ThreadState.svelte';
   import { threadTitle } from './transcript.svelte';
@@ -34,7 +36,7 @@
   let query = $state('');
   let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
-  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${machines.get(thread.deviceId) ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
@@ -84,7 +86,7 @@
       <span class="labels">
         <strong>{threadTitle(thread.title)}</strong>
         <span class="meta">
-          {machines.get(thread.deviceId) ?? 'Connected computer'}{thread.repository ? ` · ${thread.repository}` : ''}
+          {threadPlace(thread, machines)}{thread.repository ? ` · ${thread.repository}` : ''}
           {program === null ? '' : ` · ${programName(program)}`}
         </span>
       </span>
@@ -122,6 +124,7 @@
   {#if !loaded && busy}
     <p class="notice" role="status">Loading threads…</p>
   {:else if loaded && threads.length === 0}
+    <MobileBots />
     <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
   {:else if query.trim() !== ''}
     <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
@@ -131,6 +134,8 @@
       <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>
       <ul aria-label="Needs you">{#each parts.needing as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
+    <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
+    <MobileBots />
     {#if parts.active.length > 0}
       <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}

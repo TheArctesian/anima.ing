@@ -16,13 +16,16 @@ export async function preflight(...args: string[]): Promise<{ ok: boolean; messa
 }
 
 export async function secrets(folder: string): Promise<{ ok: boolean; message: string }> {
-  return preflight("secrets", folder, OWNER, GROUP);
+  return preflight("secrets", folder, OWNER, GROUP, GROUP);
 }
 
-export const names = ["postgres_password", "owner_password", "hub_password", "owner_database_url", "hub_database_url", "anima_key", "cloudflare_dns_token", "r2_access_key_id", "r2_secret_access_key"];
+export const names = ["postgres_password", "owner_password", "hub_password", "owner_database_url", "hub_database_url", "anima_key", "cloudflare_dns_token", "r2_access_key_id", "r2_secret_access_key", "runner_token_hub", "runner_token_runner"];
+
+/** base64 of 32 bytes: the size and the value that make-secrets gives both files of the runner token (K12). */
+export const RUNNER_TOKEN = "A".repeat(43) + "=";
 export const modeOf = (name: string) => (name === "cloudflare_dns_token" ? 0o400 : 0o440);
 
-export function write(folder: string, name: string, content = "x", mode = modeOf(name)): void {
+export function write(folder: string, name: string, content = name.startsWith("runner_token") ? RUNNER_TOKEN : "x", mode = modeOf(name)): void {
   rmSync(join(folder, name), { force: true });
   writeFileSync(join(folder, name), content);
   chmodSync(join(folder, name), mode);

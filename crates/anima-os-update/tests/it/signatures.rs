@@ -67,6 +67,11 @@ impl Signer {
     }
 
     fn verify(&self, envelope: &Value, key: &Path) -> Value {
+        self.verify_as(envelope, key, &[])
+    }
+
+    /// Verify as `anima-os-update verify` does, with the extra arguments `rest`.
+    fn verify_as(&self, envelope: &Value, key: &Path, rest: &[&str]) -> Value {
         let path = self.root.path().join("envelope.json");
         fs::write(&path, serde_json::to_vec(envelope).unwrap()).unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_anima-os-update"))
@@ -74,6 +79,7 @@ impl Signer {
             .arg(path)
             .arg("--key")
             .arg(key)
+            .args(rest)
             .output()
             .unwrap();
         let value: Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -138,5 +144,63 @@ fn duplicate_fields_and_invalid_envelopes_cannot_authorize_a_release() {
         json!({"payload":2,"signature":true}),
     ] {
         assert_eq!(signer.verify(&envelope, &signer.public)["ok"], false);
+    }
+}
+
+#[test]
+fn a_signed_feed_lifetime_is_enforced_against_the_device_clock() {
+    let signer = Signer::new();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let mut current = release();
+    current["issuedAt"] = json!(now - 60);
+    current["expiresAt"] = json!(now + 86_400);
+    let envelope = signer.sign(&serde_json::to_vec(&current).unwrap());
+    assert_eq!(signer.verify(&envelope, &signer.public)["value"], current);
+    let mut expired = release();
+    expired["issuedAt"] = json!(now - 2 * 86_400);
+    expired["expiresAt"] = json!(now - 86_400);
+    let envelope = signer.sign(&serde_json::to_vec(&expired).unwrap());
+    let refused = signer.verify(&envelope, &signer.public);
+    assert_eq!(refused["ok"], false);
+    assert!(refused["error"].as_str().unwrap().contains("expired"));
+}
+
+#[test]
+fn a_release_of_a_set_is_accepted_only_for_its_own_set() {
+    let signer = Signer::new();
+    let mut amd = release();
+    amd["profiles"] = json!("amd");
+    amd["url"] = json!(
+        "https://releases.anima.ing/os/preview/x86_64-linux/sets/amd/20261121000000/system.nar.xz"
+    );
+    let envelope = signer.sign(&serde_json::to_vec(&amd).unwrap());
+    let accepted = signer.verify_as(&envelope, &signer.public, &["--profiles", "amd"]);
+    assert_eq!(accepted["value"], amd);
+    for rest in [
+        &[][..],
+        &["--profiles", "nvidia"],
+        &["--profiles", "amd-nvidia"],
+    ] {
+        let refused = signer.verify_as(&envelope, &signer.public, rest);
+        assert_eq!(refused["ok"], false, "{rest:?}");
+    }
+    let legacy = signer.sign(&serde_json::to_vec(&release()).unwrap());
+    assert_eq!(
+        signer.verify_as(&legacy, &signer.public, &["--profiles", "amd-intel-nvidia"])["ok"],
+        false
+    );
+    for rest in [
+        &["--profiles"][..],
+        &["--profiles", "../amd"],
+        &["--set", "amd"],
+    ] {
+        assert_eq!(
+            signer.verify_as(&legacy, &signer.public, rest)["ok"],
+            false,
+            "{rest:?}"
+        );
     }
 }

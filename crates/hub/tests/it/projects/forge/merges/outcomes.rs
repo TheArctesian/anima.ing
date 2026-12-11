@@ -28,7 +28,7 @@ type Case<'a> = (
     &'static str,
 );
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_each_answer_to_a_merge_has_its_code_words_and_recorded_outcome(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -94,7 +94,7 @@ async fn od_e14_each_answer_to_a_merge_has_its_code_words_and_recorded_outcome(p
     assert_eq!(severities, vec!["warning".to_owned(); 7]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_dropped_answer_to_a_merge_is_unknown_recorded_and_sent_once(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -123,7 +123,7 @@ async fn od_e14_a_dropped_answer_to_a_merge_is_unknown_recorded_and_sent_once(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_028_a_bulk_merge_github_made_that_cannot_be_recorded_says_so_and_stops(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -161,7 +161,7 @@ async fn prj_028_a_bulk_merge_github_made_that_cannot_be_recorded_says_so_and_st
     assert!(audits(&pool).await.is_empty(), "nothing recorded");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_pull_request_github_does_not_have_is_not_found_and_sends_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);

@@ -16,21 +16,7 @@ fn reads() -> Vec<Action> {
     let mut calls = vec![
         Action::List,
         Action::Watch,
-        Action::Start {
-            provider_address: None,
-            program: Program::Codex,
-            folder: PathBuf::from("/work"),
-            mode: Mode::Ask,
-            model: None,
-            effort: None,
-            speed: Some("fast".to_owned()),
-            prompt: text(),
-            program_path: None,
-            draft: None,
-            attachments: Vec::new(),
-            worktree: true,
-            base: Some("main".to_owned()),
-        },
+        profiles::start(),
         Action::Send {
             thread,
             text: text(),
@@ -230,10 +216,13 @@ const fn kind(action: &Action) -> usize {
         Action::WorkspaceRepository(_) => 44,
         Action::StartWorkspace { .. } => 45,
         Action::WorkspaceRepositoryViewed(_) => 46,
+        Action::Profiles => 47,
+        Action::AddProfile { .. } => 48,
+        Action::DefaultProfile { .. } => 49,
     }
 }
 
-const KINDS: usize = 47;
+const KINDS: usize = 50;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -244,6 +233,7 @@ fn th109_each_call_reads_back_from_its_frame() {
     }
     for action in reads()
         .into_iter()
+        .chain(profiles::calls())
         .chain(changes())
         .chain(lists())
         .chain(files())
@@ -288,3 +278,4 @@ fn th109_each_call_reads_back_from_its_frame() {
 }
 
 mod git;
+mod profiles;

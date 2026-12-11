@@ -49,7 +49,8 @@ async function show(create: (action: Action) => Promise<unknown>, registered: un
     call: async (action) => {
       calls.push(action);
       const wire = action.call === 'models' ? MODELS : action.call === 'projects' ? { outcome: 'projects', projects: registered }
-        : action.call === 'folders' ? { outcome: 'folders', folder: '/real/projects', folders: [], more: false } : await create(action);
+        : action.call === 'folders' ? { outcome: 'folders', folder: '/real/projects', folders: [], more: false }
+        : action.call === 'profiles' ? { outcome: 'profiles', profiles: [] } : await create(action);
       const outcome = outcomeFrom(wire);
       if (outcome === null) throw new Error('The answer did not read.');
       return outcome;

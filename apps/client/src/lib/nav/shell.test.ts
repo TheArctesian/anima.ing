@@ -98,7 +98,7 @@ it('NAV-001: Devices comes first, then the divider, Live sessions and the status
   const nav = show();
   const destinations = [...nav.querySelectorAll('a, hr, .status')];
   expect(destinations.map((node) => node.getAttribute('href') ?? node.textContent?.trim())).toEqual([
-    '/devices', '/hosting', '/agents/usage', '', 'Connected', '/extensions', '/settings',
+    '/devices', '/hosting', '', 'Connected', '/extensions', '/settings',
   ]);
   const children = [...nav.children];
   const live = children.findIndex((child) => child.classList.contains('live'));
@@ -124,12 +124,18 @@ it.each([
   expect(nav.querySelector('a[href="/settings"]')?.previousElementSibling?.getAttribute('href')).toBe('/extensions');
 });
 
+it('AU-14: the bar has no Agent usage item; the dialog opens from the Limits panel, the palette and a thread', () => {
+  const nav = show();
+  expect(nav.textContent).not.toContain('Agent usage');
+  expect(nav.querySelector('a[href="/agents/usage"]')).toBeNull();
+});
+
 it('NAV-005: the items are real links to their pages, with the server and cog icons', () => {
   const nav = show();
   const links = [...nav.querySelectorAll('a')];
-  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/agents/usage', '/extensions', '/settings']);
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
   const firstShape = (name: IconName) => iconShape(name).parts.find(([tag]) => tag === 'path')?.[1]['d'];
-  expect(links.map((link) => link.querySelector('.icon path')?.getAttribute('d'))).toEqual([firstShape('carbon:bare-metal-server'), firstShape('carbon:data-base'), firstShape('carbon:chart-line'), firstShape('carbon:grid'), firstShape('carbon:settings')]);
+  expect(links.map((link) => link.querySelector('.icon path')?.getAttribute('d'))).toEqual([firstShape('carbon:bare-metal-server'), firstShape('carbon:data-base'), firstShape('carbon:grid'), firstShape('carbon:settings')]);
 });
 
 it('UI-015: each item keeps its words as its name; the tooltip is set only when the bar shows icons', () => {
@@ -137,7 +143,6 @@ it('UI-015: each item keeps its words as its name; the tooltip is set only when 
   expect([...wide.querySelectorAll('a')].map((link) => [link.querySelector('.words')?.textContent, link.getAttribute('title')])).toEqual([
     ['Devices', null],
     ['Hosting', null],
-    ['Agent usage', null],
     ['Extensions', null],
     ['Settings', null],
   ]);
@@ -150,7 +155,7 @@ it('NET-004: when unreachable the banner has an icon besides its text, so the st
 
 it('NAV-005: every link is focusable by Tab (tabindex 0 for WebKit)', () => {
   const links = [...show().querySelectorAll('a')];
-  expect(links.map((link) => link.getAttribute('tabindex'))).toEqual(['0', '0', '0', '0', '0']);
+  expect(links.map((link) => link.getAttribute('tabindex'))).toEqual(['0', '0', '0', '0']);
 });
 
 it('NET-004: when unreachable the banner shows the problem, the hub, the advice and the data age', () => {

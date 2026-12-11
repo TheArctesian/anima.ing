@@ -38,7 +38,7 @@ fn k6_checks() -> Vec<Row> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn chk_009_fixture_checks_are_the_k6_checks_with_lower_case_type_ids(pool: PgPool) {

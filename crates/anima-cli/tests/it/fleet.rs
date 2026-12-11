@@ -1,4 +1,5 @@
 pub mod agents;
+mod bots;
 pub mod capabilities;
 mod checks;
 mod daemons;

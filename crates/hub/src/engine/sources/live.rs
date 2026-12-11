@@ -18,7 +18,7 @@ use sqlx::PgConnection;
 
 use self::{budget::Budget, pace::Pace, replies::Replies};
 pub use self::{
-    checkout::{mint_repository_checkout, revoke_repository_checkout},
+    checkout::{mint_repository_checkout, mint_repository_push, revoke_repository_checkout},
     model::{Keep, LiveFailure, Reply, Reserve, Standing},
     read::ask,
     write::change,
