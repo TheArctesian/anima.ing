@@ -4,6 +4,7 @@
 
 mod actions;
 mod apply;
+mod back;
 mod compose_file;
 mod disk;
 mod managed;
@@ -109,6 +110,16 @@ impl Query {
         device_id: ID,
     ) -> Result<Vec<apply::ApplicationApplyRequest>> {
         apply::of_device(ctx, device_id).await
+    }
+
+    /// The status of one way back of an application to its kept images. Null for an unknown ID.
+    #[graphql(guard = "Authenticated")]
+    async fn application_back(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<back::ApplicationBackRequest>> {
+        back::status(ctx, id).await
     }
 
     /// The status of one application removal. Null for an unknown removal ID.

@@ -180,6 +180,8 @@ type Documents = {
     "\n  query HostingSourceRepositories {\n    projects(first: 100) {\n      edges { node { repositories { id fullName access gone leftOut } } }\n    }\n  }\n": typeof types.HostingSourceRepositoriesDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
     "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": typeof types.HostingComposeFromRunDocument,
+    "\n  mutation HostingQueueBack($applicationId: ID!) {\n    queueApplicationBack(applicationId: $applicationId) { id applicationId deviceId state reason health dataNotRestored }\n  }\n": typeof types.HostingQueueBackDocument,
+    "\n  query HostingBackStatus($id: ID!) {\n    applicationBack(id: $id) { id applicationId deviceId state reason health dataNotRestored }\n  }\n": typeof types.HostingBackStatusDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingRemovalStatusDocument,
@@ -488,6 +490,8 @@ const documents: Documents = {
     "\n  query HostingSourceRepositories {\n    projects(first: 100) {\n      edges { node { repositories { id fullName access gone leftOut } } }\n    }\n  }\n": types.HostingSourceRepositoriesDocument,
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": types.HostingCheckComposeDocument,
     "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": types.HostingComposeFromRunDocument,
+    "\n  mutation HostingQueueBack($applicationId: ID!) {\n    queueApplicationBack(applicationId: $applicationId) { id applicationId deviceId state reason health dataNotRestored }\n  }\n": types.HostingQueueBackDocument,
+    "\n  query HostingBackStatus($id: ID!) {\n    applicationBack(id: $id) { id applicationId deviceId state reason health dataNotRestored }\n  }\n": types.HostingBackStatusDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingRemovalStatusDocument,
@@ -1308,6 +1312,14 @@ export function graphql(source: "\n  query HostingCheckCompose($file: String!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n"): (typeof documents)["\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingQueueBack($applicationId: ID!) {\n    queueApplicationBack(applicationId: $applicationId) { id applicationId deviceId state reason health dataNotRestored }\n  }\n"): (typeof documents)["\n  mutation HostingQueueBack($applicationId: ID!) {\n    queueApplicationBack(applicationId: $applicationId) { id applicationId deviceId state reason health dataNotRestored }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingBackStatus($id: ID!) {\n    applicationBack(id: $id) { id applicationId deviceId state reason health dataNotRestored }\n  }\n"): (typeof documents)["\n  query HostingBackStatus($id: ID!) {\n    applicationBack(id: $id) { id applicationId deviceId state reason health dataNotRestored }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

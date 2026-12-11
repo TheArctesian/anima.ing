@@ -17,6 +17,7 @@ fn report(state: WorkState) -> WorkReport {
         seconds: 12,
         health: None,
         removed: None,
+        data_not_restored: None,
         cleanup: Cleanup {
             isolation: "deleted".to_owned(),
             checkout: "deleted".to_owned(),

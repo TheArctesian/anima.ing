@@ -226,6 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 ## 4. Checks that only the operator can do (358)
 ## 4. Checks that only the operator can do (349)
+## 4. Checks that only the operator can do (351)
 
 | Check | What |
 | --- | --- |
@@ -368,6 +369,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-262 | Remove a managed Compose application |
 | HT-233 | A relay of two nodes on two servers |
 | HT-234 | A hub that moves to a new relay by itself |
+| HT-NEW-applicationback | Bring a managed Compose application back to its earlier images |
 | HT-305 | The history of an application in Hosting and the notice of a failed update |
 | HT-264 | Remove of an application in Hosting |
 | HT-304 | One toolbar for each list of Hosting |

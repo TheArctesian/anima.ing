@@ -21,6 +21,7 @@ use super::{
 };
 
 pub mod progress;
+pub mod back;
 pub mod prune;
 pub mod removal;
 pub mod source;
@@ -39,6 +40,11 @@ pub enum Command {
     Applies(progress::Applies),
     /// Show the step lines of a managed Compose apply (needs a login).
     ApplyLog(progress::Log),
+    /// Bring an application that Anima installed back to the images of its kept version. It does
+    /// not bring back data.
+    Back(back::Back),
+    /// Show the state and health of a way back of an application.
+    BackStatus(back::Status),
     /// Remove an application that Anima installed, as the signed-in operator (needs a login).
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
@@ -64,6 +70,8 @@ impl Command {
             Self::ApplyTargets => targets(invocation).await,
             Self::Applies(args) => args.run(invocation).await,
             Self::ApplyLog(args) => args.run(invocation).await,
+            Self::Back(args) => args.run(invocation).await,
+            Self::BackStatus(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
             Self::ApplySource(args) => args.run(invocation).await,

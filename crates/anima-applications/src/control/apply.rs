@@ -1,7 +1,7 @@
 //! Run a managed Compose apply on the authenticated owner socket.
 #[cfg(target_os = "linux")]
 mod cutover;
-mod health;
+pub(in crate::control) mod health;
 mod images;
 pub(in crate::control) mod observe;
 mod output;
@@ -84,16 +84,33 @@ pub(super) fn run(
     );
     let tail = executor.tail().take();
     drop(executor);
-    if let Err(failure) = result {
-        return failure.reply_with(stream, &tail, &prepared.environment);
-    }
-    let folder = ready.paths().application(&apply.application).files();
-    health::report(
+    let services = match result {
+        Ok(services) => services,
+        Err(failure) => return failure.reply_with(stream, &tail, &prepared.environment),
+    };
+    drop((tail, prepared));
+    applied(
+        (ready, &apply.application),
+        stream,
+        (&services, &project),
+        (deadline, authorized),
+    )
+}
+
+fn applied(
+    (ready, application): (&Ready, &str),
+    stream: &mut UnixStream,
+    (services, project): (&[String], &str),
+    (deadline, authorized): (Instant, impl Fn() -> bool),
+) -> Reply {
+    let folder = ready.paths().application(application).files();
+    let health = health::waited(
         (ready.paths(), stream),
-        (prepared, &project, &folder),
+        (services, project, &folder),
         deadline,
         authorized,
-    )
+    );
+    Reply::Applied { health }
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.
@@ -170,7 +187,7 @@ fn execute(
     (prepared, project): (&Prepared, &str),
     mut inputs: Inputs,
     (deadline, permitted): (Instant, impl Fn() -> Result<(), Fault>),
-) -> Result<(), Failure> {
+) -> Result<Vec<String>, Failure> {
     let paths = ready.paths();
     let mut digests = Vec::with_capacity(prepared.pulls.len());
     for request in &prepared.pulls {
@@ -205,7 +222,7 @@ fn execute(
         (&prepared.application, project),
         deadline,
     );
-    Ok(())
+    Ok(plan.services)
 }
 
 enum Failure {

@@ -41,7 +41,10 @@ pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 pub use enqueue::{enqueue, enqueue_in};
 pub(crate) use enqueue::{enqueue_source, submitted};
-pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};
+pub use hosting::{
+    enqueue_application_back, enqueue_application_remove, enqueue_container_action,
+    enqueue_docker_prune,
+};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -102,6 +105,14 @@ pub async fn application_apply_log(db: &PgPool, id: JobId) -> Result<String, Err
     let start = log.ceil_char_boundary(log.len().saturating_sub(64 * 1024));
     log.drain(..start);
     Ok(log)
+}
+
+/// One way back of an application by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn application_back(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::ApplicationBack).await
 }
 
 /// One application removal by its ID.

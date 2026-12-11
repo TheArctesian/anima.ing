@@ -3,8 +3,9 @@
 
 mod hosting;
 pub use hosting::{
-    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, ContainerAction,
-    ContainerVerb, DockerPrune, ENVIRONMENT_FILE, Freed, HostWork, PruneMember, Removed,
+    ApplicationApply, ApplicationBack, ApplicationHealth, ApplicationRemove, COMPOSE_FILE,
+    ContainerAction, ContainerVerb, DockerPrune, ENVIRONMENT_FILE, Freed, HostWork, PruneMember,
+    Removed,
 };
 
 use chrono::{DateTime, Utc};
@@ -32,6 +33,8 @@ pub enum WorkType {
     Runner,
     ContainerAction,
     ApplicationApply,
+    /// K10 Section 6.4.9.
+    ApplicationBack,
     /// K10 Section 6.4.8.
     ApplicationRemove,
     /// K10 Section 6.4.10.
@@ -79,6 +82,7 @@ impl WorkType {
             Self::Runner => "runner",
             Self::ContainerAction => "container_action",
             Self::ApplicationApply => "application_apply",
+            Self::ApplicationBack => "application_back",
             Self::ApplicationRemove => "application_remove",
             Self::DockerPrune => "docker_prune",
             Self::ModelReport => "model_report",
@@ -104,6 +108,7 @@ impl WorkType {
             Self::Runner,
             Self::ContainerAction,
             Self::ApplicationApply,
+            Self::ApplicationBack,
             Self::ApplicationRemove,
             Self::DockerPrune,
         ]
@@ -259,6 +264,14 @@ pub struct WorkResult {
     /// What an `application_remove` took away (K10 Section 7); only for that type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub removed: Option<Removed>,
+    /// True when an `application_back` did not bring back the data of a volume (K10 Section 7);
+    /// only for that type.
+    #[serde(
+        rename = "dataNotRestored",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub data_not_restored: Option<bool>,
 }
 
 /// `POST /work/v1/report` (K10 Section 7).

@@ -1505,5 +1505,27 @@ application_apply output: Error response from daemon: pull access denied for wik
 </div>
 <figcaption>Frame 19, dark, 1280 px: the section Hardware profiles below the Catalogue of Frame 4 (AOS-051 of spare-computer-os.md, OD-AOS17 A). The GPU hardware profiles of Anima OS, one row for each module of os/profiles/, in its order: the vendor and the name of the profile, the PCI vendor that it matches, the folders of linux-firmware and the graphics packages that it adds, and Reviewed by Anima for each module of os/profiles/. The line above the table is the fixed text of the hub. The section is read only: it has no action, because a change of profiles is a change of the system on the computer (AOS-010), not a change in the hub. While the hub is read the section says Loading, and a read that failed has its reason and Retry.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" role="dialog" aria-modal="true" aria-labelledby="gb-title">
+  <h2 id="gb-title">Deploy Compose</h2>
+  <p role="status">Applied. The application is healthy.</p>
+  <dl class="grid2" style="margin: 0">
+    <dt>Device</dt><dd>nas</dd>
+    <dt>Application ID</dt><dd><code>0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e</code></dd>
+    <dt>Apply ID</dt><dd><code>0192f6aa-0000-7000-8000-000000000001</code></dd>
+  </dl>
+  <section aria-label="Earlier images" style="display: grid; justify-items: start; gap: var(--space-2)">
+    <p style="margin: 0">Go back to the images of the version before this update. This does not bring back data: volumes keep what the newer version wrote.</p>
+    <button class="btn sm" type="button">Go back to earlier images</button>
+  </section>
+  <section aria-label="Earlier images, after the way back" style="display: grid; justify-items: start; gap: var(--space-2)">
+    <p role="status" style="margin: 0">Back on the earlier images. The application is healthy. The data in its volumes was not brought back.</p>
+  </section>
+  <div class="foot"><button class="btn" type="button">Close</button></div>
+</div>
+</div>
+<figcaption>Frame 20, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: one sentence says that the way back does not bring back data, and the button Go back to earlier images queues it. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
+</figure>
 </body>
 </html>

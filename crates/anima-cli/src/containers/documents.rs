@@ -200,3 +200,19 @@ pub struct ApplyPendingSource;
     response_derives = "Debug, Serialize"
 )]
 pub struct DockerPruneStatus;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/back.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct QueueApplicationBack;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/containers/back_status.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct ApplicationBackStatus;

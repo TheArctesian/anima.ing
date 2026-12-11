@@ -65,8 +65,8 @@ pub use update::{
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
 pub use work::{
-    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim, Cleanup,
-    ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
+    ApplicationApply, ApplicationBack, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim,
+    Cleanup, ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
     FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
     MODEL_TYPES, ModelOutcome, ModelState, Progress, PruneMember, PublicPort, Removed, Reported,
     SecretRequest, ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind,

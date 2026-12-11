@@ -1326,6 +1326,19 @@ type ApplicationApplyTarget {
   name: String!
 }
 
+"The way back of a managed application to the images of its kept version (HOST-032, K10 Section 6.4.9)."
+type ApplicationBackRequest {
+  id: ID!
+  applicationId: ID!
+  deviceId: ID!
+  state: String!
+  reason: String
+  "healthy, unhealthy, no_check or not_waited after the wait for health (HOST-033); null until the way back is done."
+  health: String
+  "True when the application has a volume: its data stays as the newer version left it. Null until the way back is done."
+  dataNotRestored: Boolean
+}
+
 input ApplicationRemoveInput {
   applicationId: ID!
   "Also delete the named volumes and the bind folders of the application. The machine refuses it unless its setting \"The hub may delete volumes\" is on."
@@ -5434,6 +5447,8 @@ type Query {
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first (HSE-025, R-NEW-h58k1). At most 50."
   applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!
+  "The status of one way back of an application to its kept images. Null for an unknown ID."
+  applicationBack(id: ID!): ApplicationBackRequest
   "The status of one application removal. Null for an unknown removal ID."
   applicationRemove(id: ID!): ApplicationRemoveRequest
   "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
@@ -5803,6 +5818,8 @@ type Mutation {
   setApplicationFollow(applicationId: ID!, follow: ApplicationFollow!): ApplicationSource!
   "Apply the commit that waits as pending, by that commit. CONFLICT when none waits. Login or browser token only (D-23, R-100; task H23)."
   applyPendingSource(applicationId: ID!): ApplicationApplyRequest!
+  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). CONFLICT when Anima did not install the application or a different item of it runs; the machine refuses with nothing_kept when no version is kept."
+  queueApplicationBack(applicationId: ID!): ApplicationBackRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
   "Queue the clean-up of a machine: its stopped containers, unused networks and unused images (HOST-023). Login or browser token only, never an API key or an MCP tool (task H11, K10 Sections 6.4.10 and 6.4.12, OD-HOST-69)."

@@ -47,6 +47,8 @@ pub enum DeviceTool {
     ApplicationApplies,
     ApplicationRemoveStatus,
     ApplicationSource,
+    ApplicationBack,
+    ApplicationBackStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -64,7 +66,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 37] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -85,6 +87,8 @@ impl DeviceTool {
         Self::ApplicationApplies,
         Self::ApplicationRemoveStatus,
         Self::ApplicationSource,
+        Self::ApplicationBack,
+        Self::ApplicationBackStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -125,7 +129,9 @@ impl DeviceTool {
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::definition_of(self),
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList
             | Self::CatalogueShow
@@ -174,7 +180,9 @@ impl DeviceTool {
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }

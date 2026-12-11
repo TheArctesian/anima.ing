@@ -75,6 +75,7 @@ fn validate(job: &NewJob) -> Result<(), Error> {
         job.work_type,
         WorkType::ContainerAction
             | WorkType::ApplicationApply
+            | WorkType::ApplicationBack
             | WorkType::ApplicationRemove
             | WorkType::DockerPrune
     ) || job.target.repository().is_none()

@@ -92,6 +92,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-190 | Session list updates from native file events (TH7, THR-058) | macOS and Linux desktop builds with this branch; a test OS account | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
+| HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
+| HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-NEW-applicationback | Bring a managed Compose application back to its earlier images (H19, HOST-032, HOST-033) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and two pinned versions of a test image | Open |
 | HT-371 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-262 and one application that Anima did not install | Open |
@@ -5077,6 +5080,48 @@ copy of the setup that you can lose.
    and both devices reach the hub again.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
+
+## HT-NEW-applicationback — Bring a managed Compose application back to its earlier images
+
+**State.** Open.
+
+**What was built.** Task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h19-rollback`: the work type `application_back` (K10 Section 6.4.9, with `data` false) goes from the hub
+queue (`queueApplicationBack`; a login, a browser session, an API key or an MCP tool) to the daemon and the
+applications program. The program checks the kept Compose file and environment file again under the rules of now,
+starts them with the kept image digests and no pull, deletes the kept version, waits for health and reports `health`
+and `dataNotRestored`. An item with `data` true is refused at the hub, the daemon and the program (task H61). The
+command is `anima containers back <application>`; `anima containers back-status <id>`, the MCP tool
+`anima_application_back` and the read tool `anima_application_back_status` complete it. Hosting shows "Go back to
+earlier images" in the result of an update in Deploy Compose that kept the earlier version (Frame 20 of
+[hosting/index.html](mockup/hosting/index.html)).
+
+**What the tests did not cover.** The tests check the plan of the way back, the report and the result checks of
+the hub with given facts. No test started Docker or Compose on a real machine, and no test reached a daemon.
+
+**Steps.**
+
+1. In Hosting, deploy a disposable test application with a named volume and a health check, image version A,
+   as in HT-191. Note its application ID. Write a file into its volume.
+2. Update it to image version B with "Keep the previous version" on. Write a second file into the volume.
+3. In Hosting, in the result of the update, choose "Go back to earlier images". Wait for the final state.
+4. On the VM, run `docker ps` and `docker inspect` on the container of the application, and list the files of
+   the volume.
+5. Run `anima containers back <application ID>` again.
+6. Update to version B again, then run `anima containers back <application ID>` with an API key.
+7. Update to version B with a health check that always fails, then go back.
+
+**Expected.**
+
+1. The apply is healthy. Its result in Deploy Compose has no "Go back to earlier images", as nothing is kept.
+2. The update is healthy.
+3. The state becomes `done`, the health shows, and the page says that the data in its volumes was not brought
+   back.
+4. The container runs image version A by its digest. Both files are in the volume. No image was pulled.
+5. The way back is refused with the reason `nothing_kept`, and the command tells you what to do.
+6. The hub accepts the API key. The state becomes `done`.
+7. The update ends with the health `unhealthy`, and Anima does not go back by itself. The way back ends
+   `healthy`.
 
 ## HT-305 — The history of an application in Hosting and the notice of a failed update
 
