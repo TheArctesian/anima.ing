@@ -9,13 +9,15 @@
   import { dropOf, newGroupName, type DropTarget } from './drop';
   import Folder from './Folder.svelte';
   import GroupPanel from './GroupPanel.svelte';
+  import type { ProjectPreviews } from './previews.svelte';
 
   interface Props {
     sections: readonly GroupSection[];
     groups: ProjectGroups | SharedProjectGroups;
+    previews: ProjectPreviews;
   }
 
-  const { sections, groups }: Props = $props();
+  const { sections, groups, previews }: Props = $props();
   const now = new Date();
   /** The time that the pointer may be out of an open folder, during a drag, before the folder closes. */
   const LEAVE_MS = 250;
@@ -90,17 +92,17 @@
   <!-- Behind an open folder the boxes take no focus; during a drag they stay targets (PRO-073). -->
   <ul class="items" aria-label="Groups and projects" inert={opened !== undefined && drag.dragging === null}>
     {#each folders as section (section.id)}
-      <li><Folder {section} {drag} {now} open={openId === section.id} onOpen={() => (openId = section.id)} place={keep(section.id)} /></li>
+      <li><Folder {section} {drag} {now} {previews} open={openId === section.id} onOpen={() => (openId = section.id)} place={keep(section.id)} /></li>
     {/each}
     {#each loose as project (project.id)}
-      <li class="loose"><Chip {project} group={null} {drag} {now} /></li>
+      <li class="loose"><Chip {project} group={null} {drag} {now} {previews} /></li>
     {/each}
   </ul>
   {#if opened !== undefined}
     <!-- During a drag the pointer passes through the scrim to the folders and boxes under it. -->
     <button type="button" class="scrim" class:passing={drag.dragging !== null} data-drop-pass aria-label="Close the group" tabindex="-1" onclick={close}></button>
     {#key opened.id}
-      <GroupPanel section={opened} {groups} {drag} {now} naming={naming === opened.id} onNamed={() => (naming = null)} onClose={close} from={places.get(opened.id)} />
+      <GroupPanel section={opened} {groups} {drag} {now} {previews} naming={naming === opened.id} onNamed={() => (naming = null)} onClose={close} from={places.get(opened.id)} />
     {/key}
   {/if}
 </div>

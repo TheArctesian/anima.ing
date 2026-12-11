@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 14. Date: 2026-12-05. Version 14 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 15. Date: 2026-12-10. Version 15 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic; written 2026-12-05 as version 14 on its branch). Version 14 writes Section 11 again after the decisions of OD-HOST-29 (A) and OD-HOST-30 (B first, then A) and the separate review of task H35 (SF-454 to SF-453), and adds OD-NEW-h35linkpath and OD-NEW-h35localtrust. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -1149,62 +1149,117 @@ each fact of Section 11.1 is a claim of that session.
 - **What protects the bytes.** The tunnel of the link, between the computer and the hub. In
   the hub they are plain. No certificate of the application is checked: there is none.
 
+The separate review of 2026-12-10 read the link at `origin/dev` 79dfde6d1 and found these claims
+true. It adds three facts. The link dials each program that listens on the port, and does not check
+which program it is. The request of the hub names a port, not an application or the hub function that
+asks. A port that `anima-link ports` turns off ends its live streams; a change of the file by a
+different program does not.
+
 ### 11.2 The proposed design
 
-1. **A second kind of entry.** The list gains entries "port of an application". Each names the
-   identifier of an application and the port that the applications program recorded for it at
-   its install. The fixed rule becomes: 22, 5900, 3389 on Windows, or a port that the record
-   of the applications program names at the time of the request.
-2. **Checked at each request.** The link refuses a port that the record does not name now.
-   An application that is removed takes its entry with it, so a different program that takes
-   the port later is not reachable. "Manage applications" off removes each such entry.
-3. **Where the entry is kept** is the question OD-HOST-29 below.
-4. **The limit is in the hub, not in the link.** An open entry says only "the hub may reach
-   this port". Who may use it is a rule of the hub function that opens it. The proposed rule:
-   the web page of an application opens only for a person with a login or a browser session;
-   no API key and no MCP tool gets bytes of it; a check of the health of an application
-   (HOST-008) reads only "answers" or "does not answer" and returns no byte of the answer.
-   A hub function that sends to an application by itself (events to an analytics stack) is a
-   named function with its own requirement, not a general path.
-5. **The page of a different publisher is not served under the origin of the hub.** Served
-   under the origin of the hub, such a page can use the session of the person at the hub.
-   With one gateway for all hosted hubs (R-239) it could reach each hub of that person. The
-   proposed rule: each application gets an origin of its own (a name of its own below a
-   domain that holds no session of a hub), and the hub sends none of its cookies to it. How
-   that name is made is the question OD-HOST-30.
-6. **The switch** is on the page of the application, with one store behind it and the screen
-   of the open ports (task HM-T13), which shows such an entry with the name of the
-   application and does not change it.
+This is the design after the decisions of 2026-12-10 (OD-HOST-29 A, OD-HOST-30 B first, then A) and
+after the review of a separate reviewer of the same day (SF-454 to SF-453 of
+[security-findings.md](../security-findings.md)).
+
+1. **A second kind of entry, in the settings of the administrator (OD-HOST-29 A).** Only the
+   administrator turns on the port of an application, in the machine settings of K10 Section 6.4.2,
+   with the program that writes them. An entry names the identifier of the application and its one
+   published port. The writer of the settings copies both from the record of the applications
+   program when he turns the switch on, and shows them to him. The link reads only the settings file,
+   and refuses it when the identifier 0 is not its owner or when a group or others can write it. It
+   never reads a record of the applications program, or its own file `open-ports`, for such an entry:
+   on an engine of a user the user of the daemon writes those (SF-458). The fixed rule
+   becomes: 22, 5900, 3389 on Windows, or the port of an entry of the settings. The port of an entry
+   is 1024 or more, and never 22, 5900, 3389 or a port of Anima (`catalogue::ANIMA_PORTS`). An entry
+   whose port the application no longer publishes (after an update) is void: the screen of the
+   machine says that the port changed, and he turns it on again. A request on the socket of the
+   applications program never changes an entry. "Manage applications" off, or a removal of the
+   application, makes each of its entries void.
+2. **Only the container of the application (OD-NEW-h35linkpath).** An entry names a port, but the
+   link must reach only the container of that application, never a different program that takes the
+   same port while the container is stopped (SF-454). Recommended: the link asks the
+   applications program, on a socket whose owner it checks, for a stream to the application, as it
+   asks the owner of the execution for a workspace preview; the applications program checks the
+   entry, checks that the container of that application runs, and connects to the container. On an
+   engine of a user, where the network of a container is not reachable from the computer, the link
+   dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to that
+   container. A test shows that a listener of a different program on the port is refused.
+3. **A request of its own on the wire (SF-459).** The hub link asks for an application with
+   a request kind of its own that names the identifier of the application and no port; the computer
+   finds the port in the settings. The link refuses a plain `open <port>` for a port that only an
+   application entry names. In the hub one function makes that request, and only these callers use
+   it: the health of an application (HOST-008), which returns only "answers" or "does not answer",
+   and the route door of Section 12. The TCP and TLS checks, SSH, the sessions and the loopback port
+   for guacd never reach the port of an application. No API key and no MCP tool can make the request.
+4. **No page of an application in the hub (OD-HOST-30 B).** In the first version no hub function
+   gives a byte of an application to a caller of the hub. The hub shows the state and the health of
+   the application. The person opens its page in a session to the machine (VNC, RDP, or a browser on
+   the machine). A route of Section 12 serves an application under a name of its own, never under
+   the origin of a hub, and a public route also needs the consent of OD-HOST-43 at the machine. A hub
+   function that sends to an application by itself (events to an analytics stack) is a named function
+   with its own requirement, not a general path.
+5. **Later, a name of its own (OD-HOST-30 A).** When the hub shows the page of an application, it
+   does so only under a name of its own for that application, below a domain that holds no session of
+   a hub and is on the Public Suffix List, with the rules of Section 12.3, and the hub sends none of
+   its cookies to it. Never under the origin of a hub: on the pool each hub has its own name below
+   `hub.anima.ing` (HMD-069) behind one front door (R-239), and a script of such a page could use the
+   session of the person at the hub. That step needs a change of DNS that only he can make, and its
+   own review.
+6. **The end of a stream (SF-456).** When an entry leaves the settings, becomes void, or
+   its application stops, the link ends each live stream of that entry within 5 seconds, not only at
+   the next request.
+7. **The switch and the record (SF-453).** The switch is on the page of the application in
+   the settings program of the administrator. The screen of the open ports of the link (task HM-T13)
+   shows each such entry with the name of the application and does not change it. The writer of the
+   settings writes a line in the log of the machine for each change (who, the application, the port,
+   on or off). The hub writes an audit entry when it sees a change of the entries, and for the first
+   reach of an application by each named function after a change; never a path, a header or a body
+   (LOG-007).
 
 ### 11.3 What this design does not protect
 
-- A person who controls the hub reaches each port that is open at a machine. That is what
-  "open" means, and it is the same as for port 22.
-- Until the limit of point 4 is built and tested in the hub, an open application port is
-  reachable by each hub caller that can make a TCP check. Thus the entry of the second kind
-  must not be built before the hub rule.
+- A person who controls the hub reaches each port that is open at a machine, through the functions
+  of point 3. That is what "open" means, and it is the same as for port 22.
+- Until points 2 and 3 are built and tested, the entry of the second kind must not be built: before
+  them an open application port is reachable by each hub caller that can make a TCP check, also an
+  API key, and by each program that takes the port.
+- On an engine of a user, each program of that user reaches the port of the application itself, with
+  no hub (R-246).
+- The application sees each request through the link as a request from its own computer or a
+  private address. An application that asks for no sign-in from such an address has no sign-in for
+  the hub, or for the internet through a public route (SF-455, OD-NEW-h35localtrust).
+- The loopback port of the hub for guacd, and the socket of the route door, are safe only when each
+  hub of the pool has its own network namespace and its own socket folder (SF-457). The
+  plan of the pool must state this as a rule, with a test on a pool host.
 - An application with the socket of the engine (Section 10) behind an open port: a person who
-  reaches its web interface and can sign in to it is the administrator of that machine.
+  reaches its web interface and can sign in to it is the administrator of that machine. R-371 now
+  refuses such an entry.
 
 ### 11.4 Questions for the operator
 
-- **OD-HOST-29: who can turn on the port of an application at the machine?**
-  A: only the administrator, in the file of the machine settings that the applications
-  program reads (as "Manage applications"); the link asks that record and does not use its
-  own file for such an entry. B: the user, in the file of the link, as for port 22.
-  Recommendation: A. With B, the daemon, which runs as the same user and takes requests from
-  the hub, could open the port of each application by itself; with A, a hub that controls
-  the daemon cannot. Against A: on a Mac he is asked for the administrator one time more for
-  each application whose page he wants in the hub.
-- **OD-HOST-30: under which name does the hub serve the page of an application?**
-  A: a name of its own for each application below a separate domain that holds no session of
-  a hub (needs a domain or a sub-domain with a wildcard certificate; a change of DNS that
-  only he can make). B: no page in the hub in the first version; the hub shows the state and
-  the health of the application, and he opens its page in a session to the machine. C: under
-  the origin of the hub with the cookies removed. Recommendation: B first, then A. C is not
-  safe enough: a script of the page still runs in the origin of the hub.
+- **OD-HOST-29: who can turn on the port of an application at the machine?** Decided by the operator
+  on 2026-12-10: A, only the administrator, in the machine settings that the applications program
+  reads. Point 1 of Section 11.2 is the design. With B the daemon, which runs as the same user and
+  takes requests from the hub, could open the port of each application by itself.
+- **OD-HOST-30: under which name does the hub serve the page of an application?** Decided by the
+  operator on 2026-12-10: B first, then A. Points 4 and 5 of Section 11.2 are the design. C (under the
+  origin of the hub with the cookies removed) is not safe: a script of the page still runs in the
+  origin of the hub.
+- **OD-NEW-h35linkpath: how does the link reach the container of an application?** The row is in the
+  open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md).
+- **OD-NEW-h35localtrust: a public route to an application that trusts local addresses.** The row is
+  in the open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md).
 
-A security review by a separate reviewer reads this section before it becomes a plan.
+### 11.5 The separate review (2026-12-10)
+
+A separate reviewer read this section, contract K10, the link and the hub on 2026-12-10, after the
+decisions of OD-HOST-29 and OD-HOST-30. It found three findings of severity High
+(SF-454, SF-459, SF-458), three of severity Medium
+(SF-456, SF-455, SF-457) and one of severity Low
+(SF-453). Sections 11.2 and 11.3 above are the corrected text. The three findings of
+severity High block the build of HOST-045 until the text of points 1 to 3 is in contract K10 and the
+link contract, and their tests pass; OD-NEW-h35linkpath decides point 2. HOST-045 stays "Not
+approved" until the operator approves this design.
 
 ## 12. The routing of the domains of applications on the hub (R-302, task H21)
 

@@ -6,7 +6,7 @@ use source_exchange::{Body, Normalised, Problem, Request, Response};
 use crate::name;
 use crate::problem::{problem, refuse, unexpected_status};
 use crate::record::{Record, Repository};
-use crate::state::{Pending, Phase, Slice, Step};
+use crate::state::{Node, Pending, Phase, Slice, Step};
 
 const PER_PAGE: usize = 100;
 /// The most listing pages one listing reads (SRC-007).
@@ -126,6 +126,7 @@ pub(crate) fn normalise(response: &Response<'_>, slice: &Slice) -> Normalised<Re
     let mut records = Vec::with_capacity(repositories.len() + 1);
     for repository in repositories {
         next.listed.push(repository.external_id.clone());
+        next.nodes.extend(node(&repository));
         let pushed_at = stamp(repository.pushed_at);
         if next.seen.get(&repository.external_id) != Some(&pushed_at)
             || next.branches.get(&repository.external_id) != repository.default_branch.as_ref()
@@ -145,6 +146,7 @@ pub(crate) fn normalise(response: &Response<'_>, slice: &Slice) -> Normalised<Re
         let listed = std::mem::take(&mut next.listed);
         next.seen.retain(|id, _| listed.contains(id));
         next.branches.retain(|id, _| listed.contains(id));
+        next.copies.retain(|id, _| listed.contains(id));
         records.push(Record::Listed {
             external_ids: listed,
         });
@@ -166,6 +168,7 @@ fn too_long(slice: &Slice, records: Vec<Record>) -> Normalised<Record> {
     let mut next = slice.clone();
     next.listed.clear();
     next.pending.clear();
+    next.nodes.clear();
     next.page = 1;
     next.phase = Phase::Done;
     Normalised {
@@ -177,6 +180,19 @@ fn too_long(slice: &Slice, records: Vec<Record>) -> Normalised<Record> {
             "GitHub's list of repositories did not end within 1,000 pages or 100,000 repositories",
         )],
     }
+}
+
+/// The GraphQL node id of the listing, to ask for the social preview; none when it is absent
+/// or longer than any id GitHub gives.
+fn node(repository: &Repository) -> Option<Node> {
+    let graphql_id = repository.original["node_id"]
+        .as_str()
+        .filter(|id| (1..=200).contains(&id.len()))?;
+    Some(Node {
+        id: repository.external_id.clone(),
+        graphql_id: graphql_id.to_owned(),
+        name: repository.full_name.clone(),
+    })
 }
 
 fn queue(repository: &Repository, pushed_at: Option<String>) -> Result<Option<Pending>, Problem> {

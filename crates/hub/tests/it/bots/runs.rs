@@ -38,6 +38,7 @@ use super::{
 use crate::hub::{start, test_vault};
 
 mod accounts;
+mod any_device;
 mod by_hand;
 mod refusals;
 mod replies;
