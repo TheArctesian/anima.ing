@@ -14,6 +14,7 @@ pub mod settings;
 pub mod streams;
 pub mod tls;
 pub mod wire;
+pub mod withdrawal;
 
 #[cfg(test)]
 mod tests;

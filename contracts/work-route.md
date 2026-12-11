@@ -6,6 +6,10 @@ Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the 
 
 A2 amendment: **accepted**, R-809 (operator, 2026-12-06, CON-001), the paragraph "The recipe `desktop_release` (A2 amendment)" of Section 6.1 and the change of the default of `buildRecipes` in the source-build placement amendment. The text is Sections A2.2 and A2.3 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), after two reads by reviewers separate from the writer (its Section A2.8).
 
+Version 0.8 as amended by R-NEW-routeabsent (operator, 2026-12-05, CON-001): a claim with no `publicPorts` changes no consent, and the daemon sends the member at each poll while paired.
+
+Version 0.8: **accepted**, R-NEW-routepublic (operator, 2026-12-05, CON-001): the setting "Public ports" at the machine and the claim member `publicPorts`, from which the hub sets the consent at the machine of each public route (OD-HOST-43, R-390, SF-391, task H21), in Sections 4 and 6.4.2. The text is Section 19 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 19.6). It is built on the branch `hosted/routes-machine-consent`.
+
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
@@ -175,6 +179,26 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - `types` names the container types when `applications` is `on`; `kinds` then has `host`.
 - `free.slots` counts jobs only. For container items the hub counts its own leases: it gives one
   machine at most one item that changes Docker and at most two `container_follow` items at a time.
+
+**Public ports (version 0.8, R-NEW-routepublic).** *Claim.*
+
+- `Claim` gains the member `publicPorts`, a list of `{ "application", "port" }`; the example of the
+  claim shows it. A claim with no such member changes no consent (R-NEW-routeabsent); the consent of a route is lost 10 minutes after the last claim that carried the member and named it. While the pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll. The daemon sends what the
+  applications program answered on its socket in the same answer that makes `applications` `on`;
+  with `applications` `off` the list is empty. The daemon sends the member in each claim, also the
+  claim of each hour with `switch` and `applications` off, and the hub reads it also when it answers
+  204.
+- At each claim the hub sets `machine_consent` of each public route of the device of the token to
+  true when its application and port are in the list, and to false when they are not; it never
+  changes a route of a different device. When the consent of a route becomes false, the route waits
+  for `MACHINE_CONSENT` again, serves no new connection, and the proxy closes its open connections
+  and streams. The hub writes an audit entry each time the consent of a route changes, with the
+  route, the device and the new value (the action `route.machine_consent`; it is added to the list
+  of audit actions where that list is kept).
+- A device that has not claimed for 10 minutes loses the consent of each of its routes, with an
+  audit entry for each; the next claim sets it again (fail closed).
+- The list is never a reason to add a route, to change the target of a route or to make a private
+  route public. A consent with no route does nothing.
   One claim gets at most one item. The hub gives, in this order: `container_action` with `stop`;
   each other container item, the oldest first; a job. The state `finishing` of a container item is
   its wait for health; the hub counts an item that changes Docker only in the states `claimed`,
@@ -392,6 +416,7 @@ authority and requires the settings file and pairing record to be absent.
 | Registries with a login | None | The registries for which a pull may use a login, which the owner puts in the configuration folder of the applications program. A person who controls the hub can then get and read each image that this login can read |
 | Limits of a service | A quarter of the memory of the machine, 512 processes, the processors of the machine, 30 seconds to stop; 10 GiB of free disk before a pull | The limits that Section 6.4.4 calls "its own limit". The owner can set each |
 | Label prefixes | None | The prefixes of the labels that a file from the hub may set (SF-043) |
+| Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-NEW-routepublic)
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
   `full` (R-228). A file that needs more is started by the owner at the machine and adopted.
@@ -417,6 +442,44 @@ authority and requires the settings file and pairing record to be absent.
   machine to a different hub and forgets the settings. It does not limit a program of the user of
   the daemon, which can send the old pair (R-236). The key of the hub (Section 15.9) is the
   correction (SF-039).
+
+**Public ports (version 0.8, R-NEW-routepublic).**
+
+- The member is `publicPorts`, a list of `{ "application": "<identifier>", "port": <1 to 65535> }`,
+  empty after the install. `application` is the identifier that the hub gave the application at its
+  install and that the hub and the applications program both record (K10 Section 6.4.6); an adopted
+  project has no such identifier and cannot have a public port until the hub records it as an
+  application. An application that is installed again gets a new identifier, so an old entry does
+  not count for it.
+- `port` is the port that the record of the application publishes on the machine, not the address
+  of the target of a route.
+- Refused, by the settings writer when it writes and by the applications program each time it reads
+  the file (an entry so refused is not reported, and the program logs the reason): the ports 22,
+  5900, 3389; the ports of Anima 4822, 8443, 41641 and 3478; the port of the daemon and each port of
+  the link that the program finds in their configuration; and an application that holds the socket
+  of the engine (Section 6.4.4), checked at each read, so an application that gains the socket
+  later loses its entry from what is reported. Two entries with the same pair are one entry.
+- The administrator sets and removes an entry with the settings writer (`anima-hosting-settings
+  --public <application> <port>`, `--not-public <application> <port>`), which runs as the
+  administrator, as for each setting of this table. The hub cannot set one, the daemon cannot, and
+  a request on the socket cannot. After a removal the writer asks the daemon to claim at once.
+- The applications program does not report an entry whose application is removed, or whose port the
+  record of the application no longer publishes; the file keeps it until the administrator removes
+  it, and it counts again only if the same application publishes the same port again.
+- "Manage applications" off reports no public port.
+
+*What this does not protect.*
+
+- The daemon runs as the same user as any program of that user, and the hub cannot tell the list
+  of the applications program from a list that such a program writes into a claim. Until the key of
+  the device (task W7, SF-039) each program that runs as the user of the daemon can make each public
+  route of that machine serve. This is the limit that K10 Section 6.4.2 already records for
+  `applications` `on` (R-236). Against a holder of a hub token, an API key, a builder token or a
+  tool of `anima mcp` the consent is a guard; SF-391 stays open until W7.
+- A person who controls the hub can make a route serve by writing `machine_consent` in its
+  database; such a person reaches each open port already (Section 11.3).
+- With a consent for each port, a login token can later add a new public name for a port that has
+  the consent and the machine is not asked again; that is the threat of R-384 for each later name.
 
 #### 6.4.3 Which containers and projects a type reaches
 

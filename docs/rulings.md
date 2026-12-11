@@ -7503,6 +7503,35 @@ identifier (K10 Section 15.4); it never replaces a `confirmed` key by itself. A 
 make a `waiting` key, and the comparison stops it. (c) K8 Section 12 takes the text of this ruling.
 
 It does not decide: a change of the first 7 days, which do not apply to a loss.
+## R-NEW-routepublic — The consent at the machine before a route is public is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routepublic of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 19 of
+hosted-applications-stage-2.md as a change of contract K10?" A: approve as written. B: approve, but no public route
+serves before task W7. C: approve with a consent for each route in place of each port. D: not yet. The operator
+chose: "A: approve (Recommended)".
+
+It decides: Section 19 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.8 of [work-route.md](../contracts/work-route.md): the setting "Public ports" at the machine
+(Section 6.4.2) and the claim member `publicPorts` (Section 4), from which the hub sets the consent at the machine of
+each public route, with an audit entry for each change, the loss of the consent after 10 minutes with no claim, and
+the close of open connections at a withdrawal. The consent is for an application and a port, not for each route.
+Until the key of the device (task W7) a program of the user of the daemon can send a false list, as R-236 accepts for
+`applications` `on`; SF-391 stays open until W7. B, C and D are not taken.
+
+It does not decide: the security read of the final diff of the code (SF-391); task W7.
+
+## R-NEW-routeabsent — A claim with no `publicPorts` changes no consent
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routeabsent of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-NEW-consentabsent): a claim of a model or a thread
+has no member `publicPorts`, and K10 version 0.8 read a missing member as an empty list. The operator chose "A and B
+(Recommended)".
+
+It decides: in [work-route.md](../contracts/work-route.md) Section 4, a claim with no `publicPorts` changes no consent,
+and the consent of a route is lost 10 minutes after the last claim that carried the member and named it (A); while the
+pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll (B).
+
 ## R-746 — Browse and search of Hugging Face on Hosting > Models
 
 The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).

@@ -138,6 +138,7 @@ fn runner_claim(device: uuid::Uuid) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
     })
 }
 

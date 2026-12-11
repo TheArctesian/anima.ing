@@ -1,6 +1,7 @@
 //! Enrolled daemon side of the local hosting control protocol.
 mod apply;
 mod pairing;
+mod public;
 
 pub(crate) use apply::{ApplyFiles, reason as apply_failure};
 use std::{path::Path, time::Duration};

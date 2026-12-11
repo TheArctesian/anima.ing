@@ -3,6 +3,7 @@ pub mod applications;
 mod apply;
 mod container;
 mod pairing;
+pub(crate) mod public;
 mod removal;
 mod restart;
 mod socket;
@@ -118,8 +119,9 @@ impl HostingControl<'_> {
             return refused(Refusal::MemberUnknown);
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
+        let public_ask = matches!(message.command, Command::PublicPorts);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
+            Command::Probe | Command::ProbeApply | Command::PublicPorts => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -131,42 +133,55 @@ impl HostingControl<'_> {
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
         }
-        let probe = if apply_probe {
-            if hosting::available(self.ready.paths()) {
-                Reply::ApplyAvailable
-            } else {
-                refused(Refusal::Busy)
-            }
-        } else {
-            Reply::Paired
-        };
-        item.map_or(probe, |item| {
-            let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-            if let Work::Apply(version) = &item.work {
-                eprintln!(
-                    "application_apply item={} application={} received",
-                    item.id, version.application
-                );
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
-                eprintln!("application_apply item={} result={reply:?}", item.id);
-                return reply;
-            }
-            if let Work::Remove(removal) = &item.work {
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
-                eprintln!("application_remove item={} result={reply:?}", item.id);
-                return reply;
-            }
-            self.run(&item, start, |deadline| {
-                wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
-                wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
-                if !authorized() {
-                    return Err(failed(Fault::CommandFailed));
+        if public_ask {
+            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
+            return Reply::PublicPorts {
+                ports: public::reported(self.ready.paths(), &entries),
+            };
+        }
+        item.map_or_else(
+            || self.probe(apply_probe),
+            |item| {
+                let authorized =
+                    || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
+                if let Work::Apply(version) = &item.work {
+                    eprintln!(
+                        "application_apply item={} application={} received",
+                        item.id, version.application
+                    );
+                    let deadline = start + Duration::from_secs(item.seconds);
+                    let reply = apply::run((self.ready, version), stream, deadline, authorized);
+                    eprintln!("application_apply item={} result={reply:?}", item.id);
+                    return reply;
                 }
-                Ok(())
-            })
-        })
+                if let Work::Remove(removal) = &item.work {
+                    let deadline = start + Duration::from_secs(item.seconds);
+                    let reply = removal::run((self.ready, removal), stream, deadline, authorized);
+                    eprintln!("application_remove item={} result={reply:?}", item.id);
+                    return reply;
+                }
+                self.run(&item, start, |deadline| {
+                    wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
+                    wire::await_start(stream, deadline)
+                        .map_err(|error| start_failed(error.kind()))?;
+                    if !authorized() {
+                        return Err(failed(Fault::CommandFailed));
+                    }
+                    Ok(())
+                })
+            },
+        )
+    }
+
+    /// The answer to a probe: paired, or whether an apply can start now.
+    fn probe(&self, apply: bool) -> Reply {
+        if !apply {
+            Reply::Paired
+        } else if hosting::available(self.ready.paths()) {
+            Reply::ApplyAvailable
+        } else {
+            refused(Refusal::Busy)
+        }
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

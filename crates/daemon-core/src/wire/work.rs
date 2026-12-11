@@ -16,7 +16,7 @@ use super::times;
 mod claim;
 mod model;
 
-pub use claim::{Claim, Free, Held, Switch, WorkArchitecture, WorkOs};
+pub use claim::{Claim, Free, Held, PublicPort, Switch, WorkArchitecture, WorkOs};
 pub use model::{
     CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
 };

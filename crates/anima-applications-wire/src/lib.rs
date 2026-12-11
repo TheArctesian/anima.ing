@@ -15,10 +15,13 @@ pub const MAX_ITEM_BYTES: usize = 16 * 1024;
 pub const MAX_REQUEST_BYTES: usize = 6 * MAX_ITEM_BYTES + 1024;
 pub const MAX_COMPOSE_BYTES: usize = 256 * 1024;
 pub const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
-/// A reply holds at most an `Output`: its text, escaped as JSON, and the frame around it.
+/// A reply holds at most an `Output`: its text, escaped as JSON, and the frame around it. That is
+/// also more than an answer with `MAX_PUBLIC_PORTS` ports needs.
 pub const MAX_REPLY_BYTES: usize = 2 * MAX_OUTPUT_BYTES + 512;
 /// The most text of one `Output`.
 pub const MAX_OUTPUT_BYTES: usize = 4 * 1024;
+/// The most public ports one answer names (contract K10 Section 6.4.2); more are not reported.
+pub const MAX_PUBLIC_PORTS: usize = 32;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -33,7 +36,12 @@ pub struct Message {
 pub enum Command {
     Probe,
     ProbeApply,
-    Item { json: String },
+    /// The ports that the administrator made public, as the program reports them (K10
+    /// Section 6.4.2, "Public ports").
+    PublicPorts,
+    Item {
+        json: String,
+    },
 }
 
 #[derive(Deserialize, Serialize)]
@@ -47,6 +55,9 @@ pub enum Decision {
 pub enum Reply {
     Paired,
     ApplyAvailable,
+    PublicPorts {
+        ports: Vec<PublicPort>,
+    },
     NeedsFiles,
     Ready,
     Succeeded,
@@ -69,6 +80,15 @@ pub enum Reply {
     Failed {
         cause: String,
     },
+}
+
+/// One entry of "Public ports" that counts now: an application that the hub installed and a
+/// port that its record publishes (K10 Section 6.4.2).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicPort {
+    pub application: String,
+    pub port: u16,
 }
 
 /// What a removal took away: a member only for what the item named (contract K10 Section 7).
