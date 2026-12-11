@@ -96,7 +96,9 @@ fn answer(script: &Script, seen: &Seen, port: u16, chain: &str) -> Vec<u8> {
     let with_nonce = [("Replay-Nonce", nonce.as_str())];
     let order = order_body(script, port);
     match seen.path.as_str() {
-        "/directory" | "/authz/1" => json("200 OK", &with_nonce, &fixed_body(&seen.path, port)),
+        // As at a real authority, the directory gives no nonce: the first one comes from newNonce.
+        "/directory" => json("200 OK", &[], &fixed_body(&seen.path, port)),
+        "/authz/1" => json("200 OK", &with_nonce, &fixed_body(&seen.path, port)),
         "/nonce" => reply("200 OK", &with_nonce, b""),
         "/new-account" if script.bad_nonce_once.swap(false, Ordering::SeqCst) => json(
             "400 Bad Request",
