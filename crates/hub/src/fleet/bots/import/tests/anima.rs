@@ -16,6 +16,7 @@ fn definition(schedule: DraftSchedule, events: Vec<EventKind>) -> Definition {
         project: Uuid::now_v7().to_string(),
         repository: Uuid::now_v7().to_string(),
         place: Some((Uuid::now_v7().to_string(), "/srv/repo".to_owned())),
+        any_device: false,
         instructions: "Fix the build.\n\tThen say so.".to_owned(),
         schedule: Some(schedule),
         events,
