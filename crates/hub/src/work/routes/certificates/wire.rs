@@ -1,6 +1,7 @@
 //! The answers of the ACME authority (RFC 8555 Section 7.1), read as hostile input: each address
 //! must be `https` on the host of the directory, a token must be base64url of a sane length, an
-//! order of one name has one authorization, and a certificate chain must name the name. Pure.
+//! order of one name has one authorization, and the first certificate of a chain must name the
+//! name, hold the key of the request, be valid now and be no authority. Pure.
 
 use chrono::{DateTime, Utc};
 use reqwest::Url;
@@ -157,11 +158,18 @@ pub fn state(text: &str) -> Result<OrderState, Unreadable> {
     }
 }
 
-/// The end of the validity of the first certificate of `chain_pem`, which must name `name`.
+/// The end of the validity of the first certificate of `chain_pem`. That certificate must name
+/// `name`, hold `public_key` (the bits of the public key of the request), be valid at `now` and
+/// not be an authority.
 ///
 /// # Errors
-/// [`Unreadable`] when the chain does not start with a certificate for `name`.
-pub fn not_after(chain_pem: &str, name: &RouteName) -> Result<DateTime<Utc>, Unreadable> {
+/// [`Unreadable`] when the chain does not start with such a certificate.
+pub fn not_after(
+    chain_pem: &str,
+    name: &RouteName,
+    public_key: &[u8],
+    now: DateTime<Utc>,
+) -> Result<DateTime<Utc>, Unreadable> {
     let (_, pem) =
         x509_parser::pem::parse_x509_pem(chain_pem.as_bytes()).map_err(|_| Unreadable)?;
     let leaf = pem.parse_x509().map_err(|_| Unreadable)?;
@@ -173,7 +181,10 @@ pub fn not_after(chain_pem: &str, name: &RouteName) -> Result<DateTime<Utc>, Unr
         matches!(general, x509_parser::extensions::GeneralName::DNSName(dns)
             if dns.eq_ignore_ascii_case(name.as_str()))
     });
-    if !named {
+    let own_key = leaf.public_key().subject_public_key.data.as_ref() == public_key;
+    let at =
+        x509_parser::time::ASN1Time::from_timestamp(now.timestamp()).map_err(|_| Unreadable)?;
+    if !named || !own_key || leaf.is_ca() || !leaf.validity().is_valid_at(at) {
         return Err(Unreadable);
     }
     DateTime::from_timestamp(leaf.validity().not_after.timestamp(), 0).ok_or(Unreadable)

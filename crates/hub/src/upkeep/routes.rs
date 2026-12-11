@@ -19,9 +19,11 @@ use anima_hub::{
         self, Ordering, Settings, SystemDns,
         certificates::{
             Issuer, NotConfigured,
-            acme::{Acme, Waits},
+            acme::{Acme, ChallengeZone, Waits},
             authority::HttpAuthority,
             cloudflare::Cloudflare,
+            dns01::Placement,
+            removals::StoredRemovals,
         },
     },
 };
@@ -122,7 +124,19 @@ fn acme(
     let clock = dependencies.clock.clone();
     let authority = HttpAuthority::new(directory, keeping, clock, dependencies.policy.clone());
     let resolver = SystemDns::new().map_err(|_| "dns")?;
-    let flow = Acme::new(authority, Box::new(zone), Box::new(resolver), Waits::HUB);
+    let challenges = ChallengeZone {
+        zone: Box::new(zone),
+        placement: if settings.delegated {
+            Placement::Delegated
+        } else {
+            Placement::InZone
+        },
+        removals: Box::new(StoredRemovals {
+            db: dependencies.pool.clone(),
+            zone: settings.zone.clone(),
+        }),
+    };
+    let flow = Acme::new(authority, challenges, Box::new(resolver), Waits::HUB);
     Ok(Box::new(flow))
 }
 

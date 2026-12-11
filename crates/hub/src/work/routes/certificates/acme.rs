@@ -1,27 +1,34 @@
 //! The ACME flow of one certificate (RFC 8555; Section 12.5, SF-228, task H22): the order, the
 //! challenge `DNS-01` (R-NEW-odhost44), the finalisation and the download, behind [`Authority`].
 //!
-//! [`Acme`] is the [`Issuer`] of a hub with an ACME account and a DNS zone. It writes the `TXT`
-//! record of the challenge through [`DnsZone`], waits until DNS shows it, tells the authority,
-//! and removes the record after the order, also when the order fails. A record that it could not
-//! remove waits in a short list and is removed before the next order; when the list is full, no
-//! new order starts. The real authority is [`super::authority::HttpAuthority`]; tests give doubles.
+//! [`Acme`] is the [`Issuer`] of a hub with an ACME account and a DNS zone. It finds where the
+//! `TXT` record of the challenge goes ([`Placement`]: in the zone of the names, or at the target
+//! of the `CNAME` of the challenge in a zone that only this hub writes, R-NEW-h22poolzone), writes
+//! it through [`DnsZone`], waits until DNS shows it, tells the authority, and removes the record
+//! after the order, also when the order fails. Each record that the hub wrote is kept in
+//! [`PendingRemovals`] until the zone removed it, so a record that a restart or a failed removal
+//! left behind is removed before the next order; when too many wait, no new order starts. The
+//! real authority is [`super::authority::HttpAuthority`]; tests give doubles.
 
-use std::{sync::Mutex, time::Duration};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
 use super::{
     IssueError, Issued, Issuer,
-    dns01::{DnsZone, RecordId, ZoneError, challenge_name, in_zone, txt_value},
+    dns01::{
+        DnsZone, Placement, RecordId, ZoneError, challenge_name, delegated_target, in_zone,
+        txt_value,
+    },
+    removals::PendingRemovals,
 };
 use crate::{
     fleet::credentials::Secret,
     work::routes::{names::RouteName, proof::Resolver},
 };
 
-/// The records that could not be removed, at most; then no new order starts.
+/// The records that wait for removal, at most; then no new order starts.
 const LEFT_MAX: usize = 8;
 
 /// An order that the authority opened, with its challenge `DNS-01`.
@@ -68,8 +75,14 @@ pub trait Authority: Send + Sync {
     /// Makes a new private key, sends the request of a certificate for `name` signed with it and
     /// returns the key.
     async fn finalise(&self, order: &Order, name: &RouteName) -> Result<Secret, IssueError>;
-    /// The chain of the valid order, whose first certificate must name `name`.
-    async fn download(&self, order: &Order, name: &RouteName) -> Result<Downloaded, IssueError>;
+    /// The chain of the valid order, whose first certificate must name `name`, hold the public
+    /// part of `key` (the key that [`Authority::finalise`] gave), be valid now and be no authority.
+    async fn download(
+        &self,
+        order: &Order,
+        name: &RouteName,
+        key: &Secret,
+    ) -> Result<Downloaded, IssueError>;
 }
 
 /// How many times, and how far apart, the flow reads something that changes.
@@ -100,31 +113,33 @@ impl Waits {
     };
 }
 
+/// Where the flow writes the records of its challenges.
+pub struct ChallengeZone {
+    pub zone: Box<dyn DnsZone>,
+    pub placement: Placement,
+    pub removals: Box<dyn PendingRemovals>,
+}
+
 /// The issuer that runs the ACME flow against an [`Authority`] and a [`DnsZone`].
 pub struct Acme<A> {
     pub authority: A,
-    zone: Box<dyn DnsZone>,
+    challenges: ChallengeZone,
     resolver: Box<dyn Resolver>,
     waits: Waits,
-    left: Mutex<Vec<RecordId>>,
 }
 
 #[async_trait]
 impl<A: Authority> Issuer for Acme<A> {
-    /// Refuses a name outside the zone before it asks the authority. The record of the
-    /// challenge is removed after the order, also when the order fails.
+    /// Refuses a name whose record of the challenge the hub may not write before it asks the
+    /// authority. The record is removed after the order, also when the order fails.
     async fn issue(&self, name: &RouteName) -> Result<Issued, IssueError> {
-        if !in_zone(name, self.zone.domain()) {
-            return Err(IssueError::OutsideZone);
-        }
-        self.remove_left().await?;
+        let record = self.record_of(name).await?;
+        self.remove_waiting().await?;
         let order = self.authority.order(name).await?;
-        let record = challenge_name(name);
         let value = txt_value(&order.key_authorization);
-        let written = self.zone.put_txt(&record, &value).await;
-        let id = written.map_err(zone_failed)?;
+        let id = self.write(&record, &value).await?;
         let issued = self.complete(&order, name, (&record, &value)).await;
-        self.remove(id).await;
+        self.remove(&id).await;
         issued
     }
 }
@@ -133,23 +148,65 @@ impl<A: Authority> Acme<A> {
     #[must_use]
     pub fn new(
         authority: A,
-        zone: Box<dyn DnsZone>,
+        challenges: ChallengeZone,
         resolver: Box<dyn Resolver>,
         waits: Waits,
     ) -> Self {
         Self {
             authority,
-            zone,
+            challenges,
             resolver,
             waits,
-            left: Mutex::new(Vec::new()),
         }
     }
 
-    /// How many records of challenges wait to be removed.
-    #[must_use]
-    pub fn left(&self) -> usize {
-        self.lock_left().len()
+    /// The name of the record of the challenge of `name` in the zone: `OutsideZone` for a name
+    /// outside the zone of the names, `NotDelegated` for a `CNAME` that is missing or points
+    /// outside the zone of the challenges.
+    async fn record_of(&self, name: &RouteName) -> Result<String, IssueError> {
+        let domain = self.challenges.zone.domain();
+        match self.challenges.placement {
+            Placement::InZone if in_zone(name, domain) => Ok(challenge_name(name)),
+            Placement::InZone => Err(IssueError::OutsideZone),
+            Placement::Delegated => {
+                let target = self.resolver.cname(&challenge_name(name)).await;
+                let target = target.map_err(|_| IssueError::NotDelegated)?;
+                target
+                    .and_then(|target| delegated_target(&target, domain))
+                    .ok_or(IssueError::NotDelegated)
+            }
+        }
+    }
+
+    /// Writes the record and keeps it for removal. When the zone gave no answer, the record may
+    /// still be there: the flow looks for it by name and value and removes it.
+    async fn write(&self, record: &str, value: &str) -> Result<RecordId, IssueError> {
+        match self.challenges.zone.put_txt(record, value).await {
+            Ok(id) => {
+                if let Err(error) = self.challenges.removals.keep(&id).await {
+                    self.remove(&id).await;
+                    return Err(error);
+                }
+                Ok(id)
+            }
+            Err(error @ (ZoneError::Unavailable | ZoneError::Unreadable)) => {
+                self.remove_unanswered(record, value).await;
+                Err(zone_failed(error))
+            }
+            Err(error) => Err(zone_failed(error)),
+        }
+    }
+
+    /// Removes each record `record` with `value` that a write with no answer may have made.
+    async fn remove_unanswered(&self, record: &str, value: &str) {
+        let Ok(found) = self.challenges.zone.find_txt(record, value).await else {
+            return;
+        };
+        for id in found {
+            if self.challenges.removals.keep(&id).await.is_ok() {
+                self.remove(&id).await;
+            }
+        }
     }
 
     async fn complete(
@@ -163,7 +220,7 @@ impl<A: Authority> Acme<A> {
         self.reach(order, OrderState::Ready).await?;
         let key_pem = self.authority.finalise(order, name).await?;
         self.reach(order, OrderState::Valid).await?;
-        let downloaded = self.authority.download(order, name).await?;
+        let downloaded = self.authority.download(order, name, &key_pem).await?;
         Ok(Issued {
             chain_pem: downloaded.chain_pem,
             key_pem,
@@ -200,29 +257,24 @@ impl<A: Authority> Acme<A> {
         Err(IssueError::Unavailable)
     }
 
-    /// Removes the record; one that stays goes to the list for the next order.
-    async fn remove(&self, id: RecordId) {
-        if self.zone.remove(&id).await.is_err() {
-            self.lock_left().push(id);
+    /// Removes the record and forgets it; one that stays waits for the next order.
+    async fn remove(&self, id: &RecordId) {
+        if self.challenges.zone.remove(id).await.is_ok() {
+            // A row that stays is removed again at the next order, where the zone answers a
+            // record that is gone with a success; nothing is lost.
+            let _ = self.challenges.removals.forget(id).await;
         }
     }
 
-    /// Tries again each record that stayed. `Unavailable` when the list is still full.
-    async fn remove_left(&self) -> Result<(), IssueError> {
-        let waiting = std::mem::take(&mut *self.lock_left());
-        for id in waiting {
-            self.remove(id).await;
+    /// Tries again each record that waits. `Unavailable` when still too many wait.
+    async fn remove_waiting(&self) -> Result<(), IssueError> {
+        for id in self.challenges.removals.waiting().await? {
+            self.remove(&id).await;
         }
-        if self.left() >= LEFT_MAX {
+        if self.challenges.removals.waiting().await?.len() >= LEFT_MAX {
             return Err(IssueError::Unavailable);
         }
         Ok(())
-    }
-
-    fn lock_left(&self) -> std::sync::MutexGuard<'_, Vec<RecordId>> {
-        self.left
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
 

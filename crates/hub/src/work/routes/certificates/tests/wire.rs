@@ -1,8 +1,10 @@
 //! The answers of the authority are hostile input (RFC 8555 Section 10): each address stays on
 //! the host of the directory, a token is base64url of a sane length, an order of one name has one
-//! authorization, the chain must name the name, and no input makes a parser panic.
+//! authorization, the first certificate of the chain names the name, holds the key of the
+//! request, is valid now and is no authority, and no input makes a parser panic.
 
 use proptest::prelude::*;
+use rcgen::PublicKeyData as _;
 use reqwest::Url;
 
 use crate::work::routes::{
@@ -10,7 +12,7 @@ use crate::work::routes::{
         acme::OrderState,
         wire::{self, Unreadable},
     },
-    tests::support::name,
+    tests::support::{name, now},
 };
 
 fn base() -> Url {
@@ -89,19 +91,65 @@ fn host_038_the_dns_challenge_is_chosen_and_a_bad_token_is_refused() {
     assert_eq!(wire::dns_challenge(none, &base()), Err(Unreadable));
 }
 
+/// A certificate for `names` with `params` changed by `shape`, signed with its own `key`.
+fn leaf(
+    key: &rcgen::KeyPair,
+    names: &[&str],
+    shape: impl FnOnce(&mut rcgen::CertificateParams),
+) -> String {
+    let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+    let mut params = rcgen::CertificateParams::new(names).unwrap();
+    shape(&mut params);
+    params.self_signed(key).unwrap().pem()
+}
+
 #[test]
-fn host_038_a_chain_must_start_with_a_certificate_for_the_name() {
+fn host_038_a_chain_must_start_with_a_certificate_for_the_name_and_the_key_of_the_request() {
     let key = rcgen::KeyPair::generate().unwrap();
-    let params = rcgen::CertificateParams::new(vec!["photos.example.com".to_owned()]).unwrap();
-    let pem = params.self_signed(&key).unwrap().pem();
-    let end = wire::not_after(&pem, &name("photos.example.com")).unwrap();
-    assert!(end.timestamp() > 0);
+    let own = key.der_bytes();
+    let pem = leaf(&key, &["photos.example.com"], |_| {});
+    let end = wire::not_after(&pem, &name("photos.example.com"), own, now()).unwrap();
+    assert!(end > now());
     assert_eq!(
-        wire::not_after(&pem, &name("other.example.com")),
+        wire::not_after(&pem, &name("other.example.com"), own, now()),
         Err(Unreadable)
     );
     assert_eq!(
-        wire::not_after("not a chain", &name("photos.example.com")),
+        wire::not_after("not a chain", &name("photos.example.com"), own, now()),
+        Err(Unreadable)
+    );
+    let other = rcgen::KeyPair::generate().unwrap();
+    assert_eq!(
+        wire::not_after(&pem, &name("photos.example.com"), other.der_bytes(), now()),
+        Err(Unreadable),
+        "a certificate of a different key"
+    );
+}
+
+#[test]
+fn host_038_a_leaf_that_is_an_authority_or_not_valid_now_is_refused() {
+    let key = rcgen::KeyPair::generate().unwrap();
+    let own = key.der_bytes();
+    let authority = leaf(&key, &["photos.example.com"], |params| {
+        params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+    });
+    assert_eq!(
+        wire::not_after(&authority, &name("photos.example.com"), own, now()),
+        Err(Unreadable)
+    );
+    let ended = leaf(&key, &["photos.example.com"], |params| {
+        params.not_before = rcgen::date_time_ymd(2000, 1, 1);
+        params.not_after = rcgen::date_time_ymd(2001, 1, 1);
+    });
+    assert_eq!(
+        wire::not_after(&ended, &name("photos.example.com"), own, now()),
+        Err(Unreadable)
+    );
+    let later = leaf(&key, &["photos.example.com"], |params| {
+        params.not_before = rcgen::date_time_ymd(4000, 1, 1);
+    });
+    assert_eq!(
+        wire::not_after(&later, &name("photos.example.com"), own, now()),
         Err(Unreadable)
     );
 }
@@ -126,7 +174,7 @@ proptest! {
         let _ = wire::is_bad_nonce(&body);
         let text = String::from_utf8_lossy(&body);
         let _ = wire::address(&text, &base());
-        let _ = wire::not_after(&text, &name("photos.example.com"));
+        let _ = wire::not_after(&text, &name("photos.example.com"), &body, now());
     }
 
     #[test]

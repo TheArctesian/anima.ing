@@ -65,6 +65,20 @@ struct Created {
     id: String,
 }
 
+#[derive(Deserialize)]
+struct Listing {
+    success: bool,
+    #[serde(default)]
+    result: Vec<Listed>,
+}
+
+#[derive(Deserialize)]
+struct Listed {
+    id: String,
+    #[serde(default)]
+    content: String,
+}
+
 impl Cloudflare {
     /// The zone `zone_id` of the domain `domain`, with the contents of the token file.
     ///
@@ -166,6 +180,39 @@ impl DnsZone for Cloudflare {
             return Ok(());
         }
         refused(reply.status)
+    }
+
+    /// Lists the records `TXT` of exactly `name` (one page of up to 100) and keeps those that
+    /// hold `value`, with or without the quotes that Cloudflare may add.
+    async fn find_txt(&self, name: &str, value: &str) -> Result<Vec<RecordId>, ZoneError> {
+        let mut url = self.records()?;
+        url.query_pairs_mut()
+            .append_pair("type", "TXT")
+            .append_pair("name", name)
+            .append_pair("per_page", "100");
+        let request = Request {
+            method: Method::GET,
+            url,
+            headers: self.headers()?,
+            body: None,
+        };
+        let reply = self
+            .egress
+            .send(request)
+            .await
+            .map_err(|_| ZoneError::Unavailable)?;
+        refused(reply.status)?;
+        let listing: Listing =
+            serde_json::from_slice(&reply.body).map_err(|_| ZoneError::Unreadable)?;
+        if !listing.success {
+            return Err(ZoneError::Refused);
+        }
+        Ok(listing
+            .result
+            .iter()
+            .filter(|record| record.content.trim_matches('"') == value)
+            .filter_map(|record| RecordId::parse(&record.id))
+            .collect())
     }
 }
 

@@ -1,17 +1,18 @@
 //! The flow `DNS-01` (R-NEW-odhost44): the value of the record, the order of the steps, the
-//! removal of the record also on a failure, the limited wait for DNS and the refusal of a name
-//! outside the zone.
+//! removal of the record also on a failure, the records that wait for removal across a restart,
+//! the record of a write with no answer, the limited wait for DNS and the refusal of a name outside
+//! the zone.
 
 use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
 use chrono::TimeDelta;
 
-use super::fakes::{FakeAuthority, FakeZone, KEY_AUTHORIZATION, acme};
+use super::fakes::{FakeAuthority, FakeZone, KEY_AUTHORIZATION, MemoryRemovals, acme, acme_with};
 use crate::work::routes::{
     certificates::{
         IssueError, Issuer,
         acme::OrderState::{Invalid, Pending, Processing, Ready, Valid},
-        dns01::{RecordId, challenge_name, in_zone, txt_value},
+        dns01::{Placement, RecordId, challenge_name, in_zone, txt_value},
     },
     tests::support::{FakeDns, name, now},
 };
@@ -136,13 +137,12 @@ async fn host_038_a_refused_record_stops_the_order_before_the_authority_is_told(
 async fn host_038_a_record_left_is_removed_before_the_next_order_and_a_full_list_stops_orders() {
     let zone = FakeZone::new(&Arc::new(FakeDns::default()));
     zone.failing_removals.store(1, Ordering::SeqCst);
-    let mut authority = FakeAuthority::new(&[]);
-    authority.then = Valid;
-    let issuer = acme(authority, &zone);
+    let removals = Arc::new(MemoryRemovals::default());
+    let issuer = acme_with(valid(), &zone, Placement::InZone, &removals);
     issuer.issue(&name("photos.example.com")).await.unwrap();
-    assert_eq!(issuer.left(), 1);
+    assert_eq!(removals.count(), 1);
     issuer.issue(&name("photos.example.com")).await.unwrap();
-    assert_eq!(issuer.left(), 0);
+    assert_eq!(removals.count(), 0);
     assert_eq!(zone.removed().len(), 2, "the record left and the new one");
 
     zone.failing_removals.store(u32::MAX, Ordering::SeqCst);
@@ -164,4 +164,47 @@ async fn host_038_a_record_left_is_removed_before_the_next_order_and_a_full_list
         .filter(|call| **call == "order")
         .count();
     assert_eq!(after, orders, "no new order while 8 records wait");
+}
+
+fn valid() -> FakeAuthority {
+    let mut authority = FakeAuthority::new(&[]);
+    authority.then = Valid;
+    authority
+}
+
+#[tokio::test(start_paused = true)]
+async fn host_038_a_record_left_before_a_restart_is_removed_by_the_next_run() {
+    let zone = FakeZone::new(&Arc::new(FakeDns::default()));
+    zone.failing_removals.store(1, Ordering::SeqCst);
+    let kept = Arc::new(MemoryRemovals::default());
+    acme_with(valid(), &zone, Placement::InZone, &kept)
+        .issue(&name("photos.example.com"))
+        .await
+        .unwrap();
+    assert_eq!(kept.count(), 1, "the record that stayed is kept");
+
+    // A new run of the hub: a new flow on the same kept records.
+    let after_restart = acme_with(valid(), &zone, Placement::InZone, &kept);
+    after_restart
+        .issue(&name("photos.example.com"))
+        .await
+        .unwrap();
+    assert_eq!(kept.count(), 0);
+    assert_eq!(zone.removed().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn host_038_a_record_whose_write_got_no_answer_is_found_and_removed() {
+    let zone = FakeZone::unanswered(&Arc::new(FakeDns::default()));
+    let removals = Arc::new(MemoryRemovals::default());
+    let issuer = acme_with(valid(), &zone, Placement::InZone, &removals);
+    let result = issuer.issue(&name("photos.example.com")).await;
+    assert!(matches!(result, Err(IssueError::Unavailable)));
+    assert_eq!(zone.written().len(), 1, "the zone made the record");
+    assert_eq!(
+        zone.removed().len(),
+        1,
+        "the flow found it by name and value"
+    );
+    assert_eq!(removals.count(), 0);
 }

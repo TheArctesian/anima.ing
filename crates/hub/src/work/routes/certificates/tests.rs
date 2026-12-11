@@ -5,8 +5,11 @@
 
 mod authority;
 mod cloudflare;
+mod delegation;
+mod egress;
 pub(crate) mod fakes;
 mod flow;
 mod jws;
+mod scripted;
 mod server;
 mod wire;

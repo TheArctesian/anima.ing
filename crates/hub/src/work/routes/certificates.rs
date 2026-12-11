@@ -4,8 +4,9 @@
 //! The hub holds the ACME account and asks; the proxy only gets the certificate from the hub. The
 //! challenge is `DNS-01` through the API of Cloudflare (R-NEW-odhost44): [`acme::Acme`] runs the
 //! flow, [`authority::HttpAuthority`] is the real authority with the account of the hub
-//! ([`account`]) and [`cloudflare::Cloudflare`] the real zone. A hub with no zone configured keeps
-//! [`NotConfigured`], which refuses each order.
+//! ([`account`]) and [`cloudflare::Cloudflare`] the real zone. The zone is the zone of the names,
+//! or a zone of the challenges that only this hub writes (R-NEW-h22poolzone). A hub with no zone
+//! configured keeps [`NotConfigured`], which refuses each order.
 
 pub mod account;
 pub mod acme;
@@ -14,6 +15,7 @@ pub mod cloudflare;
 pub mod dns01;
 mod egress;
 mod jws;
+pub mod removals;
 #[cfg(test)]
 pub(crate) mod tests;
 mod wire;
@@ -59,6 +61,10 @@ pub enum IssueError {
     AccountWaits,
     #[error("the ACME account of this hub cannot be read or kept")]
     Account,
+    #[error("the challenge record of the name is not a CNAME into the challenge zone of this hub")]
+    NotDelegated,
+    #[error("the records of the challenges of this hub cannot be read or kept")]
+    Records,
 }
 
 /// An ACME issuer: asks the authority for a certificate of one name.

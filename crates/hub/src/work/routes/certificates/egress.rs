@@ -1,10 +1,18 @@
 //! One HTTPS request of the certificates (Section 12.5): to the ACME authority or to the API of
-//! the DNS zone. The host is resolved once and checked with the address policy of the hub; the
-//! client is pinned to those addresses, resolves nothing else, follows no redirect, uses no
-//! proxy and reads at most [`BODY_CAP`] bytes, all within one deadline. I/O edge; nothing here
-//! logs, and no error holds a header, a body or the address (LOG-007).
+//! the DNS zone, which are on the public internet. The host is resolved once; each address must
+//! pass the address policy of the hub and be a public address ([`public`]: no private, shared,
+//! VPN, loopback, link-local or reserved range, SF-NEW-h22egresspolicy). The client is pinned to
+//! those addresses, resolves nothing else, follows no redirect, uses no proxy and reads at most
+//! [`BODY_CAP`] bytes, all within one deadline. I/O edge; nothing here logs, and no error holds a
+//! header, a body or the address (LOG-007).
 
-use std::{error::Error, future, sync::Arc, time::Duration};
+use std::{
+    error::Error,
+    future,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    sync::Arc,
+    time::Duration,
+};
 
 use reqwest::{
     Certificate, Client, Method, Url,
@@ -115,6 +123,9 @@ impl Egress {
         let addresses = resolve_checked(host, port, &self.policy)
             .await
             .map_err(|_| EgressError::Target)?;
+        if !addresses.iter().all(|address| self.reachable(address.ip())) {
+            return Err(EgressError::Target);
+        }
         let client = self.pinned_client(url.domain(), &addresses)?;
         for value in headers.values_mut() {
             value.set_sensitive(true);
@@ -148,6 +159,12 @@ impl Egress {
         })
     }
 
+    /// A public address; a loopback address only when the policy permits it, which only the
+    /// policy of a test does.
+    fn reachable(&self, ip: IpAddr) -> bool {
+        public(ip) || (ip.is_loopback() && self.policy.permits(ip))
+    }
+
     fn pinned_client(
         &self,
         domain: Option<&str>,
@@ -169,4 +186,39 @@ impl Egress {
         }
         builder.build().map_err(|_| EgressError::Setup)
     }
+}
+
+/// Whether `ip` is a public unicast address: not in a private, shared (`100.64.0.0/10`, also the
+/// VPN), loopback, link-local, documentation, benchmark, multicast or reserved range.
+#[must_use]
+pub(super) fn public(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(v4) => public_v4(v4),
+        IpAddr::V6(v6) => public_v6(v6),
+    }
+}
+
+fn public_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, c, _] = ip.octets();
+    let reserved = a == 0
+        || a >= 240
+        || (a == 100 && (64..128).contains(&b))
+        || (a == 192 && b == 0 && c == 0)
+        || (a == 198 && (18..20).contains(&b));
+    !(reserved
+        || ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_multicast()
+        || ip.is_documentation()
+        || ip.is_broadcast())
+}
+
+fn public_v6(ip: Ipv6Addr) -> bool {
+    let first = ip.segments()[0];
+    let unique_local = first & 0xfe00 == 0xfc00;
+    let link_local = first & 0xffc0 == 0xfe80;
+    let documentation = first == 0x2001 && ip.segments()[1] == 0x0db8;
+    let global_unicast = first & 0xe000 == 0x2000;
+    global_unicast && !(unique_local || link_local || documentation)
 }

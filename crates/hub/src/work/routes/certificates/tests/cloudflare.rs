@@ -128,3 +128,43 @@ fn host_038_the_settings_refuse_a_bad_zone_and_a_token_file_that_is_not_one_line
     let zone = Cloudflare::new((ZONE, "example.com"), &token, policy).unwrap();
     assert!(!format!("{zone:?}").contains(TOKEN));
 }
+
+#[tokio::test]
+async fn host_038_records_are_found_by_name_and_value_with_or_without_quotes() {
+    let other = "00000000000000000000000000000001";
+    let server = serve(move |_, _| {
+        let body = format!(
+            r#"{{"success":true,"result":[{{"id":"{RECORD}","content":"\"value\""}},{{"id":"{other}","content":"other"}},{{"id":"../zones","content":"value"}}]}}"#
+        );
+        reply(
+            "200 OK",
+            &[("Content-Type", "application/json")],
+            body.as_bytes(),
+        )
+    })
+    .await;
+    let found = zone(&server)
+        .find_txt("_acme-challenge.photos.example.com", "value")
+        .await
+        .unwrap();
+    assert_eq!(found, [RecordId::parse(RECORD).unwrap()]);
+    let seen = server.seen();
+    assert_eq!(seen[0].method, "GET");
+    assert!(
+        seen[0]
+            .path
+            .starts_with(&format!("/client/v4/zones/{ZONE}/dns_records/?")),
+        "{}",
+        seen[0].path
+    );
+    assert!(seen[0].path.contains("type=TXT"));
+    assert!(
+        seen[0]
+            .path
+            .contains("name=_acme-challenge.photos.example.com")
+    );
+    assert_eq!(
+        seen[0].header("authorization"),
+        Some(format!("Bearer {TOKEN}").as_str())
+    );
+}

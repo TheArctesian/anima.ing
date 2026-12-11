@@ -1,13 +1,14 @@
 //! The real ACME authority (RFC 8555), through the account of the hub (Section 12.5, task H22):
 //! the directory from the configuration, the account of [`super::account`], the signed requests
 //! of [`super::jws`] and the answers read by [`super::wire`]. Each address that the authority
-//! gives must be on the host of the directory; each request goes through the address policy of
-//! the hub. I/O edge; nothing here logs, and no error holds an answer of the authority (LOG-007).
+//! gives must be on the host of the directory; each request goes only to a public address (see
+//! [`super::egress`]). I/O edge; nothing here logs, and no error holds an answer of the authority (LOG-007).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use rcgen::PublicKeyData as _;
 use reqwest::{
     Method, Url,
     header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderValue, LOCATION},
@@ -268,8 +269,11 @@ impl Authority for HttpAuthority {
     async fn finalise(&self, order: &Order, name: &RouteName) -> Result<Secret, IssueError> {
         let url = self.address(&order.finalize)?;
         let key = rcgen::KeyPair::generate().map_err(|_| IssueError::Refused)?;
-        let params = rcgen::CertificateParams::new(vec![name.as_str().to_owned()])
+        let mut params = rcgen::CertificateParams::new(vec![name.as_str().to_owned()])
             .map_err(|_| IssueError::Refused)?;
+        // The name is only in the alternative names: rcgen gives a common name of its own,
+        // which an authority reads as one more name that is not in the order.
+        params.distinguished_name = rcgen::DistinguishedName::new();
         let request = params
             .serialize_request(&key)
             .map_err(|_| IssueError::Refused)?;
@@ -278,7 +282,12 @@ impl Authority for HttpAuthority {
         Ok(Secret::from(key.serialize_pem()))
     }
 
-    async fn download(&self, order: &Order, name: &RouteName) -> Result<Downloaded, IssueError> {
+    async fn download(
+        &self,
+        order: &Order,
+        name: &RouteName,
+        key: &Secret,
+    ) -> Result<Downloaded, IssueError> {
         let url = self.address(&order.url)?;
         let reply = self.post_session(&url, None).await?;
         let certificate = wire::order(&reply.body, &self.directory)?
@@ -286,7 +295,11 @@ impl Authority for HttpAuthority {
             .ok_or(Unreadable)?;
         let reply = self.post_session(&certificate, None).await?;
         let chain_pem = String::from_utf8(reply.body).map_err(|_| Unreadable)?;
-        let not_after = wire::not_after(&chain_pem, name)?;
+        let key = std::str::from_utf8(key.expose())
+            .ok()
+            .and_then(|pem| rcgen::KeyPair::from_pem(pem).ok())
+            .ok_or(IssueError::Refused)?;
+        let not_after = wire::not_after(&chain_pem, name, key.der_bytes(), self.clock.now())?;
         Ok(Downloaded {
             chain_pem,
             not_after,

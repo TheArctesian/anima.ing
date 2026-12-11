@@ -88,6 +88,8 @@ pub trait Resolver: Send + Sync {
     async fn addresses(&self, name: &str) -> Result<Vec<IpAddr>, LookupFailed>;
     /// The `CAA` records of exactly `name`, not of a domain above it.
     async fn caa(&self, name: &str) -> Result<Vec<Caa>, LookupFailed>;
+    /// The target of the `CNAME` record of exactly `name`; `None` when it has none.
+    async fn cname(&self, name: &str) -> Result<Option<String>, LookupFailed>;
 }
 
 /// A new token: 256 random bits in lower-case hex.
