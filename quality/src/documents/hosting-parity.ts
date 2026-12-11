@@ -40,11 +40,15 @@ function runtimeCase(row: Record<string, unknown>, read: (path: string) => strin
     && read(UI_CASE).includes(`it('${INVENTORY_CASE.uiCase}'`);
 }
 
+function hasKnownGap(gap: unknown): boolean {
+  return typeof gap === "string" && gap.trim() !== ""
+    && !/\b(?:runtime verified|parity complete|full parity verified)\b/i.test(gap);
+}
+
 function checkState(row: Record<string, unknown>, read: (path: string) => string): Violation[] {
   const task = row["task"];
   if (typeof task !== "string") return [violation("a workflow needs an H number")];
-  const gap = row["gap"];
-  if (typeof gap !== "string" || gap.trim() === "" || /\b(?:runtime verified|parity complete|full parity verified)\b/i.test(gap)) {
+  if (!hasKnownGap(row["gap"])) {
     return [violation(`${task} needs an explicit known gap or remaining acceptance case`)];
   }
   const ui = row["ui"];
