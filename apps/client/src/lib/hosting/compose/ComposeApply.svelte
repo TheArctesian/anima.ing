@@ -4,8 +4,10 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { composeName } from '../installs/installs';
   import RepositorySource, { type Source } from './RepositorySource.svelte';
   import ComposeEditor from './ComposeEditor.svelte';
+  import GoBack from './GoBack.svelte';
   import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
   interface Props {
@@ -13,9 +15,11 @@
     onlyId: string | null;
     preferredId: string;
     onApplied: (id: string) => void;
+    /** HSE-025: a queued install, with the name of its project, for its row in the list. */
+    onQueued?: (apply: ApplyStatus, name: string) => void;
   }
 
-  const { calls, onlyId, preferredId, onApplied }: Props = $props();
+  const { calls, onlyId, preferredId, onApplied, onQueued }: Props = $props();
   let open = $state(false);
   let returnFocus: HTMLElement | undefined;
   let targets = $state.raw<readonly ApplyTarget[] | null>(null);
@@ -29,6 +33,8 @@
   let trackId = $state('');
   let pull = $state(true);
   let keepPrevious = $state(true);
+  /** The apply of this dialog kept no earlier version: a first install, or Keep the previous version off. */
+  let nothingKept = $state(false);
 
   let status = $state.raw<ApplyStatus | null>(null);
   let syntax = $state.raw<ComposeCheck | null>(null);
@@ -93,6 +99,7 @@
       pull: id === '' || pull,
       keepPrevious,
     };
+    nothingKept = id === '' || !keepPrevious;
     const answer = fromRepository
       ? await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() })
       : await calls.queue({ ...common, composeFile: compose });
@@ -102,6 +109,7 @@
       problem = answer.error.message;
       return;
     }
+    onQueued?.(answer.value, composeName(compose));
     compose = '';
     environment = '';
     syntax = null;
@@ -120,6 +128,7 @@
   async function readStatus(id: string): Promise<void> {
     if (sending || reading || id.trim() === '') return;
     reading = true;
+    nothingKept = false;
     const answer = await calls.status(id.trim());
     reading = false;
     if (!open) return;
@@ -151,6 +160,7 @@
     problem = '';
     pull = true;
     keepPrevious = true;
+    nothingKept = false;
     void loadTargets();
   }
 </script>
@@ -166,6 +176,9 @@
         <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
         <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
       </dl>
+      {#if calls.back !== undefined && status.state === 'done' && !nothingKept}
+        {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} />{/key}
+      {/if}
     {:else}
       {#if targets === null}
         <p role="status">Finding devices ready for Compose…</p>

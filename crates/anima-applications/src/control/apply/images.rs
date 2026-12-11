@@ -3,7 +3,10 @@ use std::time::Instant;
 
 use crate::{
     Paths, Pulled, Refusal,
-    execution::{Fault, check_socket, process},
+    execution::{
+        Fault, check_socket,
+        process::{self, Tail},
+    },
     final_form::image_by_digest,
     forms::is_digest,
     work::apply::Pull,
@@ -13,9 +16,13 @@ use super::Failure;
 
 const PULL_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 
-pub(super) fn pull(paths: &Paths, request: &Pull, deadline: Instant) -> Result<Pulled, Failure> {
+pub(super) fn pull(
+    paths: &Paths,
+    request: &Pull,
+    (deadline, tail): (Instant, &Tail),
+) -> Result<Pulled, Failure> {
     check_socket(paths)?;
-    let output = process::capture_bounded(paths, &request.pull, deadline, PULL_OUTPUT_BYTES)?;
+    let output = process::capture_kept(paths, &request.pull, (deadline, PULL_OUTPUT_BYTES), tail)?;
     let digest = pull_digest(&output).ok_or(Refusal::NoDigest)?;
     if request
         .image

@@ -39,6 +39,7 @@ pub(super) fn terminal(
             seconds,
             health: None,
             removed: None,
+            data_not_restored: None,
             model: None,
             cleanup: Cleanup {
                 isolation: "none".to_owned(),
@@ -60,6 +61,20 @@ pub(super) fn applied(item: Held, health: &Health, seconds: u64) -> WorkReport {
             Health::NoCheck => ApplicationHealth::NoCheck,
             Health::NotWaited => ApplicationHealth::NotWaited,
         });
+    }
+    report
+}
+
+/// The end of an `application_back`: its health, and whether a volume kept data of the newer
+/// version (K10 Section 7).
+pub(super) fn went_back(
+    item: Held,
+    (health, data_not_restored): (&Health, bool),
+    seconds: u64,
+) -> WorkReport {
+    let mut report = applied(item, health, seconds);
+    if let Some(result) = &mut report.result {
+        result.data_not_restored = Some(data_not_restored);
     }
     report
 }
@@ -115,5 +130,18 @@ mod tests {
                 "images": { "count": 1, "bytes": 0 }
             })
         );
+    }
+
+    #[test]
+    fn h19_a_way_back_reports_its_health_and_that_data_was_not_restored() {
+        let held = Held {
+            id: Uuid::now_v7(),
+            attempt: 1,
+        };
+        let health = anima_applications_wire::Health::NoCheck;
+        let report = serde_json::to_value(super::went_back(held, (&health, true), 20)).unwrap();
+        assert_eq!(report["state"], "done");
+        assert_eq!(report["result"]["health"], "no_check");
+        assert_eq!(report["result"]["dataNotRestored"], true);
     }
 }
