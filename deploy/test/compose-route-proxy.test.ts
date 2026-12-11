@@ -47,13 +47,16 @@ function networksOf(service: Container): string[] {
     : Object.keys(service.networks ?? {});
 }
 
-describe("route proxy service (R-747)", () => {
-  test("the certificates of the routes are off by default and the token is a file, never a value (HOST-038)", () => {
+describe("certificates of the routes (HOST-038, task H22)", () => {
+  test("they are off by default and the token is a file, never a value", () => {
     const environment = hub.environment ?? {};
     expect(environment["ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE"]).toBe("${ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE:-}");
     expect(Object.keys(environment).filter((name) => /CLOUDFLARE.*TOKEN(?!_FILE)/.test(name))).toEqual([]);
     expect(environment["ANIMA_ROUTES_DNS_ZONE"]).toBe("${ANIMA_ROUTES_DNS_ZONE:-}");
   });
+});
+
+describe("route proxy service (R-747)", () => {
 
   test("it starts only under the profile routes, and the hub serves no socket by default", () => {
     expect(proxy.profiles).toEqual(["routes"]);
