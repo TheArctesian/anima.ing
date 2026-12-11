@@ -21,10 +21,7 @@ use std::{
     io,
     os::unix::net::UnixStream,
     path::Path,
-    sync::{
-        Mutex,
-        atomic::{AtomicUsize, Ordering},
-    },
+    sync::{Mutex, atomic::AtomicUsize},
     thread,
     time::{Duration, Instant},
 };
@@ -40,8 +37,6 @@ use crate::{
 };
 
 use self::pairing::Pairing;
-
-const CONNECTIONS: usize = 8;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -82,7 +77,7 @@ pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
             let Some(stream) = accept(&listener, ready.accepted_daemon())? else {
                 continue;
             };
-            let Some(slot) = Slot::claim(&active) else {
+            let Some(slot) = socket::Slot::claim(&active) else {
                 continue;
             };
             let service = &service;
@@ -322,24 +317,5 @@ fn failed(fault: Fault) -> Reply {
     };
     Reply::Failed {
         cause: cause.to_owned(),
-    }
-}
-
-struct Slot<'a>(&'a AtomicUsize);
-
-impl<'a> Slot<'a> {
-    fn claim(active: &'a AtomicUsize) -> Option<Self> {
-        active
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
-                (used < CONNECTIONS).then_some(used + 1)
-            })
-            .ok()
-            .map(|_| Self(active))
-    }
-}
-
-impl Drop for Slot<'_> {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }

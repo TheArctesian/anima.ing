@@ -7,6 +7,7 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use nix::unistd::{Uid, User};
@@ -77,5 +78,26 @@ fn remove_stale(path: &Path, owner: u32) -> io::Result<()> {
         Ok(_) => Err(io::ErrorKind::PermissionDenied.into()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
+    }
+}
+
+const CONNECTIONS: usize = 8;
+
+pub(super) struct Slot<'a>(&'a AtomicUsize);
+
+impl<'a> Slot<'a> {
+    pub(super) fn claim(active: &'a AtomicUsize) -> Option<Self> {
+        active
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+                (used < CONNECTIONS).then_some(used + 1)
+            })
+            .ok()
+            .map(|_| Self(active))
+    }
+}
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }
