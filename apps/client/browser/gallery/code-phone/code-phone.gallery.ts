@@ -166,6 +166,38 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await expect(page.getByRole('dialog', { name: 'triage' })).toBeVisible();
     },
   },
+  {
+    name: 'phone-conversation',
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      await expect(page.getByRole('list', { name: 'Recent messages' }).getByRole('listitem')).toHaveCount(4);
+      const details = page.locator('.conversation-heading summary');
+      await details.click();
+      await expect(page.getByText('studio-mac · storefront', { exact: true })).toBeVisible();
+      await details.click();
+      await page.getByRole('button', { name: 'Run tests', exact: true }).click();
+      const draft = page.getByRole('textbox', { name: 'Follow-up' });
+      await expect(draft).toHaveValue('Run tests');
+      await draft.fill('');
+      await draft.blur();
+      await expect(page.getByRole('button', { name: 'Send follow-up' })).toBeDisabled();
+    },
+  },
+  {
+    name: 'phone-schedule',
+    open: async (page) => {
+      await page.getByRole('list', { name: 'Bots' }).getByRole('button', { name: /triage/ }).click();
+      await page.getByRole('button', { name: 'Edit bot' }).click();
+      const days = page.getByRole('group', { name: 'Days', exact: true });
+      await days.scrollIntoViewIfNeeded();
+      const buttons = days.getByRole('button');
+      await expect(buttons).toHaveCount(7);
+      await expect(buttons.last()).toBeInViewport({ ratio: 1 });
+      expect(await days.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await buttons.last().click();
+      await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

@@ -3,9 +3,9 @@
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
+  import Messages from './inbox/Messages.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { programName } from '$lib/agent-threads/thread';
-  import Markdown from '$lib/agent-threads/view/Markdown.svelte';
   import type { Connection } from '$lib/hub/hub';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import type { MobileCodeApi, RemoteCodeApi } from './api';
@@ -128,7 +128,7 @@
     {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
     <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
-    {#if conversation.messages.length > 0}
+    {#if seen !== null && conversation.messages.length > 0}
       <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label={unread ? `Jump to latest message, ${String(unread)} unread` : 'Jump to latest message'}>
         {#if unread}<span>{unread > 99 ? '99+' : unread}</span>{/if}
         <CodeIcon name="arrow-down" size="md" />
@@ -152,7 +152,7 @@
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />
         <CodeIcon name="chevron-down" />
       </summary>
-        <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''} · {displayProgram}</span>
+        <span>{threadPlace(summary, machines)}{summary.repository ? ` · ${summary.repository}` : ''}</span>
       </details>
     </header>
 
@@ -188,14 +188,7 @@
       {#if conversation.messages.length === 0}
         <EmptyState title="No shared messages" line="New messages appear here when the computer shares this thread’s transcript." />
       {:else}
-        <ol aria-label="Recent messages">
-          {#each conversation.messages as message (message.sequence)}
-            <li class:prompt={message.role === 'you'}>
-              <h2>{message.role === 'you' ? 'You' : message.role === 'notice' ? 'Transcript notice' : displayProgram}</h2>
-              <Markdown text={message.text} />
-            </li>
-          {/each}
-        </ol>
+        <Messages messages={conversation.messages} program={summary.program} {displayProgram} />
         <div class="latest" bind:this={latest}></div>
       {/if}
       </div>
@@ -226,8 +219,8 @@
   }
 
   nav { flex-wrap: nowrap; margin-block-end: var(--space-3); }
-  nav.with-heading { position: absolute; inset-inline: 0; inset-block-start: 0; margin-block-end: 0; }
-  nav a, nav .icon-button { inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
+  nav.with-heading { pointer-events: none; position: absolute; inset-inline: 0; inset-block-start: 0; margin-block-end: 0; }
+  nav a, nav .icon-button { pointer-events: auto; inline-size: var(--target-min-touch); border-radius: var(--radius-pill); background: var(--surface-raised); }
   nav a[aria-label="New thread"] { margin-inline-start: auto; }
 
   nav a, button {
@@ -250,13 +243,14 @@
   .icon-button { padding: 0; min-inline-size: var(--target-min-touch); }
 
   .jump {
+    position: absolute;
+    pointer-events: auto;
+    inset-block-start: calc(var(--target-min-touch) + var(--space-4));
+    inset-inline-end: var(--space-1);
     min-inline-size: var(--target-min-touch);
-    padding-inline: 0;
-  }
-
-  header {
-    padding-block-end: var(--space-4);
-
+    box-shadow: var(--elevation-1);
+    z-index: 1;
+    background: var(--surface-raised);
   }
 
   h1 {
@@ -295,34 +289,18 @@
 
   .pending p { margin: var(--space-2) 0 0; }
 
-  ol {
-    display: grid;
-    gap: var(--space-6);
-    margin: var(--space-6) 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    min-inline-size: 0;
-    padding: var(--space-2) 0;
-    border: 0;
-    border-radius: var(--space-6);
-    overflow-wrap: anywhere;
-  }
-
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
-
-  .prompt {
-    box-sizing: border-box;
-    justify-self: end;
-    max-inline-size: 90%;
-    padding: var(--space-3) var(--space-4);
-    background: var(--surface-base);
+  .conversation-heading {
+    text-align: center;
+    padding-inline: calc(var(--target-min-touch) + var(--space-2));
+    padding-block-end: var(--space-3);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
-  .context summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-block-size: var(--target-min-touch); font-size: var(--text-xs); cursor: pointer; }
-  .context > span { display: block; padding-block: var(--space-2); }
-  .conversation-heading { min-block-size: var(--target-min-touch); margin-inline: calc(var(--target-min-touch) + var(--space-2)) calc(var(--target-min-touch) * 2 + var(--space-5)); padding-block-end: var(--space-4); }
-  .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-block-end: 0; }
-  .embedded .conversation-heading { margin-inline: 0; }
+  .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
+  .conversation-heading:has(details[open]) h1 { white-space: normal; }
+  .context summary { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-block-size: var(--target-min-touch); margin-block-start: calc(-1 * var(--space-5)); padding-block-start: var(--space-5); box-sizing: border-box; cursor: pointer; }
+  .context summary::-webkit-details-marker { display: none; }
+  .context[open] summary :global(svg) { transform: rotate(180deg); }
+  .context > span { display: block; padding-block-start: var(--space-2); }
+  .embedded .conversation-heading { padding-inline: 0; }
 </style>
