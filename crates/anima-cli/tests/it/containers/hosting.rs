@@ -217,7 +217,7 @@ async fn h63_inventory_ask_and_off_gate_the_actual_hub_query() {
             assert_refusal(&session.call(LIST, args(denied)).await, reason(&case));
             assert_eq!(session.asked.len(), 2);
         } else {
-            assert!(session.asked.is_empty());
+            assert_eq!(session.asked, Vec::<Value>::new());
         }
         session.finish().await;
     }
