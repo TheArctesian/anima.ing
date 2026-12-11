@@ -292,6 +292,25 @@ chain of the host, drops new connections from 172.30.5.0/24 to the host, to 100.
 repository installs it yet, and this change makes no change to the VPS: the operator adds it before the profile
 runs, as for Apprise.
 
+**Certificates of the routes (task H22).** The hub asks Let's Encrypt for the certificate of each proven name
+with the challenge `DNS-01`: it writes the record `_acme-challenge.<name>` through the API of Cloudflare and removes
+it after the order. It is off until the token file is set. To turn it on:
+
+1. In Cloudflare, make an API token with only the permission `Zone` > `DNS` > `Edit`, on one zone only (Zone
+   Resources: Include, Specific zone). Do not give it a different permission or a second zone.
+2. Put the token in `deploy/secrets/routes/cloudflare_token`, one line, `root:10001` and mode `0440`. Never put it
+   in `deploy/.env`, a command line or a log.
+3. In `deploy/.env`, set `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE=/run/secrets/routes/cloudflare_token`,
+   `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID` (the zone identifier of the overview page of the zone in Cloudflare) and
+   `ANIMA_ROUTES_DNS_ZONE` (the domain of that zone). For a first test, set `ANIMA_ROUTES_ACME_DIRECTORY` to the
+   staging directory of Let's Encrypt; unset, it is the production directory.
+4. Run `docker compose up -d hub`. The log of the hub says `issuer="acme dns-01"`. A fault word such as
+   `certificates token file` means that the hub kept "not configured".
+
+Only names at or below `ANIMA_ROUTES_DNS_ZONE` get a certificate, and only after the proof of the name. The hub
+makes its ACME account at the first order, keeps its key sealed in the database, and registers it at most once in
+each hour.
+
 Build it only with BuildKit (`docker compose build` or `docker buildx build`): the classic builder ignores
 `deploy/route-proxy/Dockerfile.dockerignore` and would send the whole repository as the context.
 
