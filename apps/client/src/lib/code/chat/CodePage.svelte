@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
@@ -132,6 +134,7 @@
       addProject: newOff === null ? () => (draft = (draft ?? new ThreadDraft(draftProjectFolder(open?.folder ?? null))).addProject()) : undefined,
       open: (id) => void choose(id),
       pullRequests: openPulls.available(store.chosen) && draft === null ? openPulls.open : undefined,
+      settings: () => void goto(resolve('/settings')),
       findChat: lineageId === null ? undefined : () => { if (lineageId !== null) void find.open(lineageId, document.activeElement); },
       goToFile: store.liveThread?.row.previewFiles === true && lineageId === store.liveThread.row.id
         ? () => { workspace?.key('filePicker.toggle', document.activeElement); } : undefined,

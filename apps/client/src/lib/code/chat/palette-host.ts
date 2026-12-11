@@ -53,7 +53,7 @@ export interface PageForPalette {
   readonly open: (id: string) => void;
   readonly pullRequests?: (() => void) | undefined;
   /** Goes to the Settings page, where Code has its appearance group. */
-  readonly settings?: () => void;
+  readonly settings: () => void;
   readonly modeSwitch?: (() => void) | undefined;
   readonly codeActive?: boolean;
   readonly findChat?: (() => void) | undefined;
@@ -61,13 +61,12 @@ export interface PageForPalette {
 }
 
 export function paletteHost(page: PageForPalette): PaletteHost {
-  const settings = page.settings ?? (() => void goto(resolve('/settings')));
   if (page.codeActive === false && page.modeSwitch !== undefined) {
     return {
       chats: [],
       recent: [],
       chatsState: 'ready',
-      runs: { 'mode.toggle': page.modeSwitch, 'settings.open': settings },
+      runs: { 'mode.toggle': page.modeSwitch, 'settings.open': page.settings },
       availableOnly: true,
       openChatById: () => undefined,
     };
@@ -79,7 +78,7 @@ export function paletteHost(page: PageForPalette): PaletteHost {
     recent: recentChats(chats),
     ...(page.chosen === null ? {} : { openChat: page.chosen }),
     runs: {
-      'settings.open': settings,
+      'settings.open': page.settings,
       ...(page.modeSwitch === undefined ? {} : { 'mode.toggle': page.modeSwitch }),
       'pullRequests.open': page.pullRequests,
       'usage.open': () => { usageDialog.show(); },
