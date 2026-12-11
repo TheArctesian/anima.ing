@@ -1,0 +1,98 @@
+# K1 amendment accepted under R-NEW-host025 (operator, 2026-12-05, option B of OD-HOST-NEW-host025; CON-001).
+# Compose with schema.graphql. Task H7 moves these definitions into the served schema with the hub, the
+# anima command and the MCP tool, and then deletes this file. Until then the hub does not serve them.
+# The rules (the fetch, the rules of a pasted Compose file of Section 4.5, tags, the person at the install)
+# are in the section "Draft of K1 for HOST-025" of docs/plans/hosted-applications-plan.md.
+#
+# Task H7 also changes these texts of schema.graphql, which SDL cannot extend:
+# - CatalogueTier: "ADDED: from a list that the operator added (HOST-025), not written and not tested by
+#   Anima. An application that the operator installs with a Compose file of their own is not an entry."
+# - CatalogueEntry: an ADDED entry is listed when it passes the rules of a Compose file that the operator
+#   pastes. Its identifier is the name of its list, '/', and the id in the list; class is APPLICATION;
+#   origin, reviewedBy, reviewedOn, lastMachineTest and iconUrl are null; documentationUrl may be empty;
+#   digests gives each digest that the file names; pinned is the day of the read that kept the file; only
+#   the variables of generated are read from the key anima of the list.
+# - Mutation.installCatalogueEntry gets the argument composeSha256 (below, as a comment, because SDL
+#   cannot add an argument to a field that exists):
+#   "The SHA-256 of the kept Compose file of an ADDED entry: for such an entry the request is a person in
+#   the Anima app in a web browser (ADDED_NEEDS_PERSON) and names it (COMPOSE_NOT_SHOWN), whatever task
+#   H60 opens to other requests."
+#   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String, composeSha256: String): CatalogueInstall!
+
+extend enum CatalogueTier {
+  ADDED
+}
+
+extend enum CatalogueInstallRefusal {
+  "An ADDED entry, and the request is not a person in the Anima app in a web browser (R-234, SF-252)."
+  ADDED_NEEDS_PERSON
+  "An ADDED entry: the request names no composeSha256, or not the one of the kept Compose file."
+  COMPOSE_NOT_SHOWN
+}
+
+"Why the last read of an added list failed (HOST-025). ADDRESS_NOT_PERMITTED: an address breaks the rules of the fetch. NOT_REACHED: no connection, or TLS failed. TIMED_OUT: a limit of time. TOO_LARGE: a limit of size. TOO_MANY_REDIRECTS: more than 3. HTTP_STATUS: an answer other than 200. NOT_THE_FORM: not JSON, not UTF-8, a refused encoding, or not the form of the template registry of Arcane. TOO_MANY_ENTRIES: more than 500."
+enum CatalogueRegistryReadError {
+  ADDRESS_NOT_PERMITTED
+  NOT_REACHED
+  TIMED_OUT
+  TOO_LARGE
+  TOO_MANY_REDIRECTS
+  HTTP_STATUS
+  NOT_THE_FORM
+  TOO_MANY_ENTRIES
+}
+
+"An entry of an added list that the catalogue does not show. Never text of its files."
+type CatalogueRefusedEntry {
+  "The place of the entry in the list, from 0."
+  index: Int!
+  "The codes of the static test of the catalogue that apply to an added list, or of the fetch."
+  codes: [String!]!
+}
+
+"A list of recipes in the form of the template registry of Arcane, at an address that the operator added (HOST-025, R-150)."
+type CatalogueRegistry {
+  id: ID!
+  "The name that the operator gave: a name of letters, digits, '-' and '_'. The first part of the identifier of each of its entries."
+  name: String!
+  "The https:// address of the list. It has no user, password, query or fragment."
+  url: String!
+  "The name that the list gives; null when it gives none."
+  title: String
+  "The description that the list gives; null when it gives none."
+  description: String
+  "The author that the list gives; null when it gives none."
+  author: String
+  "When the last read ended; null before the first read ends."
+  readAt: DateTime
+  "Why the last read failed; null when it passed. A failed read keeps the entries and the kept files of the read before."
+  readError: CatalogueRegistryReadError
+  "How many entries of the list the catalogue shows."
+  listed: Int!
+  "Each entry of the list that the catalogue does not show."
+  refused: [CatalogueRefusedEntry!]!
+  "The operator who added the list."
+  createdBy: String!
+  createdAt: DateTime!
+}
+
+extend type CatalogueEntry {
+  "The list of an ADDED entry; null for each other tier."
+  registry: CatalogueRegistry
+  "The SHA-256 of the Compose file that composeFile gives, 64 hexadecimal digits. The install of an ADDED entry names it."
+  composeSha256: String!
+}
+
+extend type Query {
+  "Each list of recipes that the operator added, in the order of the names (HOST-025). Open to a read key. catalogueEntries and catalogueEntry also give the ADDED entries, after the entries that ship."
+  catalogueRegistries: [CatalogueRegistry!]!
+}
+
+extend type Mutation {
+  "Adds the list of recipes at url under name, and reads it before it answers (HOST-025, R-150). An operator session only: FORBIDDEN for an API key or an agent. VALIDATION for a name that is not a name of letters, digits, '-' and '_', or an address that is not https:// or has a user, a password, a query or a fragment. CONFLICT for a name or an address that is already added, or a 21st list. A failed read keeps the list, with readError. Writes an audit entry with the name, the scheme and the host only."
+  addCatalogueRegistry(name: String!, url: String!): CatalogueRegistry!
+  "Reads the list again before it answers. The kept files and their hashes change only when the read passes. An operator session only. NOT_FOUND for an id that is not a list; CONFLICT while a read of the list runs. Writes an audit entry."
+  readCatalogueRegistry(id: ID!): CatalogueRegistry!
+  "Removes the list, its kept files and its entries. An application installed from it stays. An operator session only. NOT_FOUND for an id that is not a list. Writes an audit entry."
+  removeCatalogueRegistry(id: ID!): ID!
+}
