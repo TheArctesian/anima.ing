@@ -1,0 +1,94 @@
+//! Catalogue filtering and metadata through the CLI and MCP read entry points.
+use serde_json::{Value, json};
+
+use super::{DIGEST, GENERATED_REASON, anima, generated, listed};
+use crate::kit::fake_hub::data;
+use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
+
+fn ids(entries: &Value) -> Vec<&str> {
+    entries
+        .as_array()
+        .expect("recipe list")
+        .iter()
+        .map(|entry| entry["id"].as_str().expect("recipe id"))
+        .collect()
+}
+
+#[tokio::test]
+async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
+    let hub = hub().await;
+    hub.answer("CatalogueList", data(listed()));
+    hub.answer("CatalogueShow", data(generated()));
+    let cases: [(&[&str], Value, &[&str]); 4] = [
+        (
+            &["--query", " RECORDER "],
+            json!({"query":" RECORDER "}),
+            &["owntracks-recorder"],
+        ),
+        (
+            &["--tier", "tested"],
+            json!({"tier":"TESTED"}),
+            &["owntracks-recorder", "postgresql"],
+        ),
+        (
+            &["--class", "shell"],
+            json!({"class":"SHELL"}),
+            &["code-server"],
+        ),
+        (
+            &["--class", "application", "--tag", " LINUXSERVER "],
+            json!({"class":"APPLICATION","tag":" LINUXSERVER "}),
+            &["jellyfin"],
+        ),
+    ];
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    for (filters, arguments, expected) in cases {
+        let mut command = vec!["catalogue", "list", "--json"];
+        command.extend_from_slice(filters);
+        let run = anima(&hub, &command).await;
+        assert_eq!(run.code, 0, "{run:?}");
+        let entries = run.json();
+        assert_eq!(ids(&entries), expected);
+        let reply = session.call("anima_catalogue_list", arguments).await;
+        assert_eq!(reply["isError"], false, "{reply}");
+        assert_eq!(reply["structuredContent"]["count"], expected.len());
+        assert_eq!(reply["structuredContent"]["entries"], entries);
+        if expected == ["jellyfin"] {
+            let entry = &entries[0];
+            assert_eq!(entry["version"], "10.11.3");
+            assert_eq!(entry["digests"], json!([DIGEST]));
+            assert_eq!(entry["marks"], json!(["NETWORK_PORT"]));
+            assert_eq!(entry["networkPorts"][0]["port"], 7359);
+            assert_eq!(entry["install"]["needsOpenToNetwork"], true);
+            assert_eq!(entry["install"]["reason"], GENERATED_REASON);
+            assert_eq!(entry["install"]["refusal"], "GENERATED_NOT_TESTED");
+            assert!(entry["lastMachineTest"].is_null());
+        }
+    }
+    let shown = anima(&hub, &["catalogue", "show", "jellyfin", "--json"]).await;
+    assert_eq!(shown.code, 0, "{shown:?}");
+    let details = shown.json();
+    let reply = session
+        .call("anima_catalogue_show", json!({"id":"jellyfin"}))
+        .await;
+    assert_eq!(reply["isError"], false, "{reply}");
+    let mut tool_details = reply["structuredContent"]["entry"].clone();
+    tool_details["composeFile"] = reply["structuredContent"]["composeFile"].clone();
+    assert_eq!(tool_details, details);
+    assert_eq!(details["id"], "jellyfin");
+    assert_eq!(details["digests"], json!([DIGEST]));
+    assert_eq!(details["streams"][0]["port"], 7359);
+    assert_eq!(details["optionalParts"][0]["needsMachineSetting"], true);
+    assert_eq!(details["install"]["reason"], GENERATED_REASON);
+
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, API_KEY);
+    for seen in hub.seen() {
+        match seen.operation.as_str() {
+            "Me" | "CatalogueList" => {}
+            "CatalogueShow" => assert_eq!(seen.variables, json!({"id":"jellyfin"})),
+            unexpected => panic!("Unexpected operation {unexpected}"),
+        }
+    }
+}

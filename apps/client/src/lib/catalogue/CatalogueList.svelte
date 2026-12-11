@@ -2,9 +2,10 @@
   import { tick } from 'svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
-  import { SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type TierChoice } from './entry';
+  import { CLASS_LABELS, SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type ClassChoice, type TierChoice } from './entry';
   import { runsOn, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
@@ -21,6 +22,8 @@
     return where.length === 0 ? rowLine(entry) : `${rowLine(entry)} · Runs on ${where.join(', ')}`;
   }
   const TIERS: readonly TierChoice[] = ['ALL', 'TESTED', 'GENERATED'];
+  const CLASSES: readonly ClassChoice[] = ['ALL', 'APPLICATION', 'SHELL'];
+  const tags = $derived([...new Set(store.entries.flatMap((entry) => entry.tags))].sort((left, right) => left.localeCompare(right)));
   const tierOptions = $derived(TIERS.map((value) => ({ value, label: TIER_LABELS[value], count: store.counts[value] })));
   const groups = $derived(store.groups);
   const shown = $derived(groups.reduce((sum, group) => sum + group.entries.length, 0));
@@ -38,14 +41,28 @@
 
 <section class="list" aria-label="Entries">
   <div class="tools">
-    <HostingToolbar find="Search by name or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
-      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined} />
+    <HostingToolbar find="Search by name, ID or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
+      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined}>
+      {#snippet extra()}
+        <label class="choice">Class
+          <Select bind:value={store.classChoice}>
+            {#each CLASSES as value (value)}<option {value}>{CLASS_LABELS[value]}</option>{/each}
+          </Select>
+        </label>
+        <label class="choice">Tag
+          <Select bind:value={store.tag}>
+            <option value="">All tags</option>
+            {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
+          </Select>
+        </label>
+      {/snippet}
+    </HostingToolbar>
   </div>
   <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
   {#if shown === 0}
-    <EmptyState title="No entry matches the search" line="Clear the search, or choose a different tier.">
+    <EmptyState title="No entry matches the search" line="Clear the filters to see the full catalogue.">
       {#snippet action()}
-        <FormButton size="sm" onclick={() => { store.filter('', 'ALL'); }}>Clear the search</FormButton>
+        <FormButton size="sm" onclick={() => { store.clearFilters(); }}>Clear filters</FormButton>
       {/snippet}
     </EmptyState>
   {:else}
@@ -88,6 +105,14 @@
 
   .tools {
     padding-inline: var(--space-4);
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
 
   .shown {
