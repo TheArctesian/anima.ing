@@ -8279,3 +8279,22 @@ It decides:
 
 It does not decide: the domain of the zones of the challenges, the limit of zones at Cloudflare for each account, or
 how the cloud service gives the token to the hub.
+
+## R-NEW-h22issuercontract — Contract K3 names the ACME issuer of the routes (OD-NEW-h22issuercontract)
+
+The operator, 2026-12-10, first-hand in a question card of the coordinating session, relayed to the session that
+builds task H22: "A: approve". The question was OD-NEW-h22issuercontract of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): the text of the folder `work/routes/` in contract K3
+([hub-domains.md](../contracts/hub-domains.md)) said that `NotConfigured` is the only issuer of the hub, and task H22
+adds the issuer `Acme`.
+
+It decides:
+
+1. The change of one sentence of K3 is approved under CON-001: the `Issuer` interface has `NotConfigured` by default
+   and the ACME issuer `Acme` when `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` names a token. `Acme` proves a name with the
+   challenge `DNS-01` through Cloudflare, in the zone of the name (R-798) or in a zone of the challenges of the hub
+   through a CNAME (R-NEW-h22poolzone).
+2. No GraphQL field, no wire form and no function between domains changes.
+
+It does not decide: when the pool turns the issuer on; that waits for SF-NEW-h22poolzone.
+
