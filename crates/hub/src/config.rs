@@ -18,6 +18,7 @@ use paths::{optional_path, optional_root, optional_socket, remote_drive_path};
 mod releases;
 mod routes;
 mod runner;
+use runner::this_computer;
 
 pub use link::{LINK_DEVICES, dial_socket};
 pub use own_daemon::OwnDaemon;
@@ -102,6 +103,9 @@ pub struct Config {
     pub routes: Routes,
     /// The runner of the hub (K12); `None` when `ANIMA_RUNNER_SOCKET` is unset or empty.
     pub runner: Option<Runner>,
+    /// The daemon folder of this computer on the one-click hub, whose node serves the place "the
+    /// hub" (R-782); `None` when `ANIMA_THIS_COMPUTER_DAEMON` is unset or empty.
+    pub this_computer_daemon: Option<PathBuf>,
 }
 
 impl Config {
@@ -189,6 +193,12 @@ pub enum Error {
     OwnDaemonNotHosted,
     #[error("{} {}", own_daemon::OWN_DAEMON_CODE_FILE, own_daemon::CODE_FILE_RULE)]
     OwnDaemonCodeAlone,
+    #[error(
+        "{} {}",
+        this_computer::THIS_COMPUTER_DAEMON,
+        this_computer::THIS_COMPUTER_RULE
+    )]
+    ThisComputerNotOneClick,
     #[error("{present} is set but {missing} is not")]
     TlsIncomplete {
         present: &'static str,
@@ -349,6 +359,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, Error> {
         artifact_storage: artifacts::from_env(env)?,
         routes: routes::from_env(env)?,
         runner: runner::from_env(env)?,
+        this_computer_daemon: this_computer::daemon_folder(env)?,
     })
 }
 

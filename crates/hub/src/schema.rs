@@ -16,7 +16,7 @@ pub use device_removal::DeviceRemoval;
 pub use mutation::Mutation;
 pub use token_revocation::TokenRevocation;
 
-use loaders::with_devices_loaders;
+use loaders::{with_devices_loaders, with_field_loaders};
 
 use crate::{
     engine::{
@@ -44,10 +44,7 @@ pub struct Query(
     agent_threads::sessions::graphql::Query,
     agent_usage::graphql::Query,
     agent_usage::graphql::SessionsQuery,
-    bots::graphql::Query,
-    bots::graphql::runner::Query,
-    bots::graphql::sign_ins::Query,
-    bots::graphql::sign_in_copy::Query,
+    bots::graphql::Queries,
     builds::graphql::Query,
     catalogue::graphql::Query,
     compute::library::graphql::Query,
@@ -153,15 +150,8 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
     let builder = with_pending_requests(builder).data(session_reads);
-    let builder = with_devices_loaders(builder, &pool, &clock)
-        .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::check_uptime_loader(pool.clone(), clock).delay(BATCH_WINDOW))
-        .data(checks::graphql::check_notifications_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(notifications::graphql::last_delivery_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(trust::graphql::host_key_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(trust::graphql::server_certificate_loader(pool.clone()).delay(BATCH_WINDOW))
+    let builder = with_devices_loaders(builder, &pool, &clock);
+    let builder = with_field_loaders(builder, &pool, &clock)
         .data(live.sightings().clone())
         .data(live)
         .data(policy)

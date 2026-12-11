@@ -38,7 +38,7 @@ pub fn usage() -> Value {
             { "device": { "id": MAC, "name": "mac-office-1" }, "state": "READING" }
         ],
         "accounts": [{
-            "shortKey": "3f9a12c4", "source": "CODEX", "plan": "Pro",
+            "shortKey": "3f9a12c4", "source": "CODEX", "profile": "work", "plan": "Pro",
             "reportedAt": "2026-11-17T10:00:00Z",
             "devices": [
                 { "id": MAC, "name": "mac-office-1" },
@@ -98,7 +98,7 @@ async fn ais_020_agents_usage_shows_each_group_the_total_and_what_the_estimate_i
             "300 tokens of models with no known price are not in the estimate.",
             "linux-pc-home: This daemon runs as a system unit and cannot see the sessions of a \
              user.",
-            "Account 3f9a12c4 (Codex, Pro) on mac-office-1, linux-pc-home: five_hour 35 % used, \
+            "Account 3f9a12c4 (Codex, profile work, Pro) on mac-office-1, linux-pc-home: five_hour 35 % used, \
              resets 2026-11-17T12:00:00Z; weekly reached.",
         ]
     );

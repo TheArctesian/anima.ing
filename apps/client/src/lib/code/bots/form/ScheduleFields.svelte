@@ -1,9 +1,6 @@
 <script lang="ts">
-  import Field from '$lib/forms/field/Field.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
-  import Select from '$lib/forms/input/Select.svelte';
-  import type { BotEventKind } from '$lib/hub/generated/graphql';
-  import { eventWords, WEEKDAYS } from '../words';
+  import type { BotWeekday } from '$lib/hub/generated/graphql';
+  import { WEEKDAYS } from '../words';
   import type { BotDraft } from './form';
 
   interface Props {
@@ -12,96 +9,151 @@
   }
 
   const { draft = $bindable(), error }: Props = $props();
-  const EVENTS: readonly BotEventKind[] = ['MENTION', 'LABEL', 'FAILED_WORKFLOW_RUN'];
-  const handle = $derived(`@anima-${draft.name === '' ? '<name>' : draft.name}`);
+  const id = $props.id();
 
-  function toggle<T>(list: T[], value: T, on: boolean): T[] {
-    return on ? [...list.filter((each) => each !== value), value] : list.filter((each) => each !== value);
+  function toggleDay(day: BotWeekday): void {
+    draft.days = draft.days.includes(day) ? draft.days.filter((each) => each !== day) : [...draft.days, day];
   }
 </script>
 
-<!-- The triggers of a bot (THR-266, THR-267): a schedule, events of GitHub, or both. -->
-<fieldset class="triggers">
-  <legend>Starts on</legend>
-  <Field label="Schedule" {error}>
-    {#snippet children(link)}
-      <Select {...link} bind:value={draft.mode}>
-        <option value="none">No schedule</option>
-        <option value="time">At a time on days of the week</option>
-        <option value="every">Every few hours</option>
-      </Select>
-    {/snippet}
-  </Field>
-  {#if draft.mode === 'time'}
-    <div class="row">
-      <Field label="Time (24 hours)">{#snippet children(link)}<Input {...link} bind:value={draft.time} mono placeholder="09:00" />{/snippet}</Field>
-      <Field label="Time zone">{#snippet children(link)}<Input {...link} bind:value={draft.timeZone} />{/snippet}</Field>
-    </div>
-    <div class="days" role="group" aria-label="Days">
-      {#each WEEKDAYS as day (day)}
-        <label><input type="checkbox" checked={draft.days.includes(day)} onchange={(event) => (draft.days = toggle(draft.days, day, event.currentTarget.checked))} />{day.slice(0, 1)}{day.slice(1, 3).toLowerCase()}</label>
-      {/each}
-    </div>
-  {:else if draft.mode === 'every'}
-    <div class="row">
-      <Field label="Every (hours)" constraint="1 to 168, counted from midnight of a Monday.">{#snippet children(link)}<Input {...link} type="number" min="1" max="168" bind:value={draft.everyHours} />{/snippet}</Field>
-      <Field label="Time zone">{#snippet children(link)}<Input {...link} bind:value={draft.timeZone} />{/snippet}</Field>
-    </div>
-  {/if}
-  <div class="events" role="group" aria-label="Events of GitHub">
-    {#each EVENTS as kind (kind)}
-      <label><input type="checkbox" checked={draft.events.includes(kind)} onchange={(event) => (draft.events = toggle(draft.events, kind, event.currentTarget.checked))} />{eventWords(kind, handle)}</label>
-    {/each}
-    <p class="quiet">A mention or a label starts a run only for an account of "Who may ask". The hub reads GitHub each 60 seconds.</p>
+<!-- The schedule of a bot (THR-266), under the toggle "On a schedule…": a time on days of the week, or every few hours, in a time zone. -->
+<div class="schedule" role="group" aria-label="Schedule" aria-describedby={error === undefined ? undefined : `${id}-error`}>
+  <div class="kind" role="radiogroup" aria-label="How often">
+    <button type="button" role="radio" aria-checked={draft.mode !== 'every'} onclick={() => (draft.mode = 'time')}>At a time</button>
+    <button type="button" role="radio" aria-checked={draft.mode === 'every'} onclick={() => (draft.mode = 'every')}>Every few hours</button>
   </div>
-</fieldset>
+  <div class="row">
+    {#if draft.mode === 'every'}
+      <label class="field">Every <input class="hours" type="number" min="1" max="168" bind:value={draft.everyHours} /> hours</label>
+    {:else}
+      <label class="field">At <input class="time" type="time" bind:value={draft.time} /></label>
+      <span class="days" role="group" aria-label="Days">
+        {#each WEEKDAYS as day (day)}
+          <button type="button" class="day" aria-pressed={draft.days.includes(day)} aria-label={day.toLowerCase()} onclick={() => toggleDay(day)}>{day.slice(0, 1)}</button>
+        {/each}
+      </span>
+    {/if}
+    <label class="field zone">in <input type="text" aria-label="Time zone" spellcheck="false" bind:value={draft.timeZone} /></label>
+  </div>
+  {#if draft.mode === 'every'}<p class="quiet">Counted from midnight of a Monday, 1 to 168 hours.</p>{/if}
+  {#if error !== undefined}<p class="error" id="{id}-error" role="alert">{error}</p>{/if}
+</div>
 
 <style>
-  .triggers {
+  .schedule {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    border: 0;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    font-size: var(--code-text-small);
   }
 
-  legend {
-    padding: 0 0 var(--space-2);
-    font-weight: var(--weight-medium);
+  .kind {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: var(--border-focus);
+    border-radius: var(--radius-md);
+    background: var(--surface-base);
+  }
+
+  .kind button {
+    min-block-size: var(--code-control-dense);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--code-quiet-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .kind button[aria-checked='true'] {
+    background: var(--surface-raised);
+    box-shadow: var(--elevation-1);
+    color: var(--text);
   }
 
   .row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
-  }
-
-  .days,
-  .events {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    font-size: var(--text-sm);
-  }
-
-  .events {
-    flex-direction: column;
-  }
-
-  label {
-    display: inline-flex;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-3);
     align-items: center;
   }
 
-  input[type='checkbox'] {
-    accent-color: var(--accent);
+  .field {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--code-quiet-text);
+  }
+
+  input {
+    box-sizing: border-box;
+    min-block-size: var(--code-control-dense);
+    padding: 0 var(--space-2);
+    border: var(--border-thin) solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-base);
+    color: var(--text);
+    font: inherit;
+  }
+
+  input:focus-visible,
+  .kind button:focus-visible,
+  .day:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
+  .hours {
+    inline-size: calc(var(--space-16) * 1.1);
+  }
+
+  .time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .zone input {
+    inline-size: calc(var(--space-16) * 2.25);
+  }
+
+  .days {
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+
+  .day {
+    inline-size: var(--code-control-dense);
+    block-size: var(--code-control-dense);
+    padding: 0;
+    border: var(--border-thin) solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface-base);
+    color: var(--code-quiet-text);
+    font: inherit;
+    font-size: var(--code-text-meta);
+    cursor: pointer;
+  }
+
+  .day[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--text);
+  }
+
+  .quiet,
+  .error {
+    margin: 0;
+    font-size: var(--code-text-meta);
   }
 
   .quiet {
-    margin: 0;
     color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
+  }
+
+  .error {
+    color: var(--status-down-text);
   }
 </style>

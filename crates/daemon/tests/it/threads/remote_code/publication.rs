@@ -107,6 +107,8 @@ async fn push(
         keys: None,
         update: None,
         account_salt: None,
+        account_profiles: None,
+        profile_handles: None,
         screen_sharing: None,
     })
     .into_response()

@@ -29,7 +29,10 @@ pub struct Recipe {
     pub environment: &'static [(&'static str, &'static str)],
 }
 
-/// The catalogue of the runner (BOT-040, BOT-060): empty until `BI2a` and `BI2b`.
+/// The catalogue of the runner (BOT-040, BOT-060). It stays empty: the entries of Claude Code and
+/// Codex in `daemon_core::agents` (`BI2a`, `BI2b`) hold no pinned version and no SHA-256 of the
+/// script or of the program, because the vendors give none (bots.md, the table of recipes). Task
+/// `BI12` maps a verified entry here.
 pub const CATALOGUE: &[Recipe] = &[];
 
 /// The recipe of `program` in `catalogue`.

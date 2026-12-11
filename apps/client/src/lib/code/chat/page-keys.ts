@@ -76,34 +76,35 @@ export function focusOpener(opener: HTMLElement | null, page: HTMLElement | unde
   else page?.querySelector<HTMLElement>('[data-details-toggle] button')?.focus();
 }
 
-/** What a thread key of the page reaches: the order of the inbox and the parts that the key moves to. */
-export interface KeyTargets {
+/** What a thread key acts on: the order of the inbox, the open thread and the page's own parts. */
+export interface ListKeyPage {
   readonly order: readonly string[];
   readonly chosen: string | null;
-  readonly follow: (id: string) => void;
-  readonly search: () => void;
-  /** Opens the search in the open thread; `undefined` when no thread is open. */
-  readonly find: (() => void) | undefined;
+  follow(id: string, from: EventTarget | null): void;
+  search(): void;
+  /** Opens the search of the open thread; undefined while no thread is open. */
+  readonly find: ((from: EventTarget | null) => void) | undefined;
 }
 
 /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
-export function runKey(action: KeyAction, target: EventTarget | null, to: KeyTargets): boolean {
+export function listKey(action: KeyAction, target: EventTarget | null, page: ListKeyPage): boolean {
   switch (action.kind) {
     case 'move':
     case 'jump': {
-      const next = to.order[action.kind === 'jump' ? action.place : moved(to.order.indexOf(to.chosen ?? ''), action.by, to.order.length)];
-      if (next !== undefined && next !== to.chosen) to.follow(next);
+      const { order, chosen } = page;
+      const next = order[action.kind === 'jump' ? action.place : moved(order.indexOf(chosen ?? ''), action.by, order.length)];
+      if (next !== undefined && next !== chosen) page.follow(next, target);
       return true;
     }
     case 'search':
-      to.search();
+      page.search();
       return true;
     case 'leave':
       if (target instanceof HTMLElement) target.blur();
       return true;
     case 'find':
-      to.find?.();
-      return to.find !== undefined;
+      page.find?.(target);
+      return page.find !== undefined;
     // The timeline folds each work group by itself (T3 Code): there is no switch of every tool call.
     case 'tools':
     case 'help':

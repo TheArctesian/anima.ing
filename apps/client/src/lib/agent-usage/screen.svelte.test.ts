@@ -247,6 +247,8 @@ it('AIS-022 (R-313): an account groups its devices under one bar for each limit,
   const shares = [...(cards[0]?.querySelectorAll('.device') ?? [])].map((device) => device.textContent.replace(/\s+/g, ' ').trim());
   expect(shares).toEqual(['mac-mini 65 %', 'gpu-box 35 %']);
   expect(cards[1]?.textContent).toContain('The program reports no limit yet.');
+  expect(cards[0]?.querySelector('.head .small')?.textContent).toMatch(/^profile work\s·\saccount 3f9a12c4 · reported/);
+  expect(cards[1]?.textContent, 'the usual folder names no profile').not.toContain('profile');
   expect(text()).not.toContain(ANSWER.accounts[0]?.key);
 });
 

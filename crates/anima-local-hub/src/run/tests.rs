@@ -97,6 +97,7 @@ fn rig() -> Rig {
         pool: crate::Pool::default(),
         link_relay: None,
         relay_controller: None,
+        this_computer_daemon: None,
         limits: Limits {
             database_ready: limit,
             migration: limit,

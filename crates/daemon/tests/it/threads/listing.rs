@@ -85,6 +85,7 @@ async fn th46_a_thread_that_runs_is_not_removed_and_a_stopped_one_leaves_the_lis
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {
@@ -198,6 +199,7 @@ async fn thr_041_a_thread_with_no_project_runs_in_a_new_folder_that_stays_when_i
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, folder } = client.done(start).await else {
@@ -235,6 +237,7 @@ async fn thr_041_a_refused_start_with_no_project_leaves_no_folder() {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     assert_eq!(
@@ -271,6 +274,7 @@ async fn th61_a_thread_the_runner_started_is_listed_as_started_by_anima_after_a_
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {

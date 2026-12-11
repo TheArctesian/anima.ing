@@ -214,3 +214,43 @@ fn thr_125_a_plan_with_hidden_marks_is_shown_without_them() {
     .clone();
     assert_eq!(plan.as_deref(), Some("pro"));
 }
+
+/// The answer of Claude Code 2.1.341 to `initialize`, measured 2026-12-09, with made-up values
+/// in place of the person's (R-785).
+const CLAUDE_INITIALIZE: &str = r#"{"type":"control_response","response":{"subtype":"success","request_id":"anima-initialize","response":{"models":[],"commands":[],"account":{"email":"Some.One@Example.com","organization":"Some One's Organization","subscriptionType":"Claude Ultra","apiProvider":"firstParty"},"pid":4242}}}"#;
+
+#[test]
+fn r_claudeaccountkey_the_answer_to_initialize_gives_the_account_of_claude_code() {
+    let events = claude(CLAUDE_INITIALIZE);
+    let found = facts(&events);
+    assert_eq!(found.len(), 1, "{events:?}");
+    assert_eq!(
+        found[0].id.as_ref().map(Private::reveal),
+        Some("some.one@example.com\nSome One's Organization"),
+        "the address in lower case, a line feed and the organization"
+    );
+    assert_eq!(
+        found[0].name.as_ref().map(Private::reveal),
+        Some("Some.One@Example.com")
+    );
+    assert_eq!(found[0].plan.as_deref(), Some("Claude Ultra"));
+    let shown = format!("{events:?}");
+    assert!(
+        !shown.contains("Some One") && !shown.contains("example"),
+        "LOG-007: {shown}"
+    );
+}
+
+#[test]
+fn r_claudeaccountkey_an_answer_with_no_address_gives_no_identifier() {
+    let events = claude(
+        r#"{"type":"control_response","response":{"subtype":"success","request_id":"x","response":{"account":{"apiProvider":"bedrock"}}}}"#,
+    );
+    assert!(facts(&events).is_empty(), "{events:?}");
+    let events = claude(
+        r#"{"type":"control_response","response":{"subtype":"success","request_id":"x","response":{"account":{"organization":"Org","subscriptionType":"Claude Max"}}}}"#,
+    );
+    let found = facts(&events);
+    assert!(found[0].id.is_none(), "no address, no key");
+    assert_eq!(found[0].plan.as_deref(), Some("Claude Max"));
+}

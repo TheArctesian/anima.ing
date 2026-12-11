@@ -1,14 +1,16 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
 //! `runBot` is [`by_hand`] (TH193). The roots of the sign-ins of the hub are
-//! [`sign_ins`] (TH204).
+//! [`sign_ins`] (TH204). `botImportPreview` and `botExport` are [`import`] (TH222).
 
 pub mod by_hand;
 mod error;
+pub mod import;
 mod person;
 pub mod runner;
 pub mod sign_in_copy;
 pub mod sign_ins;
+mod this_computer;
 mod types;
 
 use std::sync::Arc;
@@ -44,9 +46,11 @@ fn bot_id(id: &ID) -> Result<BotId> {
     id.parse().map_err(|_| bad_id("id"))
 }
 
-/// Checks the input and what it names (THR-263, THR-264, OD-THR143).
+/// Checks the input and what it names (THR-263, THR-264, OD-THR143). On a one-click hub the place
+/// "the hub" becomes the node of the same computer (R-782).
 async fn checked(ctx: &Context<'_>, input: BotInput) -> Result<Definition> {
     let definition = definition::check(input.into()).map_err(|refusals| refused(&refusals))?;
+    let definition = this_computer::placed(ctx, definition).await?;
     super::verify(pool(ctx)?, &definition)
         .await
         .map_err(to_graphql)?;
@@ -69,6 +73,16 @@ fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
         id.parse().map_err(|_| bad())?,
     ))
 }
+
+/// Each query root of bots, merged once for the schema.
+#[derive(async_graphql::MergedObject, Default)]
+pub struct Queries(
+    Query,
+    import::Query,
+    runner::Query,
+    sign_ins::Query,
+    sign_in_copy::Query,
+);
 
 #[derive(Default)]
 pub struct Query;

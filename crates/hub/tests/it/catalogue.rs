@@ -1,4 +1,5 @@
 //! The catalogue through the hub's router (tasks H38 and H60, R-234): a refusal reaches no machine.
+//! The hardware profiles of Anima OS through the same router (AOS-051).
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -14,6 +15,8 @@ const INSTALL: &str = "mutation($entry: String!, $device: ID!, $digest: String) 
 const PARTS: &str = "query($id: String!) { catalogueEntry(id: $id) { class tier \
     origin { publisher read } reviewedBy reviewedOn streams { port protocols } \
     optionalParts { kind path on needsMachineSetting } digests } }";
+const PROFILES: &str = "{ hardwareProfiles { name vendor pciVendor firmware graphicsPackages \
+    reviewed notice } }";
 const CREATE_KEY: &str =
     "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
@@ -201,4 +204,49 @@ async fn sf_revlsform_a_login_token_and_a_key_install_no_shell_and_no_untested_e
             .is_some_and(|text| text.contains("Anima app in a web browser")),
         "{reason}"
     );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn aos_051_a_read_key_lists_the_three_hardware_profiles_with_their_facts(pool: PgPool) {
+    let (hub, token) = signed_in(&pool).await;
+    let read = key(&hub, &token, "READ").await;
+    let answer = hub.post(Some(&read), PROFILES, json!({})).await;
+    let profiles = answer["data"]["hardwareProfiles"]
+        .as_array()
+        .expect("a list");
+    let facts: Vec<Value> = profiles
+        .iter()
+        .map(|profile| {
+            json!([
+                profile["name"],
+                profile["vendor"],
+                profile["pciVendor"],
+                profile["firmware"],
+                profile["graphicsPackages"],
+                profile["reviewed"]
+            ])
+        })
+        .collect();
+    assert_eq!(
+        facts,
+        [
+            json!(["amd", "AMD", "0x1002", ["amdgpu", "radeon"], [], true]),
+            json!([
+                "intel",
+                "Intel",
+                "0x8086",
+                ["i915", "xe"],
+                ["intel-media-driver"],
+                true
+            ]),
+            json!(["nvidia", "NVIDIA", "0x10de", ["nvidia"], [], true]),
+        ],
+        "{answer}"
+    );
+    for profile in profiles {
+        let notice = profile["notice"].as_str().unwrap_or_default();
+        assert!(notice.starts_with("For Anima OS only."), "{profile}");
+    }
+    let answer = hub.post(None, PROFILES, json!({})).await;
+    assert_eq!(answer["errors"][0]["extensions"]["code"], "UNAUTHENTICATED");
 }

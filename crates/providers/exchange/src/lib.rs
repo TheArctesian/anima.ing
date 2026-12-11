@@ -8,6 +8,7 @@ mod declaration;
 mod exchange;
 mod parts;
 mod registration;
+mod target;
 
 pub use change::{
     Change, ChangePath, ChangeReply, Changes, Fixed, Limit, Receipt, Refusal, Rendered, Settled,
@@ -16,13 +17,16 @@ pub use change::{
 pub use declaration::{
     AccountKey, Acquisition, AppKey, Declaration, MIN_POLL_INTERVAL_SECONDS, Minted, Minting,
 };
-pub use exchange::{Body, Method, Normalised, Problem, Request, RequestError, Response};
+pub use exchange::{
+    Body, Method, Normalised, Problem, Request, RequestError, Response, VOLATILE, stored_slice,
+};
 pub use parts::{
     BranchName, CloseReason, CommitSha, InputName, InputValue, Inputs, IssueState, Label, Labels,
     MergeMethod, Number, PartError, RepositoryName, RunId, StatusContext, StatusDescription,
     StatusState, TargetUrl, Text, Title, WorkflowId,
 };
 pub use registration::{Converted, Installation, ManifestFacts, Owner, Registration, Webhook};
+pub use target::Target;
 
 #[cfg(test)]
 mod tests;

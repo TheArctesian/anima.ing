@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use super::super::{
-    Actor, Caller, Error, LaunchReceipt, MutationPace, Payload, commands::CommandReceipt,
+    Actor, Caller, Error, LaunchReceipt, MutationPace, Payload, Program, commands::CommandReceipt,
     control::Offer,
 };
 use super::HubStart;
@@ -81,6 +81,11 @@ pub(in crate::fleet) trait OnHub: Send + Sync {
 
     /// The live offer of the run of the thread `thread` (K12 Section 7.3), if one is fresh.
     fn offer(&self, thread: Uuid) -> Option<Offer>;
+
+    /// The count of active runs on the runner when it can take a session of `program` now: it is
+    /// READY with the program and a free slot, and the hub holds a copy of the sign-in of the
+    /// program. `None` when it cannot: "any device" then does not pick the hub (THR-291).
+    async fn load(&self, program: Program) -> Option<u32>;
 }
 
 /// Where the K1 roots find the runner of the hub. Empty until the runs start; then each start on
