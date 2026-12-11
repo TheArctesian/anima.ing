@@ -22,6 +22,7 @@ impl Runner {
             },
             Action::Listings => self.listings(),
             Action::Projects => self.projects(),
+            Action::Folder { folder } => self.folder_notice(folder),
             Action::Profiles => Outcome::Profiles {
                 profiles: self.profiles.rows(),
             },

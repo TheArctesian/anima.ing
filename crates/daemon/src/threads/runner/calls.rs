@@ -114,7 +114,6 @@ impl Runner {
                     query,
                     most,
                 } => self.files(thread, &query, most),
-                Action::Folder { folder } => self.folder_notice(&folder),
                 Action::Folders { folder, hidden } => {
                     self.folders(folder, hidden, back);
                     return None;

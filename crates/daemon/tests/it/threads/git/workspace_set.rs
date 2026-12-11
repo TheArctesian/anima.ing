@@ -65,6 +65,7 @@ fn workspace(primary: PathBuf, repositories: Vec<PathBuf>) -> Action {
             attachments: Vec::new(),
             worktree: true,
             base: None,
+            profile: None,
         }),
         repositories,
     }
