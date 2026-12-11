@@ -24,7 +24,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.16 | One-click install | Operator: the live checks (need-human-testing.md, "One-click") |
 | 4.17 | The hosted mode and the shared pool | Operator: HT-027, HT-028, HT-029 and HT-031 in need-human-testing.md, which need a hub of the pool from a new hub image and an application with the new link program; the approved relay of a paid hosted hub (HMD-075 to HMD-087, Section 6.13, R-454); R-676 decides HM-D2, HM-D5, HM-D8, HM-D9, HM-D10, HM-D20, HM-D29 and HM-D32, R-136 decides HM-D11, and HT-022 answers HM-D13 (both closed by the operator on 2026-12-04); hosted-offering.md (the hosted offering of 2026-12-02): R-676 decides OD-OFR1 to OD-OFR48 except OD-OFR4 (OD-OFR29 in part), and approves OFR-001 to OFR-092 except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which wait for OD-OFR4. The plan exists in `plans/` (tasks OF1 to OF18). Agent: the tasks HM-T54, HM-T64 and HM-T65 in Section 8 of hosted-mode.md. HM-T10 and HM-T13 to HM-T15 are in `dev` (merges `3f78ce37e`, `6364bb038`, `c5ba68d24`, `2ed61ff5`). HM-T58 waits for a ruling that names it. A game-style meter of hosted limits (Section 6.14, HMD-088 to HMD-091, tasks HM-T55 to HM-T57) is parked (R-680); the documents stay; the tasks may not start; HM-D32 is closed as moot. |
 | 4.18 | Update the daemon and the hub | Agent: the tasks U15-required, U17, U15-nightly and U16 in daemon-and-hub-update-plan.md (R-789, R-790; Not started; read the needs of each row first). U6 waits for its U3 prerequisite; U2 is merged. Operator: the sign-in check HT-153 of U14, the check HT-224 of U15, the remaining Mac and privileged Linux trials of U3, and the public release checks in HT-036 |
-| 4.3 | Decisions and approvals for the foundation | Operator: each decision and approval in the row. Agent: nothing; PE-C1 and PE-C2 of planning-evidence-plan.md are done (R-152) |
+| 4.3 | Decisions and approvals for the foundation | Operator: each decision and approval in the row. Agent: PE-T1, PE-T2 and PE-T5 of planning-evidence-plan.md, then PE-T3 and the other tasks in their order (R-793); PE-C1 and PE-C2 are done (R-152) |
 | 4.22 | User documentation and the docs site docs.anima.ing | Operator: UD18 (connect the Vercel project and the `docs` record) and the human check UD19 in user-documentation.md Section 10. Operator: the claims of UD0 to UD2 (2026-12-05, branch `docs/ud0-ud2`, which is not on `origin`): keep them or delete them. Agent: the tasks UD0 to UD15 and UD17 in user-documentation.md Section 10, in their order and waves, from UD0. UD16 is work in `anima-site` |
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
 | 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
@@ -225,7 +225,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (344)
+## 4. Checks that only the operator can do (348)
 
 | Check | What |
 | --- | --- |
@@ -535,8 +535,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) |
+| HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
 | HT-370 | The model address on one computer (L1-11) |
+| HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
+| HT-375 | Import the bots of other apps, and export an Anima bot (TH222) |
+| HT-374 | The bot sheet, the import and the start of a session on real computers (TH223) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

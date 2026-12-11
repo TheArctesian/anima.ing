@@ -22,6 +22,10 @@ use choices::{DayArg, EventArg, ProgramArg};
 const INSTRUCTIONS_BYTES: usize = 80_000;
 
 #[derive(Debug, Default, clap::Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one switch of the command line, and clap keeps them apart"
+)]
 pub struct DefinitionFlags {
     /// 1 to 32 lower-case letters, digits and hyphens, with a letter first.
     #[arg(long)]
@@ -38,6 +42,10 @@ pub struct DefinitionFlags {
     /// Run on the hub (the default for a new bot).
     #[arg(long, conflicts_with_all = ["device", "folder"])]
     on_hub: bool,
+    /// Let the hub pick the machine of each run: the hub or a node that offers the project,
+    /// the one with the fewest active runs (THR-291).
+    #[arg(long, conflicts_with_all = ["on_hub", "device", "folder"])]
+    any_device: bool,
     /// Run on this node (its ID), with --folder.
     #[arg(long, requires = "folder")]
     device: Option<String>,
@@ -89,6 +97,7 @@ impl DefinitionFlags {
         texts.iter().all(|text| text.is_none())
             && self.program.is_none()
             && !self.on_hub
+            && !self.any_device
             && self.instructions.is_none()
             && self.instructions_file.is_none()
             && self.at.is_none()
@@ -140,10 +149,12 @@ impl DefinitionFlags {
         if let Some(text) = instructions {
             base.insert("instructions".to_owned(), json!(text));
         }
-        if self.on_hub {
+        if self.on_hub || self.any_device {
             base.insert("place".to_owned(), Value::Null);
+            base.insert("anyDevice".to_owned(), json!(self.any_device));
         }
         if let (Some(device), Some(folder)) = (&self.device, &self.folder) {
+            base.insert("anyDevice".to_owned(), json!(false));
             base.insert(
                 "place".to_owned(),
                 json!({ "deviceId": device, "folder": folder }),
@@ -239,6 +250,7 @@ impl MakeArgs {
         let base = Map::from_iter([
             ("workers".to_owned(), json!(0)),
             ("events".to_owned(), json!([])),
+            ("anyDevice".to_owned(), json!(false)),
         ]);
         let input = typed(self.flags.apply(base, instructions), help)?;
         let hub = invocation.hub()?;
@@ -304,9 +316,14 @@ pub fn base(bot: &super::read::Full) -> Map<String, Value> {
     }
     let place = &read["place"];
     let on_node = place["deviceId"].is_string();
+    let mut node = place.clone();
+    if let Value::Object(fields) = &mut node {
+        fields.remove("anyDevice");
+    }
+    base.insert("place".to_owned(), if on_node { node } else { Value::Null });
     base.insert(
-        "place".to_owned(),
-        if on_node { place.clone() } else { Value::Null },
+        "anyDevice".to_owned(),
+        json!(place["anyDevice"].as_bool().unwrap_or(false)),
     );
     let mut schedule = read["schedule"].clone();
     if let Value::Object(fields) = &mut schedule {

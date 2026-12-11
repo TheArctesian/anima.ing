@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-NEW-h12terminal): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet; no reviewer separate from the writer has read it in this file.
+Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet; no reviewer separate from the writer has read it in this file.
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -764,7 +764,7 @@ removal of spaces at both ends and with the same case. (version 0.6)
 
 #### 6.4.14 The terminal in a container (version 0.10)
 
-The terminal of HOST-024 is a session of the hub (K4 Section 14). It is never SSH with `docker exec` (R-NEW-h12terminal,
+The terminal of HOST-024 is a session of the hub (K4 Section 14). It is never SSH with `docker exec` (R-795,
 D1). The path is: the client, the hub (K4 Section 14), the daemon (the leg below), the applications program (its
 socket), the engine. The hub never connects to the machine: the daemon opens the leg.
 
@@ -1538,7 +1538,7 @@ items only: `application_remove` with `volumes` true, and `application_back` wit
   screen of the hub: a hub under the control of a different person can show its own key.
 - To remove the key of a lost client, the administrator removes it at each machine. The hub cannot remove it there.
 
-**The terminal of a container (version 0.10; R-NEW-h12terminal, D2; R-NEW-h12contract).** This paragraph replaces
+**The terminal of a container (version 0.10; R-795, D2; R-NEW-h12contract).** This paragraph replaces
 the text of version 0.7, which recorded the answer of 2026-12-05 that the terminal does not wait for task W7; the
 operator reversed that answer on 2026-12-10. The hub signs each opening of Section 6.4.14 with the key of the hub. The
 signed text is these lines, joined with a line feed, in UTF-8: `anima-terminal-signature-v1`, the identity of the

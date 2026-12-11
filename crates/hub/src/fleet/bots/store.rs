@@ -19,9 +19,10 @@ use row::Row;
 pub(in crate::fleet::bots) use triggers::triggers;
 
 const COLUMNS: &str = "id, name, program, project_id, repository_id, device_id, folder, \
-    instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, events, \
-    workers, paused, skipped_while_paused, active_run, terms_at, terms_revision, terms_program, \
-    terms_device_id, terms_folder, revision, created_at, changed_at, EXISTS (SELECT 1 FROM \
+    any_device, instructions, schedule_time, schedule_days, schedule_every_hours, \
+    schedule_time_zone, events, workers, paused, skipped_while_paused, active_run, \
+    active_device_id, terms_at, terms_revision, terms_program, terms_device_id, terms_folder, \
+    terms_any_device, revision, created_at, changed_at, EXISTS (SELECT 1 FROM \
     bots.hub_sign_ins AS copy WHERE copy.program = bots.bots.program) AS hub_sign_in";
 
 async fn askers_of(
@@ -113,20 +114,21 @@ pub(super) async fn write_definition(
     definition: &Definition,
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
-    let (device, folder) = definition.place.parts();
+    let (device, folder, any_device) = definition.place.parts();
     let (time, days, hours, zone) = schedule_columns(definition.schedule.as_ref());
     let events: Vec<&str> = definition.events.iter().map(|e| e.as_str()).collect();
     let statement = if new {
         "INSERT INTO bots.bots (id, name, program, project_id, repository_id, device_id, folder, \
          instructions, schedule_time, schedule_days, schedule_every_hours, schedule_time_zone, \
-         events, workers, revision, created_at, changed_at) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15)"
+         events, workers, revision, created_at, changed_at, any_device) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 1, $15, $15, $16)"
     } else {
         "UPDATE bots.bots SET name = $2, program = $3, project_id = $4, repository_id = $5, \
          device_id = $6, folder = $7, instructions = $8, schedule_time = $9, schedule_days = $10, \
          schedule_every_hours = $11, schedule_time_zone = $12, events = $13, workers = $14, \
          terms_at = NULL, terms_revision = NULL, terms_program = NULL, terms_device_id = NULL, \
-         terms_folder = NULL, revision = revision + 1, changed_at = $15 WHERE id = $1"
+         terms_folder = NULL, terms_any_device = false, revision = revision + 1, \
+         changed_at = $15, any_device = $16 WHERE id = $1"
     };
     let written = sqlx::query(statement)
         .bind(id)
@@ -144,6 +146,7 @@ pub(super) async fn write_definition(
         .bind(events)
         .bind(definition.workers)
         .bind(now)
+        .bind(any_device)
         .execute(conn)
         .await;
     match written {
@@ -206,11 +209,11 @@ pub(super) async fn set_terms(
     id: BotId,
     terms: &Terms,
 ) -> Result<(), Error> {
-    let (device, folder) = terms.place.parts();
+    let (device, folder, any_device) = terms.place.parts();
     sqlx::query(
         "UPDATE bots.bots SET terms_at = $2, terms_revision = $3, terms_program = $4, \
-         terms_device_id = $5, terms_folder = $6, revision = revision + 1, changed_at = $2 \
-         WHERE id = $1",
+         terms_device_id = $5, terms_folder = $6, terms_any_device = $7, \
+         revision = revision + 1, changed_at = $2 WHERE id = $1",
     )
     .bind(id)
     .bind(terms.at)
@@ -218,6 +221,7 @@ pub(super) async fn set_terms(
     .bind(terms.program.as_str())
     .bind(device)
     .bind(folder)
+    .bind(any_device)
     .execute(conn)
     .await?;
     Ok(())

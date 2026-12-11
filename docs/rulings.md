@@ -8053,7 +8053,60 @@ It decides:
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
 
-## R-NEW-odhost29 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
+## R-793 — Deterministic checks keep the planning documents from drift
+
+The operator, 2026-12-10, first-hand in chat. The coordinating session showed the summary of the review of the
+checks against drift in the planning documents and asked: "PE-T1 can start now… or put the plan on `dev` as a
+proposal so you can rule on the decisions?". The operator answered: "I appro ve start it". The owner is
+[planning-evidence-plan.md](plans/planning-evidence-plan.md), row 4.3 of the priorities. PLN-006 to PLN-009, PLN-013,
+PLN-014, PLN-017, PLN-018, PLN-020 to PLN-023.
+
+It decides:
+
+1. The plan is approved: the section "Checks against drift" and the tasks PE-T1 to PE-T13 of
+   [planning-evidence-plan.md](plans/planning-evidence-plan.md). PE-T1 and PE-T2 can start now.
+2. OD-PE-1 to OD-PE-11 are decided as the plan recommends. The merge and the claim give the state of a task, and
+   "Built" is a word of the rules (OD-PE-1, OD-PE-2). The merge deletes each claim of the merged branch unless the
+   claim has `continues: yes` (OD-PE-3). No gate reads a branch of origin, the clock or GitHub (OD-PE-4). The later
+   copy of a human check that is in the file two times is deleted, and each reference moves to the lower number
+   (OD-PE-5). The migration writes Open for each entry with no state line, and the operator sets Passed (OD-PE-6).
+   Nothing deletes an old claim automatically until the report has run for two weeks (OD-PE-7). The release record
+   keeps no version that a person writes (OD-PE-8). A branch that changes code has a claim or a trailer, first as a
+   warning (OD-PE-9). `hosted-mode.md` moves to `docs/plans/` at a quiet time (OD-PE-10). The version and date lines
+   do not change (OD-PE-11).
+3. The texts of PLN-025 and PLN-026 and the changes of PLN-006, PLN-007, PLN-008, PLN-014, PLN-017, PLN-020, PLN-022
+   and PLN-023 in the section "Rule text for PE-T3" of the plan are approved. They are rules when PE-T3 writes them in
+   [rules.md](plan/rules.md).
+
+It does not decide: the state of `agent-threads.md` (OD-PE-10); PE-D1 and PE-D2 of the plan.
+## R-794 — The source contract takes one read-only GraphQL query and an image fetch from one named host, for the social preview of a repository
+
+The operator, 2026-12-10, first-hand in the chat of the session that took task PL4. PRO-074; task PL4 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); K-E1 ([sources.md](../contracts/extensions/sources.md)
+Section 1a), K1, K2; SRC-006, PRJ-017, CON-001. The session found that GitHub gives `usesCustomOpenGraphImage` and
+`openGraphImageUrl` only through its GraphQL API (a `POST`), and that the image is on a host that is not the API base,
+while K-E1 lets a provider send only a `GET` below the API base. It asked whether to change the contract, to drop the
+step of the preview from PRO-074, or to defer PL4. The operator chose "Change the contract". The session then showed the
+exact change (the text of Section 1a of K-E1, the table of K2 and the field of K1) and asked for approval. The operator
+chose "Approve as written".
+
+It decides:
+
+1. A provider can ask for a GraphQL query: `POST {api_base}/graphql` with a document that is a constant of the provider
+   and that its declaration lists. Each listed document is a `query`, with no `mutation` and no `subscription`. The sync
+   stays read-only (PRJ-017). GitHub lists one document, which reads `id`, `usesCustomOpenGraphImage` and
+   `openGraphImageUrl` for at most 100 repositories.
+2. A provider can ask for an asset at an address whose host its declaration lists. GitHub lists only
+   `repository-images.githubusercontent.com`. The fetch is `https` only, with no redirect, the address policy of the hub,
+   20 s, a body cap of 1 MiB and no `Authorization` header. The provider keeps only a PNG, JPEG, GIF or WebP image. The
+   hub never logs or returns the address.
+3. The hub keeps a copy of a custom preview only (never the image that GitHub makes) in the table
+   `projects.repository_previews`, and deletes it when the owner removes the preview or the repository is left out.
+4. K1 takes `ProjectRepository.preview` (a `RepositoryPreview` with `mediaType`, `byteSize` and `data` in base64).
+   `anima project get` shows the type and the size; the MCP tool gives the type and the size and never the bytes.
+
+It does not decide: the favicon of a site (task PL5), which needs its own security review.
+## R-796 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
 
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-29 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): who can turn on the
 port of an application at a machine, so that a hosted hub reaches it through the link (HOST-045, R-250). The operator
@@ -8067,7 +8120,7 @@ It decides:
    application by itself. The administrator is asked one more time for each application whose page he wants in the hub.
 3. This unblocks the design of task H35 (Section 11 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)).
 
-## R-NEW-odhost30 — No page of a different publisher in the hub at first, then a name of its own (OD-HOST-30)
+## R-797 — No page of a different publisher in the hub at first, then a name of its own (OD-HOST-30)
 
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-30: under which name does the hub serve the web page of an application of a different
 publisher (HOST-045). The operator approved the recommendation: B first, then A.
@@ -8081,7 +8134,7 @@ It decides:
 3. The origin of the hub with the cookies removed (C) is refused: a script of such a page could use the session, and
    with one gateway for all hosted hubs (R-239) it could reach each hub of the operator.
 
-## R-NEW-odhost44 — One ACME account for each hub, and the challenge is DNS-01 through Cloudflare (OD-HOST-44)
+## R-798 — One ACME account for each hub, and the challenge is DNS-01 through Cloudflare (OD-HOST-44)
 
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-44 (Section 12.5, SF-228 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)):
 one ACME account for the pool, or one for each hub. The operator approved the recommendation, and in a question card
@@ -8099,7 +8152,7 @@ It decides:
 4. SF-228 and the security review of Section 12 must read the new credential (a token for the DNS of a zone, in
    the hub) before the real `Authority` is built.
 
-## R-NEW-odhost66 — The design of the applications program of task H30 is approved (OD-HOST-66, closes OD-HOST-25)
+## R-799 — The design of the applications program of task H30 is approved (OD-HOST-66, closes OD-HOST-25)
 
 Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-66: approve the design of the applications program of task H30
 ([applications-program.md](research/applications-program/applications-program.md), version 2). The operator approved
@@ -8114,7 +8167,7 @@ It decides:
 2. This closes OD-HOST-25 (R-237 waited for this approval). The Mac part of tasks H30, H32 and H33 no longer waits for
    a decision. The checks on a real machine (HT-260 and the checks of tasks H31 and H32) stay open.
 
-## R-NEW-h12terminal — The terminal in a running container: decisions D1 to D5 of task H12
+## R-795 — The terminal in a running container: decisions D1 to D5 of task H12
 
 Operator, 2026-12-10 (first-hand in the coordinating session). The questions were the decisions D1 to D5 under the review of task H12 (HOST-024) in
 [security-findings.md](security-findings.md) (SF-402 to SF-414). The operator approved the recommendation of each.
@@ -8136,7 +8189,7 @@ Open until the build closes them.
 ## R-NEW-h12contract — The contract text of the terminal in a running container is approved (OD-NEW-h12contract, K4 and K10)
 
 Operator, 2026-12-10 (first-hand in the coordinating session, relayed by it to the session that wrote the text; CON-001;
-task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-NEW-h12terminal). The question
+task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795). The question
 was OD-NEW-h12contract: approve Section 20 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
 as the change of K4 and K10. The operator answered: "A: approve as written".
 
@@ -8152,7 +8205,7 @@ It decides:
 4. This ruling reverses the answer of 2026-12-05 that K10 Section 15.9 recorded, which said that the terminal does not
    wait for task W7 and that the applications program accepts a terminal request with no signature. Each opening of a
    container terminal now needs the signature of the key of the hub, and no container terminal opens before steps 1
-   and 3 of K10 Section 15.11 are built (R-NEW-h12terminal, D2).
+   and 3 of K10 Section 15.11 are built (R-795, D2).
 5. The five points of Section 20.12 are approved with the text: no terminal on an engine in a virtual machine in this
    version; the list "Terminal with more rights"; the end of the session with the end of its token on each hub; the
    limits; the K1 additions.
@@ -8160,3 +8213,15 @@ It decides:
 
 It does not decide: the build. A reviewer separate from the writer reads the text in K4 and K10 before the build; the
 build waits for steps 1 and 3 of task W7. SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.
+
+## R-800 — Bots of Code: a cleaner form, any device, project groups and import
+
+The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
+
+It decides:
+
+1. THR-291, THR-292 and THR-293 of [agent-threads.md](proposals/agent-threads.md) (Section 4.24) are approved, with tasks TH221 to TH224 (Section 6.17).
+2. The change of K1 marked NEW (R-800) in [schema.graphql](../contracts/schema.graphql) is approved under CON-001: `anyDevice` of `BotPlace`, `BotInput` and `AgentSessionStartInput`, the reason NO_MACHINE, `botImportPreview`, `botExport` and their types.
+3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
+
+It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
