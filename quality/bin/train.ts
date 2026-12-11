@@ -4,6 +4,7 @@ import { appendFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { carry, changed } from "../src/merge/carry.ts";
+import { devFault } from "../src/merge/dev-gate.ts";
 import { finishMerge } from "../src/merge/finish.ts";
 import { isDocument } from "../src/gates/tier.ts";
 import { readNotes, saveNote } from "../src/merge/notes.ts";
@@ -219,6 +220,13 @@ function leaveOut(each: LeftOut, sha: string | undefined, now: Date): void {
   if (sha !== undefined) noteLeftOut(each, sha, now);
 }
 
+/** A train on a `dev` that fails the documents gate holds back each branch of its batch: build none (PE-T2). */
+function devFails(): boolean {
+  const fault = devFault(REPO_ROOT);
+  if (fault !== undefined) say(`${INTO} fails the documents gate, so no train is built and no branch is held back. The first fault: ${fault}`);
+  return fault !== undefined;
+}
+
 function build(chosen: Batch, now: Date): void {
   for (const { tip, paths } of chosen.conflicts) leaveOut({ branch: tip.branch, reason: `a conflict in ${paths.join(", ")}` }, tip.sha, now);
   const wanted = chosen.taken;
@@ -263,6 +271,7 @@ for (const train of tips().filter((tip) => tip.branch.startsWith(TRAIN))) {
   }
   next ??= settled;
 }
+if (devFails()) process.exit(3);
 const current = new Map(tips().map((tip) => [tip.branch, tip.sha]));
 const notes = trainNotes();
 sayWhoWaits(runs, notes, "with-a-run");
