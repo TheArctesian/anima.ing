@@ -106,9 +106,12 @@
 </div>
 
 <style>
-  /* Beside the paperclip of the card, before the model and the send. */
+  /* Beside the paperclip of the card, before the model and the send. It takes the free room of its line first, so on a
+     phone it stays beside the paperclip and the model and the send go to the next line. */
   .chips {
     display: flex;
+    flex: 100 1 calc(var(--space-16) * 3);
+    flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
     min-inline-size: 0;
@@ -132,6 +135,8 @@
 
   .stack {
     display: grid;
+    /* The column is the width of the page, never the width of its longest line. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     inline-size: 100%;
     max-inline-size: var(--code-lane);
@@ -169,7 +174,8 @@
 
   .load {
     display: flex;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     align-items: center;
     justify-content: center;
     min-inline-size: 0;

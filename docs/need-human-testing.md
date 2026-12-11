@@ -11242,6 +11242,13 @@ repositories, and Claude Code installed on a node.
 10. Repeat steps 1 to 4 and 9 in the light theme, at a window 720 px wide, and on a phone. Expected: no text is cut, the
     popovers stay in the window, and each control has a target of at least 44 px on the phone.
 
+TH226 (2026-12-11, commit `f51d81e17`) pictured these screens at 390 px and 720 px, light and dark, in WebKit with touch and
+invented data, and corrected what broke at 390 px (the start of a session, its composer and the review of an import were
+wider than the screen). It did not prove the real phone: the glass of the sheets (WebKit without a window draws the list
+through them), the keyboard of the phone over the composer, and the targets of 44 px. At step 10 also check: the warning of
+the load of the hub shows "I understand" on the screen; the model and the send of the composer are on the line under Runs on
+and Repository; the Home sheet of a bot on the phone closes with its close button.
+
 Result: Open.
 
 ## HT-376 — The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225)
