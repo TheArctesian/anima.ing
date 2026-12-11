@@ -40,6 +40,8 @@
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
+  /** A touch screen: the dialog takes the focus itself, so iOS opens no menu or keyboard unasked. */
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   coverWhile(() => open);
 
   /** Each showing is its own entry, so a replaced form removes only its own actions; raw, as a deep proxy never equals its value. */
@@ -91,14 +93,14 @@
     const dialog = surface;
     const entry = stacked;
     if (!open || dialog === undefined || entry === undefined) return;
-    initialFocusIn(dialog).focus();
+    initialFocusIn(dialog, touch).focus();
     const outside = (event: KeyboardEvent) => {
       // Svelte delegates onkeydown to the document: a key a dialog's surface already handled is not handled twice.
       if (event.defaultPrevented) return;
       if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) keydown(event, dialog);
     };
     const pullBack = (event: FocusEvent) => {
-      if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) initialFocusIn(dialog).focus();
+      if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) initialFocusIn(dialog, touch).focus();
     };
     document.addEventListener('keydown', outside);
     document.addEventListener('focusin', pullBack);

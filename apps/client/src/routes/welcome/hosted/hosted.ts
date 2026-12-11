@@ -75,6 +75,7 @@ const PROBLEM_TEXT: Readonly<Record<Problem, StepText>> = {
   expired: { title: 'The code expired', line: 'Sign in before the code runs out.', action: 'Get a new code' },
   offline: { title: 'No network', line: 'Anima.ing did not answer. Check the network.', action: 'Retry' },
   refused: { title: 'Sign-in refused', line: 'Anima.ing refused the sign-in.', action: 'Retry' },
+  device: { title: 'Could not join on this device', line: 'This device could not keep the link or the sign-in. Restart the app and retry.', action: 'Retry' },
   'signed-out': { title: 'Sign in again', line: 'Your Anima.ing session ended.', action: 'Sign in' },
   unconfigured: { title: 'Sign-in not available', line: 'This build of Anima.ing has no account sign-in.', action: 'Retry' },
   payment: { title: 'Payment failed', line: 'Pay on cloud.anima.ing, then retry.', action: 'Retry' },

@@ -25,7 +25,8 @@ export type SignInPoll = 'waiting' | 'signed-in';
 export type HubState = 'ready' | 'making' | 'waking';
 
 /** `unconfigured`: this build has no account sign-in. `payment`: the account's payment failed, so the cloud makes and wakes nothing. */
-export type Problem = 'cancelled' | 'expired' | 'offline' | 'refused' | 'signed-out' | 'unconfigured' | 'payment';
+/** `device`: this device could not keep the link or the sign-in (its link folder or its key store), not a refusal of the hub (M2-9). */
+export type Problem = 'cancelled' | 'expired' | 'offline' | 'refused' | 'device' | 'signed-out' | 'unconfigured' | 'payment';
 
 export type Answer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly problem: Problem };
 

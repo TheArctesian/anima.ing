@@ -38,10 +38,16 @@ export function tabTarget<T>(stops: readonly T[], active: unknown, backwards: bo
   return stops[(at + (backwards ? stops.length - 1 : 1)) % stops.length] ?? null;
 }
 
-export function initialFocusIn(dialog: HTMLElement): HTMLElement {
+/**
+ * The element that takes the focus when a dialog opens. On a touch screen (`touch`) only a marked element takes it, else the
+ * dialog itself: iOS opens the menu of a focused select or the keyboard of a focused field, which the person did not ask for.
+ */
+export function initialFocusIn(dialog: HTMLElement, touch = false): HTMLElement {
+  const marked = dialog.querySelector<HTMLElement>('[data-autofocus]');
+  if (touch) return marked ?? dialog;
   const stops = focusableIn(dialog);
   return (
-    dialog.querySelector<HTMLElement>('[data-autofocus]') ??
+    marked ??
     stops.find((stop) => !stop.hasAttribute('data-dismiss')) ??
     stops.at(0) ??
     dialog
