@@ -78,8 +78,10 @@ pub struct MakeInput {
     /// What each run does, as the operator wrote or approved it: at most 20,000 characters. It
     /// is not a secret.
     instructions: String,
-    /// The node and folder of each run. Leave it out to run on the hub.
+    /// The node and folder of each run. Leave it out to run on the hub, or on any device.
     place: Option<PlaceInput>,
+    /// True: the hub picks the machine of each run (THR-291). Not with `place`.
+    any_device: Option<bool>,
     /// When the bot starts a run by itself. Needs this or `events`.
     schedule: Option<ScheduleInput>,
     /// The events of GitHub that start a run.
@@ -108,6 +110,8 @@ pub struct ChangeInput {
     place: Option<PlaceInput>,
     /// True to run on the hub.
     on_hub: Option<bool>,
+    /// True: the hub picks the machine of each run (THR-291). Not with `place` or `onHub`.
+    any_device: Option<bool>,
     /// The new schedule; it replaces the old one.
     schedule: Option<ScheduleInput>,
     /// True to take the schedule away.
@@ -125,6 +129,10 @@ pub struct ChangeInput {
 pub fn make_variables(input: &MakeInput) -> Result<bot_make::Variables, ToolError> {
     let mut fields = present(input);
     fields.insert("workers".to_owned(), json!(input.workers.unwrap_or(0)));
+    fields.insert(
+        "anyDevice".to_owned(),
+        json!(input.any_device.unwrap_or(false)),
+    );
     k1_input(fields, "bot").map(|input| bot_make::Variables { input })
 }
 
@@ -137,12 +145,13 @@ pub fn change_input(
     mut base: Map<String, Value>,
 ) -> Result<bot_change::BotInput, ToolError> {
     let mut over = present(input);
-    for key in ["bot", "onHub", "noSchedule"] {
+    for key in ["bot", "onHub", "noSchedule", "anyDevice"] {
         over.remove(key);
     }
     let hub = input.on_hub == Some(true);
     let unscheduled = input.no_schedule == Some(true);
-    if over.is_empty() && !hub && !unscheduled {
+    let anywhere = input.any_device == Some(true);
+    if over.is_empty() && !hub && !unscheduled && !anywhere {
         return Err(ToolError::Refused(
             "Nothing was changed: give at least one field besides `bot`.".to_owned(),
         ));
@@ -152,13 +161,21 @@ pub fn change_input(
             "Give `place` or `onHub`, not both.".to_owned(),
         ));
     }
+    if anywhere && (hub || over.contains_key("place")) {
+        return Err(ToolError::Refused(
+            "Give `anyDevice`, `place` or `onHub`: one of them.".to_owned(),
+        ));
+    }
     if unscheduled && over.contains_key("schedule") {
         return Err(ToolError::Refused(
             "Give `schedule` or `noSchedule`, not both.".to_owned(),
         ));
     }
+    if hub || anywhere || over.contains_key("place") {
+        base.insert("anyDevice".to_owned(), json!(anywhere));
+    }
     base.extend(over);
-    if hub {
+    if hub || anywhere {
         base.insert("place".to_owned(), Value::Null);
     }
     if unscheduled {

@@ -47,7 +47,20 @@ fn repository_line(repository: &Value) -> String {
     }
 }
 
-/// The facts that the hub stores from GitHub (PRO-071).
+/// The hub's copy of the custom social preview as its type and size; never its bytes (PRO-074).
+fn preview_line(repository: &Value) -> String {
+    let Some(preview) = repository.get("preview").filter(|value| value.is_object()) else {
+        return "-".to_owned();
+    };
+    let kind = text(preview, "mediaType")
+        .strip_prefix("image/")
+        .unwrap_or("image")
+        .to_uppercase();
+    let bytes = preview.get("byteSize").and_then(Value::as_i64).unwrap_or(0);
+    format!("custom image ({kind}, {} KiB)", (bytes + 1023) / 1024)
+}
+
+/// The facts that the hub stores from GitHub (PRO-071, PRO-074).
 fn repository_facts(table: &mut Table, repository: &Value) {
     table.pair("Language", text(repository, "primaryLanguage"));
     table.pair("Last commit", text(repository, "lastCommitAt"));
@@ -55,6 +68,7 @@ fn repository_facts(table: &mut Table, repository: &Value) {
     table.pair("Stars", count(repository, "stars"));
     table.pair("Size KiB", count(repository, "sizeKib"));
     table.pair("Created", text(repository, "createdAt"));
+    table.pair("Preview", preview_line(repository));
 }
 
 fn state(name: &str) -> Cell {

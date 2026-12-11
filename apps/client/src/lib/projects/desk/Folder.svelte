@@ -3,25 +3,30 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { chipFacts } from './chip';
   import type { ProjectDrag } from './drag.svelte';
+  import type { ProjectPreviews } from './previews.svelte';
   import type { GroupSection } from '../groups/view';
 
   interface Props {
     section: GroupSection & { readonly id: string };
     drag: ProjectDrag;
     now: Date;
+    previews: ProjectPreviews;
     open: boolean;
     onOpen: () => void;
     /** Keeps the folder's element, so that its group opens from it. */
     place: Attachment<HTMLElement>;
   }
 
-  const { section, drag, now, open, onOpen, place }: Props = $props();
+  const { section, drag, now, previews, open, onOpen, place }: Props = $props();
   /** Nine places: with more projects the last place counts the rest. */
   const PLACES = 9;
   const shown = $derived(section.projects.length > PLACES ? section.projects.slice(0, PLACES - 1) : section.projects);
   const rest = $derived(section.projects.length - shown.length);
   const target = $derived(drag.dragging !== null && drag.over?.kind === 'folder' && drag.over.id === section.id);
   const count = $derived(section.projects.length);
+  $effect(() => {
+    for (const project of shown) void previews.want(project);
+  });
 </script>
 
 <!-- A group as a glass folder (PRO-072): its projects show through the face as small boxes; a press opens it, and a
@@ -37,7 +42,8 @@
     {@attach place}
   >
     {#each shown as project (project.id)}
-      <span class="mini"><Icon name={chipFacts(project, now).mark} size="md" /></span>
+      {@const image = previews.of(project)}
+      <span class="mini">{#if image === null}<Icon name={chipFacts(project, now).mark} size="md" />{:else}<img src={image} alt="" draggable="false" />{/if}</span>
     {/each}
     {#if rest > 0}<span class="mini more">+{rest}</span>{/if}
   </button>
@@ -90,6 +96,13 @@
   .mini :global(svg) {
     inline-size: 60%;
     block-size: 60%;
+  }
+
+  .mini img {
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    object-fit: cover;
   }
 
   .more {

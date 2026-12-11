@@ -1,0 +1,15 @@
+# `anima code bot import` and the MCP tool `anima_bot_import_preview` (THR-292).
+query BotImportPreview($input: BotImportInput!) {
+  botImportPreview(input: $input) {
+    drafts {
+      origin
+      name
+      program
+      instructions
+      schedule { time days everyHours timeZone }
+      events
+      leftOut
+    }
+    skipped { origin reason }
+  }
+}

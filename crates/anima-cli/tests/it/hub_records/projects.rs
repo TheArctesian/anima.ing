@@ -21,6 +21,7 @@ fn repository(full_name: &str, left_out: bool) -> Value {
         "primaryLanguage": "Rust", "stars": 12, "sizeKib": 3584,
         "lastCommitAt": "2026-11-09T08:00:00Z", "commitCount": 1234,
         "createdAt": "2025-03-01T10:00:00Z",
+        "preview": { "mediaType": "image/png", "byteSize": 122_880 },
     })
 }
 
@@ -60,7 +61,12 @@ async fn prj_016_project_list_and_get_print_the_k1_value_with_json() {
         .run(&["project", "list", "--json", "--hub", &hub.origin])
         .await;
     assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.json()["edges"][0]["node"], project(false));
+    // The list asks for no preview: only `project get` gives its type and size.
+    let mut listed = project(false);
+    listed["repositories"][0]
+        .as_object_mut()
+        .map(|repository| repository.remove("preview"));
+    assert_eq!(run.json()["edges"][0]["node"], listed);
     assert_eq!(hub.seen()[0].variables["leftOut"], false);
 
     let run = signed_in()
@@ -92,9 +98,18 @@ async fn prj_016_project_list_and_get_print_the_k1_value_with_json() {
         "12",
         "3584",
         "2025-03-01T10:00:00Z",
+        "custom image (PNG, 120 KiB)",
     ] {
-        assert!(run.stdout.contains(fact), "PRO-071: {fact} in {run:?}");
+        assert!(
+            run.stdout.contains(fact),
+            "PRO-071, PRO-074: {fact} in {run:?}"
+        );
     }
+    let document = &hub.seen()[2].query;
+    assert!(
+        document.contains("byteSize") && !document.contains("data"),
+        "PRO-074: the command asks for the type and size of the preview, never its bytes"
+    );
 }
 
 #[tokio::test]
