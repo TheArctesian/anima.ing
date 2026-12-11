@@ -1,7 +1,7 @@
 //! Catalogue filtering and metadata through the CLI and MCP read entry points.
 use serde_json::{Value, json};
 
-use super::{DIGEST, GENERATED_REASON, anima, generated, listed};
+use super::{COMPOSE, DIGEST, GENERATED_REASON, anima, generated, listed};
 use crate::kit::fake_hub::data;
 use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
@@ -68,14 +68,23 @@ async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
     }
     let shown = anima(&hub, &["catalogue", "show", "jellyfin", "--json"]).await;
     assert_eq!(shown.code, 0, "{shown:?}");
-    let details = shown.json();
+    let mut details = shown.json();
+    let compose = details
+        .as_object_mut()
+        .expect("recipe detail")
+        .remove("composeFile")
+        .expect("CLI Compose file");
+    assert_eq!(compose, COMPOSE);
     let reply = session
         .call("anima_catalogue_show", json!({"id":"jellyfin"}))
         .await;
     assert_eq!(reply["isError"], false, "{reply}");
-    let mut tool_details = reply["structuredContent"]["entry"].clone();
-    tool_details["composeFile"] = reply["structuredContent"]["composeFile"].clone();
-    assert_eq!(tool_details, details);
+    assert_eq!(reply["structuredContent"]["entry"], details);
+    // MCP-008 preserves the Compose lines and normalizes the final line break.
+    assert_eq!(
+        reply["structuredContent"]["composeFile"],
+        COMPOSE.trim_end_matches('\n')
+    );
     assert_eq!(details["id"], "jellyfin");
     assert_eq!(details["digests"], json!([DIGEST]));
     assert_eq!(details["streams"][0]["port"], 7359);
