@@ -10636,22 +10636,27 @@ device. When no machine can take the run, the time waits with `NO_MACHINE`. `sta
 picks the same way (`.../graphql/remote/session_start/anywhere.rs`). When no machine can take the session, it is refused
 with `UNAVAILABLE: No machine can take this session now.` The tests use a fake runner and a fake node. They do not
 cover real load, real limit windows, two real daemons that offer the same project, or the times of a real schedule.
-The `anima` flag `--any-device` and the MCP argument are not built yet (TH221 row).
+`anima code bot make` and `change` take `--any-device`, and `anima code sessions start` takes `--any-device`
+with `--hub-load`. The MCP tools `anima_bot_make`, `anima_bot_change` (`anyDevice`) and `anima_code_session_start`
+(`any_device`) take it too; that tool never accepts the load of the hub.
 
 1. On a hub with a hub runner and two enrolled nodes, A and B, offer one project for Claude Code on A and on B. Make a
    bot with `anyDevice: true` (GraphQL `makeBot`) for that project, confirm its terms and trigger it.
-   Expected: the run starts on the hub or on the node with the fewest active runs and threads; `bot` shows
-   `place { anyDevice: true deviceId: null folder: null }`.
+   Do the same with `anima code bot make --any-device` and the other flags of the bot.
+   Expected: the run starts on the hub or on the node with the fewest active runs and threads;
+   `anima code bot show` shows the place "any device".
 2. Start a long thread on A and on the hub, and trigger the bot again.
    Expected: the run starts on B.
 3. Turn A and B off (their switch "off") and stop the hub runner. Trigger the bot again.
    Expected: the time waits with the reason `NO_MACHINE`; when B is on again, the next tick starts the run on B.
 4. Stop the bot while its run is on B.
    Expected: the stop goes to B (the same as a bot placed on B); the run ends there.
-5. Call `startAgentSession` with `anyDevice: true`, a program and a project, and no device or folder.
-   Expected: the session starts on the machine with the least load. Send the same call again with the same `launch`.
+5. Run `anima code sessions start --any-device --hub-load --program claude_code --project <host/owner/name>
+   --prompt "List the files"`.
+   Expected: the session starts on the machine with the least load. Run it again with `--launch` and the launch ID that
+   the first run printed.
    Expected: the same session, on the same machine; no second session.
-6. Turn off each machine that offers the project and call `startAgentSession` with `anyDevice: true` again.
+6. Turn off each machine that offers the project and run the command of step 5 again, with no `--launch`.
    Expected: `UNAVAILABLE` with the message "No machine can take this session now."
 7. Read the logs of the hub and of both daemons.
    Expected: no instructions, no prompt and no token in any of them.

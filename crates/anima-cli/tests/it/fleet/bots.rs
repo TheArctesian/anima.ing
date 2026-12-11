@@ -17,7 +17,7 @@ fn bot(state: &str, revision: i64) -> Value {
     json!({
         "id": BOT, "name": "nightly", "handle": "@anima-nightly", "program": "claude_code",
         "projectId": PROJECT, "repositoryId": REPOSITORY,
-        "place": { "deviceId": null, "folder": null },
+        "place": { "anyDevice": false, "deviceId": null, "folder": null },
         "instructions": "Fix the failing tests.\nOpen a pull request.",
         "schedule": { "time": "03:00", "days": ["MONDAY", "FRIDAY"], "everyHours": null,
                       "timeZone": "Europe/Berlin" },
@@ -53,6 +53,7 @@ fn page(nodes: &[Value], more: bool) -> Value {
         "pageInfo": { "hasNextPage": more, "endCursor": "next-1" } } }))
 }
 
+mod any_device;
 mod changes;
 mod run;
 mod runner;
