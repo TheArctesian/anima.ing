@@ -11247,7 +11247,9 @@ invented data, and corrected what broke at 390 px (the start of a session, its c
 wider than the screen). It did not prove the real phone: the glass of the sheets (WebKit without a window draws the list
 through them), the keyboard of the phone over the composer, and the targets of 44 px. At step 10 also check: the warning of
 the load of the hub shows "I understand" on the screen; the model and the send of the composer are on the line under Runs on
-and Repository; the Home sheet of a bot on the phone closes with its close button.
+and Repository; the Home sheet of a bot on the phone closes with its close button. TH227 (commit `da77716cb`): the head says "New session" while
+the start of a session is open; a press on the short words of the hub warning shows its whole text under the line; the
+button of the thread list names no key chord on the phone.
 
 Result: Open.
 
