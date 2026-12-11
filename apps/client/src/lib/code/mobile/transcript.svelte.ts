@@ -1,5 +1,5 @@
 import { unnamed } from './order';
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteDate, SvelteMap } from 'svelte/reactivity';
 import type { ThreadEntry, ThreadSummary } from './api';
 
 export interface Message {
@@ -173,7 +173,7 @@ export function threadTitle({ title, repository, program, activityAt }: ThreadSu
   const name = title.trim();
   if (!unnamed(name)) return name;
   const source = repository?.trim() || (program === 'claude_code' ? 'Claude Code' : program === 'codex' ? 'Codex' : 'Conversation');
-  const at = new Date(activityAt);
+  const at = new SvelteDate(activityAt);
   if (!Number.isFinite(at.getTime())) return source;
   return `${source} · ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
 }

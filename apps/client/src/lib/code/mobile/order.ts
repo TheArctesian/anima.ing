@@ -52,14 +52,17 @@ export function unnamed(title: string): boolean {
   return !title.trim() || title.trim() === 'Untitled thread';
 }
 
+function foldable(thread: ThreadSummary): boolean {
+  return thread.state === 'stopped' && !thread.question && unnamed(thread.title);
+}
+
 /** Fold consecutive stopped imports only when their visible context and minute coincide. */
 export function sessionGroups(threads: readonly ThreadSummary[]) {
   const groups: { first: ThreadSummary; items: ThreadSummary[] }[] = [];
   for (const thread of threads) {
     const group = groups.at(-1);
     const first = group?.first;
-    if (group && first && thread.state === 'stopped' && first.state === thread.state
-      && !thread.question && !first.question && unnamed(thread.title) && unnamed(first.title)
+    if (group && first && foldable(thread) && foldable(first)
       && thread.deviceId === first.deviceId && thread.onHub === first.onHub
       && thread.program === first.program && thread.repository === first.repository
       && Math.floor(Date.parse(thread.activityAt) / 60000) === Math.floor(Date.parse(first.activityAt) / 60000)) {
