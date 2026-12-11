@@ -3,8 +3,8 @@
 use serde::Deserialize;
 use source_exchange::{Problem, Request, Response};
 
-use super::path::{encode, ref_value};
-use super::{get, read};
+use super::super::path::{encode, ref_value};
+use super::super::{get, read};
 use crate::problem::problem;
 
 const SUBJECT: &str = "comparison";
