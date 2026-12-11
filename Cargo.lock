@@ -362,6 +362,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-device-avc"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "daemon-core",
+ "png",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anima-gateway"
 version = "0.1.0"
 dependencies = [

@@ -3,6 +3,7 @@
 
 pub mod agent_usage;
 pub mod agents;
+pub mod device_screen;
 pub mod hardware;
 pub mod inventory;
 pub mod model_work;
