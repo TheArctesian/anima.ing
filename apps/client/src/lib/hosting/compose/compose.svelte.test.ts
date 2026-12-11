@@ -168,7 +168,7 @@ it('offers the way back after an update that kept the earlier version, and says 
 it('does not offer the way back after a first install or an update that kept nothing (HOST-032)', async () => {
   await applied('', true);
   expect(document.body.textContent).not.toContain('Go back to earlier images');
-  await unmount(mounted);
+  if (mounted !== undefined) await unmount(mounted);
   mounted = undefined;
   document.body.replaceChildren();
   await applied('app-9', false);
