@@ -18,7 +18,6 @@ fn ids(entries: &Value) -> Vec<&str> {
 async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
     let hub = hub().await;
     hub.answer("CatalogueList", data(listed()));
-    hub.answer("CatalogueShow", data(generated()));
     let cases: [(&[&str], Value, &[&str]); 4] = [
         (
             &["--query", " RECORDER "],
@@ -66,6 +65,21 @@ async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
             assert!(entry["lastMachineTest"].is_null());
         }
     }
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, API_KEY);
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|seen| matches!(seen.operation.as_str(), "Me" | "CatalogueList"))
+    );
+}
+
+#[tokio::test]
+async fn h72_catalogue_show_keeps_recipe_details_and_transport_boundaries() {
+    let hub = hub().await;
+    hub.answer("CatalogueShow", data(generated()));
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let shown = anima(&hub, &["catalogue", "show", "jellyfin", "--json"]).await;
     assert_eq!(shown.code, 0, "{shown:?}");
     let mut details = shown.json();
@@ -95,7 +109,7 @@ async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
     assert_protocol_only(&printed, &stderr, API_KEY);
     for seen in hub.seen() {
         match seen.operation.as_str() {
-            "Me" | "CatalogueList" => {}
+            "Me" => {}
             "CatalogueShow" => assert_eq!(seen.variables, json!({"id":"jellyfin"})),
             unexpected => panic!("Unexpected operation {unexpected}"),
         }
