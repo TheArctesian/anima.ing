@@ -5,9 +5,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde_json::json;
-
-use super::{Settings, SettingsFault, read};
+use super::{EngineKind, Managed, SettingsFault, read};
 use crate::execution::{Fault, files::Store};
 
 const SETTINGS: &str = "settings.json";
@@ -89,8 +87,15 @@ pub fn install_system_docker(
         .duration_since(UNIX_EPOCH)
         .map_err(|_| SetupError::Clock)?
         .as_secs();
-    let value = document(docker, compose, user.uid.as_raw(), set_on_at);
-    let text = format!("{value}\n");
+    let text = Managed {
+        engine: EngineKind::System,
+        socket: "/run/docker.sock".to_owned(),
+        docker: docker.to_owned(),
+        compose: compose.to_owned(),
+        accepted_user: user.uid.as_raw(),
+        set_on_at,
+    }
+    .settings_text();
     read(&text)?;
     let target = root.join(SETTINGS);
     let pair = root.join(PAIR);
@@ -102,33 +107,4 @@ pub fn install_system_docker(
         Err(Fault::Storage(io::ErrorKind::AlreadyExists)) => Err(SetupError::Existing),
         result => result.map_err(SetupError::from),
     }
-}
-
-fn document(docker: &str, compose: &str, accepted_user: u32, set_on_at: u64) -> serde_json::Value {
-    let defaults = Settings::after_install();
-    json!({
-        "version": 1,
-        "manageApplications": {
-            "engine": "system",
-            "socket": "/run/docker.sock",
-            "docker": docker,
-            "compose": compose,
-            "acceptedUser": accepted_user,
-            "setOnAt": set_on_at,
-        },
-        "allContainers": defaults.all_containers,
-        "openToNetwork": defaults.open_to_network,
-        "hubMayDeleteVolumes": defaults.hub_may_delete_volumes,
-        "adoptedProjects": [],
-        "protected": defaults.protected,
-        "registriesWithLogin": defaults.registries,
-        "limits": {
-            "memoryBytes": defaults.limits.memory_bytes,
-            "processes": defaults.limits.processes,
-            "processorBillionths": defaults.limits.processor_billionths,
-            "stopSeconds": defaults.limits.stop_seconds,
-            "freeDiskBytes": defaults.limits.free_disk_bytes,
-        },
-        "labelPrefixes": defaults.label_prefixes,
-    })
 }

@@ -30,11 +30,15 @@ mod guard;
 mod reading;
 #[cfg(target_os = "linux")]
 mod setup;
+#[cfg(unix)]
+mod user_engine;
 
 pub use guard::{Guarded, NotGuarded, guard};
 pub use reading::{LARGEST_SETTINGS, SettingsFault, read};
 #[cfg(target_os = "linux")]
 pub use setup::{SetupError, SetupObservation, install_system_docker, observe_setup};
+#[cfg(unix)]
+pub use user_engine::{UserEngine, UserSetupError, install_user_engine};
 
 /// The kind of the engine of a machine (K10 Section 6.4.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +62,45 @@ pub struct Managed {
     /// When the administrator set the setting on, in seconds. A record of a pair of a hub
     /// that was made for a different time is not valid (Section 6.4.2).
     pub set_on_at: u64,
+}
+
+impl Managed {
+    /// The text of a settings file with this "Manage applications" and each other setting as
+    /// after the install.
+    #[must_use]
+    pub fn settings_text(&self) -> String {
+        let defaults = Settings::after_install();
+        let engine = match self.engine {
+            EngineKind::System => "system",
+            EngineKind::User => "user",
+        };
+        let value = serde_json::json!({
+            "version": 1,
+            "manageApplications": {
+                "engine": engine,
+                "socket": self.socket,
+                "docker": self.docker,
+                "compose": self.compose,
+                "acceptedUser": self.accepted_user,
+                "setOnAt": self.set_on_at,
+            },
+            "allContainers": defaults.all_containers,
+            "openToNetwork": defaults.open_to_network,
+            "hubMayDeleteVolumes": defaults.hub_may_delete_volumes,
+            "adoptedProjects": [],
+            "protected": defaults.protected,
+            "registriesWithLogin": defaults.registries,
+            "limits": {
+                "memoryBytes": defaults.limits.memory_bytes,
+                "processes": defaults.limits.processes,
+                "processorBillionths": defaults.limits.processor_billionths,
+                "stopSeconds": defaults.limits.stop_seconds,
+                "freeDiskBytes": defaults.limits.free_disk_bytes,
+            },
+            "labelPrefixes": defaults.label_prefixes,
+        });
+        format!("{value}\n")
+    }
 }
 
 /// A Compose project that Anima did not install and may manage, with its recorded paths.

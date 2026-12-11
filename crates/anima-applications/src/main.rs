@@ -1,7 +1,7 @@
 //! Local entry point for the applications program.
 use std::process::ExitCode;
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn main() -> ExitCode {
     use anima_applications::{
         control,
@@ -42,12 +42,24 @@ fn main() -> ExitCode {
             control::applications::classify(Path::new(applications), std::io::stdin().lock())
                 .map_or_else(|error| report(&error), |observed| print_record(&observed))
         }
+        #[cfg(target_os = "linux")]
+        arguments => of_linux(arguments),
+        #[cfg(not(target_os = "linux"))]
+        _ => usage(),
+    }
+}
+
+/// The commands of a Linux machine only: the terminal of a container, the dispatch of `AnimaOS`
+/// and the import of an older `AnimaOS` node.
+#[cfg(target_os = "linux")]
+fn of_linux(arguments: &[std::ffi::OsString]) -> ExitCode {
+    match arguments {
         [command, ..]
             if command == "console-target"
                 || command == "console-terminal"
                 || command == "console-watch" =>
         {
-            terminal(&arguments)
+            terminal(arguments)
         }
         [command] if command == "dispatch-status" => anima_os_maintenance::hosting::status()
             .map_or_else(|error| report(&error), |receipt| print_record(&receipt)),
@@ -63,7 +75,7 @@ fn main() -> ExitCode {
 }
 
 /// A start failure that can pass exits 75 so that the unit starts again (OS3-R16).
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn report_service_error(error: &anima_applications::control::Error) -> ExitCode {
     eprintln!("anima-applications: {error}");
     ExitCode::from(anima_applications::control::exit_status(error))
@@ -192,13 +204,13 @@ fn prepare_compose(arguments: &[std::ffi::OsString]) -> ExitCode {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn report(error: &dyn std::fmt::Display) -> ExitCode {
     eprintln!("anima-applications: {error}");
     ExitCode::FAILURE
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn print_record(record: &impl serde::Serialize) -> ExitCode {
     match serde_json::to_string(record) {
         Ok(record) => {
@@ -212,7 +224,7 @@ fn print_record(record: &impl serde::Serialize) -> ExitCode {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn usage() -> ExitCode {
     eprintln!(
         "Usage: anima-applications check <settings> <docker-config-directory> <application-root>\n\
@@ -231,8 +243,8 @@ fn usage() -> ExitCode {
     ExitCode::FAILURE
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(unix))]
 fn main() -> ExitCode {
-    eprintln!("anima-applications: runtime startup checks are available on Linux.");
+    eprintln!("anima-applications: the applications program runs on Linux and on a Mac.");
     ExitCode::FAILURE
 }
