@@ -2504,7 +2504,9 @@ K10 under CON-001. This section is that text. The operator approved it as writte
 [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The text is in K4 as Section 14 and in K10 as
 version 0.10 (Section 6.4.14 and the sentences of Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9). K1 takes the
 additions of Section 20.10 with the hub code that serves them (CON-002). Next: a read by a reviewer separate from the
-writer, then the build. Nothing of it is built.
+writer, then the build. Nothing of it is built. A separate read of the contract text (2026-12-10, SF-NEW-h12rights to
+SF-NEW-h12stray of [security-findings.md](../security-findings.md)) led to corrections that are only in K4 Section 14,
+K10 Section 6.4.14 and K-E5 Section 3a (R-NEW-h12approval); where this section differs from them, the contracts hold.
 
 The text keeps the decisions:
 

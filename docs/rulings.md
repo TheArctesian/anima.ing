@@ -8214,6 +8214,19 @@ It decides:
 It does not decide: the build. A reviewer separate from the writer reads the text in K4 and K10 before the build; the
 build waits for steps 1 and 3 of task W7. SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.
 
+Addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a reviewer
+separate from the writer read the text in K4 and K10 ("Read of the contract text (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-NEW-h12rights to SF-NEW-h12stray). The corrections are within the
+intent that this ruling approved (CON-001), and change no decision of R-795: the check of the rights of K10 Section
+6.4.14 is a list of what is permitted, as Section 6.4.4 is, and as strict as the local terminal of the administrator;
+the checks of the hub, the limits, the record and the check of the token at least each 15 seconds are in K4 Section
+14.0 and 14.5; the frame on the socket is defined in K10 Section 6.4.14; the causes of an end are a closed set with
+their `endReason`; `IDLE`, `SIGNED_OUT` and `REFUSED_BY_MACHINE` have close codes of their own (4004, 4005, 4006) and
+the client does not connect again after them; the daemon opens the leg before it gives the opening to the
+applications program; `notAfter` has a tolerance of 120 seconds; the residuals of a program of the user of the daemon
+(K10 Section 3) and of a process that leaves the session of the exec are stated; a container terminal keeps 60
+minutes of idle limit when the device has it off. The change of K-E5 that D5 needs is R-NEW-h12approval.
+
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 
 The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
@@ -8225,3 +8238,28 @@ It decides:
 3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
 
 It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-NEW-h12approval — A device approval can be used by the browser session that asked (K-E5 Section 3a, task H12)
+
+Operator, 2026-12-10 (first-hand, in a card of the coordinating session; CON-001; task H12 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795 D5; SF-NEW-h12approval of
+[security-findings.md](security-findings.md)). The question: K-E5 Section 3a lets only the login token that asked use
+a device approval, so a browser on a hosted hub could not open a container terminal. The operator chose "Widen to the
+browser session".
+
+It decides:
+
+1. In K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md), owned by task E0-6 of
+   [extensions-plan.md](plans/extensions-plan.md)), an approval is bound to the exact token that asked: the login
+   token, or the token of the browser session, presented with the `__Host-anima` cookie of that same browser session.
+   It is used one time and ends with that token. No other token of the operator, no other browser session, no token of
+   the command line and no API key can use it.
+2. The kind `container_terminal.open` is added: on a hosted hub, at each open of a terminal in a container (K4 Section
+   14.0).
+3. The known residual is stated, not corrected: a stolen session of an account with no approval key can enrol the
+   first approval key of the account from a signed-in application (APR-NEW-enrol) and approve its own open. The
+   enrolment shows on each other device and in the audit log.
+
+It does not decide: the build of Section 3a (task E0-6 T6). Until it is built, `startContainerTerminal` answers
+`UNAVAILABLE` on a hosted hub.

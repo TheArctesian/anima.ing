@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet; no reviewer separate from the writer has read it in this file.
+Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A short re-read of the corrections by a separate reviewer comes before the build.
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -117,7 +117,10 @@ with no hub (R-236)."
 *Container terminal (version 0.10).* Added to the same paragraph: "With 'Container terminal' on, a person who
 controls the hub can open a shell, as the user of the container, in each container that the setting permits, and read
 the secrets of its application." Its last sentence becomes: "Each program of the user of the daemon can ask for the
-same with no hub (R-236), apart from a container terminal, which needs the signature of the hub (Section 15.9)."
+same with no hub (R-236), apart from a container terminal, which needs the signature of the hub (Section 15.9). Such a
+program can still take an opening that the hub signed for a person, in its 30 seconds, because it can use the daemon
+token and the key of the device (Section 15.1); it then has that shell, and the log of the machine names the
+operator." (SF-NEW-h12residual)
 
 ## 4. Claim
 
@@ -797,11 +800,12 @@ no opening waits, or `200` with exactly one opening:
 - The hub counts a device as up for terminals while it holds this request, and for 35 seconds after the start of the
   last one.
 
-**The WebSocket of the daemon leg.** The daemon opens it at most 10 seconds after it got the opening, with the
-subprotocol `anima-container-terminal-v1`. The hub accepts it only from the device of the opening, only one time for
-each `terminal`, and only while the session waits for it. Else it answers `403` with `{ "error": "TERMINAL_REFUSED" }`
-and nothing more, before the upgrade. The daemon makes no connection to a different address for this leg (MET-020),
-and listens on no port.
+**The WebSocket of the daemon leg.** The daemon opens it first, as soon as it gets the opening, with the subprotocol
+`anima-container-terminal-v1`, and gives the opening to the applications program only after the hub answered 101
+(SF-NEW-h12order). The hub accepts it only from the device of the opening, only one time for each `terminal`, and only
+in the 10 seconds after its answer to the long request (K4 Section 14.3). Else it answers `403` with
+`{ "error": "TERMINAL_REFUSED" }` and nothing more, before the upgrade, and the daemon drops the opening and gives it to
+no program. The daemon makes no connection to a different address for this leg (MET-020), and listens on no port.
 
 Messages of the daemon leg. Binary messages are the bytes of the terminal, at most 64 KiB each. Text messages are one
 JSON object from a closed set, at most 256 bytes, with the rules of K4 Section 8.4:
@@ -810,7 +814,7 @@ JSON object from a closed set, at most 256 bytes, with the rules of K4 Section 8
 | --- | --- | --- |
 | Daemon → hub | `{"type":"ready","user":"<text>"}` | The shell runs (K4 Section 14.2 gives the form of `user`) |
 | Daemon → hub | `{"type":"refused","cause":"<cause>"}` | The machine refused the opening; the causes are in the table of checks below |
-| Daemon → hub | `{"type":"end","cause":"<cause>"}` | The machine ended the session |
+| Daemon → hub | `{"type":"end","cause":"<cause>"}` | The machine ended the session. `cause` is one of the closed set of "The end" below |
 | Hub → daemon | `{"type":"resize","cols":C,"rows":R}` | A new size |
 | Hub → daemon | `{"type":"end"}` | The hub ended the session |
 | Both | `{"type":"ping"}` | Alive; sent after 5 seconds with nothing sent. 15 seconds of silence ends the session |
@@ -819,17 +823,33 @@ The first text message of the daemon is `ready` or `refused`. No binary message 
 is not in the table, over its size, or before its time ends the session with `GATEWAY_ERROR`. Each side keeps a queue
 of at most 4 messages in each direction and reads the next message only after the previous one went on.
 
-**The daemon.** It gives each opening from the long request, with its signature, to the applications program on a new
-connection of the socket, in the frame of Section 6.4.1, as the command
-`{ "type": "terminal", "opening": "<the opening as JSON>" }`. It never changes the opening. It then opens the daemon
-leg and passes bytes and messages between the leg and the socket. It reads no byte and keeps none.
+**The daemon.** After the 101 of the leg, it gives the opening to the applications program on a new connection of the
+socket (the frame below), and sends the answer of the program on the leg as `ready` or `refused`. It never changes the
+opening. Then it passes bytes and messages between the leg and the socket. It reads no byte and keeps none. When the
+connection of the socket closes with no `end`, the daemon sends `{"type":"end","cause":"socket_closed"}` on the leg.
+
+**The frame on the socket (SF-NEW-h12socketframe).** Each message on the connection, until the program answers
+`ready`, is one frame: a 32-bit big-endian length, then exactly that many bytes of one UTF-8 JSON object. The request
+is the first frame, at most 16 KiB:
+
+```json
+{ "origin": "<the hub identity of the pair (Section 6.4.2)>", "device": "<device>",
+  "command": { "type": "terminal", "opening": { "terminal": "…", "container": "…", "cols": 120, "rows": 32,
+    "operator": "…", "tokenKind": "browser", "notAfter": "…", "signature": "…" } } }
+```
+
+`opening` is a JSON object with exactly the members of the opening of the long request, as the hub sent them. The
+answer is one frame, at most 512 bytes: `{"outcome":"ready","user":"<text>","shell":"<path>"}` or
+`{"outcome":"refused","cause":"<cause>"}`. Each side refuses a member that it does not know, a length of 0 or above its
+cap, and bytes that are not one JSON object, and then closes the connection. After a `refused` frame the program
+closes the connection. The byte after a `ready` frame is the first byte of the stream below.
 
 **The applications program checks, in this order.** The first check that fails answers
 `{ "outcome": "refused", "cause": "<cause>" }`, and the program starts nothing.
 
 | Check | Cause |
 | --- | --- |
-| The signature, `notAfter` and the `terminal` that it did not see (Section 15.9) | `signature_refused` |
+| The signature, `notAfter` (with the tolerance of Section 15.9) and the `terminal` that it did not see | `signature_refused` |
 | "Manage applications" is on and the pair of the hub is the recorded one (Section 6.4.2) | `applications_off` |
 | "Container terminal" is on and permits this container | `terminal_off` |
 | The engine is one whose processes the program can signal | `terminal_not_possible` |
@@ -840,12 +860,27 @@ leg and passes bytes and messages between the leg and the socket. It reads no by
 | A shell from the fixed list is in the container (below) | `no_shell` |
 | The limits of the machine: 2 live terminals for each container, 4 in all, 6 starts in each minute | `terminal_limit` |
 
-**The rights of the container (SF-408).** From the inspection of the container, the program refuses it as
-`more_rights` when one of these is true: it is privileged; it shares the namespace of processes, of the network, of
-IPC, of UTS, of users or of cgroups of the host; it adds a capability; it has a device; it has a security option other
-than `no-new-privileges:true`; a mount has the socket of the engine as its source; it has a bind mount that can be
-written and whose source is not `binds/<name>` of an application that Anima installed (Section 6.4.5). These are the
-things that a file from the hub may not give under `contained` (Section 6.4.4).
+**The rights of the container (SF-408, SF-NEW-h12rights).** The check is a list of what is permitted, as Section
+6.4.4 is. From the inspection of the container, the program accepts the container only when each of these is true;
+else it refuses it as `more_rights`:
+
+- Each mount is one of: a `tmpfs`; a named volume of the same Compose project, with the driver `local` and no driver
+  options; a bind whose source is exactly `binds/<name>` of an application that Anima installed (Section 6.4.5),
+  read-only or not. Each other bind is refused, also a read-only one: a Unix socket accepts a connection through a
+  read-only mount.
+- `VolumesFrom` is empty.
+- `NetworkMode` is the default, `bridge`, `none` or a named network; never `host` and never `container:<x>`.
+  `PidMode`, `UTSMode`, `UsernsMode` and `CgroupnsMode` are each empty or `private`. `IpcMode` is empty, `private`,
+  `shareable` or `none`; never `host` and never `container:<x>`.
+- `Privileged` is false. `CapAdd`, `Devices`, `DeviceRequests`, `DeviceCgroupRules` and `Sysctls` are each empty.
+- The runtime is the default runtime of the engine.
+- `SecurityOpt` is empty or holds only `no-new-privileges`, `no-new-privileges:true` or `no-new-privileges=true`.
+
+The program reads only the fields that it names here, and refuses the container when it cannot read one of them. A
+container whose name is in "Terminal with more rights" skips this check; the screen of that setting shows the first
+rule that each such container breaks. The local terminal of the administrator
+(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules; the build adds `CgroupnsMode`,
+the runtime and `Sysctls` to it.
 
 **The exec (SF-409, D3).** The program talks to the engine with its own code, through the real socket that it
 resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; ask the state of a path of
@@ -862,9 +897,11 @@ for a terminal.
   exec, it ends each run of `0x1E` bytes at seven, across messages, so the engine never sees the sequence. (The build
   checks this against the engine version that the program accepts at its start.)
 - `user` of `ready` is the user of the container as the inspection gives it, or `root` when it gives none. A value
-  that is not of the form of K4 Section 14.2 is sent as `unknown`. The screen says when the user is `root` or `0`.
+  that is not of the form of K4 Section 14.2 is sent as `unknown`. The user is root when it is empty or when its part
+  before `:` is `root` or `0` (for example `0:0`, `root:root`, `0:1000`); the screen then says that the shell runs as
+  root.
 
-**The stream on the socket.** After `ready`, each frame on the connection is a 32-bit big-endian length, then one
+**The stream on the socket.** After the `ready` frame, each frame on the connection is a 32-bit big-endian length, then one
 byte of kind, then the content. The length counts the byte of kind and the content, and is 1 to 65,537. Kind `0` is
 bytes of the terminal (at most 64 KiB). Kind `1` is one JSON object of the daemon leg (at most 256 bytes): `resize`
 from the daemon, `end` both ways. A length out of range, an unknown kind, or JSON that is not in the set ends the
@@ -872,13 +909,32 @@ session with `protocol_error`; the reader reads exactly the length, never more, 
 Each side reads the next frame only after the previous one went on, so a slow peer stops the exec.
 
 **The end (SF-410, SF-413).** The session ends at the first of: the shell exits; the container stops; `end` from the
-daemon; the connection of the socket closes; the setting no longer permits it (`terminal_off`); 12 hours after the
-start (`limit_seconds`). The program then inspects the exec. When it still runs, it sends the hang-up signal to each
-process of the session of the exec process, waits 5 seconds, and sends the kill signal to each that is left. It
-identifies the processes by a handle of each process, not by a number that can be used again. It records each exec
-in its state file at the start, and at its own start it ends each exec that the file names. It answers
-`{"type":"end","cause":"<cause>"}` with `exited`, `container_stopped`, `terminal_off`, `limit_seconds` or
-`protocol_error`.
+daemon; the connection of the socket closes; the setting no longer permits it; 12 hours after the start. The program
+then inspects the exec. When it still runs, it sends the hang-up signal to each process of the session of the exec
+process, waits 5 seconds, and sends the kill signal to each that is left. It identifies the processes by a handle of
+each process, not by a number that can be used again. It records each exec in its state file at the start, and at its
+own start it ends each exec that the file names.
+
+Residual (SF-NEW-h12session): a process that leaves the session of the exec (with `setsid`, or a program that makes
+itself a daemon) stays after the end, also after "Stop" (RA-034). The user of the container could start such a process
+before this text too; the terminal gives no right that the shell did not have. The program does not signal each process
+of the container, because that would stop the application. The test of the build starts a `setsid` child and records
+that it stays.
+
+The causes of an end are a closed set (SF-NEW-h12endmap). The program sends them in `end` on the socket, and the daemon
+sends them on the leg; `socket_closed` comes from the daemon only. The hub maps each to K4 Section 14.5:
+
+| Cause | `endReason` of K4 |
+| --- | --- |
+| `exited` (the shell exits) | `REMOTE_CLOSED` |
+| `container_stopped` | `REMOTE_CLOSED` |
+| `limit_seconds` (12 hours) | `REMOTE_CLOSED` |
+| `terminal_off` (the setting no longer permits it) | `REFUSED_BY_MACHINE` |
+| `protocol_error` (a frame of the socket out of the rules) | `GATEWAY_ERROR` |
+| `socket_closed` (the connection of the socket closed with no `end`) | `GATEWAY_ERROR` |
+
+A cause that is not in the table is a message that is not in the table of the leg: the hub ends the session
+`GATEWAY_ERROR`.
 
 **The log of the machine (SF-414).** The applications program writes one line to its own log for each opening that it
 refuses, each `ready` and each end: the time, `terminal`, the container identifier and name, its project, the user in
@@ -1517,7 +1573,6 @@ checks a request that comes from the daemon, and the daemon has that key.
 - Requests on the socket that stay with no signature: the read of the settings and of the state, which changes nothing
   (Section 6.4.1). Each request that runs an item, and each opening of a container terminal, needs the signature of the
   hub (version 0.10).
-  hub.
 
 **The key of the operator (R-230).** R-750 changes R-292 item (8) ("no keys of clients are planned") for these two
 items only: `application_remove` with `volumes` true, and `application_back` with `data` true.
@@ -1543,8 +1598,9 @@ the text of version 0.7, which recorded the answer of 2026-12-05 that the termin
 operator reversed that answer on 2026-12-10. The hub signs each opening of Section 6.4.14 with the key of the hub. The
 signed text is these lines, joined with a line feed, in UTF-8: `anima-terminal-signature-v1`, the identity of the
 hub, the device, `terminal`, `container`, `operator`, `tokenKind`, `notAfter`. The applications program checks the
-signature with the key of the hub that it recorded, checks that `notAfter` is not past by its clock, and refuses a
-`terminal` that it saw before; it keeps each `terminal` until its `notAfter` has passed, across a restart. With no
+signature with the key of the hub that it recorded, checks that `notAfter` is not past by its clock with a tolerance of
+120 seconds for a difference of the clocks (as Section 15.6), and refuses a `terminal` that it saw before; it keeps each
+`terminal` until 120 seconds after its `notAfter`, across a restart. With no
 recorded key of the hub, it refuses each opening (`signature_refused`). The size is not signed: it changes nothing
 that the machine permits. Thus no container terminal opens before steps 1 and 3 of Section 15.11 are built.
 
