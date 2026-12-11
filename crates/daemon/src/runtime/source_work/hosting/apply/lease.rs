@@ -2,7 +2,7 @@
 use std::{future::Future, pin::pin, time::Duration};
 
 use chrono::Utc;
-use daemon_core::wire::{Held, LogPart, RefusalCode, Reported, WorkState};
+use daemon_core::wire::{Held, LogPart, RefusalCode, Reported, WorkState, WorkType};
 use tokio::time::{self, Instant};
 
 use super::{End, reports};
@@ -26,6 +26,7 @@ pub(super) struct Lease<'a> {
     /// K10 Section 7, container types: the lines that the hub has not taken yet, and the end of its log.
     lines: String,
     log_end: u64,
+    kind: WorkType,
 }
 
 impl<'a> Lease<'a> {
@@ -33,6 +34,7 @@ impl<'a> Lease<'a> {
         (authority, item): (&'a Authority, Held),
         initial: daemon_core::wire::Lease,
         lifetime: Duration,
+        kind: WorkType,
     ) -> Self {
         let now = Instant::now();
         Self {
@@ -43,6 +45,7 @@ impl<'a> Lease<'a> {
             report_at: now,
             lines: String::new(),
             log_end: 0,
+            kind,
         }
     }
 
@@ -52,26 +55,26 @@ impl<'a> Lease<'a> {
 
     /// Adds a line of the step to the next report: only a fixed code, never output of Docker or text of a file (K10 Section 7).
     pub(super) fn step(&mut self, code: &'static str) {
-        self.lines.push_str(&step_line(code));
+        if self.kind == WorkType::ApplicationApply {
+            self.lines.push_str(&step_line(code));
+        }
     }
 
     /// Adds the end of the Docker output of a failed apply that the applications program sent, one
     /// output line for each of its lines, after the redaction of this daemon (K10 Section 7, LOG-007).
-    pub(super) fn output(&mut self, text: &str) {
+    pub(super) fn output(&mut self, text: &str) -> Result<(), End> {
+        if self.kind != WorkType::ApplicationApply {
+            return Err(End::Failed("orphan"));
+        }
         for line in text.lines().take(OUTPUT_LINES) {
             self.lines.push_str(&output_line(line));
         }
+        Ok(())
     }
 
     pub(super) async fn confirm(&mut self, phase: WorkState) -> Result<Reported, End> {
-        let mut report = reports::phase(self.item, phase);
+        let report = self.report(phase);
         let sent = self.lines.len();
-        if sent > 0 {
-            report.log = Some(LogPart {
-                from: self.log_end,
-                text: self.lines.clone(),
-            });
-        }
         let started = Instant::now();
         let ack = time::timeout_at(self.end(), async {
             loop {
@@ -96,6 +99,17 @@ impl<'a> Lease<'a> {
             return Err(End::Expired);
         }
         Ok(ack)
+    }
+
+    fn report(&self, phase: WorkState) -> daemon_core::wire::WorkReport {
+        let mut report = reports::phase(self.item, phase);
+        if !self.lines.is_empty() {
+            report.log = Some(LogPart {
+                from: self.log_end,
+                text: self.lines.clone(),
+            });
+        }
+        report
     }
 
     pub(super) async fn while_held<T>(
@@ -161,5 +175,56 @@ mod tests {
             super::step_line("pull_and_start"),
             "application_apply step=pull_and_start\n"
         );
+    }
+}
+
+#[cfg(test)]
+mod work_types {
+    use super::{Authority, Duration, Lease};
+    use crate::hub::HubClient;
+    use chrono::{TimeDelta, Utc};
+    use daemon_core::wire::{DaemonToken, Held, WorkState, WorkType};
+    use std::sync::Arc;
+    use uuid::Uuid;
+
+    #[tokio::test]
+    async fn only_a_managed_apply_sends_progress_logs_to_the_hub() {
+        let authority = Authority {
+            hub: Arc::new(
+                HubClient::new(
+                    "http://127.0.0.1:9/".parse().unwrap(),
+                    Duration::from_secs(1),
+                )
+                .unwrap(),
+            ),
+            token: Arc::new(DaemonToken::from_random([43; 32])),
+        };
+        for kind in [
+            WorkType::ApplicationApply,
+            WorkType::ApplicationBack,
+            WorkType::AdoptedApply,
+        ] {
+            let item = Held {
+                id: Uuid::now_v7(),
+                attempt: 1,
+            };
+            let initial = daemon_core::wire::Lease {
+                until: Utc::now() + TimeDelta::seconds(90),
+            };
+            let mut lease = Lease::new((&authority, item), initial, Duration::from_secs(60), kind);
+            lease.step("pull_and_start");
+            lease.step("check_health");
+            let output = lease.output("pull denied");
+            let report = lease.report(WorkState::Finishing);
+            if kind == WorkType::ApplicationApply {
+                assert!(output.is_ok());
+                let log = report.log.unwrap();
+                assert!(log.text.contains("application_apply step=check_health"));
+                assert!(log.text.contains("application_apply output: pull denied"));
+            } else {
+                assert!(output.is_err(), "output is not permitted for {kind:?}");
+                assert!(report.log.is_none(), "the hub refuses logs for {kind:?}");
+            }
+        }
     }
 }
