@@ -8286,7 +8286,8 @@ made, with the driver `local` and no option; it refuses a non-empty `Ulimits`, a
 non-empty `CgroupParent`; it permits the default `bridge` network only for a container with no Compose project, and a
 project network only with empty driver options; no limit of processes or of memory, and `NET_RAW`, are residuals that
 the screen of the setting shows, not refusals; only a user of digits with no sign and a value other than 0 is shown
-with no note that the shell can run as root.
+with no note that the shell can run as root. The runtime must be `runc`, as `inspection.rs` requires, because the
+program does not ask the engine for its default runtime.
 
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 

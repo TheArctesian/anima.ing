@@ -883,7 +883,7 @@ else it refuses it as `more_rights`:
   `PidMode`, `UTSMode`, `UsernsMode` and `CgroupnsMode` are each empty or `private`. `IpcMode` is empty, `private`,
   `shareable` or `none`; never `host` and never `container:<x>`.
 - `Privileged` is false. `CapAdd`, `Devices`, `DeviceRequests`, `DeviceCgroupRules` and `Sysctls` are each empty.
-- The runtime is the default runtime of the engine.
+- `Runtime` is `runc`, the default runtime of Docker Engine (the program does not ask the engine for its default).
 - `SecurityOpt` is empty or holds only `no-new-privileges`, `no-new-privileges:true` or `no-new-privileges=true`.
 - `ReadonlyPaths` holds at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`.
   `MaskedPaths` holds at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (the default list of the engine, without `/proc/interrupts` and
@@ -909,7 +909,7 @@ container whose name is in "Terminal with more rights" skips this check; the scr
 rule that each such container breaks. The local terminal of the administrator
 (`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths (the defect branch
 `fix/terminal-systempaths` corrects it today); the build
-adds `CgroupnsMode`, the runtime, `Sysctls` and the networks to it. A test inspects a
+adds the read of the networks to it. A test inspects a
 container made with `--security-opt systempaths=unconfined`, one with a `local` volume with `o=bind` and one with
 `--ulimit rtprio=99`, and gets `more_rights` for each in the program and in the local terminal; a test of the user
 has `00`, `-0` and `0000:0`.
