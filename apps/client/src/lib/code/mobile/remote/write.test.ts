@@ -61,9 +61,11 @@ it('retries the same start and only offers to open the thread after the hub bind
   const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
   select(0, 1);
-  select(1, 1);
+  flushSync();
   button('Done').click();
   fill('Run the checkout tests');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
@@ -122,21 +124,28 @@ it('keeps an authorized desk thread read-only when the server offers no control'
 it('binds each answer and stop to the live offer while keeping a follow-up pending', async () => {
   const offer = { process: PROCESS, revision: 5, actions: ['prompt', 'answer', 'stop'], requests: [REQUEST, QUESTION], stopTargets: [STOP] };
   const recorded = { state: 'recorded', cause: null };
-  const requests = open({
-    ...conversation(offer),
+  const replies = {
+    ...conversation({ ...offer, requests: [] }),
     MobileRemotePrompt: { sendAgentThreadPrompt: { state: 'waiting', cause: null } },
     MobileRemoteAnswer: { answerAgentThreadRequest: recorded },
     MobileRemoteStop: { stopAgentThread: recorded },
-  }, `?thread=${THREAD}`);
+  };
+  const requests = open(replies, `?thread=${THREAD}`);
   await vi.waitFor(() => { expect(document.querySelector('textarea')).not.toBeNull(); });
-  const followUp = document.querySelectorAll('textarea')[1];
+  const followUp = document.querySelectorAll('textarea')[0];
   if (followUp === undefined) throw new Error('Missing follow-up field');
   followUp.value = 'Compare the fixtures';
   followUp.dispatchEvent(new Event('input', { bubbles: true }));
   await vi.waitFor(() => { expect(button('Send follow-up').disabled).toBe(false); });
   button('Send follow-up').click();
+  await vi.waitFor(() => { expect(inputs(requests, 'MobileRemotePrompt')).toHaveLength(1); });
+  Object.assign(replies, conversation(offer));
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => { button('Decline'); });
+  expect(document.querySelector('textarea')).toBeNull();
+  expect(document.body.textContent).toContain('1 more');
   button('Decline').click();
-  await vi.waitFor(() => { expect(button('Decline').disabled).toBe(true); });
+  await vi.waitFor(() => { button('Send answer'); });
   const quickChecks = [...document.querySelectorAll('label')].find((label) => label.textContent?.trim() === 'Quick checks');
   quickChecks?.querySelector('input')?.click();
   button('Send answer').click();
@@ -169,9 +178,11 @@ it('retains an ambiguous start through later auth refusal and restores only its 
   const requests = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
   select(0, 1);
-  select(1, 1);
+  flushSync();
   button('Done').click();
   fill('Sensitive synthetic prompt');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
@@ -260,9 +271,11 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   const original = open(answers, '?new');
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
   select(0, 1);
-  select(1, 1);
+  flushSync();
   button('Done').click();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
@@ -277,13 +290,15 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   const restored = open(answers, '?new');
   await resumeStart();
   button('Project and access').click();
-  await vi.waitFor(() => { expect(document.querySelector('select')?.textContent).toContain(TARGET.folder); });
+  await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
   expect(restored).toContainEqual({ operation: 'MobileRemoteLaunch', variables: { launch } });
   expect(inputs(restored, 'MobileRemoteStart')).toEqual([]);
   expect(button('Resubmit start').disabled).toBe(true);
   expect(document.querySelector('textarea')?.value).toBe('');
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
   select(0, 1);
-  select(1, 1);
+  flushSync();
   button('Done').click();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Resubmit start').disabled).toBe(false); });
@@ -325,4 +340,26 @@ it('rechecks the holder offer before resubmitting an unknown follow-up under the
   await vi.waitFor(() => { expect(button('Send follow-up').disabled).toBe(false); });
   button('Send follow-up').click();
   await vi.waitFor(() => { expect(inputs(restored, 'MobileRemotePrompt')).toEqual([first]); });
+});
+
+it('filters projects across computers and clears elevated access when switching targets', async () => {
+  open({ MobileRemoteTargets: { agentThreadStartTargets: [TARGET, { ...TARGET, device: 'studio', folder: '/other/site' }] } }, '?new');
+  await vi.waitFor(() => { button('Choose project'); });
+  button('Choose project').click();
+  await vi.waitFor(() => { expect(document.querySelectorAll('.targets button')).toHaveLength(2); });
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
+  select(0, 3);
+  flushSync();
+  expect(document.body.textContent).toContain('without asking');
+  const search = document.querySelector<HTMLInputElement>('.setup-fields input');
+  if (!search) throw new Error('Missing project search');
+  search.value = 'studio site codex';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  expect(document.querySelectorAll('.targets button')).toHaveLength(1);
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
+  expect(document.querySelector('select')?.value).toBe('');
+  expect(button('Done').disabled).toBe(true);
 });

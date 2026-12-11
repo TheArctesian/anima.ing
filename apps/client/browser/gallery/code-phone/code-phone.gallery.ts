@@ -121,6 +121,16 @@ for (const theme of THEMES) {
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
+  {
+    name: 'phone-projects',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New thread' }).click();
+      await page.getByRole('button', { name: 'Choose project' }).click();
+      await expect(page.getByRole('searchbox', { name: 'Find a project' })).toBeVisible();
+      await page.getByRole('button', { name: /srv\/work/ }).click();
+      await expect(page.getByRole('combobox', { name: 'Requested access' })).toHaveValue('');
+    },
+  },
   { name: 'phone-code-tab', open: async (page) => { await expect(page.getByRole('list', { name: 'Bots' })).toBeVisible(); } },
   {
     name: 'phone-bot-home',
@@ -132,18 +142,18 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
-for (const theme of THEMES) {
-  const folder = `${theme}-phone`;
+for (const viewport of SIZES) for (const theme of THEMES) {
+  const folder = `${theme}-phone-${String(viewport.width)}`;
   test.describe(`code-phone-${folder}`, () => {
     test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
-    test.use({ viewport: { width: 390, height: 844 }, colorScheme: theme, hasTouch: true, isMobile: false, userAgent: IPHONE });
+    test.use({ viewport, colorScheme: theme, hasTouch: true, isMobile: false, userAgent: IPHONE });
     test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
     PHONE_SCREENS.forEach((screen, index) => {
       const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
       test(file, async ({ page }) => {
         await page.context().addInitScript((stored) => {
           for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
-        }, storedSettings({ theme, width: 390, dyslexic: false, folder: '' }));
+        }, storedSettings({ theme, width: viewport.width, dyslexic: false, folder: '' }));
         await installDesktopShell(page.context(), EVERY_STATE);
         const hub = await installSyntheticHub(page.context(), {});
         await installCodeAnswers(page.context());

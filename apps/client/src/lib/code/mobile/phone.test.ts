@@ -153,3 +153,23 @@ describe('R-778: where a thread runs', () => {
     expect(threadPlace({ deviceId: 'n2', onHub: false }, machines)).toBe('Connected computer');
   });
 });
+
+it('searches older pages without losing the query or duplicating matching rows', async () => {
+  const page = { nodes: [summary('recent', 'working', NOW.toISOString())], pageInfo: { hasNextPage: true, endCursor: 'older' } };
+  const requests = open({ MobileThreadInbox: { agentThreads: page }, MobileRemoteOperator: { me: null } });
+  await vi.waitFor(() => { button('Load more threads'); });
+  button('Find a conversation').click();
+  flushSync();
+  const search = document.querySelector<HTMLInputElement>('input[type="search"]');
+  if (!search) throw new Error('Missing search field');
+  search.value = 'checkout';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  const older = summary('Checkout', 'working', NOW.toISOString());
+  page.nodes = [older];
+  page.pageInfo.hasNextPage = false;
+  button('Search all older conversations').click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Checkout'); });
+  expect(search.value).toBe('checkout');
+  expect(requests.some((request) => request.variables['after'] === 'older')).toBe(true);
+});

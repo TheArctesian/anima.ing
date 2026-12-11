@@ -67,6 +67,16 @@
     more = pageInfo.hasNextPage ? pageInfo.endCursor ?? null : null;
   }
 
+  async function searchOlder(): Promise<void> {
+    const term = query.trim();
+    const visited = new SvelteSet<string>();
+    while (term !== '' && term === query.trim() && more !== null && !busy && !visited.has(more)) {
+      visited.add(more);
+      await load(more);
+      if (error !== '') break;
+    }
+  }
+
   function toggle(key: ShelfKey): void {
     if (shelves.has(key)) shelves.delete(key);
     else shelves.add(key);
@@ -116,7 +126,7 @@
     </div>
   </header>
   {#if searching}
-    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search loaded conversations" /></label>
+    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}
   {#if error !== ''}
     <p class="notice" role="status">{error}</p>
@@ -128,7 +138,12 @@
     <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
   {:else if query.trim() !== ''}
     <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
-    {#if found.length === 0}<p class="notice">No matches in the conversations loaded here.</p>{/if}
+    {#if found.length === 0}<p class="notice">{more === null ? 'No matching conversations.' : 'No matches yet.'}</p>{/if}
+    {#if more !== null}
+      <button class="more" type="button" disabled={busy} onclick={() => { void searchOlder(); }}>
+        {busy ? 'Searching…' : 'Search all older conversations'}
+      </button>
+    {/if}
   {:else if threads.length > 0}
     {#if parts.needing.length > 0}
       <h2 class="section">Needs you<span class="count">{parts.needing.length}</span></h2>

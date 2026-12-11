@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PendingRequest } from './transcript.svelte';
+  import { changedFiles, total } from '../panel/diff/patch';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { programName } from '$lib/agent-threads/thread';
@@ -14,6 +15,8 @@
   import type { RecoveryScope } from './remote/recovery';
   import { createConversation, threadTitle } from './transcript.svelte';
   import { threadPlace } from '../inbox/nodes/place';
+
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
   interface Props {
     api: MobileCodeApi;
@@ -38,6 +41,19 @@
   let refreshSummary: (() => void) | undefined;
   let live = $state.raw<ReturnType<typeof followThread> | null>(null);
   let latest: HTMLDivElement | undefined = $state();
+  let seen = $state<number | null>(null);
+  const unread = $derived(seen === null ? 0 : Math.max(0, conversation.messages.length - seen));
+
+  $effect(() => {
+    if (!latest || typeof IntersectionObserver === 'undefined') return;
+    const end = latest;
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = entry?.isIntersecting ? null : seen ?? conversation.messages.length;
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  });
+
   const displayProgram = $derived(summary?.program === 'codex' || summary?.program === 'claude_code'
     ? programName(summary.program)
     : 'Agent');
@@ -104,14 +120,17 @@
   });
 </script>
 
+<svelte:window ononline={() => { offline = false; }} onoffline={() => { offline = true; }} />
+
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
-    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="chevron-left" size="lg" /></button>
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
-    <a href={resolve('/code')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
+    <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
     {#if conversation.messages.length > 0}
-      <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label="Jump to latest message">
+      <button class="jump" type="button" onclick={() => latest?.scrollIntoView({ block: 'end' })} aria-label={unread ? `Jump to latest message, ${String(unread)} unread` : 'Jump to latest message'}>
+        {#if unread}<span>{unread > 99 ? '99+' : unread}</span>{/if}
         <CodeIcon name="arrow-down" size="md" />
       </button>
     {/if}
@@ -147,7 +166,7 @@
         <button type="button" onclick={() => live?.resume()}>Reconnect</button>
       </div>
     {:else if connection !== 'connected'}
-      <p class="notice" role="status">Reconnecting to the hub…</p>
+      <p class="notice" role="status">{offline ? 'This phone is offline. Check Wi-Fi or mobile data.' : 'Reconnecting to the hub…'}</p>
     {/if}
 
     {#snippet attention()}
@@ -159,7 +178,22 @@
               <h3>{request.title}</h3>
               {#if request.subject !== ''}<pre>{request.subject}</pre>{/if}
               {#if request.diff !== ''}
-                <details><summary>View changes</summary><pre>{request.diff}</pre></details>
+                {@const files = changedFiles(request.diff)}
+                {@const counts = total(files)}
+                <details>
+                  <summary>View changes{#if files.length} · +{counts.additions} −{counts.deletions}{/if}</summary>
+                  {#each files as file (file)}
+                    <details>
+                      <summary>{file.path} · +{file.additions} −{file.deletions}</summary>
+                      <pre>{file.patch}</pre>
+                    </details>
+                  {/each}
+                  {#if files.length}
+                    <details><summary>Full patch</summary><pre>{request.diff}</pre></details>
+                  {:else}
+                    <pre>{request.diff}</pre>
+                  {/if}
+                </details>
               {/if}
               {#if respond}{@render respond(request)}{/if}
             </div>
@@ -312,7 +346,7 @@
     overflow-wrap: anywhere;
   }
 
-  .latest { scroll-margin-block-end: var(--space-3); }
+  .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
 
   .prompt {
     box-sizing: border-box;

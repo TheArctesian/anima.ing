@@ -53,6 +53,8 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeSignInSources: { agentSignInSources: [] },
   CodeBotTriggers: { botTriggers: { nodes: [] } },
   MobileThreadInbox: { agentThreads: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } },
+  DeviceHosts: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
+  MobileRemoteOperator: { me: { id: 'operator-a' } },
   MobileRemoteTargets: { agentThreadStartTargets: TARGETS },
   CodeBotImportPreview: {
     botImportPreview: {

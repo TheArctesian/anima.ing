@@ -90,3 +90,9 @@
 
 .remote-control button, .conversation-actions button { border-radius: var(--radius-pill); }
 .code-project, .code-history, .conversation-actions { --accent: var(--text); --on-accent: var(--surface-sunken); }
+
+.remote-control.requests {
+  max-block-size: 45dvh;
+  overflow-y: auto;
+  margin-block: var(--space-2);
+}

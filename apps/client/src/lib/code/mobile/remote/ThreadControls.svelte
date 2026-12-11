@@ -29,8 +29,9 @@
   type StopTarget = ControlOffer['stopTargets'][number];
   let offer = $state.raw<ControlOffer | null>(null);
   let offerError = $state('');
-  let draft = $state('');
-  let approvalPanel: HTMLElement | undefined = $state();
+  let draft = $state(untrack(() => scope.draft(thread)));
+  $effect(() => { scope.saveDraft(thread, draft); });
+
   let hasComposer = $state(false);
   let offeredAnswer = '';
   let offeredStop = '';
@@ -46,7 +47,7 @@
   const stop = command('stop');
   const connected = $derived(connection === 'connected');
   const live = $derived(connected ? offer : null);
-  const answers = $derived(live?.actions.includes('answer') === true ? live.requests : []);
+  const answers = $derived(live?.actions.includes('answer') === true ? live.requests.filter((request) => !answered.has(answerKey(live.process, request.id))) : []);
   const canPrompt = $derived(live?.actions.includes('prompt') === true);
   const stopTargets = $derived(live?.actions.includes('stop') === true ? live.stopTargets : []);
   const endTargets = $derived(stopTargets.filter((target) => target.kind === 'end'));
@@ -166,11 +167,13 @@
   <p class="remote-note" role="status">Remote controls · {offerError}</p>
 {/if}
 
+</div>
+
 {#if live !== null && answers.length > 0}
   {@const current = live}
-  <section class="remote-control" aria-labelledby="remote-answer-title" bind:this={approvalPanel}>
-    <h2 id="remote-answer-title">Needs you</h2>
-    {#each answers as request (answerKey(current.process, request.id))}
+  <section class="remote-control requests" aria-labelledby="remote-answer-title">
+    <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
+    {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
       {@const disabled = answerDisabled(current.process, request.id)}
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
       <pre>{request.subject}</pre>
@@ -202,8 +205,6 @@
   </section>
 {/if}
 
-</div>
-
 {#snippet sessionMenu()}
   <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
 {/snippet}
@@ -211,13 +212,17 @@
 {#if hasComposer || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
   || answer.blocked || answer.receipt !== null || answer.error !== null || stop.blocked || stop.receipt !== null || stop.error !== null}
   <section class="conversation-actions" aria-label="Thread actions">
-    {#if answers.length > 0}
-      <FormButton size="lg" onclick={() => approvalPanel?.scrollIntoView({ block: 'nearest' })}>Review request</FormButton>
-    {/if}
     {#each stopTargets.filter((target) => target.kind === 'interrupt') as target (stopKey(target))}
       <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Stop the turn</FormButton>
     {/each}
-    {#if hasComposer}
+    {#if hasComposer && answers.length === 0}
+      {#if draft === '' && canPrompt && !prompt.blocked}
+        <div class="remote-actions">
+          {#each ['Continue', 'Run tests', 'Explain changes'] as suggestion (suggestion)}
+            <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion}</FormButton>
+          {/each}
+        </div>
+      {/if}
       <PromptComposer bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
         leading={endTargets.length > 0 ? sessionMenu : undefined}
         ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
@@ -227,7 +232,7 @@
         {/if}
       </PromptComposer>
     {/if}
-    {#if !hasComposer && endTargets.length > 0}
+    {#if (!hasComposer || answers.length > 0) && endTargets.length > 0}
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
     <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
