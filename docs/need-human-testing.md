@@ -38,6 +38,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
 | HT-364 | The recipes of Claude Code and Codex on a real Mac and a real Linux computer: the final addresses, the scripts as the own user, the probes and the not-verified commands (BI2a, BI2b, BOT-059, BOT-062, BOT-063) | A Mac and a Linux computer, each with no Claude Code and no Codex installed, a terminal, a network | Open |
 | HT-366 | A run and a bot placed on the hub of a one-click install start on the node of the same computer, and the run cannot read the hub root, on a Mac and on Linux (TH220, R-782) | A Mac and a Linux computer, each with the one-click hub and the daemon of the branch `runner/th220-one-click` enrolled to it, Claude Code and Codex installed and signed in on the computer, a project with a folder on it | Open |
+| HT-375 | Import the bots of each other app from real files and real repositories, and export an Anima bot, with no secret in the answer, the log or the audit (TH222, THR-292) | A hub and `anima` of the branch `bots/th222-import`, a GitHub App of the hub that reads a repository you own, and real definitions of Claude Code, Codex, Grok, Copilot and OpenCode agents, a workflow of claude-code-action or codex-action, a Hermes profile, an OpenClaw workspace and an Orca bot package | Open |
 | HT-361 | The accounts of Codex on several real computers in "By account" of Agent usage, with no thread started (DEF-019) | Two or more computers with the daemon and the runner of threads of the branch `fix/def-019-usage-accounts`, each with Codex signed in, at least two different Codex accounts | Open |
 | HT-360 | The Agent usage dialog: its size, its tabs, its tips and its focus, in the desktop application (AU-14) | The desktop application of this branch, signed in to a hub with at least two devices that report use | Open |
 | HT-331 | Anima OS with PC firmware only: the GPUs, the wired, Wi-Fi and Bluetooth adapters, the microcode and the fonts on real PCs (OS3-R13) | An ISO and an installed system of the branch `os/image-size-boot`; PCs with an Intel, an AMD and an NVIDIA GPU; Intel, Realtek, MediaTek, Broadcom and Qualcomm Atheros adapters | Open |
@@ -10730,6 +10731,32 @@ Do these steps in the desktop application, with at least three projects, on Proj
 
 Result: Open.
 
+## HT-372 — The custom social preview of a repository as the image of its project (PL4)
+
+Status: Open. Plan: task PL4 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-074,
+R-794.
+
+Built on the branch `projects/pl4-social-preview`: the GitHub provider asks GitHub which listed repositories have a custom
+social preview, the hub keeps a copy of each custom image (PNG, JPEG, GIF or WebP, at most 1 MiB), K1 gives it as
+`ProjectRepository.preview`, `anima project get` gives its type and size, and the Projects screen shows it in the box of the
+project and in its folder. The tests used a GitHub double. They did not prove: the answer of the real GitHub GraphQL API,
+the real image host `repository-images.githubusercontent.com` (also for a private repository), and the look of a real
+image in the Tauri window.
+
+Do these steps with a hub that has a GitHub connection, and a repository of that connection that has no custom social preview.
+
+1. On GitHub, open Settings of the repository, and under "Social preview" upload a PNG image. Expected: GitHub shows the
+   image.
+2. Run `anima project get <project>` after the next sync of the hub. Expected: the line "Preview" says
+   "custom image (PNG, n KiB)".
+3. Open Projects in the desktop application, with "Group" chosen. Expected: the box of the project shows the image, cut to
+   a square, in place of the logo of its language. In a folder, the small box shows the same image.
+4. Do steps 1 to 3 again for a private repository. Expected: the same result.
+5. On GitHub, remove the social preview. After the next sync, run `anima project get <project>`. Expected: "Preview" says
+   "-", and the box of the project shows the logo of its language, or of git, again.
+
+Result: Open.
+
 ## HT-366 — A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220)
 
 Status: Open. Related: TH220 of [agent-threads.md](proposals/agent-threads.md), R-782, K12 Sections 10 and 14 of
@@ -10858,3 +10885,129 @@ second user account on that computer; a shell with `psql` on the database of the
 11. Stop the listener (Ctrl+C). Run `anima model address revoke --device <identifier>`, then
     `anima model address run`. Expected: it ends with "Register the model address for this hub first.", and the item
     of step 1 is gone from the key store.
+
+## HT-373 — A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221)
+
+Status: Open. Related: TH221 and TH224 of [agent-threads.md](proposals/agent-threads.md), THR-291, R-800.
+
+Built on the branch `bots/th221-any-device`, in the hub only. `makeBot` and `changeBot` keep `anyDevice`
+(migration `1105_bots_any_device.sql`), and `BotPlace.anyDevice` shows it. At each run the hub picks the machine
+(`crates/hub/src/fleet/agent_threads/any_device.rs`, `crates/hub/src/fleet/bots/runs/anywhere.rs`). It picks among the
+hub runner and the nodes that offer the project for the program, that are on, that take work and whose account is not at
+a limit: first the fewest active runs and threads, then the oldest last run of this bot, then the hub, then the lowest
+device. When no machine can take the run, the time waits with `NO_MACHINE`. `startAgentSession` with `anyDevice: true`
+picks the same way (`.../graphql/remote/session_start/anywhere.rs`). When no machine can take the session, it is refused
+with `UNAVAILABLE: No machine can take this session now.` The tests use a fake runner and a fake node. They do not
+cover real load, real limit windows, two real daemons that offer the same project, or the times of a real schedule.
+`anima code bot make` and `change` take `--any-device`, and `anima code sessions start` takes `--any-device`
+with `--hub-load`. The MCP tools `anima_bot_make`, `anima_bot_change` (`anyDevice`) and `anima_code_session_start`
+(`any_device`) take it too; that tool never accepts the load of the hub.
+
+1. On a hub with a hub runner and two enrolled nodes, A and B, offer one project for Claude Code on A and on B. Make a
+   bot with `anyDevice: true` (GraphQL `makeBot`) for that project, confirm its terms and trigger it.
+   Do the same with `anima code bot make --any-device` and the other flags of the bot.
+   Expected: the run starts on the hub or on the node with the fewest active runs and threads;
+   `anima code bot show` shows the place "any device".
+2. Start a long thread on A and on the hub, and trigger the bot again.
+   Expected: the run starts on B.
+3. Turn A and B off (their switch "off") and stop the hub runner. Trigger the bot again.
+   Expected: the time waits with the reason `NO_MACHINE`; when B is on again, the next tick starts the run on B.
+4. Stop the bot while its run is on B.
+   Expected: the stop goes to B (the same as a bot placed on B); the run ends there.
+5. Run `anima code sessions start --any-device --hub-load --program claude_code --project <host/owner/name>
+   --prompt "List the files"`.
+   Expected: the session starts on the machine with the least load. Run it again with `--launch` and the launch ID that
+   the first run printed.
+   Expected: the same session, on the same machine; no second session.
+6. Turn off each machine that offers the project and run the command of step 5 again, with no `--launch`.
+   Expected: `UNAVAILABLE` with the message "No machine can take this session now."
+7. Read the logs of the hub and of both daemons.
+   Expected: no instructions, no prompt and no token in any of them.
+
+Result: Open.
+
+## HT-375 — Import the bots of other apps, and export an Anima bot (TH222)
+
+Status: Open. Related: TH222 of [agent-threads.md](proposals/agent-threads.md), THR-292, R-800.
+
+Built on the branch `bots/th222-import`. The hub (`crates/hub/src/fleet/bots/import/`) reads the definitions of
+another app and answers `botImportPreview` with drafts and "Stays behind"; `botExport` writes the Anima bot file
+(`anima.bot/1`). A reader takes only the name, the instructions, the program, the schedule with its time zone and the
+events; it names each other field in `leftOut` and never shows its value. It never opens a file whose name may hold a
+secret (`.env*`, `auth*.json`, a name with `token` or `credential`, `*.pem`, `*.key`, anything under `credentials/`,
+`sessions/` or `vault/`). A repository or a link is read through the GitHub App of the hub, at most 40 files.
+`anima code bot import <source> [PATH...] [--repository <id>] [--link <url>]` reads local files on the computer of the
+command and sends only the files of the source; `anima code bot export <bot> [--out FILE]` writes the file. The MCP
+tool `anima_bot_import_preview` takes a repository or a link only. The tests used made-up fixtures for each source, a
+scripted GitHub and a scripted hub. They did not read the files that the real apps write today, a real repository
+through a real GitHub App, or a real file system with links and large folders.
+
+Steps, with a hub and `anima` of the branch, signed in, a project whose repository the GitHub App of the hub reads,
+and one real definition of each app (copy them into a scratch folder first; put a made-up value such as
+`made-up-secret-1234` in each `env`, `headers`, `mcpServers` and `secrets` field):
+
+1. Run `anima code bot import claude-code-agent <repository folder>`.
+   Expected: one row for each agent in `.claude/agents/`; "STAYS BEHIND" names `model`, `tools` and the other fields;
+   the made-up value is not in the output.
+2. Do step 1 for `codex-agent`, `grok-agent`, `copilot-agent` and `opencode-agent` with their folders, and for
+   `github-workflow` with a folder that holds a workflow of claude-code-action or codex-action.
+   Expected: each agent and each workflow gives a draft; a workflow names `secrets.<NAME>` in "STAYS BEHIND", never
+   the value; a workflow of another action is "not imported".
+3. Run it for `hermes` with a Hermes profile folder (SOUL.md and cron/jobs.json), for `openclaw` with a workspace,
+   and for `orca` with an exported bot package.
+   Expected: one draft for each job or schedule with its schedule and time zone; a turned-off job and a job that runs
+   a script are "not imported" with the reason; `.env` and `auth-profiles.json` are "not read: may hold a secret".
+4. Put a `.env` file and a link to a file outside the folder into `.claude/agents/`, and run step 1 again.
+   Expected: the `.env` is "not read: may hold a secret", the link is "a link, which anima does not follow".
+5. Run `anima code bot import github-workflow --repository <repository ID>` and
+   `anima code bot import claude-code-agent --link https://github.com/<owner>/<repo>/tree/<branch>/.claude/agents`.
+   Expected: the same drafts as for the local folder. A link to a repository that the GitHub App does not read is
+   "not found"; a link to another host is refused.
+6. In an MCP client, call `anima_bot_import_preview` with `source` `GITHUB_WORKFLOW` and the repository ID.
+   Expected: the same drafts; the tool takes no file text.
+7. Run `anima code bot export <bot> --out bot.json`, then `anima code bot import anima bot.json`.
+   Expected: the draft has the name, the program, the instructions, the schedule and the events of the bot.
+8. Read the log of the hub and the audit log for the time of the steps.
+   Expected: no instructions, no text of a file and no made-up value.
+
+## HT-374 — The bot sheet, the import and the start of a session on real computers (TH223)
+
+Status: Open. Related: TH223 of [agent-threads.md](proposals/agent-threads.md), THR-291 to THR-293, version 8 of the
+mockup [code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th223-bot-form`, in `apps/client/src/lib/code/bots/` (the sheet New bot, the menu of the
+"+", the import and its review, Export on the page of a bot), `apps/client/src/lib/code/pickers/` (Runs on, Repository
+and Program) and `apps/client/src/lib/code/sessions/start/` (the start of a session in the composer). The tests drove
+the logic in jsdom and the screens were pictured in Chromium with a synthetic hub and invented data. They did not
+prove: the look and the feel in the Tauri window of macOS and of Linux, the menu at 720 px, the phone, a real hub with
+real nodes, the folder chooser of the operating system for an import, and the download of an exported bot file.
+
+Do these steps in the desktop application, signed in to a hub with at least two nodes, a project group with two
+repositories, and Claude Code installed on a node.
+
+1. In Code, press the "+" of Bots. Expected: a menu opens under the "+" at the press of the button, with Start from
+   scratch, Open a bot file…, From a link… and Import from another app…; Esc closes it and the focus goes back to the "+".
+2. Choose Start from scratch. Type a name and what the bot does. Expected: the sheet ends under its footer with no empty
+   field; the mark shows the first letter; the handle reads "@anima-<name> on GitHub".
+3. Open Runs on with the keyboard (Tab to it, then Down). Expected: Any device, the hub with its state, then the nodes with
+   their system mark and Up or Down; the arrows move, Enter chooses, Esc closes and gives the focus back to the chip. Choose
+   a node. Expected: it lists the folders of the repository on that node; choose one.
+4. Open Repository and type a part of a name. Expected: the repositories are grouped by project group, Ungrouped last; an
+   archived repository is not listed; Enter takes the first match.
+5. Press On a schedule…, set a time and days, then press Ctrl and Enter (⌘ and Enter on a Mac). Expected: the bot is made
+   and its page opens; nothing above the schedule moved when it opened.
+6. Make a bot on Any device while no node can take a run. Expected: its row says "Waiting: no machine can take the run".
+7. On the page of a bot, open its menu and choose "Export the bot file". Expected: a file `<name>.anima-bot.json` is saved;
+   it holds no token, key or sign-in.
+8. Press "+" of Bots, then Import from another app…, then Claude Code agents, and choose a `.claude/agents` folder that
+   also holds a `.env` file. Expected: the review lists one bot for each agent; "Stays behind" names the fields that do not
+   come across; the `.env` file is not sent (the log of the hub has no line with its name). Choose a repository and press
+   Make. Expected: each bot is made and waits for the confirmation of its terms.
+9. Press the "+" of Sessions. Expected: the composer opens in the main column with "What should we build on Any device?",
+   the chips Runs on and Repository beside the paperclip, and the warning of the load of the hub. Send with the warning
+   not checked. Expected: the send is refused with words; check it, choose a repository, and send. Expected: the session
+   starts, and its thread opens.
+10. Repeat steps 1 to 4 and 9 in the light theme, at a window 720 px wide, and on a phone. Expected: no text is cut, the
+    popovers stay in the window, and each control has a target of at least 44 px on the phone.
+
+Result: Open.

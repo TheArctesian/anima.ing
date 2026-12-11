@@ -234,7 +234,7 @@ async fn thr_264_bot_change_on_hub_moves_the_bot_to_the_hub_and_keeps_the_global
     let hub = FakeHub::start().await;
     listed(&hub);
     let mut node = bot("WAITING", 3);
-    node["place"] = json!({ "deviceId": "device-1", "folder": "/srv/anima" });
+    node["place"] = json!({ "anyDevice": false, "deviceId": "device-1", "folder": "/srv/anima" });
     hub.answer("BotGet", data(json!({ "bot": node })));
     hub.answer("BotChange", data(json!({ "changeBot": bot("WAITING", 4) })));
     let run = signed_in()

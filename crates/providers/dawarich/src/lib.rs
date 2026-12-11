@@ -33,6 +33,8 @@ pub const DECLARATION: Declaration = Declaration {
     poll_interval_seconds: 900,
     api_base: "",
     changes: None,
+    queries: &[],
+    asset_hosts: &[],
 };
 
 fn since(state: &Value) -> i64 {

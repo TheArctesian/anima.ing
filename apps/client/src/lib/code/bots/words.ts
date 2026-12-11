@@ -34,8 +34,9 @@ const DAY_WORDS: Readonly<Record<BotWeekday, string>> = {
 
 export const WEEKDAYS: readonly BotWeekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-/** Where a run goes, in words: "the hub", or the name of the node. */
+/** Where a run goes, in words: "any device", "the hub", or the name of the node. */
 export function placeName(bot: Pick<Bot, 'place'>, nodes: ReadonlyMap<string, string>): string {
+  if (bot.place.anyDevice) return 'any device';
   const device = bot.place.deviceId;
   return device === null ? 'the hub' : (nodes.get(device) ?? 'its node');
 }
@@ -64,6 +65,7 @@ interface ReasonFacts {
 }
 
 const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
+  NO_MACHINE: () => 'Waiting: no machine can take the run',
   TERMS_NOT_CONFIRMED: () => 'Waits for your confirmation',
   NODE_DOWN: ({ place }) => `Waits for ${place}`,
   LIMITED: ({ until, zone }) => (until === null ? 'Waits for the limit' : `Waits for the limit: resets at ${clock(until, zone)}`),
@@ -90,6 +92,13 @@ const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
 export function reasonWords(reason: BotReason, place: string, until: Date | null, zone: string): string {
   return REASONS[reason]({ place, until, zone });
 }
+
+/** The short words of each event on its toggle of "Runs when" (THR-293); the long words say what it is. */
+export const EVENT_CHIPS: Readonly<Record<BotEventKind, string>> = {
+  MENTION: '@mentioned',
+  LABEL: 'Labelled',
+  FAILED_WORKFLOW_RUN: 'CI fails',
+};
 
 /** The words of one event of GitHub that starts a run (THR-267, OD-THR129). */
 export function eventWords(kind: BotEventKind, handle: string): string {

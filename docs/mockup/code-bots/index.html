@@ -211,6 +211,62 @@ pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 table.tbl { border-collapse: collapse; font-size: 13px; color: #c9ccd1; margin-top: 8px; }
 table.tbl td, table.tbl th { border-bottom: 1px solid #2c3036; padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
 table.tbl th { color: #a4a8b0; font-weight: 500; }
+
+/* Version 8 (2026-12-10, THR-291 to THR-293, TH223): the "+" menu of Bots, the sheet New bot with its chips, the pickers
+   Runs on and Repository, the review of an import, and the start of a session in the composer. Same tokens as above. */
+.v8 { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 24px; }
+.v8 .v-pane { position: relative; flex: none; }
+.v8 .v-menu, .v8 .v-pop { background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 4px; box-shadow: 0 12px 32px rgba(0,0,0,.45); font-size: 13px; }
+.v8 .v-menu { min-width: 216px; }
+.v8 .v-mi, .v8 .v-pi { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); }
+.v8 .v-mi.on, .v8 .v-pi.on { background: var(--surface-selected); }
+.v8 .v-sep { height: 1px; background: var(--border-subtle); margin: 4px 8px; }
+.v8 .v-pi .s { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-tertiary); }
+.v8 .v-pi .sub { display: block; font-size: 12px; color: var(--text-tertiary); }
+.v8 .v-pi.off { color: var(--text-quiet); }
+.v8 .v-gh { font-size: 12px; color: var(--text-tertiary); padding: 8px 8px 2px; }
+.v8 .v-mono { font-family: var(--mono); font-size: 13px; }
+.v8 .v-search { display: flex; gap: 8px; align-items: center; margin: 2px 2px 6px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text-tertiary); background: var(--surface-base); }
+.v8 .v-sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--up); }
+.v8 .v-sdot.down { background: var(--down); }
+.v8 .v-sheet { width: 512px; background: var(--surface-raised); border-radius: 8px; box-shadow: 0 24px 60px rgba(0,0,0,.5); padding: 20px; display: grid; gap: 12px; }
+.v8 .v-sheet h4 { margin: 0; font-size: 16px; font-weight: 500; }
+.v8 .v-id { display: flex; gap: 12px; align-items: center; }
+.v8 .v-mark { width: 44px; height: 44px; border-radius: var(--radius); background: linear-gradient(135deg, #5e81ac, var(--accent)); display: grid; place-items: center; color: var(--on-accent); font-size: 16px; }
+.v8 .v-name { font-size: 20px; font-weight: 500; }
+.v8 .v-handle { font-family: var(--mono); font-size: 12px; color: var(--text-tertiary); }
+.v8 .v-ta { min-height: 88px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius); background: var(--surface-base); color: var(--text-secondary); }
+.v8 .v-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.v8 .v-chip { display: inline-flex; gap: 6px; align-items: center; height: 30px; padding: 0 10px; border: 1px solid var(--border-subtle); border-radius: 999px; font-size: 13px; }
+.v8 .v-chip .q { color: var(--text-tertiary); }
+.v8 .v-chip.sel { border-color: var(--accent); }
+.v8 .v-chip .i { width: 14px; height: 14px; }
+.v8 .v-lbl { font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+.v8 .v-tog { display: inline-flex; gap: 6px; align-items: center; height: 28px; padding: 0 10px; margin-right: 6px; border: 1px solid var(--border-subtle); border-radius: var(--radius); font-size: 13px; color: var(--text-secondary); }
+.v8 .v-tog.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.v8 .v-note { font-size: 12px; color: var(--text-tertiary); }
+.v8 .v-foot { display: flex; gap: 12px; align-items: center; }
+.v8 .v-foot .ghost { color: var(--text-secondary); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.v8 .v-foot .end { margin-left: auto; display: flex; gap: 8px; }
+.v8 .v-btn2, .v8 .v-cta { height: 32px; padding: 0 12px; border-radius: var(--radius); display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
+.v8 .v-cta { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.v8 .v-cta kbd { font: 11px var(--mono); padding: 1px 4px; border-radius: 3px; background: var(--surface-sunken); color: var(--text-secondary); }
+.v8 .v-draft { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 12px; display: grid; gap: 6px; font-size: 13px; }
+.v8 .v-draft .h { display: flex; gap: 8px; align-items: center; }
+.v8 .v-draft .h .s { margin-left: auto; color: var(--text-tertiary); font-size: 12px; }
+.v8 .v-draft .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.v8 .v-draft .two b { display: block; color: var(--text-tertiary); font-weight: 500; }
+.v8 .v-small { width: 20px; height: 20px; border-radius: 3px; background: linear-gradient(135deg, #5e81ac, var(--accent)); color: var(--on-accent); display: grid; place-items: center; font-size: 11px; }
+.v8 .v-start { width: 640px; display: grid; gap: 12px; }
+.v8 .v-start h4 { margin: 0; text-align: center; font-size: 28px; font-weight: 400; }
+.v8 .v-start h4 u { text-decoration: none; border-bottom: 1px dotted var(--text-tertiary); font-weight: 500; }
+.v8 .v-start .sub2 { text-align: center; font-size: 13px; color: var(--text-tertiary); margin-top: -6px; }
+.v8 .v-warnbox { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--warning); border-radius: var(--radius); font-size: 13px; }
+.v8 .v-comp { border: 1px solid var(--border-subtle); border-radius: var(--radius); background: var(--surface-raised); padding: 16px 8px 8px; }
+.v8 .v-comp .ph { color: var(--text-tertiary); padding: 0 8px 20px; }
+.v8 .v-comp .bar { display: flex; gap: 6px; align-items: center; }
+.v8 .v-comp .model { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.v8 .v-round { width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--surface-sunken); display: grid; place-items: center; }
 </style>
 </head>
 <body>
@@ -486,6 +542,65 @@ Starts on. The form of a bot, the confirmation of the terms, the sessions to imp
 session open as dialogs over the page. Sessions lists the imported sessions of other computers, with the node first on the second
 line; a session whose node is down opens to "On &lt;node&gt;, which is down", and one that the node does not share to "Not shared on
 &lt;node&gt;". The phone shows Bots after Needs you, and a row opens its Home as a sheet.</figcaption></figure>
+
+<figure><p class="label">Desktop · version 8 · the "+" of Bots, New bot, Runs on, Repository, the review of an import, the start of a session</p><div class="frame-wrap"><div class="app v8">
+<div class="v-pane"><div class="v-menu" role="menu">
+<div class="v-mi on"><svg class="i"><use href="#plus"/></svg>Start from scratch</div>
+<div class="v-sep"></div>
+<div class="v-mi"><svg class="i"><use href="#files"/></svg>Open a bot file…</div>
+<div class="v-mi"><svg class="i"><use href="#globe"/></svg>From a link…</div>
+<div class="v-mi"><svg class="i"><use href="#download"/></svg>Import from another app…</div>
+</div></div>
+<div class="v-pane"><div class="v-sheet">
+<h4>New bot</h4>
+<div class="v-id"><div class="v-mark">R</div><div><div class="v-name">release-notes</div><div class="v-handle">@anima-release-notes on GitHub</div></div></div>
+<div class="v-ta">Write the release notes from the merged pull requests of the week, and open a PR with them.</div>
+<div class="v-chips"><span class="v-chip"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code</span><span class="v-chip sel"><svg class="i"><use href="#server"/></svg><span class="q">on</span>The hub</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>Choose a repository</span></div>
+<div class="v-lbl">Runs when</div>
+<div><span class="v-tog on">@mentioned</span><span class="v-tog">Labelled</span><span class="v-tog">CI fails</span><span class="v-tog"><svg class="i"><use href="#clock"/></svg>On a schedule…</span></div>
+<div class="v-note">Anima.ing starts the Claude Code you installed, signed in with your own account. Claude plans are meant for one person's ordinary use. For heavy or unattended runs, Anthropic recommends an API key.</div>
+<div class="v-foot"><span class="ghost"><svg class="i"><use href="#files"/></svg>Template</span><span class="ghost">Workers 2 <svg class="i"><use href="#down"/></svg></span><span class="end"><span class="v-btn2">Cancel</span><span class="v-cta">Create <kbd>Ctrl ↵</kbd></span></span></div>
+</div>
+<div class="v-pop" role="listbox" style="position:absolute;left:170px;top:268px;width:300px">
+<div class="v-pi"><svg class="i"><use href="#grid"/></svg><span>Any device<span class="sub">The hub picks the least busy of these</span></span></div>
+<div class="v-sep"></div>
+<div class="v-pi on"><svg class="i"><use href="#server"/></svg>The hub<span class="s"><span class="v-sdot"></span>Ready <svg class="i"><use href="#check"/></svg></span></div>
+<div class="v-pi"><svg class="os"><use href="#os-mac"/></svg>macbook-pro<span class="s"><span class="v-sdot"></span>Up</span></div>
+<div class="v-pi"><svg class="os"><use href="#os-linux"/></svg>pop-os<span class="s"><span class="v-sdot"></span>Up</span></div>
+<div class="v-pi off"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="s"><span class="v-sdot down"></span>Down</span></div>
+</div></div>
+<div class="v-pane"><div class="v-pop" role="listbox" style="width:320px">
+<div class="v-search"><svg class="i"><use href="#search"/></svg>Search repositories</div>
+<div class="v-gh">Operations</div><div class="v-pi"><span class="v-mono">acme/deploy</span></div>
+<div class="v-gh">Product</div><div class="v-pi on"><span class="v-mono">acme/anima</span><span class="s"><svg class="i"><use href="#check"/></svg></span></div><div class="v-pi"><span class="v-mono">acme/anima-link</span></div><div class="v-pi"><span class="v-mono">acme/anima-site</span></div>
+<div class="v-gh">Ungrouped</div><div class="v-pi"><span class="v-mono">stephen/spikes</span></div>
+</div></div>
+<div class="v-pane"><div class="v-sheet">
+<h4>Review the bots</h4>
+<div class="v-chips"><span class="v-note">Each bot goes to</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>acme/anima</span><span class="v-chip"><svg class="i"><use href="#server"/></svg><span class="q">on</span>The hub</span></div>
+<div class="v-draft"><div class="h"><svg class="i"><use href="#check"/></svg><span class="v-small">T</span>triage<span class="s">Claude Code</span></div><span class="v-handle">.claude/agents/triage.md</span><div class="two"><span><b>Comes across</b>Name · What it does · Claude Code · @mentioned</span><span><b>Stays behind</b>tools: Bash(git:*) · model: opus</span></div></div>
+<div class="v-draft"><div class="h"><svg class="i"><use href="#check"/></svg><span class="v-small">R</span>release-notes<span class="s">Claude Code</span></div><span class="v-handle">.claude/agents/release-notes.md</span><div class="two"><span><b>Comes across</b>Name · What it does · Claude Code · Fri at 09:00 (UTC)</span><span><b>Stays behind</b>Nothing</span></div></div>
+<div class="v-note">Each bot waits until you confirm its terms. No trigger runs before that.</div>
+<div class="v-foot"><span class="end"><span class="v-btn2">Back</span><span class="v-cta">Make 2 bots</span></span></div>
+</div></div>
+<div class="v-pane"><div class="v-start">
+<h4>What should we build on <u>Any device</u>?</h4>
+<div class="sub2">The hub makes a worktree of the repository for the session.</div>
+<div class="v-warnbox"><span>☐</span><span>A session on the hub uses the processor and the memory of the hub, which also runs the database and the hub program. On this hub, a session can make the hub slow. I understand this.</span></div>
+<div class="v-comp"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="bar"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="v-chip"><svg class="i"><use href="#grid"/></svg><span class="q">on</span>Any device</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>acme/anima</span><span class="model"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="v-round"><svg class="i"><use href="#up"/></svg></span></div></div>
+</div></div>
+</div></div>
+<figcaption><b>Making bots and starting sessions (version 8, built: TH223).</b> The "+" of Bots opens a menu: Start from scratch,
+Open a bot file (an Anima bot file, in place of a list of templates), From a link (a GitHub file or folder) and Import from another
+app. New bot is a sheet: the mark and the name, the handle on GitHub, What it does, then the chips Program, Runs on and Repository,
+the toggles of Runs when (@mentioned, Labelled, CI fails, On a schedule…, which opens the time, the days and the zone), the terms
+in one quiet paragraph, and a footer with Template, Workers (with the caution at 16), Cancel and Create (Ctrl or ⌘ and Enter).
+Runs on lists Any device, the hub with its state, then the nodes by name with their state; a node then offers its folders of the
+repository. Repository groups the repositories by project group, Ungrouped last, with search; an archived or gone repository is not
+listed. The import reads the files of ten apps from this computer, a repository or a link; the review sets one repository and one
+place for all, a name for each, and shows what comes across and what stays behind. The start of a session has no dialog: the "+" of
+Sessions opens the composer with Runs on and Repository beside the paperclip; on the hub or any device the warning of the load of
+the hub must be checked first. The program is the composer's own model picker, with the default model of each program.</figcaption></figure>
 
 <figure><p class="label">Phone · 430 × 932 · the Code tab, and a thread</p><div class="row3"><div class="app phone">
 <div class="sbar">9:41</div>
