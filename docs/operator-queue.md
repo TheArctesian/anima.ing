@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (353)
+## 4. Checks that only the operator can do (354)
 
 | Check | What |
 | --- | --- |
@@ -232,6 +232,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-228 | Settings navigation and editable file |
 | HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-378 | The last picture under the end panel (SES-END, RA-088) |
+| HT-381 | Screen sharing from the command line (LVS-W4) |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
