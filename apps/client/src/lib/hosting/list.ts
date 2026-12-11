@@ -130,7 +130,7 @@ export function needingYou(places: readonly Place[], view: View): number {
 function applicationRows(place: Place, view: View): readonly ApplicationRow[] {
   if (view === 'containers') return individualRows(place);
   const rows = memberships(place.containers).flatMap((group) => groupedRow(place, group) ?? []);
-  return rows.sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
+  return rows.sort((a, b) => Number(b.grouped) - Number(a.grouped) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 }
 
 function groupedRow(place: Place, group: Membership): ApplicationRow | undefined {

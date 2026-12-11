@@ -94,11 +94,12 @@
             <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
-            {#if row.grouped}
+            {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
               <!-- HOST-030: where the project was started from, as Docker says; read only. -->
               <tr class="inner started">
                 <th scope="row" colspan="4"><span class="line">
-                  <span class="path">Selection ID <code>{row.selectionId}</code></span>
+                  {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
+                  {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
                   {#if row.folder !== null || row.files.length > 0}
                     <span class="sub">Started by Compose</span>
                     {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
