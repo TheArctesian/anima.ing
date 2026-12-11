@@ -1,6 +1,7 @@
 use futures_util::{StreamExt as _, stream};
 use serde::Serialize;
 
+use super::Machine;
 use super::documents::{
     ApplicationInventory, ApplicationMachines, application_inventory, application_machines,
 };
@@ -39,11 +40,6 @@ pub(crate) struct MachineError {
     pub machine: Option<String>,
     pub code: String,
     pub reason: String,
-}
-
-struct Machine {
-    id: String,
-    name: Option<String>,
 }
 
 pub(crate) async fn list(
@@ -123,7 +119,7 @@ async fn read(hub: &Hub, machine: &Machine) -> Result<Vec<Application>, Failure>
         device_id: machine.id.clone(),
     };
     let rows = hub.run::<ApplicationInventory>(variables).await?.containers;
-    Ok(applications(rows, &machine.id, machine.name.as_deref()))
+    Ok(applications(rows, machine))
 }
 
 async fn exact_target(hub: &Hub, target: &str) -> Result<Machine, Failure> {

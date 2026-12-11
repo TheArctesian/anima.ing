@@ -14,6 +14,11 @@ use crate::output::{Cell, Table};
 use reading::{Filter, Inventory};
 use rows::{Application, Kind};
 
+struct Machine {
+    id: String,
+    name: Option<String>,
+}
+
 #[derive(Debug, clap::Subcommand)]
 pub enum ApplicationCommand {
     /// List observed managed applications, unmanaged Compose projects, and standalone containers.

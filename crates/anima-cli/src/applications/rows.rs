@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::Machine;
 use super::documents::application_inventory::{
     ApplicationInventoryContainers as Container, ContainerHealth, ContainerState,
 };
@@ -91,8 +92,7 @@ impl Identity {
     fn application(
         &self,
         rows: &[Container],
-        device: &str,
-        machine: Option<&str>,
+        machine: &Machine,
         whole_project: bool,
     ) -> Application {
         let kind = self.kind();
@@ -111,8 +111,8 @@ impl Identity {
         };
         Application {
             selection_id: self.selection(),
-            device_id: device.to_owned(),
-            machine: machine.map(str::to_owned),
+            device_id: machine.id.clone(),
+            machine: machine.name.clone(),
             managed_application_id: match self {
                 Self::Managed(id) => Some(id.clone()),
                 _ => None,
@@ -135,11 +135,7 @@ impl Identity {
     }
 }
 
-pub(crate) fn applications(
-    containers: Vec<Container>,
-    device: &str,
-    machine: Option<&str>,
-) -> Vec<Application> {
+pub(super) fn applications(containers: Vec<Container>, machine: &Machine) -> Vec<Application> {
     let mut groups: BTreeMap<Identity, Vec<Container>> = BTreeMap::new();
     let mut projects = BTreeMap::<String, usize>::new();
     for container in containers {
@@ -160,7 +156,7 @@ pub(crate) fn applications(
                 && members
                     .iter()
                     .all(|member| member.compose_project.as_ref() == project);
-            identity.application(&members, device, machine, whole_project)
+            identity.application(&members, machine, whole_project)
         })
         .collect();
     rows.sort_by(|a, b| (&a.name, &a.selection_id).cmp(&(&b.name, &b.selection_id)));
