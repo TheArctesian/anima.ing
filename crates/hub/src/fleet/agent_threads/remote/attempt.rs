@@ -141,7 +141,7 @@ async fn original(
         return Err(Error::Refused("WRONG_DEVICE"));
     }
     let launch = store::launch(conn, owner.account, request.launch).await?;
-    if launch.device_id != owner.device || launch.device_removed_at.is_some() {
+    if launch.device_id != Some(owner.device) || launch.device_removed_at.is_some() {
         return Err(Error::Refused("LAUNCH_UNKNOWN"));
     }
     if request.work != launch.work_id || request.attempt != 1 {

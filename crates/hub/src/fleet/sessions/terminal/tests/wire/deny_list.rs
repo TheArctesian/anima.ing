@@ -53,7 +53,7 @@ async fn refused_at(pool: &PgPool, host: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_a_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) {
@@ -61,7 +61,7 @@ async fn r_030_a_host_literal_in_the_deny_list_is_503_and_never_reached(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_a_name_resolving_into_the_deny_list_is_503_and_never_reached(pool: PgPool) {
@@ -69,7 +69,7 @@ async fn r_030_a_name_resolving_into_the_deny_list_is_503_and_never_reached(pool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_the_ipv4_mapped_form_of_a_denied_address_is_503_and_never_reached(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn r_030_the_ipv4_mapped_form_of_a_denied_address_is_503_and_never_reached
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_a_host_outside_the_deny_list_still_opens(pool: PgPool) {

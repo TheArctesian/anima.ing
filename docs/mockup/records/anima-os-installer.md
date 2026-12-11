@@ -12,3 +12,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 2026-11-24 source polish: native hero motion changed from a continuous loop to a 650 ms entrance, stopping while hidden or reduced-motion is selected. Welcome/completion copy now names the applications/agents node role and first-boot sign-in. Static mockup imagery does not represent a motion measurement; native visual comparison remains deferred.
 
 2026-12-08 OS3-R17: the Storage step shows why a disk is excluded and lists a disk with old LVM or RAID volumes as selectable after a confirmation dialog that says the old volumes are stopped and erased. The mockup now has one such disk and the reason on the excluded row. The native page was not run on a screen; human check HT-328.
+
+2026-12-09 OS3-R21: the Review step has a Graphics row with the GPU profiles that the installer found (for example
+"AMD drivers only", or "No GPU drivers needed"); the mockup shows the AMD case. The native page was not built or run
+on a screen; the human check of the hardware profiles covers it.

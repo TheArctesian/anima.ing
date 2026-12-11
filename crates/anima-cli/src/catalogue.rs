@@ -1,8 +1,10 @@
-//! `anima catalogue`: the catalogue of applications that ships with Anima (HOST-047, CMD-030).
+//! `anima catalogue`: the catalogue of applications that ships with Anima (HOST-047, CMD-030), and
+//! the GPU hardware profiles of Anima OS (AOS-051).
 
 pub mod documents;
 pub mod install;
 pub mod list;
+pub mod profiles;
 pub mod show;
 
 use crate::failure::Failure;
@@ -22,6 +24,10 @@ pub enum CatalogueCommand {
     /// Ask the hub to install one entry on a device. The hub refuses today and says why; the
     /// exit status is 1.
     Install(install::InstallArgs),
+    /// List the GPU hardware profiles of Anima OS: name, vendor, PCI vendor, the firmware
+    /// folders and the graphics packages of each module of `os/profiles/`. For Anima OS only;
+    /// nothing here changes a device.
+    Profiles(profiles::ProfilesArgs),
 }
 
 impl CatalogueCommand {
@@ -34,6 +40,7 @@ impl CatalogueCommand {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
             Self::Install(args) => args.run(invocation).await,
+            Self::Profiles(args) => args.run(invocation).await,
         }
     }
 }

@@ -10,14 +10,14 @@ use crate::config::agent_usage::UsageSettings;
 
 const MARKER: &str = "MARKER-7f3a9c-SECRET";
 
-fn claude_line(cwd: &Path, output: u64) -> String {
+pub(super) fn claude_line(cwd: &Path, output: u64) -> String {
     format!(
         r#"{{"type":"assistant","timestamp":"2026-11-08T09:00:00Z","cwd":"{}","message":{{"model":"claude-opus-5-5","content":[{{"type":"text","text":"{MARKER}"}}],"usage":{{"output_tokens":{output}}}}}}}"#,
         cwd.display().to_string().replace('\\', "/")
     )
 }
 
-fn codex_meta(id: &str, parent: Option<&str>, cwd: &Path) -> String {
+pub(super) fn codex_meta(id: &str, parent: Option<&str>, cwd: &Path) -> String {
     let parent = parent.map_or(String::new(), |p| format!(r#","parent_thread_id":"{p}""#));
     format!(
         r#"{{"timestamp":"2026-11-08T10:00:00Z","type":"session_meta","payload":{{"id":"{id}","cwd":"{}"{parent}}}}}"#,
@@ -25,9 +25,9 @@ fn codex_meta(id: &str, parent: Option<&str>, cwd: &Path) -> String {
     )
 }
 
-const CODEX_CALL: &str = r#"{"timestamp":"2026-11-08T10:00:01Z","type":"response_item","payload":{"type":"function_call"}}"#;
+pub(super) const CODEX_CALL: &str = r#"{"timestamp":"2026-11-08T10:00:01Z","type":"response_item","payload":{"type":"function_call"}}"#;
 
-fn write(path: &Path, lines: &[String]) {
+pub(super) fn write(path: &Path, lines: &[String]) {
     fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
     let mut text = lines.join("\n");
     text.push('\n');
@@ -42,17 +42,17 @@ fn append(path: &Path, line: &str) {
     writeln!(file, "{line}").expect("appended");
 }
 
-fn scan(sessions: &mut AgentSessions) -> Vec<SessionDay> {
+pub(super) fn scan(sessions: &mut AgentSessions) -> Vec<SessionDay> {
     sessions.scan(&AtomicBool::new(false))
 }
 
-fn find<'a>(days: &'a [SessionDay], source: Source, id: &str) -> &'a SessionDay {
+pub(super) fn find<'a>(days: &'a [SessionDay], source: Source, id: &str) -> &'a SessionDay {
     days.iter()
         .find(|day| day.source == source && day.id == id)
         .expect("the session")
 }
 
-fn home() -> tempfile::TempDir {
+pub(super) fn home() -> tempfile::TempDir {
     let home = tempfile::tempdir().expect("a home");
     let root = home.path();
     let app = root.join("code/app");
@@ -94,7 +94,7 @@ fn home() -> tempfile::TempDir {
     home
 }
 
-fn settings(home: &Path) -> UsageSettings {
+pub(super) fn settings(home: &Path) -> UsageSettings {
     UsageSettings {
         excluded_folders: vec![home.join("private")],
         ..UsageSettings::default()

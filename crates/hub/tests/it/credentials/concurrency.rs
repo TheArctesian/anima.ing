@@ -53,7 +53,7 @@ async fn advisory_lock_waiter(pool: &PgPool) -> bool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn concurrent_stores_for_one_device_are_serialised(pool: PgPool) {
@@ -98,7 +98,7 @@ async fn concurrent_stores_for_one_device_are_serialised(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn no_device_lock_outlives_its_transaction(pool: PgPool) {
@@ -123,7 +123,7 @@ async fn no_device_lock_outlives_its_transaction(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn clear_waits_for_a_concurrent_store(pool: PgPool) {
@@ -161,7 +161,7 @@ async fn clear_waits_for_a_concurrent_store(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn stores_for_different_devices_do_not_wait(pool: PgPool) {
@@ -183,7 +183,7 @@ async fn stores_for_different_devices_do_not_wait(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn password_store_waits_for_a_concurrent_ssh_store(pool: PgPool) {
@@ -226,7 +226,7 @@ async fn password_store_waits_for_a_concurrent_ssh_store(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ssh_clear_waits_for_a_concurrent_password_store(pool: PgPool) {
@@ -278,7 +278,7 @@ async fn ssh_clear_waits_for_a_concurrent_password_store(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn password_clear_waits_for_a_concurrent_password_store(pool: PgPool) {

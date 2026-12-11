@@ -30,7 +30,7 @@ pub use self::{allowance::RequestReads, pace::KeyChanges};
 pub(super) use self::{
     ancestry::on_default_branch,
     argument::checked,
-    change::{make, send},
+    change::{make, send, send_as},
     checks::{CommitChecksView, commit_checks},
     cursor::{Cut, GITHUB_PAGE, Place, cut},
     failure::{Subject, missing, unusable},

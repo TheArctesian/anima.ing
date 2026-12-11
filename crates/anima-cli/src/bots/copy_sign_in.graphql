@@ -1,0 +1,9 @@
+# `anima code bot copy-sign-in`: the hub copies the sign-in of a program from a node (K8 Section 14,
+# R-770). Person only: a login, browser or command-line token (R-771). The answer holds no value.
+mutation AgentSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) {
+  copyAgentSignInToHub(program: $program, device: $device) {
+    program
+    deviceId
+    copiedAt
+  }
+}

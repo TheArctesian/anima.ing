@@ -37,7 +37,7 @@ async fn attempts(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_007_a_request_that_names_no_loopback_host_is_refused_bare(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     for host in [
@@ -68,7 +68,7 @@ async fn frn_007_a_request_that_names_no_loopback_host_is_refused_bare(pool: PgP
     assert!(device.await.starts_with("HTTP/1.1 403"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_007_a_page_origin_is_refused_before_its_sign_in_counts(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     let body = login_request(None).to_string();
@@ -99,7 +99,7 @@ fn refused_like_a_wrong_password(response: &Value) -> bool {
         && response["errors"][0]["message"] == "The username or password is wrong."
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_007_sec_002_the_link_mode_refuses_an_operator_without_totp(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     access::disable_totp(&pool, USERNAME, start())
@@ -116,7 +116,7 @@ async fn frn_007_sec_002_the_link_mode_refuses_an_operator_without_totp(pool: Pg
     assert!(vps.login(USERNAME, PASSWORD).await["data"]["login"]["token"].is_string());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_007_the_vps_mode_answers_any_host_and_origin(pool: PgPool) {
     let networks = ["127.0.0.0/8".parse().unwrap()];
     access::permit_networks(&pool, &networks).await.unwrap();
@@ -136,7 +136,7 @@ async fn frn_007_the_vps_mode_answers_any_host_and_origin(pool: PgPool) {
     assert_eq!(response.status(), StatusCode::OK);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn frn_007_the_health_probe_passes_the_link_modes_host_rule(pool: PgPool) {
     let hub = serve_linked(&pool).await;
     access::listen::check_health(hub.addr, None).await.unwrap();

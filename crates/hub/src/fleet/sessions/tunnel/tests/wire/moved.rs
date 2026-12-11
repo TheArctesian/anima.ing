@@ -56,7 +56,7 @@ async fn refused_at(pool: &PgPool, protocol: Protocol, changes: &[&str], host: &
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_moved_vnc_password_reaches_no_gateway(pool: PgPool) {
@@ -64,7 +64,7 @@ async fn sec_011_a_moved_vnc_password_reaches_no_gateway(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_standard_security(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_standard_security(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_the_certificate_ignored(
@@ -85,7 +85,7 @@ async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_the_certificate_ig
 
 /// An unchanged host opens whatever its letter case.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_a_password_entered_again_opens_at_the_new_host(pool: PgPool) {
@@ -102,7 +102,7 @@ async fn sec_011_a_password_entered_again_opens_at_the_new_host(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_011_changing_the_host_back_opens_without_a_new_entry(pool: PgPool) {

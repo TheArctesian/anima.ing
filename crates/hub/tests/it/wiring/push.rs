@@ -76,7 +76,7 @@ async fn beats(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_3_a_push_is_answered_inside_the_permitted_networks_and_logged_without_its_token(

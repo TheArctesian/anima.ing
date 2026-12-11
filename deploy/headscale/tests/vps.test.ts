@@ -89,13 +89,14 @@ describe.skipIf(process.platform === "win32")("nftables.conf keeps the VPN addre
     expect(forward.table).toBe("inet anima_filter");
     expect(forward.policy).toBe("accept");
     expect(forward.rules[0]).toBe('oifname "tailscale0" iifname != { "lo", "tailscale0", "docker0", "br-*" } drop');
-    expect(forward.rules.slice(1).filter((rule) => !rule.startsWith("ip saddr $apprise "))).toEqual([]);
+    expect(forward.rules.slice(1).filter((rule) => !rule.startsWith("ip saddr $apprise ") && !rule.startsWith("ip saddr $runner_network "))).toEqual([]);
   });
 
   test("VPS-002/DNS-005: the input chain drops VPN destinations off tailscale0 before any accept but the hub's (VP-13)", () => {
     // VP-13 F4: invalid packets are dropped before the hub's exception can accept one.
-    expect(input.rules.slice(0, 4)).toEqual(["ip saddr $apprise drop", "ct state invalid drop", HUB_SSH, HUB_ECHO_INPUT]);
-    const firstAccept = input.rules.findIndex((rule, index) => index > 3 && rule.endsWith("accept"));
+    // TH214: the runner is dropped as Apprise is, before anything else.
+    expect(input.rules.slice(0, 5)).toEqual(["ip saddr $apprise drop", "ip saddr $runner_network drop", "ct state invalid drop", HUB_SSH, HUB_ECHO_INPUT]);
+    const firstAccept = input.rules.findIndex((rule, index) => index > 4 && rule.endsWith("accept"));
     for (const rule of [`${OFF_VPN} ip daddr 100.64.0.0/10 drop`, `${OFF_VPN} ip6 daddr fd7a:115c:a1e0::/48 drop`]) {
       expect(input.rules.indexOf(rule)).toBeGreaterThanOrEqual(0);
       expect(input.rules.indexOf(rule)).toBeLessThan(firstAccept);

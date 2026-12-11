@@ -39,7 +39,7 @@ fn outcomes(response: &Value) -> Vec<(u64, String, Value)> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_each_pull_request_has_its_outcome_in_order_and_a_failure_does_not_stop_the_rest(
     pool: PgPool,
 ) {
@@ -114,7 +114,7 @@ async fn prj_033_each_pull_request_has_its_outcome_in_order_and_a_failure_does_n
     assert_eq!(recorded, expected, "one entry for each merge sent");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_the_hub_starts_no_merge_90_seconds_after_the_request_began(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
@@ -145,7 +145,7 @@ async fn prj_033_the_hub_starts_no_merge_90_seconds_after_the_request_began(pool
     assert_eq!(audits(&pool).await.len(), 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_a_bulk_merge_takes_1_to_20_pull_requests_each_once(pool: PgPool) {
     let forge = forge(&pool).await;
     let lists = [

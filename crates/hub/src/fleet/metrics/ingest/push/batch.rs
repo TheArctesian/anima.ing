@@ -8,11 +8,17 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::{RefusalCode, ThreadSummaries, ThreadSummariesReceipt, TokenHash},
+    wire::{
+        RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
+        ThreadSummaries, ThreadSummariesReceipt, TokenHash,
+    },
 };
 use sqlx::{PgConnection, PgPool};
 
-use super::samples::Rows;
+use super::{
+    samples::Rows,
+    sign_ins::{AfterCommit, SignInCopies},
+};
 use crate::{
     fleet::{
         agent_threads, agent_usage,
@@ -53,11 +59,29 @@ pub(super) struct Push<'a> {
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
+    /// `None`: the session references are unchanged; `Some`: a greater revision replaces them.
+    pub(super) session_references: Option<&'a SessionReferences>,
+    /// `None`: the sign-in states are unchanged; `Some`: a greater revision replaces them (K8
+    /// Section 14.2).
+    pub(super) sign_ins: Option<&'a SignIns>,
+    /// The owner of the copies of sign-ins; a router without it (a test of metrics alone) keeps
+    /// no sign-in state and names no receipt, so the daemon sends the states again.
+    pub(super) copies: Option<&'a dyn SignInCopies>,
+}
+
+/// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
+pub(super) struct Receipts {
+    pub(super) threads: Option<ThreadSummariesReceipt>,
+    pub(super) sessions: Option<SessionReferencesReceipt>,
+    pub(super) sign_ins: Option<SignInsReceipt>,
+    /// Stops the runs of each copy of a sign-in that a sign-out on the node deleted, after the
+    /// commit (`forgetSignIn`).
+    pub(super) after: Option<AfterCommit>,
 }
 
 pub(super) enum Written {
     /// Stored, with how many of its samples were new.
-    Kept(i64, Option<ThreadSummariesReceipt>),
+    Kept(i64, Receipts),
     /// The source or token changed since the check (`TOKEN_REFUSED`), or it would pass [`MAX_NEW_SERIES`] (`MALFORMED`).
     Refused(RefusalCode),
 }
@@ -109,9 +133,9 @@ pub(super) async fn write(
     if taken.needed {
         events::record(&mut tx, bus, now, need_gone(push.device, push.name)).await?;
     }
-    let receipt = agent_threads::record_announced(&mut tx, push.device, push.agent_threads).await?;
+    let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
-    Ok(Written::Kept(kept, receipt))
+    Ok(Written::Kept(kept, receipts))
 }
 
 async fn write_announcements(
@@ -190,4 +214,33 @@ fn fresh_again(device: DeviceId, name: &str) -> NewEvent {
         message: format!("The daemon on {name} sends metrics again."),
         actor: ActorKind::Hub,
     }
+}
+
+/// Stores the thread summaries, the session references and the sign-in states the batch carries
+/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one.
+async fn record_agents(
+    tx: &mut PgConnection,
+    bus: &Bus,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<Receipts, Error> {
+    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
+    let sessions =
+        agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
+    let (sign_ins, after) = match (push.sign_ins, push.copies) {
+        (Some(report), Some(copies)) => {
+            let (receipt, after) = copies
+                .record(tx, (bus, push.device, now), report)
+                .await
+                .map_err(Error::SignIns)?;
+            (Some(receipt), Some(after))
+        }
+        _ => (None, None),
+    };
+    Ok(Receipts {
+        threads,
+        sessions,
+        sign_ins,
+        after,
+    })
 }

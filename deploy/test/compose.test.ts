@@ -97,7 +97,8 @@ describe("secrets (DB-002, SEC-004, DNS-003)", () => {
     postgres: ["hub_password", "owner_password", "postgres_password"],
     migrate: ["owner_database_url"],
     certs: ["cloudflare_dns_token"],
-    hub: ["anima_key", "hub_database_url", "r2_access_key_id", "r2_secret_access_key"],
+    hub: ["anima_key", "hub_database_url", "r2_access_key_id", "r2_secret_access_key", "runner_token_hub"],
+    runner: ["runner_token_runner"],
     guacd: [],
     localapi: [],
     apprise: [],
@@ -210,9 +211,10 @@ describe("host integration (AlmaLinux host firewall)", () => {
 });
 
 describe("hardening and images (SEC-001)", () => {
-  test("SEC-001 only certs adds a capability, and only CHOWN", () => {
+  test("SEC-001 only certs adds CHOWN and only the runner adds SETUID, SETGID and KILL (K12 Section 2.2)", () => {
+    const added: Record<string, string[]> = { certs: ["CHOWN"], runner: ["SETUID", "SETGID", "KILL"] };
     for (const [name, container] of services) {
-      expect(container.cap_add ?? (name === "certs" ? ["missing"] : [])).toEqual(name === "certs" ? ["CHOWN"] : []);
+      expect(container.cap_add ?? added[name] ?? []).toEqual(added[name] ?? []);
     }
   });
 
@@ -267,7 +269,7 @@ describe("hardening and images (SEC-001)", () => {
   });
 
   test("every long-running service restarts, and migrate does not", () => {
-    for (const name of ["postgres", "hub", "guacd", "certs", "localapi", "apprise"]) {
+    for (const name of ["postgres", "hub", "guacd", "certs", "localapi", "apprise", "runner"]) {
       expect(compose.services[name]?.restart).toBe("unless-stopped");
     }
     expect(compose.services["migrate"]?.restart).toBe("no");

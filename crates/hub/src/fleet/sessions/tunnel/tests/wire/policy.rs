@@ -46,7 +46,7 @@ async fn closes_unheard(guacd: &mut FakeGuacd, client: &mut Socket, wire: &str) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_033_paste_off_guacd_sees_no_clipboard_and_the_session_stays_up(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn ra_033_paste_off_guacd_sees_no_clipboard_and_the_session_stays_up(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_033_copy_off_the_client_sees_no_clipboard_from_guacd(pool: PgPool) {
@@ -97,7 +97,7 @@ async fn ra_033_copy_off_the_client_sees_no_clipboard_from_guacd(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_021_microphone_off_no_audio_reaches_guacd(pool: PgPool) {
@@ -107,7 +107,7 @@ async fn ra_021_microphone_off_no_audio_reaches_guacd(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_021_drive_off_put_never_reaches_guacd(pool: PgPool) {
@@ -122,7 +122,7 @@ async fn ra_021_drive_off_put_never_reaches_guacd(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_021_upload_off_with_the_drive_on_file_never_reaches_guacd(pool: PgPool) {
@@ -135,7 +135,7 @@ async fn ra_021_upload_off_with_the_drive_on_file_never_reaches_guacd(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_021_download_off_get_browses_and_guacd_hears_the_refused_file(pool: PgPool) {
@@ -223,7 +223,7 @@ async fn verify_viewer_frames(guacd: &mut FakeGuacd, client: &mut Socket) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn rdp_viewer_receives_the_display_without_controlling_it(pool: PgPool) {
@@ -231,7 +231,7 @@ async fn rdp_viewer_receives_the_display_without_controlling_it(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn vnc_viewer_receives_the_display_without_controlling_it(pool: PgPool) {

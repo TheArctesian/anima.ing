@@ -43,7 +43,7 @@ fn refused_by(outcome: Result<(), sqlx::Error>) -> Option<String> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_004_a_parent_must_be_a_group_on_the_same_device(pool: PgPool) {
@@ -87,7 +87,7 @@ async fn chk_004_a_parent_must_be_a_group_on_the_same_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_004_groups_have_no_parent_so_parents_cannot_form_a_cycle(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn chk_004_groups_have_no_parent_so_parents_cannot_form_a_cycle(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_004_a_group_with_children_keeps_its_type_and_device(pool: PgPool) {
@@ -148,7 +148,7 @@ async fn chk_004_a_group_with_children_keeps_its_type_and_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn chk_004_deleting_a_group_keeps_its_children_on_their_device_without_a_parent(

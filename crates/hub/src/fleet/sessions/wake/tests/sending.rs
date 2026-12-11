@@ -19,7 +19,7 @@ use crate::fleet::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_the_relay_runs_wakeonlan_once_with_the_devices_mac(pool: PgPool) {
@@ -37,7 +37,7 @@ async fn ra_031_the_relay_runs_wakeonlan_once_with_the_devices_mac(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_005_a_sent_packet_writes_one_info_event_naming_the_relay(pool: PgPool) {
@@ -54,7 +54,7 @@ async fn log_005_a_sent_packet_writes_one_info_event_naming_the_relay(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_4_a_non_zero_exit_status_is_not_sent(pool: PgPool) {
@@ -71,7 +71,7 @@ async fn d_4_a_non_zero_exit_status_is_not_sent(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_4_a_command_with_no_exit_status_is_not_sent(pool: PgPool) {
@@ -87,7 +87,7 @@ async fn d_4_a_command_with_no_exit_status_is_not_sent(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_4_a_relay_that_refuses_the_command_sends_nothing(pool: PgPool) {
@@ -104,7 +104,7 @@ async fn d_4_a_relay_that_refuses_the_command_sends_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_007_sec_009_no_mac_address_or_relay_output_reaches_the_process_log(pool: PgPool) {

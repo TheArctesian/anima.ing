@@ -51,6 +51,7 @@ async fn grok_queued_turn_waits_when_its_identity_cannot_be_saved() {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {

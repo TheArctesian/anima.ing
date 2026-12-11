@@ -33,7 +33,7 @@ use crate::hub::{PASSWORD, USERNAME};
 const STALE: &str = "0190a000-0000-7000-8010-000000000001";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_040_opening_sessions_ends_a_row_a_previous_hub_left_live(pool: PgPool) {
@@ -179,7 +179,7 @@ impl Served {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn r_040_the_stop_signal_ends_a_pending_ticket_and_serving_returns(pool: PgPool) {
@@ -212,7 +212,7 @@ async fn r_040_the_stop_signal_ends_a_pending_ticket_and_serving_returns(pool: P
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_040_a_request_held_open_cannot_hold_the_drain_past_its_limit(pool: PgPool) {
     let limit = Duration::from_millis(300);
     let hub = serve(&pool, Live::default(), limit).await;

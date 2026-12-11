@@ -6,9 +6,12 @@
 
 mod builds;
 mod placement;
+mod preview;
 mod recipe_builds;
 mod trail;
 mod views;
+
+pub use self::preview::{PreviewSizes, preview_loader};
 
 use async_graphql::{Context, Error as GraphQlError, ID, MergedObject, Object, Result};
 use sqlx::{PgConnection, PgPool};

@@ -853,7 +853,6 @@ The navigation bar is on the left side of the window on desktop and web. It is a
 | Top | Devices | Server | Devices page (Section 6) |
 | Top | Code | Terminal | Code page (NAV-001, THR-017) |
 | Top | Hosting | Database | Hosting page (NAV-001, HSE-001) |
-| Top | Agent usage | Chart line | Agent usage page (NAV-001) |
 | Top | Extension pages | The icon of each extension | Each extension page that is on, in its group (see below) |
 | Top | Builds | Tool kit | Builds page, in the desktop application only (BLD-080) |
 | Foot | Live sessions | Monitor with play | Live sessions page (NAV-008) |
@@ -866,7 +865,7 @@ Compute pages (SPEC-C, R-734). Section 11 of [compute-plan.md](../plans/compute-
 
 The logo block at the top of the navigation bar is 24 px high (UR-6).
 
-- **NAV-001.** The navigation bar must show the page items at the top: Devices first. Hosting must be directly below Code and above Agent usage; where Code is not shown (a browser), Hosting must be directly below Devices (HSE-001 of [hosting-section.md](../proposals/hosting-section.md), R-427). Live sessions must be at the foot of the bar, below a divider and directly above the status of the hub. Extensions and then Settings must be the last items, below the status of the hub; the phone bar has no Extensions item (MOB-010) and reaches that page from Settings. Every item must open a page or a panel. Each label must fit on one line in both interface typefaces (R-255).
+- **NAV-001.** The navigation bar must show the page items at the top: Devices first. Hosting must be directly below Code; the bar must have no item for Agent usage, which is a dialog (AIS-027 of [extensions-plan.md](../plans/extensions-plan.md), operator, 2026-12-09); where Code is not shown (a browser), Hosting must be directly below Devices (HSE-001 of [hosting-section.md](../proposals/hosting-section.md), R-427). Live sessions must be at the foot of the bar, below a divider and directly above the status of the hub. Extensions and then Settings must be the last items, below the status of the hub; the phone bar has no Extensions item (MOB-010) and reaches that page from Settings. Every item must open a page or a panel. Each label must fit on one line in both interface typefaces (R-255).
 - **NAV-002.** The navigation bar must show the active item with an `accent-tint` fill, the accent colour on its icon and a 3 px accent bar on its leading edge.
 - **NAV-003.** The navigation bar must show the connection status of the hub immediately above the Extensions and Settings items as a status icon, with an accessible name (for example "Hub connected: hub.anima.ing") and a HelpTip with the hub name, the state and the time of the last answer. When the hub is disconnected the page also shows a banner.
 - **NAV-004.** The Devices page must be the start page.

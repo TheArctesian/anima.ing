@@ -18,7 +18,7 @@ use crate::{
     hub::{start, unauthenticated},
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_revoke_deletes_the_key_and_it_stops_at_once(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "deploy", "WRITE").await;
@@ -48,7 +48,7 @@ async fn d_23_revoke_deletes_the_key_and_it_stops_at_once(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_revoke_deletes_only_api_keys(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let login_id: uuid::Uuid =
@@ -67,7 +67,7 @@ async fn d_23_revoke_deletes_only_api_keys(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_socket_signed_in_with_a_revoked_key_closes_at_the_recheck(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "watcher", "READ").await;
@@ -95,7 +95,7 @@ async fn key_audits(pool: &PgPool) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_create_and_revoke_each_leave_an_audit_entry_and_an_event(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "backup", "READ").await;
@@ -152,7 +152,7 @@ impl io::Write for Capture {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_an_api_key_secret_never_reaches_the_process_log(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

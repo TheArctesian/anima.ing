@@ -19,6 +19,7 @@ pub mod git;
 pub mod managed;
 pub mod marks;
 pub mod project;
+pub mod sessions;
 pub mod startup;
 #[cfg(test)]
 mod tests;

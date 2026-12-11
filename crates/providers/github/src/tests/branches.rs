@@ -27,7 +27,11 @@ fn src_008_a_default_branch_with_dot_segments_is_reported_and_not_read() {
                 .any(|r| matches!(r, Record::Repository(r) if r.external_id == "7")),
             "the repository is still reported"
         );
-        assert_eq!(run.requests.len(), 1, "only the listing: {branch}");
+        assert_eq!(
+            run.requests.len(),
+            2,
+            "only the listing and the query of the social previews: {branch}"
+        );
         assert_eq!(run.problems[0].code, "branch_unusable");
         assert!(
             !run.problems[0].message.contains(".."),

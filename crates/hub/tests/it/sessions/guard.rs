@@ -14,7 +14,7 @@ use super::{
 const QUERY: &str = "{ sessions { edges { node { id deviceName } } } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_003_sessions_needs_a_signed_in_operator(pool: PgPool) {
@@ -38,7 +38,7 @@ async fn api_003_sessions_needs_a_signed_in_operator(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_003_start_and_end_session_need_a_signed_in_operator(pool: PgPool) {

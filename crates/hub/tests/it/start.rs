@@ -62,7 +62,7 @@ pub fn url_for(database: &str) -> String {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_006_r_016_start_up_refuses_a_superuser_database_role(pool: PgPool) {
     let database = pool.connect_options().get_database().unwrap().to_owned();
     let mut url_file = tempfile::NamedTempFile::new().unwrap();

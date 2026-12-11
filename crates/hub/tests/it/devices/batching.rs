@@ -56,7 +56,7 @@ fn rendered_devices(result: &serde_json::Value) -> usize {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_nested_site_device_site_costs_a_constant_few_statements_for_13_or_163_devices(
@@ -99,7 +99,7 @@ fn stored_flags(result: &serde_json::Value) -> (Vec<&str>, usize) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_credential_stored_costs_a_constant_few_statements_for_13_or_163_devices(
@@ -164,7 +164,7 @@ fn host_keys(result: &Value) -> (Vec<&str>, usize) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_host_key_costs_a_constant_few_statements_for_13_or_163_devices(pool: PgPool) {
@@ -198,7 +198,7 @@ async fn cost(schema: &impl Executor, statements: &AtomicUsize, query: &str) -> 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_credential_stored_in_a_set_or_clear_response_costs_no_statement(pool: PgPool) {

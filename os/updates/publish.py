@@ -10,7 +10,7 @@ import tempfile
 import boto3
 from boto3.s3.transfer import TransferConfig
 from botocore.exceptions import ClientError
-from feed import FEED, digest, fetch, verify
+from feed import CHANNEL, digest, feed_url, fetch, folder, verify
 
 
 def client(path):
@@ -31,12 +31,14 @@ def client(path):
                         aws_access_key_id=values['ACCESS_KEY_ID'],aws_secret_access_key=values['SECRET_KEY'])
 
 
-def publish(folder, credentials):
-    release=verify((folder/'latest.json').read_bytes())
-    archive=folder/release['version']/'system.nar.xz'
+def publish(package, credentials, profiles=None):
+    """Publish the feed of the set `profiles` from `package`, or the legacy feed (None)."""
+    local=package if profiles is None else package/'sets'/profiles
+    release=verify((local/'latest.json').read_bytes(),profiles=profiles)
+    archive=local/release['version']/'system.nar.xz'
     if archive.stat().st_size!=release['bytes'] or digest(archive)!=release['sha256']:
         raise ValueError('Local artifact does not match its signed manifest')
-    bucket='anima-releases';prefix='os/preview/x86_64-linux/'
+    bucket='anima-releases';prefix='os/preview/x86_64-linux/'+folder(profiles).removeprefix(CHANNEL)
     key=prefix+release['version']+'/system.nar.xz'
     storage=client(credentials)
     try:
@@ -52,17 +54,18 @@ def publish(folder, credentials):
             fetch(release['url'],output,release['bytes'])
         if digest(downloaded)!=release['sha256']:
             raise ValueError('Public artifact verification failed; feed was not changed')
-    storage.put_object(Bucket=bucket,Key=prefix+'latest.json',Body=(folder/'latest.json').read_bytes(),
+    storage.put_object(Bucket=bucket,Key=prefix+'latest.json',Body=(local/'latest.json').read_bytes(),
                        ContentType='application/json',CacheControl='no-cache')
-    response=io.BytesIO();fetch(FEED,response,65536)
-    if verify(response.getvalue())!=release:
+    response=io.BytesIO();fetch(feed_url(profiles),response,65536)
+    if verify(response.getvalue(),profiles=profiles)!=release:
         raise ValueError('Public feed did not return the published release')
-    print(json.dumps({'published':release['version'],'feed':FEED,'sha256':release['sha256']}))
+    print(json.dumps({'published':release['version'],'feed':feed_url(profiles),'sha256':release['sha256']}))
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument('--credentials',type=Path,required=True)
+    parser.add_argument('--profiles',help='publish the feed of this set of hardware profiles (sets/SET/)')
     args=parser.parse_args()
-    publish(args.folder,args.credentials)
+    publish(args.folder,args.credentials,args.profiles)

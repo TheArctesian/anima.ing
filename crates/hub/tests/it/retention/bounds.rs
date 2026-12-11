@@ -14,7 +14,7 @@ async fn stored_days(pool: &PgPool, subject: &str) -> i32 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_set_retention_accepts_each_end_and_refuses_one_past_it_on_every_subject(
     pool: PgPool,
 ) {
@@ -51,7 +51,7 @@ async fn hub_005_set_retention_accepts_each_end_and_refuses_one_past_it_on_every
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hub_005_set_retention_refuses_a_value_that_does_not_fit_an_int_range_with_the_same_error(
     pool: PgPool,
 ) {
@@ -61,7 +61,7 @@ async fn hub_005_set_retention_refuses_a_value_that_does_not_fit_an_int_range_wi
     assert_eq!(stored_days(&pool, "events").await, 90);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_011_the_database_constraint_holds_the_range_the_query_reports(pool: PgPool) {
     let schema = schema_for(&pool);
     for row in retention(&schema).await {

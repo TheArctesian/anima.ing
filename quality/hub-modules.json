@@ -141,7 +141,17 @@
       "devices",
       "events",
       "checkout",
-      "jobs"
+      "jobs",
+      "projects"
+    ],
+    "bots": [
+      "access",
+      "agent_threads",
+      "credentials",
+      "devices",
+      "events",
+      "projects",
+      "sources"
     ],
     "code_previews": [
       "access",

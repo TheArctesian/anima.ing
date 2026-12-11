@@ -15,7 +15,7 @@ async fn begin(hub: &Hub) -> Value {
     answer["data"]["startCommandLineSignIn"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_remote_approval_is_single_use_and_session_has_no_expiry(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -69,7 +69,7 @@ async fn sgn_remote_approval_is_single_use_and_session_has_no_expiry(pool: PgPoo
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_remote_pending_denied_and_expired_codes_never_issue_tokens(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -115,7 +115,7 @@ async fn sgn_remote_pending_denied_and_expired_codes_never_issue_tokens(pool: Pg
     assert!(result["data"]["pollCommandLineSignIn"]["token"].is_null());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sgn_remote_limits_starts_and_incorrect_approval_codes(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

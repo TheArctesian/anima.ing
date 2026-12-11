@@ -201,5 +201,6 @@ fn start(program: Provider, mode: Permission, model: Option<String>, prompt: Str
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     }
 }

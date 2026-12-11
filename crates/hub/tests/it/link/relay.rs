@@ -21,7 +21,7 @@ fn telling() -> (FakeLink, Arc<Mutex<Value>>) {
     (link, told)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_083_link_relay_gives_each_relay_and_the_start_of_a_move_of_the_hub(pool: PgPool) {
     let (link, told) = telling();
     let (hub, token) = hub_over(&pool, &link).await;
@@ -60,7 +60,7 @@ async fn hmd_083_link_relay_gives_each_relay_and_the_start_of_a_move_of_the_hub(
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_083_a_reply_without_the_nodes_or_the_kind_is_unavailable_not_guessed(pool: PgPool) {
     let (link, told) = telling();
     let (hub, token) = hub_over(&pool, &link).await;

@@ -2,6 +2,7 @@
 //! Text from GitHub stays a plain `String` that the hub never renders as HTML. A value that
 //! GitHub adds to an open set maps to an `Unknown` or `Other` variant, so it never fails a list.
 
+pub mod activity;
 pub mod checks;
 pub mod comments;
 pub mod commits;

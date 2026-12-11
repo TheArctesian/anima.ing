@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import type { Violation } from "../report.ts";
 import { checkClaims } from "./claims.ts";
+import { checkHumanChecks } from "./human-checks.ts";
 import { checkMockups } from "./mockups.ts";
 import { checkQueue } from "./queue.ts";
 import { checkRegister } from "./register.ts";
@@ -120,6 +121,7 @@ export function checkDocuments(
     ...checkClaims(documents, exists),
     ...checkMockups(documents, changed),
     ...checkQueue(documents),
+    ...checkHumanChecks(documents),
     ...repeatedDefinitions(documents, known),
     ...vaultPaths(documents),
   ];

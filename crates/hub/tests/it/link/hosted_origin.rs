@@ -79,7 +79,7 @@ async fn me(hub: &Router, cookie: &str) -> Value {
     post(hub, &from, ME, json!({})).await.1
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_069_a_hub_at_its_own_address_answers_only_its_own_name(pool: PgPool) {
     let (hub, _link) = hub_at(&pool, Some(OWN), fixed()).await;
     let own_port = format!("{OWN_HOST}:443");
@@ -113,7 +113,7 @@ async fn hmd_069_a_hub_at_its_own_address_answers_only_its_own_name(pool: PgPool
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_061_a_sibling_hub_or_the_old_address_cannot_use_the_cookie_of_this_hub(pool: PgPool) {
     let (hub, _link) = hub_at(&pool, Some(OWN), fixed()).await;
     for origin in [SIBLING, SHARED] {
@@ -147,7 +147,7 @@ async fn hmd_061_a_sibling_hub_or_the_old_address_cannot_use_the_cookie_of_this_
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_069_a_hosted_hub_that_was_given_no_address_takes_no_browser(pool: PgPool) {
     let (hub, _link) = hub_at(&pool, None, fixed()).await;
     for (origin, host) in [(SHARED, "hub.anima.ing"), (SHARED, "127.0.0.1:8443")] {
@@ -159,7 +159,7 @@ async fn hmd_069_a_hosted_hub_that_was_given_no_address_takes_no_browser(pool: P
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_062_a_browser_session_ends_after_30_minutes_with_no_request(pool: PgPool) {
     let clock = Arc::new(Moving(Mutex::new(start())));
     let (hub, _link) = hub_at(&pool, Some(OWN), clock.clone()).await;
@@ -175,7 +175,7 @@ async fn hmd_062_a_browser_session_ends_after_30_minutes_with_no_request(pool: P
     assert_eq!(code(&me(&hub, &cookie).await), "UNAUTHENTICATED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_062_a_browser_session_ends_12_hours_after_its_sign_in_however_it_is_used(
     pool: PgPool,
 ) {
@@ -197,7 +197,7 @@ async fn hmd_062_a_browser_session_ends_12_hours_after_its_sign_in_however_it_is
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_062_a_sign_out_ends_the_browser_session_and_clears_its_cookie(pool: PgPool) {
     let (hub, _link) = hub_at(&pool, Some(OWN), fixed()).await;
     let cookie = signed_in(&hub, OWN, OWN_HOST).await.expect("a cookie");

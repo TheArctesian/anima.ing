@@ -34,6 +34,7 @@ fn start(kit: &Kit) -> Action {
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     }
 }
 

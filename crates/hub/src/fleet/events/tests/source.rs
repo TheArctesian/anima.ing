@@ -8,7 +8,7 @@ use crate::fleet::events::{
     Bus, NewEvent, Severity, Source, model::EventFilter, record, store::list_events,
 };
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn events_source_vpn_is_stored_and_read_back(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let at = Utc.with_ymd_and_hms(2030, 5, 5, 12, 0, 0).unwrap();
@@ -32,7 +32,7 @@ async fn events_source_vpn_is_stored_and_read_back(pool: PgPool) {
     assert_eq!(read[0].source.to_value(), Value::Enum(Name::new("VPN")));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_the_event_log_accepts_source_vpn_and_still_the_others(pool: PgPool) {
     sqlx::query("select events.ensure_day_partition('event_log', now())")
         .execute(&pool)

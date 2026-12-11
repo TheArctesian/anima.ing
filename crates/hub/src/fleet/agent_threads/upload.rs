@@ -1,5 +1,6 @@
-use daemon_core::wire::{ThreadUpload, ThreadUploadReceipt};
+use daemon_core::wire::{ThreadEntry, ThreadSummary, ThreadUpload, ThreadUploadReceipt};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use super::store;
 use crate::ids::DeviceId;
@@ -10,23 +11,47 @@ pub(in crate::fleet) async fn append(
     device: DeviceId,
     upload: &ThreadUpload,
 ) -> Result<Option<ThreadUploadReceipt>, sqlx::Error> {
-    let Some(first) = upload.entries.first() else {
+    if upload.entries.is_empty() {
+        return Ok(None);
+    }
+    let receipt = store::record_summary(tx, device, &upload.summary).await?;
+    entries(tx, receipt.id, &upload.entries).await
+}
+
+/// Writes a batch of the thread of the run `run` on the hub (K12 Section 7.3, R-778): the
+/// thread has the ID of the run and no device. The caller checked the batch as a device's upload
+/// is checked; a gap returns `None`.
+pub(in crate::fleet) async fn append_on_hub(
+    tx: &mut PgConnection,
+    run: Uuid,
+    summary: &ThreadSummary,
+    batch: &[ThreadEntry],
+) -> Result<Option<ThreadUploadReceipt>, sqlx::Error> {
+    if batch.is_empty() || summary.runner_id != run {
+        return Ok(None);
+    }
+    store::record_hub_summary(tx, summary).await?;
+    entries(tx, run, batch).await
+}
+
+async fn entries(
+    tx: &mut PgConnection,
+    id: Uuid,
+    batch: &[ThreadEntry],
+) -> Result<Option<ThreadUploadReceipt>, sqlx::Error> {
+    let Some(first) = batch.first() else {
         return Ok(None);
     };
-    let receipt = store::record_summary(tx, device, &upload.summary).await?;
-    let mut last_sequence = store::last_sequence(tx, receipt.id).await?;
+    let mut last_sequence = store::last_sequence(tx, id).await?;
     if first.sequence > last_sequence + 1 {
         return Ok(None);
     }
-    for entry in &upload.entries {
+    for entry in batch {
         if entry.sequence <= last_sequence {
             continue;
         }
-        store::insert_entry(tx, receipt.id, entry).await?;
+        store::insert_entry(tx, id, entry).await?;
         last_sequence = entry.sequence;
     }
-    Ok(Some(ThreadUploadReceipt {
-        id: receipt.id,
-        last_sequence,
-    }))
+    Ok(Some(ThreadUploadReceipt { id, last_sequence }))
 }

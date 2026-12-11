@@ -107,6 +107,10 @@ async fn mcp_008_agents_usage_gives_device_text_cleaned_and_says_what_a_daemon_c
         "This daemon runs as a system unit and cannot see the sessions of a user."
     );
     assert_eq!(found["devices"][1].get("note"), None, "a reading daemon");
+    assert_eq!(
+        found["accounts"][0]["profile"], "work",
+        "the handle of the profile (OD-E37)"
+    );
     let note = found["estimateNote"].as_str().unwrap_or_default();
     assert!(note.contains("not the bill of a subscription"), "{note}");
     let sent = hub.seen().pop().expect("a usage query");

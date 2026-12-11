@@ -139,7 +139,7 @@ fn two_points() -> Value {
     ])
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn dawarich_key_a_connected_dawarich_account_pulls_its_points_one_time(pool: PgPool) {
     let kit = Kit::new(&pool).await;
     kit.points(&two_points());
@@ -212,7 +212,7 @@ async fn dawarich_key_a_connected_dawarich_account_pulls_its_points_one_time(poo
     assert_eq!(kit.stored().await, 0, "the samples go with the account");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn dawarich_key_a_bad_address_or_a_refused_key_stores_nothing(pool: PgPool) {
     let kit = Kit::new(&pool).await;
     kit.points(&two_points());
@@ -264,7 +264,7 @@ async fn dawarich_key_a_bad_address_or_a_refused_key_stores_nothing(pool: PgPool
     assert_eq!(accounts, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn dawarich_key_a_server_that_does_not_answer_is_unavailable_in_plain_words(pool: PgPool) {
     let stub = Stub::start(&pool).await;
     let kit = Kit::with(&pool, stub, unreachable()).await;
