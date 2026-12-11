@@ -21,6 +21,7 @@ const MACHINES = graphql(`
           name
           status
           metricsSource
+          metricsStale
           readings {
             ...CardReadings
           }
@@ -41,6 +42,7 @@ export interface Machine {
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
   readonly metricsSource?: MetricsSource;
+  readonly metricsStale?: boolean;
   readonly readings?: BarReadings | null;
 }
 
@@ -77,7 +79,14 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
         const result: HubResult<HostingMachinesQuery> = await hub.request(MACHINES, { after });
         if (!result.ok) return result;
         const page: HostingMachinesQuery['devices'] = result.value.devices;
-        for (const { node } of page.edges) if (node.ssh.enabled) machines.push({ id: node.id, name: node.name, state: node.status, metricsSource: node.metricsSource, readings: node.readings });
+        for (const { node } of page.edges) if (node.ssh.enabled) machines.push({
+          id: node.id,
+          name: node.name,
+          state: node.status,
+          metricsSource: node.metricsSource,
+          metricsStale: node.metricsStale,
+          readings: node.readings,
+        });
         if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor == null) return { ok: true, value: machines };
         after = page.pageInfo.endCursor;
       }

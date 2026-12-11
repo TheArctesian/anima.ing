@@ -86,8 +86,19 @@ it('HSE-018: the header has the name, the status words of the Devices page, the 
   const head = document.querySelector('header.head');
   expect(head?.querySelector('h2')?.textContent).toBe('pop-os');
   expect(head?.textContent).toContain('Up');
-  expect(head?.textContent).toContain('30 s ago');
+  expect(head?.textContent).toContain('Latest reading 30 s ago');
+  expect(head?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(head?.textContent).not.toContain('Stale metrics');
   expect([...(head?.querySelectorAll('a') ?? [])].find((link) => link.textContent === 'Device page')?.getAttribute('href')).toMatch(/\/devices\/m-pop$/);
+});
+
+it('H66: a selected machine can be Up and still have stale readings', async () => {
+  await open('m-nas');
+  const head = document.querySelector('header.head');
+  expect(head?.querySelector('h2')?.textContent).toBe('nas');
+  expect(head?.textContent).toContain('Up');
+  expect(head?.textContent).toContain('Stale metrics');
+  expect(asked).toEqual(['m-nas']);
 });
 
 it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM now, with the peak of the last hour', async () => {

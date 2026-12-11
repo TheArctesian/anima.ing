@@ -66,6 +66,7 @@ async fn mcp_009_fleet_overview_counts_devices_and_names_those_that_need_attenti
             "maintenance": count(0), "unknown": count(0),
             "attention": { "totalCount": 2, "edges": [
                 { "node": { "id": DEVICE, "name": "web-1", "status": "DOWN",
+                            "metricsSource": "DAEMON", "metricsStale": true, "readings": null,
                             "site": { "id": "s-1", "name": "Home" } } }] },
             "sites": [{ "id": "s-1", "name": "Home" }],
         })),
@@ -73,11 +74,15 @@ async fn mcp_009_fleet_overview_counts_devices_and_names_those_that_need_attenti
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let answer = session.call("anima_fleet_overview", json!({})).await;
-    let overview = structured(&answer).to_string();
-    assert!(
-        overview.contains("web-1") && overview.contains("Home"),
-        "{overview}"
-    );
+    let overview = structured(&answer);
+    assert_eq!(overview["counts"]["total"], 3);
+    assert_eq!(overview["attentionTotal"], 2);
+    let attention = &overview["attention"][0];
+    assert_eq!(attention["name"], "web-1");
+    assert_eq!(attention["status"], "DOWN");
+    assert_eq!(attention["site"]["name"], "Home");
+    assert_eq!(attention["metricsStale"], true);
+    assert_eq!(attention.get("readings"), Some(&Value::Null));
     session.finish().await;
 }
 
