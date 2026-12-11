@@ -8052,3 +8052,30 @@ It decides:
    AU-18.
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
+
+## R-793 — Deterministic checks keep the planning documents from drift
+
+The operator, 2026-12-10, first-hand in chat. The coordinating session showed the summary of the review of the
+checks against drift in the planning documents and asked: "PE-T1 can start now… or put the plan on `dev` as a
+proposal so you can rule on the decisions?". The operator answered: "I appro ve start it". The owner is
+[planning-evidence-plan.md](plans/planning-evidence-plan.md), row 4.3 of the priorities. PLN-006 to PLN-009, PLN-013,
+PLN-014, PLN-017, PLN-018, PLN-020 to PLN-023.
+
+It decides:
+
+1. The plan is approved: the section "Checks against drift" and the tasks PE-T1 to PE-T13 of
+   [planning-evidence-plan.md](plans/planning-evidence-plan.md). PE-T1 and PE-T2 can start now.
+2. OD-PE-1 to OD-PE-11 are decided as the plan recommends. The merge and the claim give the state of a task, and
+   "Built" is a word of the rules (OD-PE-1, OD-PE-2). The merge deletes each claim of the merged branch unless the
+   claim has `continues: yes` (OD-PE-3). No gate reads a branch of origin, the clock or GitHub (OD-PE-4). The later
+   copy of a human check that is in the file two times is deleted, and each reference moves to the lower number
+   (OD-PE-5). The migration writes Open for each entry with no state line, and the operator sets Passed (OD-PE-6).
+   Nothing deletes an old claim automatically until the report has run for two weeks (OD-PE-7). The release record
+   keeps no version that a person writes (OD-PE-8). A branch that changes code has a claim or a trailer, first as a
+   warning (OD-PE-9). `hosted-mode.md` moves to `docs/plans/` at a quiet time (OD-PE-10). The version and date lines
+   do not change (OD-PE-11).
+3. The texts of PLN-025 and PLN-026 and the changes of PLN-006, PLN-007, PLN-008, PLN-014, PLN-017, PLN-020, PLN-022
+   and PLN-023 in the section "Rule text for PE-T3" of the plan are approved. They are rules when PE-T3 writes them in
+   [rules.md](plan/rules.md).
+
+It does not decide: the state of `agent-threads.md` (OD-PE-10); PE-D1 and PE-D2 of the plan.
