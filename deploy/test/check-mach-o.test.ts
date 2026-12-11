@@ -31,7 +31,30 @@ function machOCheck(app: string): { exitCode: number; errors: string } {
   return { exitCode: result.exitCode, errors: result.stderr.toString() };
 }
 
-const PROGRAMS = ["anima", "anima-daemon", "anima-database", "anima-desktop", "anima-gateway", "anima-hub", "anima-link", "anima-local-hub"];
+/** The programs of Manage applications are carried on a Mac too (H33, R-NEW-odhost66). */
+const MANAGE_APPLICATIONS = ["anima-applications", "anima-hosting-settings"];
+const PROGRAMS = [
+  "anima",
+  "anima-applications",
+  "anima-daemon",
+  "anima-database",
+  "anima-desktop",
+  "anima-gateway",
+  "anima-hosting-settings",
+  "anima-hub",
+  "anima-link",
+  "anima-local-hub",
+];
+
+describe("the programs that check-mach-o.sh expects (H33)", () => {
+  test("are each program of the application, with the two of Manage applications, and none has an entitlement", () => {
+    const script = readFileSync(MACH_O_CHECK, "utf8");
+    const listed = /^PROGRAMS="([^"]*)"$/m.exec(script)?.[1]?.split(" ");
+    expect(listed).toEqual(PROGRAMS);
+    expect(script).toContain('has an entitlement"');
+    expect(script).toContain('[ "$count" -ge 10 ]');
+  });
+});
 
 describe.skipIf(process.platform !== "darwin")("check-mach-o.sh (UPD-011)", () => {
   test("an application whose programs have an ad hoc signature is refused", () => {
@@ -40,6 +63,17 @@ describe.skipIf(process.platform !== "darwin")("check-mach-o.sh (UPD-011)", () =
       const result = machOCheck(app);
       expect(result.exitCode).toBe(1);
       expect(result.errors).toContain("check-mach-o:");
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  test("an application without the programs of Manage applications is refused by its name", () => {
+    const { folder, app } = adHocApp(PROGRAMS.filter((program) => !MANAGE_APPLICATIONS.includes(program)));
+    try {
+      const result = machOCheck(app);
+      expect(result.exitCode).toBe(1);
+      expect(result.errors).toContain("Contents/MacOS holds");
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

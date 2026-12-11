@@ -17,8 +17,9 @@ pub const PROGRAMS: [(&str, &str); 6] = [
     ("anima-gateway", "anima-gateway"),
     ("anima-daemon", "anima-daemon"),
 ];
-/// The programs of Manage applications run only on Linux until OD-HOST-25 (H33, HOST-028).
-pub const LINUX_ONLY: [(&str, &str); 2] = [
+/// The programs of Manage applications run on Linux and on a Mac, not on Windows (H33, HOST-028,
+/// R-NEW-odhost66).
+pub const MANAGE_APPLICATIONS: [(&str, &str); 2] = [
     ("anima-applications", "anima-applications"),
     ("anima-applications", "anima-hosting-settings"),
 ];
@@ -40,12 +41,12 @@ fn built(clone: &Path, target: Target, triple: &str, binary: &str) -> PathBuf {
 
 /// The `(package, binary)` pairs that a bundle for `target` carries.
 pub fn of(target: Target) -> impl Iterator<Item = (&'static str, &'static str)> {
-    let linux: &[(&str, &str)] = if target == Target::LinuxX86_64 {
-        &LINUX_ONLY
-    } else {
+    let applications: &[(&str, &str)] = if target == Target::WindowsX86_64 {
         &[]
+    } else {
+        &MANAGE_APPLICATIONS
     };
-    PROGRAMS.into_iter().chain(linux.iter().copied())
+    PROGRAMS.into_iter().chain(applications.iter().copied())
 }
 
 /// One `cargo build` for every triple of `target` (OD-17).
