@@ -8451,3 +8451,20 @@ It decides:
 2. No GraphQL field, no wire form and no function between domains changes.
 
 It does not decide: when the pool turns the issuer on; that waits for SF-463.
+
+## R-NEW-hostingauthority — Operator handoff, public route consent and Cloudflare zone scope
+
+The operator approved OD-HOST-70 to OD-HOST-72 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) first-hand in question cards of
+the coordinating session on 2026-12-11 (America/Los_Angeles).
+
+1. OD-HOST-70 approves the design and contract review of the handoff. The agent creates a request
+   and reads its scoped result. A separately signed-in operator reviews the exact change and
+   performs the restricted action. Keep the existing refusals. Raw logs stay with the operator.
+2. OD-HOST-71 approves the public route design, subject to security and contract review. A public
+   route needs an observed port of the managed application and separate, revocable consent from
+   the target machine. Withdraw serving when either record becomes invalid.
+3. OD-HOST-72 approves the Cloudflare wildcard design, subject to security and contract review.
+   Support manual verification first. Scope access to the selected zone and connector. Require
+   approval of the exact provider changes and separate consent for public routes. Changes to
+   live DNS require separate authorization.
