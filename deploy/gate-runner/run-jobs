@@ -1,0 +1,105 @@
+#!/bin/sh
+# Runs the job `macos` of the workflow `gates` on this Mac, one job at a time, each in a new
+# throwaway tart VM (task B8y of docs/plans/projects-and-builds-plan.md, R-805).
+# GitHub sends a job here only while the repository variable ANIMA_MAC_RUNNER is `on`.
+#
+# For each job: clone the base VM that build-image made, start the clone, ask GitHub for the
+# just-in-time configuration of one ephemeral runner with the gh login of this Mac, give it to
+# the runner in the VM on standard input, and wait until the runner ends after its one job. Then
+# stop and delete the VM, and remove the runner if GitHub still lists it. A trap does the same
+# when the loop stops for any reason. The configuration is a credential: it is only in a shell
+# variable and a pipe, never in an argument of a process on this Mac, in a file or in a log
+# (LOG-007).
+#
+# Usage: run-jobs [--once]      (--once: stop after one job)
+set -eu
+
+REPOSITORY=${ANIMA_GATE_REPOSITORY:-TheArctesian/anima.ing}
+BASE_VM=${ANIMA_GATE_BASE_VM:-anima-gate-base}
+# Seconds to wait after a failure, so that a fault does not loop at full speed.
+PAUSE=${ANIMA_GATE_PAUSE:-60}
+# The longest time, in seconds, for a new VM to answer `tart exec`.
+BOOT_WAIT=${ANIMA_GATE_BOOT_WAIT:-300}
+
+vm=""
+vm_pid=""
+runner_id=""
+
+log() { printf '%s run-jobs: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
+
+clean_up() {
+  if [ -n "$vm" ]; then
+    tart stop --timeout 30 "$vm" >/dev/null 2>&1 || true
+    if [ -n "$vm_pid" ]; then wait "$vm_pid" 2>/dev/null || true; fi
+    if tart delete "$vm" >/dev/null 2>&1; then log "deleted $vm"; else log "could not delete $vm"; fi
+  fi
+  if [ -n "$runner_id" ]; then
+    # An ephemeral runner removes itself after its job; this removes one that took no job.
+    gh api -X DELETE "repos/$REPOSITORY/actions/runners/$runner_id" >/dev/null 2>&1 || true
+  fi
+  vm=""
+  vm_pid=""
+  runner_id=""
+}
+trap clean_up EXIT
+trap 'exit 130' INT TERM HUP
+
+# Deletes the clones that a loop left when the Mac stopped with no trap (a power cut, kill -9).
+delete_left_clones() {
+  for old in $(tart list --source local --quiet 2>/dev/null | grep '^anima-gate-[0-9]' || true); do
+    tart stop --timeout 10 "$old" >/dev/null 2>&1 || true
+    tart delete "$old" >/dev/null 2>&1 && log "deleted $old, left by an earlier loop"
+  done
+}
+
+wait_for_vm() {
+  waited=0
+  until tart exec "$vm" /usr/bin/true >/dev/null 2>&1; do
+    if ! kill -0 "$vm_pid" 2>/dev/null; then log "$vm stopped before it answered"; return 1; fi
+    if [ "$waited" -ge "$BOOT_WAIT" ]; then log "$vm did not answer in ${BOOT_WAIT}s"; return 1; fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+one_job() {
+  vm="anima-gate-$(date -u +%Y%m%d-%H%M%S)-$$"
+  log "cloning $BASE_VM to $vm"
+  tart clone "$BASE_VM" "$vm" || return 1
+  tart run --no-graphics "$vm" >/dev/null 2>&1 &
+  vm_pid=$!
+  wait_for_vm || return 1
+
+  # One line, "<runner id> <encoded configuration>": the encoded configuration has no space.
+  pair=$(gh api -X POST "repos/$REPOSITORY/actions/runners/generate-jitconfig" \
+    -f name="$vm" -F runner_group_id=1 -f work_folder=_work \
+    -f 'labels[]=self-hosted' -f 'labels[]=macOS' -f 'labels[]=ARM64' -f 'labels[]=anima-vm' \
+    --jq '"\(.runner.id) \(.encoded_jit_config)"') || { log "GitHub refused the runner configuration"; return 1; }
+  runner_id=${pair%% *}
+  log "runner $vm (id $runner_id) waits for a job"
+  # printf is a shell builtin: the configuration is in no argument list of this Mac.
+  # `tart exec` gives a bare PATH, and a runner started with --jitconfig keeps it for each step,
+  # so the PATH that prepare-vm wrote is exported first: without it no step finds cargo.
+  status=0
+  printf '%s\n' "${pair#* }" | tart exec -i "$vm" /bin/sh -c \
+    'IFS= read -r config && cd "$HOME/actions-runner" && PATH=$(cat .path) && export PATH && exec ./run.sh --jitconfig "$config"' || status=$?
+  pair=""
+  log "runner $vm ended with status $status"
+  return "$status"
+}
+
+for tool in tart gh; do
+  command -v "$tool" >/dev/null || { echo "run-jobs: $tool is not on PATH" >&2; exit 2; }
+done
+tart get "$BASE_VM" >/dev/null 2>&1 || { echo "run-jobs: no VM $BASE_VM; run build-image first" >&2; exit 2; }
+
+delete_left_clones
+while :; do
+  if ! one_job; then
+    clean_up
+    log "waiting ${PAUSE}s after a failure"
+    sleep "$PAUSE"
+  fi
+  clean_up
+  if [ "${1:-}" = --once ]; then break; fi
+done

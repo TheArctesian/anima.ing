@@ -59,7 +59,9 @@ jobs:
           - target: linux-x86_64
             runner: ubuntu-22.04
             environment: nightly-linux
-    runs-on: ${{ matrix.runner }}
+    # R-805: the Mac build runs in a throwaway VM of the operator's Mac only while
+    # ANIMA_MAC_NIGHTLY_RUNNER is on; with each other value it runs on the machine of the matrix.
+    runs-on: ${{ matrix.target == 'darwin-universal' && vars.ANIMA_MAC_NIGHTLY_RUNNER == 'on' && fromJSON('["self-hosted","macOS","ARM64","anima-vm"]') || matrix.runner }}
     environment: ${{ matrix.environment }}
     timeout-minutes: 180
     permissions:

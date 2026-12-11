@@ -225,7 +225,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (349)
+## 4. Checks that only the operator can do (350)
 
 | Check | What |
 | --- | --- |
@@ -534,6 +534,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
+| HT-377 | The job `macos` of the gates in a throwaway VM of a Mac (B8y) |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) |
 | HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
