@@ -1,12 +1,14 @@
 -- The work type `adopted_apply` and the list of adopted projects that a machine reports (K2 range
 -- 0980-0999; hosted applications plan task H16; contract K10 Sections 6.4.7 and 7, version 0.9;
--- R-NEW-h16adopt). The host clause of `jobs_work_shape` is that of 0996 with `adopted_apply` added
--- (no secret, at most 1800 seconds); the other clauses are unchanged. The list is only for the
+-- R-NEW-h16adopt). The host clause of `jobs_work_shape` is that of 0998 (task H19, which adds
+-- `application_back`; its clause is copied here word for word, and it is harmless before 0998
+-- lands) with `adopted_apply` added (no secret, at most 1800 seconds); the other clauses are
+-- unchanged. The list is only for the
 -- screen: the hub never decides from it whether it queues an item.
 --
--- Two other branches also replace `jobs_work_shape`: `0997_jobs_device_work` (task TH133) and
--- `0998_jobs_application_back` (task H19). This file runs after both, so when either lands first
--- this file takes its clauses, and when this one lands first each of them keeps `adopted_apply`.
+-- This file is the last number of the K2 range of the jobs (0980-0999); the range is full. The
+-- branch of task TH133 (`0997_jobs_device_work`) also replaces `jobs_work_shape`: it needs a new
+-- K2 range, and a migration after this one that keeps each clause of this file.
 --
 -- Privileges: unchanged; the new table is in the schema of the jobs.
 
@@ -23,10 +25,8 @@ alter table jobs.jobs
                 or (work_type = 'application_apply' and
                     secrets in (array['compose_file'], array['compose_file', 'environment_file'])
                     and limit_seconds <= 1800)
-                or (work_type = 'application_remove' and cardinality(secrets) = 0
-                    and limit_seconds <= 600)
-                or (work_type = 'docker_prune' and cardinality(secrets) = 0
-                    and limit_seconds <= 600)
+                or (work_type in ('application_remove', 'application_back', 'docker_prune')
+                    and cardinality(secrets) = 0 and limit_seconds <= 600)
                 or (work_type = 'adopted_apply' and cardinality(secrets) = 0
                     and limit_seconds <= 1800)
             ))
