@@ -74,6 +74,14 @@ pub(super) async fn opened(
     ask(s, repository, request, activity::opened_parse).await
 }
 
+pub(super) async fn pulls(
+    s: &Scheduling,
+    repository: &Readable,
+) -> Result<Vec<activity::PullSides>, Unread> {
+    let request = activity::pulls_request(&repository.name);
+    ask(s, repository, request, activity::pulls_parse).await
+}
+
 pub(super) async fn labeled(
     s: &Scheduling,
     repository: &Readable,
@@ -128,6 +136,35 @@ fn kept<T>(
     (new, Moved { list, since: next })
 }
 
+/// The opened issues and pull requests since the cursor, with the sides of the newest pull
+/// requests when `sides` (THR-294), and where the next read starts. `None` when a list cannot be
+/// read now: then neither is used and the cursor stays, so no pull request passes unchecked.
+async fn opened_since(
+    s: &Scheduling,
+    (repository, readable): (RepositoryId, &Readable),
+    (first, now): (DateTime<Utc>, DateTime<Utc>),
+    sides: bool,
+) -> Result<Option<(Vec<activity::Opened>, Vec<activity::PullSides>, Moved)>, Error> {
+    let since = store::cursor(&s.pool, repository, List::Opened).await?;
+    let since = since.unwrap_or(first);
+    let Ok(read) = opened(s, readable, since).await else {
+        return Ok(None);
+    };
+    // After the opened list, so each pull request that it names is on the page of the sides.
+    let pulls = if sides {
+        match pulls(s, readable).await {
+            Ok(pulls) => pulls,
+            Err(_) => return Ok(None),
+        }
+    } else {
+        Vec::new()
+    };
+    let (fresh, moved) = kept((List::Opened, since, now), read, |o| {
+        (o.created_at, o.updated_at)
+    });
+    Ok(Some((fresh, pulls, moved)))
+}
+
 /// What the bots of one repository need of its activity: only the lists of the kinds that one
 /// of them listens to. A list that cannot be read is left out this round, and its cursor stays.
 pub(super) async fn activity(
@@ -154,12 +191,12 @@ pub(super) async fn activity(
             found.comments = fresh;
             cursors.push(moved);
         }
-        let since = store::cursor(&s.pool, repository, List::Opened).await?;
-        let since = since.unwrap_or(first);
-        if let Ok(read) = opened(s, readable, since).await {
-            let at = (List::Opened, since, now);
-            let (fresh, moved) = kept(at, read, |o| (o.created_at, o.updated_at));
-            found.opened = fresh;
+    }
+    let sides = listens(EventKind::PullRequestOpened);
+    if listens(EventKind::Mention) || listens(EventKind::IssueOpened) || sides {
+        let at = (repository, readable);
+        if let Some((opened, pulls, moved)) = opened_since(s, at, (first, now), sides).await? {
+            (found.opened, found.pulls) = (opened, pulls);
             cursors.push(moved);
         }
     }
