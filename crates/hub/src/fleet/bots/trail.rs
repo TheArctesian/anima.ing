@@ -189,6 +189,8 @@ const fn kind_words(kind: TriggerKind) -> &'static str {
         TriggerKind::Mention => "a mention",
         TriggerKind::Label => "a label",
         TriggerKind::FailedWorkflowRun => "a failed workflow run",
+        TriggerKind::IssueOpened => "an opened issue",
+        TriggerKind::PullRequestOpened => "an opened pull request",
         TriggerKind::Schedule => "a time of the schedule",
         TriggerKind::Manual => "a run by hand",
     }

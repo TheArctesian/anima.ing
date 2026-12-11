@@ -349,10 +349,14 @@ export type BatteryState =
 export type BotEventKind =
   /** A workflow run that failed on a branch of the repository, not of a fork. */
   | 'FAILED_WORKFLOW_RUN'
+  /** NEW (R-804). An issue opened in the repository by an account of 'Who may ask' (THR-294). */
+  | 'ISSUE_OPENED'
   /** The label with the name of the bot on an issue or a pull request, by an account of 'Who may ask'. */
   | 'LABEL'
   /** The handle in a comment of an issue or a pull request, by an account of 'Who may ask'. */
-  | 'MENTION';
+  | 'MENTION'
+  /** NEW (R-804). A pull request opened in the repository by an account of 'Who may ask', not from a fork (THR-294). */
+  | 'PULL_REQUEST_OPENED';
 
 /** NEW (R-800). One file of the source, by its path relative to the folder that the person chose. At most 200 files, 256 KiB each and 900 KiB in all, so that the request stays under the 1 MiB limit of the hub, else VALIDATION. The hub never stores it and no log holds it (THR-280). */
 export type BotImportFile = {
@@ -478,11 +482,14 @@ export type BotState =
   /** A trigger waits: see reason. */
   | 'WAITING';
 
+/** ISSUE_OPENED and PULL_REQUEST_OPENED: NEW (R-804, THR-294). */
 export type BotTriggerKind =
   | 'FAILED_WORKFLOW_RUN'
+  | 'ISSUE_OPENED'
   | 'LABEL'
   | 'MANUAL'
   | 'MENTION'
+  | 'PULL_REQUEST_OPENED'
   | 'SCHEDULE';
 
 export type BotTriggerOutcome =

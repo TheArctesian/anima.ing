@@ -11011,3 +11011,39 @@ repositories, and Claude Code installed on a node.
     popovers stay in the window, and each control has a target of at least 44 px on the phone.
 
 Result: Open.
+
+## HT-376 — The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225)
+
+Status: Open. Related: TH225 of [agent-threads.md](proposals/agent-threads.md), THR-294, ruling R-804 of
+[rulings.md](rulings.md), version 8 of the mockup [code-bots](mockup/code-bots/index.html).
+
+Built on the branch `bots/th225-opened-triggers`: the read of the opened issues and pull requests and of the sides of the
+newest pull requests in `crates/hub/src/fleet/bots/events/` and `crates/providers/github/src/live/activity.rs`, migration
+1106, the choices of `anima code bot make` and `change` and of the MCP tools, the toggles "Issue opened" and "PR opened" of
+the form in `apps/client/src/lib/code/bots/form/RunsWhen.svelte`, and the warning of the load of the hub as one line in
+`apps/client/src/lib/code/sessions/start/SessionStart.svelte`. The tests used a loopback GitHub with invented answers. They
+did not prove: the answers of the real GitHub API (the list of issues and the list of pull requests with their sides), a
+real fork, the time of the read (60 seconds), and the look of the line and the toggles in the Tauri window.
+
+Do these steps with a hub that can read a test repository through its GitHub App, a second GitHub account that is not in
+"Who may ask", and a fork of the test repository that the second account owns.
+
+1. In Code, make a bot on the test repository with the toggles "Issue opened" and "PR opened" on, add your own GitHub
+   account to "Who may ask", and confirm its terms. Expected: the form shows the toggles "Issue opened" and "PR opened"
+   beside "@mentioned", "Labelled" and "CI fails".
+2. With your own account, open an issue in the test repository. Wait two minutes. Expected: the Home of the bot shows a
+   trigger "Issue opened" for `issue#<number>` that started a run or waits for one, with your login.
+3. With your own account, push a branch to the test repository and open a pull request from it. Wait two minutes.
+   Expected: a trigger "PR opened" for `pull#<number>` that started a run or waits for one.
+4. With the second account, open an issue and a pull request from a branch of the test repository (or ask a person
+   with write access to do so). Wait two minutes. Expected: each is a trigger that is Refused, "Not on the list", with
+   the login of the second account; no run starts.
+5. With your own account, open a pull request from the fork into the test repository. Wait two minutes. Expected: a
+   trigger "PR opened" that is Refused with the reason Fork; no run starts.
+6. Make a second bot like the first and do not confirm its terms. With your own account, open an issue, and wait until
+   the Home of the second bot shows its trigger as waiting for the terms. Edit the text of the issue, then confirm the
+   terms. Expected: the trigger is refused with "Edited", and no run gets the text.
+7. Press the "+" of Sessions and choose the hub or Any device. Expected: one quiet line over the composer, with a small
+   warning mark, "A session on the hub can make the hub slow." and the check box "I understand"; no box with a border.
+   Hover the line. Expected: the whole text of the warning shows. Send with the box not checked. Expected: the send is
+   refused with words.
