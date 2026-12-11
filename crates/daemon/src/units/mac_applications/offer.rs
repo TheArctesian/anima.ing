@@ -9,7 +9,7 @@ use std::io::{self, Read as _, Write as _};
 use std::os::unix::fs::{
     DirBuilderExt as _, FileTypeExt as _, MetadataExt as _, OpenOptionsExt as _,
 };
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -290,26 +290,21 @@ pub fn turn_and_answer(turn_on: bool) -> &'static str {
 
 fn turn(turn_on: bool, asker: Asker) -> Result<Done, Error> {
     let uid = crate::config::private_file::running_user().map_err(Error::Temporary)?;
-    let home = home_folder(uid)?;
-    if turn_on {
-        let program = std::env::current_exe().map_err(Error::Temporary)?;
-        on(
-            &program.canonicalize().unwrap_or(program),
-            uid,
-            &home,
-            asker,
-        )
-    } else {
-        off(&home, asker)
-    }
-}
-
-fn home_folder(uid: u32) -> Result<PathBuf, Error> {
-    nix::unistd::User::from_uid(nix::unistd::Uid::from_raw(uid))
+    let home = nix::unistd::User::from_uid(nix::unistd::Uid::from_raw(uid))
         .ok()
         .flatten()
-        .map(|user| user.dir)
-        .ok_or(Error::User)
+        .ok_or(Error::User)?
+        .dir;
+    if !turn_on {
+        return off(&home, asker);
+    }
+    let program = std::env::current_exe().map_err(Error::Temporary)?;
+    on(
+        &program.canonicalize().unwrap_or(program),
+        uid,
+        &home,
+        asker,
+    )
 }
 
 /// The word of the desktop application for each result of [`on`] or [`off`].

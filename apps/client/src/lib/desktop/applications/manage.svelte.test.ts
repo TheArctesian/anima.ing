@@ -86,7 +86,9 @@ describe('Manage applications of this computer (task H32)', () => {
     expect(!unknown.ok && unknown.message).toContain('`anima-daemon applications on` or `off`');
     expect(tauri.invoke).toHaveBeenLastCalledWith('daemon_applications_turn', { on: false });
   });
+});
 
+describe('Manage applications of a Mac (task H32, R-NEW-odhost66)', () => {
   it('gives a Mac the steps of Docker Desktop (R-NEW-odhost66)', async () => {
     const { refusal } = await import('./applications');
     expect(refusal('no-engine', 'MACOS')).toContain('Docker Desktop');
