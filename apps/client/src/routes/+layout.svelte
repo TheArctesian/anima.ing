@@ -96,9 +96,7 @@
   const shell = start.kind === 'shell' ? startShell(start.address) : null;
   const reportsMetrics = capabilities().deviceLink && isMobile(navigator);
   const signedOut = $derived(showsSignedOutPage(page.url));
-  $effect(() => {
-    if (shell !== null && capabilities().agentThreads && !signedOut) threadsStore();
-  });
+  $effect(() => { if (shell !== null && capabilities().agentThreads && !signedOut) threadsStore(); });
   $effect(() => {
     if (shell !== null && reportsMetrics && !signedOut) return watchMobileMetrics(shell.hub);
   });
