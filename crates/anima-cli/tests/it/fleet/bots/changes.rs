@@ -43,6 +43,40 @@ async fn thr_281_bot_make_sends_the_definition_and_says_the_terms_wait() {
 }
 
 #[tokio::test]
+async fn thr_294_bot_make_takes_the_opened_issue_and_pull_request_events() {
+    let hub = FakeHub::start().await;
+    hub.answer("BotMake", data(json!({ "makeBot": bot("WAITING", 1) })));
+    let run = signed_in()
+        .run(&[
+            "code",
+            "bot",
+            "make",
+            "--name",
+            "triage",
+            "--program",
+            "codex",
+            "--project",
+            PROJECT,
+            "--repository",
+            REPOSITORY,
+            "--instructions",
+            "Triage it.",
+            "--events",
+            "issue-opened,pull-request-opened,mention",
+            "--json",
+            "--hub",
+            &hub.origin,
+        ])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    let input = &sent(&hub, "BotMake")["input"];
+    assert_eq!(
+        input["events"],
+        json!(["ISSUE_OPENED", "PULL_REQUEST_OPENED", "MENTION"])
+    );
+}
+
+#[tokio::test]
 async fn thr_281_bot_make_without_a_project_is_a_usage_error_before_the_hub() {
     let hub = FakeHub::start().await;
     let run = signed_in()
