@@ -221,7 +221,7 @@ async fn od_e14_a_source_that_declares_no_changes_is_refused_before_sending(pool
         changes: None,
         ..provider_github::DECLARATION
     };
-    let kit = kit_of(&pool, (stub, transport), reads_only).await;
+    let kit = kit_of(&pool, (stub, transport), &reads_only).await;
     let (_, id) = kit.connect().await;
     let before = kit.stub.paths();
 

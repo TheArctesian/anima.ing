@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 
 use crate::{
     engine::sources::Standing,
-    ids::{ProjectId, SourceAccountId},
+    ids::{ProjectId, RepositoryId, SourceAccountId},
     paging::PageEnd,
     work::projects::{
         forge::{RepositoryAccess, access},
@@ -23,7 +23,7 @@ use crate::{
 const FORGE_ORIGIN: &str = "https://github.com/";
 
 #[derive(SimpleObject)]
-#[graphql(name = "ProjectRepository")]
+#[graphql(name = "ProjectRepository", complex)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "K1 fixes the fields of ProjectRepository"
@@ -56,6 +56,9 @@ pub(super) struct RepositoryView {
     commit_count: Option<i32>,
     /// When GitHub made the repository (PRO-071).
     created_at: Option<DateTime<Utc>>,
+    /// Its copy of a social preview is read only when a client asks for it (PRO-074).
+    #[graphql(skip)]
+    pub(super) repository: RepositoryId,
 }
 
 #[derive(SimpleObject)]
@@ -136,6 +139,7 @@ fn repository(row: RepositoryRow, standings: &[(SourceAccountId, Standing)]) -> 
     };
     RepositoryView {
         id: ID(row.id.to_string()),
+        repository: row.id,
         full_name: row.full_name,
         url,
         default_branch: row.default_branch,

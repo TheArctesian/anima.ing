@@ -1,12 +1,29 @@
 <script lang="ts">
   import CodeIcon from '../icons/CodeIcon.svelte';
+  import Menu from '../kit/Menu.svelte';
+  import type { MenuEntry } from '../kit/menu';
   import { botsState } from './context';
   import BotForm from './form/BotForm.svelte';
+  import ImportSheet from './import/ImportSheet.svelte';
   import { botOrder, botRow } from './row';
 
   const bots = botsState();
   // The read of the bots is optional: a page with no hub shows no section Bots (THR-278).
   $effect(() => bots?.watch());
+  /** Each way to make a bot (THR-292, THR-293). No catalogue of templates exists yet: an Anima bot file takes its place. */
+  const MAKE: readonly MenuEntry[] = [
+    { kind: 'choice', id: 'scratch', label: 'Start from scratch', icon: 'plus' },
+    { kind: 'line' },
+    { kind: 'choice', id: 'file', label: 'Open a bot file…', icon: 'file-text' },
+    { kind: 'choice', id: 'link', label: 'From a link…', icon: 'link' },
+    { kind: 'choice', id: 'apps', label: 'Import from another app…', icon: 'download' },
+  ];
+
+  function make(id: string): void {
+    if (bots === undefined) return;
+    if (id === 'scratch') bots.editing = 'new';
+    else if (id === 'file' || id === 'link' || id === 'apps') bots.importing = id;
+  }
   const rows = $derived(bots === undefined ? [] : botOrder(bots.list).map((bot) => botRow(bot, { now: bots.moment, zone: bots.zone, nodes: bots.nodes })));
 </script>
 
@@ -14,9 +31,10 @@
 {#if bots !== undefined && bots.loaded}
   <li class="heading">
     <span>Bots</span>
-    <button type="button" class="add" aria-label="New bot" title="New bot" onclick={() => (bots.editing = 'new')}><CodeIcon name="plus" /></button>
-    <!-- The form shows over the page (it moves to the body), so it opens from here on each size. -->
+    <span class="add"><Menu label="New bot" face={{ icon: 'plus' }} entries={MAKE} onChoose={make} side={{ side: 'below', align: 'end' }} /></span>
+    <!-- The form and the import show over the page (they move to the body), so they open from here on each size. -->
     <BotForm {bots} />
+    <ImportSheet {bots} />
   </li>
   {#each rows as row (row.id)}
     <li class="bot" class:open={bots.chosen === row.id} class:quiet={row.quiet}>
@@ -50,25 +68,10 @@
   }
 
   .add {
-    display: grid;
-    place-items: center;
-    inline-size: var(--code-control-dense);
-    block-size: var(--code-control-dense);
+    display: inline-flex;
     margin-inline-start: auto;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--code-quiet-text);
-    cursor: pointer;
   }
 
-  .add:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  .add:focus-visible,
   .main:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 var(--border-focus) var(--focus-ring);

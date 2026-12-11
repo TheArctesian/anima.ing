@@ -16,27 +16,29 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 <!-- generated from the planning documents: bun run quality:register -->
 
-## 1. In the order of the priorities (15)
+## 1. In the order of the priorities (17)
 
 | Row | Work | Waits for |
 | --- | --- | --- |
-| 4.1 | Finish the device manager | Operator: the acceptance run WP-53 on the hosted hub, the nine checks P-7 to P-13, P-15 and P-17 (R-745; P-13 needs HM-D16); the Linux release and the check that an installed application updates (R7); the check of the rename to `anima-daemon` (HT-018, with new steps for a hosted hub; HT-019 is deferred, R-169); the Linux checks of the defects GH-52 and GH-54 (HT-020, HT-021). Agent: nothing; GH-53 is corrected |
+| 4.1 | Finish the device manager | Operator: the acceptance run WP-53 on the hosted hub, the nine checks P-7 to P-13, P-15 and P-17 (R-745; P-13 needs a daemon on the hosted hub; HM-D16 is decided, R-206); the check that an installed application updates (R7, HT-036 and REL-1: the macOS and Linux releases are published, see the release record in releases.md); the check of the rename to `anima-daemon` (HT-018, with new steps for a hosted hub; HT-019 is deferred, R-169); the Linux check of the defect GH-54 (HT-021; HT-020 of GH-52 is Passed, 2026-11-23). Agent: nothing; GH-53 is corrected |
 | 4.16 | One-click install | Operator: the live checks (need-human-testing.md, "One-click") |
-| 4.17 | The hosted mode and the shared pool | Operator: HT-027, HT-028, HT-029 and HT-031 in need-human-testing.md, which need a hub of the pool from a new hub image and an application with the new link program; the approved relay of a paid hosted hub (HMD-075 to HMD-087, Section 6.13, R-454); R-676 decides HM-D2, HM-D5, HM-D8, HM-D9, HM-D10, HM-D20, HM-D29 and HM-D32, R-136 decides HM-D11, and HT-022 answers HM-D13 (both closed by the operator on 2026-12-04); hosted-offering.md (the hosted offering of 2026-12-02): R-676 decides OD-OFR1 to OD-OFR48 except OD-OFR4 (OD-OFR29 in part), and approves OFR-001 to OFR-092 except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which wait for OD-OFR4. The plan exists in `plans/` (tasks OF1 to OF18). Agent: the tasks HM-T10 and HM-T13 to HM-T15 in Section 8 of hosted-mode.md. A game-style meter of hosted limits (Section 6.14, HMD-088 to HMD-091, tasks HM-T55 to HM-T57) is parked (R-680); the documents stay; the tasks may not start; HM-D32 is closed as moot. |
-| 4.18 | Update the daemon and the hub | Agent: U6 in daemon-and-hub-update-plan.md follows its U2 and U3 prerequisites. Operator: the sign-in check HT-153 of U14, the remaining Mac and privileged Linux trials of U3, and the public release checks in HT-036 |
-| 4.3 | Decisions and approvals for the foundation | Operator: each decision and approval in the row. Agent: nothing; PE-C1 and PE-C2 of planning-evidence-plan.md are done (R-152) |
-| 4.22 | User documentation and the docs site docs.anima.ing | Operator: UD18 (connect the Vercel project and the `docs` record) and the human check UD19 in user-documentation.md Section 10. Agent: the tasks UD0 to UD15 and UD17 in user-documentation.md Section 10, in their order and waves, from UD0. UD16 is work in `anima-site` |
+| 4.17 | The hosted mode and the shared pool | Operator: HT-027, HT-028, HT-029 and HT-031 in need-human-testing.md, which need a hub of the pool from a new hub image and an application with the new link program; the approved relay of a paid hosted hub (HMD-075 to HMD-087, Section 6.13, R-454); R-676 decides HM-D2, HM-D5, HM-D8, HM-D9, HM-D10, HM-D20, HM-D29 and HM-D32, R-136 decides HM-D11, and HT-022 answers HM-D13 (both closed by the operator on 2026-12-04); hosted-offering.md (the hosted offering of 2026-12-02): R-676 decides OD-OFR1 to OD-OFR48 except OD-OFR4 (OD-OFR29 in part), and approves OFR-001 to OFR-092 except OFR-031 to OFR-041, OFR-076 and OFR-077 (hosted AI), which wait for OD-OFR4. The plan exists in `plans/` (tasks OF1 to OF18). Agent: the tasks HM-T54, HM-T64 and HM-T65 in Section 8 of hosted-mode.md. HM-T10 and HM-T13 to HM-T15 are in `dev` (merges `3f78ce37e`, `6364bb038`, `c5ba68d24`, `2ed61ff5`). HM-T58 waits for a ruling that names it. A game-style meter of hosted limits (Section 6.14, HMD-088 to HMD-091, tasks HM-T55 to HM-T57) is parked (R-680); the documents stay; the tasks may not start; HM-D32 is closed as moot. |
+| 4.18 | Update the daemon and the hub | Agent: the tasks U15-required, U17, U15-nightly and U16 in daemon-and-hub-update-plan.md (R-789, R-790; Not started; read the needs of each row first). U6 waits for its U3 prerequisite; U2 is merged. Operator: the sign-in check HT-153 of U14, the check HT-224 of U15, the remaining Mac and privileged Linux trials of U3, and the public release checks in HT-036 |
+| 4.3 | Decisions and approvals for the foundation | Operator: each decision and approval in the row. Agent: PE-T1, PE-T2 and PE-T5 of planning-evidence-plan.md, then PE-T3 and the other tasks in their order (R-793); PE-C1 and PE-C2 are done (R-152) |
+| 4.22 | User documentation and the docs site docs.anima.ing | Operator: UD18 (connect the Vercel project and the `docs` record) and the human check UD19 in user-documentation.md Section 10. Operator: the claims of UD0 to UD2 (2026-12-05, branch `docs/ud0-ud2`, which is not on `origin`): keep them or delete them. Agent: the tasks UD0 to UD15 and UD17 in user-documentation.md Section 10, in their order and waves, from UD0. UD16 is work in `anima-site` |
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
-| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: the assigned TH31 and TH32 workers own W3 part 2 and the W4 `agent_thread` path in projects-and-builds-plan.md. General W4 execution needs HT-065 (W2 is done, R-467). |
-| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker. OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246); the third read of the text of the container work types found changes of the text only (SF-049 to SF-069), and the text is in its fourth form for the owner of the contract of the work route. Agent: hosted-applications-plan.md, tasks H28, H29 and H30; version 0.4 of the contract of the work route (task H14) with the owner of that contract |
+| 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
+| 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
+| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker; OD-HOST-66 (the design of task H30). OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246). Agent: hosted-applications-plan.md, tasks H10 and H37 (Not started); H57 follows H10, and H61 follows H19. H16, H19 and H58 have claims |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
+| 4.20 | The terminal screen (`anima tui`) | Operator: R8d, the first formula and the first crate version (HT-041), after R8a to R8c. OD-24 and OD-26 are decided (R-217, R-218), so no open decision blocks R8b and R8c. Agent: nothing until R8d is Done; then TU2 to TU10 of cli-mcp-plan.md Section 11.8 |
 | 4.21 | Agent tools as extensions (a tool of another vendor in a pane; Code replaces Herdr and T3 Code; Hermes Agent later, R-766) | Operator: the approval of AXT-079 to AXT-088, the preview of a dev server (AX40), after the record AX39. Operator: the approval of wave 2 of the shared project folder (AXT-073 to AXT-078), after the review AX31. OD-AXT35 and OD-AXT36 are decided (R-718: the operator starts the thread of Code with one click; R-720 and R-738: each tool is a row of its own in the registry of extensions, and there is no switch "Agent tools"; the row of Hermes Agent waits for it as a later extension, R-766). Operator: the approval of the agent exception of AXT-096, after F1, F2, F4 and F6 of the review AX63 (a remote file drop; AXT-090 to AXT-102 approved for the operator, R-708; OD-AXT37 to OD-AXT43 decided, R-435; OD-AXT44 and OD-AXT45 decided, R-695 and R-696: a granted agent only uploads into the inbox of one named device, at most 100 MiB a file and 500 MiB a grant each day). Agent: AX2 (documents only) in agent-tools-as-extensions.md Section 10; the records AX0, AX20, AX51 and AX63 are done; AX3 to AX16 wait for row 4.7; AX22 (documents only) may start; AX23 to AX31 wait for AX3 and row 4.7; AX32 to AX38 wait for AX31 and the approval of wave 2; AX53 to AX62 wait for row 4.7; AX64 waits for the approval of the agent exception |
 | 4.23 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | Operator: the acceptance run WP-53 of row 4.1, which R-144 waits for (OD-OBS13), and the rest of OD-OBS25 when the general rule of R-249 is written, in extensions-plan.md Section 4.17. OBS-001 to OBS-066 are approved (R-725); OD-OBS21 to OD-OBS24 are decided (R-248, R-249, R-250, R-709). Agent: nothing until WP-53 (R-144); then the tasks OB0 to OB19 of extensions-plan.md Section 4.17.9 |
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
-| 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is built with device acceptance open; M5-7 has an active claim. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8 The mobile launch also needs Code under row 4.24 (R-429). |
+| 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (148)
+## 2. Open decisions (144)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -62,26 +64,22 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-HOST-58 | The ports of Anima and the interpreters of the shell check (SF-254)? | ` are a shell. A pin update resets a passed test on a machine to `not-tested`; a pass stays only for the digest that it ran with. Made overnight on this recomme… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-1 | How is the data copy of HOST-005 made: a backup of the volume, or replication that the application supplies? | A backup of the volume, kept by bulk-data-placement.md. It is asked when HOST-004 to HOST-008 come to approval; it blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-2 | Do you approve HOST-004 to HOST-007 (the home machine, the data copy, the move, and the start on a different machine)? HOST-008 is approved (R-212) and HOST-009… | Yes, after stage 2 is in use. It blocks no task of this plan. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-29 | Who can turn on the port of an application at a machine, so that a hosted hub reaches it through the link (R-250)? A: only the administrator, in the machine set… | A. The daemon runs as the same user as the link and takes requests from the hub; with B it could open the port of each application by itself. With A he is asked… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-30 | Under which name does the hub serve the web page of an application of a different publisher? A: a name of its own for each application below a separate domain t… | B first, then A. Under the origin of the hub a script of such a page can use his session, and with one gateway for all hosted hubs (R-239) it could reach each o… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-35 | Each folder of `binds/` can be reached only by the user of the applications program (Section 6.4.5 of the contract), so a service that does not run as root cann… | B. The folders above it stay closed, so no other user of the machine reaches the leaf. It blocks no part of part 1 of task H31; part 2 makes the folders. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-36 | Docker writes the key `https://index.docker.io/v1/` for a login at Docker Hub. "Registries with a login" (Section 6.4.2) permits no `/` in a name, so the applic… | A. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-37 | Values that the contract leaves open and that part 1 of task H31 chose: `tmpfs` with `rw,noexec,nosuid,nodev` and no size; the log with `max-size` 10m and `max-… | A, after the two versions are checked against the release notes of Docker and of Compose. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-38 | Which levels of a database does Anima offer (R-301, HOST-048)? A: level 1 only, one server with copies to a second machine. B: levels 1 and 2; level 2 is two se… | B, with level 1 as the default and level 2 after the copies of level 1 work (HOST-042). Not C: sharding needs an application that is written for it, and none of… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-41 | One server of PostgreSQL for each machine, with a database and a user for each application, or a server of its own in the project of each application (Section 1… | A. It matches your words "letting one server be the db", uses less memory, and level 2 makes one replica of one server. It needs a change of contract K10 Sectio… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-42 | Must the operator see the password of a database (HOST-041 says "shows its connection text one time")? A: no; the password is made on the machine and stays in t… | A first; B when a tool outside the machine needs the database. With A the hub never holds the password. Made overnight on this recommendation, not yet confirmed… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-44 | One ACME account for the pool, held by the cloud service, or one for each hub, held by that hub (Section 12.5, SF-228)? | One for each hub, with a limit of new hubs each hour: with one for the pool, the cloud service holds a key that asks for a certificate of each customer's name.… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-42 | Must the operator see the password of a database (HOST-041 says "shows its connection text one time")? A: no; the password is made on the machine and stays in t… | A first; B when a tool outside the machine needs the database. With A the hub never holds the password. Made overnight on this recommendation (R-324). Confirmed… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-45 | May an entry with the mark `network-port` publish a port below 1024 when the machine has "Open to the network" on (R-229)? The rules of task H28 permit publishe… | A. Port 53 is the reason to install Pi-hole; the mark names the exact port, and the setting at the machine stays the gate. It needs a change of contract K10 Sec… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-46 | For your local network, on a hosted hub, where do the bytes go (Section 16.6 of hosted-applications-stage-2.md)? A: no proxy for the local network; the machine'… | A. One proxy; a hub that you host on your local network gives you the names there. Made overnight on this recommendation, not yet confirmed by the operator (R-3… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-47 | Streams on a hosted hub before the door has an address for each hub (Section 16.6)? A: no; streams only on a hub that a person hosts until then. B: the door giv… | A. A range of ports on one address is hard to keep apart and to limit. Made overnight on this recommendation, not yet confirmed by the operator (R-324). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-48 | UDP through the link (Section 16.6)? A: TCP streams first; UDP after a change of the link contract and its security read. B: no UDP through the link; UDP only w… | A. Made overnight on this recommendation, not yet confirmed by the operator (R-324). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-49 | Which access does a route have in the first version (Section 16.6)? A: public and private (your devices on the network of Anima). B: also a sign-in of Anima in… | A, then B after its design. Made overnight on this recommendation, not yet confirmed by the operator (R-324). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-46 | For your local network, on a hosted hub, where do the bytes go (Section 16.6 of hosted-applications-stage-2.md)? A: no proxy for the local network; the machine'… | A. One proxy; a hub that you host on your local network gives you the names there. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 20… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-47 | Streams on a hosted hub before the door has an address for each hub (Section 16.6)? A: no; streams only on a hub that a person hosts until then. B: the door giv… | A. A range of ports on one address is hard to keep apart and to limit. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-48 | UDP through the link (Section 16.6)? A: TCP streams first; UDP after a change of the link contract and its security read. B: no UDP through the link; UDP only w… | A. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-49 | Which access does a route have in the first version (Section 16.6)? A: public and private (your devices on the network of Anima). B: also a sign-in of Anima in… | A, then B after its design. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-50 | The three tiers of the catalogue of LinuxServer.io (Section 15.4 of hosted-applications-stage-2.md): tier 1 tested by Anima (one click, also by an API key or an… | A, as a ruling of its own: tier 2 changes R-300 (2) and (3), which keep "each entry is tested" (SF-250). With B the list is nearly empty until a test machine ru… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-51 | May a file from the hub set `shm_size` (Section 15.8)? It lets 85 more images of LinuxServer.io in, mostly desktops in a browser. A: yes, not more than the memo… | A. Shared memory inside the container gives no right on the machine. A change of contract K10 Section 6.4.4, for its owner. Made overnight on this recommendatio… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-52 | How often does Anima pin a new digest of an image of LinuxServer.io (Section 15.5)? A: on a new version of the application, on an advisory, else each month. B:… | A. B is about 200 changes and many machine tests each week. Made overnight on this recommendation, not yet confirmed by the operator (R-324). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-53 | Where do the machine tests of the catalogue run (Section 15.5, task H37)? A: a test machine of yours, each night, a fixed number of entries. B: a machine of the… | A first. It needs a machine that you name; it is your step. Made overnight on this recommendation, not yet confirmed by the operator (R-324). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-54 | Entries that are a shell (desktops in a browser, code editors, SSH, pages with no sign-in; Section 15.7, SF-247): a credential that the machine makes is require… | A first: "private" is each node of the network of Anima, the containers of each machine included. Made overnight on this recommendation, not yet confirmed by th… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
-| OD-HOST-66 | Approve the design of the applications program of task H30 (applications-program.md, version 2)? It is option A of R-246 with the measurements: on a Mac with Do… | A. The open measurements on Linux can only find that a machine is of one kind or the other, which the program detects at its start. This approval closes OD-HOST… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-52 | How often does Anima pin a new digest of an image of LinuxServer.io (Section 15.5)? A: on a new version of the application, on an advisory, else each month. B:… | A. B is about 200 changes and many machine tests each week. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-53 | Where do the machine tests of the catalogue run (Section 15.5, task H37)? A: a test machine of yours, each night, a fixed number of entries. B: a machine of the… | A first. It needs a machine that you name; it is your step. Made overnight on this recommendation (R-324). Confirmed (R-803, operator, 2026-12-10). | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
+| OD-HOST-54 | Entries that are a shell (desktops in a browser, code editors, SSH, pages with no sign-in; Section 15.7, SF-247): a credential that the machine makes is require… | A first: "private" is each node of the network of Anima, the containers of each machine included. Made overnight on this recommendation (R-324). Confirmed (R-80… | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-HOST-67 | Docker Desktop shares `/Users` and `/private` by default, and root in a container has there the rights of the user of the Mac (H30, Section 3.1). Does Anima cha… | A. C changes a setting of Docker Desktop that other programs of the user use, and B adds a step that gives no limit while the rule of K10 holds. | [plans/hosted-applications-plan.md](plans/hosted-applications-plan.md) |
 | OD-OFR4 | DeepInfra's subprocessor page (2024-09-06) names Amazon Web Services and Google Cloud Platform. Does the supplier rule of the business plan cover the subprocess… | Open. Recommendation: A. The page is two years old, and DeepInfra's blog says that it runs its own GPUs. Build nothing that depends on the answer until DeepInfr… | [plans/hosted-offering-plan.md](plans/hosted-offering-plan.md) |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades… | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) | [plans/ui-site-language-plan.md](plans/ui-site-language-plan.md) |
@@ -226,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (139)
+## 4. Checks that only the operator can do (348)
 
 | Check | What |
 | --- | --- |
@@ -235,16 +233,17 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-229 | Bundled WayVNC in an existing Hyprland session |
 | HT-181 | the runner relay with real agent programs (TH118) |
 | HT-186 | one VNC monitor at a time on iPad and desktop |
+| HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
 | HT-192 | a remote desktop on an iPhone fills the screen and shows the pointer |
 | HT-201 | remote Code writes on iOS and Android (TH52) |
+| HT-170-code-handoff | shared Code threads on a phone (TH50, TH51) |
 | HT-149 | reporting after an iPad update and the phone Code tab |
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
-| HT-230 | Manage applications on and off on Linux, in the terminal and in the app (H32) |
 | HT-260 | The AppImage carries the programs of Manage applications (H33) |
 | HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
@@ -260,14 +259,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-162 | the checks of the files of a copy on real copies |
 | HT-160 | a fault of the child fetch process has its own cause |
 | HT-124 | the child fetch process downloads a real release |
-| HT-119 | the cgroup of each model server on `pop-os` |
 | HT-120 | the model work of the daemon on the Mac and on `pop-os` |
 | HT-121 | the hardware values agree with what each system shows |
 | HT-004 | no window of Apple on a Mac without the developer tools |
 | HT-005 | the tool inventory of a daemon that runs as a system unit |
 | HT-145 | a Codex thread in the home folder cannot write in the folder of the daemon (THR-041) |
 | HT-006 | the probes of `claude` and `codex` leave the account alone |
-| HT-007 | the pinned Rust version on the Linux computer |
 | HT-008 | a macOS release build with the pinned Rust version |
 | HT-010 | merge a pull request, and a set of pull requests, on GitHub |
 | HT-011 | run a workflow again, cancel a run and start a workflow on GitHub |
@@ -277,7 +274,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-015 | the Work, Code and History tabs of a project in the client |
 | HT-016 | a release build on the Linux builder puts the bundle in its own clone |
 | HT-018 | each machine with the old program gets `anima-daemon` and enrols again |
-| HT-020 | the desktop application builds on Linux with no lint error (GH-52) |
 | HT-021 | the delay of the session picture in the Linux application (GH-54) |
 | HT-027 | the computer that signs in is a device of the hosted hub (HM-T8) |
 | HT-028 | the hosted hub is a device of its own device list (HM-T9) |
@@ -323,7 +319,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-046 | the iOS application from the release workflow to TestFlight (R-203; task B8i) |
 | HT-051 | the workflows `gates` and `merge-to-dev` on GitHub (R-253, R-254, R-252) |
 | HT-064 | Read the native capability report in Anima.ing Settings |
-| HT-065 | the measurements of the isolation design on Linux (task W2, R-188, R-264) |
 | HT-133 | the public names of applications through the route proxy (task H21) |
 | HT-134 | streams of TCP and UDP and the access of a route (task H40) |
 | HT-107 | the single sessions on the page Agent usage (AIS-025, AIS-026) |
@@ -333,6 +328,218 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-135 | the mockup of the section Routes of Hosting (tasks H21 and H40) |
 | HT-138 | the conversation of Code with VoiceOver and the keyboard (TC3, accessibility findings 2, 3 and 4) |
 | HT-136 | the section Routes of Hosting (task H21) |
+| HT-243 | Stripe in live mode for the hosted plans |
+| HT-240 | Automated email of the account site through Scaleway |
+| HT-238 | The DMCA agent in the directory of the US Copyright Office |
+| HT-239 | The legal pages after the agent review |
+| HT-241 | The move to Solo with consent and the first charge |
+| HT-236 | The cancel of Solo and its refund |
+| HT-244 | The warnings of a failed payment |
+| HT-237 | The delete of day 30 |
+| HT-245 | The close, reopen and delete of an account on the pool server |
+| HT-251 | The command lines of a paid hub on a real Incus remote |
+| HT-281 | The storage gateway keeps objects at the supplier, sealed, in the folder of the account |
+| HT-282 | The root key of the storage gateway can be put back |
+| HT-280 | The storage gateway applies the mode of an account, its limits, and the delete |
+| HT-279 | The storage gateway measures the stored use of each account each day |
+| HT-276 | The pool service with the server for paid hubs, also with the link down |
+| HT-274 | A paid hub made as a virtual machine |
+| HT-272 | The way from the front door to a paid hub |
+| HT-275 | The move of a hub between the pool server and the paid server |
+| HT-269 | The daily backups of paid hubs and the restore drill |
+| HT-271 | The download of a hub that sleeps for a failed payment |
+| HT-277 | A hub sleeps when Stripe's retries end |
+| HT-278 | Signed requests from the account site to the pool service |
+| HT-283 | Leaving the old waitlist, and the retention of the logs of the site |
+| HT-268 | The delete of an account, its undo and the delete after 7 days |
+| HT-270 | The Stripe customer of a deleted account |
+| HT-294 | The server for paid hubs does not answer |
+| HT-273 | The delete of an account that pays for the hub of another person |
+| HT-223 | hosted sign-in when the system browser does not open |
+| HT-258 | AnimaOS Hosting container actions |
+| HT-369 | Deploy Compose from AnimaOS Hosting |
+| HT-371 | Migrate Podman data to Docker Hosting |
+| HT-204 | RDP and VNC on the same Mac |
+| HT-262 | Remove a managed Compose application |
+| HT-233 | A relay of two nodes on two servers |
+| HT-234 | A hub that moves to a new relay by itself |
+| HT-305 | The history of an application in Hosting and the notice of a failed update |
+| HT-264 | Remove of an application in Hosting |
+| HT-304 | One toolbar for each list of Hosting |
+| HT-285 | The relay that a real link uses, in the command and in the client |
+| HT-256 | A device that missed a move takes the new address of its hub |
+| HT-265 | The relay of Anima.ing admits only known keys |
+| HT-266 | The relay counts the bytes of each hub |
+| HT-267 | The relay slows a hub above its allowance |
+| HT-312 | The jobs program of a Linux machine in its system unit |
+| HT-322 | The native jobs of a Mac as the build user |
+| HT-047 | the Devices page after the interface review (R-224) |
+| HT-048 | the tab Overview of a device after the interface review (R-224) |
+| HT-060 | the Projects page after the interface review (R-224) |
+| HT-057 | the Settings page after the interface review (R-224) |
+| HT-052 | the tab Containers of a device after the interface review (R-224) |
+| HT-067 | the tab Overview with the cards Connect and About, the chart figures and the storage table (R-224) |
+| HT-062 | `anima mcp install` with the real coding agents (MCP-027 to MCP-038) |
+| HT-056 | the bar with Live sessions at the foot and Extensions beside Settings (R-255) |
+| HT-058 | the page Extensions as a tight list and as a grid (EXT-001) |
+| HT-087 | the pictures, the count line and the tag "Coming soon" on the page Extensions (EXT-001) |
+| HT-079 | the page Code with the real sessions of this computer (R-286) |
+| HT-098 | the holder on Linux, against a second user, and with a process that leaves the tree (THR-049, THR-113, THR-128) |
+| HT-097 | the thread runner of the daemon starts and drives Claude Code and Codex (TH11 to TH13) |
+| HT-116 | pin, archive, rename and remove a thread in the list |
+| HT-139 | the queue of a thread with a real Claude Code and a real Codex (TH109) |
+| HT-141 | files and images with a prompt, with the real programs (TH111) |
+| HT-140 | the model, the effort and the mode of a thread after its start, with the real programs (TH110) |
+| HT-126 | the diff, the plan, the use, the models, plan mode and the projects with the real programs (TH101 to TH107) |
+| HT-110 | a program that does not answer, with the Codex of Homebrew of this Mac |
+| HT-109 | "Not logged in" of Claude Code on a busy computer |
+| HT-108 | the holder of the threads after an update of the daemon |
+| HT-099 | the notice of the folder of a new thread names what its project files run (THR-046, OD-THR21) |
+| HT-074 | the native Windows desktop client (WIN1) |
+| HT-073 | labels in sentence case in the whole application (R-279) |
+| HT-071 | the layout of the Devices list (R-278) |
+| HT-085 | the plan and its use on the page of a hosted hub (HM-T39, HMD-073) |
+| HT-086 | the daemon of a hosted hub enrols itself and sends the figures of its container (HM-T35, HM-T34) |
+| HT-095 | the daemon of a hosted hub keeps its enrolment across starts and enrols again after a refusal (HM-T35, HMD-046) |
+| HT-084 | the daemon reads the battery of a real laptop and the hub keeps it (MET-032, BT2, BT3) |
+| HT-089 | the battery beside the meters of the Devices list, the Overview and Agent usage (MET-032, BT5) |
+| HT-091 | the row Hub and its page show the figures of its container and what it keeps (HM-T36, HMD-073, HMD-046) |
+| HT-072 | the motion of the Devices list (UR-7 Phase F, 5.7.3) |
+| HT-076 | the motion of the other lists (UR-7 Phase F, 5.7.3) |
+| HT-078 | groups of cards on the Projects screen (PRO-059 to PRO-063) |
+| HT-113 | the choice Catalogue shows the tier, the class shell, the streams and the optional parts (task H39) |
+| HT-115 | a person reads the ten generated entries of LinuxServer.io (task H39) |
+| HT-114 | three generated entries of LinuxServer.io start with the rights of the static test (task H39) |
+| HT-100 | the list and the thread scroll on their own (THR-013, THR-014) |
+| HT-101 | the device page in a narrow window, the Warning badge tip and the skeleton under the tabs (NAV-005, RA-020, D-9) |
+| HT-105 | the headscale VPS-001 test is slow under heavy load (VPS-001) |
+| HT-125 | the window with no frame on Windows and Linux (task TC2, R-355) |
+| HT-128 | Rust host-control diagnostics in the graphical OS preview (OS3-R1 / OS3-R3) |
+| HT-127 | final graphical and hardware acceptance of the Rust OS continuation (OS3-R4/R5/R6/R7) |
+| HT-130 | the editor of the composer of Code in the desktop application (TC4) |
+| HT-137 | the queue of the composer of Code (TC4) |
+| HT-142 | the files of the composer of Code (TC4, TH111) |
+| HT-150 | the `/` and `$` lists of the composer of Code (TC4S) |
+| HT-147 | Anima OS private SSH and graphical remote desktop (OS3-R8) |
+| HT-165-private-access | Automatic OS remote access and simple SSH setup (OS3-R11) |
+| HT-163 | the Git actions of a thread, when a person can reach them (TC7, steps W1 to W4) |
+| HT-156 | the draft page of Code and the menu Add project (TC8, TC9) |
+| HT-154 | the keys of Code on Windows (R-399) |
+| HT-157 | settled threads, outside sessions and the marks of the programs (R-397, R-396) |
+| HT-152 | an approval by a device for a reveal (E0-6 T6; K-E5 Section 3a; OD-E20, OD-E27 to OD-E31) |
+| HT-151 | `anima auth login` by a one-time code (cli-mcp T16 and T17, HM-T40; R-381) |
+| HT-153 | one sign-in for the app, `anima`, the daemon and the threads (E0-6 T8, cli-mcp T14 and T15, U14, TH114; R-383, R-382) |
+| HT-169 | a thread in a worktree of its own, and its checkpoints (TH116) |
+| HT-159 | an agent from Anima is as fast as from a terminal (R-403) |
+| HT-213 | the model launcher where AppArmor restricts user namespaces |
+| HT-214 | a pull of a real copy, its progress, and its removal |
+| HT-215 | the running daemon claims model work on `pop-os`, and the switch at the machine stops it |
+| HT-212 | the models of Ollama, LM Studio and Hugging Face on `pop-os`, used where they are |
+| HT-218 | the loads, the idle time and the pin of real copies on `pop-os` |
+| HT-222 | the validation of a real copy on `pop-os` and on the Mac |
+| HT-167 | Hosting > Applications lists the containers of each machine (task H42 stage 1; HSE-002, HSE-009) |
+| HT-OS5-A1 | automatic Anima OS staging on installed hardware |
+| HT-168 | Log and Details in the one list, and the device tab Containers narrowed to its machine (task H42; HSE-008) |
+| HT-175 | the commands, the skills and the picker extras of real programs (task TH117) |
+| HT-174 | Hosting > Storage lists the volumes of each machine (task H48; HSE-015) |
+| HT-173 | Hosting > Applications and Storage on a phone (task H42; HSE-012) |
+| HT-172 | Hosting > Machines lists the machines that can host (task H49; HSE-016) |
+| HT-178 | the containers of all machines in one list (task H18; HOST-034) |
+| HT-180 | Earlier project groups sync across devices (G3) |
+| HT-188-code | Grok in Code (TH119) |
+| HT-189-pointer | Linux tiled-window pointer alignment |
+| HT-185-create | Create a local Code project (TH60A) |
+| HT-182 | Default-on remote setup (HM-T41, R-449) |
+| HT-191 | Installed mobile tool reporting (TH135) |
+| HT-190 | Native session list refresh |
+| HT-184-remote-update | Hosted desktop OS updates |
+| HT-187 | Local Anima-started sessions only (TC2L) |
+| HT-205 | Clone a Code project from Git URL |
+| HT-196 | The marks of the programs in Hosting (task H53; HSE-020) |
+| HT-198 | The Catalogue as rows and its picker (task H55; HSE-022) |
+| HT-199 | The overview at the top of Hosting (task H52; HSE-019) |
+| HT-188 | Managed workspace provider sign-in |
+| HT-189 | AnimaOS interrupted build cancellation |
+| HT-202 | The Builds release bucket |
+| HT-206 | Remote Code on an enrolled Mac |
+| HT-207 | Remote Code on a supervised Linux installation |
+| HT-351 | The switch "Threads may start here" and its folders |
+| HT-208 | Mobile Code conversation layout |
+| HT-209 | Linux screen sharing with no typed password |
+| HT-211 | A model request from the Mac to pop-os through the link (L1-12) |
+| HT-224 | Published self-hosted hub image |
+| HT-257 | An iPad enrolls as iPadOS (M3-9) |
+| HT-225 | Nightly updater isolation and stable promotion rehearsal |
+| HT-306 | The install of a catalogue entry on a real machine (H60) |
+| HT-226 | Brand marks in their real colours |
+| HT-227 | Read-only file systems are not disks |
+| HT-235 | A check and a web interface entry for an installed application |
+| HT-232 | Switch between the installed desktop channels |
+| HT-308 | The Hosting page of one machine |
+| HT-261 | The fit of a catalogue entry on each machine |
+| HT-255 | The load and the numbers of each machine in Hosting > Machines |
+| HT-316 | Clean up a machine |
+| HT-310 | The route proxy serves a private route on a real hub |
+| HT-284 | Split a dev train before the remaining jobs finish |
+| HT-309 | Search Hugging Face from Hosting > Models |
+| HT-311 | Running now at the foot of the bar |
+| HT-313 | Add a repository of an untrusted organisation |
+| HT-307 | Retry a disconnected runner on the same train |
+| HT-317 | Takes work on the device page |
+| HT-318 | Linux distribution marks on the device list |
+| HT-314 | RDP to the Anima OS shared console |
+| HT-315 | Administration terminal size, Wi-Fi retry and the reasons of failed steps on Anima OS |
+| HT-320 | No "Not on the network" on a Mac while the network is up |
+| HT-321 | The Code inbox of the mockup code-bots, version 6, in the desktop app |
+| HT-324 | The node chooser in the start question of Code (TH182) |
+| HT-325 | The threads of the other nodes in the Code inbox, and the grouping by node (TH183) |
+| HT-326 | The right panel of Code with the tabs Changes, Files, Terminal and Browser (TH184) |
+| HT-327 | The open question of a thread on the phone, in `anima` and in MCP (TH185) |
+| HT-340 | The GitHub events that start a bot of Code, read through the App of the hub (TH191) |
+| HT-339 | The schedule of a bot of Code against a real node and a real clock (TH190) |
+| HT-343 | The copy of a sign-in on the hub, its removal and the install of a program (TH204) |
+| HT-347 | The runner as user 10003 in its container: the users, the capabilities and the clean-up (TH216) |
+| HT-348 | The egress probe of the runner in a real network (TH216) |
+| HT-349 | The install of an agent program in the runner container (TH217) |
+| HT-350 | A copied sign-in on the hub over one day (TH218) |
+| HT-355 | Copy a real sign-in from a Linux node to the hub (TH205 to TH207) |
+| HT-354 | The chooser of the node of a copied sign-in in the app (TH207) |
+| HT-323 | The nightly and the stable app each keep their own device link |
+| HT-341 | The session references of two computers, and a read of one through the hub (TH200) |
+| HT-342 | The daemon of a real computer reports its sessions and answers a read (TH202) |
+| HT-344 | The daemon continues a real session of Claude Code and of Codex (TH209) |
+| HT-328 | Install Anima OS onto a disk with old LVM, RAID and partitions |
+| HT-337 | Anima OS updates keep their free space and roll back with work running |
+| HT-336 | The agent cannot take the owner socket of the runner on Anima OS |
+| HT-331 | Anima OS on real PCs with PC firmware only |
+| HT-329 | Anima OS boot waits and the shared console |
+| HT-333 | Anima OS password lockout and the confined services |
+| HT-335 | Anima OS console scale on a 4K panel and after a rotation |
+| HT-332 | Anima OS console locks itself after a remote unlock |
+| HT-338 | Anima OS console over a real VNC or RDP link |
+| HT-330 | Anima OS fresh install has the update floor of its release |
+| HT-345 | The host firewall rule of the runner, and its report in preflight (TH214) |
+| HT-346 | The users and capabilities of the runner container (TH214) |
+| HT-356 | A bot runs on the runner of the hub and on a node (TH193) |
+| HT-352 | The bots of Code in the desktop and phone client (TH196, TH197) |
+| HT-353 | Import and read the sessions of other computers in Code (TH203) |
+| HT-359 | A session of Claude Code or Codex on the runner of the hub (TH210) |
+| HT-357 | A bot run replies once on its issue or pull request through the GitHub App (TH192) |
+| HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) |
+| HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) |
+| HT-360 | The Agent usage dialog in the desktop application (AU-14) |
+| HT-361 | The accounts of Codex on several real computers, with no thread (DEF-019) |
+| HT-362 | The Claude Code accounts of real computers in By account (AU-15) |
+| HT-367 | The handle of a profile on each computer, and the use of tokens of a profile folder (AU-17, AU-18) |
+| HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
+| HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
+| HT-368 | The glass folders and the drag of projects on real screens (PL3) |
+| HT-372 | The custom social preview of a repository as the image of its project (PL4) |
+| HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
+| HT-370 | The model address on one computer (L1-11) |
+| HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
+| HT-375 | Import the bots of other apps, and export an Anima bot (TH222) |
+| HT-374 | The bot sheet, the import and the start of a session on real computers (TH223) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

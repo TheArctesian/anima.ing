@@ -6,12 +6,14 @@
   import type { GroupSection } from '../groups/view';
   import Chip from './Chip.svelte';
   import type { ProjectDrag } from './drag.svelte';
+  import type { ProjectPreviews } from './previews.svelte';
 
   interface Props {
     section: GroupSection & { readonly id: string };
     groups: ProjectGroups | SharedProjectGroups;
     drag: ProjectDrag;
     now: Date;
+    previews: ProjectPreviews;
     /** The group was just made by a drop: its name field is open with the name selected (PRO-073). */
     naming: boolean;
     onNamed: () => void;
@@ -20,7 +22,7 @@
     from: Element | undefined;
   }
 
-  const { section, groups, drag, now, naming, onNamed, onClose, from }: Props = $props();
+  const { section, groups, drag, now, previews, naming, onNamed, onClose, from }: Props = $props();
   let name = $derived(section.title);
   let problem = $state('');
   const list = $derived(`group-panel-${section.id}`);
@@ -76,7 +78,7 @@
   {/if}
   <div class="chips" id={list}>
     {#each section.projects as project (project.id)}
-      <Chip {project} group={section.id} {drag} {now} />
+      <Chip {project} group={section.id} {drag} {now} {previews} />
     {:else}
       <p class="none">No project in this group yet. Drag one here.</p>
     {/each}
