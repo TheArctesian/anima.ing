@@ -1,9 +1,10 @@
-//! The pure rules of the events of GitHub (THR-267 to THR-269, THR-280): the mention, the
-//! label, the failed run, the gate of "Who may ask", the cursor and the fence.
+//! The pure rules of the events of GitHub (THR-267 to THR-269, THR-280, THR-294): the mention,
+//! the label, the failed run, the opening, the gate of "Who may ask", the cursor and the fence.
 
 mod bounds;
 mod fencing;
 mod gating;
+mod opening;
 mod terms;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
