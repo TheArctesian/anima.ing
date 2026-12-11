@@ -243,3 +243,27 @@ fn terminal_user(user: &str) -> &str {
         FALLBACK_USER
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{FALLBACK_USER, terminal_user};
+
+    #[test]
+    fn def_systempaths_each_form_of_root_gets_the_fallback_user() {
+        for user in [
+            "",
+            "0",
+            "0:0",
+            "00:00",
+            "-0:0",
+            "0000:0",
+            "0:1000",
+            "1000:0",
+            "root:root",
+            "1000",
+        ] {
+            assert_eq!(terminal_user(user), FALLBACK_USER, "{user}");
+        }
+        assert_eq!(terminal_user("1000:1000"), "1000:1000");
+    }
+}

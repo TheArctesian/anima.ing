@@ -11,8 +11,9 @@ use crate::{
 use super::Error;
 
 /// The CLI falls back to the raw JSON of the engine for this format (`.Id` is not a field
-/// of its typed value), where a missing key is an error: `Annotations` is left out when it
-/// is empty, so it is read with `index`.
+/// of its typed value), where a missing key is an error: `Annotations` and `Sysctls` are
+/// left out when they are empty, so they are read with `index`. Each other key is read
+/// directly, so an engine that does not give it fails the read and the container is refused.
 const FORMAT: &str = concat!(
     r#"{{$workspace := false}}{{range $key, $_ := .Config.Labels}}{{if eq $key "ing.anima.workspace"}}{{$workspace = true}}{{end}}{{end}}"#,
     r#"{"id":{{json .Id}},"name":{{json .Name}},"running":{{and .State.Running (not .State.Paused) (not .State.Restarting)}},"#,
@@ -27,7 +28,11 @@ const FORMAT: &str = concat!(
     r#""network":{{json .HostConfig.NetworkMode}},"ipc":{{json .HostConfig.IpcMode}},"#,
     r#""security":{{json .HostConfig.SecurityOpt}},"masked":{{json .HostConfig.MaskedPaths}},"#,
     r#""read_only":{{json .HostConfig.ReadonlyPaths}},"annotations":{{json (index .HostConfig "Annotations")}},"#,
-    r#""cgroup":{{json .HostConfig.Cgroup}},"mounts":{{if .Mounts}}{{json .Mounts}}{{else}}[]{{end}}}"#,
+    r#""cgroup":{{json .HostConfig.Cgroup}},"cgroupns":{{json .HostConfig.CgroupnsMode}},"#,
+    r#""cgroup_parent":{{json .HostConfig.CgroupParent}},"runtime":{{json .HostConfig.Runtime}},"#,
+    r#""sysctls":{{json (index .HostConfig "Sysctls")}},"ulimits":{{json .HostConfig.Ulimits}},"#,
+    r#""oom_score_adj":{{json .HostConfig.OomScoreAdj}},"#,
+    r#""mounts":{{if .Mounts}}{{json .Mounts}}{{else}}[]{{end}}}"#,
 );
 
 /// The paths of `/proc` and `/sys` that the engine masks by default and that a terminal
@@ -61,6 +66,14 @@ const READ_ONLY: [&str; 5] = [
     "/proc/sysrq-trigger",
 ];
 
+/// The read of a volume: a `local` volume with driver options can mount any folder of the
+/// machine (`o=bind,device=/`), and the inspection of the container shows it as a plain
+/// `local` volume, so the options are read from the volume itself.
+const VOLUME_FORMAT: &str =
+    r#"{"driver":{{json .Driver}},"options":{{json .Options}},"labels":{{json .Labels}}}"#;
+
+type Object = serde_json::Map<String, serde_json::Value>;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Inspection {
@@ -81,9 +94,24 @@ pub(super) struct Inspection {
     security: Option<Vec<String>>,
     masked: Option<Vec<String>>,
     read_only: Option<Vec<String>>,
-    annotations: Option<serde_json::Map<String, serde_json::Value>>,
+    annotations: Option<Object>,
     cgroup: String,
+    cgroupns: String,
+    cgroup_parent: String,
+    runtime: String,
+    sysctls: Option<Object>,
+    ulimits: Option<Vec<serde_json::Value>>,
+    oom_score_adj: i64,
     mounts: Vec<Mount>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Volume {
+    driver: String,
+    /// A `Value`, not an `Option`, so that a read without the key is refused.
+    options: serde_json::Value,
+    labels: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -109,9 +137,7 @@ pub(super) fn read(paths: &Paths, id: &str, deadline: Instant) -> Result<Inspect
 impl Inspection {
     pub(super) fn isolated(&self) -> bool {
         self.isolated
-            && self.network != "host"
-            && !self.network.starts_with("container:")
-            && matches!(self.ipc.as_str(), "" | "private" | "shareable" | "none")
+            && self.shares_no_namespace()
             && self.security.as_ref().is_none_or(|options| {
                 options.iter().all(|option| {
                     matches!(
@@ -121,11 +147,29 @@ impl Inspection {
                 })
             })
             && self.keeps_system_paths()
-            && self
-                .annotations
-                .as_ref()
-                .is_none_or(serde_json::Map::is_empty)
+            && self.keeps_engine_limits()
+    }
+
+    /// Whether the network, IPC and cgroup namespaces are the container's own. The other
+    /// namespaces are in the `isolated` part of `FORMAT`.
+    fn shares_no_namespace(&self) -> bool {
+        self.network != "host"
+            && !self.network.starts_with("container:")
+            && matches!(self.ipc.as_str(), "" | "private" | "shareable" | "none")
+            && matches!(self.cgroupns.as_str(), "" | "private")
             && self.cgroup.is_empty()
+    }
+
+    /// Whether the container runs with the default runtime and the limits of the engine:
+    /// no annotation for the runtime, no sysctl, no ulimit, no cgroup parent of its own and
+    /// no lower score for the OOM killer (DEF-020).
+    fn keeps_engine_limits(&self) -> bool {
+        self.runtime == "runc"
+            && self.annotations.as_ref().is_none_or(Object::is_empty)
+            && self.sysctls.as_ref().is_none_or(Object::is_empty)
+            && self.ulimits.as_ref().is_none_or(Vec::is_empty)
+            && self.cgroup_parent.is_empty()
+            && self.oom_score_adj >= 0
     }
 
     /// Whether the engine still masks and mounts read-only the default paths of `/proc`
@@ -154,21 +198,14 @@ impl Inspection {
                 "bind" if Path::new(&mount.source).parent() == Some(Path::new(root)) => {
                     store.existing_bind(&mount.source)?;
                 }
-                "volume"
-                    if mount.driver == "local"
-                        && is_engine_name(&mount.name)
-                        && mount.name.starts_with(&project_prefix) =>
-                {
-                    let options = paths.docker(
-                        &["volume", "inspect", "--format", "{{json .Options}}"],
+                "volume" if mount.driver == "local" && is_engine_name(&mount.name) => {
+                    let command = paths.docker(
+                        &["volume", "inspect", "--format", VOLUME_FORMAT],
                         &[&mount.name],
                     );
                     check_socket(paths)?;
-                    let bytes = process::capture_bounded(paths, &options, deadline, 2048)?;
-                    let value: serde_json::Value =
-                        serde_json::from_slice(&bytes).map_err(|_| Error::Isolation)?;
-                    if !value.is_null() && !value.as_object().is_some_and(serde_json::Map::is_empty)
-                    {
+                    let bytes = process::capture_bounded(paths, &command, deadline, 2048)?;
+                    if !plain_volume(&bytes, mount.name.starts_with(&project_prefix)) {
                         return Err(Error::Isolation);
                     }
                 }
@@ -180,86 +217,20 @@ impl Inspection {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::Inspection;
-
-    /// The part of `FORMAT` that `isolated()` reads, as Docker 29.9.2 printed it for
-    /// `docker create postgres:17` with no option.
-    const DEFAULT: &str = r#"{"id":"a","name":"/demo-db-1","running":true,"workspace":false,
-        "project":"demo","service":"db","image":"postgres:17","user":"","folder":null,
-        "config_hash":null,"final_form":null,"isolated":true,"network":"bridge","ipc":"private",
-        "security":null,
-        "masked":["/proc/acpi","/proc/asound","/proc/interrupts","/proc/kcore","/proc/keys",
-            "/proc/latency_stats","/proc/sched_debug","/proc/scsi","/proc/timer_list",
-            "/proc/timer_stats","/sys/devices/virtual/powercap","/sys/firmware"],
-        "read_only":["/proc/bus","/proc/fs","/proc/irq","/proc/sys","/proc/sysrq-trigger"],
-        "annotations":null,"cgroup":"","mounts":[{"Type":"tmpfs","Destination":"/tmp"}]}"#;
-
-    fn inspection(changes: &[(&str, serde_json::Value)]) -> Inspection {
-        let mut value: serde_json::Value = serde_json::from_str(DEFAULT).expect("fixture");
-        for (field, change) in changes {
-            value[*field] = change.clone();
-        }
-        serde_json::from_value(value).expect("inspection")
-    }
-
-    #[test]
-    fn def_systempaths_a_container_made_with_no_option_is_isolated() {
-        assert!(inspection(&[]).isolated());
-        let empty_annotations = serde_json::json!({});
-        assert!(inspection(&[("annotations", empty_annotations)]).isolated());
-    }
-
-    #[test]
-    fn def_systempaths_a_container_with_systempaths_unconfined_is_refused() {
-        // Docker 29.9.2, `docker create --security-opt systempaths=unconfined`: the option
-        // is not kept in `SecurityOpt`; the engine empties both lists instead.
-        let unconfined = inspection(&[
-            ("security", serde_json::json!([])),
-            ("masked", serde_json::json!([])),
-            ("read_only", serde_json::json!([])),
-        ]);
-        assert!(!unconfined.isolated());
-    }
-
-    #[test]
-    fn def_systempaths_each_required_path_is_needed() {
-        let fixture: serde_json::Value = serde_json::from_str(DEFAULT).expect("fixture");
-        for field in ["masked", "read_only"] {
-            let paths = fixture[field].as_array().expect("list").clone();
-            for missing in &paths {
-                let rest: Vec<_> = paths
-                    .iter()
-                    .filter(|path| *path != missing)
-                    .cloned()
-                    .collect();
-                let isolated = inspection(&[(field, serde_json::Value::Array(rest))]).isolated();
-                let optional = matches!(
-                    missing.as_str(),
-                    Some("/proc/interrupts" | "/sys/devices/virtual/powercap")
-                );
-                assert_eq!(isolated, optional, "{field} without {missing}");
-            }
-            assert!(
-                !inspection(&[(field, serde_json::Value::Null)]).isolated(),
-                "{field}"
-            );
-        }
-    }
-
-    #[test]
-    fn def_systempaths_annotations_and_a_shared_cgroup_are_refused() {
-        let annotated = serde_json::json!({"run.oci.keep_original_groups": "1"});
-        assert!(!inspection(&[("annotations", annotated)]).isolated());
-        let shared = serde_json::json!("container:traefik");
-        assert!(!inspection(&[("cgroup", shared)]).isolated());
-    }
-
-    #[test]
-    fn def_systempaths_a_field_that_the_format_does_not_name_is_refused() {
-        let mut value: serde_json::Value = serde_json::from_str(DEFAULT).expect("fixture");
-        value["masked_paths"] = serde_json::json!([]);
-        assert!(serde_json::from_value::<Inspection>(value).is_err());
-    }
+/// Whether the read of a volume (`VOLUME_FORMAT`) is a `local` volume with no driver option
+/// that is of the Compose project of the container, or that the engine made for a `VOLUME`
+/// of the image (the label `com.docker.volume.anonymous`).
+fn plain_volume(read: &[u8], of_project: bool) -> bool {
+    serde_json::from_slice::<Volume>(read).is_ok_and(|volume| {
+        let no_options =
+            volume.options.is_null() || volume.options.as_object().is_some_and(Object::is_empty);
+        let anonymous = volume
+            .labels
+            .as_object()
+            .is_some_and(|labels| labels.contains_key("com.docker.volume.anonymous"));
+        volume.driver == "local" && no_options && (of_project || anonymous)
+    })
 }
+
+#[cfg(test)]
+mod tests;
