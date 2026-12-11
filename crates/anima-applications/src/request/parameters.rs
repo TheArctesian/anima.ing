@@ -177,6 +177,19 @@ fn removal(members: &mut Members) -> Option<Work> {
     }))
 }
 
+/// Section 6.4.9: a missing `data` is false. This program cannot bring data back (task H61), so it
+/// takes `data` true as a member that it does not know, as a daemon that does not say it can; it
+/// never runs a way back with the images only in place of one with data.
+fn back(members: &mut Members) -> Option<Work> {
+    let application = application(members)?;
+    let data = match members.take("data") {
+        None => false,
+        Some(Value::Truth(data)) => data,
+        Some(_) => return None,
+    };
+    (!data).then_some(Work::Back { application })
+}
+
 fn prune(members: &mut Members) -> Option<Work> {
     let mut what = Vec::new();
     for name in members.texts("what")? {
@@ -207,9 +220,7 @@ pub(super) fn read(kind: &str, parameters: Value) -> Result<Work, Refusal> {
         "application_apply" => apply(&mut members),
         "adopted_apply" => adopted(&mut members),
         "application_remove" => removal(&mut members),
-        "application_back" => {
-            application(&mut members).map(|application| Work::Back { application })
-        }
+        "application_back" => back(&mut members),
         "docker_prune" => prune(&mut members),
         "container_follow" => follow(&mut members),
         _ => None,

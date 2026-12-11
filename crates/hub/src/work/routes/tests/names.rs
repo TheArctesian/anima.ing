@@ -1,5 +1,8 @@
 //! The rules of a public name (Section 12.3 and 12.4; SF-234, SF-227).
 
+mod caa;
+mod proof;
+
 use super::support::{HUB, name, rules};
 use crate::work::routes::names::{NameRefusal, RouteName};
 

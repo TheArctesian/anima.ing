@@ -1,4 +1,6 @@
 //! Fetch an apply's one-use inputs, then supervise its fenced local execution.
+pub(super) mod adopted;
+pub(super) mod back;
 mod lease;
 
 use std::time::Duration;
@@ -6,7 +8,8 @@ use std::time::Duration;
 use anima_applications_wire::{Health, Reply};
 use chrono::Utc;
 use daemon_core::wire::{
-    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkReport, WorkState,
+    AdoptedVerb, ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkReport,
+    WorkState,
 };
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -33,6 +36,7 @@ enum End {
     Refused(&'static str),
     Failed(&'static str),
     Applied(Health),
+    WentBack(Health, bool),
     Stopped(StopReason),
     Expired,
     Lost,
@@ -97,10 +101,9 @@ pub(super) async fn run(
 ) {
     let started = Instant::now();
     let end = match Work::read(item) {
-        Some(work) => match apply(&state, (client, authority), (held, item), work).await {
-            Ok(health) => End::Applied(health),
-            Err(end) => end,
-        },
+        Some(work) => apply(&state, (client, authority), (held, item), work)
+            .await
+            .unwrap_or_else(|end| end),
         None => End::Refused("member_unknown"),
     };
     if let Some(report) = end.report(held, started.elapsed().as_secs()) {
@@ -115,8 +118,14 @@ async fn apply(
     (client, authority): (&Client, &Authority),
     (held, item): (Held, &Value),
     work: Work,
-) -> Result<Health, End> {
-    let mut lease = Lease::new((authority, held), work.lease, work.lifetime);
+) -> Result<End, End> {
+    let mut lease = Lease::new(
+        (authority, held),
+        work.lease,
+        work.lifetime,
+        daemon_core::wire::WorkType::ApplicationApply,
+    );
+    lease.step("fetch_files");
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
         Err(end @ End::Stopped(_)) => return Err(end),
@@ -124,19 +133,35 @@ async fn apply(
     }
     let files = fetch((client, authority), held, &mut lease, &work.parameters).await?;
     let owner_deadline = Instant::now() + work.lifetime + TIMEOUT;
+    lease.step("stage");
     let prepared = lease
         .while_held(WorkState::Preparing, client.stage_apply(item, files))
         .await?
         .map_err(End::Failed)?;
+    started(state, held, (prepared, &mut lease, false), owner_deadline).await
+}
+
+/// Fence the attempt, send the start, and follow the program to its end with the wait for health.
+async fn started(
+    state: &State,
+    held: Held,
+    (prepared, lease, back): (applications::StagedApply, &mut Lease<'_>, bool),
+    owner_deadline: Instant,
+) -> Result<End, End> {
     if !write(state, |journal| journal.fence(held)) {
         return Err(End::Lost);
     }
+    lease.step("pull_and_start");
     let ack = lease.confirm(WorkState::Running).await?;
     let stream = time::timeout_at(lease.end(), prepared.start(ack))
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    observe(stream, &mut lease, owner_deadline).await
+    match observe(stream, lease, owner_deadline, None).await? {
+        End::Applied(_) if back => Err(End::Failed("orphan")),
+        End::WentBack(..) if !back => Err(End::Failed("orphan")),
+        end => Ok(end),
+    }
 }
 
 async fn fetch(
@@ -193,8 +218,9 @@ async fn observe(
     mut stream: UnixStream,
     lease: &mut Lease<'_>,
     drain_by: Instant,
-) -> Result<Health, End> {
-    let result = result_of(&mut stream, lease).await;
+    adopted_action: Option<AdoptedVerb>,
+) -> Result<End, End> {
+    let result = result_of(&mut stream, lease, adopted_action).await;
     if let Err(end) = result {
         let _ = stream.shutdown().await;
         let drained = time::timeout_at(
@@ -210,7 +236,11 @@ async fn observe(
     result
 }
 
-async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<Health, End> {
+async fn result_of(
+    stream: &mut UnixStream,
+    lease: &mut Lease<'_>,
+    adopted_action: Option<AdoptedVerb>,
+) -> Result<End, End> {
     let mut phase = WorkState::Running;
     loop {
         let reply = lease
@@ -220,9 +250,29 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<Hea
         match reply {
             Reply::CheckingHealth if phase == WorkState::Running => {
                 phase = WorkState::Finishing;
+                lease.step("check_health");
                 lease.confirm(phase).await?;
             }
-            Reply::Applied { health } if phase == WorkState::Finishing => return Ok(health),
+            Reply::Output { text } if phase == WorkState::Running => {
+                lease.output(&text)?;
+                lease.confirm(phase).await?;
+            }
+            Reply::Applied {
+                health: Health::NotWaited,
+            } if phase == WorkState::Running && adopted_action == Some(AdoptedVerb::Stop) => {
+                // A Stop has no health wait, but the hub requires Finishing before Done.
+                lease.confirm(WorkState::Finishing).await?;
+                return Ok(End::Applied(Health::NotWaited));
+            }
+            Reply::Applied { health } if phase == WorkState::Finishing => {
+                return Ok(End::Applied(health));
+            }
+            Reply::WentBack {
+                health,
+                data_not_restored,
+            } if phase == WorkState::Finishing => {
+                return Ok(End::WentBack(health, data_not_restored));
+            }
             other @ Reply::Failed { .. } => return Err(End::Failed(apply_failure(other))),
             _ => return Err(End::Failed("orphan")),
         }
@@ -246,6 +296,11 @@ impl End {
                 seconds,
             )),
             Self::Applied(health) => Some(reports::applied(held, &health, seconds)),
+            Self::WentBack(health, data_not_restored) => Some(reports::went_back(
+                held,
+                (&health, data_not_restored),
+                seconds,
+            )),
             Self::Stopped(reason) => Some(reports::stopped(held, reason, seconds)),
             Self::Expired => Some(reports::stopped(held, StopReason::Expired, seconds)),
         }
