@@ -163,8 +163,10 @@ fn src_007_an_interrupted_signs_phase_resumes_where_it_stopped() {
         },
         &out.state,
     );
-    assert_eq!(history.state["phase"], "done");
-    assert!(next_request(&history.state).is_none());
+    assert_eq!(history.state["phase"], "previews");
+    let done = previews_answered(&history.state);
+    assert_eq!(done["phase"], "done");
+    assert!(next_request(&done).is_none());
 }
 
 #[test]

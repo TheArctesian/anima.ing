@@ -65,7 +65,15 @@ async fn th211_od_thr152_no_code_tool_answers_reads_content_or_continues_a_sessi
     fields.sort();
     assert_eq!(
         fields,
-        ["access", "launch", "node", "program", "project", "prompt"]
+        [
+            "access",
+            "any_device",
+            "launch",
+            "node",
+            "program",
+            "project",
+            "prompt"
+        ]
     );
     session.finish().await;
 }
@@ -181,5 +189,41 @@ async fn od_thr152_r_codev6k_a_write_key_prompts_and_stops_a_thread_by_its_id() 
         )
         .await;
     assert_eq!(refused["isError"], true, "{refused}");
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn thr_291_the_start_tool_takes_any_device_in_place_of_a_node() {
+    let hub = hub().await;
+    hub.answer(
+        "HubSessionStart",
+        data(json!({ "startAgentSession": {
+            "launch": LAUNCH, "state": "queued", "cause": null, "thread": null,
+            "binding": "waiting", "firstCommand": "0190a000-0000-7000-800c-0000000000c1" } })),
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--allow-write"]).await;
+    for refused in [
+        json!({ "node": DEVICE, "any_device": true, "program": "codex",
+                "project": "github.com/acme/app", "prompt": "x" }),
+        json!({ "program": "codex", "project": "github.com/acme/app", "prompt": "x" }),
+    ] {
+        let answer = session.call("anima_code_session_start", refused).await;
+        assert_eq!(answer["isError"], true, "{answer}");
+    }
+    assert_eq!(sent(&hub, "HubSessionStart").len(), 0);
+    let answer = session
+        .call(
+            "anima_code_session_start",
+            json!({ "any_device": true, "program": "claude_code",
+                    "project": "github.com/acme/app", "prompt": "Fix the tests." }),
+        )
+        .await;
+    assert_eq!(structured(&answer)["start"]["state"], "queued");
+    let input = &sent(&hub, "HubSessionStart")[0]["input"];
+    assert_eq!(input["anyDevice"], true, "{input}");
+    assert!(input["device"].is_null(), "{input}");
+    assert!(input["folder"].is_null(), "{input}");
+    assert_eq!(input["hubLoad"], false, "{input}");
     session.finish().await;
 }

@@ -140,7 +140,7 @@
   {:else if groups.length === 0}
     <EmptyState title="No project in this group" line="Choose All to see each project." />
   {:else if byOwnGroup && !selecting}
-    <Desk sections={ownSections} groups={projectGroups} />
+    <Desk sections={ownSections} groups={projectGroups} previews={store.previews} />
   {:else}
     {#each groups as group (group.key)}
       <section class="group" aria-label={group.title ?? (showing === 'leftOut' ? 'Left out' : 'All projects')}>

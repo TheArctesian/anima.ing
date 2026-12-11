@@ -4,7 +4,9 @@
 //! session: an answer is a trust decision, content can hold a secret, and only a person continues
 //! a session (OD-THR149 A). The hub refuses those to an API key and to a declared agent as well.
 //! A start of an agent needs "takes work" on the node (OD-THR150 A); a start on the hub waits for
-//! task TH210 (OD-THR151 A), so the tool always names a node.
+//! task TH210 (OD-THR151 A), so the tool names a node, or lets the hub pick the machine with
+//! `any_device` (THR-291). The tool never accepts the load of the hub (`hubLoad`): on a small hub,
+//! a pick of the hub is refused, and the operator starts it with `anima code sessions start`.
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -40,8 +42,13 @@ struct ReferenceInput {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct StartInput {
-    /// The ID or exact name of the node that runs the session.
-    node: String,
+    /// The ID or exact name of the node that runs the session; leave it out with `any_device`.
+    #[serde(default)]
+    node: Option<String>,
+    /// `true`: the hub picks the machine with the least load that can take the session, in its
+    /// folder of the project (THR-291). Give it or `node`, not both.
+    #[serde(default)]
+    any_device: bool,
     /// `claude_code` or `codex`.
     program: ProgramName,
     /// The repository of the project, `host/owner/name`.
@@ -118,7 +125,8 @@ impl SessionTool {
                 Effect::Adds,
                 "Starts a new session of Claude Code or Codex on a node, in the one folder that \
                  the node offers for the project, with the first prompt. The node must take \
-                 work. It cannot continue a session and cannot start on the hub. Returns the \
+                 work. With `any_device` in place of `node`, the hub picks the machine with the \
+                 least load that can take it. It cannot continue a session. Returns the \
                  receipt; give its `launch` again to retry.",
             )
             .returns(&[(
@@ -187,9 +195,15 @@ impl SessionTool {
 }
 
 async fn start(hub: &Hub, input: StartInput) -> Result<Value, ToolError> {
+    if input.node.is_some() == input.any_device {
+        return Err(ToolError::Refused(
+            "Give `node` or `any_device`, one of the two.".to_owned(),
+        ));
+    }
     let ask = StartAsk {
         launch: input.launch.unwrap_or_else(new_id),
-        node: Some(input.node),
+        node: input.node,
+        any_device: input.any_device,
         claude_code: program_word(input.program) == "claude_code",
         project: input.project,
         folder: None,
