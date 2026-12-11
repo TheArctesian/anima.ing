@@ -21,9 +21,9 @@
 .phone-bot-home .starts .trigger { font-size: var(--text-md); color: var(--text); }
 .phone-bot-home .actions button { border-radius: var(--radius-pill); min-block-size: var(--target-min-touch); }
 
-.sheet.phone-bot-editor { gap: var(--space-4); }
+.sheet.phone-bot-editor { gap: var(--space-3); }
 .phone-bot-editor .identity .mark { border-radius: var(--space-3); background: var(--accent-tint); color: var(--accent); }
-.phone-bot-editor .identity .handle { font-family: var(--font-ui); }
+.phone-bot-editor .identity .handle { font-family: var(--font-ui); overflow-wrap: anywhere; }
 .phone-bot-editor textarea.what { border-color: transparent; resize: none; font-size: var(--text-lg); background: var(--surface-sunken); }
 .phone-bot-editor .chips, .phone-bot-editor .when .toggles { display: grid; }
 .phone-bot-editor .when .toggles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -40,3 +40,29 @@
 .phone-bot-editor .toggles .toggle[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); border-color: var(--accent); }
 .surface:has(.phone-bot-editor) .foot .end { flex: 1 0 100%; }
 .surface:has(.phone-bot-editor) .foot .end button { flex: 1; min-block-size: var(--target-min-touch); border-radius: var(--radius-pill); }
+
+.surface:has(.phone-bot-editor) .head { padding-inline-end: 0; }
+.surface:has(.phone-bot-editor) .head h2 { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.surface:has(.phone-bot-editor) .head-actions button { color: var(--accent); min-block-size: var(--target-min-touch); }
+.phone-bot-editor .identity .name { min-inline-size: 0; inline-size: 100%; }
+.phone-bot-editor .section-label, .phone-bot-editor .run-config, .phone-bot-editor .when .label {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  margin-block-start: var(--space-2);
+}
+.phone-bot-editor .run-config { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-block: 0 calc(-1 * var(--space-2)); }
+.phone-bot-editor .run-config button { min-block-size: var(--target-min-touch); font-size: var(--text-md); }
+.phone-bot-editor .chips { gap: 0; padding-inline: var(--space-3); background: var(--surface-base); border-radius: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.phone-bot-editor .chips .chip { padding-inline: 0; min-block-size: calc(var(--target-min-touch) + var(--space-1)); border-radius: 0; background: transparent; }
+.phone-bot-editor .chips > :not(:last-child) { border-block-end: var(--border-thin) solid var(--border-subtle); }
+.phone-bot-editor .when .toggle { justify-content: center; }
+.phone-bot-editor .when .schedule { container-type: inline-size; gap: var(--space-3); font-size: var(--text-md); }
+.phone-bot-editor .schedule .kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: stretch; }
+.phone-bot-editor .schedule .kind button { padding-inline: var(--space-1); }
+.phone-bot-editor .schedule .days { display: grid; inline-size: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phone-bot-editor .schedule .day { inline-size: 100%; border-radius: var(--space-3); }
+.phone-bot-editor .schedule input { border-radius: var(--space-3); border-color: var(--border-subtle); min-inline-size: 0; max-inline-size: 100%; font-size: var(--text-lg); }
+.phone-bot-editor .schedule .field { min-inline-size: 0; inline-size: 100%; justify-content: space-between; }
+@container (min-width: 332px) {
+  .phone-bot-editor .schedule .days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
