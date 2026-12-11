@@ -9,6 +9,7 @@ use std::{
 
 use anima_hub::{
     clock::Clock,
+    config::Config,
     fleet::{
         access,
         events::Bus,
@@ -57,8 +58,14 @@ impl Clock for SetClock {
 
 /// The hub's routes with the daemon routes, composed as the `main.rs` handoff is to mount them.
 pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
+    configured(pool, clock, None)
+}
+
+/// [`app`] with `config` in place of the default configuration.
+fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> Router {
     let bus = Bus::new(64);
-    let parts = dependencies(pool, clock.clone(), bus.clone());
+    let mut parts = dependencies(pool, clock.clone(), bus.clone());
+    parts.config = config.map_or(parts.config, Arc::new);
     let reads = parts.session_reads.clone();
     let schema = build_schema(parts);
     let daemon = daemon_router(
@@ -102,6 +109,13 @@ impl Daemons {
     /// makes only near its own clock, so a push test starts at [`pushing_now`].
     pub async fn at(pool: &PgPool, now: DateTime<Utc>) -> Self {
         Self::routed(pool, now, app).await
+    }
+
+    /// The hub of `config` (for example a one-click hub), with its clock at `now`.
+    pub async fn configured(pool: &PgPool, now: DateTime<Utc>, config: Config) -> Self {
+        let mut daemons = Self::at(pool, now).await;
+        daemons.router = configured(pool, daemons.clock.clone(), Some(config));
+        daemons
     }
 
     /// The whole hub as `main.rs` serves it ([`anima_hub::all_routes`]), with its clock at `now`.

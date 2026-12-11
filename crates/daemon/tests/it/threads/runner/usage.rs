@@ -107,6 +107,7 @@ async fn start_claude(kit: &Kit) -> Uuid {
             attachments: vec![],
             worktree: false,
             base: None,
+            profile: None,
         },
     )
     .await;

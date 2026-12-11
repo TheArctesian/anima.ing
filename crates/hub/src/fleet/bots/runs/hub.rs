@@ -75,7 +75,7 @@ pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> R
 
 impl Starter {
     /// Asks the runner to install `program`, at most once in [`INSTALL_EVERY`].
-    fn ask_install(&self, program: Program, now: DateTime<Utc>) {
+    pub(super) fn ask_install(&self, program: Program, now: DateTime<Utc>) {
         ask_install(&self.running.link, &self.installs, program, now);
     }
 }
@@ -182,7 +182,7 @@ async fn commit(
     };
     let sign_in = runner::start_sign_in(&mut *tx, &running.vault, bot.definition.program).await?;
     let (run, trigger) = (ready.run, ready.picked.trigger.id);
-    if !stored::claim(&mut tx, bot.id, run).await?
+    if !stored::claim(&mut tx, (bot.id, run), None, now).await?
         || !stored::started(&mut tx, trigger, Some(run)).await?
     {
         return give_back(running, ready).await;

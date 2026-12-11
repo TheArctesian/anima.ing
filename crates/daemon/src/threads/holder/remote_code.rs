@@ -243,7 +243,9 @@ fn prepare(
         env: &env,
         folder: parameters.folder.to_str()?,
     };
-    start.fits().then(|| (start.command(), user))
+    // A one-click hub on this computer: the run starts behind its wall, or not at all (R-782).
+    let wall = crate::threads::program::wall_of(shared).ok()?;
+    start.fits().then(|| (start.command(wall.as_ref()), user))
 }
 
 async fn recover(shared: &Arc<Mutex<Shared>>, store: &Store, request: DispatchRequest) -> ToRunner {

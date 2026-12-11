@@ -34,6 +34,7 @@ pub(super) fn hub_and_daemon(
     let mut hub = members::hosted(
         members::hub(carried, folders, plan.listen, gateway),
         &plan.pool,
+        plan.this_computer_daemon.as_deref(),
     );
     let present = carried.program(members::DAEMON).is_file();
     let own = OwnDaemon::of(carried, folders, &plan.pool, present).map(|own| {

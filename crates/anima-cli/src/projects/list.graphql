@@ -19,6 +19,12 @@ query ProjectList($leftOut: Boolean, $first: Int, $after: String, $browse: Proje
           pushedAt
           leftOut
           gone
+          primaryLanguage
+          stars
+          sizeKib
+          lastCommitAt
+          commitCount
+          createdAt
         }
         resources {
           id

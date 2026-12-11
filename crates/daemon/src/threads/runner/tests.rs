@@ -34,6 +34,7 @@ fn row(program: Program) -> ThreadRow {
         speed: None,
         workspace: None,
         usage: None,
+        profile: None,
     }
 }
 

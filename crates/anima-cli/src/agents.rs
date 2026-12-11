@@ -132,6 +132,11 @@ pub enum AgentCommand {
     /// or snoozed.
     #[cfg(unix)]
     Listings,
+    /// List the account profiles of Claude Code and Codex on this computer, or add one or
+    /// choose the default of a program (R-784). A profile is a configuration folder of its own
+    /// where you sign in once; a thread names it with `--profile`.
+    #[cfg(unix)]
+    Profiles(accounts::ProfilesArgs),
     /// Show the models that each agent program of this computer offers for a start.
     #[cfg(unix)]
     Models,
@@ -202,6 +207,7 @@ impl AgentCommand {
             Self::Running => drive::running(invocation).await,
             Self::Accounts => accounts::accounts(invocation).await,
             Self::Models => accounts::models(invocation).await,
+            Self::Profiles(args) => accounts::profiles(args, invocation).await,
             Self::Files(args) => files::files(args, invocation).await,
             Self::Commands(args) => files::commands(args, invocation).await,
             Self::Folders(args) => files::folders(args, invocation).await,

@@ -274,7 +274,9 @@ async fn reopen(hub: &Daemons, id: &Value) -> Value {
     .await
 }
 
+mod any_device;
 mod arbitration;
+mod one_click;
 mod retained;
 mod runner_claims;
 mod session_starts;

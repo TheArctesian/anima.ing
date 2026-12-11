@@ -7766,6 +7766,104 @@ It decides:
 It does not decide: the Asahi kernel in a signed image (the operator leans to yes and asks for research on the state of
 Asahi first), the test machines, the aarch64 CI runners, or the authorization of OS3-R21, OS3-R22 or OS3-R23.
 
+
+## R-791 — Stable promotion runs on Sunday and on Wednesday
+
+The operator, 2026-12-09, first-hand in the chat of a coding session. Task B8o of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) scheduled the promotion from `staging` to `main` once
+each week, on Sunday at 03:00 Pacific time (R-198, R-201, R-252). The operator decides that the promotion runs two
+times each week.
+
+It decides:
+
+1. The workflow **Stable promotion** runs on Sunday and on Wednesday, at 03:00 in the time zone America/Los_Angeles
+   (`cron: '0 3 * * 0,3'`). Each run keeps the rules of B8l: a fully qualified `staging` tree, `main` as the first
+   parent, the pinned candidate as the second parent, and the switches of the
+   [release procedure](procedures/releases.md#staged-release-cutover-b8l).
+2. The repository variables `ANIMA_SUNDAY_PROMOTION` and `ANIMA_SUNDAY_REHEARSAL` keep their names. The names are
+   historical: each one switches the runs of both days. Only the operator can rename a variable.
+3. The README, the release procedure, AGENTS.md and CONTRIBUTING.md say "Sunday and Wednesday".
+
+The first scheduled Wednesday run is after this change lands on `main`. The run of Wednesday 2026-12-09 does not
+occur; the operator starts that promotion by hand. The live countdown at `www.anima.ing/releases` uses the schedule
+of the workflow on `main` (B8o). Its source is not in this repository, and no session has checked that it reads a
+schedule with two days.
+
+It does not decide: a different hour, a different time zone, or a promotion with no qualified staging tree.
+
+## R-790 — The nightly channel: the hub, its devices and the `anima` command line
+
+The operator, 2026-12-09, first-hand in the chat of a coding session. The session found that only the desktop
+application (macOS and Linux) and the daemon of the computer (R-764) are built each night from the qualified `staging`
+tree (`.github/workflows/staging.yml`, then `nightly.yml`). The hub, the hosted hubs, the daemons of the other
+machines (U6 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md)) and `anima` with `anima mcp`
+are stable only. A nightly application on a stable hub shows "This hub is older than this application. Update the hub
+to use this." The session also found that the job of the stable hub image (`release.yml`, then `hub-image.yml`) failed
+in 0.8.31, 0.8.32 and 0.8.34 on a bun patch file that was not in the image; B8u (`e63688f9a`) corrects the Dockerfile
+on `dev` and `staging`, not yet on `main`.
+
+It decides:
+
+1. The hub gets nightly releases. The nightly hub is built from the same qualified `staging` commit as the nightly
+   desktop application.
+2. The channel is one setting for the whole hub. When one device of a hub takes the nightly release, the hub and each
+   device of that hub (its daemon) go to the nightly release.
+3. `anima` and its MCP server (`anima mcp`) get nightly releases.
+4. Windows: no nightly. Windows stays stable only, as today (R-542).
+5. Android: no nightly. Android is stable only.
+6. iOS: no change. Internal TestFlight comes from `staging` (B8n) and TestFlight comes from `main`.
+7. Anima OS: the build from `staging`, today the "OS preview" release of `.github/workflows/os-release.yml` (B8n), gets
+   the name "Anima Nightly". A normal Anima OS release also comes from `main`, as the other stable releases do.
+
+What it changes, and what stays (R-139, R-541). R-541 published hub images for stable versions only; this ruling adds
+a nightly hub image and archive from `staging`. Item 2 adds a channel to the hub. The daemons of a hub follow the
+channel of their hub through the rollout of stage B (U6), which already brings each machine to the version of its hub.
+The hub itself moves to the nightly by the path that each kind of hub has today: the pool replaces a hosted hub
+(R-189), the desktop application replaces the hub on the computer of the operator (ROL-020), and a person replaces a
+self-hosted hub by hand from the nightly archive. Stage C stays deferred (R-139): no daemon replaces a self-hosted hub
+(ROL-019, U10), and the automatic update value "Machines and hub" is not built (OD-ROL-5). The work of the pool is in
+the private repository; its plan must take the channel of a hub.
+
+Tasks: U15-nightly and U16 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md); B8h-nightly,
+B8n-nightly and B8n-stable of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md). They are not started.
+
+It does not decide (open decisions OD-ROL-20 to OD-ROL-24 of
+[daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) and OD-AOS16 of
+[spare-computer-os.md](proposals/spare-computer-os.md)): whether a hub moves to the nightly with no question when one
+device takes it, or asks the operator first; how a hub and its devices go back from the nightly to stable, when the
+migrations of the database go only forward; a hub that more than one person uses; whether a failed hub image stops the
+stable release (a proposal of the session, not of the operator); the version numbers of the nightly (`0.0.N`, lower
+than the stable `0.8.N`, R-764) in the version rules of a rollout; and whether the Anima OS release from `main` has the
+label "stable" before the evidence of AOS-023.
+
+## R-789 — The nightly channel: the move, the way back, a shared hub, the hub image, the version and the Anima OS label
+
+The operator, 2026-12-09, first-hand in chat; relayed by the coordinating session to the session that records it. He
+answered the six open decisions that R-790 left open.
+
+It decides:
+
+1. OD-ROL-20 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md): when one device of a hub takes the
+   nightly release, the hub moves to the nightly by itself. It does not ask first.
+2. OD-ROL-21: when a hub leaves the nightly for stable, what the stable version does not support is dropped. The hub
+   warns the operator before the move, and the warning names what it drops. No migration is undone. ROL-012 gets
+   this move as its second exception.
+3. OD-ROL-22: a hub that more than one person uses moves as one. One channel for the hub, each person who uses it
+   and each device.
+4. OD-ROL-23: a failed hub image stops the stable release, so that the application never goes out ahead of the hub.
+   Task U15-required makes the job `hub-image` of `release.yml` a condition of the stable publication.
+5. OD-ROL-24: a nightly version is not lower than the stable version that it comes after, so that a move from stable
+   to the nightly is an update under ROL-012 and ROL-041. Task U17 builds it. The form `0.A.B-nightly.R` (`0.A.B` is
+   the next stable version from `deploy/bin/commit-version`, `R` the number of the staging run, ordered by SemVer
+   2.0.0) is the design of the recording session under this decision; the operator did not select the form. The
+   section "The version of a nightly" of the plan holds it.
+6. OD-AOS16 of [spare-computer-os.md](proposals/spare-computer-os.md): the Anima OS release from `main` has the label
+   "stable". Each Anima OS release is "beta": its name and its notes say so (task B8n-stable of
+   [projects-and-builds-plan.md](plans/projects-and-builds-plan.md)).
+
+It does not decide: the list of functions and data that a given move back drops (U16 makes it from the migrations of
+the nightly); a different form of the nightly version, if U17 finds that a tool refuses `-nightly.R`; when "beta"
+leaves the names of Anima OS (the evidence of AOS-023 and OS7).
 ## R-779 — Build the GPU hardware profiles and the aarch64 CI lane now, untested on real hardware
 
 The operator, 2026-12-09, first-hand in the chat of the session that records it ([spare-computer-os.md](proposals/spare-computer-os.md)
@@ -7892,3 +7990,265 @@ It decides:
 
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
+
+## R-792 — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
+
+The operator, 2026-12-09, first-hand in the chat of the session that made the mockup. PRO-072, PRO-073, PRO-074; tasks
+PL2 to PL5 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PLN-007, PLN-019. The session showed the
+mockup `docs/mockup/projects-v3/index.html` (glass folders, the drag of each drop, and the image of a project in the order
+favicon, custom social preview, logo of the language, logo of git) and asked whether the operator approves it, so that
+task PL3 can start. The operator wrote: "yes".
+
+It decides:
+
+1. The mockup `projects-v3` is approved for the view by group of the Projects screen.
+2. PRO-072, PRO-073 and PRO-074 are approved requirements. Task PL3 builds PRO-072 and PRO-073 and the two last steps of
+   the order of PRO-074 (the logo of the main language, else the logo of git), which need no hub change.
+
+It does not decide: the hub work of PRO-074 (the social preview, task PL4; the favicon, task PL5, which waits for the
+address of a site and a security review of the fetch).
+
+## R-787 — The card, the command and the tool name the profile of an account on each computer
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. OD-E37 of [extensions-plan.md](plans/extensions-plan.md); R-784, AU-16; LOG-007;
+CON-001, CMD-030. The card asked whether "By account" of Agent usage names the profile of an account (the choices A, B
+and C of OD-E37). The operator chose "Show it everywhere (Recommended)", which is A.
+
+It decides:
+
+1. OD-E37 is decided as A. The changes of K8, K2 and K1 are approved under CON-001: each entry of
+   `agentUsage.accounts` of K8 Section 4 gets the optional `profile`, the handle of the account profile whose folder the
+   program read (absent for the usual folder of the program); a daemon sends it only to a hub that answered
+   `profileHandles: true` (K8 Section 8.2), as `accountProfiles` does for R-784; a new migration of K2 adds a nullable
+   column `profile` to `agent_usage.accounts`; the type `AgentAccount` of `contracts/schema.graphql` and its copy
+   `crates/anima-cli/schema.graphql` get the optional field `profile`.
+2. The function is built in the order of CMD-030: the hub, `anima agents usage` (and `anima agents accounts`, which
+   shows the profile of the accounts of this computer since AU-16), the MCP tool `anima_agents_usage`, and the cards of
+   By account. The work is task AU-17.
+3. The handle is chosen by the person. It goes to no log line, no error text and no diagnostics (LOG-007), and it is
+   deleted with the row of its account.
+
+It does not decide: the use of tokens of the threads of a profile folder (R-788).
+
+## R-788 — The daemon counts the use of tokens in the folder of each account profile
+
+The operator, 2026-12-10, in a question card of the coordinating session, answered first-hand by the operator and
+relayed to the session that records it. AU-16 of [extensions-plan.md](plans/extensions-plan.md) names the gap: the use
+of tokens of a thread in a profile folder is not counted, because the daemon reads only `~/.claude` and `~/.codex`
+(K8 Section 4). R-784; AIS-018, AIS-022, AIS-023; CON-001. The card asked whether to fix the gap. The operator chose
+"Yes, fix it (Recommended)".
+
+It decides:
+
+1. The change of K8 Section 4 is approved under CON-001: the daemon also reads the session files of the configuration
+   folder of each account profile that the record of its runner names (`CLAUDE_CONFIG_DIR` and `CODEX_HOME`, R-784),
+   with the same patterns, depths and limits as in the usual folders. It reads nothing else of such a folder: no
+   credential file and no settings file.
+2. Before it reads, the daemon compares each folder by its real path, with every link resolved, and reads a folder
+   only once. A session found in more than one folder counts once, in the first: the usual folder, then the folders
+   of the profiles by handle. A session counts for the profile of the folder that it was read from.
+3. The counts-only rule of K8 Section 4 does not change: no text of a session leaves the device. The work is task
+   AU-18.
+
+It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
+
+## R-793 — Deterministic checks keep the planning documents from drift
+
+The operator, 2026-12-10, first-hand in chat. The coordinating session showed the summary of the review of the
+checks against drift in the planning documents and asked: "PE-T1 can start now… or put the plan on `dev` as a
+proposal so you can rule on the decisions?". The operator answered: "I appro ve start it". The owner is
+[planning-evidence-plan.md](plans/planning-evidence-plan.md), row 4.3 of the priorities. PLN-006 to PLN-009, PLN-013,
+PLN-014, PLN-017, PLN-018, PLN-020 to PLN-023.
+
+It decides:
+
+1. The plan is approved: the section "Checks against drift" and the tasks PE-T1 to PE-T13 of
+   [planning-evidence-plan.md](plans/planning-evidence-plan.md). PE-T1 and PE-T2 can start now.
+2. OD-PE-1 to OD-PE-11 are decided as the plan recommends. The merge and the claim give the state of a task, and
+   "Built" is a word of the rules (OD-PE-1, OD-PE-2). The merge deletes each claim of the merged branch unless the
+   claim has `continues: yes` (OD-PE-3). No gate reads a branch of origin, the clock or GitHub (OD-PE-4). The later
+   copy of a human check that is in the file two times is deleted, and each reference moves to the lower number
+   (OD-PE-5). The migration writes Open for each entry with no state line, and the operator sets Passed (OD-PE-6).
+   Nothing deletes an old claim automatically until the report has run for two weeks (OD-PE-7). The release record
+   keeps no version that a person writes (OD-PE-8). A branch that changes code has a claim or a trailer, first as a
+   warning (OD-PE-9). `hosted-mode.md` moves to `docs/plans/` at a quiet time (OD-PE-10). The version and date lines
+   do not change (OD-PE-11).
+3. The texts of PLN-025 and PLN-026 and the changes of PLN-006, PLN-007, PLN-008, PLN-014, PLN-017, PLN-020, PLN-022
+   and PLN-023 in the section "Rule text for PE-T3" of the plan are approved. They are rules when PE-T3 writes them in
+   [rules.md](plan/rules.md).
+
+It does not decide: the state of `agent-threads.md` (OD-PE-10); PE-D1 and PE-D2 of the plan.
+## R-794 — The source contract takes one read-only GraphQL query and an image fetch from one named host, for the social preview of a repository
+
+The operator, 2026-12-10, first-hand in the chat of the session that took task PL4. PRO-074; task PL4 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md); K-E1 ([sources.md](../contracts/extensions/sources.md)
+Section 1a), K1, K2; SRC-006, PRJ-017, CON-001. The session found that GitHub gives `usesCustomOpenGraphImage` and
+`openGraphImageUrl` only through its GraphQL API (a `POST`), and that the image is on a host that is not the API base,
+while K-E1 lets a provider send only a `GET` below the API base. It asked whether to change the contract, to drop the
+step of the preview from PRO-074, or to defer PL4. The operator chose "Change the contract". The session then showed the
+exact change (the text of Section 1a of K-E1, the table of K2 and the field of K1) and asked for approval. The operator
+chose "Approve as written".
+
+It decides:
+
+1. A provider can ask for a GraphQL query: `POST {api_base}/graphql` with a document that is a constant of the provider
+   and that its declaration lists. Each listed document is a `query`, with no `mutation` and no `subscription`. The sync
+   stays read-only (PRJ-017). GitHub lists one document, which reads `id`, `usesCustomOpenGraphImage` and
+   `openGraphImageUrl` for at most 100 repositories.
+2. A provider can ask for an asset at an address whose host its declaration lists. GitHub lists only
+   `repository-images.githubusercontent.com`. The fetch is `https` only, with no redirect, the address policy of the hub,
+   20 s, a body cap of 1 MiB and no `Authorization` header. The provider keeps only a PNG, JPEG, GIF or WebP image. The
+   hub never logs or returns the address.
+3. The hub keeps a copy of a custom preview only (never the image that GitHub makes) in the table
+   `projects.repository_previews`, and deletes it when the owner removes the preview or the repository is left out.
+4. K1 takes `ProjectRepository.preview` (a `RepositoryPreview` with `mediaType`, `byteSize` and `data` in base64).
+   `anima project get` shows the type and the size; the MCP tool gives the type and the size and never the bytes.
+
+It does not decide: the favicon of a site (task PL5), which needs its own security review.
+## R-796 — Only the administrator turns on the port of an application at a machine (OD-HOST-29)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-29 of [hosted-applications-plan.md](plans/hosted-applications-plan.md): who can turn on the
+port of an application at a machine, so that a hosted hub reaches it through the link (HOST-045, R-250). The operator
+approved the recommendations of the open rows ("I approve everything that's here"), so the choice is A.
+
+It decides:
+
+1. Only the administrator turns on the port of an application, in the machine settings that the applications program
+   reads. The user does not turn it on, and the file of the link does not hold it (B is refused).
+2. The daemon runs as the same user as the link and takes requests from the hub, so it never opens the port of an
+   application by itself. The administrator is asked one more time for each application whose page he wants in the hub.
+3. This unblocks the design of task H35 (Section 11 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)).
+
+## R-797 — No page of a different publisher in the hub at first, then a name of its own (OD-HOST-30)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-30: under which name does the hub serve the web page of an application of a different
+publisher (HOST-045). The operator approved the recommendation: B first, then A.
+
+It decides:
+
+1. In the first version the hub serves no page of an application of a different publisher. It shows state and health,
+   and the operator opens the page in a session to the machine.
+2. Later, the hub serves such a page under a name of its own for each application, below a separate domain that holds
+   no session of a hub. This needs a change of DNS that only the operator can make, and a new ruling at that time.
+3. The origin of the hub with the cookies removed (C) is refused: a script of such a page could use the session, and
+   with one gateway for all hosted hubs (R-239) it could reach each hub of the operator.
+
+## R-798 — One ACME account for each hub, and the challenge is DNS-01 through Cloudflare (OD-HOST-44)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-44 (Section 12.5, SF-228 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)):
+one ACME account for the pool, or one for each hub. The operator approved the recommendation, and in a question card
+he also chose the challenge: "ACME with Cloudflare DNS-01".
+
+It decides:
+
+1. One ACME account for each hub, held by that hub, with a limit of new hubs each hour. The cloud service holds no
+   key that asks for a certificate of the name of a customer.
+2. The hub proves a name with a `DNS-01` `TXT` record that it writes through the Cloudflare API. The credential is a
+   scoped API token with DNS edit on one zone, held in the secrets of the hub (LOG-007: it goes to no log line).
+3. This changes the challenge `TLS-ALPN-01` that task H22 and Section 12.5 of the proposal name, and item 7 of
+   Section 12.4 (the door routes `TLS-ALPN-01` and `HTTP-01`). It also changes the sentence in Section 12.5 that says
+   `DNS-01` is not used. The session that builds task H22 changes that text and the row of H22; this ruling does not.
+4. SF-228 and the security review of Section 12 must read the new credential (a token for the DNS of a zone, in
+   the hub) before the real `Authority` is built.
+
+## R-799 — The design of the applications program of task H30 is approved (OD-HOST-66, closes OD-HOST-25)
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The question was OD-HOST-66: approve the design of the applications program of task H30
+([applications-program.md](research/applications-program/applications-program.md), version 2). The operator approved
+the recommendation: A.
+
+It decides:
+
+1. The design is approved: option A of R-246 with the measurements. On a Mac with Docker Desktop and on a rootless
+   engine the program runs as the user who owns the engine, and the rules of K10 protect against the hub, not against
+   a program of that user. On a system engine it runs as the administrator. On each kind it refuses to start when a
+   program of Docker can be written by a user other than the one it runs as.
+2. This closes OD-HOST-25 (R-237 waited for this approval). The Mac part of tasks H30, H32 and H33 no longer waits for
+   a decision. The checks on a real machine (HT-260 and the checks of tasks H31 and H32) stay open.
+
+## R-795 — The terminal in a running container: decisions D1 to D5 of task H12
+
+Operator, 2026-12-10 (first-hand in the coordinating session). The questions were the decisions D1 to D5 under the review of task H12 (HOST-024) in
+[security-findings.md](security-findings.md) (SF-402 to SF-414). The operator approved the recommendation of each.
+
+It decides:
+
+1. D1 (SF-402): the terminal uses a new stream from the hub to the daemon and to the applications program. It never
+   uses SSH with `docker exec`. The text goes into K4 and K10 under CON-001, in a change that this ruling approves.
+2. D2 (SF-407): the terminal waits for the key of the device (task W7). It is a setting at the machine, off after
+   the install, and each request is signed.
+3. D3 (SF-409): the shell runs as the user of the image. The hub cannot choose root in this version.
+4. D4 (SF-412): only the login token and the browser token may open a container terminal. The actor Agent cannot, and
+   there is no `anima` command and no MCP tool for it.
+5. D5 (SF-405): on a hosted hub, each open needs a second factor, and the session ends with the browser session.
+
+Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
+Open until the build closes them.
+
+## R-800 — Bots of Code: a cleaner form, any device, project groups and import
+
+The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
+
+It decides:
+
+1. THR-291, THR-292 and THR-293 of [agent-threads.md](proposals/agent-threads.md) (Section 4.24) are approved, with tasks TH221 to TH224 (Section 6.17).
+2. The change of K1 marked NEW (R-800) in [schema.graphql](../contracts/schema.graphql) is approved under CON-001: `anyDevice` of `BotPlace`, `BotInput` and `AgentSessionStartInput`, the reason NO_MACHINE, `botImportPreview`, `botExport` and their types.
+3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
+
+It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+## R-801 — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35linkpath of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (Section 11.2 point 2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-454): how does the link reach only the container of an application whose port the administrator turned on, and not a different program that takes the port while the container is stopped? The reviewer recommended A on a system engine and B on an engine of a user. The operator answered on a card: B everywhere.
+
+It decides:
+
+1. On every kind of engine, the link dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to that container. It refuses each other listener. A (a stream through the applications program) and C (no check) are not chosen.
+2. The check is the guard against SF-454 (a different program on the port). It has a test that a listener of a different program on the port is refused. The build of HOST-045 does not start without that test.
+3. Section 11.2 point 2 of the proposal is changed to B everywhere. The variant of a new request on the socket of the applications program is removed, so this path needs no change of contract K10. Points 1 to 3 of Section 11.2 still go to contract K10 and the link contract for the approval of HOST-045.
+
+It does not decide: the approval of HOST-045 (it stays "Not approved" until the operator approves the design); the short race between the check and the connection, which the review of the build reads.
+
+## R-802 — A public route to an application that trusts local addresses needs a mark and a test (OD-NEW-h35localtrust)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35localtrust of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-455): many applications ask for no sign-in from a local or private address (the family of Sonarr, Radarr and Prowlarr of LinuxServer.io), and through the link each request of the hub, and through a public route each visitor from the internet, comes from such an address. The operator answered on a card: A.
+
+It decides:
+
+1. The catalogue marks an entry that trusts local addresses.
+2. The recipe of a marked entry turns the sign-in on for each address.
+3. The test of a machine shows that a request from the gateway address gets the sign-in.
+4. The hub refuses a public route to a marked entry that has no such test, and the consent screen says why.
+
+It does not decide: the form of the mark in the data of an entry; that is for the task of the catalogue (H36) and the route (H21), which build from this ruling.
+
+## R-803 — The operator confirms the overnight decisions of R-324 and of the review of the catalogue (OD-HOST-38, 41, 42, 46 to 58)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was whether to confirm each row of [hosted-applications-plan.md](plans/hosted-applications-plan.md) whose text said "Made overnight on this recommendation, not yet confirmed by the operator" (R-324 and the review of the catalogue, SF-253 to SF-255). The operator answered on a card: "Confirm all as written". Each row keeps its recommendation exactly as it is written there, and its text now says "Confirmed (R-803, operator, 2026-12-10)".
+
+It confirms:
+
+1. OD-HOST-38: B, level 1 as the default and level 2 after the copies of level 1 work (HOST-042); not C.
+2. OD-HOST-41: A, one PostgreSQL server for each machine.
+3. OD-HOST-42: A first, then B when a tool outside the machine needs the database; with A the hub never holds the password.
+4. OD-HOST-46: A, no proxy for the local network on a hosted hub.
+5. OD-HOST-47: A, no streams on a hosted hub until the door has an address for each hub.
+6. OD-HOST-48: A, TCP streams first; UDP after a change of the link contract and its security read.
+7. OD-HOST-49: A, public and private routes, then B (a sign-in of Anima in front of a route) after its design.
+8. OD-HOST-50: A, the three tiers of the catalogue.
+9. OD-HOST-51: A, `shm_size` up to the memory limit of the service.
+10. OD-HOST-52: A, a new pin on a new version of the application, on an advisory, else each month.
+11. OD-HOST-53: A first, the machine tests on a test machine that he names.
+12. OD-HOST-54: A first, an entry that is a shell has no route at all.
+13. OD-HOST-55: each generated entry gives its review state (`not-reviewed`, or `reviewed` with `by` and `on`), as the row writes it.
+14. OD-HOST-56: only a person signed in to the Anima app in a web browser may install an entry of the class shell; a login token gets `SHELL_NEEDS_PERSON`.
+15. OD-HOST-57: a generated entry needs a passed test on a machine with the digests of its image, else `GENERATED_NOT_TESTED`.
+16. OD-HOST-58: the ports of Anima are 4822, 8443, 41641 and 3478; the interpreters of the row are a shell; a pin update resets a passed test to `not-tested`.
+
+What it changes:
+
+- OD-HOST-50 (tier 2: generated and not tested, installed by a person after a confirmation) changes R-300 (2) and (3), which keep "each entry is tested" (SF-250). R-324 names the same ruling as R-323. This ruling is the ruling of its own that the row asks for.
+- OD-HOST-41 needs a change of contract K10 Section 6.4.4 (a network of Docker for each pair of a server and an application, made by the applications program), with a security review. OD-HOST-51 needs a change of the same section for `shm_size`. The owner of the contract makes both under CON-001. This ruling edits no contract; the plan holds a task note for each.
+
+It does not decide: OD-HOST-39, OD-HOST-40, OD-HOST-43 and OD-HOST-44, which other rulings decided; OD-HOST-45.
