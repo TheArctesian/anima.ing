@@ -1175,15 +1175,14 @@ after the review of a separate reviewer of the same day (SF-454 to SF-453 of
    machine says that the port changed, and he turns it on again. A request on the socket of the
    applications program never changes an entry. "Manage applications" off, or a removal of the
    application, makes each of its entries void.
-2. **Only the container of the application (OD-NEW-h35linkpath).** An entry names a port, but the
-   link must reach only the container of that application, never a different program that takes the
-   same port while the container is stopped (SF-454). Recommended: the link asks the
-   applications program, on a socket whose owner it checks, for a stream to the application, as it
-   asks the owner of the execution for a workspace preview; the applications program checks the
-   entry, checks that the container of that application runs, and connects to the container. On an
-   engine of a user, where the network of a container is not reachable from the computer, the link
-   dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to that
-   container. A test shows that a listener of a different program on the port is refused.
+2. **Only the container of the application (R-NEW-h35linkpath, B on every kind of engine).** An entry
+   names a port, but the link must reach only the container of that application, never a different
+   program that takes the same port while the container is stopped (SF-454). On every kind of engine,
+   the link dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to
+   that container, and it refuses each other listener. The check is the guard against SF-454. A test
+   shows that a listener of a different program on the port is refused. There is a short race between
+   the check and the connection; the link makes the check again before each new connection. No new request on the socket of the applications program
+   and no change of contract K10 for a stream is needed for this path.
 3. **A request of its own on the wire (SF-459).** The hub link asks for an application with
    a request kind of its own that names the identifier of the application and no port; the computer
    finds the port in the settings. The link refuses a plain `open <port>` for a port that only an
@@ -1227,7 +1226,7 @@ after the review of a separate reviewer of the same day (SF-454 to SF-453 of
   no hub (R-246).
 - The application sees each request through the link as a request from its own computer or a
   private address. An application that asks for no sign-in from such an address has no sign-in for
-  the hub, or for the internet through a public route (SF-455, OD-NEW-h35localtrust).
+  the hub, or for the internet through a public route (SF-455, R-NEW-h35localtrust).
 - The loopback port of the hub for guacd, and the socket of the route door, are safe only when each
   hub of the pool has its own network namespace and its own socket folder (SF-457). The
   plan of the pool must state this as a rule, with a test on a pool host.
@@ -1245,10 +1244,14 @@ after the review of a separate reviewer of the same day (SF-454 to SF-453 of
   operator on 2026-12-10: B first, then A. Points 4 and 5 of Section 11.2 are the design. C (under the
   origin of the hub with the cookies removed) is not safe: a script of the page still runs in the
   origin of the hub.
-- **OD-NEW-h35linkpath: how does the link reach the container of an application?** The row is in the
-  open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md).
-- **OD-NEW-h35localtrust: a public route to an application that trusts local addresses.** The row is
-  in the open decisions of [hosted-applications-plan.md](../plans/hosted-applications-plan.md).
+- **OD-NEW-h35linkpath: how does the link reach the container of an application?** Decided by the
+  operator on 2026-12-10 (R-NEW-h35linkpath): B on every kind of engine. Point 2 of Section 11.2 is
+  the design.
+- **OD-NEW-h35localtrust: a public route to an application that trusts local addresses.** Decided by
+  the operator on 2026-12-10 (R-NEW-h35localtrust): A. The catalogue marks an entry that trusts local
+  addresses; its recipe turns the sign-in on for each address; the test of a machine shows that a
+  request from the gateway address gets the sign-in; the hub refuses a public route to a marked entry
+  that has no such test.
 
 ### 11.5 The separate review (2026-12-10)
 
@@ -1258,7 +1261,7 @@ decisions of OD-HOST-29 and OD-HOST-30. It found three findings of severity High
 (SF-456, SF-455, SF-457) and one of severity Low
 (SF-453). Sections 11.2 and 11.3 above are the corrected text. The three findings of
 severity High block the build of HOST-045 until the text of points 1 to 3 is in contract K10 and the
-link contract, and their tests pass; OD-NEW-h35linkpath decides point 2. HOST-045 stays "Not
+link contract, and their tests pass; R-NEW-h35linkpath decides point 2 (B). HOST-045 stays "Not
 approved" until the operator approves this design.
 
 ## 12. The routing of the domains of applications on the hub (R-302, task H21)

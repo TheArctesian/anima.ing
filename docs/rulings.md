@@ -8197,3 +8197,58 @@ It decides:
 3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
 
 It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+## R-NEW-h35linkpath — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35linkpath of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (Section 11.2 point 2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-454): how does the link reach only the container of an application whose port the administrator turned on, and not a different program that takes the port while the container is stopped? The reviewer recommended A on a system engine and B on an engine of a user. The operator answered on a card: B everywhere.
+
+It decides:
+
+1. On every kind of engine, the link dials `127.0.0.1:<port>` only after a check that the listener belongs to the engine and to that container. It refuses each other listener. A (a stream through the applications program) and C (no check) are not chosen.
+2. The check is the guard against SF-454 (a different program on the port). It has a test that a listener of a different program on the port is refused. The build of HOST-045 does not start without that test.
+3. Section 11.2 point 2 of the proposal is changed to B everywhere. The variant of a new request on the socket of the applications program is removed, so this path needs no change of contract K10. Points 1 to 3 of Section 11.2 still go to contract K10 and the link contract for the approval of HOST-045.
+
+It does not decide: the approval of HOST-045 (it stays "Not approved" until the operator approves the design); the short race between the check and the connection, which the review of the build reads.
+
+## R-NEW-h35localtrust — A public route to an application that trusts local addresses needs a mark and a test (OD-NEW-h35localtrust)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was OD-NEW-h35localtrust of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-455): many applications ask for no sign-in from a local or private address (the family of Sonarr, Radarr and Prowlarr of LinuxServer.io), and through the link each request of the hub, and through a public route each visitor from the internet, comes from such an address. The operator answered on a card: A.
+
+It decides:
+
+1. The catalogue marks an entry that trusts local addresses.
+2. The recipe of a marked entry turns the sign-in on for each address.
+3. The test of a machine shows that a request from the gateway address gets the sign-in.
+4. The hub refuses a public route to a marked entry that has no such test, and the consent screen says why.
+
+It does not decide: the form of the mark in the data of an entry; that is for the task of the catalogue (H36) and the route (H21), which build from this ruling.
+
+## R-NEW-overnightconfirm — The operator confirms the overnight decisions of R-324 and of the review of the catalogue (OD-HOST-38, 41, 42, 46 to 58)
+
+Operator, 2026-12-10, first-hand in the coordinating session. The question was whether to confirm each row of [hosted-applications-plan.md](plans/hosted-applications-plan.md) whose text said "Made overnight on this recommendation, not yet confirmed by the operator" (R-324 and the review of the catalogue, SF-253 to SF-255). The operator answered on a card: "Confirm all as written". Each row keeps its recommendation exactly as it is written there, and its text now says "Confirmed (R-NEW-overnightconfirm, operator, 2026-12-10)".
+
+It confirms:
+
+1. OD-HOST-38: B, level 1 as the default and level 2 after the copies of level 1 work (HOST-042); not C.
+2. OD-HOST-41: A, one PostgreSQL server for each machine.
+3. OD-HOST-42: A first, then B when a tool outside the machine needs the database; with A the hub never holds the password.
+4. OD-HOST-46: A, no proxy for the local network on a hosted hub.
+5. OD-HOST-47: A, no streams on a hosted hub until the door has an address for each hub.
+6. OD-HOST-48: A, TCP streams first; UDP after a change of the link contract and its security read.
+7. OD-HOST-49: A, public and private routes, then B (a sign-in of Anima in front of a route) after its design.
+8. OD-HOST-50: A, the three tiers of the catalogue.
+9. OD-HOST-51: A, `shm_size` up to the memory limit of the service.
+10. OD-HOST-52: A, a new pin on a new version of the application, on an advisory, else each month.
+11. OD-HOST-53: A first, the machine tests on a test machine that he names.
+12. OD-HOST-54: A first, an entry that is a shell has no route at all.
+13. OD-HOST-55: each generated entry gives its review state (`not-reviewed`, or `reviewed` with `by` and `on`), as the row writes it.
+14. OD-HOST-56: only a person signed in to the Anima app in a web browser may install an entry of the class shell; a login token gets `SHELL_NEEDS_PERSON`.
+15. OD-HOST-57: a generated entry needs a passed test on a machine with the digests of its image, else `GENERATED_NOT_TESTED`.
+16. OD-HOST-58: the ports of Anima are 4822, 8443, 41641 and 3478; the interpreters of the row are a shell; a pin update resets a passed test to `not-tested`.
+
+What it changes:
+
+- OD-HOST-50 (tier 2: generated and not tested, installed by a person after a confirmation) changes R-300 (2) and (3), which keep "each entry is tested" (SF-250). R-324 names the same ruling as R-323. This ruling is the ruling of its own that the row asks for.
+- OD-HOST-41 needs a change of contract K10 Section 6.4.4 (a network of Docker for each pair of a server and an application, made by the applications program), with a security review. OD-HOST-51 needs a change of the same section for `shm_size`. The owner of the contract makes both under CON-001. This ruling edits no contract; the plan holds a task note for each.
+
+It does not decide: OD-HOST-39, OD-HOST-40, OD-HOST-43 and OD-HOST-44, which other rulings decided; OD-HOST-45.
