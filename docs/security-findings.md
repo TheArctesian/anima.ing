@@ -318,26 +318,6 @@ that owns the area.
 | SF-397 | One hub or one client can use the capacity of both relay nodes and of the pool host. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-400 | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
-| SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-411 | A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-412 | "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-413 | The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-414 | The record of a session does not say which container, which user or which token. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-403 | No limit of rate for the start of a session, and none at the machine. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
 | SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12residual |
 | SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
@@ -351,6 +331,13 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: the text does not close it (SF-NEW-h12approval, SF-NEW-h12hubchecks) |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
+| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
 | SF-NEW-h12rights | The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
 | SF-NEW-h12hubchecks | The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approval | The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
