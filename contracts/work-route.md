@@ -882,12 +882,13 @@ else it refuses it as `more_rights`:
 - The runtime is the default runtime of the engine.
 - `SecurityOpt` is empty or holds only `no-new-privileges`, `no-new-privileges:true` or `no-new-privileges=true`.
 - `ReadonlyPaths` holds at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`.
-  `MaskedPaths` holds at least `/proc/kcore`, `/proc/keys`, `/proc/timer_list` and `/sys/firmware`. An absent, null
-  or empty list is refused: `--security-opt systempaths=unconfined` sends two empty lists and leaves no option in
+  `MaskedPaths` holds at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (the default list of the engine, without `/proc/interrupts` and
+  `/sys/devices/virtual/powercap`, which newer engines add and which only give readings). An absent, null or empty
+  list is refused: `--security-opt systempaths=unconfined` sends two empty lists and leaves no option in
   `SecurityOpt` (SF-NEW-h12systempaths). These are the paths of the default lists of the engine that keep a root user
   of the container from the root user of the host (for example `/proc/sys/kernel/core_pattern`); a longer list
   passes.
-- `Annotations` is empty and `Cgroup` is empty.
+- `Annotations` is absent or empty, and `Cgroup` is empty.
 
 The list names each field of `HostConfig` that the program checks. A field of `HostConfig` that the list does not name
 is not checked. Thus the program accepts only the engine API versions for which this list was read against each field
@@ -896,8 +897,9 @@ one), and a new engine API version needs a new read of the list before the progr
 the container when it cannot read one of the fields that the list names. A
 container whose name is in "Terminal with more rights" skips this check; the screen of that setting shows the first
 rule that each such container breaks. The local terminal of the administrator
-(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths; the build
-adds `CgroupnsMode`, the runtime, `Sysctls`, `Annotations`, `Cgroup` and the networks to it. A test inspects a
+(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths (the defect branch
+`fix/terminal-systempaths` corrects it today); the build
+adds `CgroupnsMode`, the runtime, `Sysctls` and the networks to it. A test inspects a
 container made with `--security-opt systempaths=unconfined` and gets `more_rights` in the program and in the local
 terminal.
 

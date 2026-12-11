@@ -8233,7 +8233,7 @@ reviewer separate from the writer re-read the corrections ("Re-read of the corre
 that re-read only make the text stricter, within the intent of D3 of R-795 and of this ruling (CON-001), and change no
 decision: the list of the rights of K10 Section 6.4.14 requires `ReadonlyPaths` and `MaskedPaths` that hold at least
 the default paths of the engine that guard `/proc` and `/sys` (a container made with `systempaths=unconfined` is
-refused), and empty `Annotations` and `Cgroup`; a field of `HostConfig` that the list does not name is not checked, so
+refused; the same lists as the defect branch `fix/terminal-systempaths` gives `inspection.rs`), `Annotations` absent or empty and `Cgroup` empty; a field of `HostConfig` that the list does not name is not checked, so
 the program accepts only the engine API versions for which the list was read; a bind is only of the application of the
 container, and a named network only of its own Compose project with the driver `bridge`, as K10 Section 6.4.4, which
 adds one read-only call, the inspect of a network; K10 Section 3 states the window of 30 seconds and the tolerance of
