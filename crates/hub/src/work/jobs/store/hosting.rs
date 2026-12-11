@@ -1,5 +1,7 @@
 //! Host queue reads and admission fences on the named device.
 
+pub(in crate::work::jobs) mod adopted;
+
 use daemon_core::wire::{Claim, WorkType};
 
 use chrono::{DateTime, TimeDelta, Utc};

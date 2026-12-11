@@ -3,8 +3,8 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::AdoptedList;
 use sqlx::{PgConnection, PgPool};
 
-use super::Error;
 use crate::ids::DeviceId;
+use crate::work::jobs::Error;
 
 /// Replace the list of the device, and write only when it differs (SF-NEW-h16load).
 pub(in crate::work::jobs) async fn save(

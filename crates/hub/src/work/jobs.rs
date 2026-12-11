@@ -108,7 +108,7 @@ pub async fn adopted_list(
     db: &PgPool,
     device: crate::ids::DeviceId,
 ) -> Result<Option<daemon_core::wire::AdoptedList>, Error> {
-    store::adopted::of(db, device).await
+    store::hosting::adopted::of(db, device).await
 }
 
 /// One clean-up of a machine by its ID.
