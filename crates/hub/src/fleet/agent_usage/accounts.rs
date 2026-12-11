@@ -1,7 +1,8 @@
 //! The accounts of the AI agent programs (THR-149, AIS-022; K8 Section 4
-//! `agentUsage.accounts`, Section 8.2 `accountSalt`): the newest report of each device and
-//! source, and the hub's account salt. The address of an account is personal data: it is in no
-//! log line (its `Debug` shows no text) and goes with the row of its device.
+//! `agentUsage.accounts`, Section 8.2 `accountSalt`): the newest report of each device, source
+//! and key (one for each profile, R-784), and the hub's account salt. The address of an account is personal data: it is in no
+//! log line (its `Debug` shows no text) and goes with the row of its device; so does the handle of its
+//! account profile (OD-E37).
 
 pub mod graphql;
 mod store;
@@ -10,13 +11,13 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use daemon_core::agent_usage::Source;
-use daemon_core::agent_usage::account::{Account, Address, Limit};
+use daemon_core::agent_usage::account::{Account, Address, Limit, ProfileHandle};
 use sqlx::{PgConnection, PgPool};
 
 use super::Error;
 use crate::ids::DeviceId;
 
-/// One report of one device: the account it uses for `source`.
+/// One report of one device: one account that it uses for `source`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reported {
     pub device: DeviceId,
@@ -31,17 +32,20 @@ pub struct AccountGroup {
     pub source: Source,
     /// The email address of the newest report.
     pub address: Option<Address>,
+    /// The handle of the account profile of the newest report (OD-E37).
+    pub profile: Option<ProfileHandle>,
     pub plan: Option<String>,
     pub limits: Vec<Limit>,
-    /// The time of the newest report, which gave the address, the plan and the limits.
+    /// The time of the newest report, which gave the address, the profile, the plan and the
+    /// limits.
     pub reported_at: DateTime<Utc>,
     /// The devices that use the account, in the order of their newest report first.
     pub devices: Vec<DeviceId>,
 }
 
 /// Stores `accounts`, reported by `device` at `now`, in the caller's transaction: each one
-/// replaces the earlier report of the device and its source, limits included, and the report of
-/// each source that the list does not name is deleted (a program signed out, or the device
+/// replaces the earlier report of the device, its source and its key, limits included, and the
+/// report of each source and key that the list does not name is deleted (a program signed out, or the device
 /// turned the accounts off; THR-149).
 ///
 /// # Errors
@@ -55,8 +59,7 @@ pub async fn record(
     for account in accounts {
         store::write(conn, device, account, now).await?;
     }
-    let named: Vec<&str> = accounts.iter().map(|one| one.source.as_str()).collect();
-    store::forget_others(conn, device, &named).await
+    store::forget_others(conn, device, accounts).await
 }
 
 /// The account salt of this hub: 32 random bytes, made by the first call and the same ever after.
@@ -76,8 +79,8 @@ pub async fn list(db: &PgPool) -> Result<Vec<Reported>, Error> {
     store::read(db).await
 }
 
-/// The reports put under their keys: one group for each key, with the address, the plan and the
-/// limits of its newest report, its devices newest first; the groups newest first.
+/// The reports put under their keys: one group for each key, with the address, the profile, the
+/// plan and the limits of its newest report, its devices newest first; the groups newest first.
 #[must_use]
 pub fn grouped(mut reports: Vec<Reported>) -> Vec<AccountGroup> {
     reports.sort_by_key(|one| std::cmp::Reverse(one.reported_at));
@@ -89,6 +92,7 @@ pub fn grouped(mut reports: Vec<Reported>) -> Vec<AccountGroup> {
                 key: report.account.key.clone(),
                 source: report.account.source,
                 address: report.account.address.clone(),
+                profile: report.account.profile.clone(),
                 plan: report.account.plan.clone(),
                 limits: report.account.limits.clone(),
                 reported_at: report.reported_at,

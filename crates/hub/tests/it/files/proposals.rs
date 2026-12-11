@@ -42,7 +42,7 @@ async fn listed(hub: &FileHub, state: &str) -> Value {
     answer["data"]["extractionProposals"].clone()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vis_001_a_proposal_is_not_confirmed_until_the_operator_confirms_it(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let owner = Reference::parse(BOOK).unwrap();
@@ -71,7 +71,7 @@ async fn vis_001_a_proposal_is_not_confirmed_until_the_operator_confirms_it(pool
     assert_eq!(read[0].fields[0].confidence, None);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vis_001_a_decided_proposal_does_not_change(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let proposed = propose(&hub, "CLIENT", "library").await;
@@ -98,7 +98,7 @@ async fn vis_001_a_decided_proposal_does_not_change(pool: PgPool) {
     assert_eq!(stored[0]["fields"][0]["value"], "Emma PLAIN-VALUE-XYZ");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vis_002_the_hub_refuses_its_own_extraction_for_a_class_a_form(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
 
@@ -113,7 +113,7 @@ async fn vis_002_the_hub_refuses_its_own_extraction_for_a_class_a_form(pool: PgP
     assert_eq!(allowed["data"]["proposeExtraction"]["origin"], "HUB");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_no_byte_of_a_file_no_key_and_no_field_value_reaches_a_log(pool: PgPool) {
     let hub = FileHub::new(&pool).await;
     let made = hub

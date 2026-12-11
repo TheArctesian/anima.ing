@@ -8,7 +8,7 @@ use crate::hub::error;
 
 const DELETE: &str = "mutation($id: ID!, $r: ID) { deletePlace(id: $id, replacement: $r) }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_005_a_place_with_no_reference_is_deleted(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -17,7 +17,7 @@ async fn plc_005_a_place_with_no_reference_is_deleted(pool: PgPool) {
     assert_eq!(place(&hub, &token, &home).await, json!(null));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_005_a_place_with_references_is_refused_with_the_count_of_each_sort(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -37,7 +37,7 @@ async fn plc_005_a_place_with_references_is_refused_with_the_count_of_each_sort(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_005_a_delete_with_a_replacement_merges_into_it(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let old = id(&add(&hub, &token, top("Old")).await);

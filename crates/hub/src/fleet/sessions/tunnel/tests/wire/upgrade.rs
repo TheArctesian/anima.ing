@@ -52,7 +52,7 @@ async fn after_response(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_failed_upgrade_is_operator_and_guacd_is_told(pool: PgPool) {
@@ -65,7 +65,7 @@ async fn mv_003_a_failed_upgrade_is_operator_and_guacd_is_told(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_end_session_before_the_upgrade_wins_and_names_who_asked(pool: PgPool) {
@@ -83,7 +83,7 @@ async fn d_9_end_session_before_the_upgrade_wins_and_names_who_asked(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_10_shutdown_before_the_upgrade_is_hub_shutdown(pool: PgPool) {
@@ -96,7 +96,7 @@ async fn d_10_shutdown_before_the_upgrade_is_hub_shutdown(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_3_no_upgrade_within_the_handshake_wait_is_timeout(pool: PgPool) {
@@ -133,7 +133,7 @@ async fn mismatch_without_upgrade(pool: &PgPool, leaves: bool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_changed_certificate_stays_the_cause_when_the_client_leaves(pool: PgPool) {
@@ -141,7 +141,7 @@ async fn sec_007_a_changed_certificate_stays_the_cause_when_the_client_leaves(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_changed_certificate_stays_the_cause_without_an_upgrade_in_time(pool: PgPool) {

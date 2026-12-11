@@ -22,7 +22,7 @@ use super::super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_008_close_stale_ends_only_open_sessions_with_hub_shutdown(pool: PgPool) {
@@ -62,7 +62,7 @@ async fn ra_008_close_stale_ends_only_open_sessions_with_hub_shutdown(pool: PgPo
 const ALICE: &str = "0190a000-0000-7000-8000-000000000002";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_005_close_stale_audits_each_row_it_ends_naming_its_operator_and_client(pool: PgPool) {
@@ -124,7 +124,7 @@ async fn log_005_close_stale_audits_each_row_it_ends_naming_its_operator_and_cli
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn d_10_shut_down_ends_every_session_the_hub_holds_hub_shutdown_once(pool: PgPool) {
@@ -202,7 +202,7 @@ async fn stand_in_tunnel(pool: PgPool, mut tunnel: Tunnel, id: String) -> EndRea
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn mv_003_close_stale_ends_a_row_started_ahead_of_the_clock_at_its_start(pool: PgPool) {
@@ -263,7 +263,7 @@ async fn commit_waiting(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn d_10_a_start_that_commits_after_shut_down_ends_its_row_and_is_unavailable(pool: PgPool) {

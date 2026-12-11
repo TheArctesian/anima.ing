@@ -101,7 +101,7 @@ async fn starts(schema: &TestSchema, protocol: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_a_moved_credential_refuses_the_start_with_one_warning(pool: PgPool) {
@@ -137,7 +137,7 @@ async fn sec_011_a_moved_credential_refuses_the_start_with_one_warning(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_013_a_refused_start_by_an_agent_records_an_agent_event(pool: PgPool) {
@@ -151,7 +151,7 @@ async fn log_013_a_refused_start_by_an_agent_records_an_agent_event(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_rdp_is_refused_in_every_security_mode(pool: PgPool) {
@@ -178,7 +178,7 @@ async fn sec_011_rdp_is_refused_in_every_security_mode(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_entering_the_credential_again_lets_the_start_go_on(pool: PgPool) {
@@ -197,7 +197,7 @@ async fn sec_011_entering_the_credential_again_lets_the_start_go_on(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_changing_the_host_back_needs_no_new_entry(pool: PgPool) {
@@ -214,7 +214,7 @@ async fn sec_011_changing_the_host_back_needs_no_new_entry(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn sec_011_an_unchanged_host_is_not_refused_whatever_its_letter_case(pool: PgPool) {

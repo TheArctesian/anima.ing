@@ -50,7 +50,7 @@ fn redeemed(bench: &Bench, wake_sent: bool) -> Redeemed {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_woken_opening_waits_past_the_usual_limit_until_the_device_answers(pool: PgPool) {
@@ -69,7 +69,7 @@ async fn ra_031_a_woken_opening_waits_past_the_usual_limit_until_the_device_answ
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_without_a_wake_the_opening_does_not_wait_for_the_device(pool: PgPool) {
@@ -88,7 +88,7 @@ async fn ra_031_without_a_wake_the_opening_does_not_wait_for_the_device(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn ra_031_a_woken_device_that_never_answers_ends_the_opening_at_the_woken_limit(
@@ -117,7 +117,7 @@ async fn ra_031_a_woken_device_that_never_answers_ends_the_opening_at_the_woken_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_030_a_woken_ticket_to_a_denied_address_is_503_at_once_and_never_reached(pool: PgPool) {

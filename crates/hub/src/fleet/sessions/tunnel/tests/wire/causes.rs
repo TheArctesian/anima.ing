@@ -19,7 +19,7 @@ use crate::fleet::sessions::{Actor, EndReason, end::end_session};
 const LOOPBACK: &str = "127.0.0.1";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_end_session_closes_1000_operator_audited_by_who_asked(pool: PgPool) {
@@ -43,7 +43,7 @@ async fn k4_5_end_session_closes_1000_operator_audited_by_who_asked(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_guacd_disconnect_is_relayed_then_1000_remote_closed(pool: PgPool) {
@@ -60,7 +60,7 @@ async fn k4_5_guacd_disconnect_is_relayed_then_1000_remote_closed(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_guacd_closing_its_socket_is_1000_remote_closed(pool: PgPool) {
@@ -76,7 +76,7 @@ async fn k4_5_guacd_closing_its_socket_is_1000_remote_closed(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_a_reset_guacd_connection_is_1011_gateway_error(pool: PgPool) {
@@ -92,7 +92,7 @@ async fn k4_5_a_reset_guacd_connection_is_1011_gateway_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_a_guacd_that_stops_reading_is_gateway_error(pool: PgPool) {
@@ -113,7 +113,7 @@ async fn k4_5_a_guacd_that_stops_reading_is_gateway_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_r_035_guacd_error_is_relayed_with_fixed_text_then_1011_gateway_error(pool: PgPool) {
@@ -137,7 +137,7 @@ async fn k4_5_r_035_guacd_error_is_relayed_with_fixed_text_then_1011_gateway_err
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_guacd_unauthorized_or_forbidden_is_1011_auth_failed(pool: PgPool) {
@@ -157,7 +157,7 @@ async fn k4_5_guacd_unauthorized_or_forbidden_is_1011_auth_failed(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_011_r_034_an_instruction_that_does_not_decode_is_1002_protocol_error(pool: PgPool) {
@@ -173,7 +173,7 @@ async fn gw_011_r_034_an_instruction_that_does_not_decode_is_1002_protocol_error
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_011_gw_013_an_opcode_outside_the_allow_list_is_1002(pool: PgPool) {
@@ -194,7 +194,7 @@ async fn gw_011_gw_013_an_opcode_outside_the_allow_list_is_1002(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn gw_011_a_binary_message_is_1002_protocol_error(pool: PgPool) {
@@ -210,7 +210,7 @@ async fn gw_011_a_binary_message_is_1002_protocol_error(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_4_a_silent_client_is_4002_timeout(pool: PgPool) {
@@ -226,7 +226,7 @@ async fn k4_4_a_silent_client_is_4002_timeout(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_4_pings_keep_a_client_from_timing_out(pool: PgPool) {
@@ -248,7 +248,7 @@ async fn k4_4_pings_keep_a_client_from_timing_out(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_5_d_10_hub_shutdown_closes_1001_and_finishes(pool: PgPool) {

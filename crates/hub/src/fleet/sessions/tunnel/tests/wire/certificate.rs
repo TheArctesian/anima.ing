@@ -22,7 +22,7 @@ const MISMATCH: &str = "The device presented an RDP server certificate that is n
                         connection and check the new certificate before accepting it.";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_changed_certificate_closes_4003_and_guacd_is_never_reached(pool: PgPool) {
@@ -51,7 +51,7 @@ async fn sec_007_a_changed_certificate_closes_4003_and_guacd_is_never_reached(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_002_the_password_is_not_loaded_before_the_certificate_check(pool: PgPool) {
@@ -105,7 +105,7 @@ async fn read_certificate(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_the_accepted_certificate_opens_the_session(pool: PgPool) {
@@ -117,7 +117,7 @@ async fn sec_007_the_accepted_certificate_opens_the_session(pool: PgPool) {
 const ANY: &str = "update devices.rdp_settings set security = 'any' where device_id = $1";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_any_with_an_nla_server_reaches_guacd_as_nla(pool: PgPool) {
@@ -130,7 +130,7 @@ async fn sec_007_any_with_an_nla_server_reaches_guacd_as_nla(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_any_with_an_nla_ext_server_reaches_guacd_as_nla_ext(pool: PgPool) {
@@ -144,7 +144,7 @@ async fn sec_007_any_with_an_nla_ext_server_reaches_guacd_as_nla_ext(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_any_with_a_tls_only_server_reaches_guacd_as_tls(pool: PgPool) {
@@ -158,7 +158,7 @@ async fn sec_007_any_with_a_tls_only_server_reaches_guacd_as_tls(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_standard_rdp_security_reads_no_certificate(pool: PgPool) {
@@ -171,7 +171,7 @@ async fn sec_007_standard_rdp_security_reads_no_certificate(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_ignored_certificates_are_not_read(pool: PgPool) {
@@ -184,7 +184,7 @@ async fn sec_007_ignored_certificates_are_not_read(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_vnc_session_reads_no_certificate(pool: PgPool) {
@@ -215,7 +215,7 @@ async fn unread(pool: &PgPool, setup: Setup, changes: &[&str], message: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_device_without_tls_when_tls_is_required_is_503_gateway_error(pool: PgPool) {
@@ -225,7 +225,7 @@ async fn sec_007_a_device_without_tls_when_tls_is_required_is_503_gateway_error(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_an_unreachable_rdp_port_is_503_gateway_error(pool: PgPool) {

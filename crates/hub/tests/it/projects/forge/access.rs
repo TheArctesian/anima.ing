@@ -24,7 +24,7 @@ async fn run_sql(forge: &Forge, sql: &str) {
     sqlx::query(sql).execute(&forge.kit.pool).await.unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_each_access_is_shown_and_a_list_is_refused_without_asking_github(pool: PgPool) {
     let forge = forge(&pool).await;
     assert_eq!(access(&forge).await, "READY");
@@ -77,7 +77,7 @@ async fn prj_032_each_access_is_shown_and_a_list_is_refused_without_asking_githu
     assert_eq!(forge.live_reads(), 0, "GitHub was never asked");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_an_unknown_or_bad_repository_id_is_refused(pool: PgPool) {
     let forge = forge(&pool).await;
     let unknown = forge

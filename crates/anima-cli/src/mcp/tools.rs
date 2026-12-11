@@ -2,6 +2,7 @@
 //! (MCP-001, CMD-003).
 
 pub mod agents;
+pub mod bots;
 pub mod checks;
 pub mod devices;
 pub mod events;
@@ -58,6 +59,7 @@ pub enum Tool {
     Locations(shared_records::locations::LocationTool),
     Reminders(shared_records::reminders::ReminderTool),
     Agents(agents::AgentTool),
+    Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
 }
 
@@ -91,6 +93,7 @@ impl Tool {
         tools.extend(shared_records::locations::LocationTool::ALL.map(Self::Locations));
         tools.extend(shared_records::reminders::ReminderTool::ALL.map(Self::Reminders));
         tools.extend(agents::AgentTool::ALL.map(Self::Agents));
+        tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
         tools
     }
@@ -122,6 +125,7 @@ impl Tool {
             | Self::Locations(_)
             | Self::Reminders(_) => ToolSet::Records,
             Self::Agents(_) => ToolSet::Agents,
+            Self::Bots(_) => ToolSet::Bots,
         }
     }
 
@@ -154,6 +158,7 @@ impl Tool {
             Self::Locations(tool) => tool.definition(),
             Self::Reminders(tool) => tool.definition(),
             Self::Agents(tool) => tool.definition(),
+            Self::Bots(tool) => tool.definition(),
             Self::Secrets(tool) => tool.definition(),
         }
     }
@@ -192,6 +197,7 @@ impl Tool {
             Self::Locations(tool) => tool.call(hub, arguments).await,
             Self::Reminders(tool) => tool.call(hub, arguments).await,
             Self::Agents(tool) => tool.call(hub, arguments).await,
+            Self::Bots(tool) => tool.call(hub, arguments).await,
             Self::Secrets(tool) => tool.call(hub, arguments).await,
         }
     }

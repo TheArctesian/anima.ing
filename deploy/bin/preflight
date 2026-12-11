@@ -17,9 +17,17 @@
 #            in the hub's group 10001. The updater key pair in its folder (updater/, root:10001
 #            0750) may be absent: then the hub starts with publishing off, and this warns. Run
 #            it as root (sudo): only root and the hub's group can search the updater folder.
+#            The two files of the runner token (runner_token_hub, root:10001, and
+#            runner_token_runner, root:10003) have mode 0440, 44 bytes, and the same value (K12,
+#            TH214).
+#   firewall the host firewall rule for the network of the runner is in place (K12 Section 2.4). It
+#            says "pending", with the exact commands, when it is not, and still exits 0: the step
+#            is part of the install and the upgrade, before `docker compose up -d`, and the runner
+#            takes no run until it is done. Run it as root: only root can read the ruleset.
 # One argument pair checks one thing from the value given: `preflight address 100.64.0.1`.
 # `preflight secrets [FOLDER [OWNER GROUP]]` takes the folder, owner uid and hub gid only as
-# arguments, for tests, which cannot make root-owned files; the environment never changes them,
+# arguments, for tests, which cannot make root-owned files (the fourth is the group of the runner
+# token file, 10003 by default); the environment never changes them,
 # so a line in .env cannot make a wrong owner or group pass (S-4).
 set -eu
 
@@ -129,7 +137,8 @@ check_networks() {
         "ANIMA_DATABASE_SUBNET=${ANIMA_DATABASE_SUBNET:-172.30.1.0/24}" \
         "ANIMA_LOCALAPI_SUBNET=${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24}" \
         "ANIMA_ACME_SUBNET=${ANIMA_ACME_SUBNET:-172.30.4.0/24}" \
-        "ANIMA_ROUTES_SUBNET=${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}"; do
+        "ANIMA_ROUTES_SUBNET=${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}" \
+        "ANIMA_RUNNER_SUBNET=${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}"; do
         anima_range "${setting%%=*}" "${setting#*=}" >/dev/null
     done
     range=${ANIMA_HUB_IP_RANGE:-172.30.0.128/25}
@@ -167,15 +176,17 @@ file_owner() {
     stat -c '%u' "$1" 2>/dev/null || stat -f '%u' "$1"
 }
 
-# check_secrets FOLDER OWNER GROUP: OWNER and GROUP are the numeric owner of the secret files
-# and the hub's group, 0 and 10001 outside tests.
+# check_secrets FOLDER OWNER GROUP RUNNER_GROUP: OWNER, GROUP and RUNNER_GROUP are the numeric
+# owner of the secret files, the hub's group and the group of the runner, 0, 10001 and 10003
+# outside tests.
 check_secrets() {
     dir=$1
-    case $2$3 in
-    '' | *[!0-9]*) fail "secret owner '$2' and group '$3' must be numbers" ;;
+    case $2$3$4 in
+    '' | *[!0-9]*) fail "secret owner '$2' and groups '$3' and '$4' must be numbers" ;;
     esac
     secret_owner=$2
     hub_group=$3
+    runner_group=$4
     for name in postgres_password owner_password hub_password owner_database_url \
         hub_database_url anima_key cloudflare_dns_token; do
         [ -s "$dir/$name" ] || fail "missing or empty secret file $dir/$name; run bin/make-secrets"
@@ -193,7 +204,36 @@ check_secrets() {
         [ "$(file_group "$dir/$name")" = "$hub_group" ] ||
             fail "secret file $dir/$name is not in the hub's group $hub_group; see README, Release publishing"
     done
+    check_runner_token "$dir"
     check_updater_key "$dir/updater"
+}
+
+# check_runner_token FOLDER: one token in two files, one for each side of the channel (K12 Section
+# 2.3). Another owner, mode or size is refused, and two files with different values are refused.
+check_runner_token() {
+    for name in runner_token_hub runner_token_runner; do
+        [ ! -L "$1/$name" ] || fail "secret file $1/$name is a symbolic link"
+        [ -s "$1/$name" ] || fail "missing or empty secret file $1/$name; run bin/make-secrets"
+        wanted=$hub_group
+        if [ "$name" = runner_token_runner ]; then wanted=$runner_group; fi
+        [ "$(file_owner "$1/$name"):$(file_group "$1/$name"):$(file_mode "$1/$name")" = "$secret_owner:$wanted:440" ] ||
+            fail "secret file $1/$name is not owner $secret_owner, group $wanted, mode 0440; rerun bin/make-secrets, which resets owners and modes"
+        [ "$(wc -c <"$1/$name" | tr -d ' ')" -eq 44 ] ||
+            fail "secret file $1/$name is not 44 bytes (base64 of 32 bytes, no newline); remove both runner token files and run bin/make-secrets"
+    done
+    cmp -s "$1/runner_token_hub" "$1/runner_token_runner" ||
+        fail "runner_token_hub and runner_token_runner differ; remove the wrong one and run bin/make-secrets"
+}
+
+# check_runner_firewall [LISTING-FILE]: says "applied" or "pending" for the host firewall rule of the
+# network of the runner (K12 Section 2.4). Pending is not a failure: the runner takes no run
+# until the rule is in place, and the install path applies it first.
+check_runner_firewall() {
+    if sh "$here/runner-firewall" check ${1:+"$1"}; then
+        echo "preflight: runner firewall applied"
+    else
+        echo "preflight: runner firewall pending: apply the rule before 'docker compose up -d' (README, Runner; the VPS needs the operator's confirmation, VPS-005)"
+    fi
 }
 
 # check_updater_key FOLDER: the updater key pair the hub signs with (R-117, D-44). An absent
@@ -255,7 +295,8 @@ address) check_address "${2:-}" ;;
 public) check_public_address "${2:-}" ;;
 docker) check_docker "${2-$(docker version --format '{{.Server.Version}}')}" ;;
 networks) check_networks ;;
-secrets) check_secrets "${2:-$here/../secrets}" "${3:-0}" "${4:-10001}" ;;
+secrets) check_secrets "${2:-$here/../secrets}" "${3:-0}" "${4:-10001}" "${5:-10003}" ;;
+firewall) check_runner_firewall "${2:-}" ;;
 host)
     check_address "${ANIMA_HUB_ADDRESS:-}"
     check_public_address "${ANIMA_VPS_PUBLIC_ADDRESS:-}"
@@ -267,7 +308,8 @@ all)
     check_public_address "${ANIMA_VPS_PUBLIC_ADDRESS:-}"
     check_networks
     check_docker "$(docker version --format '{{.Server.Version}}')"
-    check_secrets "$here/../secrets" 0 10001
+    check_secrets "$here/../secrets" 0 10001 10003
+    check_runner_firewall
     echo "preflight: ok"
     ;;
 *) fail "unknown check '$1'" ;;

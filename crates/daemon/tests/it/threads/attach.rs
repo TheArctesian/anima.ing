@@ -48,6 +48,7 @@ async fn idle_thread(kit: &Kit, client: &mut Client) -> Uuid {
             attachments: Vec::new(),
             worktree: false,
             base: None,
+            profile: None,
         })
         .await;
     let Outcome::Started { thread, .. } = client.done(start).await else {

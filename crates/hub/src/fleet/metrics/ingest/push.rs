@@ -6,6 +6,8 @@
 
 mod batch;
 mod samples;
+pub(super) mod session_reads;
+pub(super) mod sign_ins;
 pub(super) mod thread_upload;
 
 use std::net::IpAddr;
@@ -21,7 +23,7 @@ use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use daemon_core::{
     readings::Drive,
-    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode, ThreadSummariesReceipt},
+    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode},
 };
 
 use super::{
@@ -39,8 +41,9 @@ use crate::{
     fleet::{agent_usage, devices::Distribution},
     ids::DeviceId,
 };
-use batch::{Push, Written};
+use batch::{Push, Receipts, Written};
 use samples::Rows;
+use sign_ins::Copies;
 
 const PATH: &str = "/daemon/v1/push";
 
@@ -60,7 +63,15 @@ pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response
         return busy();
     };
     let (parts, body) = request.into_parts();
-    match push(&state, (&parts.headers, body), address, now).await {
+    let copies = parts.extensions.get::<Copies>().cloned();
+    match push(
+        &state,
+        (&parts.headers, body, copies.as_deref()),
+        address,
+        now,
+    )
+    .await
+    {
         Ok(None) => StatusCode::NO_CONTENT.into_response(),
         Ok(Some(accepted)) => refusals::json(StatusCode::OK, &accepted),
         Err(stop) => state.stopped(stop, (Route::Push, client), now).await,
@@ -74,7 +85,7 @@ fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
 
 async fn push(
     state: &DaemonState,
-    (headers, body): (&HeaderMap, Body),
+    (headers, body, copies): (&HeaderMap, Body, Option<&dyn sign_ins::SignInCopies>),
     address: Turn<IpAddr>,
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
@@ -118,15 +129,18 @@ async fn push(
         daemon_version: daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
+        session_references: accepted.session_references.as_ref(),
+        sign_ins: accepted.sign_ins.as_ref(),
+        copies,
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
-        Ok(Written::Kept(kept, receipt)) => {
+        Ok(Written::Kept(kept, receipts)) => {
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            answer(state, (device, signed), (held, wants_salt, receipt), now).await
+            answer(state, (device, signed), (held, wants_salt, receipts), now).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
@@ -155,13 +169,13 @@ async fn signed_batch(
 async fn answer(
     state: &DaemonState,
     (device, signed): (DeviceId, Signed),
-    (held, wants_salt, agent_threads): (
-        Option<Vec<KeyVersion>>,
-        bool,
-        Option<ThreadSummariesReceipt>,
-    ),
+    (held, wants_salt, receipts): (Option<Vec<KeyVersion>>, bool, Receipts),
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
+    // The runs of each copy that a sign-out on the node deleted stop (OD-THR157 A).
+    if let Some(after) = receipts.after {
+        after();
+    }
     let keys = match held {
         Some(held) => keys::current(state, device, &held, now).await,
         None => None,
@@ -193,8 +207,14 @@ async fn answer(
     let accepted = PushAccepted {
         keys,
         update: None,
+        // This hub takes one account for each profile (K8 Section 8.2, R-784).
+        account_profiles: wants_salt.then_some(true),
+        // This hub keeps the profile of each account (K8 Section 8.2, OD-E37).
+        profile_handles: wants_salt.then_some(true),
         account_salt,
-        agent_threads,
+        agent_threads: receipts.threads,
+        session_references: receipts.sessions,
+        sign_ins: receipts.sign_ins,
         screen_sharing,
         rotate_key,
         hub,

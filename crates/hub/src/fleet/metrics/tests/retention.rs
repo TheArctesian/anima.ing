@@ -49,7 +49,7 @@ async fn aged_aggregates(pool: &PgPool, device: DeviceId, kind: &str, ages: [Tim
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_004_partitions_are_created_for_today_and_seven_days_ahead_and_again_safely(
@@ -65,7 +65,7 @@ async fn db_004_partitions_are_created_for_today_and_seven_days_ahead_and_again_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_004_a_sample_in_a_day_without_a_partition_is_refused(pool: PgPool) {
@@ -94,7 +94,7 @@ async fn db_004_a_sample_in_a_day_without_a_partition_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_005_a_partition_past_30_days_is_dropped_and_a_recent_one_stays(pool: PgPool) {
@@ -132,7 +132,7 @@ async fn db_005_a_partition_past_30_days_is_dropped_and_a_recent_one_stays(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_009_aggregates_go_after_7_days_90_days_and_2_years(pool: PgPool) {
@@ -152,7 +152,7 @@ async fn db_009_aggregates_go_after_7_days_90_days_and_2_years(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn hub_005_the_periods_come_from_the_retention_passed_in(pool: PgPool) {
@@ -177,7 +177,7 @@ async fn hub_005_the_periods_come_from_the_retention_passed_in(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_005_a_retention_inside_the_one_day_floor_cannot_drop_a_recent_partition(pool: PgPool) {
@@ -202,7 +202,7 @@ async fn db_005_a_retention_inside_the_one_day_floor_cannot_drop_a_recent_partit
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn dev_015_deleting_a_device_removes_its_series_and_aggregates_and_retention_its_samples(
@@ -242,7 +242,7 @@ async fn dev_015_deleting_a_device_removes_its_series_and_aggregates_and_retenti
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d5_rotating_labels_leave_only_the_current_series_after_retention(pool: PgPool) {

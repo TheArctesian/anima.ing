@@ -65,7 +65,7 @@ async fn first_frame(client: &mut Socket) -> (Vec<String>, String) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn s2_a_vnc_session_through_the_native_gateway_draws_and_takes_keys(pool: PgPool) {
@@ -86,7 +86,7 @@ async fn s2_a_vnc_session_through_the_native_gateway_draws_and_takes_keys(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn s2_a_sign_in_the_device_refuses_ends_the_session_auth_failed(pool: PgPool) {

@@ -121,7 +121,7 @@ async fn release_audits(pool: &PgPool, start: Uuid) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn checkout_releases_once_for_the_offered_start_then_revokes_after_receipt(pool: PgPool) {
@@ -160,7 +160,7 @@ async fn checkout_releases_once_for_the_offered_start_then_revokes_after_receipt
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn an_expired_offer_is_revoked_even_after_the_checkout_http_deadline(pool: PgPool) {

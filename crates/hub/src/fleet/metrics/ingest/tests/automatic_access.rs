@@ -17,7 +17,7 @@ async fn computer(pool: &PgPool, host: &str) -> DeviceId {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn private_access_defaults_and_owner_overrides(pool: PgPool) {
@@ -64,7 +64,7 @@ async fn private_access_defaults_and_owner_overrides(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn access_announcement_does_not_enable_lan_device(pool: PgPool) {

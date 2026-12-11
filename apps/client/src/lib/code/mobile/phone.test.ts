@@ -7,6 +7,7 @@ import type { Hub } from '$lib/hub/hub';
 import type { ControlOffer, ThreadSummary } from './api';
 import MobileCode from './MobileCode.svelte';
 import { dockShelves, phoneParts } from './order';
+import { threadPlace } from '../inbox/nodes/place';
 import { choiceAnswer, stillOffered } from './remote/choice';
 import { button } from './remote/write.fixture';
 
@@ -17,7 +18,7 @@ const REQUEST = '6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55';
 const QUESTION = { request: REQUEST, text: 'Push fix/812-login?', choices: ['Push only', 'Push and mark ready'] };
 
 function summary(id: string, state: string, activityAt: string, question: ThreadSummary['question'] = null): ThreadSummary {
-  return { id, deviceId: 'device-a', program: 'claude_code', state, title: id, activityAt, repository: null, question };
+  return { id, deviceId: 'device-a', onHub: false, program: 'claude_code', state, title: id, activityAt, repository: null, question };
 }
 
 function offer(change: Partial<ControlOffer> = {}): ControlOffer {
@@ -141,5 +142,14 @@ describe('the question in its row (TH185)', () => {
     await vi.waitFor(() => { expect(document.body.textContent).toContain(QUESTION.text); });
     expect(() => button('Push only')).toThrow();
     expect(requests.some(({ operation }) => operation === 'MobileRemoteAnswer')).toBe(false);
+  });
+});
+
+describe('R-778: where a thread runs', () => {
+  const machines = new Map([['n1', 'build box']]);
+  it('names the hub for a run of a bot on the hub, and the node for each other thread', () => {
+    expect(threadPlace({ deviceId: null, onHub: true }, machines)).toBe('On the hub');
+    expect(threadPlace({ deviceId: 'n1', onHub: false }, machines)).toBe('build box');
+    expect(threadPlace({ deviceId: 'n2', onHub: false }, machines)).toBe('Connected computer');
   });
 });

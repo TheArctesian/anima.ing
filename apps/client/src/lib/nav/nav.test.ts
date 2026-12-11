@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HubStatus } from '$lib/hub/hub';
-import { AGENT_USAGE, DEVICES, HOSTING, hubName, isActive, SETTINGS, statusLabel, unreachableBanner } from './nav';
+import { DEVICES, HOSTING, hubName, isActive, SETTINGS, statusLabel, unreachableBanner } from './nav';
 
 const NOW = new Date('2026-11-04T10:00:00Z');
 const status = (connection: HubStatus['connection'], lastContactAt: Date | null = null): HubStatus => ({
@@ -28,11 +28,6 @@ describe('navigation view logic', () => {
     expect(isActive(HOSTING, '/hosting')).toBe(true);
     expect(isActive(HOSTING, '/hosting/routes')).toBe(true);
     expect(isActive(SETTINGS, '/hosting/routes')).toBe(false);
-  });
-
-  it('AIS-020: Agent usage is active on its page, which is two segments deep', () => {
-    expect(isActive(AGENT_USAGE, '/agents/usage')).toBe(true);
-    expect(isActive(AGENT_USAGE, '/agents')).toBe(false);
   });
 
   it('NET-004: the banner names the problem, the hub, the advice and the data age', () => {

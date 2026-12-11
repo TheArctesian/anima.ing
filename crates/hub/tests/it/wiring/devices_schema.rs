@@ -25,7 +25,7 @@ fn device_sites(result: &Value) -> Vec<(String, String)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_2_devices_list_with_their_site(pool: PgPool) {
@@ -48,7 +48,7 @@ async fn h_2_devices_list_with_their_site(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_2_a_site_lists_its_devices(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn h_2_a_site_lists_its_devices(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h_2_a_credential_set_through_the_hub_shows_as_stored(pool: PgPool) {
@@ -133,7 +133,7 @@ fn host_keys(result: &Value) -> (Vec<&str>, usize) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_the_hub_schema_batches_sites_devices_credentials_and_host_keys(pool: PgPool) {

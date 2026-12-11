@@ -23,6 +23,7 @@ pub mod runtime;
 pub mod sampling;
 #[cfg(target_os = "linux")]
 pub mod screen_sharing;
+pub mod sign_ins;
 #[cfg(unix)]
 pub mod threads;
 pub mod token_store;

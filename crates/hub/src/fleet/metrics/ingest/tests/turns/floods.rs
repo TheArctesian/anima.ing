@@ -24,7 +24,7 @@ use crate::fleet::metrics::ingest::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_a_node_whose_two_turns_are_taken_is_refused_at_once_and_others_are_served(
@@ -76,7 +76,7 @@ async fn met_017_a_node_whose_two_turns_are_taken_is_refused_at_once_and_others_
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_a_request_waits_for_a_turn_while_all_are_taken(pool: PgPool) {
@@ -131,7 +131,7 @@ fn endless_pushes(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_bodies_that_never_end_hold_no_request_turn(pool: PgPool) {
@@ -159,7 +159,7 @@ async fn met_017_bodies_that_never_end_hold_no_request_turn(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_a_body_that_never_ends_is_unavailable_at_its_deadline(pool: PgPool) {
@@ -177,7 +177,7 @@ async fn met_017_a_body_that_never_ends_is_unavailable_at_its_deadline(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_refusal_events_that_wait_hold_no_request_turn(pool: PgPool) {

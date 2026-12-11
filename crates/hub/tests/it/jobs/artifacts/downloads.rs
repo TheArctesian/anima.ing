@@ -13,7 +13,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn source_download_requires_the_right_operator_and_completed_attempt(pool: PgPool) {

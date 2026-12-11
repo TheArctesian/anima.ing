@@ -49,7 +49,7 @@ pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
 pub(crate) use reporting::report_in;
 pub use reporting::{end_lost, report};
-pub use store::work_switch::{blocks_dispatch, set_device_work};
+pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{
     fleet::events::{self, Bus, ClientAddr, Operator},

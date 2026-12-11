@@ -1,7 +1,7 @@
 query HubThreads($device: ID, $program: String, $first: Int!, $after: String) {
   agentThreads(device: $device, program: $program, first: $first, after: $after) {
     nodes {
-      id deviceId program state title startedAt activityAt repository
+      id deviceId onHub program state title startedAt activityAt repository
       question { request text choices }
     }
     pageInfo { hasNextPage endCursor }
@@ -11,7 +11,7 @@ query HubThreads($device: ID, $program: String, $first: Int!, $after: String) {
 query HubThread($id: ID!) {
   agentThread(id: $id) {
     summary {
-      id deviceId program state title startedAt activityAt repository
+      id deviceId onHub program state title startedAt activityAt repository
       question { request text choices }
     }
     entries { sequence content }

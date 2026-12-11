@@ -80,7 +80,7 @@ async fn api_003_t3_signed_out_documents_that_fail_validation_get_one_unauthenti
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_007_a_signed_in_typo_gets_no_field_suggestion(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

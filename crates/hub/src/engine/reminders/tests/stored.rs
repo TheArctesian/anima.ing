@@ -31,7 +31,7 @@ async fn claimed(pool: &PgPool, firing: FiringId, now: &str) -> Option<Sendable>
     sendable
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_002_new_records_fire_the_rules_one_time_and_the_cooldown_is_stored(pool: PgPool) {
     add(&pool, rule(workout())).await;
     let first = [record("strava", "workout", "1", "Morning run")];
@@ -65,7 +65,7 @@ async fn rem_002_new_records_fire_the_rules_one_time_and_the_cooldown_is_stored(
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_003_a_record_that_arrived_before_is_known_for_unless(pool: PgPool) {
     let reminder = Rule {
         unless: Some(Unless::RecordToday {
@@ -104,7 +104,7 @@ async fn rem_003_a_record_that_arrived_before_is_known_for_unless(pool: PgPool) 
     assert_eq!(firings(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_005_a_firing_is_sent_only_when_its_rule_did_not_change(pool: PgPool) {
     add(&pool, rule(workout())).await;
     noticed(
@@ -150,7 +150,7 @@ async fn rem_005_a_firing_is_sent_only_when_its_rule_did_not_change(pool: PgPool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_005_a_firing_of_a_rule_that_is_off_or_gone_is_not_sent(pool: PgPool) {
     add(&pool, rule(workout())).await;
     noticed(

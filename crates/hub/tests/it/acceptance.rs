@@ -127,7 +127,7 @@ async fn add_host_key_and_session(pool: &PgPool, device: &str) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../fixtures", scripts("devices"))
 )]
 async fn dev_015_deleting_a_device_removes_its_whole_chain_and_keeps_its_history(pool: PgPool) {

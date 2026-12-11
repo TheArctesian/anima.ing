@@ -49,7 +49,7 @@ fn script(forge: &Forge, id: u64, before: &Value, after: &Value) {
     forge.ok(&format!("/actions/runs/{id}"), after);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_each_control_posts_once_returns_the_run_and_is_recorded(pool: PgPool) {
     let forge = forge(&pool).await;
     let failed = run_in(5, "completed", Some("failure"), 1);
@@ -163,7 +163,7 @@ const UNKNOWN: &str =
     "GitHub did not answer. The change may have been made: look before you try again.";
 const GITHUB_TEXT: &str = "GITHUB-OWN-TEXT-7731";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_each_answer_to_a_cancel_has_its_code_words_and_record(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/actions/runs/6", &run_in(6, "in_progress", None, 1));
@@ -235,7 +235,7 @@ async fn prj_034_each_answer_to_a_cancel_has_its_code_words_and_record(pool: PgP
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_a_dropped_answer_to_run_again_is_unknown_recorded_and_sent_once(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok(

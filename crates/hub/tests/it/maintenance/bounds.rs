@@ -29,7 +29,7 @@ fn weekly(minutes: &Value) -> Value {
             "durationMinutes": minutes })
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn mw_004_a_stored_duration_over_seven_days_is_refused_by_the_database(pool: PgPool) {
     for minutes in [
         json!(4_294_967_295_u64),
@@ -48,7 +48,7 @@ async fn mw_004_a_stored_duration_over_seven_days_is_refused_by_the_database(poo
         .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn mw_004_a_stored_list_or_interval_beyond_the_form_bounds_is_refused(pool: PgPool) {
     let days: Vec<i32> = (1..=33).collect();
     let monthly = json!({ "kind": "recurring_day_of_month", "daysOfMonth": days,

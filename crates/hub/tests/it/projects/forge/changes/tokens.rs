@@ -79,7 +79,7 @@ async fn as_agent(forge: &Forge, token: &str, query: &str, variables: Value) -> 
     serde_json::from_str(&text).unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_the_issue_changes_take_a_login_token_and_a_write_key_and_say_who(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);
@@ -113,7 +113,7 @@ async fn d_23_the_issue_changes_take_a_login_token_and_a_write_key_and_say_who(p
     assert_eq!(audits(&pool).await.len(), 12);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_read_key_and_a_signed_out_request_change_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);
@@ -137,7 +137,7 @@ async fn d_23_a_read_key_and_a_signed_out_request_change_nothing(pool: PgPool) {
     assert!(audits(&pool).await.is_empty(), "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_key_change_stops_at_the_reserve_and_a_login_change_does_not(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);
@@ -187,7 +187,7 @@ async fn od_e14_a_key_change_stops_at_the_reserve_and_a_login_change_does_not(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_key_makes_at_most_20_changes_a_minute(pool: PgPool) {
     let forge = forge(&pool).await;
     script(&forge);

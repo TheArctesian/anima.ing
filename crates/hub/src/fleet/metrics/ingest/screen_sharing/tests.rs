@@ -125,7 +125,7 @@ async fn trail_text(pool: &PgPool) -> (i64, String) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn lvs_005_the_checks_run_in_the_order_of_k8_section_11(pool: PgPool) {
@@ -180,7 +180,7 @@ async fn lvs_005_the_checks_run_in_the_order_of_k8_section_11(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn lvs_005_a_set_report_stores_the_password_as_the_daemons_and_audits_it_once(pool: PgPool) {
@@ -205,7 +205,7 @@ async fn lvs_005_a_set_report_stores_the_password_as_the_daemons_and_audits_it_o
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn lvs_002_no_server_finishes_the_request_with_its_message_and_no_password(pool: PgPool) {
@@ -222,7 +222,7 @@ async fn lvs_002_no_server_finishes_the_request_with_its_message_and_no_password
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn lvs_006_a_report_with_no_request_repairs_the_password(pool: PgPool) {
@@ -252,7 +252,7 @@ async fn lvs_006_a_report_with_no_request_repairs_the_password(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn lvs_005_a_push_carries_the_open_request_and_only_while_it_is_open(pool: PgPool) {

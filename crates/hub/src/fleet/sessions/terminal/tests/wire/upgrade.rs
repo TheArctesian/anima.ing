@@ -59,7 +59,7 @@ async fn channel_closed(bench: &Bench) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn mv_003_a_failed_upgrade_is_operator_and_the_channel_is_closed(pool: PgPool) {
@@ -92,7 +92,7 @@ async fn mv_003_a_failed_upgrade_is_operator_and_the_channel_is_closed(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_9_end_session_before_the_upgrade_wins_and_names_who_asked(pool: PgPool) {
@@ -110,7 +110,7 @@ async fn d_9_end_session_before_the_upgrade_wins_and_names_who_asked(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn k4_8_5_no_upgrade_within_the_upgrade_wait_is_timeout(pool: PgPool) {
@@ -123,7 +123,7 @@ async fn k4_8_5_no_upgrade_within_the_upgrade_wait_is_timeout(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn sec_007_a_changed_host_key_stays_the_cause_when_the_upgrade_fails(pool: PgPool) {

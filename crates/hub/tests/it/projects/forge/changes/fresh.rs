@@ -11,7 +11,7 @@ use crate::{
 
 const UNUSABLE: &str = "GitHub's answer could not be used. Try again.";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_034_a_run_control_never_acts_on_a_held_run(pool: PgPool) {
     let forge = forge(&pool).await;
     let mut failed = run(5);
@@ -39,7 +39,7 @@ async fn prj_034_a_run_control_never_acts_on_a_held_run(pool: PgPool) {
     assert!(sent(&forge, "POST", "/actions/runs/5/rerun").is_empty());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_closing_an_issue_never_acts_on_a_held_issue(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/issues/3", &issue(3));

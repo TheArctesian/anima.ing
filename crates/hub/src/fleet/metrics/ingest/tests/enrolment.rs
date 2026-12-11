@@ -46,7 +46,7 @@ async fn daemons(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_013_a_revoke_after_the_code_was_redeemed_stops_the_enrolment(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn met_013_a_revoke_after_the_code_was_redeemed_stops_the_enrolment(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_013_a_revoke_waits_for_an_enrolment_in_flight_then_deletes_its_token(pool: PgPool) {
@@ -135,7 +135,7 @@ async fn met_013_a_revoke_waits_for_an_enrolment_in_flight_then_deletes_its_toke
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_012_a_second_code_made_while_the_first_is_stored_waits_then_voids_it(pool: PgPool) {
@@ -168,7 +168,7 @@ async fn met_012_a_second_code_made_while_the_first_is_stored_waits_then_voids_i
 
 /// T8a N2: a name stored before the device rule, which the daemon would throw away.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_012_a_stored_name_the_daemon_would_not_keep_enrols_nothing(pool: PgPool) {

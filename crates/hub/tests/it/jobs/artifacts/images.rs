@@ -10,7 +10,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn only_a_permitted_operator_gets_the_verified_image_of_the_completed_attempt(pool: PgPool) {

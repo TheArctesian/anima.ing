@@ -7,6 +7,7 @@ pub mod device_keys;
 use async_graphql::futures_util::stream::{self, Stream};
 use async_graphql::{Context, Error as GraphQlError, ID, Object, Result, Subscription};
 use serde_json::json;
+use sqlx::PgConnection;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 
 use super::{
@@ -66,22 +67,6 @@ impl Mutation {
         Ok(enrolment)
     }
 
-    /// Ends the device's daemon token and its unused codes; the next push or renewal with the
-    /// token is refused. The metrics source stays `DAEMON` (MET-013, R-092 D-7).
-    #[graphql(guard = "Authenticated")]
-    async fn revoke_daemon_token(&self, ctx: &Context<'_>, device_id: ID) -> Result<Device> {
-        let device = device_of(ctx, wanted(&device_id)?).await?;
-        let trail = Trail::from_context(ctx)?;
-        let mut tx = begin(ctx).await?;
-        let had_token = ingest::revoke(&mut tx, device.id, trail.now)
-            .await
-            .map_err(ingest_error)?;
-        let entry = token_revoked(&device, had_token);
-        trail.write(&mut tx, entry).await.map_err(internal)?;
-        commit(tx).await?;
-        Ok(device)
-    }
-
     /// Sets what the device's daemon waits for from a person at the device, or clears it with
     /// no need. The desktop app of that computer reports it, as the daemon has no token to tell
     /// the hub; the next accepted batch clears it. Login or browser token only (D-23,
@@ -110,6 +95,30 @@ impl Mutation {
         commit(tx).await?;
         Ok(device)
     }
+}
+
+/// Ends the daemon token of the device `device_id` and its unused codes in `tx`, with its audit
+/// entry; the next push or renewal with the token is refused, and the metrics source stays
+/// `DAEMON` (MET-013, R-092 D-7). The mutation `revokeDaemonToken` is wiring (`crate::schema`):
+/// it also removes the copied sign-ins of that node in the same transaction (K12 Section 8.3).
+///
+/// # Errors
+/// `INVALID_INPUT` for a malformed ID, `NOT_FOUND` for no such device, else internal.
+pub async fn revoke_daemon_token(
+    ctx: &Context<'_>,
+    tx: &mut PgConnection,
+    device_id: &ID,
+) -> Result<Device> {
+    let device = device_of(ctx, wanted(device_id)?).await?;
+    let trail = Trail::from_context(ctx)?;
+    let had_token = ingest::revoke(tx, device.id, trail.now)
+        .await
+        .map_err(ingest_error)?;
+    trail
+        .write(tx, token_revoked(&device, had_token))
+        .await
+        .map_err(internal)?;
+    Ok(device)
 }
 
 /// The device the mutation is about; `NOT_FOUND` when there is none.

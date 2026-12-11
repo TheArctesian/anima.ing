@@ -4,11 +4,11 @@ Part of the work plan: [work-plan.md](../work-plan.md) is the entry point, and i
 
 | Item | Value |
 | --- | --- |
-| Document | The decisions OD-W1 to OD-W53, each with the words of the operator |
-| Version | 2.0 |
-| Date | 2026-11-16 |
+| Document | The decisions OD-W1 to OD-W53 and OD-W55 to OD-W57, each with the words of the operator. OD-W54 is in [shortened-answers.md](../proposals/shortened-answers.md) (R-446) |
+| Version | 2.1 |
+| Date | 2026-12-10 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | Approved text of the work plan, version 1.3. Version 2.0 only moved the text to this document (operator, 2026-11-16). |
+| Status | Approved text of the work plan, version 1.3. Version 2.0 only moved the text to this document (operator, 2026-11-16). Version 2.1 corrects the range of the decisions in the row Document. |
 
 ## 7. Open decisions
 

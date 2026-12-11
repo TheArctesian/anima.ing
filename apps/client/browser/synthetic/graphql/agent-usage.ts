@@ -140,6 +140,7 @@ function accountsOf(state: HubState, names: readonly string[]): Row[] {
       key: '3f9a12c4'.padEnd(64, '7'),
       shortKey: '3f9a12c4',
       source: 'CODEX',
+      profile: 'work',
       plan: 'Pro',
       reportedAt: new Date(now - 2 * 60_000).toISOString(),
       devices: devicesOf(['mac-mini', 'gpu-box']),
@@ -148,7 +149,7 @@ function accountsOf(state: HubState, names: readonly string[]): Row[] {
         { window: 'seven_day', usedPercent: 82, resetsAt: new Date(now + 4 * DAY_MS).toISOString(), reached: false },
       ],
     },
-    { key: 'a71c0e5b'.padEnd(64, '7'), shortKey: 'a71c0e5b', source: 'CLAUDE_CODE', plan: 'Max', reportedAt: new Date(now - 12 * 60_000).toISOString(), devices: devicesOf(['mac-mini']), limits: [] },
+    { key: 'a71c0e5b'.padEnd(64, '7'), shortKey: 'a71c0e5b', source: 'CLAUDE_CODE', profile: null, plan: 'Max', reportedAt: new Date(now - 12 * 60_000).toISOString(), devices: devicesOf(['mac-mini']), limits: [] },
   ];
   return accounts.filter((account) => account.devices.length > 0);
 }

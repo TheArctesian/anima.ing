@@ -2,13 +2,16 @@
 
 use serde_json::Value;
 
-/// The only method a provider can ask for: it cannot express a write (PRJ-017).
+use crate::target::{Target, asset_host};
+
+/// The only method a provider can ask for: it cannot express a write (PRJ-017). A
+/// [`Target::Query`] is sent as a `POST` of a read-only document that the declaration lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Method {
     Get,
 }
 
-/// A path the engine would refuse to send.
+/// A path or an address the engine would refuse to send. Fixed words: never the address.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum RequestError {
     #[error("the path must start with a single slash")]
@@ -17,14 +20,24 @@ pub enum RequestError {
     NamesAHost,
     #[error("the path must not hold a dot segment or an encoded dot")]
     DotSegment,
+    #[error("an asset address must be https")]
+    NotHttps,
+    #[error("an asset address must not hold a user or a password")]
+    HoldsCredentials,
+    #[error("the host of an asset address is not one that the source declares")]
+    HostNotDeclared,
+    #[error("an asset address must be printable ASCII of at most 2048 characters")]
+    Unreadable,
 }
 
-/// What a provider wants fetched, below the source's `api_base`.
+/// What a provider wants fetched: below the source's `api_base`, or a [`Target`] of
+/// K-E1 Section 1a. `path` and `query` are empty for an asset.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     pub method: Method,
     pub path: String,
     pub query: Vec<(String, String)>,
+    pub target: Target,
 }
 
 impl Request {
@@ -49,6 +62,39 @@ impl Request {
                 .iter()
                 .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
                 .collect(),
+            target: Target::Path,
+        })
+    }
+
+    /// `POST {api_base}/graphql` of `document`; the engine sends only a document that the
+    /// declaration lists (PRJ-017).
+    #[must_use]
+    pub fn graphql(document: &'static str, variables: Value) -> Self {
+        Self {
+            method: Method::Get,
+            path: "/graphql".to_owned(),
+            query: Vec::new(),
+            target: Target::Query {
+                document,
+                variables,
+            },
+        }
+    }
+
+    /// A `GET` of the image at `url`, on one of `hosts`, with no `Authorization` header.
+    ///
+    /// # Errors
+    /// [`RequestError`] when `url` is not `https`, holds a user or a password, or names a host
+    /// that is not in `hosts`.
+    pub fn asset(url: &str, hosts: &[&str]) -> Result<Self, RequestError> {
+        asset_host(url, hosts)?;
+        Ok(Self {
+            method: Method::Get,
+            path: String::new(),
+            query: Vec::new(),
+            target: Target::Asset {
+                url: url.to_owned(),
+            },
         })
     }
 }
@@ -93,4 +139,19 @@ pub struct Normalised<R> {
     pub records: Vec<R>,
     pub state: Value,
     pub problems: Vec<Problem>,
+}
+
+/// The top-level key of a slice that the hub keeps in memory for the rest of the run and never
+/// stores (K-E1 Section 1a). A provider puts there what must not rest in the database, such as an
+/// address that holds a token, and finds the key gone at the start of the next run.
+pub const VOLATILE: &str = "volatile";
+
+/// The slice as the hub stores it: the same value without its [`VOLATILE`] key.
+#[must_use]
+pub fn stored_slice(slice: &Value) -> Value {
+    let mut stored = slice.clone();
+    if let Some(object) = stored.as_object_mut() {
+        object.remove(VOLATILE);
+    }
+    stored
 }

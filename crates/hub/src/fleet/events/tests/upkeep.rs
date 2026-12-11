@@ -23,7 +23,7 @@ async fn exists(conn: &mut PgConnection, table: &str, day: DateTime<Utc>) -> boo
     table_exists(conn, &name).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_db_005_keep_partitions_creates_a_week_ahead_and_drops_expired_days(pool: PgPool) {
     let now = database_now(&pool).await;
     let ago = |days| now - Days::new(days);
@@ -75,7 +75,7 @@ where
     outcome.expect_err("the lock is held").fault()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_creating_ahead_gives_up_on_a_lock_held_by_a_long_reader(pool: PgPool) {
     let now = database_now(&pool).await;
     let reader = reader_holding_the_event_log(&pool).await;
@@ -91,7 +91,7 @@ async fn db_004_creating_ahead_gives_up_on_a_lock_held_by_a_long_reader(pool: Pg
     assert!(exists(&mut conn, "event_log", now + Days::new(30)).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_005_dropping_expired_days_gives_up_on_a_lock_held_by_a_long_reader(pool: PgPool) {
     let now = database_now(&pool).await;
     create_partitions_ahead(&pool, now - Days::new(100), 0)

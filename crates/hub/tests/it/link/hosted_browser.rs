@@ -111,7 +111,7 @@ pub(super) fn set_cookie(headers: &HeaderMap) -> Option<String> {
     value.starts_with("__Host-anima=").then(|| value.to_owned())
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_061_the_gateway_trades_a_ticket_of_the_cloud_for_the_cookie_of_the_hub_once(
     pool: PgPool,
 ) {
@@ -159,7 +159,7 @@ async fn hmd_061_the_gateway_trades_a_ticket_of_the_cloud_for_the_cookie_of_the_
     assert!(!stored.contains(&ticket) && !stored.contains(secret));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_061_a_wrong_key_makes_no_ticket_and_a_wrong_ticket_no_session(pool: PgPool) {
     let (link, folder) = (quiet_link(), tempfile::tempdir().unwrap());
     let hub = hosted(&pool, &link, &folder).await;
@@ -175,7 +175,7 @@ async fn hmd_061_a_wrong_key_makes_no_ticket_and_a_wrong_ticket_no_session(pool:
     assert_eq!(code(&guessed), "UNAUTHENTICATED", "{guessed}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_061_a_hub_that_is_not_hosted_has_no_browser_ticket_and_no_such_sign_in(pool: PgPool) {
     let clock: std::sync::Arc<dyn anima_hub::clock::Clock> =
         std::sync::Arc::new(anima_hub::clock::FixedClock(start()));
@@ -187,7 +187,7 @@ async fn hmd_061_a_hub_that_is_not_hosted_has_no_browser_ticket_and_no_such_sign
     assert_eq!(code(&traded), "FORBIDDEN", "{traded}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn hmd_061_a_hosted_hub_refuses_a_request_with_a_foreign_host_or_origin(pool: PgPool) {
     let (link, folder) = (quiet_link(), tempfile::tempdir().unwrap());
     let hub = hosted(&pool, &link, &folder).await;

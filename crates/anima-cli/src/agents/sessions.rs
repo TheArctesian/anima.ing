@@ -3,6 +3,7 @@
 use chrono::Utc;
 
 use super::documents::{AgentSessions, agent_sessions};
+use super::hub_sessions::SessionsCommand;
 use super::report::tokens;
 use super::usage::day_range;
 use crate::devices::get::resolve;
@@ -52,8 +53,13 @@ pub async fn fetch(
     Ok(hub.run::<AgentSessions>(variables).await?.agent_sessions)
 }
 
+/// With no subcommand: the sessions the daemons counted (AIS-025). With `list`, `show` or
+/// `import`: the sessions of every node of the hub (THR-286, TH201).
 #[derive(Debug, clap::Args)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct SessionsArgs {
+    #[command(subcommand)]
+    command: Option<SessionsCommand>,
     /// Only this device: its ID or its exact name.
     #[arg(long)]
     device: Option<String>,
@@ -91,6 +97,9 @@ impl SessionsArgs {
     /// # Errors
     /// [`Failure::Usage`] for a bad `--until` with `--days`; as [`fetch`].
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if let Some(command) = self.command {
+            return command.run(invocation).await;
+        }
         let hub = invocation.hub()?;
         let (first_day, last_day) =
             day_range((self.since, self.until), self.days, Utc::now().date_naive())?;

@@ -1,0 +1,7 @@
+# `anima code bot triggers`: what each trigger of one bot did, newest first.
+query BotTriggers($bot: ID!, $outcome: BotTriggerOutcome, $first: Int!, $after: String) {
+  botTriggers(bot: $bot, outcome: $outcome, first: $first, after: $after) {
+    nodes { id kind reference repositoryId author authorLogin at outcome reason thread }
+    pageInfo { hasNextPage endCursor }
+  }
+}

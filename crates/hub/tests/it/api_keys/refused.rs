@@ -111,7 +111,7 @@ async fn footprint(pool: &PgPool) -> Vec<i64> {
     counts
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_every_refused_root_is_forbidden_for_an_api_key_in_every_spelling(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     for scope in ["READ", "WRITE"] {
@@ -129,7 +129,7 @@ async fn d_23_every_refused_root_is_forbidden_for_an_api_key_in_every_spelling(p
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_refused_fields_with_valid_arguments_change_nothing(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "writer", "WRITE").await;
@@ -157,7 +157,7 @@ async fn d_23_refused_fields_with_valid_arguments_change_nothing(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_an_api_key_cannot_select_any_root_fragment(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "reader", "READ").await;
@@ -190,7 +190,7 @@ async fn mutation_fields(hub: &Hub, token: &str) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_read_key_cannot_run_any_mutation(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "reader", "READ").await;
@@ -219,7 +219,7 @@ async fn d_23_a_read_key_cannot_run_any_mutation(pool: PgPool) {
     assert_eq!(me["data"]["me"]["username"], USERNAME, "it may still read");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_23_a_write_key_runs_an_ordinary_mutation(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let key = made(&hub, &token, "writer", "WRITE").await;

@@ -27,7 +27,7 @@ fn entry(action: &str, change: Value) -> (String, String, String, String, Value)
     )
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_operator_create_audits_a_create_then_an_update(pool: PgPool) {
     for _ in 0..2 {
         let (text, secret) = super::create::new_secret();
@@ -42,7 +42,7 @@ async fn log_005_operator_create_audits_a_create_then_an_update(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_operator_totp_disable_is_audited(pool: PgPool) {
     enrol(&pool).await;
     access::disable_totp(&pool, USERNAME, start())

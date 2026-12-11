@@ -8,7 +8,7 @@ use super::{
 };
 use crate::fleet::notifications::{NotificationKind, egress::tests::servers::Behaviour};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_a_webhook_notification_is_posted_and_logged(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -42,7 +42,7 @@ async fn not_002_a_webhook_notification_is_posted_and_logged(pool: PgPool) {
     assert_eq!((delivery.reason, delivery.code), (None, None));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_a_ntfy_notification_is_posted_to_its_topic(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let alerts = channel(&pool, "alerts", ntfy(&server)).await;
@@ -69,7 +69,7 @@ async fn not_002_a_ntfy_notification_is_posted_to_its_topic(pool: PgPool) {
     assert!(deliveries(&pool).await[0].ok);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_002_an_email_notification_is_mailed(pool: PgPool) {
     let (server, egress) = target(Behaviour::SmtpImplicit).await;
     let mail = channel(&pool, "mail", email(&server)).await;
@@ -93,7 +93,7 @@ async fn not_002_an_email_notification_is_mailed(pool: PgPool) {
     assert!(deliveries(&pool).await[0].ok);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_18_a_stateless_apprise_notification_is_posted_with_its_urls(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let apprise_channel = channel(&pool, "apprise", apprise(&server, &[DISCORD])).await;
@@ -110,7 +110,7 @@ async fn d_18_a_stateless_apprise_notification_is_posted_with_its_urls(pool: PgP
     assert!(deliveries(&pool).await[0].ok);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_18_a_config_key_apprise_notification_is_posted_under_its_key(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let keyed = channel(&pool, "keyed", apprise_key(&server)).await;
@@ -127,7 +127,7 @@ async fn d_18_a_config_key_apprise_notification_is_posted_under_its_key(pool: Pg
     assert!(deliveries(&pool).await[0].ok);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn p3_003_the_dispatcher_obeys_the_address_policy(pool: PgPool) {
     let (server, _) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -150,7 +150,7 @@ async fn p3_003_the_dispatcher_obeys_the_address_policy(pool: PgPool) {
     assert!(row(&pool, queued).await.given_up);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_nothing_due_is_nothing_sent(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;
@@ -165,7 +165,7 @@ async fn not_001_nothing_due_is_nothing_sent(pool: PgPool) {
     assert_eq!(deliveries(&pool).await.len(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_007_a_channel_template_words_its_notification(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;

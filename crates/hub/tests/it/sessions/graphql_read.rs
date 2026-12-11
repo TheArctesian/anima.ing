@@ -40,7 +40,7 @@ fn instants_as_utc_z(node: &Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_a_session_shows_the_k1_fields_and_outlives_its_device(pool: PgPool) {
@@ -91,7 +91,7 @@ async fn ra_008_a_session_shows_the_k1_fields_and_outlives_its_device(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_live_and_device_filters_select_sessions(pool: PgPool) {
@@ -141,7 +141,7 @@ async fn page(schema: &super::harness::TestSchema, first: i32, after: Option<&st
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_006_pages_are_newest_first_and_stable_under_new_sessions(pool: PgPool) {
@@ -177,7 +177,7 @@ async fn api_006_pages_are_newest_first_and_stable_under_new_sessions(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_006_first_defaults_to_fifty(pool: PgPool) {
@@ -195,7 +195,7 @@ async fn api_006_first_defaults_to_fifty(pool: PgPool) {
     assert_eq!(page["sessions"]["pageInfo"]["hasNextPage"], true);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_bad_arguments_are_a_validation_error_naming_each_one(pool: PgPool) {
     let schema = schema_for(&pool);
     let cases = [
@@ -229,7 +229,7 @@ async fn api_006_bad_arguments_are_a_validation_error_naming_each_one(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_010_a_row_the_hub_cannot_read_gives_a_generic_internal_error(pool: PgPool) {
@@ -250,7 +250,7 @@ async fn api_010_a_row_the_hub_cannot_read_gives_a_generic_internal_error(pool: 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_010_a_half_ended_row_gives_a_generic_internal_error(pool: PgPool) {
@@ -273,7 +273,7 @@ async fn api_010_a_half_ended_row_gives_a_generic_internal_error(pool: PgPool) {
     assert!(!error.to_string().contains("ended_at"), "{error}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_010_a_cursor_time_postgresql_cannot_store_is_a_validation_error(pool: PgPool) {
     // A well-formed cursor at chrono's earliest instant, far before PostgreSQL's 4713 BC.
     let mut bytes = [0_u8; 24];

@@ -10,15 +10,19 @@ use super::wire::LaunchParameters;
 use crate::{
     config::{agent_usage::UsageSettings, home::Home, private_file},
     readers::agent_sessions::shared_repository,
+    runtime::node_sessions::listed_folder,
 };
 
-const SETTINGS: &str = "remote-code-settings.json";
+/// The settings file of the owner in the daemon folder; [`super::start_here`] writes it.
+pub(super) const SETTINGS: &str = "remote-code-settings.json";
 
-#[derive(Default, Deserialize)]
+/// `threads` is the switch "Threads may start here" (TH33, off by default); `allowed_folders` is
+/// its list of folders (THR-129).
+#[derive(Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct Settings {
-    threads: bool,
-    allowed_folders: Vec<PathBuf>,
+pub(super) struct Settings {
+    pub(super) threads: bool,
+    pub(super) allowed_folders: Vec<PathBuf>,
     ceiling: Mode,
     targets: Vec<Target>,
 }
@@ -30,6 +34,25 @@ pub enum Refusal {
     ProgramNotPermitted,
     FolderNotPermitted,
     TargetUnavailable,
+    /// An unattended start with the switch "takes work" off (USE-004, OD-THR150 B).
+    SwitchOff,
+    /// A continue of a session that the list of this computer does not hold in `folder`.
+    SessionUnknown,
+}
+
+impl Refusal {
+    /// The fixed word of the refusal for the logs (THR-044, LOG-007): never a folder or a prompt.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::ThreadsOff => "hub start refused: threads may not start here",
+            Self::ProgramNotPermitted => "hub start refused: program not permitted",
+            Self::FolderNotPermitted => "hub start refused: folder not permitted",
+            Self::TargetUnavailable => "hub start refused: target unavailable",
+            Self::SwitchOff => "hub start refused: this machine takes no work",
+            Self::SessionUnknown => "hub start refused: session unknown here",
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -45,6 +68,8 @@ pub struct Policy {
     sharing: Option<UsageSettings>,
     roots: Vec<PathBuf>,
     user: PathBuf,
+    /// The switch "takes work" (USE-004); a file that does not read counts as off.
+    takes_work: bool,
 }
 
 impl Policy {
@@ -69,6 +94,7 @@ impl Policy {
             sharing,
             roots,
             user,
+            takes_work: crate::work_switch::is_on(home.dir()).unwrap_or(false),
         }
     }
 
@@ -130,11 +156,35 @@ impl Policy {
         }) {
             return Err(Refusal::TargetUnavailable);
         }
+        if launch.unattended && !self.takes_work {
+            return Err(Refusal::SwitchOff);
+        }
+        if launch.session.is_some() && !self.continues(launch) {
+            return Err(Refusal::SessionUnknown);
+        }
         let mode = lower(launch.access, self.ceiling());
         if mode == Mode::Plan && launch.program != Program::ClaudeCode {
             return Err(Refusal::ProgramNotPermitted);
         }
         Ok(mode)
+    }
+
+    /// The session of `launch` is in the list of this computer for its program, its folder made
+    /// real is `folder`, and its program can resume it (K10 Section 6.5, TH209). Only the list of
+    /// this computer names a session; the hub never names a path.
+    fn continues(&self, launch: &LaunchParameters) -> bool {
+        let (Some(session), Some(settings)) = (&launch.session, &self.sharing) else {
+            return false;
+        };
+        launch.session_start(Uuid::nil()).is_some()
+            && listed_folder(
+                &self.user,
+                settings,
+                program_name(launch.program),
+                session.as_str(),
+            )
+            .and_then(|folder| real(&folder))
+            .is_some_and(|folder| folder == launch.folder)
     }
 
     #[must_use]
@@ -160,14 +210,39 @@ impl Policy {
     }
 }
 
-fn read_settings(home: &Home) -> Option<Settings> {
-    match private_file::read(&home.dir().join(SETTINGS)).ok()? {
-        Some(bytes) => serde_json::from_slice(&bytes).ok(),
-        None => Some(Settings::default()),
+/// The name of `program` in the list of sessions (K8 Section 13).
+const fn program_name(program: Program) -> &'static str {
+    match program {
+        Program::ClaudeCode => "claude_code",
+        Program::Codex => "codex",
+        Program::Grok => "grok",
     }
 }
 
-fn real(folder: &Path) -> Option<PathBuf> {
+fn read_settings(home: &Home) -> Option<Settings> {
+    read_file(home.dir()).ok()
+}
+
+/// The settings as the file holds them; no file gives the defaults (each switch off).
+///
+/// # Errors
+/// [`SettingsError`] when the file is not private or does not read as settings.
+pub(super) fn read_file(dir: &Path) -> Result<Settings, SettingsError> {
+    match private_file::read(&dir.join(SETTINGS))? {
+        Some(bytes) => serde_json::from_slice(&bytes).map_err(|_| SettingsError::Unreadable),
+        None => Ok(Settings::default()),
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SettingsError {
+    #[error("{0}")]
+    File(#[from] private_file::PrivateFileError),
+    #[error("the settings file {SETTINGS} does not read as settings; nothing was changed")]
+    Unreadable,
+}
+
+pub(super) fn real(folder: &Path) -> Option<PathBuf> {
     if !folder.is_absolute() {
         return None;
     }

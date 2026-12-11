@@ -53,7 +53,7 @@ async fn events_like(pool: &PgPool, prefix: &str) -> i64 {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_without_a_proxy_no_reader_starts(pool: PgPool) {
     let reading = reading(&pool, now());
     let feed = reading.feed.clone();
@@ -62,7 +62,7 @@ async fn vpn_008_without_a_proxy_no_reader_starts(pool: PgPool) {
     assert!(feed.latest().is_none());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_a_read_publishes_a_picture(pool: PgPool) {
     let proxy = answering("status-active.json").await;
     let reading = reading(&pool, now());
@@ -82,7 +82,7 @@ async fn vpn_008_a_read_publishes_a_picture(pool: PgPool) {
     assert_eq!(picture.sites.len(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_a_failed_read_keeps_the_picture_and_marks_it_not_fresh(pool: PgPool) {
     let calls = Arc::new(AtomicUsize::new(0));
     let counted = calls.clone();
@@ -109,7 +109,7 @@ async fn vpn_008_a_failed_read_keeps_the_picture_and_marks_it_not_fresh(pool: Pg
     assert_eq!(picture.nodes.len(), 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_a_refused_or_unreadable_read_publishes_nothing(pool: PgPool) {
     for reply in [
         Reply::json(403, "{}"),
@@ -127,7 +127,7 @@ async fn vpn_008_a_refused_or_unreadable_read_publishes_nothing(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_the_reader_asks_only_for_status(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let reading = reading(&pool, now());
@@ -145,7 +145,7 @@ async fn vpn_008_the_reader_asks_only_for_status(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_warning_is_written_once_across_a_restart(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let mut failed = false;
@@ -163,7 +163,7 @@ async fn vpn_010_a_warning_is_written_once_across_a_restart(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_29_day_key_then_a_6_day_key_gives_two_events(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let expiry = now() + chrono::Duration::days(20);
@@ -185,7 +185,7 @@ async fn vpn_010_a_29_day_key_then_a_6_day_key_gives_two_events(pool: PgPool) {
     assert_eq!(events_like(&pool, "VPN key of mac").await, 2);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_009_the_reader_reads_sites_devices_and_ping_checks(pool: PgPool) {
     sqlx::query(
         "insert into devices.sites (id, name, subnet) values \
@@ -207,7 +207,7 @@ async fn vpn_009_the_reader_reads_sites_devices_and_ping_checks(pool: PgPool) {
     assert_eq!(events_like(&pool, "VPN router").await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_the_loop_publishes_without_a_tick_wait(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let reading = reading(&pool, now());
@@ -221,7 +221,7 @@ async fn vpn_008_the_loop_publishes_without_a_tick_wait(pool: PgPool) {
     task.abort();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_008_a_second_failed_read_does_not_wake_a_subscriber(pool: PgPool) {
     let calls = Arc::new(AtomicUsize::new(0));
     let counted = calls.clone();
@@ -245,7 +245,7 @@ async fn vpn_008_a_second_failed_read_does_not_wake_a_subscriber(pool: PgPool) {
     assert!(!receiver.has_changed().unwrap());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn vpn_010_a_failed_event_leaves_no_mark_so_the_next_read_writes_it(pool: PgPool) {
     let proxy = answering("status-idle.json").await;
     let mut failed = false;
