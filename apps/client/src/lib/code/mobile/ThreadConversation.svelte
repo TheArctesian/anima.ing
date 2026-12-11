@@ -256,7 +256,7 @@
     inset-inline-end: var(--space-1);
     min-inline-size: var(--target-min-touch);
     box-shadow: var(--elevation-1);
-    z-index: 1;
+    z-index: var(--layer-sticky);
     background: var(--surface-raised);
   }
 
