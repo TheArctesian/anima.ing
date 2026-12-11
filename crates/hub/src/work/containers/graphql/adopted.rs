@@ -1,4 +1,4 @@
-//! Adopted Compose projects in K1 (task H16; HOST-031, R-211, OD-NEW-h16adopt; K10 Sections 6.4.7
+//! Adopted Compose projects in K1 (task H16; HOST-031, R-211, R-NEW-h16adopt; K10 Sections 6.4.7
 //! and 7): the queue and the status of `adopted_apply`, and the mark of each container whose
 //! project the machine reports as adopted. The machine adopts; the hub never does.
 #![expect(

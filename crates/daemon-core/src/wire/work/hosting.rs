@@ -100,7 +100,7 @@ pub struct AdoptedApply {
 }
 
 impl AdoptedApply {
-    /// The rules of the hub (OD-NEW-h16adopt): `pull` only with `up`, and never a project of Anima.
+    /// The rules of the hub (R-NEW-h16adopt): `pull` only with `up`, and never a project of Anima.
     /// The machine decides whether the project is adopted.
     #[must_use]
     pub fn permitted(&self) -> bool {

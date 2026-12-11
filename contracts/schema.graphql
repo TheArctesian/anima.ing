@@ -5704,7 +5704,7 @@ type Mutation {
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
   "Queue the clean-up of a machine: its stopped containers, unused networks and unused images (HOST-023). Login or browser token only, never an API key or an MCP tool (task H11, K10 Sections 6.4.10 and 6.4.12, OD-HOST-69)."
   queueDockerPrune(input: DockerPruneInput!): DockerPruneRequest!
-  "Queue an up, stop or restart of a Compose project adopted at the machine. A login, a browser session or the anima command only; never an API key and no MCP tool (OD-NEW-h16adopt, K10 Section 6.4.12). VALIDATION for pull without UP or a project that starts with anima-."
+  "Queue an up, stop or restart of a Compose project adopted at the machine. A login, a browser session or the anima command only; never an API key and no MCP tool (R-NEW-h16adopt, K10 Section 6.4.12). VALIDATION for pull without UP or a project that starts with anima-."
   queueAdoptedApply(input: AdoptedApplyInput!): AdoptedApplyRequest!
   "CONFLICT when it is already confirmed, or while Projects is off. NOT_FOUND for an unknown ID."
   confirmProjectResource(id: ID!): ProjectResource!

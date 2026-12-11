@@ -326,13 +326,13 @@ that owns the area.
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open |
-| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.8, task H16) | Open |
-| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.8, task H16) | Open |
+| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
 | SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
 | SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
 | SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
@@ -5207,7 +5207,7 @@ State: Open. Found by the review of task H12 (2026-12-04).
 
 ### SF-NEW-h16stall: One rejected or oversized list stops all work on the machine. High
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The applications program did not apply the checks of the hub, and the daemon sent the list again in each claim until the hub accepted it. One project with a name of more than 63 characters, or a path with a control or direction character, made each claim `400 MALFORMED`: no job, no container item, no stop with `container_action`, no reconciliation of `holds`. An older hub answers `413` to a claim of more than 8 KiB.
 
@@ -5221,7 +5221,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### SF-NEW-h16size: "64 KiB" and "1,024 bytes" are not defined exactly. Medium
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: JSON escaping makes the sent member larger than the raw paths, and a Linux path need not be UTF-8.
 
@@ -5235,7 +5235,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### SF-NEW-h16number: The ruling is a placeholder and its words are not quoted. Medium
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The reviewer asked for the number of the ruling and the words of the operator in Section 14.
 
@@ -5243,13 +5243,13 @@ Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
 
 Effect, and who can cause it: No attacker. Effect: a reader cannot find the ruling.
 
-Mitigation now: The record of the ruling never reached `dev`, so the question is OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (2026-12-10). When the operator answers, the ruling is written in [rulings.md](rulings.md) with his words, and the rule of numbers (PLN-021) gives its number at the merge into `dev`.
+Mitigation now: The operator decided OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on 2026-12-10 ("A: approve as written"). The ruling is R-NEW-h16adopt in [rulings.md](rulings.md), with his words; the rule of numbers (PLN-021) gives its number at the merge into `dev`, and K10 Section 14 names it.
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
 ### SF-NEW-h16state: The state of a project on the screen is not clear when `complete` is false. Low
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The text said "not known" for each project when `complete` is false, also for a project that is in the list.
 
@@ -5263,7 +5263,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### SF-NEW-h16cadence: The text does not say when the daemon reads the list. Low
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: "In the first claim after the list changed" needs the daemon to read the list, and the text gave no rate.
 
@@ -5277,7 +5277,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### SF-NEW-h16inject: A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: A path is free text of up to 1,024 bytes. Zero-width and other format characters pass a check of control characters.
 
@@ -5291,7 +5291,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### SF-NEW-h16load: Write load on the hub, and the paths show account names. Low
 
-Requirements: HOST-031, R-211, OD-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: A program with the daemon token can send a claim of 72 KiB each 10 seconds. A path such as `/home/<user>/…` shows an account name of the machine to each read credential of K1.
 

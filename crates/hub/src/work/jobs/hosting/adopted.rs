@@ -1,4 +1,4 @@
-//! Queue an `adopted_apply` for a person (K10 Section 6.4.7, OD-NEW-h16adopt). The hub checks only
+//! Queue an `adopted_apply` for a person (K10 Section 6.4.7, R-NEW-h16adopt). The hub checks only
 //! its own rules; the machine decides from its settings whether the project is adopted.
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{AdoptedApply, Limits, WorkKind, WorkOs, WorkType};

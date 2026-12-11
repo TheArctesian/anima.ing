@@ -1,8 +1,12 @@
 -- The work type `adopted_apply` and the list of adopted projects that a machine reports (K2 range
--- 0980-0999; hosted applications plan task H16; contract K10 Sections 6.4.7 and 7, version 0.8;
--- OD-NEW-h16adopt). The host clause of `jobs_work_shape` is that of 0996 with `adopted_apply` added
+-- 0980-0999; hosted applications plan task H16; contract K10 Sections 6.4.7 and 7, version 0.9;
+-- R-NEW-h16adopt). The host clause of `jobs_work_shape` is that of 0996 with `adopted_apply` added
 -- (no secret, at most 1800 seconds); the other clauses are unchanged. The list is only for the
 -- screen: the hub never decides from it whether it queues an item.
+--
+-- Two other branches also replace `jobs_work_shape`: `0997_jobs_device_work` (task TH133) and
+-- `0998_jobs_application_back` (task H19). This file runs after both, so when either lands first
+-- this file takes its clauses, and when this one lands first each of them keeps `adopted_apply`.
 --
 -- Privileges: unchanged; the new table is in the schema of the jobs.
 

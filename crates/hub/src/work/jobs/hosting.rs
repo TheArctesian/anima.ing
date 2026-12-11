@@ -155,7 +155,7 @@ pub(super) async fn admit<'a>(
         {
             None
         }
-        // The `anima` command may ask for an adopted project (OD-NEW-h16adopt).
+        // The `anima` command may ask for an adopted project (R-NEW-h16adopt).
         Some(TokenKind::CommandLine) if job.asked.work_type == WorkType::AdoptedApply => None,
         Some(TokenKind::ApiKey) => Some(
             operator

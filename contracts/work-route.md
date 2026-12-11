@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.8: **waits for a ruling** (OD-NEW-h16adopt of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md), CON-001): the list of adopted projects that a machine reports in a claim (task H16, HOST-031, R-211), in Section 7, "The adopted list", and in one sentence of Sections 2 and 4. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read it (R-251). Until the operator decides, this text binds nothing, and no code that sends or reads the list may be merged into `dev`.
+Version 0.9: **accepted**, R-NEW-h16adopt (operator, 2026-12-10, CON-001): the list of adopted projects that a machine reports in a claim (task H16, HOST-031, R-211), in Section 7, "The adopted list", and in one sentence of Sections 2 and 4. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read it (R-251).
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -49,7 +49,7 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 | Route | Body limit | Success |
 | --- | --- | --- |
-| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.8, Section 7) | 204, empty; or 200, `Item` |
+| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.9, Section 7) | 204, empty; or 200, `Item` |
 | `POST /work/v1/report` | 96 KiB | 200, `Reported` |
 | `POST /work/v1/secret` | 4 KiB | 200, `Secret` |
 
@@ -189,7 +189,7 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
   only the two purposes of Section 8. The machine refuses one that breaks this
   (`member_unknown`).
 
-**The adopted list (version 0.8).** A claim whose `applications` is `on` can have the member
+**The adopted list (version 0.9).** A claim whose `applications` is `on` can have the member
 `adopted`. Section 7, "The adopted list", gives its form and its rules.
 
 ## 5. What the daemon does with an item
@@ -1045,9 +1045,9 @@ holds no output of the Docker program and no text of a file."
   the hub sends 0 for each, and the machine ignores them. The placement does not compare
   `free.memoryBytes` and `free.diskBytes` with them for the kind `host`.
 
-**The adopted list (version 0.8).** The machine reports which Compose projects the owner adopted
+**The adopted list (version 0.9).** The machine reports which Compose projects the owner adopted
 at the machine (Section 6.4.7), so that the screen of the hub can mark them and show their recorded
-paths before an `adopted_apply` (OD-NEW-h16adopt). The report goes in the claim (Section 4), because a
+paths before an `adopted_apply` (R-NEW-h16adopt). The report goes in the claim (Section 4), because a
 claim is the one message that a machine sends when it holds no item.
 
 - `Claim` gains the optional member `adopted`:
@@ -1215,7 +1215,7 @@ Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections o
 
 Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
 
-Version 0.8 (2026-12-04, renumbered from 0.6 on 2026-12-10 after versions 0.6 and 0.7 of R-689 and R-750) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) for task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md). It waits for the ruling of OD-NEW-h16adopt. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-NEW-h16stall, SF-NEW-h16size, SF-NEW-h16number, SF-NEW-h16state, SF-NEW-h16cadence, SF-NEW-h16inject and SF-NEW-h16load of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
+Version 0.9 (2026-12-04, renumbered from 0.6 on 2026-12-10 after versions 0.6 and 0.7 of R-689 and R-750, and 0.8 of the public ports of task H21) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) for task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md). It is R-NEW-h16adopt (operator, 2026-12-10). It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-NEW-h16stall, SF-NEW-h16size, SF-NEW-h16number, SF-NEW-h16state, SF-NEW-h16cadence, SF-NEW-h16inject and SF-NEW-h16load of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
 
 ## 15. The key of a device (version 0.7, task W7)
 

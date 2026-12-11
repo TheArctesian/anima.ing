@@ -52,7 +52,7 @@ type ArtifactStore = ();
 
 /// The body limits of K10 Section 2.
 const CLAIM_LIMIT: usize = 8 * 1024;
-/// A claim with the member `adopted` (K10 version 0.6, Section 2).
+/// A claim with the member `adopted` (K10 version 0.9, Section 2).
 const ADOPTED_CLAIM_LIMIT: usize = 72 * 1024;
 const REPORT_LIMIT: usize = 96 * 1024;
 const SECRET_LIMIT: usize = 4 * 1024;
