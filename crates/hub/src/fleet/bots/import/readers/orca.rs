@@ -135,6 +135,8 @@ fn event(suggestion: &Map<String, Value>) -> Option<EventKind> {
     match text(suggestion, "event")? {
         "mentioned" => Some(EventKind::Mention),
         "ci_failed" => Some(EventKind::FailedWorkflowRun),
+        "issue_opened" => Some(EventKind::IssueOpened),
+        "pr_opened" | "pull_request_opened" => Some(EventKind::PullRequestOpened),
         _ => None,
     }
 }

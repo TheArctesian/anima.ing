@@ -2,6 +2,7 @@
 //! project only through "Who may ask", one time each, and no text of GitHub leaves the reader
 //! (THR-267 to THR-269, THR-280; OD-THR129, OD-THR130).
 
+mod opened;
 mod terms;
 
 use std::{fmt::Write as _, sync::Arc};
@@ -28,13 +29,19 @@ const LOGIN_MARKER: &str = "octo-login-5521";
 const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { nodes { \
     kind reference author authorLogin outcome reason } } }";
 
-/// A bot of the project of `octo/widgets` that listens to each event, with `ASKER` on its list.
+/// A bot of the project of `octo/widgets` that listens to a mention, a label and a failed run,
+/// with `ASKER` on its list.
 async fn bot(forge: &Forge, name: &str) -> String {
+    bot_of(forge, name, &["MENTION", "LABEL", "FAILED_WORKFLOW_RUN"]).await
+}
+
+/// A bot of the project of `octo/widgets` that listens to `events`, with `ASKER` on its list.
+async fn bot_of(forge: &Forge, name: &str, events: &[&str]) -> String {
     let project = forge.kit.project("widgets").await;
     let input = json!({
         "name": name, "program": "codex", "projectId": project["id"],
         "repositoryId": forge.repository, "instructions": "Fix what the event names.",
-        "events": ["MENTION", "LABEL", "FAILED_WORKFLOW_RUN"], "workers": 1,
+        "events": events, "workers": 1,
     });
     let made = forge
         .kit

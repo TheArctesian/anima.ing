@@ -8197,3 +8197,16 @@ It decides:
 3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
 
 It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+## R-NEW-bottriggers — Bots of Code: the triggers Issue opened and PR opened, and a one-line hub warning
+
+The operator, 2026-12-10, first-hand in the chat of the coordinating session. The coordinating session asked: "Should I add the Issue opened and PR opened triggers and make the warning one line?" The operator answered "yes". The gate of the new triggers is "Who may ask", and a pull request from a fork is excluded: that is the default of the coordinating session, which the operator did not change.
+
+It decides:
+
+1. THR-294 of [agent-threads.md](proposals/agent-threads.md) (Section 4.24) is approved, with task TH225 (Section 6.17).
+2. The change of K1 marked NEW (R-NEW-bottriggers) in [schema.graphql](../contracts/schema.graphql) is approved under CON-001: the values ISSUE_OPENED and PULL_REQUEST_OPENED of `BotEventKind` and of `BotTriggerKind`.
+3. An issue or a pull request that is opened starts a run only when its author is an account of "Who may ask", compared by the numeric account ID (THR-268). A pull request whose head or base is not the repository of the bot, or whose side is gone, starts no run (it is refused with FORK).
+4. The warning about the load of the hub over the composer of a session (THR-290) is one quiet line: a small warning mark, the short words and the confirmation "I understand". Its whole text stays available to a screen reader and as the title of the line.
+
+It does not decide: other events of GitHub (for example a pull request that is reopened or that gets new commits); the state of agent-threads.md, which stays Direction decided.
