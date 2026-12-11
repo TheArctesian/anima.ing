@@ -1,5 +1,5 @@
-//! The catalogue that ships with Anima (HOST-047, R-299, R-300, tasks H38 and H60).
-//! No read reaches a machine. An install that no refusal stops queues a managed apply on the
+//! The catalogue that ships with Anima (HOST-047, R-299, R-300, tasks H38 and H60), and the GPU
+//! hardware profiles of Anima OS (AOS-051). No read reaches a machine. An install that no refusal stops queues a managed apply on the
 //! machine (`graphql`).
 
 mod environment;
@@ -8,6 +8,7 @@ mod install;
 mod listing;
 mod model;
 mod parts;
+mod profiles;
 #[cfg(test)]
 mod tests;
 

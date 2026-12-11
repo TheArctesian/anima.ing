@@ -53,7 +53,7 @@ fn hmd_047_an_old_sign_is_not_gone_until_the_hub_has_watched_for_45_seconds() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../tests/fixtures", scripts("devices"))
 )]
 async fn hmd_047_a_computer_of_the_link_is_a_device_whose_host_is_a_listed_address(pool: PgPool) {
@@ -112,7 +112,7 @@ async fn results(pool: &PgPool, check: CheckId) -> Vec<(String, Option<String>)>
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../tests/fixtures", scripts("devices"))
 )]
 async fn hmd_047_a_connected_computer_gets_the_check_and_is_up_and_one_never_seen_gets_none(
@@ -142,7 +142,7 @@ async fn hmd_047_a_connected_computer_gets_the_check_and_is_up_and_one_never_see
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../tests/fixtures", scripts("devices"))
 )]
 async fn hmd_047_a_computer_that_left_the_link_is_reported_down_one_time(pool: PgPool) {
@@ -177,7 +177,7 @@ async fn hmd_047_a_computer_that_left_the_link_is_reported_down_one_time(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../tests/fixtures", scripts("devices"))
 )]
 async fn hmd_047_after_a_start_or_a_sleep_no_computer_is_down_and_each_check_waits_again(

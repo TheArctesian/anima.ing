@@ -22,6 +22,7 @@ async fn local_socket_cannot_impersonate_managed_launch_owner() {
         attachments: Vec::new(),
         worktree: false,
         base: None,
+        profile: None,
     };
     let call = client
         .call(Action::StartManaged {

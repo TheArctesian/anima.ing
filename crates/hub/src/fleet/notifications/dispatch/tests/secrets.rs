@@ -14,7 +14,7 @@ use crate::fleet::{
 const NOT_FOUND: &[u8] = b"HTTP/1.1 404 synthetic-header-secret\r\nContent-Length: 21\r\n\r\n\
 synthetic-path-secret";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_007_no_secret_is_logged_recorded_or_delivered_by_a_failing_send(pool: PgPool) {
     let (capture, _guard) = capture_log("trace");
     tracing::info!("log_007 capture marker");
@@ -53,7 +53,7 @@ async fn log_007_no_secret_is_logged_recorded_or_delivered_by_a_failing_send(poo
     assert_no_secret(&log);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_007_no_secret_is_logged_by_a_send_that_succeeds(pool: PgPool) {
     let (capture, _guard) = capture_log("trace");
     tracing::info!("log_007 capture marker");

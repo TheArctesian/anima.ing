@@ -30,6 +30,10 @@ use std::{future::Future, sync::Arc, time::Duration};
 use axum::Router;
 use sqlx::PgPool;
 
+/// The declaration of each provider the hub registers.
+pub(crate) const DECLARATIONS: [source_exchange::Declaration; 2] =
+    [provider_github::DECLARATION, provider_dawarich::DECLARATION];
+
 /// The sources the hub reads from, and the declared API bases its transport may reach: the
 /// only outbound destinations of the sources engine. `intakes` are the extensions' (K-E1
 /// Section 3); every address still passes `policy` (R-030).
@@ -40,12 +44,18 @@ pub fn source_reach(
     intakes: Vec<Arc<dyn engine::sources::Intake>>,
     policy: fleet::targets::AddressPolicy,
 ) -> Result<engine::sources::Reach, engine::sources::BuildFailed> {
-    let declarations = vec![provider_github::DECLARATION, provider_dawarich::DECLARATION];
+    let declarations = DECLARATIONS.to_vec();
     let bases: Vec<&str> = declarations.iter().map(|d| d.api_base).collect();
     let transport = engine::sources::Transport::new(bases, policy)?;
     let registry = engine::sources::Registry::new(declarations, intakes);
     Ok(engine::sources::Reach::new(registry, transport))
 }
+
+/// The schema migrations of the hub, embedded once. Startup runs them (R-016), and each
+/// `#[sqlx::test(migrator = "...")]` names this static: a test that names the folder instead
+/// embeds every migration again, which made the hub's test crates too large to check on a
+/// 16 GB runner.
+pub static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// The longest the drain may wait for open requests after the stop signal. A client can hold
 /// a request open for ever (a partial body, say); past this the hub stops anyway, and its

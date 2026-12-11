@@ -31,7 +31,7 @@ async fn create(hub: &Hub, token: &str, input: Value) -> Value {
     hub.post(Some(token), &query, json!({ "i": input })).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_004_a_rule_is_made_with_the_default_cooldown_and_limit_and_is_listed(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let made = create(&hub, &token, daily()).await;
@@ -68,7 +68,7 @@ async fn rem_004_a_rule_is_made_with_the_default_cooldown_and_limit_and_is_liste
     assert_eq!(audit, 1, "one audit entry, without the message of the rule");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_001_a_rule_that_is_not_valid_names_each_field_to_fix(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let mut bad = daily();
@@ -110,7 +110,7 @@ async fn rem_001_a_rule_that_is_not_valid_names_each_field_to_fix(pool: PgPool) 
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn rem_005_each_change_of_a_rule_adds_one_to_its_revision(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let made = create(&hub, &token, daily()).await;

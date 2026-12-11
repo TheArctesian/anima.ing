@@ -72,7 +72,7 @@ fn fields(response: &Value) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_bad_page_sizes_cursors_and_device_ids_are_refused(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -110,7 +110,7 @@ async fn api_006_bad_page_sizes_cursors_and_device_ids_are_refused(pool: PgPool)
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_both_lists_need_sign_in(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());

@@ -30,7 +30,7 @@ fn message(response: &Value) -> &str {
     response["errors"][0]["message"].as_str().unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_an_invite_without_its_audit_entry_is_cancelled_and_not_shown(pool: PgPool) {
     let link = FakeLink::start(inviting);
     let (hub, token) = hub_over(&pool, &link).await;
@@ -57,7 +57,7 @@ async fn log_005_an_invite_without_its_audit_entry_is_cancelled_and_not_shown(po
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_revocation_without_its_audit_entry_says_the_link_revoked_it(pool: PgPool) {
     let link = FakeLink::start(|request| match request["verb"].as_str() {
         Some("devices.revoke") => ok(&json!({ "streamsClosed": 1 })),
@@ -75,7 +75,7 @@ async fn log_005_a_revocation_without_its_audit_entry_says_the_link_revoked_it(p
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_005_a_dropped_request_still_audits_the_revocation_the_link_made(pool: PgPool) {
     // The client leaves once the revocation is sent.
     let link = FakeLink::slow(Duration::from_secs(1), |request| {

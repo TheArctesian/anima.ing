@@ -1,6 +1,7 @@
 //! Thread summaries carried by the daemon's metrics push (K8 Section 4, TH20).
 
 pub(super) mod entries;
+pub(super) mod sessions;
 
 use std::collections::BTreeSet;
 

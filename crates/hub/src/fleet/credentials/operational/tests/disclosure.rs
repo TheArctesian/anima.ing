@@ -22,7 +22,7 @@ async fn stored_text(pool: &PgPool) -> String {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_007_a_whole_life_leaves_no_value_outside_the_sealed_column(pool: PgPool) {
@@ -68,7 +68,7 @@ async fn log_007_a_whole_life_leaves_no_value_outside_the_sealed_column(pool: Pg
     assert!(key(&pool, "cloudflare.dns", now).await.unwrap().is_none());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_007_a_refused_create_names_the_field_and_never_the_value(pool: PgPool) {
     let now = database_now(&pool).await;
     let desk = Desk::new(&pool);

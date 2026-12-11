@@ -32,7 +32,7 @@ fn fields(response: &Value) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_bad_input_is_validation_naming_the_field_and_sends_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/issues/12", &pull_as_issue(12));
@@ -85,7 +85,7 @@ async fn od_e14_bad_input_is_validation_naming_the_field_and_sends_nothing(pool:
     assert!(audits(&pool).await.is_empty(), "nothing was recorded");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_repository_that_is_not_ready_or_projects_off_sends_nothing(pool: PgPool) {
     let forge = forge(&pool).await;
     let calls = [

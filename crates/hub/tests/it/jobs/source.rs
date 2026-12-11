@@ -6,7 +6,7 @@ use anima_hub::{
 use serde_json::json;
 use sqlx::PgPool;
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn source_jobs_refuse_invalid_build_parameters_before_entering_the_queue(pool: PgPool) {
     let work = Work::new(&pool).await;
     let mut source = build();

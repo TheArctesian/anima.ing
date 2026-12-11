@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import type { AgentAccount } from '$lib/agent-usage/api';
+  import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
   import { sourceName } from '$lib/agent-usage/report/words';
   import { limitFill, limitLevel, limitText, windowWords } from '$lib/agent-usage/view/accounts';
   import { lastUseText } from '$lib/agent-usage/view/sessions';
@@ -38,6 +38,13 @@
   $effect(() => {
     void load();
   });
+
+  /** The panel leaves, so the focus goes to its button first: the dialog gives it back there when it closes (AU-14). */
+  function openUsage(): void {
+    open = false;
+    trigger?.focus();
+    usageDialog.show();
+  }
 
   function toggle(): void {
     open = !open;
@@ -77,7 +84,7 @@
 
 <svelte:document onpointerdown={onOutside} />
 
-<!-- The nearest limit of the tool row (TH180): it opens the limits of each account, and links to the Agent usage page. -->
+<!-- The nearest limit of the tool row (TH180): it opens the limits of each account, and opens the Agent usage dialog (AU-14). -->
 {#if nearest !== null}
   <Tooltip text="Limits">
     <button
@@ -116,7 +123,7 @@
         </li>
       {/each}
     </ul>
-    <a href={resolve('/agents/usage')} onclick={() => (open = false)}>Agent usage<CodeIcon name="arrow-right" /></a>
+    <button type="button" class="more" onclick={openUsage}>Agent usage<CodeIcon name="arrow-right" /></button>
   </section>
 {/if}
 
@@ -151,7 +158,7 @@
   }
 
   .trigger:focus-visible,
-  a:focus-visible {
+  .more:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
   }
@@ -262,13 +269,17 @@
     background: var(--status-down);
   }
 
-  a {
+  .more {
     display: flex;
+    inline-size: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
     align-items: center;
     justify-content: space-between;
     padding-block-start: var(--space-2);
     border-radius: var(--radius-sm);
     color: var(--accent);
-    text-decoration: none;
   }
 </style>

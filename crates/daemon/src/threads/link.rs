@@ -221,6 +221,12 @@ async fn observe(
 /// # Errors
 /// The I/O error when the program cannot start.
 pub fn start_holder(program: &Path, dir: &Path) -> io::Result<()> {
+    if let Some(daemon_dir) = dir.parent()
+        && let Err(error) = super::program::wall_check(daemon_dir)
+    {
+        // The holder has no log; each agent program it would start is refused (R-782).
+        tracing::warn!(%error, "no agent program can start on this computer");
+    }
     #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
     if crate::linux_role::start_holder(
         dir.parent()

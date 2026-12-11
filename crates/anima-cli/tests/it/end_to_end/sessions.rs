@@ -54,7 +54,7 @@ async fn sessions_of(hub: &RealHub, reader: &str, id: &str) -> Vec<Value> {
     edges.map(|edge| edge["node"].clone()).collect()
 }
 
-#[sqlx::test(migrations = "../hub/migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn k4_ssh_and_files_reach_the_device_and_a_moved_host_gets_no_credential(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;

@@ -27,7 +27,7 @@ pub(super) fn is_refused(error: &sqlx::Error) -> bool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_runtime_role_can_end_a_session_but_not_delete_or_rewrite_it(pool: PgPool) {
@@ -72,7 +72,7 @@ async fn refused_update(conn: &mut PgConnection, sql: &str, n: u128) -> sqlx::Er
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_an_ended_session_cannot_be_reopened_or_rewritten(pool: PgPool) {
@@ -117,7 +117,7 @@ async fn ra_008_an_ended_session_cannot_be_reopened_or_rewritten(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_a_live_session_ends_whole_and_not_before_it_started(pool: PgPool) {
@@ -192,7 +192,7 @@ async fn insert_times(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn ra_008_a_session_is_inserted_live_with_real_times(pool: PgPool) {
@@ -233,7 +233,7 @@ async fn ra_008_a_session_is_inserted_live_with_real_times(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_runtime_role_upserts_host_keys_but_cannot_delete_them(pool: PgPool) {
@@ -281,7 +281,7 @@ async fn host_key_count(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_deleting_a_device_as_the_runtime_role_still_removes_its_host_key(pool: PgPool) {

@@ -1,12 +1,12 @@
 //! The transport sends only to the source's own address and follows no redirect (SRC-008, PRJ-018).
 
 use anima_hub::engine::sources::Outcome;
-use source_exchange::{Method, Request};
+use source_exchange::{Method, Request, Target};
 use sqlx::PgPool;
 
 use super::{kit, last_run, set_projects, stub::Reply};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_a_path_naming_another_address_is_refused_before_it_is_sent(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;
@@ -20,6 +20,7 @@ async fn src_008_a_path_naming_another_address_is_refused_before_it_is_sent(pool
             method: Method::Get,
             path: path.to_owned(),
             query: Vec::new(),
+            target: Target::Path,
         });
         assert_eq!(kit.run(id).await, Some(Outcome::Failed), "{path}");
         assert_eq!(
@@ -30,7 +31,7 @@ async fn src_008_a_path_naming_another_address_is_refused_before_it_is_sent(pool
     assert_eq!(kit.stub.gets(), Vec::<String>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_008_a_redirect_is_not_followed(pool: PgPool) {
     let kit = kit(&pool).await;
     let (_, id) = kit.connect().await;

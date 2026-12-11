@@ -22,6 +22,24 @@ pub async fn blocks_dispatch(
         .is_some_and(|machine| placement::is_off(&machine, at)))
 }
 
+/// Whether the machine's last claim had the switch "takes work" on and no hold keeps it off
+/// (USE-004, OD-THR150 B); false for a machine that never claimed. The caller holds the device
+/// lock.
+///
+/// # Errors
+/// Returns a store error if the work state cannot be read.
+pub async fn takes_work(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    at: DateTime<Utc>,
+) -> Result<bool, Error> {
+    Ok(machines::machine_locked(conn, device)
+        .await?
+        .is_some_and(|machine| {
+            machine.switch == daemon_core::wire::Switch::On && !placement::is_off(&machine, at)
+        }))
+}
+
 /// Changes the operator's switch while preserving the daemon's switches and cooldown.
 /// The caller takes the device lock before invoking this function.
 ///

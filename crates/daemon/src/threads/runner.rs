@@ -143,6 +143,10 @@ pub struct Runner {
     /// only.
     said: accounts::Said,
     model_asks: models::Asks,
+    /// The asks of the accounts that no thread reported (DEF-019).
+    account_asks: accounts::Asks,
+    /// The account profiles of the programs (R-784): in the record of the runner.
+    profiles: accounts::Profiles,
     project_creations: projects::Creations,
     /// The skills of Codex in the folders of new threads (TH117): in memory only.
     folder_skills: calls::FolderSkills,
@@ -223,6 +227,8 @@ pub async fn run(
         walked: calls::Walked::default(),
         said: accounts::Said::default(),
         model_asks: models::Asks::default(),
+        account_asks: accounts::Asks::default(),
+        profiles: accounts::Profiles::kept(saved.profiles),
         project_creations: projects::Creations::default(),
         folder_skills: calls::FolderSkills::default(),
         attached: attachments::Attachments::at(&dir),
@@ -246,9 +252,7 @@ impl Runner {
             (Step::Log(what), _) => self.note(Kind::Stop, Some(id), what),
             (Step::Change(change), _) => self.publish(id, change),
             (Step::Queued(queued), _) => self.queued_went(id, queued, last_write),
-            (Step::Account(facts), Some(program)) => {
-                self.said.accounts.note(program, *facts, chrono::Utc::now());
-            }
+            (Step::Account(facts), Some(program)) => self.account_reported(id, program, *facts),
             (Step::Models(models), Some(program)) => {
                 self.said.models.note(program, models, chrono::Utc::now());
             }

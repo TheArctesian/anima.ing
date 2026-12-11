@@ -1,4 +1,6 @@
-//! Admission rate for fresh person intents. A signed-in hub has one operator (OD-2).
+//! Admission rate for fresh intents. A signed-in hub has one operator (OD-2). A token of the
+//! Write tier with no person present (an API key or a declared AI agent) spends buckets of its
+//! own of the same sizes, so a loop of an agent cannot empty the person's (Section 6.16.1).
 
 use std::{
     sync::{Mutex, PoisonError},
@@ -16,12 +18,26 @@ pub(super) enum Lane {
     Stop,
 }
 
+/// Who spends a token.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::fleet) enum Caller {
+    Person,
+    /// An API key or a request that declares an AI agent (OD-THR150 B).
+    Unattended,
+}
+
 #[derive(Default)]
 pub(crate) struct MutationPace(Mutex<OperatorPace>);
 
 #[derive(Default)]
 struct OperatorPace {
     account: Uuid,
+    person: Buckets,
+    unattended: Buckets,
+}
+
+#[derive(Default)]
+struct Buckets {
     prompt: Bucket,
     answer: Bucket,
     stop: Bucket,
@@ -33,7 +49,7 @@ struct Bucket {
 }
 
 impl MutationPace {
-    pub(super) fn admit(&self, account: Uuid, lane: Lane) -> Result<(), Error> {
+    pub(super) fn admit(&self, account: Uuid, (caller, lane): (Caller, Lane)) -> Result<(), Error> {
         let mut pace = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if pace.account != account {
             *pace = OperatorPace {
@@ -41,13 +57,23 @@ impl MutationPace {
                 ..OperatorPace::default()
             };
         }
-        pace.admit(lane, Instant::now())
+        pace.admit((caller, lane), Instant::now())
             .then_some(())
             .ok_or(Error::Refused("RATE_LIMITED"))
     }
 }
 
 impl OperatorPace {
+    fn admit(&mut self, (caller, lane): (Caller, Lane), now: Instant) -> bool {
+        let buckets = match caller {
+            Caller::Person => &mut self.person,
+            Caller::Unattended => &mut self.unattended,
+        };
+        buckets.admit(lane, now)
+    }
+}
+
+impl Buckets {
     fn admit(&mut self, lane: Lane, now: Instant) -> bool {
         let (bucket, refill, burst) = match lane {
             Lane::Prompt => (&mut self.prompt, Duration::from_secs(1), 40),
@@ -77,7 +103,7 @@ mod tests {
 
     #[test]
     fn prompt_flood_does_not_spend_answer_or_stop_budgets() {
-        let mut pace = OperatorPace::default();
+        let mut pace = Buckets::default();
         let now = Instant::now();
         assert!((0..40).all(|_| pace.admit(Lane::Prompt, now)));
         assert!(!pace.admit(Lane::Prompt, now));
@@ -90,5 +116,23 @@ mod tests {
         let later = now + Duration::from_secs(1);
         assert!(pace.admit(Lane::Prompt, later));
         assert!(!pace.admit(Lane::Prompt, later));
+    }
+
+    #[test]
+    fn section_6_16_1_an_agent_loop_does_not_empty_the_person_buckets() {
+        let mut pace = OperatorPace::default();
+        let now = Instant::now();
+        let agent = (Caller::Unattended, Lane::Prompt);
+        assert!((0..40).all(|_| pace.admit(agent, now)));
+        assert!(!pace.admit(agent, now), "the agent's own bucket is empty");
+        assert!(
+            (0..40).all(|_| pace.admit((Caller::Person, Lane::Prompt), now)),
+            "the person keeps each token"
+        );
+        assert!(!pace.admit((Caller::Person, Lane::Prompt), now));
+        assert!(
+            !pace.admit(agent, now),
+            "and the person's spend gives the agent none"
+        );
     }
 }

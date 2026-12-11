@@ -55,7 +55,7 @@ async fn costs(pool: &PgPool, count: &AtomicUsize, devices: &[DeviceId]) -> [usi
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(
         path = "../../../fixtures",
         scripts("devices", "checks", "maintenance")

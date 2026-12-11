@@ -12,7 +12,7 @@ async fn import(kit: &Kit, source: &str, name: &str, projects: &[&String]) -> Va
     .await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn same_name_import_keeps_assigned_projects_and_acknowledges_only_this_hub(pool: PgPool) {
     let kit = kit(&pool).await;
     let [site, blog, docs] = imported(&kit).await;
@@ -35,7 +35,7 @@ async fn same_name_import_keeps_assigned_projects_and_acknowledges_only_this_hub
     assert_eq!(kit.project("docs").await["group"]["name"], "Work");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn concurrent_clients_reuse_one_name_and_retry_cannot_restore_removed_members(pool: PgPool) {
     let kit = kit(&pool).await;
     let [site, blog, _] = imported(&kit).await;
@@ -64,7 +64,7 @@ async fn concurrent_clients_reuse_one_name_and_retry_cannot_restore_removed_memb
     assert_eq!(groups(&kit).await[0].1, 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn receipts_survive_rename_and_delete_and_empty_foreign_groups_do_not_leak(pool: PgPool) {
     let kit = kit(&pool).await;
     let [site, blog, docs] = imported(&kit).await;
@@ -108,7 +108,7 @@ async fn empty(kit: &Kit, source: &str, name: &str) -> Value {
     ).await
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn empty_import_is_explicit_and_receipts_preserve_rename_and_delete(pool: PgPool) {
     let kit = kit(&pool).await;
     imported(&kit).await;

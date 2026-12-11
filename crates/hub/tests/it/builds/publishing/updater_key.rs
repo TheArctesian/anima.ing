@@ -151,7 +151,7 @@ async fn d_44_cr_26_an_empty_password_opens_only_a_key_made_without_one() {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_25_r_117_a_retry_after_a_partial_sig_write_puts_the_same_sig_whole(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
@@ -172,7 +172,7 @@ async fn d_25_r_117_a_retry_after_a_partial_sig_write_puts_the_same_sig_whole(po
 }
 
 /// C-1: a sent feed is confirmed only with a `.sig` by the hub's key.
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_39_a_sent_feed_signed_by_another_key_is_not_confirmed(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, files) = uploaded_linux(&publishing, "0.1.12").await;

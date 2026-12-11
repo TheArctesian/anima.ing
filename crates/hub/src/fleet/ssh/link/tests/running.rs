@@ -27,7 +27,7 @@ fn exit(stdout: &[u8], stderr: &[u8], status: u32) -> Answer {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn chk_012_the_server_hears_one_exec_with_the_exact_line_and_nothing_else(pool: PgPool) {
@@ -45,7 +45,7 @@ async fn chk_012_the_server_hears_one_exec_with_the_exact_line_and_nothing_else(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_002_two_runs_share_the_link_each_on_its_own_channel(pool: PgPool) {
@@ -65,7 +65,7 @@ async fn met_002_two_runs_share_the_link_each_on_its_own_channel(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_3_standard_error_is_dropped_and_a_non_zero_status_is_returned(pool: PgPool) {
@@ -80,7 +80,7 @@ async fn d_3_standard_error_is_dropped_and_a_non_zero_status_is_returned(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_3_output_of_exactly_the_cap_is_whole(pool: PgPool) {
@@ -92,7 +92,7 @@ async fn d_3_output_of_exactly_the_cap_is_whole(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_3_output_past_the_cap_is_cut_and_the_link_runs_on(pool: PgPool) {
@@ -106,7 +106,7 @@ async fn d_3_output_past_the_cap_is_cut_and_the_link_runs_on(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_002_a_command_past_its_limit_ends_and_its_channel_closes(pool: PgPool) {
@@ -131,7 +131,7 @@ async fn met_002_a_command_past_its_limit_ends_and_its_channel_closes(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn chk_012_a_refused_exec_is_an_error(pool: PgPool) {

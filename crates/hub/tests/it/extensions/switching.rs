@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use super::{LIST, set, signed_in};
 use crate::hub::error;
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_011_on_returns_what_changed_and_the_list_then_shows_it_on(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let response = set(&hub, &token, "projects", true).await;
@@ -31,7 +31,7 @@ async fn ext_011_on_returns_what_changed_and_the_list_then_shows_it_on(pool: PgP
     assert_eq!(on, ["projects", "integrations"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_003_off_keeps_the_row_and_turns_the_switch_off(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     set(&hub, &token, "projects", true).await;
@@ -47,7 +47,7 @@ async fn ext_003_off_keeps_the_row_and_turns_the_switch_off(pool: PgPool) {
     assert_eq!(stored, [("projects".to_owned(), false)]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_011_an_unbuilt_extension_and_the_fixed_one_are_conflict_and_change_nothing(
     pool: PgPool,
 ) {
@@ -68,7 +68,7 @@ async fn ext_011_an_unbuilt_extension_and_the_fixed_one_are_conflict_and_change_
     assert_eq!(rows, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn ext_011_an_unknown_key_is_a_validation_error(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let response = set(&hub, &token, "nothing", true).await;

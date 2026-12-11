@@ -32,7 +32,8 @@ pub use daemon_core::{
 };
 pub use feed::Feed;
 pub use ingest::{
-    DaemonEnrolment, Error as DaemonError, daemon_router, enrol_code, spawn_stale_watch,
+    AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, daemon_router,
+    enrol_code, spawn_stale_watch,
 };
 pub use model::{
     Battery, BatteryState, DaemonNeed, Gpu, GpuVendor, MetricKind, MetricPoint, MetricRange,

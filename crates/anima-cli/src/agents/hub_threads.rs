@@ -85,7 +85,7 @@ pub(crate) fn list_table(page: &hub_threads::HubThreadsAgentThreads) -> Table {
         });
         table.row(vec![
             Cell::new(&row.id),
-            Cell::new(&row.device_id),
+            Cell::new(row.device_id.as_deref().unwrap_or("on the hub")),
             Cell::new(&row.program),
             Cell::new(&row.state),
             Cell::new(&row.title),

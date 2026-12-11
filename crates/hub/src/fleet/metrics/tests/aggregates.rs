@@ -38,7 +38,7 @@ fn assert_bucket(found: Option<(f64, f64, f64, i32)>, expected: (f64, f64, f64, 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_008_two_samples_in_a_minute_share_one_row_with_their_mean_min_max_and_count(
@@ -68,7 +68,7 @@ async fn db_008_two_samples_in_a_minute_share_one_row_with_their_mean_min_max_an
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_008_minutes_hours_and_days_each_keep_their_own_row(pool: PgPool) {
@@ -114,7 +114,7 @@ async fn db_008_minutes_hours_and_days_each_keep_their_own_row(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_008_writing_the_same_instant_again_adds_nothing(pool: PgPool) {
@@ -129,7 +129,7 @@ async fn db_008_writing_the_same_instant_again_adds_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_008_one_collection_writes_a_series_per_kind_and_label_and_device(pool: PgPool) {
@@ -156,7 +156,7 @@ async fn db_008_one_collection_writes_a_series_per_kind_and_label_and_device(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn db_004_a_sample_beyond_the_partition_window_is_refused_and_nothing_is_written(
@@ -176,7 +176,7 @@ async fn db_004_a_sample_beyond_the_partition_window_is_refused_and_nothing_is_w
     assert_eq!(rows(&pool, "samples").await, 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_008_a_collection_for_a_missing_device_says_so(pool: PgPool) {
     let at = day_at(&pool, 1, "10:05:10").await;
     let sample = crate::fleet::metrics::Sample::new(CPU.into(), "", 1.0).unwrap();

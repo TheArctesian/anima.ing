@@ -74,6 +74,8 @@ pub struct Plan {
     pub link_relay: Option<String>,
     /// The relay controller that takes the hub's keys (HMD-094); `None` where `link_relay` is.
     pub relay_controller: Option<members::RelayController>,
+    /// The folder of the daemon of this computer (R-782); the hub is told it unless hosted.
+    pub this_computer_daemon: Option<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error)]

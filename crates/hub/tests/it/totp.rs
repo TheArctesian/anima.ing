@@ -85,7 +85,7 @@ fn assert_refused_like_a_wrong_password(response: &Value) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_an_enrolled_operator_signs_in_with_password_and_current_code(pool: PgPool) {
     let secret = enrol(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -94,7 +94,7 @@ async fn sec_002_an_enrolled_operator_signs_in_with_password_and_current_code(po
     assert_eq!(response["data"]["login"]["operator"]["totpEnabled"], true);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_without_totp_the_password_alone_signs_in_and_a_code_is_ignored(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -103,7 +103,7 @@ async fn sec_002_without_totp_the_password_alone_signs_in_and_a_code_is_ignored(
     assert!(signed_in(&login(&hub, PASSWORD, Some("000000")).await));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_missing_wrong_or_malformed_code_is_refused_like_a_wrong_password(pool: PgPool) {
     let secret = enrol(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -128,7 +128,7 @@ async fn sec_002_a_missing_wrong_or_malformed_code_is_refused_like_a_wrong_passw
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_code_works_once_and_never_after_a_later_step(pool: PgPool) {
     let secret = enrol(&pool).await;
     let first = code(&secret, start());
@@ -147,7 +147,7 @@ async fn sec_002_a_code_works_once_and_never_after_a_later_step(pool: PgPool) {
     ));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_new_secret_starts_with_no_used_step(pool: PgPool) {
     let secret = enrol(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -172,7 +172,7 @@ async fn sec_002_a_new_secret_starts_with_no_used_step(pool: PgPool) {
     assert!(signed_in(&login(&hub, PASSWORD, None).await));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_two_sign_ins_racing_with_one_code_let_only_one_in(pool: PgPool) {
     let secret = enrol(&pool).await;
     let typed = code(&secret, start());
@@ -188,7 +188,7 @@ async fn sec_002_two_sign_ins_racing_with_one_code_let_only_one_in(pool: PgPool)
     assert_eq!(wins, 1, "{first} {second}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_8_wrong_codes_count_toward_the_throttle(pool: PgPool) {
     let secret = enrol(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -207,7 +207,7 @@ async fn sec_002_d_8_wrong_codes_count_toward_the_throttle(pool: PgPool) {
     assert_eq!((rows.len(), failures), (6, 5), "the sixth was refused");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_enrolment_signs_every_client_out(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -235,7 +235,7 @@ impl io::Write for Capture {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_the_secret_and_codes_reach_no_log_event_or_audit_entry(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

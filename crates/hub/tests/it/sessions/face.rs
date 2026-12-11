@@ -18,7 +18,7 @@ fn device(id: &str) -> DeviceId {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_006_host_key_is_none_until_one_is_accepted(pool: PgPool) {
@@ -42,7 +42,7 @@ async fn sec_006_host_key_is_none_until_one_is_accepted(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_005_host_keys_returns_each_device_that_has_one(pool: PgPool) {
@@ -71,7 +71,7 @@ async fn api_005_host_keys_returns_each_device_that_has_one(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn sec_007_a_stored_key_whose_algorithm_differs_from_the_blob_is_an_error(pool: PgPool) {

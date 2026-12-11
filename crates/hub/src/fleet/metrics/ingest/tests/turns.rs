@@ -214,7 +214,7 @@ async fn met_017_a_request_waits_in_order_for_a_turn_up_to_its_deadline() {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_a_second_push_of_a_device_is_unavailable_at_once_and_others_are_not_held_up(
@@ -255,7 +255,7 @@ async fn met_017_a_second_push_of_a_device_is_unavailable_at_once_and_others_are
 /// Ten pushes wait to promote a renewed token while the daemon row is held; only
 /// `DAEMON_REQUESTS` take a connection, the rest wait for a turn without one.
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_017_daemon_requests_never_hold_more_than_their_share_of_the_pool(pool: PgPool) {

@@ -20,7 +20,7 @@ use sqlx::PgPool;
 use super::{kit, set_projects};
 use crate::hub::{dependencies, start};
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn src_005_source_account_changed_sends_the_account_when_its_run_starts_and_ends(
     pool: PgPool,
 ) {

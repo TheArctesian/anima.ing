@@ -42,7 +42,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 anima \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin anima \
-    && install -d -o 10001 -g 10001 -m 0750 /run/anima-routes
+    && install -d -o 10001 -g 10001 -m 0750 /run/anima-routes \
+    && groupadd --gid 10003 anima-runner \
+    && install -d -o 10001 -g 10003 -m 0750 /run/anima-runner \
+    && chmod 2750 /run/anima-runner
 COPY --from=build /src/target/release/anima-hub /usr/local/bin/anima-hub
 COPY --from=web /src/apps/client/build /usr/share/anima/web
 USER 10001:10001

@@ -20,7 +20,7 @@ fn now() -> chrono::DateTime<chrono::Utc> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_001_the_list_runs_one_fixed_read_only_docker_command(pool: PgPool) {
@@ -49,7 +49,7 @@ async fn host_001_the_list_runs_one_fixed_read_only_docker_command(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_001_the_log_command_holds_only_the_digits_and_the_number(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn host_001_the_log_command_holds_only_the_digits_and_the_number(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_001_a_device_with_no_ssh_credential_has_no_list_and_hears_no_command(pool: PgPool) {
@@ -91,7 +91,7 @@ async fn host_001_a_device_with_no_ssh_credential_has_no_list_and_hears_no_comma
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn host_001_an_unknown_device_is_not_found_and_nothing_connects(pool: PgPool) {
@@ -104,7 +104,7 @@ async fn host_001_an_unknown_device_is_not_found_and_nothing_connects(pool: PgPo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn log_007_no_error_of_a_failed_read_holds_text_of_the_device(pool: PgPool) {

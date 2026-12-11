@@ -65,7 +65,7 @@ async fn subjects(pool: &PgPool) -> Vec<(String, String)> {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_002_the_sweep_fires_a_time_rule_one_time_for_each_of_its_instants(pool: PgPool) {
     let (seal, _keys) = seal();
     add(&pool, rule(daily((9, 0), Vec::new(), Tz::UTC))).await;
@@ -90,7 +90,7 @@ async fn rem_002_the_sweep_fires_a_time_rule_one_time_for_each_of_its_instants(p
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_006_the_sweep_fires_an_arrival_one_time_and_not_for_a_late_import(pool: PgPool) {
     let (seal, _keys) = seal();
     let home = add_home(&pool).await;
@@ -177,7 +177,7 @@ async fn rem_006_the_sweep_fires_an_arrival_one_time_and_not_for_a_late_import(p
     assert_eq!(subjects(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_006_an_arrival_that_the_hub_reads_late_changes_the_state_and_fires_nothing(
     pool: PgPool,
 ) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import ProblemLine from './ProblemLine.svelte';
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { isMac } from '$lib/platform/mac';
   import AttachMenu from './attachments/AttachMenu.svelte';
   import ContextCards from './context/ContextCards.svelte';
@@ -10,7 +10,7 @@
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
-  import { pasteLongText } from './attachments/clipboard';
+  import { offerFiles, pasteLongText } from './attachments/clipboard';
   import { dropZone } from './attachments/drop';
   import { CardState } from './card-state.svelte';
   import { Favourites } from './favourites/favourites.svelte';
@@ -47,6 +47,8 @@
     start?: string;
     /** The strip under the card of a chat that is not started, with the permissions at its end (03 B.6.5; T3 shows them there only on a new thread). */
     contextStrip?: boolean;
+    /** Choices of a new session beside the paperclip: where it runs and its repository (THR-293). */
+    chips?: Snippet | undefined;
   }
 
   /*
@@ -54,7 +56,7 @@
    * footer with the paperclip, the model, the microphone and the round send. The card is opaque and shows a focus
    * ring while the editor has focus: T3's is glass with no ring (R-354, D7 and D9).
    */
-  const { engine, sources, onCompact, draft, title, start, contextStrip = false }: Props = $props();
+  const { engine, sources, onCompact, draft, title, start, contextStrip = false, chips: choices }: Props = $props();
   const menuId = $props.id();
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
@@ -235,10 +237,7 @@
     bind:this={surface}
     {@attach dropZone({
       onOver: (now) => (over = now && engine.attach.can),
-      onFiles: (files, folders) => {
-        if (engine.attach.can) card.add(files, folders.length, 'drop');
-        else card.problem = engine.attach.reason;
-      },
+      onFiles: (files, folders) => void offerFiles(card, engine.attach, { files, folders: folders.length, source: 'drop' }),
     })}
     onsubmit={(event) => event.preventDefault()}
   >
@@ -260,10 +259,7 @@
         activeDescendant={trigger === null ? undefined : activeOption}
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
-          if (how === 'drop') return true;
-          if (engine.attach.can) card.add(files, folders, 'clipboard');
-          else card.problem = engine.attach.reason;
-          return engine.attach.can;
+          return how === 'drop' || offerFiles(card, engine.attach, { files, folders: folders ?? 0, source: 'clipboard' });
         }}
         onLongPaste={(text) => pasteLongText(card, editor, engine.attach.can, text)}
       />
@@ -273,6 +269,7 @@
       <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
         workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace}
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
+      {@render choices?.()}
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
