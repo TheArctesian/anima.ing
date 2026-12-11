@@ -10707,3 +10707,45 @@ and one real definition of each app (copy them into a scratch folder first; put 
    Expected: the draft has the name, the program, the instructions, the schedule and the events of the bot.
 8. Read the log of the hub and the audit log for the time of the steps.
    Expected: no instructions, no text of a file and no made-up value.
+
+## HT-NEW-botform — The bot sheet, the import and the start of a session on real computers (TH223)
+
+Status: Open. Related: TH223 of [agent-threads.md](proposals/agent-threads.md), THR-291 to THR-293, version 8 of the
+mockup [code-bots](mockup/code-bots/index.html).
+
+Built on the branch `client/th223-bot-form`, in `apps/client/src/lib/code/bots/` (the sheet New bot, the menu of the
+"+", the import and its review, Export on the page of a bot), `apps/client/src/lib/code/pickers/` (Runs on, Repository
+and Program) and `apps/client/src/lib/code/sessions/start/` (the start of a session in the composer). The tests drove
+the logic in jsdom and the screens were pictured in Chromium with a synthetic hub and invented data. They did not
+prove: the look and the feel in the Tauri window of macOS and of Linux, the menu at 720 px, the phone, a real hub with
+real nodes, the folder chooser of the operating system for an import, and the download of an exported bot file.
+
+Do these steps in the desktop application, signed in to a hub with at least two nodes, a project group with two
+repositories, and Claude Code installed on a node.
+
+1. In Code, press the "+" of Bots. Expected: a menu opens under the "+" at the press of the button, with Start from
+   scratch, Open a bot file…, From a link… and Import from another app…; Esc closes it and the focus goes back to the "+".
+2. Choose Start from scratch. Type a name and what the bot does. Expected: the sheet ends under its footer with no empty
+   field; the mark shows the first letter; the handle reads "@anima-<name> on GitHub".
+3. Open Runs on with the keyboard (Tab to it, then Down). Expected: Any device, the hub with its state, then the nodes with
+   their system mark and Up or Down; the arrows move, Enter chooses, Esc closes and gives the focus back to the chip. Choose
+   a node. Expected: it lists the folders of the repository on that node; choose one.
+4. Open Repository and type a part of a name. Expected: the repositories are grouped by project group, Ungrouped last; an
+   archived repository is not listed; Enter takes the first match.
+5. Press On a schedule…, set a time and days, then press Ctrl and Enter (⌘ and Enter on a Mac). Expected: the bot is made
+   and its page opens; nothing above the schedule moved when it opened.
+6. Make a bot on Any device while no node can take a run. Expected: its row says "Waiting: no machine can take the run".
+7. On the page of a bot, open its menu and choose "Export the bot file". Expected: a file `<name>.anima-bot.json` is saved;
+   it holds no token, key or sign-in.
+8. Press "+" of Bots, then Import from another app…, then Claude Code agents, and choose a `.claude/agents` folder that
+   also holds a `.env` file. Expected: the review lists one bot for each agent; "Stays behind" names the fields that do not
+   come across; the `.env` file is not sent (the log of the hub has no line with its name). Choose a repository and press
+   Make. Expected: each bot is made and waits for the confirmation of its terms.
+9. Press the "+" of Sessions. Expected: the composer opens in the main column with "What should we build on Any device?",
+   the chips Runs on and Repository beside the paperclip, and the warning of the load of the hub. Send with the warning
+   not checked. Expected: the send is refused with words; check it, choose a repository, and send. Expected: the session
+   starts, and its thread opens.
+10. Repeat steps 1 to 4 and 9 in the light theme, at a window 720 px wide, and on a phone. Expected: no text is cut, the
+    popovers stay in the window, and each control has a target of at least 44 px on the phone.
+
+Result: Open.

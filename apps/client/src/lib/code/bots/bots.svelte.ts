@@ -1,6 +1,9 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { Bot, BotsApi } from './api';
 
+/** How the import of bots opens: the sources of other apps, a link, or an Anima bot file (the menu of the "+" of Bots). */
+export type ImportStart = 'apps' | 'link' | 'file';
+
 /** The section Bots reads the hub again after this time while it shows (THR-278). */
 export const BOTS_POLL_MS = 30_000;
 
@@ -27,6 +30,8 @@ export class BotsState {
   chosen = $state<string | null>(null);
   /** The form of a bot is open: `new` for a new bot, or the ID of the bot it changes. */
   editing = $state<string | null>(null);
+  /** The import of bots is open (THR-292): from the files of another app, from a link, or from an Anima bot file. */
+  importing = $state<ImportStart | null>(null);
   /** The time of the last read: the rows say their times as of it. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- raw and never changed: each read puts a new time in its place
   moment = $state.raw(new Date(0));
