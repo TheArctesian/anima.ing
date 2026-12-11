@@ -342,11 +342,11 @@ that owns the area.
 | SF-NEW-h12window | K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approvalscope | The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
 | SF-NEW-h12approvalorder | K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12volumecall | K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
-| SF-NEW-h12limits | The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
-| SF-NEW-h12netraw | A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
-| SF-NEW-h12rootforms | The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
-| SF-NEW-h12anonvolume | An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: found by the second re-read (2026-12-10) |
+| SF-NEW-h12volumecall | K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-NEW-h12limits | The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-NEW-h12netraw | A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-NEW-h12rootforms | The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-NEW-h12anonvolume | An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
 | SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
 | SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
 | SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
@@ -5757,7 +5757,7 @@ The fix: add "inspect a volume of the container (for the rights above)" to the l
 volume row: "the program reads the driver and the options with the inspect of that volume". A test makes a `local`
 volume with `o=bind` and gets `more_rights`.
 
-State: Open. Found by the second re-read (2026-12-10).
+State: Open: closed by text (2026-12-10): K10 Section 6.4.14 adds the inspect of a volume to the calls and refuses a volume with a driver other than `local` or with any option, with the test of `o=bind`. Code still to prove. Found by the second re-read (2026-12-10).
 
 #### SF-NEW-h12limits: The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium
 
@@ -5788,7 +5788,7 @@ with no limit of processes or of memory (most adopted containers), either refuse
 Section 6.4.14 and let the screen of the setting show "no limit of processes" for it. A test inspects a container
 with `--ulimit rtprio=99` and gets `more_rights`.
 
-State: Open. Found by the second re-read (2026-12-10).
+State: Open: closed by text (2026-12-10): K10 Section 6.4.14 refuses a non-empty `Ulimits`, an `OomScoreAdj` below 0 and a non-empty `CgroupParent`, with the test of `--ulimit rtprio=99`; no limit of processes or of memory is a residual that the screen of the setting shows. Code still to prove. Found by the second re-read (2026-12-10).
 
 #### SF-NEW-h12netraw: A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low
 
@@ -5817,7 +5817,7 @@ The fix: require `CapDrop` to hold `NET_RAW` or `ALL`, or state `NET_RAW` as a r
 adopted containers keep it); permit the default `bridge` only for a container with no Compose project; and require
 the options of a project network to be empty.
 
-State: Open. Found by the second re-read (2026-12-10).
+State: Open: closed by text (2026-12-10): K10 Section 6.4.14 permits the default `bridge` only with no Compose project and a project network only with empty driver options; `NET_RAW` is a residual that the screen of the setting shows. Code still to prove. Found by the second re-read (2026-12-10).
 
 #### SF-NEW-h12rootforms: The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low
 
@@ -5837,7 +5837,7 @@ honesty of the screen.
 The fix: "Only a part before `:` that is one or more digits, with no sign, and whose value is not 0 is shown with no
 note; each other form shows the note." A test has `00`, `-0` and `0000:0`.
 
-State: Open. Found by the second re-read (2026-12-10).
+State: Open: closed by text (2026-12-10): K10 Section 6.4.14 shows no note only for digits with no sign and a value other than 0, with the test of `00`, `-0` and `0000:0`. Code still to prove. Found by the second re-read (2026-12-10).
 
 #### SF-NEW-h12anonvolume: An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note
 
@@ -5854,7 +5854,7 @@ Proof (Docker Engine 29.9.2): `docker create --label com.docker.compose.project=
 The fix: also permit a volume that the engine made for the container (the label `com.docker.volume.anonymous`), with
 the driver `local` and no options; or let "Terminal with more rights" skip only the rule that the screen shows.
 
-State: Open. Found by the second re-read (2026-12-10).
+State: Open: closed by text (2026-12-10): K10 Section 6.4.14 permits an anonymous volume that the engine made (`com.docker.volume.anonymous`), with the driver `local` and no option. Code still to prove. Found by the second re-read (2026-12-10).
 
 ## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
 

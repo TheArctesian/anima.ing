@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-NEW-h12systempaths) and was wider than Section 6.4.4 (SF-NEW-h12lateral); this text has those corrections too, which the second addendum to R-NEW-h12contract records. A re-read of the correction of SF-NEW-h12systempaths comes before the build.
+Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-NEW-h12systempaths) and was wider than Section 6.4.4 (SF-NEW-h12lateral); this text has those corrections too, which the second addendum to R-NEW-h12contract records. A second re-read (2026-12-10, "Second re-read (2026-12-10)") found no High finding; this text has its corrections (the inspect of a volume, the limits, the networks, the forms of root), which the third addendum records. The build comes next.
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -867,15 +867,19 @@ closes the connection. The byte after a `ready` frame is the first byte of the s
 else it refuses it as `more_rights`:
 
 - Each mount is one of: a `tmpfs`; a named volume of the same Compose project, with the driver `local` and no driver
-  options; a bind whose source is exactly `binds/<name>` of the application of the container (Section 6.4.5),
+  options; an anonymous volume that the engine made for the container (the label `com.docker.volume.anonymous`), with
+  the driver `local` and no driver options (SF-NEW-h12anonvolume). The program reads the driver, the options and the
+  labels of each volume with the inspect of that volume; a volume with any option (for example `o=bind`, `device` or
+  `type`) is refused (SF-NEW-h12volumecall); a bind whose source is exactly `binds/<name>` of the application of the container (Section 6.4.5),
   read-only or not; never a bind of a different application. Each other bind is refused, also a read-only one: a Unix socket accepts a connection through a
   read-only mount.
 - `VolumesFrom` is empty.
 - `NetworkMode` is the default, `bridge`, `none` or a network of the same Compose project; never `host`, never
-  `container:<x>` and never a different named network. Each network in the inspection is `bridge`, `none` or a
-  network whose label `com.docker.compose.project` is the project of the container and whose driver is `bridge`, as
-  Section 6.4.4 permits; the program reads the label and the driver with the inspect of that network. A container
-  with no Compose project has only `bridge` or `none`.
+  `container:<x>` and never a different named network. Each network in the inspection is `none`, or a network whose
+  label `com.docker.compose.project` is the project of the container, whose driver is `bridge` and whose driver options
+  are empty (no `gateway_mode` and no other), as Section 6.4.4 permits; the program reads the label, the driver and
+  the options with the inspect of that network. The default `bridge` network is permitted only for a container with
+  no Compose project (SF-NEW-h12netraw).
   `PidMode`, `UTSMode`, `UsernsMode` and `CgroupnsMode` are each empty or `private`. `IpcMode` is empty, `private`,
   `shareable` or `none`; never `host` and never `container:<x>`.
 - `Privileged` is false. `CapAdd`, `Devices`, `DeviceRequests`, `DeviceCgroupRules` and `Sysctls` are each empty.
@@ -889,6 +893,12 @@ else it refuses it as `more_rights`:
   of the container from the root user of the host (for example `/proc/sys/kernel/core_pattern`); a longer list
   passes.
 - `Annotations` is absent or empty, and `Cgroup` is empty.
+- `Ulimits` is empty, `OomScoreAdj` is 0 or more, and `CgroupParent` is empty (SF-NEW-h12limits).
+
+Residuals that the list does not refuse, and that the screen of the setting "Container terminal" shows for each
+container that it permits: a container with no limit of processes (`PidsLimit`) or of memory (`Memory`) can use all of
+them on the machine from the shell; and a container that keeps `NET_RAW` of the default set of capabilities (most
+adopted containers do) lets a root shell send raw packets on its networks (SF-NEW-h12limits, SF-NEW-h12netraw).
 
 The list names each field of `HostConfig` that the program checks. A field of `HostConfig` that the list does not name
 is not checked. Thus the program accepts only the engine API versions for which this list was read against each field
@@ -900,11 +910,13 @@ rule that each such container breaks. The local terminal of the administrator
 (`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths (the defect branch
 `fix/terminal-systempaths` corrects it today); the build
 adds `CgroupnsMode`, the runtime, `Sysctls` and the networks to it. A test inspects a
-container made with `--security-opt systempaths=unconfined` and gets `more_rights` in the program and in the local
-terminal.
+container made with `--security-opt systempaths=unconfined`, one with a `local` volume with `o=bind` and one with
+`--ulimit rtprio=99`, and gets `more_rights` for each in the program and in the local terminal; a test of the user
+has `00`, `-0` and `0000:0`.
 
 **The exec (SF-409, D3).** The program talks to the engine with its own code, through the real socket that it
-resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; inspect a network of the container (for the rights above); ask the state of a path of
+resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; inspect a network of the container and inspect a volume of the
+container (both for the rights above); ask the state of a path of
 the container; create an exec; start an exec; resize an exec; inspect an exec. It does not start the `docker` program
 for a terminal.
 
@@ -920,9 +932,9 @@ for a terminal.
 - `user` of `ready` is the user of the container as the inspection gives it, or `root` when it gives none. A value
   that is not of the form of K4 Section 14.2 is sent as `unknown`. The user is root when it is empty or when its part
   before `:` is `root` or `0` (for example `0:0`, `root:root`, `0:1000`); the screen then says that the shell runs as
-  root. The program cannot map a name to its number with the calls above, so when the part before `:` is a name other
-  than `root`, the screen shows the name and says that the shell can run as root (SF-NEW-h12approvalorder); only a
-  number other than `0` is shown with no such note.
+  root. The program cannot map a name to its number with the calls above. Only a part before `:` that is one or more
+  digits, with no sign, and whose value is not 0 is shown with no note; each other form (a name, `00`, `-0`,
+  `0000:0`) shows the note that the shell can run as root (SF-NEW-h12approvalorder, SF-NEW-h12rootforms).
 
 **The stream on the socket.** After the `ready` frame, each frame on the connection is a 32-bit big-endian length, then one
 byte of kind, then the content. The length counts the byte of kind and the content, and is 1 to 65,537. Kind `0` is

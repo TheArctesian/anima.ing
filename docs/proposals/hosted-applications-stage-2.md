@@ -2509,8 +2509,8 @@ version 0.10 (Section 6.4.14 and the sentences of Sections 2, 3, 6.4.2, 6.4.13, 
 additions of Section 20.10 with the hub code that serves them (CON-002). Next: a read by a reviewer separate from the
 writer, then the build. Nothing of it is built. A separate read of the contract text (2026-12-10, SF-NEW-h12rights to
 SF-NEW-h12stray of [security-findings.md](../security-findings.md)) and a re-read of its corrections (SF-NEW-h12systempaths
-to SF-NEW-h12approvalorder) led to corrections that are only in K4 Section 14, K10 Sections 3 and 6.4.14 and K-E5
-Section 3a (R-NEW-h12approval and the two addenda to R-NEW-h12contract); where this section differs from them, the contracts hold.
+to SF-NEW-h12approvalorder) and a second re-read (SF-NEW-h12volumecall to SF-NEW-h12anonvolume) led to corrections that are only in K4 Section 14, K10 Sections 3 and 6.4.14 and K-E5
+Section 3a (R-NEW-h12approval and the three addenda to R-NEW-h12contract); where this section differs from them, the contracts hold.
 
 The text keeps the decisions:
 

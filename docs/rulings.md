@@ -8243,6 +8243,17 @@ not use it; a user name other than `root` is shown with the note that the shell 
 R-NEW-h12approval over each kind of approval, also `sealed_record.reveal`, is stated in K-E5 Section 3a and in task
 E0-6 T6 of extensions-plan.md.
 
+Third addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a second
+re-read ("Second re-read (2026-12-10)" in [security-findings.md](security-findings.md)) found no High finding and
+closed SF-NEW-h12systempaths. Its corrections only make K10 Section 6.4.14 stricter, within the intent of D3 of R-795
+and of this ruling (CON-001): the program reads each volume with one more read-only call, the inspect of a volume, and
+refuses a volume with a driver other than `local` or with any option; it permits an anonymous volume that the engine
+made, with the driver `local` and no option; it refuses a non-empty `Ulimits`, an `OomScoreAdj` below 0 and a
+non-empty `CgroupParent`; it permits the default `bridge` network only for a container with no Compose project, and a
+project network only with empty driver options; no limit of processes or of memory, and `NET_RAW`, are residuals that
+the screen of the setting shows, not refusals; only a user of digits with no sign and a value other than 0 is shown
+with no note that the shell can run as root.
+
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 
 The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
