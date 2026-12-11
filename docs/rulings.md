@@ -8021,6 +8021,40 @@ It decides:
 It does not decide: enabling a profile on a device, which is a host change of AOS-010; the report of the set and the
 warnings of a device to the hub (K8); the state of spare-computer-os.md as a whole, which stays Draft.
 
+## R-805 — The job `macos` of the gates may run on a Mac of the operator, one VM for each job
+
+The operator, 2026-12-10, in chat with the session that coordinates the work; relayed to the session that builds task
+B8y of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md) and records the ruling. The job `macos` of the
+workflow `gates` takes about 35 minutes on the `macos-15` machines of GitHub, and waits there for capacity. The
+operator chose "New ruling, one VM per job".
+
+It decides:
+
+1. The machines of the operator may run jobs of the workflow `gates` of this repository
+   (`.github/workflows/gates.yml`), also when a train or another workflow of this repository calls it, only while no
+   workflow that starts it has a `pull_request` or `pull_request_target` trigger. A test holds this.
+2. Each such job runs in a new throwaway virtual machine with a new ephemeral just-in-time runner, and the virtual
+   machine is deleted after the one job. Thus PRO-070 still holds: no job of a pull request from a fork runs on a
+   machine of the operator.
+3. A repository variable is the switch. While it is off, or not set, the job runs on the machines of GitHub, as before.
+   While it is on and the machine of the operator is off line, the job waits in the queue; the operator then turns the
+   switch off.
+4. This narrows R-757, question b, option A ("no runner for a public repository") for the workflow `gates` of
+   `TheArctesian/anima.ing` only. The comment of PRO-044 and OD-W18 in `gates.yml` changes to match.
+5. The operator, 2026-12-10, in the same chat, after the Mac build of the nightly waited twice for a `macos-15` machine
+   of GitHub that GitHub did not give ("yes" to the change that lets the nightly Mac build use the Mac): the job
+   `build` of the workflow `nightly` (`.github/workflows/nightly.yml`) for the target `darwin-universal` may also run
+   on the machines of the operator, under points 1 to 3, behind its own repository variable. That job holds the Apple
+   signing certificate and the Apple notary account. They are in the new VM of the one job only, in the temporary
+   keychain of `deploy/bin/nightly-macos`, and are deleted with the VM. The Linux build, the signing of the updater
+   files and the publish stay on the machines of GitHub.
+
+The first build is the job `macos` on one Mac (task B8y): the variable `ANIMA_MAC_RUNNER` and the folder
+`deploy/gate-runner/`. A Linux job on a machine of the operator is a later task.
+
+It does not decide: a runner of Anima (task B2) for this repository, which R-757 still refuses; a job of any other
+workflow on a machine of the operator (the release and TestFlight builds included); a cache that two jobs share.
+
 ## R-792 — The mockup projects-v3 is approved: groups as glass folders, drag to group, the image of a project
 
 The operator, 2026-12-09, first-hand in the chat of the session that made the mockup. PRO-072, PRO-073, PRO-074; tasks
@@ -8282,3 +8316,16 @@ What it changes:
 - OD-HOST-41 needs a change of contract K10 Section 6.4.4 (a network of Docker for each pair of a server and an application, made by the applications program), with a security review. OD-HOST-51 needs a change of the same section for `shm_size`. The owner of the contract makes both under CON-001. This ruling edits no contract; the plan holds a task note for each.
 
 It does not decide: OD-HOST-39, OD-HOST-40, OD-HOST-43 and OD-HOST-44, which other rulings decided; OD-HOST-45.
+
+## R-804 — Bots of Code: the triggers Issue opened and PR opened, and a one-line hub warning
+
+The operator, 2026-12-10, first-hand in the chat of the coordinating session. The coordinating session asked: "Should I add the Issue opened and PR opened triggers and make the warning one line?" The operator answered "yes". The gate of the new triggers is "Who may ask", and a pull request from a fork is excluded: that is the default of the coordinating session, which the operator did not change.
+
+It decides:
+
+1. THR-294 of [agent-threads.md](proposals/agent-threads.md) (Section 4.24) is approved, with task TH225 (Section 6.17).
+2. The change of K1 marked NEW (R-804) in [schema.graphql](../contracts/schema.graphql) is approved under CON-001: the values ISSUE_OPENED and PULL_REQUEST_OPENED of `BotEventKind` and of `BotTriggerKind`.
+3. An issue or a pull request that is opened starts a run only when its author is an account of "Who may ask", compared by the numeric account ID (THR-268). A pull request whose head or base is not the repository of the bot, or whose side is gone, starts no run (it is refused with FORK).
+4. The warning about the load of the hub over the composer of a session (THR-290) is one quiet line: a small warning mark, the short words and the confirmation "I understand". Its whole text stays available to a screen reader and as the title of the line.
+
+It does not decide: other events of GitHub (for example a pull request that is reopened or that gets new commits); the state of agent-threads.md, which stays Direction decided.

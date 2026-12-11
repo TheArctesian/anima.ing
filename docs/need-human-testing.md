@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
@@ -10672,6 +10673,50 @@ computer, as your own user, in a new empty folder. Do not sign in during this te
 
 Result: Open.
 
+## HT-377 — The job `macos` of the gates in a throwaway VM of a Mac (B8y)
+
+Status: Open. Plan: task B8y of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); R-805,
+PRO-070, LOG-007.
+
+Built on the branch `t3/macos-ephemeral-gate-runner`: the `runs-on` of the job `macos` in `.github/workflows/gates.yml`,
+which selects the labels `self-hosted`, `macOS`, `ARM64` and `anima-vm` only while the repository variable
+`ANIMA_MAC_RUNNER` is `on`, and the folder `deploy/gate-runner/` (`build-image`, `prepare-vm`, `run-jobs` and a
+LaunchAgent). The tests read the workflow files: the label for each value of the variable, and no `pull_request`
+trigger in a workflow that calls the gates. They did not run a VM, ask GitHub for a runner configuration, run a job on
+the Mac or measure a time. The scripts ran on no Mac. Do the steps on the Mac, from the root of a checkout of the
+branch. Do not set the variable before step 3.
+
+1. Do steps 1 to 3 of "Install" in [deploy/gate-runner/README.md](../deploy/gate-runner/README.md). Expected:
+   `build-image: anima-gate-base is ready`, and `tart list` shows `anima-gate-base`.
+2. Write down the time of the job `macos` of the last run of `gates` on `dev` that ran it on `macos-15`: open the
+   run in the Actions page of the repository, or run `gh run list --workflow gates.yml --branch dev --limit 5`
+   and `gh run view <run id>`.
+3. Run `sh deploy/gate-runner/run-jobs --once` in a terminal. In a second terminal run
+   `gh variable set ANIMA_MAC_RUNNER --body on --repo TheArctesian/anima.ing` and then
+   `gh workflow run gates.yml --ref t3/macos-ephemeral-gate-runner --repo TheArctesian/anima.ing`. Expected: the first
+   terminal shows `runner anima-gate-... waits for a job`. If the job `macos` is skipped because the branch needs no
+   Mac tests, run the workflow for `dev` instead (`--ref dev`).
+4. Open the run. Expected: the job `macos` shows the runner name `anima-gate-...` and the labels of the Mac, and it
+   passes. The first terminal does not show the runner configuration (a long base64 value). Check the log file too
+   if the LaunchAgent ran it.
+5. When the job ends, expected in the first terminal: `ended with status 0` and `deleted anima-gate-...`; the script
+   stops. `tart list` shows only `anima-gate-base`, and
+   `gh api repos/TheArctesian/anima.ing/actions/runners --jq '.runners[].name'` shows no `anima-gate-...` runner.
+6. Write down the time of the job `macos` and compare it with step 2.
+7. Run `gh variable set ANIMA_MAC_RUNNER --body off --repo TheArctesian/anima.ing` and
+   `gh workflow run gates.yml --ref dev --repo TheArctesian/anima.ing`, with no `run-jobs` running. Expected: the job
+   `macos` runs on a machine of GitHub with the label `macos-15`, and does not wait for the Mac.
+8. If you keep the Mac runner, do steps 5 and 6 of "Install" in the README, and set the variable to `on` again.
+9. The nightly Mac build (R-805, point 5), only after this change is on `main`: with the LaunchAgent
+   running, run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body on --repo TheArctesian/anima.ing` and
+   `gh workflow run staging.yml --repo TheArctesian/anima.ing`. Expected: the job
+   `nightly / build (darwin-universal, ...)` shows the runner name `anima-gate-...`, notarization is accepted, the
+   jobs `nightly / sign` and `nightly / publish` pass, and `tart list` shows only `anima-gate-base` after the job.
+   The job `nightly / build (linux-x86_64, ...)` still runs on `ubuntu-22.04`.
+10. Run `gh variable set ANIMA_MAC_NIGHTLY_RUNNER --body off --repo TheArctesian/anima.ing` if you do not keep it.
+
+Result: Open.
+
 ## HT-368 — The glass folders and the drag of projects on real screens (PL3)
 
 Status: Open. Plan: task PL3 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md); PRO-072, PRO-073,
@@ -10984,3 +11029,39 @@ repositories, and Claude Code installed on a node.
     popovers stay in the window, and each control has a target of at least 44 px on the phone.
 
 Result: Open.
+
+## HT-376 — The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225)
+
+Status: Open. Related: TH225 of [agent-threads.md](proposals/agent-threads.md), THR-294, ruling R-804 of
+[rulings.md](rulings.md), version 8 of the mockup [code-bots](mockup/code-bots/index.html).
+
+Built on the branch `bots/th225-opened-triggers`: the read of the opened issues and pull requests and of the sides of the
+newest pull requests in `crates/hub/src/fleet/bots/events/` and `crates/providers/github/src/live/activity.rs`, migration
+1106, the choices of `anima code bot make` and `change` and of the MCP tools, the toggles "Issue opened" and "PR opened" of
+the form in `apps/client/src/lib/code/bots/form/RunsWhen.svelte`, and the warning of the load of the hub as one line in
+`apps/client/src/lib/code/sessions/start/SessionStart.svelte`. The tests used a loopback GitHub with invented answers. They
+did not prove: the answers of the real GitHub API (the list of issues and the list of pull requests with their sides), a
+real fork, the time of the read (60 seconds), and the look of the line and the toggles in the Tauri window.
+
+Do these steps with a hub that can read a test repository through its GitHub App, a second GitHub account that is not in
+"Who may ask", and a fork of the test repository that the second account owns.
+
+1. In Code, make a bot on the test repository with the toggles "Issue opened" and "PR opened" on, add your own GitHub
+   account to "Who may ask", and confirm its terms. Expected: the form shows the toggles "Issue opened" and "PR opened"
+   beside "@mentioned", "Labelled" and "CI fails".
+2. With your own account, open an issue in the test repository. Wait two minutes. Expected: the Home of the bot shows a
+   trigger "Issue opened" for `issue#<number>` that started a run or waits for one, with your login.
+3. With your own account, push a branch to the test repository and open a pull request from it. Wait two minutes.
+   Expected: a trigger "PR opened" for `pull#<number>` that started a run or waits for one.
+4. With the second account, open an issue and a pull request from a branch of the test repository (or ask a person
+   with write access to do so). Wait two minutes. Expected: each is a trigger that is Refused, "Not on the list", with
+   the login of the second account; no run starts.
+5. With your own account, open a pull request from the fork into the test repository. Wait two minutes. Expected: a
+   trigger "PR opened" that is Refused with the reason Fork; no run starts.
+6. Make a second bot like the first and do not confirm its terms. With your own account, open an issue, and wait until
+   the Home of the second bot shows its trigger as waiting for the terms. Edit the text of the issue, then confirm the
+   terms. Expected: the trigger is refused with "Edited", and no run gets the text.
+7. Press the "+" of Sessions and choose the hub or Any device. Expected: one quiet line over the composer, with a small
+   warning mark, "A session on the hub can make the hub slow." and the check box "I understand"; no box with a border.
+   Hover the line. Expected: the whole text of the warning shows. Send with the box not checked. Expected: the send is
+   refused with words.

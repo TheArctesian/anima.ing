@@ -96,9 +96,10 @@ words!(
 );
 
 words!(
-    /// The events of GitHub that start a run (OD-THR129, R-765).
+    /// The events of GitHub that start a run (OD-THR129, R-765; THR-294).
     EventKind as "BotEventKind" {
         Mention = "mention", Label = "label", FailedWorkflowRun = "failed_workflow_run",
+        IssueOpened = "issue_opened", PullRequestOpened = "pull_request_opened",
     }
 );
 
@@ -106,19 +107,20 @@ words!(
     /// What started a trigger.
     TriggerKind as "BotTriggerKind" {
         Schedule = "schedule", Mention = "mention", Label = "label",
-        FailedWorkflowRun = "failed_workflow_run", Manual = "manual",
+        FailedWorkflowRun = "failed_workflow_run", IssueOpened = "issue_opened",
+        PullRequestOpened = "pull_request_opened", Manual = "manual",
     }
 );
 
 impl TriggerKind {
     /// Whether a trigger of this kind with this outcome names its author in K1
-    /// (`BotTrigger.author`): a mention, a label, and a refused failed workflow run, which names
-    /// the account that caused the run (R-769). A schedule, a run by hand and a failed
-    /// run that was not refused have none.
+    /// (`BotTrigger.author`): a mention, a label, an opened issue or pull request (THR-294), and a
+    /// refused failed workflow run, which names the account that caused the run (R-769). A
+    /// schedule, a run by hand and a failed run that was not refused have none.
     #[must_use]
     pub const fn names_author(self, outcome: TriggerOutcome) -> bool {
         match self {
-            Self::Mention | Self::Label => true,
+            Self::Mention | Self::Label | Self::IssueOpened | Self::PullRequestOpened => true,
             Self::FailedWorkflowRun => matches!(outcome, TriggerOutcome::Refused),
             Self::Schedule | Self::Manual => false,
         }

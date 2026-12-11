@@ -1,10 +1,13 @@
 //! Which events of the activity of one repository concern one bot (THR-267, OD-THR129): a
-//! mention of its handle in a new comment or a new issue or pull request, its label added, and
-//! a failed workflow run. Each event gets a key from GitHub's numeric ID, a reference that the
-//! hub makes, and the numeric account that asked (THR-268). Pure.
+//! mention of its handle in a new comment or a new issue or pull request, its label added, a
+//! failed workflow run, and an issue or a pull request that was opened (THR-294). Each event gets
+//! a key from GitHub's numeric ID, a reference that the hub makes, and the numeric account that
+//! asked (THR-268). Pure.
 
 use chrono::{DateTime, TimeDelta, Utc};
-use provider_github::live::activity::{Account, Comment, FailedRun, Labeled, Opened, Thread};
+use provider_github::live::activity::{
+    Account, Comment, FailedRun, Labeled, Opened, PullSides, Thread,
+};
 
 use super::mention::mentions;
 use crate::fleet::bots::model::{Bot, EventKind, TriggerKind};
@@ -22,7 +25,10 @@ pub(in crate::fleet::bots) struct Activity {
     pub opened: Vec<Opened>,
     pub labeled: Vec<Labeled>,
     pub failed: Vec<FailedRun>,
-    /// GitHub's numeric ID of the repository of the bot: the head of a failed run must be it.
+    /// The sides of the newest pull requests, read only for a bot that listens to an opened one.
+    pub pulls: Vec<PullSides>,
+    /// GitHub's numeric ID of the repository of the bot: the head of a failed run and both sides
+    /// of an opened pull request must be it.
     pub repository: Option<u64>,
     /// An event before this time is not an event: [`HORIZON`] before the read. The hub forgets
     /// the key of a used event after it (TH198, finding 3), so an older one must not count again.
@@ -59,7 +65,8 @@ pub(in crate::fleet::bots) struct Event {
     /// account that started the attempt of the failed run.
     pub asker: Option<i64>,
     pub asker_login: Option<String>,
-    /// The head of a failed run is not in the repository (OD-THR129).
+    /// The head of a failed run, or a side of an opened pull request, is not in the repository
+    /// (OD-THR129, THR-294).
     pub from_fork: bool,
     pub at: DateTime<Utc>,
 }
@@ -110,6 +117,7 @@ pub(in crate::fleet::bots) fn events_for(bot: &Bot, activity: &Activity) -> Vec<
     if listens(EventKind::FailedWorkflowRun) {
         events.extend(failed(activity, born));
     }
+    events.extend(opened(bot, activity, born));
     events.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.key.cmp(&b.key)));
     events
 }
@@ -176,6 +184,52 @@ fn failed(activity: &Activity, born: DateTime<Utc>) -> Vec<Event> {
                 from_fork,
                 at: run.updated_at,
             }
+        })
+        .collect()
+}
+
+/// Whether the pull request `number` comes from a fork: its head or its base is not the repository
+/// of the bot, or a side is gone. `None` when the page of sides does not name it.
+fn pull_from_fork(activity: &Activity, number: u64) -> Option<bool> {
+    let sides = (activity.pulls.iter()).find(|sides| sides.number == number)?;
+    let ours = activity.repository.is_some();
+    Some(
+        !ours
+            || sides.head_repository != activity.repository
+            || sides.base_repository != activity.repository,
+    )
+}
+
+/// Each issue and each pull request that was opened, for the kinds that `bot` listens to
+/// (THR-294). The opening asks, so its author is the asker; a pull request from a fork is
+/// refused, and one that the page of sides does not name starts nothing. An edited text is not
+/// left out here: the runner reads it again and refuses it with `EDITED`, so the Home shows it.
+/// The key is the key of a mention in the same text, so one opening starts at most one run.
+fn opened(bot: &Bot, activity: &Activity, born: DateTime<Utc>) -> Vec<Event> {
+    let listens = |kind| bot.definition.events.contains(&kind);
+    (activity.opened.iter())
+        .filter(|o| o.created_at >= born)
+        .filter_map(|o| {
+            let (kind, from_fork) = match o.on {
+                Thread::Issue(_) if listens(EventKind::IssueOpened) => {
+                    (TriggerKind::IssueOpened, false)
+                }
+                Thread::Pull(number) if listens(EventKind::PullRequestOpened) => (
+                    TriggerKind::PullRequestOpened,
+                    pull_from_fork(activity, number)?,
+                ),
+                Thread::Issue(_) | Thread::Pull(_) => return None,
+            };
+            let (asker, asker_login) = asked(&o.author);
+            Some(Event {
+                key: format!("opened:{}", o.id),
+                kind,
+                reference: reference(o.on),
+                asker,
+                asker_login,
+                from_fork,
+                at: o.created_at,
+            })
         })
         .collect()
 }
