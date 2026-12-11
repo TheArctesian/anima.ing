@@ -31,7 +31,7 @@ pub const MOST_FILES: usize = 200;
 /// The most bytes of one file.
 pub const MOST_FILE_BYTES: usize = 256 * 1024;
 /// The most bytes of all the files of one import.
-pub const MOST_BYTES: usize = 2 * 1024 * 1024;
+pub const MOST_BYTES: usize = 900 * 1024;
 /// The most drafts of one import: a profile can hold many jobs.
 const MOST_DRAFTS: usize = 200;
 
@@ -43,7 +43,7 @@ pub enum Refused {
     TooManyFiles,
     #[error("Send files of at most 256 KiB each.")]
     FileTooLarge,
-    #[error("Send at most 2 MiB of files in all.")]
+    #[error("Send at most 900 KiB of files in all.")]
     TooManyBytes,
     #[error("Give each file a relative path with no '..' and no control character.")]
     BadPath,

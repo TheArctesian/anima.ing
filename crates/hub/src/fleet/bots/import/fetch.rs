@@ -163,7 +163,7 @@ impl Gathered {
                 self.skip(path, "larger than 256 KiB");
             }
             Ok(FileRead::Text { text, .. }) if self.bytes + text.len() > MOST_BYTES => {
-                self.skip(path, "not read: more than 2 MiB in all");
+                self.skip(path, "not read: more than 900 KiB in all");
             }
             Ok(FileRead::Text { text, .. }) => {
                 self.bytes += text.len();

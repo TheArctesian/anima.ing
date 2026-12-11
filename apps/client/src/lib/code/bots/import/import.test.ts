@@ -37,7 +37,7 @@ it('THR-292: a choice with no definition, too many files or too many bytes is re
   const many = Array.from({ length: 201 }, (_, index) => ({ path: `agents/${String(index)}.md`, size: 1 }));
   expect(pickFiles(many, claude).ok).toBe(false);
   const heavy = Array.from({ length: 9 }, (_, index) => ({ path: `agents/${String(index)}.md`, size: MOST_FILE_BYTES }));
-  expect(pickFiles(heavy, claude)).toEqual({ ok: false, words: 'The files hold more than 2 MiB in all: choose a smaller folder.' });
+  expect(pickFiles(heavy, claude)).toEqual({ ok: false, words: 'The files hold more than 900 KiB in all: choose a smaller folder.' });
 });
 
 it('THR-292: a link is read only from GitHub, and its folder names its source', () => {

@@ -33,10 +33,10 @@ export const IMPORT_SOURCES: readonly SourceApp[] = [
 /** The sources whose files name the program of a bot; the others give Claude Code, which the review offers to change. */
 export const NAMES_PROGRAM: ReadonlySet<BotImportSource> = new Set(['CLAUDE_CODE_AGENT', 'CODEX_AGENT', 'GITHUB_WORKFLOW', 'ANIMA']);
 
-/** The limits of K1 `BotImportFile`: at most 200 files, 256 KiB each and 2 MiB in all. */
+/** The limits of K1 `BotImportFile`: at most 200 files, 256 KiB each and 900 KiB in all. */
 export const MOST_FILES = 200;
 export const MOST_FILE_BYTES = 256 * 1024;
-export const MOST_BYTES = 2 * 1024 * 1024;
+export const MOST_BYTES = 900 * 1024;
 
 export interface ChosenFile {
   readonly path: string;
@@ -58,7 +58,7 @@ export function pickFiles(files: readonly ChosenFile[], info: SourceApp): FilePi
   if (kept.length === 0) return { ok: false, words: `No ${info.ends.join(' or ')} file of ${info.name} is in what you chose.` };
   if (kept.length > MOST_FILES) return { ok: false, words: `${String(kept.length)} files: choose a folder with at most ${String(MOST_FILES)}.` };
   const bytes = kept.reduce((sum, file) => sum + file.size, 0);
-  if (bytes > MOST_BYTES) return { ok: false, words: 'The files hold more than 2 MiB in all: choose a smaller folder.' };
+  if (bytes > MOST_BYTES) return { ok: false, words: 'The files hold more than 900 KiB in all: choose a smaller folder.' };
   return { ok: true, paths: kept.map((file) => file.path) };
 }
 

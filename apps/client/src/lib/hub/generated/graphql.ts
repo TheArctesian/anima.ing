@@ -339,7 +339,7 @@ export type BotEventKind =
   /** The handle in a comment of an issue or a pull request, by an account of 'Who may ask'. */
   | 'MENTION';
 
-/** NEW (R-NEW-botform). One file of the source, by its path relative to the folder that the person chose. At most 200 files, 256 KiB each and 2 MiB in all, else VALIDATION. The hub never stores it and no log holds it (THR-280). */
+/** NEW (R-NEW-botform). One file of the source, by its path relative to the folder that the person chose. At most 200 files, 256 KiB each and 900 KiB in all, so that the request stays under the 1 MiB limit of the hub, else VALIDATION. The hub never stores it and no log holds it (THR-280). */
 export type BotImportFile = {
   path: string;
   text: string;
