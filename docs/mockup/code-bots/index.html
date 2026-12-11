@@ -261,7 +261,9 @@ table.tbl th { color: #a4a8b0; font-weight: 500; }
 .v8 .v-start h4 { margin: 0; text-align: center; font-size: 28px; font-weight: 400; }
 .v8 .v-start h4 u { text-decoration: none; border-bottom: 1px dotted var(--text-tertiary); font-weight: 500; }
 .v8 .v-start .sub2 { text-align: center; font-size: 13px; color: var(--text-tertiary); margin-top: -6px; }
-.v8 .v-warnbox { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--warning); border-radius: var(--radius); font-size: 13px; }
+.v8 .v-warnline { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.v8 .v-warnline .w { color: var(--warning); }
+.v8 .v-warnline .ok { color: var(--text); }
 .v8 .v-comp { border: 1px solid var(--border-subtle); border-radius: var(--radius); background: var(--surface-raised); padding: 16px 8px 8px; }
 .v8 .v-comp .ph { color: var(--text-tertiary); padding: 0 8px 20px; }
 .v8 .v-comp .bar { display: flex; gap: 6px; align-items: center; }
@@ -557,7 +559,7 @@ line; a session whose node is down opens to "On &lt;node&gt;, which is down", an
 <div class="v-ta">Write the release notes from the merged pull requests of the week, and open a PR with them.</div>
 <div class="v-chips"><span class="v-chip"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code</span><span class="v-chip sel"><svg class="i"><use href="#server"/></svg><span class="q">on</span>The hub</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>Choose a repository</span></div>
 <div class="v-lbl">Runs when</div>
-<div><span class="v-tog on">@mentioned</span><span class="v-tog">Labelled</span><span class="v-tog">CI fails</span><span class="v-tog"><svg class="i"><use href="#clock"/></svg>On a schedule…</span></div>
+<div><span class="v-tog on">@mentioned</span><span class="v-tog">Labelled</span><span class="v-tog">CI fails</span><span class="v-tog">Issue opened</span><span class="v-tog">PR opened</span><span class="v-tog"><svg class="i"><use href="#clock"/></svg>On a schedule…</span></div>
 <div class="v-note">Anima.ing starts the Claude Code you installed, signed in with your own account. Claude plans are meant for one person's ordinary use. For heavy or unattended runs, Anthropic recommends an API key.</div>
 <div class="v-foot"><span class="ghost"><svg class="i"><use href="#files"/></svg>Template</span><span class="ghost">Workers 2 <svg class="i"><use href="#down"/></svg></span><span class="end"><span class="v-btn2">Cancel</span><span class="v-cta">Create <kbd>Ctrl ↵</kbd></span></span></div>
 </div>
@@ -586,21 +588,21 @@ line; a session whose node is down opens to "On &lt;node&gt;, which is down", an
 <div class="v-pane"><div class="v-start">
 <h4>What should we build on <u>Any device</u>?</h4>
 <div class="sub2">The hub makes a worktree of the repository for the session.</div>
-<div class="v-warnbox"><span>☐</span><span>A session on the hub uses the processor and the memory of the hub, which also runs the database and the hub program. On this hub, a session can make the hub slow. I understand this.</span></div>
+<div class="v-warnline"><span class="w">⚠</span><span>A session on the hub can make the hub slow.</span><span class="ok">☐ I understand</span></div>
 <div class="v-comp"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="bar"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="v-chip"><svg class="i"><use href="#grid"/></svg><span class="q">on</span>Any device</span><span class="v-chip"><svg class="i"><use href="#branch"/></svg>acme/anima</span><span class="model"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="v-round"><svg class="i"><use href="#up"/></svg></span></div></div>
 </div></div>
 </div></div>
 <figcaption><b>Making bots and starting sessions (version 8, built: TH223).</b> The "+" of Bots opens a menu: Start from scratch,
 Open a bot file (an Anima bot file, in place of a list of templates), From a link (a GitHub file or folder) and Import from another
 app. New bot is a sheet: the mark and the name, the handle on GitHub, What it does, then the chips Program, Runs on and Repository,
-the toggles of Runs when (@mentioned, Labelled, CI fails, On a schedule…, which opens the time, the days and the zone), the terms
+the toggles of Runs when (@mentioned, Labelled, CI fails, Issue opened, PR opened (THR-294), On a schedule…, which opens the time, the days and the zone), the terms
 in one quiet paragraph, and a footer with Template, Workers (with the caution at 16), Cancel and Create (Ctrl or ⌘ and Enter).
 Runs on lists Any device, the hub with its state, then the nodes by name with their state; a node then offers its folders of the
 repository. Repository groups the repositories by project group, Ungrouped last, with search; an archived or gone repository is not
 listed. The import reads the files of ten apps from this computer, a repository or a link; the review sets one repository and one
 place for all, a name for each, and shows what comes across and what stays behind. The start of a session has no dialog: the "+" of
 Sessions opens the composer with Runs on and Repository beside the paperclip; on the hub or any device the warning of the load of
-the hub must be checked first. The program is the composer's own model picker, with the default model of each program.</figcaption></figure>
+the hub is one quiet line over the composer (a small warning mark, the short words, "I understand"), which must be checked first (THR-294). The program is the composer's own model picker, with the default model of each program.</figcaption></figure>
 
 <figure><p class="label">Phone · 430 × 932 · the Code tab, and a thread</p><div class="row3"><div class="app phone">
 <div class="sbar">9:41</div>

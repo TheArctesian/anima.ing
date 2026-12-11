@@ -90,6 +90,15 @@ pub struct FailedRun {
     pub updated_at: DateTime<Utc>,
 }
 
+/// The repositories of the two sides of one pull request, for the gate of an opened pull request
+/// (THR-294): a head in a different repository than the base, or a gone one, is a fork.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PullSides {
+    pub number: u64,
+    pub head_repository: Option<u64>,
+    pub base_repository: Option<u64>,
+}
+
 fn stamp(at: DateTime<Utc>) -> String {
     at.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
@@ -123,6 +132,16 @@ pub fn opened_request(repository: &str, since: DateTime<Utc>) -> Result<Request,
         ("since", since.as_str()),
     ];
     get(repository, "/issues", &filters, Some(1))
+}
+
+/// `GET /repos/{o}/{r}/pulls`: the newest 100 pull requests by the time they were opened, in each
+/// state.
+///
+/// # Errors
+/// A [`Problem`] when the repository name cannot go into a path.
+pub fn pulls_request(repository: &str) -> Result<Request, Problem> {
+    let filters = [("state", "all"), ("sort", "created"), ("direction", "desc")];
+    get(repository, "/pulls", &filters, Some(1))
 }
 
 /// `GET /repos/{o}/{r}/issues/events`: the newest 100 events of the issues and pull requests.
@@ -318,6 +337,34 @@ pub fn failed_runs_parse(response: &Response<'_>) -> Result<Vec<FailedRun>, Prob
             started_by: account(raw.triggering_actor.or(raw.actor)),
             created_at: raw.created_at,
             updated_at: raw.updated_at,
+        })
+        .collect())
+}
+
+#[derive(Deserialize)]
+struct RawSide {
+    repo: Option<RepositoryId>,
+}
+
+#[derive(Deserialize)]
+struct RawPull {
+    number: u64,
+    head: RawSide,
+    base: RawSide,
+}
+
+/// Only the number and the repository of each side: no text of GitHub.
+///
+/// # Errors
+/// A [`Problem`] when the status is not 200 or the body is not a list of pull requests.
+pub fn pulls_parse(response: &Response<'_>) -> Result<Vec<PullSides>, Problem> {
+    let raw: Vec<RawPull> = read(response, "pull requests")?;
+    Ok(raw
+        .into_iter()
+        .map(|raw| PullSides {
+            number: raw.number,
+            head_repository: raw.head.repo.map(|repository| repository.id),
+            base_repository: raw.base.repo.map(|repository| repository.id),
         })
         .collect())
 }

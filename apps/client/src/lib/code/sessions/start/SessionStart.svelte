@@ -1,5 +1,6 @@
 <script lang="ts">
   import Card from '../../composer/Card.svelte';
+  import CodeIcon from '../../icons/CodeIcon.svelte';
   import { FIRST_CHOICE, type DraftChoice } from '../../draft/choice';
   import { osOfPlatform } from '../../node-choice/nodes';
   import PlacePicker from '../../pickers/PlacePicker.svelte';
@@ -9,7 +10,7 @@
   import type { StartChoices } from '../api';
   import type { SessionsState } from '../sessions.svelte';
   import { startEngine } from './engine';
-  import { ANY, HUB_LOAD_COPY, hubPlaced, offeredProject, startedWords, startInput, startOffers, type StartDraft } from './start';
+  import { ANY, HUB_LOAD_COPY, HUB_LOAD_LINE, hubPlaced, offeredProject, startedWords, startInput, startOffers, type StartDraft } from './start';
 
   interface Props {
     sessions: SessionsState;
@@ -88,10 +89,16 @@
       <p class="sub">{placed ? 'The hub makes a worktree of the repository for the session.' : 'The session runs in the folder that the node offers.'}</p>
     </div>
     {#if placed}
-      <label class="load">
-        <input type="checkbox" checked={start.hubLoad} onchange={(event) => (start = { ...start, hubLoad: event.currentTarget.checked })} />
-        <span>{HUB_LOAD_COPY} I understand this.</span>
-      </label>
+      <!-- The load of the hub (THR-290) as one quiet line: the mark, the short words, the confirmation; the whole copy is its title. -->
+      <p class="load" title={HUB_LOAD_COPY}>
+        <CodeIcon name="triangle-alert" />
+        <span class="why">{HUB_LOAD_LINE}</span>
+        <label class="confirm">
+          <input type="checkbox" checked={start.hubLoad} aria-describedby="hub-load-copy" onchange={(event) => (start = { ...start, hubLoad: event.currentTarget.checked })} />
+          I understand
+        </label>
+        <span id="hub-load-copy" class="copy">{HUB_LOAD_COPY}</span>
+      </p>
     {/if}
     {#if done !== null}<p class="done" role="status">{done}</p>{/if}
     {#key sessions}<Card {engine} title="New session" {chips} />{/key}
@@ -163,13 +170,48 @@
   .load {
     display: flex;
     gap: var(--space-2);
-    align-items: flex-start;
-    padding: var(--space-3);
-    border: var(--border-thin) solid var(--status-degraded);
-    border-radius: var(--radius-md);
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--code-text-meta);
+    white-space: nowrap;
+  }
+
+  .load :global(.code-icon) {
+    flex: none;
+    inline-size: var(--code-icon-small);
+    block-size: var(--code-icon-small);
+    color: var(--status-degraded);
+  }
+
+  .why {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .confirm {
+    display: inline-flex;
+    flex: none;
+    gap: var(--space-1);
+    align-items: center;
     color: var(--text);
-    font-size: var(--code-text-small);
-    line-height: var(--leading-normal);
+    cursor: pointer;
+  }
+
+  .confirm input {
+    margin: 0;
+  }
+
+  /* The whole copy for a screen reader only: the line shows its short words. */
+  .copy {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .load input {
