@@ -18,6 +18,8 @@ export const KIND_WORDS: Readonly<Record<BotTriggerKind, string>> = {
   MENTION: 'Mention',
   LABEL: 'Label',
   FAILED_WORKFLOW_RUN: 'Failed run',
+  ISSUE_OPENED: 'Issue opened',
+  PULL_REQUEST_OPENED: 'PR opened',
   MANUAL: 'Run by hand',
 };
 
@@ -98,14 +100,18 @@ export const EVENT_CHIPS: Readonly<Record<BotEventKind, string>> = {
   MENTION: '@mentioned',
   LABEL: 'Labelled',
   FAILED_WORKFLOW_RUN: 'CI fails',
+  ISSUE_OPENED: 'Issue opened',
+  PULL_REQUEST_OPENED: 'PR opened',
 };
 
-/** The words of one event of GitHub that starts a run (THR-267, OD-THR129). */
+/** The words of one event of GitHub that starts a run (THR-267, OD-THR129, THR-294). */
 export function eventWords(kind: BotEventKind, handle: string): string {
   switch (kind) {
     case 'MENTION': return `A comment that names ${handle}`;
     case 'LABEL': return `The label ${handle.replace(/^@/, '')} on an issue or a pull request`;
     case 'FAILED_WORKFLOW_RUN': return 'A failed workflow run on a branch of the repository';
+    case 'ISSUE_OPENED': return 'An issue opened in the repository';
+    case 'PULL_REQUEST_OPENED': return 'A pull request opened in the repository, not from a fork';
   }
 }
 

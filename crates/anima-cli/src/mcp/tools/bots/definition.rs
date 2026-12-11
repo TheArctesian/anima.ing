@@ -38,6 +38,8 @@ pub enum EventInput {
     Mention,
     Label,
     FailedWorkflowRun,
+    IssueOpened,
+    PullRequestOpened,
 }
 
 /// A node and its folder.
