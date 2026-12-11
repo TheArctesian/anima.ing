@@ -2,6 +2,8 @@
 //! both programs: a marker planted in each prompt, reply and tool text must reach a read and no
 //! reference.
 
+// The poll tests keep a daemon token, which on macOS goes to the login Keychain; like the push tests, they run on Linux.
+#[cfg(target_os = "linux")]
 mod poll;
 
 use std::fmt::Write as _;

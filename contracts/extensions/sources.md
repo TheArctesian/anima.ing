@@ -35,6 +35,28 @@ pub struct Problem { pub code: &'static str, pub subject: String, pub message: S
 pub struct Normalised<R> { pub records: Vec<R>, pub state: serde_json::Value, pub problems: Vec<Problem> }
 ```
 
+### 1a. A read-only query and an asset (R-794, 2026-12-10)
+
+A `Request` has one of three targets. The two below are the only ways that a provider reaches past a `GET` below `api_base`:
+
+```rust
+pub enum Target { Path, Query { document: &'static str, variables: serde_json::Value }, Asset { url: String } }
+pub struct Request { pub method: Method, pub path: String, pub query: Vec<(String, String)>, pub target: Target }
+impl Request {
+    pub fn get(path: &str, query: &[(&str, &str)]) -> Result<Self, RequestError>; // Target::Path, as before
+    pub fn graphql(document: &'static str, variables: serde_json::Value) -> Self;   // Target::Query
+    pub fn asset(url: &str, hosts: &[&str]) -> Result<Self, RequestError>;         // Target::Asset
+}
+pub struct Declaration { /* as Section 1, and: */
+    pub queries: &'static [&'static str],      // the only documents that the transport sends
+    pub asset_hosts: &'static [&'static str],  // the only hosts of an asset
+}
+```
+
+- **Query.** The transport sends `POST {api_base}/graphql` with the token of the account and the JSON body `{"query": document, "variables": variables}`. It refuses a document that is not, byte for byte, in `Declaration.queries`. The client limits of Section 7 apply (no redirect, `https` only, 20 s, 8 MiB). A GraphQL answer with `errors` goes to the normaliser like any other body. A test of each provider checks that each listed document starts with `query` and holds no `mutation` and no `subscription`, so the sync stays read-only (PRJ-017).
+- **Asset.** `Request::asset` refuses an address that is not `https`, that holds a user or a password, or whose host is not, in lower case, in `hosts`; the transport checks the host against `Declaration.asset_hosts` again. The transport sends a `GET` with no `Authorization` header and no header of the source, with `Accept: image/png, image/jpeg, image/gif, image/webp`. Before it connects, it resolves the host one time and passes each address through the address policy of the hub (as Section 7b); the connection goes only to a checked address. No redirect, 20 s, and a body cap of 1 MiB: past the cap the normaliser gets `Body::TooLarge`. The address can hold a token of a private repository: the hub never writes it to a log, an audit entry, an event or a GraphQL answer. It is never in the stored slice: the provider keeps it under the key `volatile` of its slice (below), and a queued fetch whose address is gone at the start of a run goes back into the query batch.
+- **GitHub.** `queries` holds one document: `query Previews($ids: [ID!]!) { nodes(ids: $ids) { ... on Repository { id usesCustomOpenGraphImage openGraphImageUrl } } }`, for at most 100 node IDs of the listing. `asset_hosts` holds only `repository-images.githubusercontent.com`. The provider asks for the image of a repository only when `usesCustomOpenGraphImage` is true and the address is not the one of its last copy. It keeps the bytes only when they start as PNG, JPEG, GIF or WebP; else the repository gets a problem with fixed words and no copy.
+
 ### Registration (can the hub make the App?) (operator, 2026-11-14; ruling number to be assigned)
 
 `AppKey` gains one field, `registration: Option<Registration>`. `None` means the provider cannot make its own App, and only the manual connect (`connectGithubApp`, `--from-file`) exists for it. GitHub's declaration sets `Some`.
@@ -109,7 +131,7 @@ Obligations on an intake: SRC-011 (keep the provider's original record beside th
 
 ## 4. Sync state (SRC-004)
 
-`sources.accounts.sync_state` is one JSON object. Its top-level keys are `Intake::slice_key()` values. The engine gives an intake only `sync_state[slice_key]` (or `{}`) and writes back only that key. Engine bookkeeping is in columns, never in the JSON. Every slice has `"v": <int>`; a provider that reads an unknown `v` starts from `{}`.
+`sources.accounts.sync_state` is one JSON object. Its top-level keys are `Intake::slice_key()` values. The engine gives an intake only `sync_state[slice_key]` (or `{}`) and writes back only that key. Engine bookkeeping is in columns, never in the JSON. Every slice has `"v": <int>`; a provider that reads an unknown `v` starts from `{}`. The top-level key `volatile` of a slice is never stored (R-794, after the security review of task PL4): the engine removes it before each write of the slice (`source_exchange::stored_slice`) and keeps it only in the memory of the current run. A provider puts there what must not rest in the database, such as an asset address that can hold a token, and finds it gone at the start of the next run.
 
 ## 5. Tables (schema `sources`, migrations 2000–2019)
 

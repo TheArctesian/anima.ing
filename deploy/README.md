@@ -338,6 +338,33 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
   are placeholders until task TH219. A hub on a slice that is too small for a run still starts a runner;
   it takes no run (`TOO_SMALL`).
 
+### The one-click hub on Linux: the wall needs a user namespace
+
+The one-click hub (`anima-local-hub`) has no runner. The daemon of the same computer runs its agent
+work, and starts each agent program behind `bwrap` (R-782, task TH220, K12 Section 14). `bwrap` runs
+as the person, so it needs an unprivileged user namespace. When the system refuses one, no agent
+program starts on that computer, and the log of the daemon says: "the wall cannot start on this
+computer: the system refuses bwrap a user namespace". A program never starts without the wall.
+
+Ubuntu from version 24.04 refuses them through AppArmor (`kernel.apparmor_restrict_unprivileged_userns`
+is 1). To find out, run `sysctl kernel.apparmor_restrict_unprivileged_userns` and
+`bwrap --dev-bind / / --unshare-pid -- true`. The second command fails with "setting up uid map:
+Permission denied" on such a system. The person can do one of these, with administrator rights:
+
+- Load the AppArmor profile `bwrap-userns-restrict`, which lets `/usr/bin/bwrap` alone make the
+  namespace and takes the capabilities from its children. AppArmor keeps it in its extra profiles
+  (`profiles/apparmor/profiles/extras` in its source). Look for it with
+  `dpkg -S bwrap-userns-restrict`. Copy it to `/etc/apparmor.d/` and run
+  `sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict`.
+- Or turn the restriction off for the whole system:
+  `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`, and put that line in a file in
+  `/etc/sysctl.d/` so that it stays after a restart. This permits each program to make a user
+  namespace, so it is the weaker choice.
+
+These steps were not tried on an Ubuntu computer: HT-366 checks them.
+`anima-local-hub install` does not install the profile, because that needs administrator rights.
+That is part of open decision OD-THR160 of [agent-threads.md](../docs/proposals/agent-threads.md).
+
 ### The live VPS step (needs the confirmation of the operator, VPS-005)
 
 **Not done by task TH214. No session changes the VPS before the operator confirms it in chat.** Until

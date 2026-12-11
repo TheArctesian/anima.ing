@@ -16,6 +16,7 @@
 //! device is (MCP-008).
 
 mod git;
+mod profiles;
 mod runner;
 mod sessions;
 
@@ -39,6 +40,7 @@ pub enum AgentTool {
     SessionReferences,
     ManagedWorkspaces,
     Git(git::GitTool),
+    Profiles,
     Runner,
     Session(sessions::SessionTool),
 }
@@ -95,8 +97,9 @@ enum ProgramName {
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Threads,
+        Self::Profiles,
         Self::Runner,
         Self::SessionReferences,
         Self::ManagedWorkspaces,
@@ -118,6 +121,7 @@ impl AgentTool {
                 "List managed workspace IDs, generations, enablement and current readiness on an enrolled node. Gives no prompts, credentials or file paths; grants no execution permission.",
             ).returns(&[("workspaces", "array", "workspace, generation, enabled, ready, seenAt.")]),
             Self::Git(tool) => tool.definition(),
+            Self::Profiles => profiles::definition(),
             Self::Runner => runner::definition(),
             Self::Session(tool) => tool.definition(),
             Self::SessionReferences => Definition::new::<SessionReferencesInput>(
@@ -173,6 +177,7 @@ impl AgentTool {
                 )]))))
             }
             Self::Git(tool) => tool.call(arguments).await,
+            Self::Profiles => profiles::call(arguments).await,
             Self::Runner => runner::call(hub, arguments).await,
             Self::Session(tool) => tool.call(hub, arguments).await,
             Self::SessionReferences => session_references(hub, parse(arguments)?).await,

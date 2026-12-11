@@ -205,6 +205,7 @@ async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
         ("anima_record_links_list", json!({ "record": "book:1" })),
         ("anima_retention_list", json!({})),
         ("anima_bot_list", json!({})),
+        ("anima_catalogue_profiles", json!({})),
     ];
     for (tool, arguments) in calls {
         let answer = session.call(tool, arguments).await;

@@ -1,46 +1,59 @@
 //! The account of a program that no thread of the runner reported (DEF-019, THR-132): the runner
 //! starts the program by itself, as it does for the models (TH104), asks it only for its account
-//! and its limits, and ends it. Only Codex: `codex app-server` answers `account/read` and
-//! `account/rateLimits/read` with no thread. Claude Code gives its limits only in a turn, and no
-//! identifier of its account, so an ask of it would give nothing that the daemon may send.
+//! and its limits, and ends it. `codex app-server` answers `account/read` and
+//! `account/rateLimits/read` with no thread; Claude Code names its account in its answer to
+//! `initialize` (R-785) and gives its limits only in a turn.
+//!
+//! Each account profile of a program is asked with its folder in the variable of the program
+//! (R-784), so that it gives its own account.
 //!
 //! The answer goes only into the memory of the runner, as the report of a thread does (THR-051).
 //! No line of the program and no fact of the account goes to a log (LOG-007).
 
 use std::path::PathBuf;
 
-use agent_threads::control::Outcome;
-use agent_threads::drive::{AccountFacts, CodexInput, Program, codex_account, codex_limits};
+use agent_threads::control::{MAX_PROFILES, Outcome};
+use agent_threads::drive::{
+    AccountFacts, ClaudeInput, CodexInput, Program, claude_account, codex_account, codex_limits,
+};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::Value;
 use tokio::sync::mpsc;
 
 use super::super::login::asking::{self, Fault, Heard};
 use super::super::{Runner, login, models};
+use super::profiles;
 
-/// The programs whose account the runner asks for by itself.
-const ASKED: [Program; 1] = [Program::Codex];
+/// The programs whose account the runner asks for by itself: each with its usual folder and
+/// each of its account profiles (R-784).
+const ASKED: [Program; 2] = profiles::PROGRAMS;
+/// The most asks at one time: the usual folder of each program and each named profile.
+const MOST_ASKS: usize = ASKED.len() + MAX_PROFILES;
 /// A report or an ask younger than this is not asked again. The daemon reads the accounts each
 /// 15 minutes, so each of its reads finds the answer of an ask that its earlier read started.
 const FRESH: TimeDelta = TimeDelta::minutes(10);
-/// The IDs of the two calls after `initialize` (ID 1).
+/// The ID of the `initialize` of Claude Code.
+const CLAUDE_CALL: &str = "account";
+/// The IDs of the two calls of Codex after `initialize` (ID 1).
 const ACCOUNT_CALL: i64 = 2;
 const LIMITS_CALL: i64 = 3;
 
+/// A program with the handle of its account profile: `None` for its usual folder.
+pub type Asked = (Program, Option<String>);
 /// The end of one ask: the facts of the account, `None` when the program gave none.
-pub type Answered = (Program, Result<Option<AccountFacts>, Fault>);
+pub type Answered = (Asked, Result<Option<AccountFacts>, Fault>);
 
-/// The asks of accounts that run, and when each program was last asked.
+/// The asks of accounts that run, and when each program and profile was last asked.
 pub struct Asks {
     pub sender: mpsc::Sender<Answered>,
     pub receiver: Option<mpsc::Receiver<Answered>>,
-    open: Vec<Program>,
-    started: Vec<(Program, DateTime<Utc>)>,
+    open: Vec<Asked>,
+    started: Vec<(Asked, DateTime<Utc>)>,
 }
 
 impl Default for Asks {
     fn default() -> Self {
-        let (sender, receiver) = mpsc::channel(ASKED.len());
+        let (sender, receiver) = mpsc::channel(MOST_ASKS);
         Self {
             sender,
             receiver: Some(receiver),
@@ -51,88 +64,114 @@ impl Default for Asks {
 }
 
 impl Asks {
-    /// Whether the account of `program`, last reported at `reported`, is asked at `now`: no ask
-    /// of it runs, and neither the report nor the last ask is younger than [`FRESH`].
-    fn due(&self, program: Program, reported: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
+    /// Whether the account of `asked`, last reported at `reported`, is asked at `now`: no ask of
+    /// it runs, and neither the report nor the last ask is younger than [`FRESH`].
+    fn due(&self, asked: &Asked, reported: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
         let started = self
             .started
             .iter()
-            .find(|(of, _)| *of == program)
+            .find(|(of, _)| of == asked)
             .map(|(_, at)| *at);
-        !self.open.contains(&program)
+        !self.open.contains(asked)
             && [reported, started]
                 .into_iter()
                 .flatten()
                 .all(|at| now - at >= FRESH)
     }
 
-    fn start(&mut self, program: Program, now: DateTime<Utc>) {
-        self.open.push(program);
-        self.started.retain(|(of, _)| *of != program);
-        self.started.push((program, now));
+    fn start(&mut self, asked: &Asked, now: DateTime<Utc>) {
+        self.open.push(asked.clone());
+        self.started.retain(|(of, _)| of != asked);
+        self.started.push((asked.clone(), now));
     }
 }
 
 impl Runner {
     /// The call `accounts`: the accounts known now. A call of the person also starts an ask of
-    /// each program whose account is not fresh, for the next call; a process of an agent starts
-    /// no program (R-315).
+    /// each program and profile whose account is not fresh, for the next call; a process of an
+    /// agent starts no program (R-315).
     pub(in super::super) fn accounts_call(
         &mut self,
         of_the_person: bool,
         now: DateTime<Utc>,
     ) -> Outcome {
         let accounts = self.said.accounts.rows();
-        for program in ASKED.into_iter().filter(|_| of_the_person) {
+        let profiles = self.profiles.clone();
+        let wanted = profiles
+            .rows()
+            .into_iter()
+            .filter(|_| of_the_person)
+            .filter(|row| ASKED.contains(&row.program));
+        for profile in wanted {
+            let named = profile.folder.is_some().then(|| profile.handle.clone());
+            let asked = (profile.program, named);
             let reported = accounts
                 .iter()
-                .find(|row| row.program == program)
+                .find(|row| row.program == asked.0 && row.profile == asked.1)
                 .map(|row| row.at);
-            if !self.account_asks.due(program, reported, now) {
+            if !self.account_asks.due(&asked, reported, now) {
                 continue;
             }
+            let program = asked.0;
             let Some(path) = login::find(program, &self.env, login::executable, login::trusted)
             else {
                 continue;
             };
-            self.account_asks.start(program, now);
+            self.account_asks.start(&asked, now);
             let env = models::environment(program, self.env.clone(), &path);
+            let env = profiles::bound(env, profile.folder.is_some().then_some(&profile));
             let sender = self.account_asks.sender.clone();
             tokio::spawn(async move {
-                let facts = ask(path, env).await;
+                let facts = ask(program, path, env).await;
                 if let Err(fault) = facts {
                     let why = fault.words();
                     tracing::info!(?program, why, "a program did not give its account");
                 }
                 // A runner that ended does not need the answer.
-                let _ = sender.send((program, facts)).await;
+                let _ = sender.send((asked, facts)).await;
             });
         }
         Outcome::Accounts { accounts }
     }
 
-    /// The end of one ask: its facts are kept as a report of the program at `now`.
+    /// The end of one ask: its facts are kept as a report of the program and profile at `now`.
     pub(in super::super) fn account_asked(&mut self, answered: Answered, now: DateTime<Utc>) {
-        let (program, facts) = answered;
-        self.account_asks.open.retain(|open| *open != program);
+        let (asked, facts) = answered;
+        self.account_asks.open.retain(|open| *open != asked);
         if let Ok(Some(facts)) = facts {
-            self.said.accounts.note(program, facts, now);
+            let (program, profile) = asked;
+            self.said
+                .accounts
+                .note((program, profile.as_deref()), facts, now);
         }
     }
 }
 
-/// Asks Codex for its account and its limits.
-async fn ask(path: PathBuf, env: Vec<(String, String)>) -> Result<Option<AccountFacts>, Fault> {
-    let asked = asking::Asked {
-        program: Program::Codex,
-        path,
-        env,
-    };
+/// Asks `program` for its account, and Codex also for its limits.
+async fn ask(
+    program: Program,
+    path: PathBuf,
+    env: Vec<(String, String)>,
+) -> Result<Option<AccountFacts>, Fault> {
+    let asked = asking::Asked { program, path, env };
+    if program == Program::ClaudeCode {
+        return asking::ask(asked, ClaudeInput::initialize(CLAUDE_CALL), claude_heard).await;
+    }
     let mut gathered = Gathered::default();
     asking::ask(asked, CodexInput::initialize(1), |value| {
         gathered.heard(value)
     })
     .await
+}
+
+/// One line of Claude Code: its answer to `initialize` ends the ask.
+fn claude_heard(value: &Value) -> Heard<Option<AccountFacts>> {
+    let response = &value["response"];
+    if value["type"] == "control_response" && response["request_id"] == CLAUDE_CALL {
+        Heard::Done(claude_account(&response["response"]["account"]))
+    } else {
+        Heard::Nothing
+    }
 }
 
 /// The answer to one of the two calls.

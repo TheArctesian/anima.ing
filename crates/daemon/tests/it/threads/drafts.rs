@@ -23,6 +23,7 @@ fn start(kit: &Kit, draft: Uuid, attachments: Vec<Uuid>) -> Action {
         attachments,
         worktree: false,
         base: None,
+        profile: None,
     }
 }
 

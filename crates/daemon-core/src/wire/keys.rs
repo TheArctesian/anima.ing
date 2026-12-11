@@ -68,6 +68,22 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub account_salt: Option<String>,
+    /// `true` beside `accountSalt` from a hub that takes more than one account of one source
+    /// (K8 Section 8.2, R-784); absent means false.
+    #[serde(
+        default,
+        rename = "accountProfiles",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub account_profiles: Option<bool>,
+    /// `true` beside `accountSalt` from a hub that keeps the `profile` of an account (K8 Section
+    /// 8.2, OD-E37); absent means false.
+    #[serde(
+        default,
+        rename = "profileHandles",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub profile_handles: Option<bool>,
     #[serde(
         rename = "agentThreads",
         default,

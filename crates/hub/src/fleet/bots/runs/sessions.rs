@@ -27,7 +27,7 @@ use super::{Installs, Running};
 use crate::fleet::agent_threads::{
     MutationPace,
     remote::{
-        Error as LaunchError, LaunchReceipt,
+        self, Error as LaunchError, LaunchReceipt,
         hub::{self, CommandReceipt, HubCommand, HubRefusal, HubRequest, Offer, OnHub},
     },
 };
@@ -127,6 +127,10 @@ impl OnHub for HubSessions {
         serde_json::from_value::<Offer>(value)
             .ok()
             .filter(Offer::valid)
+    }
+
+    async fn load(&self, program: remote::Program) -> Option<u32> {
+        start::load(self, program).await
     }
 }
 
