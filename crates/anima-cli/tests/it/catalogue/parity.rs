@@ -67,11 +67,10 @@ async fn h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp() {
     }
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
-    assert!(
-        hub.seen()
-            .iter()
-            .all(|seen| matches!(seen.operation.as_str(), "Me" | "CatalogueList"))
-    );
+    assert!(hub.seen().iter().all(|seen| matches!(
+        seen.operation.as_str(),
+        "Me" | "KeyPermissions" | "CatalogueList"
+    )));
 }
 
 #[tokio::test]
@@ -109,7 +108,7 @@ async fn h72_catalogue_show_keeps_recipe_details_and_transport_boundaries() {
     assert_protocol_only(&printed, &stderr, API_KEY);
     for seen in hub.seen() {
         match seen.operation.as_str() {
-            "Me" => {}
+            "Me" | "KeyPermissions" => {}
             "CatalogueShow" => assert_eq!(seen.variables, json!({"id":"jellyfin"})),
             unexpected => panic!("Unexpected operation {unexpected}"),
         }
