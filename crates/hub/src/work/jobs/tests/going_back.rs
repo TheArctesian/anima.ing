@@ -114,7 +114,11 @@ fn k10_7_only_a_way_back_carries_data_not_restored() {
     let result = ended(Some(ApplicationHealth::Healthy), Some(true));
     let apply = results::host(&result, WorkState::Done, WorkType::ApplicationApply).unwrap();
     assert_eq!(apply.data_not_restored, None);
-    let failed = ended(None, Some(true));
+    let failed = WorkResult {
+        outcome: "failed".to_owned(),
+        cause: Some("step_failed".to_owned()),
+        ..ended(None, Some(true))
+    };
     let back = results::host(&failed, WorkState::Failed, WorkType::ApplicationBack).unwrap();
     assert_eq!(back.data_not_restored, None);
 }
