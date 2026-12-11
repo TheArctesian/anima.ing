@@ -84,7 +84,7 @@
         {#each group.rows as row (row.key)}
           {@const opens = row.grouped}
           {@const open = store.open.includes(row.key)}
-          <tr class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
+          <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
             <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
             <td>
               <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>

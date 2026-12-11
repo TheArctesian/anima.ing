@@ -153,14 +153,12 @@ function groupedRow(place: Place, group: Membership): ApplicationRow | undefined
   return {
     key: `${place.id}/${key}`, selectionId, runningCount, name, grouped: true, projectControls: sameProject,
     mark: brandMark([name], members.map((member) => member.image)),
-    what: first.composeProject === null && projects.length === 0 ? 'Application' : 'Compose project',
+    what: projects.length === 0 ? 'Application' : 'Compose project',
     state, tone, running: runningCount === members.length, needsYou: tone !== 'up',
     managedApplicationId: first.managedApplicationId,
     newer: place.updates.length === 0 ? null : containers.filter((row) => row.update?.newer === true).length,
     containers,
-    folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
-    files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
-    ...adoptionOf(sameProject ? members : []),
+    ...projectContext(sameProject ? members : []),
   };
 }
 
@@ -192,9 +190,11 @@ function individualRow(place: Place, row: ContainerRow, container: Container | u
   };
 }
 
-/** HOST-031: what the machine reports of the adoption of a project, from the first of its containers that says it. */
-function adoptionOf(members: readonly Container[]): Pick<ApplicationRow, 'adopted' | 'adoptedFolder' | 'adoptedFiles'> {
+/** HOST-030 and HOST-031: location and adoption metadata describe the complete Compose project. */
+function projectContext(members: readonly Container[]): Pick<ApplicationRow, 'folder' | 'files' | 'adopted' | 'adoptedFolder' | 'adoptedFiles'> {
   return {
+    folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
+    files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
     adopted: members.find((container) => container.composeAdopted != null)?.composeAdopted ?? null,
     adoptedFolder: members.find((container) => container.composeAdoptedWorkingDir != null)?.composeAdoptedWorkingDir ?? null,
     adoptedFiles: members.find((container) => container.composeAdoptedFiles.length > 0)?.composeAdoptedFiles ?? [],
