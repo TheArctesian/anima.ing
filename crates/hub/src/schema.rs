@@ -28,7 +28,7 @@ use crate::{
             self,
             process_log::{InternalErrors, RequestSpan},
         },
-        link, maintenance, metrics, notifications, os_updates, retention, sessions, trust, vpn,
+        link, maintenance, metrics, notifications, os_updates, retention, sessions, vpn,
     },
     work::{catalogue, containers, jobs, projects, routes},
 };
