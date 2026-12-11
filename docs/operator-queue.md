@@ -225,7 +225,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (348)
+## 4. Checks that only the operator can do (350)
 
 | Check | What |
 | --- | --- |
@@ -486,6 +486,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-311 | Running now at the foot of the bar |
 | HT-313 | Add a repository of an untrusted organisation |
 | HT-307 | Retry a disconnected runner on the same train |
+| HT-NEW-w7tpm | The device key in the TPM of a real Linux machine |
+| HT-NEW-w7flow | Give, rotate, lose and remove the key of a real daemon |
 | HT-317 | Takes work on the device page |
 | HT-318 | Linux distribution marks on the device list |
 | HT-314 | RDP to the Anima OS shared console |
